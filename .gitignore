@@ -13,8 +13,8 @@ evals/gatekeeper/batch/
 data/accounts/
 data/metrics/
 actions/
-drafts/
-decks/
+/drafts/
+/decks/
 state/
 data/history/
 data/trends/

@@ -1,0 +1,55 @@
+{
+ "run_date": "2026-11-14",
+ "decks": [
+  {
+   "stem": "001TR00040000DUMMY-seat-change",
+   "account_id": "001TR00040000DUMMY",
+   "draft": "001TR00040000DUMMY-activation-check.md",
+   "name": "Tanjong Air Conditioning Group",
+   "requested": true,
+   "first_fail": false
+  },
+  {
+   "stem": "001TR00260000DUMMY-compliance-evidence",
+   "account_id": "001TR00260000DUMMY",
+   "draft": "001TR00260000DUMMY-compliance-evidence.md",
+   "name": "Silver Fern Gas Services",
+   "requested": true,
+   "first_fail": true
+  },
+  {
+   "stem": "001TR00320000DUMMY-crew-groups",
+   "account_id": "001TR00320000DUMMY",
+   "draft": "001TR00320000DUMMY-crew-groups.md",
+   "name": "Hilltop Window Cleaning",
+   "requested": true,
+   "first_fail": true
+  }
+ ],
+ "declined": [
+  {
+   "account_id": "001TR00140000DUMMY",
+   "name": "Orchid Bay Pest Control"
+  },
+  {
+   "account_id": "001TR00160000DUMMY",
+   "name": "Kopi Lane Facilities"
+  },
+  {
+   "account_id": "001TR00200000DUMMY",
+   "name": "Blue Gum Solar"
+  },
+  {
+   "account_id": "001TR00310000DUMMY",
+   "name": "Kingfisher Home Repairs"
+  },
+  {
+   "account_id": "001TR00030000DUMMY",
+   "name": "Meridian Quay Building Services"
+  },
+  {
+   "account_id": "001TR00010000DUMMY",
+   "name": "Harbourline Facilities Services"
+  }
+ ]
+}

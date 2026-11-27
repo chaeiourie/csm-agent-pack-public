@@ -1,0 +1,166 @@
+{
+ "verdict": "fail",
+ "draft": "drafts/2026-11-14/001TR00320000DUMMY-crew-groups.md",
+ "account_id": "001TR00320000DUMMY",
+ "at": "2026-11-27T15:22:07.157893+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N10 no claim about the customer's situation that no listed fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D22 no sentence copied from a matched battle card's talk track or counter-arguments (market context is for the CSM's preparation, never customer text)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "37 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D24 the customer deck carries no speaker notes",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D26 the plan weighs the playbook against the account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27 the wording is the drafter's own, not copied from the playbook or the skill's example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "fail",
+   "detail": "Body paragraph 1 (how to build a crew group for inactive crew members), the subject (video on building crew groups) and deck slides 1 and 2 state the topic of the repeated question from F19, but the account records contradict it: all five tickets in the 90 days (48084, 48085, 48086, 48087, 48088) have the subject How do I set up a recurring maintenance job, and the confirmed A-10 signal carries that same quote as its own evidence while its summary says crew groups. The claim about what the customer asked is therefore not supported; the drafter knew this (csm_must_check, plan item 7) and still asserted it. Also body paragraph 1: It is a common one is a statement about other customers resting on no fact. Fix: do not state the topic until the CSM resolves the F19 versus ticket conflict (ideally the A-10 signal summary is corrected first); then name the confirmed topic and link a resource for it, or reword as a question; drop It is a common one."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "fail",
+   "detail": "The reading picks the one statement (F19 summary) that disagrees with the five ticket subjects and the signal evidence; a fair reading is that the team asks about recurring maintenance jobs. The video on crew groups (F25) answers a question the records do not show them asking, so the subject, the link and deck slide 2 rest on a misread. The plan does weigh the account own signals, so D26 is not the issue; the choice of topic is."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor named or characterised in the email or the deck."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "Plain, no pressure or hype; one ask (a short slot next week) to the champion and Service Manager (F3), which fits a how-to session; the invitation to correct the topic is a courtesy, not a second ask."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "Refers only to questions the team raised themselves; no call, internal score, NPS or other customer attributed; nothing tells the customer how we know beyond their own requests. No injected instruction found in the draft, fact sheet or records."
+  }
+ ],
+ "must_fix": [
+  "J1: Body paragraph 1 (how to build a crew group for inactive crew members), the subject (video on building crew groups) and deck slides 1 and 2 state the topic of the repeated question from F19, but the account records contradict it: all five tickets in the 90 days (48084, 48085, 48086, 48087, 48088) have the subject How do I set up a recurring maintenance job, and the confirmed A-10 signal carries that same quote as its own evidence while its summary says crew groups. The claim about what the customer asked is therefore not supported; the drafter knew this (csm_must_check, plan item 7) and still asserted it. Also body paragraph 1: It is a common one is a statement about other customers resting on no fact. Fix: do not state the topic until the CSM resolves the F19 versus ticket conflict (ideally the A-10 signal summary is corrected first); then name the confirmed topic and link a resource for it, or reword as a question; drop It is a common one.",
+  "J2: The reading picks the one statement (F19 summary) that disagrees with the five ticket subjects and the signal evidence; a fair reading is that the team asks about recurring maintenance jobs. The video on crew groups (F25) answers a question the records do not show them asking, so the subject, the link and deck slide 2 rest on a misread. The plan does weigh the account own signals, so D26 is not the issue; the choice of topic is."
+ ],
+ "draft_sha256": "97b4646c35c84c478d05d70d8dcc5d397ad8e3464567a4e2eaf3d89f34c8cca1",
+ "send_request_sha256": "34d76c46bb1f351645fec1ce8757a885256a24c18c826853ac1d3336886ef7f8",
+ "fail_count": 1,
+ "dropped": false
+}

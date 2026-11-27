@@ -11,6 +11,30 @@ A team of Claude agents for one Customer Success Manager at a B2B technology com
 
 Every claim comes with its source, record and date. A script does all the counting; no agent does arithmetic. Anything that is not in your data is written as "not available".
 
+## Decks the agents draft
+
+The engagement-drafter, a Claude agent, writes a short customer deck when there is something an email cannot carry, and the evidence-verifier checks it. These were written on the fictional Tallyroot demo (every address ends in `.example`). A person asked for these three the way a CSM would with `/prep <account> deck`, as a demonstration: left to decide, the drafter chose email only for all 9 demo accounts it was given, and its plans say why ([Hilltop](docs/samples/decks/plans/001TR00320000DUMMY.plan.md) and [Kopi Lane](docs/samples/decks/plans/001TR00160000DUMMY.plan.md) show it). The agent chose each shape and wrote every word; scripts only compute the figures, check the deck and lay it out. Nothing is sent: a deck is held for the CSM.
+
+**Tanjong Air Conditioning Group** (3 slides, Fix). Put two dated seat readings on screen with the admin and agree how to find out together whether the change was planned.
+
+[<img src="docs/samples/decks/decks/001TR00040000DUMMY-seat-change-1.png" width="31%" alt="Slide 1 of 3">](docs/samples/decks/decks/001TR00040000DUMMY-seat-change-1.png) [<img src="docs/samples/decks/decks/001TR00040000DUMMY-seat-change-2.png" width="31%" alt="Slide 2 of 3">](docs/samples/decks/decks/001TR00040000DUMMY-seat-change-2.png) [<img src="docs/samples/decks/decks/001TR00040000DUMMY-seat-change-3.png" width="31%" alt="Slide 3 of 3">](docs/samples/decks/decks/001TR00040000DUMMY-seat-change-3.png)
+
+[.pptx](docs/samples/decks/decks/001TR00040000DUMMY-seat-change.pptx) · [PDF](docs/samples/decks/decks/001TR00040000DUMMY-seat-change.pdf) · [deck spec](docs/samples/decks/decks/001TR00040000DUMMY-seat-change.deck.json) · [the agent's plan](docs/samples/decks/plans/001TR00040000DUMMY.plan.md) · [verifier verdict](docs/samples/decks/drafts/001TR00040000DUMMY-activation-check.verdict.json)
+
+**Silver Fern Gas Services** (2 slides, Fix). Give the team one page showing the shape of their safety and compliance questions and a single place to start answering them.
+
+[<img src="docs/samples/decks/decks/001TR00260000DUMMY-compliance-evidence-1.png" width="31%" alt="Slide 1 of 2">](docs/samples/decks/decks/001TR00260000DUMMY-compliance-evidence-1.png) [<img src="docs/samples/decks/decks/001TR00260000DUMMY-compliance-evidence-2.png" width="31%" alt="Slide 2 of 2">](docs/samples/decks/decks/001TR00260000DUMMY-compliance-evidence-2.png)
+
+[.pptx](docs/samples/decks/decks/001TR00260000DUMMY-compliance-evidence.pptx) · [PDF](docs/samples/decks/decks/001TR00260000DUMMY-compliance-evidence.pdf) · [deck spec](docs/samples/decks/decks/001TR00260000DUMMY-compliance-evidence.deck.json) · [the agent's plan](docs/samples/decks/plans/001TR00260000DUMMY.plan.md) · [verifier verdict](docs/samples/decks/drafts/001TR00260000DUMMY-compliance-evidence.verdict.json) · [first verdict (fail)](docs/samples/decks/drafts/001TR00260000DUMMY-compliance-evidence.first-fail.verdict.json)
+
+**Hilltop Window Cleaning** (2 slides, Fix). Name a repeated how-to question and agree the quickest way to settle it with the Dispatch team.
+
+[<img src="docs/samples/decks/decks/001TR00320000DUMMY-crew-groups-1.png" width="31%" alt="Slide 1 of 2">](docs/samples/decks/decks/001TR00320000DUMMY-crew-groups-1.png) [<img src="docs/samples/decks/decks/001TR00320000DUMMY-crew-groups-2.png" width="31%" alt="Slide 2 of 2">](docs/samples/decks/decks/001TR00320000DUMMY-crew-groups-2.png)
+
+[.pptx](docs/samples/decks/decks/001TR00320000DUMMY-crew-groups.pptx) · [PDF](docs/samples/decks/decks/001TR00320000DUMMY-crew-groups.pdf) · [deck spec](docs/samples/decks/decks/001TR00320000DUMMY-crew-groups.deck.json) · [the agent's plan](docs/samples/decks/plans/001TR00320000DUMMY.plan.md) · [verifier verdict](docs/samples/decks/drafts/001TR00320000DUMMY-crew-groups.verdict.json) · [first verdict (fail)](docs/samples/decks/drafts/001TR00320000DUMMY-crew-groups.first-fail.verdict.json)
+
+The verifier failed the first version of two of these decks (a claim no fact supported); the agent revised them once and the versions above passed. The slides use the neutral default look and the renderer's current fixed footer. More on the site: [Decks the agents draft](showcase/samples/decks.html).
+
 ## What it never does on its own
 
 - It sends no email. Everything is a draft. White-glove mail is never sent.

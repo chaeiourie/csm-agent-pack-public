@@ -18,6 +18,7 @@ python3 scripts/bootstrap_state.py      # a fresh checkout has no run state: reb
 python3 tests/test_fictional.py
 python3 tests/test_paths.py
 python3 tests/test_showcase.py
+python3 tests/test_deck_samples.py
 python3 tests/test_risk.py
 python3 tests/test_expansion.py
 python3 tests/test_ranking.py

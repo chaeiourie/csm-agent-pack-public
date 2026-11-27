@@ -1,0 +1,20 @@
+{
+  "account_id": "001TR00320000DUMMY",
+  "intent": "Name a repeated how-to question and agree the quickest way to settle it with the Dispatch team.",
+  "shape": "Fix",
+  "why_this_shape": "A repeated how-to question is a training need, not a fault; education only, nothing is being sold.",
+  "left_out": "The topic and any resource: the facts disagree on the topic, so none is stated. Growth or product talk. Scores, NPS, renewal timing, channel. Any claim on how a feature behaves.",
+  "brand": {"source": "default", "why": "no brand guide and no Canva brand template recorded"},
+  "slides": [
+    {"heading": "The same how-to question has been raised 5 times in 90 days",
+     "bullets": ["Raised with support 5 times in 90 days for Tallyroot Dispatch", "Worth settling once, so the answer is easy to find"],
+     "chart": null,
+     "notes": "Count only. F19 names crew groups for inactive crew members; ticket subjects read 'recurring maintenance job'. Do not state either as the topic until the customer confirms.",
+     "evidence": ["F19"]},
+    {"heading": "Tell us which question it is and we will send the right material",
+     "bullets": ["A one-line reply naming the question is enough", "Or a short working session on your own set-up"],
+     "chart": null,
+     "notes": "One ask. Pick a resource from config/resources.json only after the topic is confirmed.",
+     "evidence": []}
+  ]
+}
