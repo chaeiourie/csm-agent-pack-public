@@ -14,6 +14,7 @@
     "day60_min_pct": 50,
     "day90_min_pct": 80,
     "drop_points_30d": 10,
+  "drop_min_units": 3,
     "active_min_pct": 70,
     "full_pct": 95,
     "howto_repeat_min": 3,
