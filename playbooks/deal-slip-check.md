@@ -28,19 +28,10 @@ Check why a renewal close date moved twice and whether the account is at risk.
 - CTA 'Check renewal timing' only if the AE confirms a real blocker.
 - The CSM logs: the dates, the AE's answer, the play opened.
 
-## Draft template
-An internal note, never sent to the customer. Use only facts from the fact sheet; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the note fresh, in your own words, from the fact sheet, after weighing this guidance against your own read of the account. Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Renewal date moved twice: {{account_name}}
-
-For the AE: the close date for {{account_name}} has moved twice; the dates are on the fact sheet, with {{date}} the latest.
-
-What moved it? A line is enough. I want to know whether anything on the customer side needs support.
-
-{{csm_name}}
-```
-
+A note to the AE: the close date has moved more than once, with the dates from the fact sheet. Ask what moved it and say that you want to know whether anything on the customer side needs support. State no cause yourself.
 ## Do not
 - Do not write a signal or change a status from this trend alone.
 - Do not contact the customer about the slip.

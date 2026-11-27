@@ -28,21 +28,10 @@ Put confirmed wins into a business review as dated readings, what the customer d
 - Timeline entry after the meeting.
 - The CSM logs: which wins were shown and the customer's reaction.
 
-## Draft template
-An internal note, never sent to the customer. Use only facts from the fact sheet; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the note fresh, in your own words, from the fact sheet, after weighing this guidance against your own read of the account. Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Wins for the review: {{account_name}}
-
-For the CSM: for each confirmed win, give the two dated readings (for example {{date}}: {{pct}}), and what is next.
-
-{{topic}}
-
-Two readings, not a cause: say what changed, never what produced it.
-
-{{csm_name}}
-```
-
+A note to the CSM for the review: for each confirmed win give the two dated readings and what is next. State what changed, never what produced it.
 ## Do not
 - Do not claim {{core_product}}, a product change or a task caused a win.
 - Do not show a win that is held (open P1 ticket, confirmed risk of medium or higher, orange or red band, or an open P1 or P2 ticket raised by the recipient).

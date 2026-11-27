@@ -7,7 +7,7 @@ is called with placeholders ({{company}}, {{core_product}}, {{unit}}, {{units}},
 a play through this script, never the raw file, so no placeholder of this kind reaches a draft. Per-account merge fields ({{first_name}},
 {{count}}...) are left for the drafter to fill from the fact sheet.
 
-Usage: python3 scripts/render_playbook.py <play> [--template] [--measure units|volume]      (--template prints only the draft template)
+Usage: python3 scripts/render_playbook.py <play> [--measure units|volume]
        (--measure: for a company that counts units AND a usage volume, the words of the measure that fired; --signal <signal id> picks it from the id:
         an id ending -usage is the volume signal. A play read with neither prints the words for both.)
        python3 scripts/render_playbook.py --list                    (the plays, with their message type)
@@ -30,7 +30,7 @@ def main(argv):
     if len(names) != 1: print(__doc__); return 2
     p = check_playbooks.load(names[0], measure=measure)
     if p is None: print(f"STOP: no playbook named {names[0]} in playbooks/"); return 1
-    out = p["template"] if "--template" in argv and p["template"] else p["text"]
+    out = p["text"]
     left = VOCAB_TOKEN.findall(out)
     if left: print(f"STOP: unresolved placeholder(s) {sorted(set(left))}"); return 1
     if measure is None and ((company() or {}).get("usage") or {}).get("value_basis") == "both" and "licence or allowance" in out.splitlines()[0]:

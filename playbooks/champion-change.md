@@ -28,9 +28,8 @@ Rebuild the relationship before the next renewal gate.
 - What the AE needs: which contact has left or changed role and the evidence record and date; who remains on the account; a successor if one is named.
 - The CSM logs: the timeline entry, that the AE was told, the CTA, and the new owner once known.
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - Do not email the departed contact.
 - Do not mention where the former contact has gone.

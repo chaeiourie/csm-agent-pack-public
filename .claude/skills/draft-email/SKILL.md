@@ -6,7 +6,7 @@ description: The draft file format (json header, separator, body), the internal-
 
 Inputs: `drafts/<today>/<id>.facts.json` (run `python3 scripts/fact_sheet.py --account <id>` first), `config/voice.md`, the playbook for the play (read it with `scripts/render_playbook.py <play>`).
 
-1. Write the file `drafts/<today>/<account_id>-<slug>.md` in exactly this shape: a fenced json header, a line of three dashes, then the body as it would be sent. The play's wording comes from `python3 scripts/render_playbook.py <play>`, which fills in the company's own words. Example (invented company "Ourco"; every name and figure below is made up, use only the fact sheet's):
+1. Write the file `drafts/<today>/<account_id>-<slug>.md` in exactly this shape: a fenced json header, a line of three dashes, then the body as it would be sent. The play's wording comes from `python3 scripts/render_playbook.py <play>`, which fills in the company's own words. Example (invented company "Ourco"; every name and figure below is made up, use only the fact sheet's). It shows the file format only: never reuse its sentences or its shape of message. Every subject and body is written fresh for the account in front of you, and check D27 fails a run of eight words copied from it or from the playbook's guidance:
 
 ````text
 ```json

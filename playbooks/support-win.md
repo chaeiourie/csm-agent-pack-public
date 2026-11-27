@@ -27,22 +27,10 @@ Note that tickets have fallen, and ask what changed so it can be kept.
 - Timeline entry.
 - The CSM logs: the counts used, their answer when it arrives, the date.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Fewer support tickets at {{account_name}}
-
-Hi {{first_name}},
-
-{{topic}} Those are the counts as they stand.
-
-One question: did anything change on your side that you would want to keep doing? A line or two is plenty.
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+State the ticket counts as the fact sheet gives them, with end dates, and do not read meaning into them. Ask one open question about whether anything changed on their side that they would like to keep doing.
 ## Do not
 - Do not claim {{core_product}}, a release or a fix caused the fall.
 - Do not send while the win is held (open P1 ticket, confirmed risk of medium or higher, orange or red band, or an open P1 or P2 ticket raised by the recipient).

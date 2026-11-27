@@ -29,19 +29,10 @@ Find out whether the renewal closed and get the CRM correct.
 - Who is told: the AE; the partner first for partner-led, distributor or unknown channels (internal note, audience ae).
 - The CSM logs: the answer, the date, the CTA.
 
-## Draft template
-An internal note, never sent to the customer. Use only facts from the fact sheet; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the note fresh, in your own words, from the fact sheet, after weighing this guidance against your own read of the account. Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Renewal date passed: {{account_name}}
-
-For the AE: the renewal date for {{account_name}} on the fact sheet was {{date}}, which has passed. No renewal outcome is recorded.
-
-Could you confirm whether it closed, and update the CRM if so?
-
-{{csm_name}}
-```
-
+A note to the AE: the renewal date on file has passed and no outcome is recorded. Ask them to confirm whether it closed and to update the CRM if so.
 ## Do not
 - Do not tell the customer anything about their renewal.
 - Do not assume it closed or lapsed.

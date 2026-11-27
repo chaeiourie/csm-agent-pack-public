@@ -31,21 +31,10 @@ Tell the AE, with the reasons and dates, that the account is green but rests on 
 - Who is told: the AE (internal note, audience ae); the partner first where the channel is partner-led, distributor or unknown.
 - The CSM logs: who was told, the date, the agreed route.
 
-## Draft template
-An internal note, never sent to the customer. Use only facts from the fact sheet; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the note fresh, in your own words, from the fact sheet, after weighing this guidance against your own read of the account. Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Reaching the buyer at {{account_name}}
-
-For the AE: this account is green, but several signs from different parts of the relationship point the same way. {{topic}}
-
-The dated records are on the fact sheet (its watch facts). The ask is to reach the person who signs off on the renewal before the renewal, so the account does not depend on one contact. Nothing about cost or terms is proposed.
-
-Channel: check the fact sheet; if partner-led, distributor or unknown, the partner named in the fact sheet hears first.
-
-{{csm_name}}
-```
-
+A note to the AE: this account looks healthy, but signs from different parts of the relationship point the same way. List at most three, each from a dated watch fact. Ask to reach the person who signs off on the renewal. Propose nothing about cost or terms. For a partner-led, distributor or unknown channel, the partner hears first.
 ## Do not
 - Never state or promise a price, discount, contract term or renewal outcome.
 - Never send this to the customer or to the customer's contacts.

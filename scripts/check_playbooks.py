@@ -2,15 +2,15 @@
 """Format check for playbooks/: every play has the same headings, a message type, and an exit condition.
 
 Also checks that a play the guard never auto-sends (config/permissions.json, blocked_plays) and
-every commercial or promotional play says "never sent automatically", and that draft templates
-use only known merge fields.   Usage: python3 scripts/check_playbooks.py
+every commercial or promotional play says "never sent automatically", and that no play carries ready-made customer wording:
+the "Drafting guidance" section is prose for the drafting agent to weigh, never a fenced block, a Subject line, a greeting or a sign-off.   Usage: python3 scripts/check_playbooks.py
 """
 import json, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import licence_words, render_vocab, play_context, addon_for, expansion_triggers, VOCAB_TOKEN, company
 ROOT = Path(__file__).resolve().parents[1]
-HEADINGS = ["Trigger", "Goal", "Check first", "Steps for the CSM", "Internal tasks", "Draft template", "Do not", "Exit condition"]
+HEADINGS = ["Trigger", "Goal", "Check first", "Steps for the CSM", "Internal tasks", "Drafting guidance", "Do not", "Exit condition"]
 FIELDS = {"first_name", "account_name", "csm_name", "product", "date", "days", "count", "activated", "licensed", "pct", "resource_link", "topic", "partner_name"}
 FIRST_SET = ["onboarding-stall", "provisioning-troubleshooting", "activation-plan", "usage-drop-check", "stale-units", "activate-product", "success-plan-review",
              "build-success-plan", "competitive-defence", "bundling-defence", "budget-defence", "champion-change", "re-engage", "support-escalation", "renewal-t120",
@@ -22,12 +22,16 @@ WATCH_SET = ["green-check-in", "multi-thread", "exec-reconnect"]      # docs/GRE
 CAUSE_PHRASES = ["down to", "because of", "thanks to", "led to", "resulted in", "caused", "fixed"]
 CAUSE_RE = re.compile(r"\b(" + "|".join(re.escape(p) for p in CAUSE_PHRASES) + r")\b", re.I)
 
-def template_figures(template):
-    """Digits in a template outside {{merge fields}}: a figure in a template is not a fact, so a drafter who follows it fails check D6."""
-    return re.findall(r"\d[\d.,]*", re.sub(r"\{\{\w+\}\}", " ", template or ""))
+WORDING_RES = [(r"```", "holds a fenced block: ready-made wording is not allowed"),
+               (r"(?im)^\s*subject:", "holds a Subject line: the drafter writes its own"),
+               (r"(?im)^\s*(hi|hello|dear)\b.*[,:]\s*$", "holds a greeting line"),
+               (r"(?im)^\s*(best|kind|warm)?\s*(regards|wishes)\b|^\s*customer success,", "holds a sign-off line"),
+               (r"\{\{(first_name|account_name|csm_name|count|date|days|pct|resource_link|topic|partner_name|activated|licensed|product)\}\}", "holds a fill-in slot for a per-account value")]
 
-def template_causes(template):
-    return sorted({m.group(1).lower() for m in CAUSE_RE.finditer(template or "")})
+def wording_problems(guidance):
+    """What would make the guidance a fill-in template: a fenced block, a Subject line, a greeting, a sign-off or a per-account slot."""
+    if not (guidance or "").strip(): return ["is empty"]
+    return [msg for pat, msg in WORDING_RES if re.search(pat, guidance)]
 
 VOLUME_BLOCK = re.compile(r"\{\{([#^])volume\}\}\n?(.*?)\{\{/volume\}\}\n?", re.S)
 
@@ -59,9 +63,8 @@ def parse(path, raw=False, cfg=None, measure=None):
         addon, pattern = play_context(path.stem, cfg); text = render_vocab(resolve_conditions(text, cfg, measure), cfg, addon=addon, pattern=pattern)
     for m in re.finditer(r"^## (.+?)\n(.*?)(?=^## |\Z)", text, re.S | re.M): sections[m.group(1).strip()] = m.group(2).strip()
     mt = re.search(r"\| Message type \| (\w+) \|", text); au = re.search(r"\| Automatic sending \| (.+?) \|", text)
-    tpl = re.search(r"```text\n(.*?)```", sections.get("Draft template", ""), re.S)
     return {"name": path.stem, "sections": sections, "message_type": mt.group(1) if mt else None, "auto": au.group(1) if au else "",
-            "template": tpl.group(1).strip() if tpl else None, "text": text}
+            "guidance": sections.get("Drafting guidance", ""), "text": text}
 
 def load(name, cfg=None, measure=None):
     """A play with the company's words; `measure` ('units' or 'volume') picks the licence or the allowance wording for a company that counts both."""
@@ -98,14 +101,7 @@ def problems():
         if p["message_type"] not in ("service", "commercial", "promotional", "internal"): out.append(f"{label}: message type must be service, commercial, promotional or internal")
         never = p["auto"].startswith("never")
         if (p["name"] in blocked or p["message_type"] != "service") and not never: out.append(f"{label}: must say 'never sent automatically' (blocked play or non-service message)")
-        if p["template"]:
-            bad = set(re.findall(r"\{\{(\w+)\}\}", p["template"])) - FIELDS         # the template is already rendered: a vocabulary token that is left is unknown
-            if bad: out.append(f"{label}: unknown merge field(s) {sorted(bad)}")
-            if template_figures(p["template"]): out.append(f"{label}: template has free-standing figure(s) {template_figures(p['template'])}: use words or a merge field")
-            if template_causes(p["template"]): out.append(f"{label}: template credits a cause ({template_causes(p['template'])}); a template never says what produced a change")
-            if not p["template"].startswith("Subject: "): out.append(f"{label}: template must start with a Subject line")
-            for w in cfg["drafts"]["banned_phrases"]:
-                if re.search(r"(?<![A-Za-z])" + re.escape(w) + r"(?![A-Za-z])", p["template"], re.I): out.append(f"{label}: template contains banned phrase '{w}'")
+        for why in wording_problems(p["guidance"]): out.append(f"{label}: Drafting guidance {why}")
         for tok in sorted(set(re.findall(r"\{\{(addon:\w+)\}\}", raw["text"]))):      # a pitch play must name a ticket category that some add-on answers
             if p["name"] in pitch_plays() and not addon_for(tok.split(":", 1)[1]): out.append(f"{p['name']}: {{{{{tok}}}}} names a ticket category that no add-on in config expansion answers")
     return out, len(files)

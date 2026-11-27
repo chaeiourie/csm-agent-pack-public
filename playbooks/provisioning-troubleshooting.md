@@ -28,22 +28,10 @@ Find what is blocking {{live_noun}} and remove it.
 - Timeline entry with the checks listed.
 - CTA '{{Live_noun}} under 50% at day 60', due in 7 days.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: A quick check on {{unit}} {{live_noun}}
-
-Hi {{first_name}},
-
-{{activated}} of your {{licensed}} licensed {{units}} are {{live_word}} in {{core_product}} so far. If that matches your rollout plan, no action is needed and I would be glad to know the dates.
-
-If it is lower than you expected, I can go through what is holding it back with your team in a short call. Would that help?
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+State how many licensed {{units}} are {{live_word}} from the fact sheet. Give the customer an easy way to say that matches their plan, and offer to look at what is holding it back if it does not. Do not guess the reason.
 ## Do not
 - Do not say what they 'did wrong'. List what to check.
 - Do not quote a number that is not in the metrics file.

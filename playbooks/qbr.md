@@ -23,9 +23,8 @@ Run a review that proves value and agrees what is next.
 ## Internal tasks
 - Timeline entry after the meeting.
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - No renewal pricing in a value review.
 
