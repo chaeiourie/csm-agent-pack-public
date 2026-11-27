@@ -1,0 +1,61 @@
+{
+ "date": "2026-11-14",
+ "account_id": "001TR00040000DUMMY",
+ "account_name": "Tanjong Air Conditioning Group",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "yellow",
+ "proposed_status": "yellow",
+ "agrees": true,
+ "story": "Activation fell from 90.5% to 77.5% in about 30 days. The CSM's note from Tom Walker gives a likely reason: supervisors were confused by crew groups, never finished setting them up and stopped logging in. That matches the unused crew_groups feature. The cause is second-hand and not yet confirmed with the admin. Risk band is green and there is no exit language.",
+ "main_concern": "A real activation drop with a plausible but unconfirmed cause (crew_groups setup never finished) ahead of the 2027-01-08 renewal.",
+ "status_reason": "Agrees with computed yellow. The drop is large and the CSM note offers a cause, but it is second-hand and unconfirmed. Risk band is green and nothing points to exit, so not red.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "csm_note",
+   "record_id": "csm-notes",
+   "date": "not available",
+   "quote": "Tom Walker told me the supervisors were confused by crew groups, never finished setting them up and then stopped logging in."
+  },
+  {
+   "source": "signals",
+   "record_id": "adoption-A-11-001TR00040000DUMMY-2026-11-14",
+   "date": "2026-11-14",
+   "quote": "Core features not in use after day 90: crew_groups."
+  },
+  {
+   "source": "telemetry",
+   "record_id": "001TR00040000DUMMY",
+   "date": "2026-11-13",
+   "quote": "activated 3139 of 4050 licensed (77.5%); 90.5% on 2026-10-16"
+  }
+ ],
+ "what_would_change_my_mind": "Admin confirms the crew_groups cause and activation recovers: green. Further decline, a licence reduction request or exit language: red.",
+ "originated_action": null,
+ "lead": {
+  "action_id": "act-001TR00040000DUMMY-A-04-2026-11-14",
+  "script_play": "usage-drop-check",
+  "script_rank": 3,
+  "play": "usage-drop-check",
+  "play_changed": false,
+  "fold": [
+   "act-001TR00040000DUMMY-A-11-2026-11-14"
+  ],
+  "why": "The unused crew_groups feature and the activation drop share one cause per the CSM note, so one service conversation with the admin covers both. Same message type; the folded action is lower severity.",
+  "evidence": [
+   {
+    "source": "csm_note",
+    "record_id": "csm-notes",
+    "date": "not available",
+    "quote": "He thinks that is why fewer seats are active."
+   },
+   {
+    "source": "signals",
+    "record_id": "adoption-A-11-001TR00040000DUMMY-2026-11-14",
+    "date": "2026-11-14",
+    "quote": "not in use: crew_groups"
+   }
+  ]
+ }
+}

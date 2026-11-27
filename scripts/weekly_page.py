@@ -220,8 +220,9 @@ def render(d):
         nl = f'<p class="note">{e(note_line(a["note"]))}</p>' if a.get("note") else ""
         bc = f'<p class="muted">Touched by {len(a["brief_cards"])} item(s) in this week\'s market brief (market context, below).</p>' if a["brief_cards"] else ""
         bc += "".join(bc_html(x) for x in a.get("battle_cards") or [])
+        quiet_html = "".join(f'<p class="note">{e(q)}</p>' for q in a.get("quiet") or [])
         cards.append(f'<li class="acct" data-account="{e(a["account_id"])}"><div class="head"><h3>{e(a["account_name"])}</h3>{badge(a)}<span class="muted">{e(a["segment"].replace("_", " "))}</span></div>'
-                     f'<p class="next"><b>{e(a["next_step"])}</b></p><ul class="reasons">{rs}</ul>{nl}{more}<p class="muted">{e(a["renewal"]["text"])}</p>{"".join(f'<p class="note">{e(q)}</p>' for q in a.get("quiet") or [])}{bc}<p class="files">{files}</p></li>')
+                     f'<p class="next"><b>{e(a["next_step"])}</b></p><ul class="reasons">{rs}</ul>{nl}{more}<p class="muted">{e(a["renewal"]["text"])}</p>{quiet_html}{bc}<p class="files">{files}</p></li>')
     ordnote = f'<p class="muted">{e(d["order_note"])}.</p>' if d.get("order_note") else ""
     order_html = ordnote + f'<ol class="order">{"".join(cards)}</ol>' if cards else f'<p class="empty">{e(d["in_order_note"] or "Nothing open this week.")}</p>'
     b = d["brief"]

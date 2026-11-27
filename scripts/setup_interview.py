@@ -1548,6 +1548,7 @@ def checks_for(A):
     return errs
 
 def summary_md(A):
+    usage_cadence_unset = f"not given (a usage export older than {get_path(baseline(), 'adoption.telemetry_max_age_days')} days is called stale until you set it)"
     u = A.get("unit") or FALLBACK_UNIT; live = A.get("live") or d_live(A); det = A.get("competitor_details") or d_comp_details(A)
     seg = A.get("segment") or d_segment(A); con = A.get("connect") or {"status": "later"}; br = A.get("brand") or {"default": True}
     segline = {"top_n": f"your top {seg.get('n')} accounts by revenue", "column": f"column {seg.get('column')} = {', '.join(seg.get('white_glove_values') or [])}",
@@ -1564,7 +1565,7 @@ def summary_md(A):
            "mixed": "- You sell some accounts direct and some through partners: the channel comes from your export for each account. A partner name on a row means partner-led. Where the export has a channel column and a cell is blank, the channel is unknown and treated as partner-led for anything commercial; where it has only a partner column, a blank row is read as direct."}[A.get("channel", "direct")]]
     L += [f"- You count {u['plural']}; one in real use is {live['live_word']} ({live['live_noun']})" + (f"; plan tiers: {', '.join(A['plan_tiers'])}" if A.get("plan_tiers") else "; no plan tiers named"),
           (f"- Value shows as {'a usage volume' if A.get('value_basis') == 'volume' else 'units and a usage volume'}: {A.get('volume_name')}, " + ("with a committed allowance to compare against" if A.get("volume_allowance") else "no committed allowance column")) if A.get("value_basis") in ("volume", "both") else f"- Value shows as the count of {u['plural']} {live['live_word']}",
-          f"- Usage export refreshes: {A['telemetry_cadence'] if A.get('telemetry_cadence') else f"not given (a usage export older than {get_path(baseline(), 'adoption.telemetry_max_age_days')} days is called stale until you set it)"}",
+          f"- Usage export refreshes: {A['telemetry_cadence'] if A.get('telemetry_cadence') else usage_cadence_unset}",
           f"- White glove: {segline}",
           f"- Your colleagues in transcripts: " + (A["speaker_marker"] if A.get("speaker_marker") else ("none: no tag is looked for" if "speaker_marker" in A else f"not answered yet; {d_marker(A)} would be used")),
           f"- Quiet periods every year: " + ("; ".join(f"{x['name']} ({md_words(x['from'])} to {md_words(x['to'])}; " + (", ".join(x["accounts"]) if x.get("accounts") else (x["segment"].replace("_", " ") + " accounts" if x.get("segment") else "every account")) + ")" for x in A.get("quiet_periods") or []) or "none given (a fall in a holiday week will be flagged like any other)"), "", "## How customers succeed and fail",

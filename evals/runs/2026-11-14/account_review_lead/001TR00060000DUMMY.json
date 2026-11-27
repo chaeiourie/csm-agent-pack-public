@@ -1,0 +1,37 @@
+{
+ "date": "2026-11-14",
+ "account_id": "001TR00060000DUMMY",
+ "account_name": "Southern Cross Refrigeration",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "yellow",
+ "proposed_status": "yellow",
+ "agrees": true,
+ "story": "Southern Cross Refrigeration runs Tallyroot Dispatch at 95.3% activation, flat, and crews say the job list loads faster, but champion Priya O'Brien has left and the email to her bounced. The economic buyer, admin and executive sponsor are still active, so the relationship is thin rather than broken.",
+ "main_concern": "No named owner of the platform since the champion left; the remaining contacts are active but nobody has asked who owns it now.",
+ "status_reason": "Agree with yellow. Usage is healthy and the renewal is far off, but the champion has left with no successor named. Healthy adoption keeps it from red; the gap keeps it from green.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "signals",
+   "record_id": "risk-R-04-001TR00060000DUMMY-priya.obrien-2026-11-14",
+   "date": "2026-11-14",
+   "quote": "Champion contact status: Left; last activity 2026-10-04"
+  },
+  {
+   "source": "timeline",
+   "record_id": "timeline-2026-10-27-1",
+   "date": "2026-10-27",
+   "quote": "Checked in after the last release; crews report the job list loads faster."
+  },
+  {
+   "source": "signals",
+   "record_id": "adoption-A-09-001TR00060000DUMMY-2026-11-14",
+   "date": "2026-11-14",
+   "quote": "activated 2812 of 2950 licensed (95.3%)"
+  }
+ ],
+ "what_would_change_my_mind": "A named successor or a new champion would support green. Falling activation, silence from the economic buyer, or exit language would support red.",
+ "originated_action": null,
+ "lead": null
+}

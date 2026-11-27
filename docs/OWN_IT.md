@@ -118,7 +118,7 @@ Also worth a look after the interview: `playbooks/` where your motion differs, a
 
 `config/permissions.json` has one switch per capability (read mail, create a draft, post to your alert channel, write a note, send a scale email). You change them; the agents cannot. Suggested order: digest to your own channel; drafts in your mailbox; notes in your system of record; tasks; and only if your company and its legal team agree, automatic sending of one service message class you have approved twenty times running.
 
-Writing back to your own system: add the connector's real write-tool names to `tool_map` in `config/permissions.json`. Until you do, the guard blocks every tool whose name looks like a write, for any connector it has never seen, and allows reads.
+Writing back to your own system: add the connector's real write-tool names to `tool_map` in `config/permissions.json`. Until you do, the guard blocks every tool it has not been told about (default deny). A read-only tool may run once its full name matches a pattern in `read_allowlist` in the same file.
 
 ## What does not change between companies
 

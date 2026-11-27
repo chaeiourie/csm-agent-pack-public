@@ -17,6 +17,8 @@ python3 tests/test_adoption.py          # regenerates the dummy exports, ingests
 python3 scripts/bootstrap_state.py      # a fresh checkout has no run state: rebuild state/risk from the stored signals
 python3 tests/test_fictional.py
 python3 tests/test_paths.py
+python3 tests/test_guard_default_deny.py
+python3 tests/test_path_guard.py
 python3 tests/test_showcase.py
 python3 tests/test_deck_samples.py
 python3 tests/test_risk.py
@@ -29,6 +31,8 @@ python3 tests/test_health.py
 python3 tests/test_watch.py
 python3 tests/test_api_since.py
 python3 tests/test_presettle.py
+python3 tests/test_presettle_audit.py
+python3 tests/test_summary_rewrite.py
 python3 tests/test_run_cost.py
 python3 tests/test_fetch_brief_branch.py
 python3 tests/test_why.py
@@ -101,6 +105,7 @@ python3 tests/test_account_review.py
 python3 tests/test_review_lead.py     # the review may change the play of an open action and fold same-story actions into the lead
 python3 tests/test_briefing.py
 python3 tests/test_feedback_interpret.py
+python3 tests/test_py311_syntax.py      # nothing that only Python 3.12 accepts: the pack runs on 3.11
 python3 tests/test_ci_workflow.py      # the CI workflow runs ./run_tests.sh on pull requests and main, with no secrets
 python3 tests/test_personal_config.py   # the CSM's own settings in a git-ignored file; never a second way to set the guard's address
 python3 tests/test_setup_guide.py       # the generated set-up guide and the optional-field report cannot drift

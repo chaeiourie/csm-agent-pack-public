@@ -135,11 +135,16 @@ Work through signals/risk/<today>.candidates.jsonl one account at a time.
    sources agreeing is stronger evidence, not double counting. Linking is
    only for signals raised from the same remark, or a brief item about the
    competitor the customer themselves named.
-6. Rewrite "summary" as one sentence a CSM could say aloud: who said what,
-   or what changed. Keep every number and date exactly as given.
+6. Rewrite "summary" only when the script's sentence misses what the evidence shows; otherwise leave it as it is. A rewrite is plain words a
+   CSM could say aloud, and scripts/validate.py refuses it unless: it is at most 60 words; every number, date and month name is already in
+   the script's sentence or in an evidence quote (no rounding, no new figures); it holds no link, email address, price, discount, contract
+   term, roadmap date or legal position; and scripts/injection.py flags nothing in it. Use the company's own unit and live words from
+   config/company.json, never another company's. Copy the script's original sentence, exactly, into "script_summary". When you changed
+   nothing, leave "script_summary" out.
+   Say who said what, or what changed.
 7. Write signals/risk/<today>.jsonl: every candidate you reviewed, one JSON object per
    line, fields unchanged except status, severity (lowered one level only
-   when downgraded), summary, context_class, judgement_reason, related.
+   when downgraded), summary, script_summary (when summary changed), context_class, judgement_reason, related.
    If signals/risk/<today>.jsonl exists, it holds only rows you or a triage escalation wrote in this same run (the
    candidate scripts move any earlier file aside to state/superseded/). Append to those, never replace them, and do not write a row twice.
    Rows already in a file that you did not write in this run are not decisions: if you find any, say so and review every candidate anyway.

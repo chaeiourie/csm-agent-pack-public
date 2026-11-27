@@ -381,7 +381,7 @@ def main():
     joined_by_name, owner_guess = [], []
     stack = {"name": name, "label": f"your exports ({', '.join(sorted({f.split('/')[0] for f in files if '/' in f and not f.startswith('_derived')})) or 'one folder'}), read by the stack worked out from them", "company_key": "account_id",
              "sources": {}, "value_maps": {}, "to_confirm": {}, "write_targets": {"system": "", "timeline": "", "cta": "", "ai_fields": ""},
-             "connectors": {"read": [], "write": [], "guard": "Tools not listed in config/permissions.json tool_map: reads are allowed, anything whose name looks like a write is blocked."}}
+             "connectors": {"read": [], "write": [], "guard": "Tools not listed in config/permissions.json tool_map are blocked unless they match its read_allowlist (a read verb at the start of the last name segment, no write-like word anywhere)."}}
     report = []; used_by_file = {}
     seg_rule = ((_company() or {}).get("segment") or {}).get("rule")
     skip_guess = {"account.segment"} if seg_rule in ("top_n", "list") else set()      # the CSM gave a segment rule: no column is guessed as the segment

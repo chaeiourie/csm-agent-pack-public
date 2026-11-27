@@ -307,7 +307,7 @@
    "scripts/api_pull.py with config/api_sources/tableau_view.example.json (unverified example)"
   ],
   "write": [],
-  "guard": "No Tableau tool is in config/permissions.json tool_map. Tableau is read-only here: extracts are dropped in the inbox or pulled by scripts/api_pull.py (capability telemetry.read, already auto). Any connector tool whose name looks like a write is blocked by the guard; reads are allowed."
+  "guard": "No Tableau tool is in config/permissions.json tool_map. Tableau is read-only here: extracts are dropped in the inbox or pulled by scripts/api_pull.py (capability telemetry.read, already auto). Any unmapped connector tool is blocked by the guard unless it matches read_allowlist."
  },
  "owner_must_do": [
   "Export the six Tableau views with exactly the headers in docs/HISTORY.md section 9, or run scripts/setup_stack.py on a real extract and compare",

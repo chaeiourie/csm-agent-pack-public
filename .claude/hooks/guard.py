@@ -3,6 +3,7 @@
 
 Reads the tool call on stdin (Claude Code hook JSON: tool_name, tool_input),
 looks the tool up in config/permissions.json and applies the capability's mode.
+A connector tool that is not in tool_map is denied unless it is an allow-listed read (read_allowlist).
 Exit 0 lets the call run. Exit 2 blocks it and prints the reason to stderr,
 which the model sees. Anything unexpected blocks: this hook fails closed.
 
@@ -57,10 +58,8 @@ def main():
 
     cap = next((m["capability"] for m in perms["tool_map"] if re.search(m["pattern"], tool)), None)
     if cap is None:
-        if re.search(perms["write_like_pattern"], tool.split("__")[-1]):
-            block(f"'{tool}' is not in the tool map and its name looks like a write.",
-                  "report it so a person can add it to config/permissions.json.")
-        sys.exit(0)                                  # unknown read-only tool
+        unmapped_decision(tool, perms)               # default deny: exits 0 only for an allow-listed read
+        sys.exit(0)
 
     caps, lim = perms["capabilities"], perms["limits"]
     addrs = sorted({a.lower() for s in strings(tin) for a in EMAIL.findall(s)})
@@ -118,6 +117,36 @@ def main():
     if mode == "outbox": block(f"{cap} is switched to the outbox.", f"run python3 scripts/outbox.py {cap.split('.')[0]} <file>.")
     if mode == "shadow": block(f"{cap} is in shadow mode.", "run python3 scripts/outbox.py shadow <file> to record what you would have written.")
     block(f"{cap} is not allowed (mode: {mode}).")
+
+READ_VERB = re.compile(r"^(get|list|search|read|fetch|query)([-_A-Z0-9]|$)")
+
+def read_allowlist(perms):
+    """The compiled read_allowlist, or None when it is missing, empty or malformed (then nothing unmapped may run).
+    A pattern must be a string, compile, and be anchored (^...$), so one loose pattern cannot allow a whole server."""
+    raw = perms.get("read_allowlist")
+    if not isinstance(raw, list) or not raw: return None
+    out = []
+    for pat in raw:
+        if not isinstance(pat, str) or not pat.startswith("^") or not pat.endswith("$"): return None
+        try: out.append(re.compile(pat))
+        except re.error: return None
+    return out
+
+def unmapped_decision(tool, perms):
+    """A connector tool nobody mapped runs only if its FULL name matches a read_allowlist pattern, its last name segment
+    starts with a read verb, and no write-like word appears anywhere in the full name. Otherwise it is blocked."""
+    hint = "a person maps the tool in config/permissions.json: add it to tool_map with its capability, or to read_allowlist if it only reads."
+    allow = read_allowlist(perms)
+    if allow is None:
+        block(f"'{tool}' is not in the tool map and config/permissions.json has no valid read_allowlist (missing, empty or malformed), so no unmapped tool may run.", hint)
+    try: write_like = re.compile(perms["write_like_pattern"])
+    except Exception: block("config/permissions.json write_like_pattern is missing or invalid.", hint)
+    if write_like.search(tool):
+        block(f"'{tool}' is not in the tool map and its name contains a write-like word.", hint)
+    if not READ_VERB.match(tool.split("__")[-1]):
+        block(f"'{tool}' is not in the tool map and its last name segment does not start with a read verb (get, list, search, read, fetch, query).", hint)
+    if not any(p.search(tool) for p in allow):
+        block(f"'{tool}' is not in the tool map and does not match read_allowlist.", hint)
 
 def now_utc(perms):
     """Real time, except in the test profile where a fixed clock can be supplied."""
