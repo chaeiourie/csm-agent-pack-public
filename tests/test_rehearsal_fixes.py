@@ -142,6 +142,8 @@ check("setup: a competitor short form that is an ordinary word ('Beacon' for Bea
 check("dates: an Excel serial day number reads as a date (45000 is 2023-03-15, 46338.5 is 2026-11-12) and a short number is not a date",
       str(common.parse_date("45000")) == "2023-03-15" and str(common.parse_date("46338.5")) == "2026-11-12" and common.parse_date("1234") is None and common.parse_date("99999") is None)
 import draft_lib
+if not draft_lib.accounts() or not (ROOT / "data/metrics").is_dir():      # a fresh checkout has no ingested accounts yet (the later suites ingest; this one needs them first)
+    for _step in ("ingest", "compute_metrics"): subprocess.run([sys.executable, f"scripts/{_step}.py"], cwd=ROOT, check=True, capture_output=True)
 _aid = next(iter(draft_lib.accounts()))
 _real = draft_lib.load_json
 def _blank_load(path, *a, **k):
