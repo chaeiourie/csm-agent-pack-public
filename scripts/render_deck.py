@@ -5,7 +5,7 @@ Usage: python3 scripts/render_deck.py decks/<day>/<account_id>-<slug>.deck.json 
 Spec: {"account_id", "kind": engagement|review|meeting|leave_behind (none = engagement), "intent",
        "purpose": (meeting decks) kickoff|success_plan_review|renewal_prep|exec_reconnect|onboarding_check,
        "shape": Grow|Fix|Prove|Prepare|Decide|Recover|Composed, "why_this_shape", "left_out",
-       "footer": one line the engagement-drafter writes for this deck (who it is for, that it is a draft for the CSM to review),
+       "footer": one line the engagement-drafter writes for this deck (who prepared it and for whom, as the customer reads it; check K10 fails internal wording),
        "slides": [{"type": content (default)|title|agenda|table|kpi|chart|section|appendix, "heading",
                    content: "bullets" (up to 4) and an optional "chart"; title/section: "subtitle"; agenda: "items";
                    table: "table": {"columns": [...], "rows": [[...]]}; kpi: "kpis": [{"label", "value", "note"}] (up to 4);
@@ -117,7 +117,7 @@ def _chart_problems(n, ch):
 def footer_problems(spec, sheet=None):
     """The agent-written footer. Hook for check K10 (no internal wording); here: present, one short line, and no figure outside the facts the deck cites."""
     f = spec.get("footer")
-    if not isinstance(f, str) or not f.strip(): return ["no footer: the engagement-drafter writes one line for every deck (who it is for, that it is a draft for the CSM to review); the renderer adds none"]
+    if not isinstance(f, str) or not f.strip(): return ["no footer: the engagement-drafter writes one line for every deck (who prepared it and for whom, as the customer reads it; check K10 fails internal wording); the renderer adds none"]
     out = []
     if "\n" in f or words(f) > LIMITS["footer_words"] or len(f) > LIMITS["footer_chars"]: out.append(f"the footer is one line of at most {LIMITS['footer_words']} words")
     if sheet is not None and nums(f):
@@ -126,17 +126,41 @@ def footer_problems(spec, sheet=None):
         if nums(f) - cited: out.append(f"the footer states numbers {sorted(nums(f) - cited)} that are not in a fact the deck cites")
     return out
 
-def problems(spec, sheet=None, has_open_risk=False, kinds=None):
+def kind_problems(spec, kinds=None):
+    """K1: the kind is known and the slide count is in that kind's range (config/deck_kinds.json); appendix slides are CSM copy only and come last."""
     out = []; slides = spec.get("slides") or []; kinds = kinds or load_kinds()[0]; kind = kind_of(spec)
-    if not spec.get("intent"): out.append("no intent line")
-    if spec.get("shape") not in SHAPES: out.append(f"shape must be one of {sorted(SHAPES)}")
-    out += footer_problems(spec, sheet) + purpose_problems(spec)
     if kind not in kinds: out.append(f"kind must be one of {sorted(kinds)}")
     else:
         lo, hi = kinds[kind]["slides"]; body = [s for s in slides if s.get("type") != "appendix"]; app = len(slides) - len(body)
         if not lo <= len(body) <= hi: out.append(f"a {kind} deck has {lo} to {hi} slides; this has {len(body)}")
         if app > kinds[kind]["appendix_max"]: out.append(f"a {kind} deck may carry at most {kinds[kind]['appendix_max']} appendix slides (CSM copy only); this has {app}")
         if any(s.get("type") == "appendix" for s in slides[:len(body)]) and app: out.append("appendix slides come last")
+    return out
+
+def number_problems(spec, sheet):
+    """K3: every number on a slide (heading, bullet, table cell, KPI tile, chart value) is in a fact that slide cites, and that fact is customer-safe
+    (the CSM-only appendix may use any fact). Needs the fact sheet; without one nothing can be checked."""
+    out = []; slides = spec.get("slides") or []; facts = {f["id"]: f for f in (sheet or {}).get("facts", [])}
+    for n, s in enumerate(slides, 1):
+        ty = s.get("type") or "content"; ch = s.get("chart")
+        shown = nums(" ".join(slide_texts(s))) | {_num_text(v) for v in (ch or {}).get("values", []) if isinstance(v, (int, float))}
+        if sheet is not None:
+            unknown = [i for i in s.get("evidence", []) if i not in facts]
+            if unknown: out.append(f"slide {n}: evidence ids {unknown} are not on the fact sheet")
+            unsafe = [] if ty == "appendix" else [i for i in s.get("evidence", []) if i in facts and not facts[i]["customer_safe"] and nums(facts[i]["text"]) & shown]
+            if unsafe: out.append(f"slide {n}: uses figures from facts that are not customer-safe: {unsafe}")
+            allowed = set().union(*[nums(facts[i]["text"]) for i in s.get("evidence", []) if i in facts]) if s.get("evidence") else set()
+            if ch and ch.get("axis_min"): allowed |= {_num_text(ch["axis_min"])}      # the baseline the agent states is layout, not a claim
+            stray = sorted(shown - allowed)
+            if stray: out.append(f"slide {n}: numbers {stray} are not in the facts listed as this slide's evidence")
+    return out
+
+def problems(spec, sheet=None, has_open_risk=False, kinds=None):
+    out = []; slides = spec.get("slides") or []; kinds = kinds or load_kinds()[0]; kind = kind_of(spec)
+    if not spec.get("intent"): out.append("no intent line")
+    if spec.get("shape") not in SHAPES: out.append(f"shape must be one of {sorted(SHAPES)}")
+    out += footer_problems(spec, sheet) + purpose_problems(spec)
+    out += kind_problems(spec, kinds)
     if spec.get("shape") == "Grow" and has_open_risk: out.append("the growth conversation is closed for this account (see the fact sheet's Account status line): the deck may be Fix, Prove, Prepare or Recover, not Grow")
     facts = {f["id"]: f for f in (sheet or {}).get("facts", [])}
     titles = [n for n, s in enumerate(slides, 1) if s.get("type") == "title"]
@@ -175,16 +199,7 @@ def problems(spec, sheet=None, has_open_risk=False, kinds=None):
         if ty == "chart" and not ch: out.append(f"slide {n}: a chart slide needs a chart")
         if ch and ty not in ("content", "chart"): out.append(f"slide {n}: only a content or chart slide has a chart")
         if ch: out += _chart_problems(n, ch)
-        shown = nums(" ".join(slide_texts(s))) | {_num_text(v) for v in (ch or {}).get("values", []) if isinstance(v, (int, float))}
-        if sheet is not None:
-            unknown = [i for i in s.get("evidence", []) if i not in facts]
-            if unknown: out.append(f"slide {n}: evidence ids {unknown} are not on the fact sheet")
-            unsafe = [] if ty == "appendix" else [i for i in s.get("evidence", []) if i in facts and not facts[i]["customer_safe"] and nums(facts[i]["text"]) & shown]
-            if unsafe: out.append(f"slide {n}: uses figures from facts that are not customer-safe: {unsafe}")
-            allowed = set().union(*[nums(facts[i]["text"]) for i in s.get("evidence", []) if i in facts]) if s.get("evidence") else set()
-            if ch and ch.get("axis_min"): allowed |= {_num_text(ch["axis_min"])}      # the baseline the agent states is layout, not a claim
-            stray = sorted(shown - allowed)
-            if stray: out.append(f"slide {n}: numbers {stray} are not in the facts listed as this slide's evidence")
+    out += number_problems(spec, sheet)
     return out
 
 def open_risk(sheet):
