@@ -33,28 +33,10 @@ Ask, with permission only. With a confirmed win in the last 90 days: whether the
 - Internal note to the AE before any customer contact (audience ae); for tier 1 it asks the AE to bring in marketing. This note is the only output until the AE's yes is logged as a timeline note (subject starting "AE agreed to the advocacy ask"); the customer draft comes on a later /prep run.
 - The CSM logs: the tier, who was told and when, the answer, the policy checked, the date of the ask.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: A small ask from {{company}}
-
-Hi {{first_name}},
-
-Option A, with a confirmed win: {{topic}}
-
-Would you be open to talking about a reference or a short written story? It is entirely your choice, and a no is fine. If yes, your own team would approve every word first.
-
-Option B, with no recent win: replace the two lines above with one of the next two, and keep one.
-
-Would you be open to a short conversation about how {{core_product}} is working for {{account_name}}? It is entirely your choice, and a no is fine.
-
-You left a comment in your last survey. May I quote it, in your words, with your team's approval first? A no is fine.
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Make one small ask that the account's situation supports: with a confirmed win, a reference or a short story; without one, a short conversation about how {{core_product}} is working. A quote from a survey comment is allowed only if the fact sheet carries it, and only with an offer of the team's approval first. Say that a no is fine. Never ask while the account has a live problem, and check the ask against the renewal first. Choose the angle yourself from the signals.
 ## Do not
 - Never sent automatically, for any account.
 - Do not promise anything in return: no discount, credit, gift, term or early access.

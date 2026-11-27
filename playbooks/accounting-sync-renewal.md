@@ -28,24 +28,10 @@ Get the accounting-sync connection reconnected before it lapses, so invoices kee
 - Timeline entry.
 - CTA 'Accounting-sync connection expiry', due before the expiry date.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Your accounting-sync connection expires on {{date}}
-
-Hi {{first_name}},
-
-The accounting-sync connection for {{account_name}}'s {{core_product}} expires on {{date}}. If it lapses, invoices raised in {{core_product}} stop reaching your accounting system until it is reconnected.
-
-Reconnecting takes a few minutes in the integration settings and needs an admin login for the accounting system. The steps are here: {{resource_link}}
-
-Could you let me know once it is reconnected, or if you would like a hand?
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Say plainly which connection expires and on what date (fact sheet), and what stops working if it lapses, using only what the playbook and resource page state. Say who needs to act (an admin login is usually needed) and give the resource link. Ask them to say once it is done or if they want help. Write to the admin who holds the connection, not to an executive. Decide the tone from how close the date is.
 ## Do not
 - Do not send to an executive.
 - Do not send twice in 14 days.

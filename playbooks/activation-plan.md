@@ -25,20 +25,10 @@ Agree a dated plan to reach full {{live_noun}}.
 - Timeline entry.
 - CTA only if no plan exists after two weeks.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Your remaining {{core_product}} rollout
-
-Hi {{first_name}},
-
-{{activated}} of {{licensed}} licensed {{units}} are {{live_word}}. Could you share the plan for the rest, even roughly? I will line up help for each phase.
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+State how many licensed {{units}} are {{live_word}}, from the fact sheet with its date, and ask for the plan for the rest, even roughly. Offer help for each phase. Keep it short; do not read meaning into the figure.
 ## Do not
 - Do not treat a phased plan as a problem.
 

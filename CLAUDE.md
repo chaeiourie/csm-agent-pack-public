@@ -92,7 +92,7 @@ python3 scripts/setup_interview.py greet | choose | status | next | answer <id> 
 python3 scripts/confirm_csm_email.py [address]   the CSM's own address for the guard; a person's, at a terminal (agents cannot write config/csm_identity.json)
 python3 scripts/setup_interview.py is-demo ; sandbox -- <cmd>   is this the demo profile; run the checks on the demo in a throwaway copy
 python3 scripts/setup_company.py <answers.json> [--check]   your company's products, competitors and categories -> config, plus a pitch playbook per add-on and a renewal playbook per expiring item (the scripted alternative to /setup)
-python3 scripts/render_playbook.py <play> [--template] | --list   a playbook with the company's words filled in (the only way an agent reads a play)
+python3 scripts/render_playbook.py <play> | --list   a playbook with the company's words filled in (the only way an agent reads a play)
 python3 scripts/check_playbooks.py          every play named in config has a file, and every file has the same headings
 python3 scripts/check_links.py <draft.md> [--account <id>]   a link in a draft must be in config/resources.json (an entry with no link yet is not offered)
 python3 scripts/package_plugin.py [dir]     agents, skills and commands as a Claude Code plugin in dist/

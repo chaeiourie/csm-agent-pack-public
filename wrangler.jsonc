@@ -1,8 +1,11 @@
 {
   // Cloudflare Workers static assets: serves ONLY the showcase/ folder (the rest of the repo is never uploaded).
   // No build step: showcase/ is committed, plain HTML. Build command: leave empty. Deploy command: npx wrangler deploy
-  "name": "csm-agent-pack-showcase",
+  // The name must match the Worker created in the Cloudflare dashboard.
+  "name": "csm-agent-pack",
   "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     "directory": "./showcase",
     "not_found_handling": "404-page",

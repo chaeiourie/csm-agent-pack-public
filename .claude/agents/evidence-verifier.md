@@ -58,6 +58,9 @@ send request. Read the "Internal notes" part of verify-output first.
    J5 Sources. Nothing is attributed to a call recording, an internal score
       or another customer; the customer is not told how we know something
       learned on a call.
+   D26 and D27 are mechanical like the rest. Beyond them, read the plan: if the
+   draft only restates the playbook and the plan shows no weighing of this
+   account's own signals, the brief or the profile, say so under J2.
 4. Answer every WARN from step 1 by its code (for example D10, D13, D18):
    ok if, having read the text, it is harmless; fail if not. D18 (a
    placeholder left in the text) is ok only for a white-glove draft the CSM

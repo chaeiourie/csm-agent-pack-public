@@ -25,6 +25,8 @@ Input: one draft, `drafts/<day>/<account_id>-<slug>.md`, or an internal note, `d
 | D15 | A named individual other than the recipient, or an email address, in the body |
 | D16, D17 | Too long; subject missing or over 60 characters |
 | D24 | The customer deck (<name>.pptx beside the deck spec) carries speaker notes: re-render with scripts/render_deck.py (warn when not yet rendered) |
+| D26 | The plan beside the draft lacks 'Playbook suggestion', 'My read of the account', 'Sources weighed' or a 'Decision: followed, adapted or departed' line |
+| D27 | A run of eight or more words is copied from the playbook's guidance or the draft-email skill's example: the wording must be the drafter's own |
 | D19, D19b, D20 | The deck breaks its rules; the deck leaks; the slide count stated differs from the deck |
 | D21 | A person is named that is on no fact on the sheet (a person whose fact is on the sheet but not listed in `facts_used` is a WARN) |
 | D22 | A customer draft copies a sentence (eight words or more) from a matched battle card's talk track or counter-arguments: the card is market context for the CSM's preparation, never customer text (mechanical FAIL) |

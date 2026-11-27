@@ -32,9 +32,8 @@ Make the AE aware; help the customer plan capacity.
 - Timeline entry.
 - CTA for the AE.
 
-## Draft template
+## Drafting guidance
 None, on purpose. A conversation about going over {{licence_word}} touches cost, so it is the AE's. The CSM tells the AE in an internal note; anything the customer receives is written by the CSM and the AE together, never from a template.
-
 ## Do not
 - Never sent automatically, for any account.
 - No price.

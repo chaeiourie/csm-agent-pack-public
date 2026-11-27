@@ -36,27 +36,10 @@ Share the two dated readings of the climb and offer a short call to hear how it 
 - No CTA unless the admin says something needs follow-up.
 - The CSM logs: the readings used, the date.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-{{#volume}}
-Subject: {{Volume_unit}} are up at {{account_name}}
-{{/volume}}
-{{^volume}}
-Subject: {{Live_noun}} is up at {{account_name}}
-{{/volume}}
-
-Hi {{first_name}},
-
-{{topic}} {{#volume}}That is a real climb in {{volume_unit}} through {{core_product}}, and it is good to see.{{/volume}}{{^volume}}That is a real climb in {{units}} active in {{core_product}}, and it is good to see.{{/volume}}
-
-If you are willing, I would like a short call to hear how it has gone, so it can be kept as the rollout grows. Would a time in the next two weeks suit?
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Recognise the rise by stating the dated readings from the fact sheet, with no cause given, and no one credited or thanked. Ask, if it fits, for a short conversation about how it went. Hold the message if the recipient has a live problem. Choose the ask yourself.
 ## Do not
 - Do not say what caused the climb, and do not credit any {{core_product}} feature or event.
 - Do not send while the win is held (open P1 ticket, confirmed risk of medium or higher, orange or red band, an open adoption action of medium or higher, or an open P1 or P2 ticket raised by the recipient): wait for release_when.

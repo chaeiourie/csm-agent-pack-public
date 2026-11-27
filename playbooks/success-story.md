@@ -28,23 +28,10 @@ Give the CSM and marketing a short story with dates and the two readings, withou
 - Internal note to marketing (audience marketing; the same rules as an AE note: facts from the fact sheet, no customer-facing promise).
 - The CSM logs: the readings, the date, who received the story.
 
-## Draft template
-An internal note, never sent to the customer. Use only facts from the fact sheet; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the note fresh, in your own words, from the fact sheet, after weighing this guidance against your own read of the account. Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Success story: {{account_name}}
-
-What happened: {{topic}}
-
-Readings: {{live_noun}} on {{date}} was {{pct}}. The second dated reading is on the fact sheet.
-
-Two readings, not a cause. Nothing here says what produced the change, and it must not be told that way.
-
-Customer permission to use the story: not available until the CSM confirms.
-
-{{csm_name}}
-```
-
+A note to the CSM: what happened, with the dated readings from the fact sheet and no cause. Customer permission to use the story is not available until the CSM confirms it.
 ## Do not
 - Do not claim the task, a feature or {{core_product}} caused the change.
 - Do not name the customer outside this note without their permission.

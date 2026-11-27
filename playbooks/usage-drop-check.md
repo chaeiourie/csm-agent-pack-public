@@ -38,33 +38,10 @@ Learn whether the drop in {{units}} {{live_word}} was on purpose.
 - Timeline entry.
 - CTA '{{#volume}}{{Volume_unit}}{{/volume}}{{^volume}}{{Live_noun}}{{/volume}} drop', due in 5 days.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-{{#volume}}
-Subject: A change in your {{volume_unit}}
-
-Hi {{first_name}},
-
-The number of {{volume_unit}} through {{core_product}} for {{account_name}} has fallen over the last month. If that was planned (a quiet period, a project that ended), no action is needed.
-
-If it was not expected, I would like to help find the cause quickly. Could we look at it together this week?
-{{/volume}}
-{{^volume}}
-Subject: A change in the number of {{units}} {{live_word}}
-
-Hi {{first_name}},
-
-The number of {{units}} {{live_word}} in {{core_product}} for {{account_name}} has fallen over the last month. If that was planned ({{units}} retired or returned), no action is needed.
-
-If it was not expected, I would like to help find the cause quickly. Could we look at it together this week?
-{{/volume}}
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Say that the figure has fallen over the period, with dated readings from the fact sheet. Give room for a planned reason first. Offer to find out together if it was not planned. Do not state a cause.
 ## Do not
 - Do not state a cause.
 

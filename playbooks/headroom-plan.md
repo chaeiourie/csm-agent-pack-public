@@ -31,21 +31,10 @@ Tell the AE, with dates, that {{live_noun}} is nearing the licensed count so cap
 - Who is told: the AE; the partner first where the channel is partner-led, distributor or unknown (internal note, audience ae).
 - The CSM logs: who was told and when, the CTA.
 
-## Draft template
-An internal note, never sent to the customer. Use only facts from the fact sheet; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the note fresh, in your own words, from the fact sheet, after weighing this guidance against your own read of the account. Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Capacity planning: {{account_name}}
-
-For the AE: {{activated}} {{units}} are {{live_word}} against {{licensed}} licensed. {{topic}}
-
-The readings are dated on the fact sheet. This is a heads-up so capacity is planned before the account goes over its {{licence_word}}. It is a planning note only: nothing about cost or quantity is proposed.
-
-Channel: check the fact sheet; if partner-led, distributor or unknown, the partner named in the fact sheet hears first.
-
-{{csm_name}}
-```
-
+A note to the AE: the account is getting close to its {{licence_word}}, with the dated readings from the fact sheet. Say that this is a planning heads-up only. Propose nothing about cost or quantity. For a partner-led, distributor or unknown channel, the partner hears first.
 ## Do not
 - Never state a price, quantity or discount.
 - Never contact the customer about the {{licence_word}} before the AE and partner are aligned, or while the growth conversation is closed.

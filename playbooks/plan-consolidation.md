@@ -22,9 +22,8 @@ Make the AE aware.
 ## Internal tasks
 - Note for the AE.
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - Never sent automatically, for any account.
 - No price.

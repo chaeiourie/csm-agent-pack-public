@@ -22,9 +22,8 @@ Give the champion the evidence to justify the line item.
 ## Internal tasks
 - Timeline entry (internal).
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - No discount talk.
 - Do not promise roadmap items as justification.
