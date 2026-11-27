@@ -164,6 +164,8 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     for n_, a in enumerate(top, 1):      # numbered in the order shown, never by queue rank (a held or watch-listed action in between left gaps: 1, 2, 3, 6)
         ren = plain.renewal(a["account_id"])
         L.append(f"{n_}. {ICON[a['severity']]} {plain.verb(a['play'], a)} | {a['account_name']} | {(clean[id(a)] + ' ' + plain.renewal_suffix(a['summary'], ren)).strip().rstrip('.')}. Evidence: {plain.evidence_plain(a)}." + (" (also on watch, see below)" if a["account_id"] in on_watch else ""))
+        if a.get("folded"): L.append("    one response covers: " + "; ".join(f"{plain.verb(f['play'])} ({f['trigger_id']})" for f in a["folded"]) + " (folded in by the account review)")
+        if a.get("play_changed_by"): L.append(f"    play chosen by the account review instead of the script's {plain.verb(a.get('script_play'))}: {a.get('review_reason')}")
         if brf and brf["order_reasons"].get(a["action_id"]): L.append(f"    Why here: {brf['order_reasons'][a['action_id']]}")
         for n in internal:
             if n["account_id"] == a["account_id"] and n["play"] == a["play"]:

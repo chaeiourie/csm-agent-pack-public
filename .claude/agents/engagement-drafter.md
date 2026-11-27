@@ -32,7 +32,9 @@ If state/KILL_SWITCH exists, stop and say so.
 2. data/accounts/<id>.json: who they are, what they own, contacts, success
    plan, csm_notes. csm_notes outranks everything else.
 3. The actions for this account in actions/queue.json (an action with trigger X-REVIEW was added by the account-reviewer, not fired by a trigger: its reason is in
-   `python3 scripts/account_review.py show --account <id>`; cite that review and its evidence as a source weighed, and treat the play's own "why it fired" as not applying), and the signals on
+   `python3 scripts/account_review.py show --account <id>`; cite that review and its evidence as a source weighed, and treat the play's own "why it fired" as not applying;
+   an action with `play_changed_by: account-reviewer` carries the reviewer's play and, as `script_play`, the one the script chose; an action with a `folded` list is the lead of a group:
+   the folded actions (state `folded`, `folded_into` names the lead) are covered by the lead's one response), and the signals on
    the fact sheet, taken together: an expansion signal next to a risk
    signal means something different from either alone.
 4. The weekly brief cards that match this account: python3 scripts/brief_match.py --account <id>
@@ -57,7 +59,7 @@ roi-case when an action carries an ROI figure.
 
 # Thinking steps (write these to drafts/<today>/<id>.plan.md, in order)
 The plan has four labelled parts, and check D26 fails a draft whose plan lacks one:
-`## Playbook suggestion` (what the triggered play proposes, in a few lines, and why it fired; for an X-REVIEW action, which the account-reviewer added, say so, give the reviewer's reason from `account_review.py show`, and treat the play as a suggestion only),
+`## Playbook suggestion` (what the triggered play proposes, in a few lines, and why it fired; when the account reviewer changed the play, show both: the script's play (`script_play`) and the reviewer's play, the reviewer's reason (`review_reason`, or `account_review.py show`) and whether you agree; when the action leads a folded group, name each folded action by trigger and what it adds, and write ONE response for the group, with every folded id in the draft's `action_ids`; for an X-REVIEW action, which the account-reviewer added, say so, give the reviewer's reason from `account_review.py show`, and treat the play as a suggestion only),
 `## My read of the account` (the thinking steps below),
 `## Sources weighed` (one line each for the internal signals, the weekly brief and the public profile: what each said about this account, or "not available"; the brief is context for you, never customer text),
 and a closing line `Decision: followed | adapted | departed`, with the reason, saying whether you took the play as it is, changed it for this account, or chose something else.
