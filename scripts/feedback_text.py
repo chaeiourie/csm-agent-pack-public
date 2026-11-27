@@ -210,20 +210,27 @@ def interpret(text, js, ctx):
     try: j = json.loads(js)
     except ValueError: print("NOT RECORDED: --json must be a JSON object."); return False
     kind, dec, target = (j or {}).get("kind"), (j or {}).get("decision"), str((j or {}).get("target") or "")
+    if not isinstance(j, dict): print("NOT RECORDED: --json must be a JSON object."); return False
+    if not str(text).strip(): print("NOT RECORDED: the CSM's sentence is empty."); return False
     if kind not in ("status", "action", "message"): print("NOT RECORDED: kind must be status, action or message."); return False
     if dec not in [d for d, _ in VOCAB[kind]]: print(f"NOT RECORDED: for a {kind} the decision is one of: " + ", ".join(d for d, _ in VOCAB[kind]) + "."); return False
     if flags(" ".join(str(j.get(k) or "") for k in ("why", "target"))): print("NOT RECORDED: the proposal text reads like an instruction."); return False
     accts, queue, ledger, labels = ctx; targets, _ = find_targets(text, target, accts, queue, ledger)
     if len(targets) != 1 or targets[0][0] != kind:
         print(f"NOT RECORDED: '{target}' is not exactly one {kind} target" + (f" (found: {'; '.join(t[2] for t in targets)})" if targets else " (found nothing)") + ". Ask the CSM which one."); return False
+    if kind == "status":      # the sentence must not name a different account than the proposal does
+        named, _ = find_targets(text, None, accts, queue, ledger); named = [t for t in named if t[0] == "status"]
+        if named and targets[0][1] not in {t[1] for t in named}:
+            print(f"NOT RECORDED: the sentence names {'; '.join(t[2] for t in named)}, but the proposal is for {targets[0][2]}. Ask the CSM which one."); return False
     k, tid, disp = targets[0]; script = {"status": "status_feedback.py", "action": "feedback.py", "message": "record_decision.py"}[kind]
-    PENDING.mkdir(parents=True, exist_ok=True); n = 1 + max([int(f.stem) for f in PENDING.glob("*.json")] + [0])
+    PENDING.mkdir(parents=True, exist_ok=True); nf = PENDING / ".next"; n = 1 + max([int(f.stem) for f in PENDING.glob("*.json")] + [int(nf.read_text() or 0) if nf.is_file() else 0]); nf.write_text(str(n))      # a number is never reused, even after a cancel
     note = text.strip() + " [read by the assistant, confirmed by the CSM]"
     (PENDING / f"{n}.json").write_text(json.dumps({"n": n, "at": datetime.now(timezone.utc).isoformat(), "text": text, "kind": kind, "id": tid, "target": disp, "decision": dec, "why": str(j.get("why") or ""), "command": ["scripts/" + script, tid, dec, note]}, indent=1) + "\n")
     print(f"I will record: {disp} -> {dec}" + (f" (your reason: {j.get('why')})" if j.get("why") else "") + f"\nYour words stay as the note. Confirm: python3 scripts/feedback_text.py --confirm {n}   Cancel: python3 scripts/feedback_text.py --cancel {n}")
     return True
 
 def finish(n, confirm):
+    if not str(n or "").isdigit(): print("NOT RECORDED: give the number of the proposal, for example --confirm 3."); return False
     f = PENDING / f"{n}.json"
     if not f.is_file(): print(f"NOT RECORDED: there is no pending proposal {n}."); return False
     p = json.loads(f.read_text()); ok = True

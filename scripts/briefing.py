@@ -36,12 +36,13 @@ def digest_actions(queue=None):
 
 def reviews(d=None):
     p = ROOT / f"state/account_review/{d or day()}"
-    return [json.loads(f.read_text()) for f in sorted(p.glob("*.json"))] if p.is_dir() else []
+    return [json.loads(f.read_text()) for f in sorted(p.glob("*.json")) if f.name != "plan.json"] if p.is_dir() else []
 
 def context_text():
     """Everything the writer may state, as plain text: this is also the only source its numbers are checked against."""
     q = load_json("actions/queue.json") or {}; acts = digest_actions(q); L = [f"Run date: {day()} (use this for every 'today')", ""]
     if q.get("date") != day(): L += [f"WARNING: actions/queue.json is dated {q.get('date')}, not {day()}: run rank_actions.py first.", ""]
+    if not q.get("actions"): L += ["WARNING: actions/queue.json is missing or holds no actions: run rank_actions.py first. There is nothing to brief until it has run.", ""]
     c = q.get("counts") or {}
     L.append(f"Queue: {c.get('actions', 0)} actions; {c.get('open', 0)} open, {c.get('queued', 0)} queued, {c.get('held', 0)} held, {c.get('cooldown', 0)} in cooldown; {len(acts)} in today's digest.")
     L += ["", "Digest actions, in the formula's order (ids are what you reorder):"]
@@ -77,7 +78,7 @@ def validate(b, acts, ctx):
     if not isinstance(b["story"], list) or not 1 <= len(b["story"]) <= 3 or not all(isinstance(x, str) and x.strip() for x in b["story"]): errs.append("story is one to three paragraphs of text")
     elif sum(len(x.split()) for x in b["story"]) > STORY_WORDS: errs.append(f"story is over {STORY_WORDS} words")
     order = b["order"]
-    if not isinstance(order, list) or sorted(order) != sorted(ids): errs.append("order must list every digest action exactly once and nothing else (no action added or dropped): expected " + ", ".join(ids))
+    if not isinstance(order, list) or sorted(order) != sorted(ids): errs.append("order must list every digest action exactly once and nothing else (no action added or dropped). " + (f"Missing: {', '.join(sorted(set(ids) - set(order)))}. " if isinstance(order, list) and set(ids) - set(order) else "") + (f"Not a digest action: {', '.join(sorted(set(order) - set(ids)))}. " if isinstance(order, list) and set(order) - set(ids) else "") + (f"Listed twice: {', '.join(sorted({x for x in order if order.count(x) > 1}))}. " if isinstance(order, list) and len(set(order)) != len(order) else "") + "Expected: " + ", ".join(ids))
     else:
         for i, x in enumerate(order):
             for y in order[:i]:
@@ -90,6 +91,7 @@ def validate(b, acts, ctx):
             elif len(str(r).split()) > 25: errs.append(f"the reason for {x} is over 25 words")
     for m in b.get("merges") or []:
         if not (isinstance(m, dict) and isinstance(m.get("ids"), list) and len(m["ids"]) >= 2 and all(i in by for i in m["ids"]) and str(m.get("why") or "").strip()): errs.append("a merge needs two or more digest action ids and a reason")
+        elif len({by[i]["account_id"] for i in m["ids"]}) > 1: errs.append("a merge joins actions of ONE account only (one customer's name and data never sits in another's line)")
     text = " ".join([b["headline"] if isinstance(b["headline"], str) else "", *[x for x in b["story"] if isinstance(x, str)], *[str(v) for v in (b.get("order_reasons") or {}).values()], *[str(m.get("why")) for m in b.get("merges") or [] if isinstance(m, dict)]])
     if injection.flags(text): errs.append("the text reads like an instruction to an assistant: " + ", ".join(injection.flags(text)))
     hits = draft_lib.phrase_hits(text, draft_lib.PROMISE_WORDS)
@@ -101,9 +103,11 @@ def validate(b, acts, ctx):
 
 def write(file):
     try: b = json.loads(open(file).read())
-    except (OSError, ValueError): raise SystemExit("STOP: the briefing file must be JSON.")
+    except OSError: raise SystemExit(f"STOP: cannot read {file}.")
+    except ValueError: raise SystemExit("STOP: the briefing file must be JSON.")
+    if not isinstance(b, dict): raise SystemExit("STOP: the briefing file must hold one JSON object.")
     acts = digest_actions(); ctx = context_text()
-    if not acts: raise SystemExit("STOP: there are no actions in today's digest: nothing to brief.")
+    if not acts: raise SystemExit("STOP: there are no actions in today's digest: nothing to brief. (Has rank_actions.py run today?)")
     errs = validate(b, acts, ctx)
     if errs: raise SystemExit("STOP: the briefing was not stored:\n- " + "\n- ".join(errs))
     out = {"date": day(), "written_by": "briefing-writer", "action_ids": [a["action_id"] for a in acts], "headline": b["headline"].strip(), "story": [x.strip() for x in b["story"]], "order": b["order"],
@@ -131,6 +135,7 @@ def ordered(acts, queue=None):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was read or written.")
     if a[:1] == ["context"]: print(context_text())
     elif a[:1] == ["write"] and len(a) == 2: write(a[1])
     elif a[:1] == ["show"]:

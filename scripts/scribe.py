@@ -149,7 +149,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     top = [a for a in queue["actions"] if a["in_digest"]]
     top, brf, brf_note = briefing.ordered(top, queue)      # the briefing-writer's order and words, only when written for exactly today's digest actions
     if brf:
-        L += ["*Today in short* (written by the briefing-writer from today's signals; the ranked queue keeps its own order)", brf["headline"]] + brf["story"] + [""]
+        L += ["*Today in short* (written by the briefing-writer from today's signals; the ranked queue keeps its own order)", brf["headline"], ""] + brf["story"] + [""]
     elif brf_note: L += [f"_{brf_note}_", ""]
     cav = []; clean = {}                                  # the renewal caveat is said once, in the header, not on every line
     for a in top:

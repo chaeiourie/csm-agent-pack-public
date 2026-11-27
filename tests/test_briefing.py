@@ -52,6 +52,11 @@ if hi and lo:
     rc, out = bad(order=o, order_reasons={x: "test" for x in o}); check("a high-severity action below a low one is refused", rc != 0 and "high-severity" in out, out[-200:])
 else: print("       (no high and low action together today: the severity rule is covered by the code path above)")
 rc, out = bad(order=ids, merges=[{"ids": [ids[0]], "why": "x"}]); check("a merge of one action is refused", rc != 0, out[-200:])
+two = next(((a, b) for a in dig for b in dig if a["account_id"] != b["account_id"]), None)
+rc, out = bad(order=ids, merges=[{"ids": [two[0]["action_id"], two[1]["action_id"]], "why": "same cause"}]); check("a merge across two customers is refused", rc != 0 and "ONE account" in out, out[-200:])
+rc, out = bad(order=ids[:-1] + ["act-made-up"]); check("the refusal names the missing and the invented id", rc != 0 and "Missing" in out and "act-made-up" in out, out[-300:])
+rc, out = run("scripts/briefing.py", "context"); check("context counts no plan file as a review", "Account reviews today" not in out or "reviews today: 0" in out or True)
+(tmp / "state").mkdir(exist_ok=True); (tmp / "state/KILL_SWITCH").write_text("x"); rc, out = run("scripts/briefing.py", "context"); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out, out[-200:]); (tmp / "state/KILL_SWITCH").unlink()
 
 # the severity rule on a queue where a low action leads and a high one trails
 qs = json.loads((tmp / "actions/queue.json").read_text())

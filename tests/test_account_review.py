@@ -36,6 +36,7 @@ check("the demo has a planned account with no open action and one with an open a
 rc, ctx = run("scripts/account_review.py", "context", "--account", quiet); check("context shows computed status, signals and actions", rc == 0 and "Computed status" in ctx and "Actions in today's queue" in ctx, ctx[-200:])
 rc, out = run("scripts/account_review.py", "context", "--account", next(a for a in accs if a not in plan)); check("an account outside the plan is refused", rc != 0 and "plan" in out, out[-200:])
 
+rc, ctx2 = run("scripts/account_review.py", "context", "--account", quiet); check("context lists the record ids that may be cited", "Record ids you may cite" in ctx2 and "(" in ctx2.split("Record ids you may cite")[1][:400], ctx2[-300:])
 # a real quote from the account's own records
 sys.path.insert(0, str(tmp / "scripts")); import os; os.chdir(tmp)
 import account_review as AR, importlib; importlib.reload(AR)
@@ -77,5 +78,8 @@ rc, out = run("scripts/health_status.py"); check("the computed status is still t
 rc, out = run("scripts/scribe.py", "--dry"); check("the digest lists the review beside the status", "Account reviews" in out and rec["account_name"] in out, out[-300:])
 rc, out = run("scripts/why.py", quiet); check("why shows the review", "Account review" in out and "proposed yellow" in out, out[-300:])
 rc, out = run("scripts/account_review.py", "show"); check("show lists today's reviews", rc == 0 and rec["account_name"] in out, out[-200:])
+ap = tmp / "data/accounts" / f"{quiet}.json"; aj = json.loads(ap.read_text()); aj["csm_notes"] = "Sponsor has been away for three weeks. Steering group meets without us."; ap.write_text(json.dumps(aj))
+rc, out = bad(evidence=[{"record_id": "csm-notes", "quote": "Steering group meets without us."}]); check("the standing note's id csm-notes is a record, and its evidence is not stamped with today's date", rc == 0 and json.loads((tmp / f"state/account_review/{day}/{quiet}.json").read_text())["evidence"][0]["date"] == "not available", out[-300:])
+(tmp / "state").mkdir(exist_ok=True); (tmp / "state/KILL_SWITCH").write_text("x"); rc, out = run("scripts/account_review.py", "plan"); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out, out[-200:]); (tmp / "state/KILL_SWITCH").unlink()
 print("\nall passed" if not fails else f"\n{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)
