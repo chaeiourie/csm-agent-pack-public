@@ -32,7 +32,7 @@ check("check_playbooks rejects a Subject line, a fenced block and a slot", all(c
 
 # 2. the drafter is told to weigh both, from internal and outside signals, and to write its own words
 ag = (work / ".claude/agents/engagement-drafter.md").read_text()
-for need in ("Playbook suggestion", "My read of the account", "Sources weighed", "Decision: followed | adapted | departed", "never copy", "weekly brief", "public profile"):
+for need in ("account_review.py show", "X-REVIEW", "Playbook suggestion", "My read of the account", "Sources weighed", "Decision: followed | adapted | departed", "never copy", "weekly brief", "public profile"):
     check(f"engagement-drafter.md says: {need}", need in ag)
 sk = (work / ".claude/skills/draft-email/SKILL.md").read_text()
 check("the draft-email skill says its example is for format only and is never reused", "format only" in sk and "never reuse" in sk)

@@ -273,6 +273,20 @@ def history_steps(day):
         out.append(f"  {label}: done" if rc == 0 else f"  {label}: not built ({(text.splitlines() or ['failed'])[-1][:100]})")
     return out
 
+def segment_line():
+    """How the week's accounts were split into white glove and scale, and why, in one plain line (a CSV with no segment column is the usual case)."""
+    from collections import Counter
+    segs, why = Counter(), Counter()
+    for f in sorted((ROOT / "data/accounts").glob("*.json")):
+        try: a = json.loads(f.read_text())
+        except ValueError: continue
+        segs[a.get("segment") or "unknown"] += 1; why[str(a.get("segment_source") or "not recorded")] += 1
+    if not segs: return "Segments: not available (no accounts were read)"
+    n = sum(segs.values()); wg = segs.get("white_glove", 0)
+    line = f"Segments: {wg} of {n} white glove, {segs.get('scale', 0)} scale (source: {'; '.join(k for k, _ in why.most_common(2))})"
+    if wg == n: line += ". Every account is white glove, the safe default: each is reviewed every run and nothing is sent. Add a segment column, or name your white-glove accounts at set-up, to split them"
+    return line
+
 def main():
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was run.")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -287,6 +301,7 @@ def main():
     (ROOT / "state/unmapped_headers.json").write_text(json.dumps({src.name: info["unmapped"]} if info["unmapped"] else {}, indent=1) + "\n")
     caps = load_json("state/capabilities.json"); rc, text = run("compute_metrics.py")
     out.append(f"Accounts read: {info['accounts']}" + ("; ids made from the names" if info["ids_made"] else ""))
+    out.append(segment_line())
     out.append("Columns used: " + ", ".join(f"{h} -> {f}" for h, f in info["mapped"].items()))
     if info["unmapped"]: out.append(f"Columns not recognised (listed in state/unmapped_headers.json): {', '.join(info['unmapped'])}")
     for h, f in info["guesses"].items(): out.append(f"  guess, not used: column \"{h}\" may be {FIELDS[f][0]}.{FIELDS[f][1]}")
