@@ -216,8 +216,10 @@ ABBREV = {"and": "", "intl": "international", "int'l": "international", "svcs": 
 def dup_key(name):
     """A name with legal suffixes, '&'/'and', case, punctuation and common abbreviations set aside ('ACME Limited', 'Acme Ltd' and 'Acme' -> 'acme'):
     two accounts with the same key are reported as a possible duplicate (never merged by themselves)."""
-    words = [ABBREV.get(w, w) for w in LEGAL.sub(" ", _plain(name)).split()]
-    return " ".join(w for w in words if w)
+    import unicodedata      # accents folded ('Café' = 'Cafe') and the spaces closed up ('Stream well' = 'Streamwell'): still the whole name, so two different names never meet
+    folded = "".join(c for c in unicodedata.normalize("NFKD", str(name or "")) if not unicodedata.combining(c))
+    words = [ABBREV.get(w, w) for w in LEGAL.sub(" ", _plain(folded)).split()]
+    return "".join(w for w in words if w)
 
 ALIASES = {}      # plain name in another export -> account id, from accounts.same_as entries that name no account row
 

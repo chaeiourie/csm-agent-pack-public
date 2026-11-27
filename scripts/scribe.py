@@ -211,9 +211,14 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         if len(diff) > 8: L.append(f"- and {len(diff) - 8} more in `state/account_review/{day}/`")
     dc = load_json("state/data_checks.json") or {}
     if dc.get("date") == str(day) and dc.get("checks"):
-        L += ["", "*Data checks* (found when the exports were read; the CSM or the data owner can fix them)"]
-        L += [f"- {plain.code_paths(plain.missing_plain(c['text']))} ({'fix in the ' + c['fix_in'] if c.get('fix_in') not in (None, 'none') else 'nothing to fix, for information'})" for c in dc["checks"][:8]]
-        if len(dc["checks"]) > 8: L.append(f"- and {len(dc['checks']) - 8} more in `state/data_checks.json`")
+        WAIT = ("id_unmatched", "possible_duplicate")      # rows that cannot be read until the CSM confirms a name: listed first and never cut off
+        waiting = [c for c in dc["checks"] if c.get("kind") in WAIT]; rest = [c for c in dc["checks"] if c.get("kind") not in WAIT]
+        if waiting:
+            L += ["", "*Waiting on a name confirmation* (these rows are not read until you say which customer they belong to; the accounts they would join are not assessed on them)"]
+            L += [f"- {plain.code_paths(plain.missing_plain(c['text']))}" for c in waiting]
+        L += ["", "*Data checks* (found when the exports were read; the CSM or the data owner can fix them)"] if rest else []
+        L += [f"- {plain.code_paths(plain.missing_plain(c['text']))} ({'fix in the ' + c['fix_in'] if c.get('fix_in') not in (None, 'none') else 'nothing to fix, for information'})" for c in rest[:8]]
+        if len(rest) > 8: L.append(f"- and {len(rest) - 8} more in `state/data_checks.json`")
     qn = [f"- {v['account_name']}: {q}" for k, v in sorted(hl["accounts"].items(), key=lambda kv: kv[1]["account_name"]) for q in plain.quiet_notes(k)] if hl else []
     if qn: L += ["", "*Quiet periods* (a fall inside one is not compared, so no fall is flagged for these accounts)"] + qn
     L += ["", "*Risk band changes*"] + ([f"- {x}" for x in changed + pending + [n for n in notes if not any(n.startswith(v['account_name'] + ":") and v["status"] == "red" for v in (hl or {"accounts": {}})["accounts"].values())]] or ["- none"])

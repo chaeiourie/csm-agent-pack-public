@@ -199,5 +199,11 @@ _vs = common.vocab(_vc); _vc2 = {**_vc, "usage": {"value_basis": "units"}}
 check("wording follows the pricing unit: a volume-priced company reads 'Share of workspaces live fell', a seat-priced one keeps 'Go-live'; the playbook noun is untouched",
       _vs.Live_share == "Share of workspaces live" and common.vocab(_vc2).Live_share == "Go-live" and _vs.Live_noun == "Go-live")
 
+import ingest as _ing
+check("names: accents and a split compound join ('Café Noir'='Cafe Noir', 'Stream-well Labs'='Streamwell Labs'), legal suffixes still set aside, a reordered name does not join",
+      _ing.dup_key("Café Noir") == _ing.dup_key("Cafe Noir") and _ing.dup_key("Stream-well Labs") == _ing.dup_key("Streamwell Labs") and _ing.dup_key("ACME Limited") == _ing.dup_key("Acme Ltd") and _ing.dup_key("Labs Streamwell") != _ing.dup_key("Streamwell Labs"))
+_scr = (ROOT / "scripts/scribe.py").read_text()
+check("digest: rows waiting on a name confirmation get their own heading ahead of the data checks and are never cut by the eight-line limit", "Waiting on a name confirmation" in _scr and "id_unmatched" in _scr and _scr.index("Waiting on a name confirmation") < _scr.index("*Data checks*"))
+
 print(f"\n{len(fails)} failed" if fails else "\nall rehearsal-fix checks passed")
 sys.exit(1 if fails else 0)
