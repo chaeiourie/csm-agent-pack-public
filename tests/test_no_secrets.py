@@ -15,11 +15,12 @@ def check(name, ok, detail=""):
     if not ok: fails.append(name)
 
 # key shapes are built from pieces so this file never matches itself
-KEY_SHAPES = [("Anthropic key", "sk" + "-ant-[A-Za-z0-9_-]{20,}"), ("OpenAI-style key", r"\bsk" + "-[A-Za-z0-9]{32,}"), ("GitHub token", r"\bgh[pousr]" + "_[A-Za-z0-9]{30,}"),
+KEY_SHAPES = [("Anthropic key", "sk" + "-ant-[A-Za-z0-9_-]{20,}"), ("generic sk- key", r"\bsk" + "-[A-Za-z0-9]{32,}"), ("GitHub token", r"\bgh[pousr]" + "_[A-Za-z0-9]{30,}"),
               ("GitHub fine-grained token", "github" + "_pat_[A-Za-z0-9_]{20,}"), ("AWS key id", r"\bAK" + "IA[0-9A-Z]{16}\\b"), ("Slack token", r"\bxox[abprs]" + "-[A-Za-z0-9-]{10,}"),
               ("Google API key", r"\bAI" + "za[0-9A-Za-z_-]{35}"), ("private key block", "-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE" + " KEY-----\\s*[A-Za-z0-9+/=\\n]{60,}"),
               ("bearer value", r"[Bb]earer\s+[A-Za-z0-9._-]{30,}")]
-DIRECT_CALL = re.compile(r"(^\s*(import|from)\s+(anthropic|openai)\b)|api\.anthropic\.com|api\.openai\.com|generativelanguage\.googleapis\.com", re.M)
+OTHER = "open" + "ai"      # other providers, spelled in pieces
+DIRECT_CALL = re.compile(r"(^\s*(import|from)\s+(anthropic|" + OTHER + r")\b)|api\.anthropic\.com|api\." + OTHER + r"\.com|generativelanguage\.googleapis\.com", re.M)
 BAKED_CRED = re.compile(r"""(api_key|auth_token|x-api-key|authorization)["']?\s*[:=]\s*["'][^"'$\s{]{12,}["']""", re.I)
 ONLY_MODEL_FILE = {"apps/sentinel/engine/llm.py"}        # the sentinel's opt-in model step: a key from the environment, a monthly spend cap, off without a key
 
@@ -67,7 +68,7 @@ check("every workflow that is not the sentinel's installs and runs no model pack
 
 # the showcase site and its Worker: static pages, no model, no secret
 site = [f for f in files if f.startswith("showcase/") and f.endswith((".html", ".js"))]
-net = [f for f in site if re.search(r"fetch\(\s*[\"'`]https?:|XMLHttpRequest|api\.anthropic|ANTHROPIC|openai", text(f) or "", re.I)]
+net = [f for f in site if re.search(r"fetch\(\s*[\"'`]https?:|XMLHttpRequest|api\.anthropic|ANTHROPIC|" + OTHER, text(f) or "", re.I)]
 check("no showcase page or script calls out to a model or any other host", not net, net)
 wr = text("wrangler.jsonc") or ""
 check("the Worker config serves static files only: no AI binding, no vars, no secrets", '"assets"' in wr and not re.search(r'"(ai|vars|secrets|services|kv_namespaces|d1_databases|durable_objects)"\s*:', re.sub(r"//.*", "", wr)), wr[:200])
