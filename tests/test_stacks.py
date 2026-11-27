@@ -122,8 +122,16 @@ def guard(tool):
     return r.returncode
 for tool in ("mcp__hubspot__create_note", "mcp__hubspot__update_company", "mcp__zendesk__update_ticket", "mcp__intercom__send_message", "mcp__notion__create_page", "mcp__attio__upsert_record", "mcp__planhat__delete_task", "mcp__linear__create_issue"):
     check(f"guard: {tool} is blocked until the owner maps it", guard(tool) == 2)
-for tool in ("mcp__hubspot__search_companies", "mcp__zendesk__get_ticket", "mcp__planhat__list_companies", "mcp__gong__get_transcript", "mcp__fireflies__get_transcript", "mcp__attio__query_records"):
-    check(f"guard: {tool} (a read) is allowed", guard(tool) == 0)
+READS = ("mcp__hubspot__search_companies", "mcp__zendesk__get_ticket", "mcp__planhat__list_companies", "mcp__attio__query_records")
+for tool in READS:
+    check(f"guard: {tool} (a read) is blocked until the owner adds it to read_allowlist (default deny)", guard(tool) == 2)
+pj = json.loads((gdir / "config/permissions.json").read_text())
+pj["read_allowlist"] = pj["read_allowlist"] + ["^mcp__(hubspot|zendesk|planhat|attio)__(get|list|search|read|fetch|query)([-_A-Za-z0-9]*)$"]
+(gdir / "config/permissions.json").write_text(json.dumps(pj))
+for tool in ("mcp__hubspot__search_companies", "mcp__zendesk__get_ticket", "mcp__planhat__list_companies", "mcp__attio__query_records"):
+    check(f"guard: {tool} (a read) is allowed once the owner lists it", guard(tool) == 0)
+check("guard: mcp__gong__get_transcript and mcp__fireflies__get_transcript match the transcripts.read pattern and stay allowed", guard("mcp__gong__get_transcript") == 0 and guard("mcp__fireflies__get_transcript") == 0)
+check("guard: a write on a listed server is still blocked", guard("mcp__hubspot__update_company") == 2)
 for f in sorted((ROOT / "config/stacks").glob("*.json")):
     d = json.loads(f.read_text())
     check(f"stack file {f.name}: has a name, a label, sources and a note on what the guard does with its connectors", all(k in d for k in ("name", "label", "sources")) and d.get("connectors", {}).get("guard") is not None)

@@ -1,5 +1,5 @@
 {
-  "_about": "The one place that says what the agents may do to the outside world. Every capability has a mode. The guard hook reads this file before every connector call. Change a mode here when the company confirms what is allowed; nothing else needs editing. Unknown tools that look like writes are blocked.",
+  "_about": "The one place that says what the agents may do to the outside world. Every capability has a mode. The guard hook reads this file before every connector call. Change a mode here when the company confirms what is allowed; nothing else needs editing. A connector tool that is not mapped is blocked unless it matches read_allowlist.",
   "_modes": {
     "deny":    "Blocked. The agent is told why and must not look for another route.",
     "outbox":  "Blocked at the connector. The agent writes the item to outbox/ with scripts/outbox.py instead. Nothing leaves the repo. Use this with dummy data.",
@@ -98,5 +98,9 @@
     {"capability": "drive.share_external",      "pattern": "(?i)(drive|slides|docs).*(share|permission)"},
     {"capability": "slides.create",             "pattern": "(?i)(slides|drive|docs).*(create|update|copy|upload)"}
   ],
-  "write_like_pattern": "(?i)(send|post|create|update|upsert|delete|trash|write|insert|reply|forward|share|invite|publish|merge)"
+  "write_like_pattern": "(?i)(send|post|create|update|upsert|delete|trash|write|insert|reply|forward|share|invite|publish|merge)",
+  "_read_allowlist_about": "Default deny. A connector tool that is not in tool_map may run only if its FULL name matches one pattern here AND its last name segment starts with a read verb (get, list, search, read, fetch, query) AND no write-like word (write_like_pattern) appears anywhere in the full name. A missing, empty or malformed list (not a list of strings, a pattern that does not compile, or one not anchored with ^ and $) allows nothing. To let a new connector's read tool run, add an anchored pattern such as ^mcp__<server>__(get|list|search|read|fetch|query)[-_A-Za-z0-9]*$ here. To let a tool do anything else, map it in tool_map with its capability. The agents cannot edit this file.",
+  "read_allowlist": [
+    "^mcp__(support|telemetry)__(get|list|search|read|fetch|query)([-_A-Za-z0-9]*)$"
+  ]
 }
