@@ -1,0 +1,7 @@
+{
+ "to": [
+  "aiko.khan@driftwoodheating.example"
+ ],
+ "subject": "Accounting-sync connection ends on 23 November 2026",
+ "body": "Hi Aiko,\n\nThe accounting-sync connection in Tallyroot Dispatch expires on 23 November 2026. If it is not reconnected, invoices stop reaching your accounting system.\n\nIt is reconnected in the integration settings, and it needs an admin login for the accounting system. The steps are here (about 10 minutes): https://learn.tallyroot.example/guides/reconnect-accounting-sync\n\nCould you let me know once it is done, or if you would like me to help? If someone else holds the accounting login, please pass this on to them.\n\nSam Rivera\nCustomer Success, Tallyroot"
+}

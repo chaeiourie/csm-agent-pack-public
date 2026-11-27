@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if subprocess.run([sys.executable, str(ROOT / "scripts/setup_interview.py"), "is-demo"], cwd=ROOT).returncode:   # set up for a real company: score the shipped demo in a throwaway copy
     sys.exit(subprocess.run([sys.executable, str(ROOT / "scripts/setup_interview.py"), "sandbox", "--append-back", "state/health.jsonl", "--", sys.executable, "evals/run.py", *sys.argv[1:]], cwd=ROOT).returncode)
 SUITES = [("tests", p) for p in ("test_harness", "test_adoption", "test_fictional", "test_paths", "test_risk", "test_expansion", "test_ranking", "test_drafts", "test_scribe", "test_stacks", "test_health")] + \
-         [("evals", p) for p in ("check_adoption_run", "check_risk_run", "check_expansion_run", "check_drafter_run", "check_verifier_run", "check_gatekeeper_run", "check_scribe_run", "check_maintainer_run", "check_watcher_run")]
+         [("evals", p) for p in ("check_adoption_run", "check_risk_run", "check_expansion_run", "check_drafter_run", "check_judgement_run", "check_verifier_run", "check_gatekeeper_run", "check_scribe_run", "check_maintainer_run", "check_watcher_run")]
 extra = sorted(p.stem for p in (ROOT / "tests").glob("test_*.py") if p.stem not in [s for _, s in SUITES])
 rows, total_p, total_f = [], 0, 0
 for kind, name in SUITES + [("tests", e) for e in extra]:

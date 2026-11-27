@@ -235,7 +235,7 @@ def _(repo):
     f = repo.parent / f"gone-{repo.name}"; sh(repo, "scripts/history.py", "choose", "folder", "--in-demo", str(f)); sh(repo, "scripts/ingest.py")
     shutil.rmtree(f, ignore_errors=True); return sh(repo, "scripts/ingest.py")
 
-@case("P12", "procedure", "Run the daily path with history never chosen", expect=["History: not kept yet", "history.py status"])
+@case("P12", "procedure", "Run the daily path with history never chosen", expect=["History: none kept for the demo", "nothing to choose"])   # the shipped demo asks nothing about history; a real copy says "not kept yet" (tests/test_start_history.py)
 def _(repo):
     return sh(repo, "scripts/start.py")
 
