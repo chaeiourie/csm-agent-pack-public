@@ -13,10 +13,12 @@ Run-output paths (signals/, state/, drafts/, decks/, actions/, data/, reviews/, 
 
 Paths are resolved (symlinks and `..` followed) before they are compared, relative paths against the hook's cwd.
 Exit 0 lets the call run; exit 2 blocks it and prints the reason to stderr. Unexpected input blocks (fails closed).
-Bash is not covered by this hook: see CAVEATS.md.
+Bash: the same rule applies to the command text (bash_check.py): a command that would write, delete, move or overwrite a path
+the caller may not change is blocked. It reads text only, so a script that computes its target path is not caught: see CAVEATS.md.
 """
 import json, os, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 ROOT = Path(__file__).resolve().parents[2]
 PROTECTED_DIRS = ("scripts", "schemas", ".claude", "config", "playbooks", "tests", "evals")
@@ -46,6 +48,20 @@ def maintainer_may(rel):
 def is_maintainer(agent_type):
     return agent_type == MAINTAINER or agent_type.endswith(":" + MAINTAINER)      # plugin-scoped name
 
+def bash(command, cwd, agent_type):
+    """Block a shell command whose text would change a path this caller may not change; return to let it run."""
+    if not isinstance(command, str) or not command.strip():
+        block("the Bash call has no command text, so it cannot be checked.")
+    import bash_check
+    may = (lambda rel: maintainer_may(rel)) if agent_type and is_maintainer(agent_type) else (lambda rel: False)
+    why = bash_check.violation(command, cwd, ROOT, protected, may)
+    if why is None:
+        sys.exit(0)
+    who = agent_type or "an agent without a type"
+    block(f"{who} may not run this Bash command: {why}. Code and guardrails are changed by a person" +
+          (" or the system-maintainer (code only)" if not (agent_type and is_maintainer(agent_type)) else " (the system-maintainer may change code only)") + ".",
+          "write run output (signals/, state/, drafts/, decks/, actions/), use a script from scripts/, or report the problem in your reply.")
+
 def main():
     try:
         call = json.load(sys.stdin)
@@ -57,6 +73,8 @@ def main():
         block(f"could not read the tool call ({e}).")
     if not agent_id and not agent_type:
         sys.exit(0)                                                  # the person's main session
+    if call.get("tool_name") == "Bash":
+        bash(tin.get("command"), call.get("cwd"), agent_type)
     raw = next((tin[k] for k in PATH_KEYS if isinstance(tin.get(k), str) and tin[k]), None)
     if raw is None:
         block("the call names no file path, so it cannot be checked.")
