@@ -75,7 +75,7 @@ def trend_of(aid):
         mid = (hi + lo) / 2; lo, hi = mid - 5, mid + 5
     pts = " ".join(f"{i * W / (len(vals) - 1):.1f},{(Ht / 2 if hi == lo else 2 + (Ht - 4) * (hi - v) / (hi - lo)):.1f}" for i, v in enumerate(vals))
     f, l = s.get("first") or {}, s.get("last") or {}
-    title = f"{vocab().Live_noun} {f.get('value', 'not available')}% on {f.get('date', 'date not available')} to {l.get('value', 'not available')}% on {l.get('date', 'date not available')}"
+    title = f"{vocab().Live_share} {f.get('value', 'not available')}% on {f.get('date', 'date not available')} to {l.get('value', 'not available')}% on {l.get('date', 'date not available')}"
     return d, why, (f'<svg class="spark" viewBox="0 0 {W} {Ht}" width="{W}" height="{Ht}" role="img" aria-label="{e(title)}"><title>{e(title)}</title>'
                     f'<polyline points="{pts}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>')
 

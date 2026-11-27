@@ -106,7 +106,7 @@ def usage_metrics(a, cfg, now, export_end, m, na):
         m["usage_change_pct_30d"] = None; m["usage_window"] = f"no reading since {m['usage_dark_since']} ({m['usage_dark_days']} days before the export's latest date, {end.isoformat()})"
         na["usage_change_pct_30d"] = f"not compared: no reading since {m['usage_dark_since']}; usage stopped or this account's feed broke"
 
-def metrics_for(a, cfg, now, export_end=None):
+def metrics_for(a, cfg, now, export_end=None, seat_end=None):
     ad, m, na = cfg["adoption"], {"account_id": a["account_id"], "as_of": now.isoformat()}, {}
     max_age, age_basis = max_age_for(cfg)
     start = parse_date(a.get("contract_start"))
@@ -142,6 +142,9 @@ def metrics_for(a, cfg, now, export_end=None):
                  licensed=licensed, licensed_source=licensed_src if licensed else None, activated=last.get("activated"),
                  activation_pct=pct(last.get("activated"), licensed), active_30d=last.get("active_30d"),
                  active_30d_pct=pct(last.get("active_30d"), last.get("activated")) if last.get("active_30d") is not None else None)
+        # this account's own seat/device readings stopped while the rest of the export is current: its feed went quiet (news), not "old data"
+        if seat_end is not None and m["telemetry_stale"] and (now - seat_end).days <= max_age and (seat_end - last_date).days > max_age and (last.get("licensed") or last.get("activated")):
+            m.update(seat_feed_dark=True, seat_feed_dark_since=last["date"], seat_feed_dark_days=(seat_end - last_date).days, seat_feed_peer_date=seat_end.isoformat())
         if last.get("active_30d") is None: na["active_30d_pct"] = f"export has no active-{vocab(cfg).unit} count"
         if max_age != ad["telemetry_max_age_days"]: m["telemetry_max_age_days"], m["telemetry_max_age_basis"] = max_age, age_basis
         # one active count and no live count: the active share is read against the LICENSED count (labelled), never against itself (which
@@ -262,8 +265,10 @@ def main():
     INFERRED["cadence"] = cadence_of([(b - c).days for c, b in zip(tdates, tdates[1:])])
     ends = [parse_date(h["date"]) for a in recs.values() for h in ((a.get("telemetry") or {}).get("history") or []) if h.get("usage_volume") not in (None, "") and parse_date(h.get("date"))]
     export_end = max((d for d in ends if d <= now), default=None)      # the usage export's latest date: every account's window ends there
+    sends = [parse_date(h["date"]) for a in recs.values() for h in ((a.get("telemetry") or {}).get("history") or []) if (h.get("licensed") or h.get("activated")) and parse_date(h.get("date"))]
+    seat_end = max((d for d in sends if d <= now), default=None)      # the newest seat or device reading in the export: an account whose own readings stopped well before it went quiet
     for f in files:
-        m = metrics_for(recs[f], cfg, now, export_end)
+        m = metrics_for(recs[f], cfg, now, export_end, seat_end)
         (out / f.name).write_text(json.dumps(m, indent=1) + "\n")
     print(f"metrics for {len(files)} accounts as of {now} -> {out}")
 

@@ -491,6 +491,9 @@ def vocab(cfg=None):
               unit=u.get("singular") or "unit", units=u.get("plural") or (u.get("singular") or "unit") + "s",
               live_word=u.get("live_word") or "live", live_noun=u.get("live_noun") or "go-live")
     v["Unit"], v["Units"], v["Live_word"], v["Live_noun"] = _cap(v["unit"]), _cap(v["units"]), _cap(v["live_word"]), _cap(v["live_noun"])
+    # in a sentence about the live SHARE ("... fell 12 points", "... is 40%"): a company priced on volume has no seat milestone, so "Go-live fell" is replaced by what is counted
+    v["live_share"] = f"share of {v['units']} {v['live_word']}" if v["live_noun"].lower() == "go-live" and (cfg.get("usage") or {}).get("value_basis") == "volume" else v["live_noun"]
+    v["Live_share"] = _cap(v["live_share"])
     v["_cfg"] = cfg
     return v
 

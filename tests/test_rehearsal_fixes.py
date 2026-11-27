@@ -183,5 +183,21 @@ def _a04(lic, ch):
 check("A-04: a 20-point fall on a 10-seat account (2 seats) is not flagged, the same fall on 100 seats is; the floor is adoption.drop_min_units (default 3)",
       not _a04(10, -20) and len(_a04(100, -20)) == 1 and _cfg2["adoption"]["drop_min_units"] == 3, (_a04(10, -20), _a04(100, -20)))
 
+import compute_metrics as _cm
+_ta = json.loads(json.dumps(_a0)); _hist = _ta["telemetry"]["history"]
+_last = _hist[-1]; _old_d = (common.parse_date(_last["date"]) - __import__("datetime").timedelta(days=40)).isoformat()
+_ta["telemetry"]["history"] = [{**h, "date": _old_d} for h in _hist[-1:]]      # this account's own readings stopped 40 days before the rest
+_peer = common.parse_date(_last["date"])
+_md = _cm.metrics_for(_ta, _cfg2, common.today(), None, _peer)
+_ms = _cm.metrics_for(_ta, _cfg2, common.today(), None, None)
+_cands = [x for x in _at.evaluate(_ta, _md, _st, _cfg2, common.today()) if x["trigger_id"] == "A-04"] if _md.get("seat_feed_dark") else []
+check("a seat or device feed that went quiet while the export is current is dark: metrics say so, A-04 fires high with 'check which', freshness not ok; without a newer peer it stays plain stale",
+      _md.get("seat_feed_dark") and _md["seat_feed_dark_days"] == 40 and not _ms.get("seat_feed_dark") and len(_cands) == 1 and _cands[0]["severity"] == "high" and "check which" in _cands[0]["summary"] and _cands[0]["data_freshness_ok"] is False, (_md.get("seat_feed_dark"), _cands))
+
+_vc = {"company": "S", "unit": {"singular": "workspace", "plural": "workspaces", "live_word": "live", "live_noun": "go-live"}, "usage": {"value_basis": "volume"}}
+_vs = common.vocab(_vc); _vc2 = {**_vc, "usage": {"value_basis": "units"}}
+check("wording follows the pricing unit: a volume-priced company reads 'Share of workspaces live fell', a seat-priced one keeps 'Go-live'; the playbook noun is untouched",
+      _vs.Live_share == "Share of workspaces live" and common.vocab(_vc2).Live_share == "Go-live" and _vs.Live_noun == "Go-live")
+
 print(f"\n{len(fails)} failed" if fails else "\nall rehearsal-fix checks passed")
 sys.exit(1 if fails else 0)
