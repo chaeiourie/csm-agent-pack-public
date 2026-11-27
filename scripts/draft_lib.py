@@ -263,7 +263,7 @@ def watch_facts(aid, day, add, facts):
     if d7:
         enr_safe = next((f["customer_safe"] for f in facts if str(f["source"]).endswith("activation_pct")), True)
         f_, l_ = d7["first"], d7["last"]
-        add(f"Active share of {V.live_word} {V.units}: {f_['share']}% on {fmt_date(f_['date'])} ({f_['active']} of {f_['activated']}) to {l_['share']}% on {fmt_date(l_['date'])} ({l_['active']} of {l_['activated']}); a fall of {d7['fall_points']} points while {V.live_noun} moved {d7['activation_moved_points']} points (derived)",
+        add(f"Active share of {V.live_word} {V.units}: {f_['share']}% on {fmt_date(f_['date'])} ({f_['active']} of {f_['activated']}) to {l_['share']}% on {fmt_date(l_['date'])} ({l_['active']} of {l_['activated']}); a fall of {d7['fall_points']} points while {V.live_share} moved {d7['activation_moved_points']} points (derived)",
             f"{src} watch_facts.Q-07", safe=False, why="part of the watch: a falling active share is internal context, never a line in a check-in", kind="watch_usage", indicator="Q-07", label="derived",
             first_date=f_["date"], first_share=f_["share"], last_date=l_["date"], last_share=l_["share"], fall_points=d7["fall_points"])
     d9 = det.get("Q-09")
@@ -434,7 +434,7 @@ def fact_sheet(aid, day=None):
                 if s["trigger_id"] == "A-04" and kind_ == "live" and m.get("compared_with_snapshot"):
                     hist = {h_["date"]: h_ for h_ in (a.get("telemetry") or {}).get("history") or []}; then, now_ = hist.get(m["compared_with_snapshot"]), hist.get(m.get("telemetry_as_of"))
                     if then and now_ and then.get("activated") is not None and now_.get("activated") is not None and then.get("licensed") and now_.get("licensed"):
-                        add(f"{V.Live_noun} compared: {int(then['activated'])} of {int(then['licensed'])} licensed {V.units} {V.live_word} on {fmt_date(then['date'])} ({m['activation_pct_30d_ago']}%), against {int(now_['activated'])} of {int(now_['licensed'])} on {fmt_date(now_['date'])} ({m['activation_pct']}%)",
+                        add(f"{V.Live_share} compared: {int(then['activated'])} of {int(then['licensed'])} licensed {V.units} {V.live_word} on {fmt_date(then['date'])} ({m['activation_pct_30d_ago']}%), against {int(now_['activated'])} of {int(now_['licensed'])} on {fmt_date(now_['date'])} ({m['activation_pct']}%)",
                             f"data/accounts/{aid}.json telemetry history ({then['date']} and {now_['date']}), signal:{s['signal_id']}", kind="count")
                 for o in s.get("brief_openers") or []:
                     add(f"[brief opener for {s['trigger_id']}] {o['vendor']}: {o['title']}" + (f" The brief's question for the customer: {o['customer_question']}" if o.get("customer_question") else ""), f"brief:{o['id']} via signal:{s['signal_id']}",
@@ -473,7 +473,7 @@ def fact_sheet(aid, day=None):
         def cur_safe(suffix):
             f = next((f for f in facts if str(f["source"]).endswith(suffix)), None)
             return f["customer_safe"] if f else True
-        names = {"activation_pct": (V.Live_noun, "%", "snapshots", True, ""), "active_30d_pct": ((f"The share of licensed {V.units} active {active_in()} (derived)" if m.get("active_30d_basis") else
+        names = {"activation_pct": (V.Live_share, "%", "snapshots", True, ""), "active_30d_pct": ((f"The share of licensed {V.units} active {active_in()} (derived)" if m.get("active_30d_basis") else
                                                                                                  f"The share of {V.live_word} {V.units} active {active_in()}"), "%", "snapshots", True, ""),
                  "licensed": (f"Licensed {V.units}", "", "snapshots", True, ""), "tickets_opened": ("Support tickets opened per period", "", "periods", False, "internal support count"),
                  "health_score": ("Health score", "", "snapshots", False, "internal score")}
@@ -491,7 +491,7 @@ def fact_sheet(aid, day=None):
             add(text, f"data/trends/{aid}.json series.{key}", safe=safe, why=why, kind="trend", series=key, label=sr.get("label", "derived"))
             ly = sr.get("same_window_last_year") or {}
             if key == "activation_pct" and ly.get("status") == "available":     # last year's same window, so a seasonal pattern can be cited with an id
-                add(f"In the same window a year earlier, {V.live_noun} was {val(ly['first']['value'])} on {fmt_date(ly['first']['date'])} and {val(ly['last']['value'])} on {fmt_date(ly['last']['date'])} "
+                add(f"In the same window a year earlier, {V.live_share} was {val(ly['first']['value'])} on {fmt_date(ly['first']['date'])} and {val(ly['last']['value'])} on {fmt_date(ly['last']['date'])} "
                     f"({ly.get('points')} snapshots). Two readings a year apart show a pattern, not a cause.",
                     f"data/trends/{aid}.json series.{key}.same_window_last_year", safe=safe, why=why, kind="trend", series=key, label="derived")
     # win facts, then open tickets: after every other fact so no earlier id changes; every figure is copied from the confirmed win's own summary, no arithmetic here
@@ -532,12 +532,12 @@ def fact_sheet(aid, day=None):
                 else: txt = (f"Latest NPS is {nm.group(1)}" + (f", as of {fmt_date(ld)}." if ld and fmt_date(ld) else ".")) if nm else f"Win {tid}: {summ}"
                 wadd(txt, False, "internal score: never shown or hinted to a customer")
             elif tid == "W-05":
-                tm = re.search(r'Task "(.+?)" \((.+?)\) closed on (' + DT + r")\. " + re.escape(V.Live_noun) + r" was (\d+(?:\.\d+)?)% on (" + DT + r") and (\d+(?:\.\d+)?)% on (" + DT + r"), (up [\d.]+ points)", summ)
+                tm = re.search(r'Task "(.+?)" \((.+?)\) closed on (' + DT + r")\. " + re.escape(V.Live_share) + r" was (\d+(?:\.\d+)?)% on (" + DT + r") and (\d+(?:\.\d+)?)% on (" + DT + r"), (up [\d.]+ points)", summ)
                 why = "anything about a task's outcome is internal: for the CSM and marketing, not customer copy"
                 if tm:
                     wadd(f'Task "{tm.group(1)}" closed on {tm.group(3)}.', False, why)
-                    wadd(f"{V.Live_noun} was {tm.group(4)}% on {tm.group(5)} (the reading at the task close).", False, why)
-                    wadd(f"{V.Live_noun} was {tm.group(6)}% on {tm.group(7)} (the later reading), {tm.group(8)}. Two readings, not a cause.", False, why)
+                    wadd(f"{V.Live_share} was {tm.group(4)}% on {tm.group(5)} (the reading at the task close).", False, why)
+                    wadd(f"{V.Live_share} was {tm.group(6)}% on {tm.group(7)} (the later reading), {tm.group(8)}. Two readings, not a cause.", False, why)
                 else: wadd(f"Win {tid}: {summ}", False, why)
             else: wadd(f"Win {tid}: {summ}", False, "unknown win type: for the CSM only")
     role_of = {(c.get("email") or "").lower(): c.get("role") for c in a.get("contacts") or []}
