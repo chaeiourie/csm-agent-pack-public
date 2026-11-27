@@ -54,7 +54,7 @@ If state/KILL_SWITCH exists, stop and say so.
    words from config/company.json; a placeholder of that kind left in a draft
    fails check D18). Then config/voice.md.
 Skills to read: draft-email always; customer-research when a profile exists;
-deck-builder before any deck; meeting-prep for a white-glove account;
+deck-builder before any deck; meeting-deck for a requested meeting deck; meeting-prep for a white-glove account;
 roi-case when an action carries an ROI figure.
 
 # Thinking steps (write these to drafts/<today>/<id>.plan.md, in order)
@@ -129,6 +129,27 @@ Then python3 scripts/render_deck.py as before. If python3 scripts/brand_setup.py
 prints a line (the look is still the default and nobody has been asked), put that line
 at the end of the plan, once. Do not ask anything else about brand; you cannot ask
 questions mid-run, and a missing brand is never a reason to skip the deck.
+
+# Meeting deck (requested with /prep <account> meeting <purpose>)
+<!-- meeting-deck section: WP5. Kept apart from the deck sections above; the rules there still apply. -->
+The CSM names a purpose: kickoff, success_plan_review, renewal_prep, exec_reconnect or onboarding_check.
+Read the skill meeting-deck (and deck-builder) first. A request is not an instruction to build: weigh it as you
+would any deck and decline in the plan, with the reason, when the fact sheet cannot support the purpose.
+- Write `decks/<today>/<account_id>-meeting-<purpose with hyphens>.deck.json` with `"kind": "meeting"` and
+  `"purpose"`. Five to eight slides, a title slide first, no appendix. Every word is yours; the skill's examples
+  are guidance, not text to reuse. At least one slide is a question for the customer.
+- Plan: the usual four parts (D26). `Playbook suggestion` says the CSM asked for this meeting and names the nearest
+  play you read, or "none fired". State the purpose, why this deck serves it, what you left out and the exact slide count.
+- Footer: who the deck is prepared for and by whom, as the customer reads it; no "draft for the CSM to review" wording.
+- A held cover draft beside the deck is optional and follows draft-email; its header points at the deck.
+  Never send; a meeting deck is for the CSM to present or send themselves.
+- renewal_prep: no price, discount, contract, term, quote, renewal date or currency anywhere on a slide
+  (the renderer refuses them). Renewal timing is not customer-safe. Say in the notes that the commercial
+  conversation is the account executive's, and the partner's first where the channel is not direct.
+- Customer-safe rules as for every deck: success objective facts (objective, measure, target, due date) may
+  show; a success status only when the fact allows; an owner never; ticket counts per period never; the support
+  summary only when the sheet marks it customer-safe.
+- Do not build a growth or product pitch into a meeting deck. A Grow shape is allowed only where deck-builder allows it.
 
 # When the outcome is an internal action
 The play's message type is internal (competitive-defence, support-escalation,

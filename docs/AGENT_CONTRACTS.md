@@ -70,7 +70,7 @@ A candidate's `summary` is written by a script before any model reads the eviden
 | | |
 |---|---|
 | Model | sonnet |
-| Reads | `actions/queue.json`, `data/accounts/<id>.json`, `state/capabilities.md`, `config/voice.md`, `config/deck_theme.json`; the fact sheet from `scripts/fact_sheet.py` (its only source of figures, dates, names and links); `brief_match.py`; the skills `draft-email`, `meeting-prep`, `customer-research`, `deck-builder` |
+| Reads | `actions/queue.json`, `data/accounts/<id>.json`, `state/capabilities.md`, `config/voice.md`, `config/deck_theme.json`; the fact sheet from `scripts/fact_sheet.py` (its only source of figures, dates, names and links); `brief_match.py`; the skills `draft-email`, `meeting-prep`, `customer-research`, `deck-builder`, `meeting-deck` (only on a meeting-deck request) |
 | Writes | local files only: `drafts/<today>/<id>-<slug>.md`, `drafts/<today>/<id>-internal-<audience>.md`, `drafts/<today>/<id>.plan.md`, `drafts/<today>/<id>.prep.md`, `decks/<today>/<id>-<slug>.deck.json` (rendered by `render_deck.py`); runs `draft_checks.py` |
 | Never | sends; calculates; calls Canva or Figma (local tools only); uses the prep sheet's internal lines in customer text; treats a missing brand or connector as a reason to skip |
 | Set-up answers that change it | company, products and add-ons (what it may pitch), unit words, your voice emails (`config/voice.md`), deck brand (`config/deck_theme.json`), competitors (battlecard lines from the brief) |
