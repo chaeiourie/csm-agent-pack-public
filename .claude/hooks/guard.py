@@ -118,7 +118,7 @@ def main():
     if mode == "shadow": block(f"{cap} is in shadow mode.", "run python3 scripts/outbox.py shadow <file> to record what you would have written.")
     block(f"{cap} is not allowed (mode: {mode}).")
 
-READ_VERB = re.compile(r"^(get|list|search|read|fetch|query)([-_A-Z0-9]|$)")
+READ_VERB = re.compile(r"^(get|list|search|read|fetch|query)([-_A-Z0-9]|$)")   # camelCase counts: getTicket
 
 def read_allowlist(perms):
     """The compiled read_allowlist, or None when it is missing, empty or malformed (then nothing unmapped may run).
@@ -132,10 +132,41 @@ def read_allowlist(perms):
         except re.error: return None
     return out
 
+READ_VERBS = "get|list|search|read|fetch|query"
+
+def server_of(tool):
+    """'mcp__hubspot__search_companies' -> 'hubspot' (everything between the first and the last '__')."""
+    parts = tool.split("__")
+    return "__".join(parts[1:-1]) if len(parts) > 2 else ""
+
+def tool_line(tool):
+    """The exact read_allowlist pattern for one tool: anchored, escaped, and matches that tool only."""
+    return "^" + re.escape(tool) + "$"
+
+def server_line(server):
+    """The read_allowlist pattern for every read-verb tool on one connector server (writes stay blocked by the other checks)."""
+    return "^mcp__" + re.escape(server) + "__(" + READ_VERBS + ")([-_A-Za-z0-9]*)$"
+
+def how_to_allow(tool, perms):
+    """Plain words for the person: the exact line(s) to add to config/permissions.json, or why this tool cannot be allow-listed."""
+    try: write_like = re.compile(perms["write_like_pattern"])
+    except Exception: write_like = None
+    word = write_like.search(tool) if write_like else None
+    if word:
+        return (f"Its name contains the write-like word '{word.group(0)}', so it cannot go on read_allowlist: if it is meant to do that, "
+                "a person maps it in tool_map in config/permissions.json with its capability.")
+    if not READ_VERB.match(tool.split("__")[-1]):
+        return ("Its last name segment does not start with a read verb (get, list, search, read, fetch, query), so it cannot go on read_allowlist: "
+                "a person maps it in tool_map in config/permissions.json with its capability.")
+    line = (f'If it only reads, a person adds this line to "read_allowlist" in config/permissions.json (agents cannot edit that file): "{tool_line(tool)}". '
+            f'To allow every read tool on the {server_of(tool) or "same"} server instead, add: "{server_line(server_of(tool))}". Then re-run.') if server_of(tool) else \
+           f'If it only reads, a person adds this line to "read_allowlist" in config/permissions.json (agents cannot edit that file): "{tool_line(tool)}". Then re-run.'
+    return line
+
 def unmapped_decision(tool, perms):
     """A connector tool nobody mapped runs only if its FULL name matches a read_allowlist pattern, its last name segment
     starts with a read verb, and no write-like word appears anywhere in the full name. Otherwise it is blocked."""
-    hint = "a person maps the tool in config/permissions.json: add it to tool_map with its capability, or to read_allowlist if it only reads."
+    hint = how_to_allow(tool, perms)
     allow = read_allowlist(perms)
     if allow is None:
         block(f"'{tool}' is not in the tool map and config/permissions.json has no valid read_allowlist (missing, empty or malformed), so no unmapped tool may run.", hint)
