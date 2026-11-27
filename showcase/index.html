@@ -12,7 +12,7 @@
 <body>
 <header class="site-head"><div class="wrap">
 <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">&#10003;</span>CSM agent pack</a>
-<nav class="nav" aria-label="Main"><a href="index.html" aria-current="page">Overview</a><a href="setup.html">Set-up</a><a href="how-it-works.html">How it works</a><a href="guardrails.html">Guardrails</a><a href="samples/index.html">Samples</a><a href="limits.html">Honest limits</a></nav>
+<nav class="nav" aria-label="Main"><a href="index.html" aria-current="page">Overview</a><a href="setup.html">Set-up</a><a href="how-it-works.html">How it works</a><a href="guardrails.html">Guardrails</a><a href="improvements.html">What's new</a><a href="samples/index.html">Samples</a><a href="limits.html">Honest limits</a></nav>
 </div></header>
 <main>
 
@@ -25,6 +25,70 @@
 <a class="btn" href="setup.html">What set-up involves</a>
 </div>
 <p class="notice"><b>Read this first:</b> everything on this site is the invented demo company Tallyroot, run on fictional data. It shows that the machinery works. It is not evidence that the judgement is right on real customers; that needs a shadow period on yours. <a href="limits.html">The honest limits are on one page.</a></p>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">The system in two halves</span>
+<h2>One half watches the market. The other half knows your customers.</h2>
+<p class="lede">They are built apart on purpose, and they meet in one place: a market move is shown next to the accounts it touches, as context for you to judge.</p>
+<div class="grid g2 halves">
+<div class="card half ext">
+<span class="who agent">External: the market brief</span>
+<h3>The weekly competitive brief</h3>
+<p><b>What it is.</b> A separate app in the repository, the market sentinel. It knows nothing about your customers.</p>
+<p><b>How it works.</b></p>
+<ol class="steps">
+<li><b>Sweeps</b> the public feeds of the competitors, platform vendors and news sites you name at set-up.</li>
+<li><b>Scores</b> each item with fixed tests (does it replace, reduce, conflict with or grow one of your products), then writes one card per vendor that moved.</li>
+<li><b>Checks its own text.</b> A model writes card text only if you give it a key and a monthly spend cap. Every line must cite its sources and promise nothing, or a plain template line stays.</li>
+<li><b>Publishes</b> the brief on the day you choose. A checking agent confirms it arrived, is fresh and is well formed.</li>
+</ol>
+<p><b>Why it matters.</b> Competitor moves are easy to miss when they are spread across many vendor sites. The brief collects them in one place, with sources, once a week.</p>
+<p><b>Value to a CSM team.</b> Each card names the accounts it touches and carries a question and talk track for your preparation. No one has to read vendor feeds by hand, and a vendor cannot be matched by guesswork: the match is by the vendor name on the account record.</p>
+<p class="small muted">Limit: only accounts whose record lists the vendor can be matched. A brief card is never evidence about a customer.</p>
+</div>
+<div class="card half int">
+<span class="who script">Internal: your data and agents</span>
+<h3>Your customer records, ten agents and the scripts</h3>
+<p><b>What it is.</b> Your exports (a customer list is enough to start; usage, tickets, contacts and call notes add depth), read by scripts and reviewed by agents with narrow jobs.</p>
+<p><b>How it works.</b></p>
+<ol class="steps">
+<li><b>Scripts count.</b> Activation, usage trends, ticket counts, risk scores and statuses are computed in code. No agent does arithmetic.</li>
+<li><b>Three analysts judge</b> what a script cannot: adoption, risk and expansion. They confirm, downgrade or dismiss, and each signal carries its source, record and date.</li>
+<li><b>A drafter writes</b> one account at a time. A verifier and a send-gatekeeper check it. Nothing is sent: you edit and send.</li>
+<li><b>A scribe</b> writes the daily digest and board. Writes to outside systems are parked.</li>
+</ol>
+<p><b>Why it matters.</b> A CSM cannot read every ticket, call and usage line for every account each day. Quiet problems, such as a champion who left or a green account going silent, are the ones that get missed.</p>
+<p><b>Value to a CSM team.</b> A short, ranked list of who needs you today and why, every claim traceable to a record, drafts and prep sheets ready to edit, and an honest &ldquo;not assessed&rdquo; wherever the data is missing.</p>
+<p class="small muted">Limit: judgement is untested on real customers. Today it has run only on fictional data.</p>
+</div>
+</div>
+<div class="meet"><b>Where they meet.</b> The pack matches each brief card to accounts that own a product the vendor competes with and run that vendor. The card appears beside the account in the digest, board and prep sheet, labelled as market context. It counts toward risk only beside the customer&rsquo;s own words, and never appears in customer copy.</div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">Beta: who it is for right now</span>
+<h2>Built for one CSM willing to try it carefully</h2>
+<p class="lede">This version is a beta. It is drawn from the pack&rsquo;s own requirements and its <a href="limits.html">honest limits</a>, and it will widen as more is proven.</p>
+<div class="grid g2">
+<div class="card fit yes"><h3><span class="mark" aria-hidden="true">&#10003;</span> It is for</h3><ul>
+<li><b>A single CSM</b> at a B2B technology company, or a lead trying it on one CSM&rsquo;s book of accounts.</li>
+<li><b>Someone at home in Claude Code</b>: set-up is a conversation in a folder, and a few safety steps are done at a terminal.</li>
+<li><b>Someone who can export a customer list</b> as a spreadsheet. Usage, tickets and contacts can follow, one at a time.</li>
+<li><b>A company that has approved, or will approve in writing,</b> processing customer data with an AI model before any real record is read.</li>
+<li><b>Someone who will run a shadow period</b> of about two weeks, marking every item, before trusting it.</li>
+<li><b>Someone happy to send their own emails.</b> The pack drafts; you decide.</li>
+</ul></div>
+<div class="card fit no"><h3><span class="mark" aria-hidden="true">&#10005;</span> It is not for</h3><ul>
+<li><b>Teams that want emails sent automatically.</b> Nothing is sent today, and automatic sending needs legal sign-off and country rules first.</li>
+<li><b>Anyone who needs a hosted app</b> with a login and no terminal.</li>
+<li><b>Teams that cannot yet get approval</b> to put customer data through an AI model. You can still try the fictional demo.</li>
+<li><b>Teams with no usage export</b> who expect adoption monitoring. That source has no substitute.</li>
+<li><b>Anyone expecting live write-back</b> to Gainsight, Salesforce or Slack. Those writes are parked, and the connectors are untested.</li>
+<li><b>Anyone wanting a churn forecast.</b> The watch is a prompt to look, not a prediction, and a revenue forecast is not built.</li>
+<li><b>A shared workspace for a whole CS team.</b> It is built around one CSM.</li>
+</ul></div>
+</div>
 </div></section>
 
 <section><div class="wrap">
@@ -42,6 +106,17 @@
 <div class="stat"><b>11</b><span>specialist agents, each with a narrow job</span></div>
 <div class="stat"><b>38</b><span>set-up questions at most, about 30 minutes</span></div>
 </div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">What it is worth, and what is changing</span>
+<h2>Less reading, earlier warning, and nothing leaves without you</h2>
+<div class="grid g3">
+<div class="card"><h3>Focus</h3><p>A CSM cannot read every ticket, call and usage line for every account each day. The pack turns that into a short ranked list with the reason and the record behind each item.</p></div>
+<div class="card"><h3>Early warning</h3><p>Two sentinels watch for what is easy to miss: the market sentinel collects competitor moves once a week, and the risk sentinel reads customers&rsquo; own words for signs of leaving.</p></div>
+<div class="card"><h3>Judgement where it counts</h3><p>The next release widens what the model reads (every new call and ticket, whole accounts, the top of the digest) while counts, scores, send rules and the checkers stay as code.</p></div>
+</div>
+<p style="margin-top:20px"><a class="btn primary" href="improvements.html">The value, the agents, the sentinels and what is new &rarr;</a></p>
 </div></section>
 
 <section><div class="wrap">
@@ -69,7 +144,8 @@
 </main>
 <footer class="site-foot"><div class="wrap">
 <p>All customers, contacts and data shown here belong to <b>Tallyroot</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
-<p>Sample pages were produced by running the pack's own scripts on that demo data; each names its source. Built from pack commit <code>84c459f</code>.</p>
+<p>Sample pages were produced by running the pack's own scripts on that demo data; each names its source. Built from pack commit <code>5743723</code>.</p>
 </div></footer>
+
 </body>
 </html>

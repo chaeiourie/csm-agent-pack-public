@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What&#x27;s new</title>
+<meta name="description" content="What the CSM agent pack is worth, the two sentinels, the agents, and what is released versus still being built.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+<a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">&#10003;</span>CSM agent pack</a>
+<nav class="nav" aria-label="Main"><a href="index.html">Overview</a><a href="setup.html">Set-up</a><a href="how-it-works.html">How it works</a><a href="guardrails.html">Guardrails</a><a href="improvements.html" aria-current="page">What's new</a><a href="samples/index.html">Samples</a><a href="limits.html">Honest limits</a></nav>
+</div></header>
+<main>
+
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow">What it is worth, and what is new</span>
+<h1>A CSM&rsquo;s attention goes where the customer needs it, and every claim can be checked.</h1>
+<p class="lede">The value of the pack is not that a model is involved. It is where: code counts, agents judge what code cannot, checkers check, and you decide and send. This page says what each part is for, what is released, and what is still being built.</p>
+<p class="notice"><b>Read this first:</b> everything has run only on the invented demo company Tallyroot. Items marked <b>in build</b> are not in the released pack yet and are described as plans, not features.</p>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">The system as a whole</span>
+<h2>Three roles, each doing what it is best at</h2>
+<div class="grid g3">
+<div class="card"><span class="who script">Code</span><h3>Counts, scores, gates</h3><p>Every number, date, score, status and ranking, and every rule about sending. Reproducible and testable, so a model is never the only thing between a customer and a mistake.</p></div>
+<div class="card"><span class="who agent">Agents</span><h3>Read, weigh, write</h3><p>Eleven agents with narrow jobs read what a script cannot judge, such as what a customer meant, whether a note explains a drop, or what would help most, and they write drafts and summaries that cite their evidence.</p></div>
+<div class="card"><span class="who you">You</span><h3>Decide and send</h3><p>You read the ranked list, edit the drafts and send your own emails. <code>/feedback</code> and <code>/why</code> let you disagree in your own words, and the system uses that to tune.</p></div>
+</div>
+<div class="grid g4" style="margin-top:16px">
+<div class="card"><h3>Focus</h3><p>A short ranked list, with the reason and the record behind each item, instead of every ticket, call and usage line.</p></div>
+<div class="card"><h3>Early warning</h3><p>Quiet problems, such as a champion who left or a green account going silent, and market moves matched to the accounts they touch.</p></div>
+<div class="card"><h3>Trust</h3><p>Source, record id, date and quote on each claim; &ldquo;not available&rdquo; and &ldquo;not assessed&rdquo; where data is missing.</p></div>
+<div class="card"><h3>Control</h3><p>Drafts only. Nothing is sent, and any future automatic sending has to be earned message class by message class.</p></div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">The sentinels</span>
+<h2>Two watchers, one for the market and one for your customers</h2>
+<p class="lede">The pack uses the word twice. Both are about early warning, from opposite sides.</p>
+<div class="grid g2 halves">
+<div class="card half ext"><span class="who agent">External</span><h3>The market sentinel</h3>
+<p><b>What it is.</b> A separate app in the repository (<code>apps/sentinel</code>) that builds the weekly competitive brief, plus a small checking agent, <code>market-sentinel</code>, that confirms the brief arrived, is fresh and is well formed. It knows nothing about your customers.</p>
+<p><b>Value.</b> Competitor moves spread across many vendor sites arrive in one place, with sources, once a week. Each card names the accounts that run that vendor, so you walk into a call knowing what changed in their market. Monthly, it also tells you when your competitor list and the market file disagree.</p>
+<p class="small muted">Limit: a model writes card text only if you give it a key and a monthly spend cap; otherwise a plain template line stays. A brief card is never evidence about a customer.</p></div>
+<div class="card half int"><span class="who agent">Internal</span><h3>The risk sentinel</h3>
+<p><b>What it is.</b> The <code>risk-sentinel</code> agent. Scripts find candidates, and it reads each one in context: it classifies leaving, competitor, budget and champion language into ten kinds, links signals that share a cause, and writes the final risk signals. The score and band are computed by a script.</p>
+<p><b>Value.</b> The difference between &ldquo;we are looking at other vendors&rdquo; as a threat and the same words in a competitor comparison the customer is quoting. Every signal carries the quote and its record.</p>
+<p class="small muted">Limit: today it reviews what keyword lists and scripts surfaced. Reading every new call and ticket is one of the changes in build below.</p></div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">The agents</span>
+<h2>Eleven agents, each with one narrow job</h2>
+<div class="table-wrap"><table><thead><tr><th>Agent</th><th>What it does</th><th>What it is for</th></tr></thead><tbody><tr><td><code>change-watcher</code></td><td>Decides which accounts get a review today and whether a text change matters.</td><td>Effort goes to accounts that moved, not to all of them every day.</td></tr><tr><td><code>signal-triage</code></td><td>Confirms or escalates the small, clear-cut candidates. Never dismisses or downgrades.</td><td>Cheap checks stay cheap; anything doubtful goes to a full analyst.</td></tr><tr><td><code>adoption-monitor</code></td><td>Judges adoption candidates: known reasons, seasonality, CSM notes, wins.</td><td>Catches under-use before the renewal conversation, without crying wolf.</td></tr><tr><td><code>risk-sentinel</code></td><td>Classifies leaving, competitor, budget and champion language in calls, tickets and notes; links signals with one cause.</td><td>The early-warning reader. Customers&rsquo; own words, with the quote and record.</td></tr><tr><td><code>expansion-scout</code></td><td>Labels support tickets and reviews growth candidates, with a script-computed ROI case.</td><td>Growth that the customer&rsquo;s own data supports, never for an account in trouble.</td></tr><tr><td><code>engagement-drafter</code></td><td>Decides what would help one customer most (email, short deck, internal note, prep sheet) and writes it.</td><td>Drafts and prep sheets ready to edit. One customer per call.</td></tr><tr><td><code>evidence-verifier</code></td><td>Mechanical checks, then judges whether every claim is true to the evidence.</td><td>A second pair of eyes before a draft reaches you.</td></tr><tr><td><code>send-gatekeeper</code></td><td>Reviews rendering, privacy, compliance and the batch. Holds anything with a flag.</td><td>The last review before any message class could ever be sent automatically. Today nothing is.</td></tr><tr><td><code>systems-scribe</code></td><td>The only agent allowed to write outside; every write is computed by a script and capped.</td><td>One accountable writer, parked in the demo.</td></tr><tr><td><code>market-sentinel</code></td><td>Weekly: checks the brief arrived, is fresh and well formed. Monthly: checks the competitor list.</td><td>You are told when the market side is stale or broken, not left to guess.</td></tr><tr><td><code>system-maintainer</code></td><td>Daily health check of the pack itself: runs tests and evals, fixes plain code bugs on a branch, proposes the rest.</td><td>The system looks after its own drift. It never touches guardrails or merges its own work.</td></tr></tbody></table></div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">Released</span>
+<h2>Already in the pack</h2>
+<p class="lede">Fixes and safeguards that came out of two dress rehearsals on invented data (one usage-priced company, one device-priced).</p>
+<div class="grid g3"><div class="card"><span class="tag code" style="margin:0 0 8px">released</span><h3>Planted instructions are caught more often</h3><p>A capitalised role prefix such as <code>SYSTEM:</code>, and &ldquo;forward &hellip; data to &lt;email&gt;&rdquo;, are now flagged and reported to you instead of followed.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">released</span><h3>The sender address is yours to confirm</h3><p>The guard checks sends against an address you confirmed at a terminal. Agents can no longer define who &ldquo;the CSM&rdquo; is.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">released</span><h3>No country, no send</h3><p>The pack ships with no country rules, and a recipient in a country missing from either file is always held.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">released</span><h3>Missing is not zero</h3><p>An account with no matched usage rows reads &ldquo;not available&rdquo;. Usage that stopped well before the export&rsquo;s end counts as dark and raises an adoption signal, and &ldquo;nothing needed&rdquo; is no longer shown for those accounts.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">released</span><h3>Money and names read more like the real world</h3><p>Amounts such as <code>&euro;48.000</code>, <code>9.800,50</code> and <code>USD 40k</code> are read, mixed currencies are ranked within each currency, and legal suffixes no longer stop two exports joining.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">released</span><h3>Churn wording and set-up</h3><p>More generic exit, champion and budget phrases are recognised, and set-up accepts time-zone abbreviations and refuses an ambiguous unit with a plain question.</p></div></div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">In build</span>
+<h2>More of the work moves from rules to reading</h2>
+<p class="lede">An audit of the agents found that the model only saw what a script had already flagged, and that no agent looked at a whole account or at the whole list. These changes address that. They are not released.</p>
+<div class="grid g3"><div class="card"><span class="tag wip" style="margin:0 0 8px">in build</span><h3>The model reads every new call and ticket, not only keyword matches</h3><p><b>Today.</b> Today the risk review starts from a keyword list. A customer who says &ldquo;our budget got moved to the data project&rdquo; matches nothing and is not read.</p><p><b>The change.</b> A model reads new call transcripts and tickets in full (white-glove accounts, and any account with a new call or high-priority ticket) and quotes what it finds. A finding counts at reduced weight until you or a second source confirms it.</p></div><div class="card"><span class="tag wip" style="margin:0 0 8px">in build</span><h3>A new account reviewer tells the story of a whole account</h3><p><b>Today.</b> Each analyst sees one slice, and the status is a points formula. An account where no trigger fired can never get an action.</p><p><b>The change.</b> For white-glove and non-green accounts, an agent reads all the signals, the account&rsquo;s history and your notes, and writes a short story and a proposed status. It can raise an action itself. The computed status stays; the proposal appears beside it and feeds your status feedback.</p></div><div class="card"><span class="tag wip" style="margin:0 0 8px">in build</span><h3>The model writes the top of the digest and can re-order the top actions</h3><p><b>Today.</b> The digest is assembled by code, so nothing says that three actions are really one story, or that a usage nudge should wait because the champion just left.</p><p><b>The change.</b> A briefing agent writes &ldquo;what matters today, and why&rdquo; and may re-order or merge the top actions with a reason. It cannot add or drop an action under the budget rules, change a status or state a figure that is not in the fact sheets, and the verifier checks it like any draft.</p></div><div class="card"><span class="tag wip" style="margin:0 0 8px">in build</span><h3>The model labels support tickets</h3><p><b>Today.</b> A ticket that matches one category&rsquo;s keywords is labelled without anyone reading it, which can quietly move an account across the ticket-count line.</p><p><b>The change.</b> A model labels each new ticket; the keyword guess becomes a suggestion in its prompt.</p></div><div class="card"><span class="tag wip" style="margin:0 0 8px">in build</span><h3>The model parses your free-text feedback, then confirms it back</h3><p><b>Today.</b> A sentence the parser does not recognise records nothing, which loses the feedback the status tuning needs.</p><p><b>The change.</b> A model turns your words into the same structured records and says &ldquo;I&rsquo;ll record: this account = red, because&hellip; OK?&rdquo; before a script writes it.</p></div><div class="card"><span class="tag wip" style="margin:0 0 8px">in build</span><h3>The drafter weighs the playbook against the account</h3><p><b>Today.</b> A playbook suggestion is a starting point, not a script.</p><p><b>The change.</b> Before writing, the drafter weighs the suggested play against the account&rsquo;s internal and external signals, so no draft is templated. This is being done in a separate piece of work.</p></div></div>
+<div class="card" style="margin-top:20px"><h3>What deliberately stays as code</h3>
+<p>Arithmetic and dates, scores and bands, export parsing, the send rules, the guard on files and addresses, the kill switch, and the verifier&rsquo;s hard checks. A model supplies judgement; the code supplies the consequence and the final stop, so a model is never the last line of defence for anything that leaves the building.</p></div>
+</div></section>
+
+</main>
+<footer class="site-foot"><div class="wrap">
+<p>All customers, contacts and data shown here belong to <b>Tallyroot</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
+<p>Sample pages were produced by running the pack's own scripts on that demo data; each names its source. Built from pack commit <code>5743723</code>.</p>
+</div></footer>
+
+</body>
+</html>
