@@ -4,7 +4,7 @@ Plain static HTML, committed as built. No build step, no dependencies.
 
 ## Cloudflare settings (Workers static assets, as in your build log)
 
-`wrangler.jsonc` at the repo root serves only `showcase/` (nothing else in the repo is uploaded; `showcase/.assetsignore` keeps `build.py` and this file out).
+`wrangler.jsonc` at the repo root (Worker name `csm-agent-pack`, matching the dashboard) serves only `showcase/` (nothing else in the repo is uploaded; `showcase/.assetsignore` keeps `build.py` and this file out).
 
 | Setting | Value |
 |---|---|
