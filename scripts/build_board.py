@@ -134,7 +134,7 @@ def build(out=None):
                      "reason": plain.summary(a["summary"]), "tag": a["trigger_id"], "severity": a["severity"], "rank_reason": a.get("rank_reason"), "renewal_date": ren["date"], "renewal_date_text": ren["date_text"],
                      "days_to_renewal": ren["days"] if ren["days"] is not None else a.get("days_to_renewal"), "renewal": plain.renewal_text(ren),
                      "draft": f["draft"], "draft_label": plain.draft_label(f["draft"]) if f["draft"] else None, "verdict": plain.verdict_text(f["draft"]) if f["draft"] else None,
-                     "prep": f["prep"], "plan": f["plan"], "deck": plain.deck_for(day, a["account_id"]), "action_id": a["action_id"],
+                     "prep": f["prep"], "plan": f["plan"], "deck": plain.deck_for(day, a["account_id"]), "decks": plain.decks_for(day, a["account_id"]), "action_id": a["action_id"],
                      "also": [{"rank": b["rank"], "step": plain.verb(b.get("play"), b), "reason": plain.summary(b["summary"]), "tag": b["trigger_id"], "action_id": b["action_id"]}
                               for b in ranked if b["account_id"] == a["account_id"] and b is not a]})
     def steps(aid):
@@ -176,7 +176,7 @@ def build(out=None):
                 "risk_score": v.get("risk_score"), "expansion_points": v.get("expansion_points"), "expansion_parts": v.get("expansion_parts") or [],
                 "expansion_word": "enough evidence" if v["status"] == "green_expansion" else ("some, not enough yet" if v.get("expansion_points") else "none"),
                 "parked": ({**v["parked_expansion"], "note": plain.summary(v["parked_expansion"].get("note"))} if v.get("parked_expansion") else None),
-                "next_step": with_watch(aid, *steps(aid))[0], "also_step": with_watch(aid, *steps(aid))[1], "deck": plain.deck_for(day, aid), "renewal": ren, "renewal_text": plain.renewal_text(ren),
+                "next_step": with_watch(aid, *steps(aid))[0], "also_step": with_watch(aid, *steps(aid))[1], "deck": plain.deck_for(day, aid), "decks": plain.decks_for(day, aid), "renewal": ren, "renewal_text": plain.renewal_text(ren),
                 "watch": aid in watch_ids, "battle_cards": cards_by_account.get(aid, []), "wins": (v.get("wins") or []) if aid in win_state else [], "win_state": win_state.get(aid), "direction": tr[aid][0], "direction_why": tr[aid][1], "spark": spark_values(aid), "trend_html": trend_line(tr[aid][0], tr[aid][2]), "signals": sg, "quiet": plain.quiet_notes(aid), "injections": [{**n_, "line": injection.line(n_)} for n_ in inj_by.get(aid, [])], "history": [r for r in hist.get(aid, {}).get("runs", [])][-10:]}
     dc = load_json("state/data_checks.json") or {}
     dchecks = dc.get("checks") or [] if dc.get("date") == day else []
@@ -227,7 +227,8 @@ def build(out=None):
     fictional = (company() or {}).get("profile") == "dummy"
     def top_li(t):
         links = [f'<a href="../{e(t[k])}">{e(t["draft_label"] if k == "draft" else lbl)}</a>' + (f' <span class="verdict" data-verdict="{e(t["verdict"])}">({e(t["verdict"])})</span>' if k == "draft" and t["verdict"] else "")
-                 for k, lbl in (("draft", "Draft email"), ("prep", "Prep sheet"), ("plan", "Plan"), ("deck", "Deck")) if t.get(k)]
+                 for k, lbl in (("draft", "Draft email"), ("prep", "Prep sheet"), ("plan", "Plan")) if t.get(k)]
+        links += [f'<a href="../{e(k["pptx"])}" data-deck="1" data-deck-ready="{1 if k["ready"] else 0}">{e(k["label"])}</a>' for k in t.get("decks") or []] or ([f'<a href="../{e(t["deck"])}" data-deck="1">Deck</a>'] if t.get("deck") else [])
         ren = e(t["renewal"])
         more = "".join(f'<div class="t-also small"><b>{e(b["step"])}</b>: {e(b["reason"])} <span class="tag" title="trigger code">{e(b["tag"])}</span></div>' for b in t["also"])
         return (f'<li data-top="{e(t["account_id"])}"><div class="t-main"><b>{e(t["step"])}</b> <span class="t-for">for</span> <button class="link" type="button" data-open="{e(t["account_id"])}">{e(t["account_name"])}</button></div>'
@@ -471,7 +472,7 @@ function detail(id, focus){
       <div><small>Expansion evidence</small><b>${esc(a.expansion_word)}</b></div><div><small>Renewal</small><b>${esc(a.renewal_text)}</b></div><div><small>Next step</small><b>${esc(a.next_step)}</b>${a.also_step ? `<br><small>Also</small> ${esc(a.also_step)}` : ''}</div></div>
     <div><h4>Why</h4><ul class="why">${a.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>
     ${a.injections.length ? `<div class="note"><b>Possible injected instruction, not followed:</b><ul>${a.injections.map(n => `<li>${esc(n.line)}</li>`).join('')}</ul></div>` : ''}
-    ${a.deck ? `<div><h4>Deck</h4><p class="small"><a href="../${esc(a.deck)}" data-deck="1">Open the deck</a></p></div>` : ''}
+    ${(a.decks && a.decks.length) ? `<div><h4>Decks</h4>${a.decks.map(k => `<p class="small" data-deck-kind="${esc(k.kind)}" data-deck-ready="${k.ready ? '1' : '0'}"><b>${esc(k.label)}</b>${k.slides ? ` (${k.slides} slides)` : ''}: <a href="../${esc(k.pptx)}" data-deck="1">Open the deck</a>${k.pdf ? ` &middot; <a href="../${esc(k.pdf)}">PDF</a>` : ''}. Held for you: never sent.</p>`).join('')}</div>` : (a.deck ? `<div><h4>Deck</h4><p class="small"><a href="../${esc(a.deck)}" data-deck="1">Open the deck</a></p></div>` : '')}
     ${a.battle_cards.length ? `<div class="stack"><h4>Battle card${a.battle_cards.length > 1 ? 's' : ''} for this account</h4>${a.battle_cards.map(bcard).join('')}</div>` : ''}
     ${a.parked ? `<div class="note"><b>Parked expansion:</b> ${esc(a.parked.note)}. <span class="muted small">${a.parked.triggers.map(t => `<span class="tag" title="trigger code">${esc(t)}</span>`).join(' ')}</span></div>` : ''}
     ${(a.quiet || []).length ? `<div class="stack"><p class="muted small">${a.quiet.map(esc).join('<br>')}</p></div>` : ''}

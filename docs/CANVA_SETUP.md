@@ -38,6 +38,6 @@ Append to `tool_map`, in this order (the guard takes the first pattern that matc
 - `deny` for publish, template draft, comment, reply, move, delete and remove, every upload and import (`create-upload-url`, `upload-asset-from-url`, `import-design-from-url`), and, through the catch-all, `create-design`, folders, copy, merge and anything else.
 
 ## Known limits
-- The connector has no autofill tool, so the fill is done with `edit-design` text operations on the template's pages; slides beyond the template's page count are reported, not invented.
+- The connector has no autofill tool, so the fill is done with `edit-design` text operations on the template's pages. Up to 12 numbered slides are placed (a review deck has 8 to 12); the appendix and speaker notes are never placed. Slides beyond the template's page count are named to the CSM by number and heading, not invented or squeezed in.
 - Figma is not used.
 - This puts one customer's data into the CSM's own Canva (CAVEATS.md): confirm the company allows it before mapping the tools.

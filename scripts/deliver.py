@@ -10,7 +10,7 @@ It prints counts and paths only: never an account name, a figure or a line of a 
 """
 import html, json, sys
 from pathlib import Path
-from common import ROOT, company, today
+from common import ROOT, company, today, load_json
 import draft_lib, plain
 
 NONE = "not produced this run"
@@ -32,13 +32,22 @@ def counts(day):
             else: cust += 1
         if p.name.endswith(".prep.md"): continue      # prep sheets are never sent to the evidence-verifier
         v = plain.verdict_text(rel); checkable += 1; passed += v == "checked"; failed += v == "failed check"
-    dk = ROOT / f"decks/{day}"; decks = len([x for x in dk.glob("*.pptx") if not x.name.endswith(".csm.pptx")]) if dk.is_dir() else 0
+    dk = ROOT / f"decks/{day}"; decks = 0; by_kind = {k: 0 for k in plain.DECK_LABELS}; pdfs = ready = 0
+    for x in sorted(dk.glob("*.pptx")) if dk.is_dir() else []:
+        if x.name.endswith(".csm.pptx"): continue      # the CSM's copy is never counted as a deck to hand on
+        decks += 1; spec = load_json(f"decks/{day}/{x.name[:-5]}.deck.json") or {}; k = spec.get("kind") or "engagement"
+        by_kind[k if k in by_kind else "engagement"] += 1; pdfs += x.with_suffix(".pdf").is_file()
+        ready += plain._deck_verdict(day, f"decks/{day}/{x.name[:-5]}.deck.json") == "checked"
     ob = ROOT / "outbox"
     alerts = sum(1 for f in (ob / "slack" / day).glob("*.md") if f.name != "digest.md") if ob.is_dir() else 0
     emails = len(list((ob / "email" / day).glob("*.md"))) if ob.is_dir() else 0; msgs = alerts + emails
     sh = ROOT / f"state/shadow/{day}.jsonl"; rehearsed = sum(1 for l in sh.read_text().splitlines() if l.strip()) if sh.is_file() else 0
-    return {"customer_drafts": cust, "internal_notes": notes, "prep_sheets": preps, "checked_total": checkable, "passed_check": passed, "failed_check": failed, "not_checked": checkable - passed - failed, "decks": decks,
+    return {"customer_drafts": cust, "internal_notes": notes, "prep_sheets": preps, "checked_total": checkable, "passed_check": passed, "failed_check": failed, "not_checked": checkable - passed - failed, "decks": decks, "decks_by_kind": by_kind, "decks_pdf": pdfs, "decks_checked": ready,
             "messages_parked": msgs, "slack_alerts": alerts, "email_drafts": emails, "writes_rehearsed": rehearsed}
+
+def deck_kind_words(c):
+    """"2 review, 1 meeting": only the kinds there are, in the CSM's words. Counting only."""
+    return ", ".join(f"{n} {k.replace('_', '-')}" for k, n in (c.get("decks_by_kind") or {}).items() if n) or "none"
 
 def check_words(c):
     """The evidence-check result over customer drafts and internal notes only; prep sheets are not checked."""
@@ -80,7 +89,9 @@ def lines(d):
         out.append(f"  Drafts:       {d['drafts_folder']}")
         out.append(f"                {c['customer_drafts']} customer drafts, {c['internal_notes']} internal notes, {c['prep_sheets']} prep sheets")
         out.append(f"                {check_words(c)}")
-    if d["decks_folder"]: out.append(f"  Decks:        {d['decks_folder']} ({c['decks']} deck{'s' if c['decks'] != 1 else ''})")
+    if d["decks_folder"]:
+        out.append(f"  Decks:        {d['decks_folder']} ({c['decks']} deck{'s' if c['decks'] != 1 else ''}: {deck_kind_words(c)})")
+        out.append(f"                {c['decks_checked']} of {c['decks']} passed the evidence check; {c['decks_pdf']} with a PDF. Held for you: no deck is sent.")
     if d["outbox_folder"] or d["shadow_file"]:
         out.append(f"  Parked:       {parked_words(c, d['fictional'])}")
         out.append("                " + "; ".join(x for x in (f"outbox {d['outbox_folder']}" if d["outbox_folder"] else "", f"rehearsal {d['shadow_file']}" if d["shadow_file"] else "") if x))
@@ -91,7 +102,7 @@ def strip_html(day):
     """The "Delivery" strip at the bottom of the weekly page and the board: counts only, no names, no paths."""
     d = collect(day); c = d["counts"]; e = html.escape
     items = [f"{c['customer_drafts']} customer drafts", f"{c['internal_notes']} internal notes", f"{c['prep_sheets']} prep sheets", f"{c['passed_check']} of {c['checked_total']} passed the evidence check",
-             f"{c['decks']} decks", parked_words(c, d["fictional"]).rstrip(".")]
+             f"{c['decks']} decks" + (f" ({deck_kind_words(c)}; {c['decks_checked']} passed the evidence check)" if c["decks"] else ""), parked_words(c, d["fictional"]).rstrip(".")]
     return ('<section class="delivery" aria-labelledby="h-del" data-delivery><h2 id="h-del" style="font-size:20px;margin:0 0 10px">Delivery</h2>'
             f'<p class="muted" style="font-size:14px">As of {e(day)}: ' + "; ".join(e(i) for i in items) + '. The full list of paths is printed at the end of each run (python3 scripts/deliver.py).</p></section>')
 

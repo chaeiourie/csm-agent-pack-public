@@ -162,7 +162,7 @@ def build(out=None):
             if len(reasons) == 2: break
         in_order.append({"order": n, **c, "next_step": plain.verb(top.get("play"), top), "play": top.get("play"), "top_action_id": top["action_id"], "reasons": reasons,
                          "other_actions": [{"action_id": a["action_id"], "step": plain.verb(a.get("play"), a), "play": a.get("play"), "summary": plain.summary(a.get("summary")), "rank": a.get("rank")} for a in mine[1:]],
-                         "artefacts": artefacts(day, aid), "deck": plain.deck_for(day, aid), "brief_cards": touched.get(aid, []), "battle_cards": [blocks[i] for i in touched.get(aid, []) if i in blocks], "note": notes.get(aid)})
+                         "artefacts": artefacts(day, aid), "deck": plain.deck_for(day, aid), "decks": plain.decks_for(day, aid), "brief_cards": touched.get(aid, []), "battle_cards": [blocks[i] for i in touched.get(aid, []) if i in blocks], "note": notes.get(aid)})
     rest = []
     for aid in sorted((a for a in accs if a not in order), key=lambda a: (H.ORDER.index(accs[a]["status"]) if accs[a]["status"] in H.ORDER else 9, accs[a]["account_name"])):
         c = acct_core(aid); mine = c.pop("_mine")
@@ -216,7 +216,7 @@ def render(d):
     for a in d["in_order"]:
         rs = "".join(f'<li>{e(r["text"])} <span class="src">{e(" and ".join(r["from"]))}</span> <span class="tag" title="trigger code">{e(r["tag"])}</span></li>' for r in a["reasons"])
         more = f'<p class="muted">Also open: {e("; ".join(o["step"] for o in a["other_actions"]))}.</p>' if a["other_actions"] else ""
-        files = " &middot; ".join([art(x) for x in a["artefacts"]] + ([f'<a href="../{e(a["deck"])}" data-deck="1">Deck</a>'] if a.get("deck") else [])) or "no note or sheet filed yet"
+        files = " &middot; ".join([art(x) for x in a["artefacts"]] + ([f'<a href="../{e(k["pptx"])}" data-deck="1">{e(k["label"])}</a>' for k in a["decks"]] if a.get("decks") else ([f'<a href="../{e(a["deck"])}" data-deck="1">Deck</a>'] if a.get("deck") else []))) or "no note or sheet filed yet"
         nl = f'<p class="note">{e(note_line(a["note"]))}</p>' if a.get("note") else ""
         bc = f'<p class="muted">Touched by {len(a["brief_cards"])} item(s) in this week\'s market brief (market context, below).</p>' if a["brief_cards"] else ""
         bc += "".join(bc_html(x) for x in a.get("battle_cards") or [])
