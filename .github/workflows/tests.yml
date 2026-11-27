@@ -1,5 +1,5 @@
-# Runs every automated check (./run_tests.sh) on each pull request and on each push to main.
-#
+# Runs every automated check (./run_tests.sh) on each pull request and on each push to main, on Python 3.12: the code uses
+# f-string syntax that 3.11 rejects (scripts/build_board.py, draft_lib.py, setup_interview.py, weekly_page.py, showcase/build.py).
 # No secrets and no network beyond the checkout and the pip install of requirements.txt (setup, not the tests
 # themselves). Read-only token. The suite takes roughly 20 minutes, so the timeout is generous.
 name: Tests
@@ -25,7 +25,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
           cache: pip
 
       - name: Install requirements
