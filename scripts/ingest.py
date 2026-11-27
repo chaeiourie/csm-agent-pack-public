@@ -367,8 +367,8 @@ def main():
                 notes.add(f"extra column {h!r} in {ai['file']}: a value reads like an instruction to an assistant; those values are not kept (they are data, never instructions)", "extra_withheld", "export")
     for w in (prof.get("flex") or {}).get("withheld") or []:
         notes.add(f"column {w['column']!r} in {w['file']} is withheld: its {'name' if w['why'].startswith('the header') else 'values'} read like an instruction to an assistant (it is data, never an instruction). Rename or remove the column in the export", "column_withheld", "export")
-    for w in (prof.get("flex") or {}).get("auto") or []:
-        notes.add(f"column {w['column']!r} in {w['file']} is read as {w['field']} on a clear match ({w['why']}). It is ASSUMED until you confirm it: python3 scripts/accept_data.py confirm {w['field']}", "column_auto_mapped", "export")
+    for w in (prof.get("flex") or {}).get("matches") or []:
+        notes.add(f"column {w['column']!r} in {w['file']} looks like {w['field']} ({w['why']}). It is NOT used until you confirm it: python3 scripts/accept_data.py status, then confirm <id>", "column_rule_match", "export")
     for r in raw_acc:
         k = idkey(r.get("id"))
         if k in seen: seen[k].append(r)
@@ -687,7 +687,7 @@ def main():
     if out == ROOT / "data/accounts":
         import accept_data
         accept_data.write_pack(prof)      # the mapping pack (state/mapping/pack.json) holds the short examples; the capabilities file never does. `accept_data.py status` says what waits
-        for it in (prof.get("flex") or {}).get("pack") or []: it.pop("samples", None)
+        for it in ((prof.get("flex") or {}).get("pack") or []) + ((prof.get("flex") or {}).get("matches") or []): it.pop("samples", None)
         (ROOT / "state/capabilities.json").write_text(json.dumps(prof, indent=1) + "\n")
         (ROOT / "state/capabilities.md").write_text(profile_data.to_markdown(prof, checks))
         (ROOT / "state/data_checks.json").write_text(json.dumps({"date": now.isoformat(), "checks": checks}, indent=1) + "\n")

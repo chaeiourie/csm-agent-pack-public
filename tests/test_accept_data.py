@@ -50,7 +50,7 @@ good = {"id": sat, "decision": "map", "field": "account.licensed", "reason": "Bo
 for name, p, code in [
     ("unknown column", {**good, "id": "cdeadbeef"}, "M1"), ("unknown decision", {**good, "decision": "apply"}, "M2"),
     ("a field that does not exist", {**good, "field": "gs_company.vibes"}, "M3"), ("a field of another source", {**good, "field": "gs_company.nps"}, "M3"),
-    ("a join key", {**good, "field": "account.id"}, "M3"), ("a field that already has a column", {**good, "field": "account.arr"}, "M3"),
+    ("a join key", {**good, "field": "account.id"}, "M3"), ("a field that already has a column", {**good, "field": "account.name"}, "M3"),
     ("a shape the field cannot hold", {**good, "id": review, "field": "account.licensed"}, "M5"),
     ("no reason", {**good, "reason": ""}, "M8"), ("a reason over 40 words", {**good, "reason": "word " * 41}, "M8"),
     ("a promise in the reason", {**good, "reason": "This will give a 20% discount to the customer."}, "M8"),
@@ -78,18 +78,42 @@ check("after the confirmation the column is read by the rule, and not labelled a
 rc, o = sh(r, "scripts/accept_data.py", "confirm", other["id"]); check("an extra decision is recorded and the column is not asked again", rc == 0 and "extra" in o, o)
 sh(r, "scripts/ingest.py"); pack2 = json.loads((r / "state/mapping/pack.json").read_text())
 check("a decided column leaves the pack", other["id"] not in {c["id"] for c in pack2["columns"]} and sat not in {c["id"] for c in pack2["columns"]})
-# a rule's own mapping: confirm, then reject another
-auto = sorted(pack2["auto_mapped"], key=lambda a: a["field"])
-check("the rules mapped renamed columns on a clear match and called them assumed", {"account.arr", "account.employees", "account.renewal_date"} <= {a["field"] for a in auto}, auto)
-if True:
-    tgt = next(a for a in auto if a["field"] == "account.arr")
-    rc, o = sh(r, "scripts/accept_data.py", "confirm", tgt["field"]); check("a rule's mapping can be confirmed by source.field", rc == 0 and "no longer labelled assumed" in o, o)
-    sh(r, "scripts/ingest.py"); pack3 = json.loads((r / "state/mapping/pack.json").read_text())
-    check("a confirmed rule mapping is no longer assumed", tgt["field"] not in {a["field"] for a in pack3["auto_mapped"]})
-if True:
-    tgt = next(a for a in auto if a["field"] == "account.employees"); rc, o = sh(r, "scripts/accept_data.py", "reject", tgt["field"]); check("a rejected rule mapping is dropped", rc == 0 and "rejected" in o, o)
-    sh(r, "scripts/ingest.py"); pack4 = json.loads((r / "state/mapping/pack.json").read_text())
-    check("a rejected column is not mapped, assumed or proposed again", tgt["field"] not in {a["field"] for a in pack4["auto_mapped"]} and tgt["column"] not in {c["column"] for c in pack4["columns"]})
+# a rule match is only a proposal: nothing reads it until the CSM confirms
+caps = json.loads((r / "state/capabilities.json").read_text()); rm = {c["rule_reading"]["field"]: c for c in pack2["columns"] if c.get("rule_reading")}
+check("the rules read renamed columns on a clear match and list them as rule matches in the pack", {"account.arr", "account.employees", "account.renewal_date"} <= set(rm), sorted(rm))
+check("a rule match is NOT used: the field has no column and the amount is not read", not caps["sources"]["account"]["fields"]["arr"]["present"] and "Annual Contract Revenue" not in json.dumps(caps["sources"]["account"]))
+rc, o = sh(r, "scripts/accept_data.py", "status"); check("status lists each rule match as not used until confirmed", "NOT used until you confirm" in o and "Annual Contract Revenue" in o, o)
+tgt = rm["account.arr"]
+rc, o = sh(r, "scripts/accept_data.py", "confirm", "account.arr"); check("a rule match is confirmed by source.field", rc == 0 and "confirmed" in o, o)
+sh(r, "scripts/ingest.py"); caps = json.loads((r / "state/capabilities.json").read_text()); pack3 = json.loads((r / "state/mapping/pack.json").read_text())
+check("after the confirmation the column is read, and the match leaves the pack", caps["sources"]["account"]["fields"]["arr"]["present"] and caps["sources"]["account"]["fields"]["arr"]["column"] == "Annual Contract Revenue" and tgt["id"] not in {c["id"] for c in pack3["columns"]})
+tgt = rm["account.employees"]; rc, o = sh(r, "scripts/accept_data.py", "reject", tgt["id"]); check("a rejected rule match is dropped", rc == 0 and "rejected" in o, o)
+sh(r, "scripts/ingest.py"); pack4 = json.loads((r / "state/mapping/pack.json").read_text())
+check("a rejected column is not read or proposed again", tgt["column"] not in {c["column"] for c in pack4["columns"]})
+# conflicts
+def pk(): return json.loads((r / "state/mapping/pack.json").read_text())
+def kinds(p): return sorted(c["kind"] for c in p["conflicts"])
+# an agent that disagrees with a rule match: a conflict, and the plain confirm is refused
+sh(r, "scripts/ingest.py"); p5 = pk(); rd = next((c for c in p5["columns"] if c.get("rule_reading")), None)
+check("a rule match is left to decide (renewal date)", rd is not None and rd["rule_reading"]["field"] == "account.renewal_date", rd)
+propose({"id": rd["id"], "decision": "extra", "reason": "Looks like a date of unknown meaning."}); o, _ = checked()
+check("rule against agent: check prints a CONFLICT line naming both", "CONFLICT" in o and "data-mapper proposes to leave it as extra" in o, o)
+rc, o = sh(r, "scripts/accept_data.py", "confirm", rd["id"]); check("a column in a conflict is refused by a plain confirm, with the conflict shown", rc != 0 and "CONFLICT" in o and "in a conflict" in o, o)
+rc, o = sh(r, "scripts/accept_data.py", "status"); check("status lists the conflict before anything else", o.splitlines()[0].startswith("CONFLICT"), o)
+rc, o = sh(r, "scripts/accept_data.py", "confirm", rd["id"] + "=account.renewal_date"); check("the CSM's named choice settles a conflict", rc == 0 and "your choice" in o, o)
+rc, o = sh(r, "scripts/accept_data.py", "confirm", rd["id"] + "=account.id"); check("a named choice of an id field is refused", rc != 0, o)
+# one column for two fields, and two columns for one field (a hand-made pack so the case is exact)
+import importlib.util
+sys.path.insert(0, str(r / "scripts")); import accept_data as ad
+cfg = {"auto_min_score": 0.67, "auto_margin": 0.25}
+prof = {"sources": {"account": {"fields": {"arr": {"present": False}, "licensed": {"present": False}}}}}
+mk = lambda cid, name, cands, rr=None: {"id": cid, "column": name, "candidates": [{"field": f, "score": sc} for f, sc in cands], **({"rule_reading": {"field": rr, "why": "x", "score": 1}} if rr else {})}
+cs = ad.find_conflicts(prof, [mk("c1", "Amount", [("account.arr", 0.8), ("account.licensed", 0.7)])], {}, cfg); check("one column fitting two fields about equally is a conflict", [c["kind"] for c in cs] == ["one_column_two_fields"] and "c1" in cs[0]["text"], cs)
+cs = ad.find_conflicts(prof, [mk("c1", "ARR A", [("account.arr", 0.9)]), mk("c2", "ARR B", [("account.arr", 0.8)])], {}, cfg); check("two columns for one field is a conflict naming both and the choice", [c["kind"] for c in cs] == ["two_columns_one_field"] and "c1" in cs[0]["text"] and "c2" in cs[0]["text"] and "confirm c1=account.arr" in cs[0]["text"], cs)
+cs = ad.find_conflicts(prof, [mk("c1", "Clear", [("account.arr", 0.9)]), mk("c2", "Other", [("account.licensed", 0.9)])], {}, cfg); check("two columns for two different fields is no conflict", cs == [], cs)
+prof2 = {"sources": {"account": {"fields": {"renewal_date": {"present": True, "column": "Renewal Due"}, "name": {"present": True, "column": "Name"}}}}}
+cs = ad.find_conflicts(prof2, [mk("c9", "Renewal Next", [("account.renewal_date", 0.9)]), mk("c8", "Label", [("account.name", 0.9)])], {}, cfg)
+check("a column that looks like a field the CSM confirmed from another column is a conflict; one matching only an exact-alias field is not", [c["kind"] for c in cs] == ["field_already_mapped"] and "Renewal Due" in cs[0]["text"] and cs[0]["columns"] == ["c9"], cs)
 log = (r / "state/mapping/log.jsonl").read_text()
 check("every confirmation is logged with its column", "Pool Units" in log)
 # the agent file

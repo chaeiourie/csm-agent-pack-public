@@ -1,19 +1,125 @@
-{"date":"2026-11-27","proposals":[
-{"id":"c4c88772c","decision":"extra","reason":"telemetry.unit_mix already has a column, so this one cannot take it; no other open field fits a whole-number count."},
-{"id":"cc2a4b2e3","decision":"extra","reason":"Values SP-001 style are the plan's own id, not the company join key; context only."},
-{"id":"cd04482c6","decision":"ask_owner","question":"Is Pulse Comment a CSM note on the account, or a short health label chosen from a fixed list?","reason":"Five short phrases such as 'quiet but fine'; account.notes is only a partial name match and notes feed keyword checks."},
-{"id":"c1425e954","decision":"map","field":"account.channel_model","reason":"Header 'Buying Route' with values direct, partner_led, distributor, exactly the channel model's allowed values."},
-{"id":"c8ac905f5","decision":"extra","reason":"Green/Red/Yellow label, not a score; health_score already has a column. Left as context."},
-{"id":"cf0e55c81","decision":"map","field":"account.segment","reason":"Header 'Service Tier' with only two values, scale and white_glove, which are the pack's segment names."},
-{"id":"c1a549268","decision":"extra","reason":"One name in every row ('Sam Rivera'): the CSM, not a sentiment score. Context only."},
-{"id":"c0b1a6386","decision":"map","field":"account.ae_owner","reason":"Header 'Sales Lead' with value 'Dana Whitlock (AE)': a named account executive. Only one distinct value, so please confirm."},
-{"id":"c1b3283cb","decision":"extra","reason":"Subscription start date; the subscription source has no open field for it. Context only."},
-{"id":"caf505f72","decision":"extra","reason":"Future date of unclear meaning; renewal date already has a column and no open date field fits. Context only."},
-{"id":"c5d8ceb2e","decision":"extra","reason":"Renewal date in the Gainsight file; gs_company has no open field for it and the account renewal date is already mapped."},
-{"id":"c1635c3fe","decision":"extra","reason":"Amount of unknown period or scope; ARR already has a column, so a wrong map could change checks. Context only."},
-{"id":"cd3331364","decision":"extra","reason":"Internal cost centre codes (CC-104 style): internal code nothing reads."},
-{"id":"cb47e6471","decision":"map","field":"account.competitors","reason":"Header 'Rival Tools Seen' with vendor names such as Hopframe and Wrenchly, filled in 42% of rows, which fits a sparse competitors field."},
-{"id":"c4d4f2a7b","decision":"extra","reason":"Call title (Check-in, Quarterly check-in); the only open call field is a file path. Context only."},
-{"id":"cc6f4e43f","decision":"extra","reason":"Five person names with no stated role; no open field fits and a wrong map would change a check."},
-{"id":"cac98c4ad","decision":"extra","reason":"Author of a timeline entry (CSM, Sam Rivera); gs_timeline has no open field."}
-]}
+{
+ "date": "2026-11-27",
+ "proposals": [
+  {
+   "id": "c4c88772c",
+   "decision": "extra",
+   "reason": "Looks like a mobile unit count, but telemetry.unit_mix already has a column, so it is not open. Left as context."
+  },
+  {
+   "id": "c47e4a3ae",
+   "decision": "map",
+   "field": "account.employees",
+   "reason": "Header 'Headcount' with whole numbers 70 to 11500, for example 5200 and 1900: an employee count."
+  },
+  {
+   "id": "c878ee449",
+   "decision": "ask_owner",
+   "question": "Is 'Kickoff Start' the contract start date, or the date onboarding kicked off? Day-30, day-60 and day-90 checks count from it.",
+   "reason": "Header says kickoff, not contract. The dates fit either, and a wrong map shifts onboarding checks."
+  },
+  {
+   "id": "cea6323a4",
+   "decision": "map",
+   "field": "account.renewal_date",
+   "reason": "Header 'Renewal Next' holds dates 2026-11-15 to 2028-11-12, for example 2027-08-15: the next renewal date."
+  },
+  {
+   "id": "c2d858d2b",
+   "decision": "map",
+   "field": "account.arr",
+   "reason": "Header 'Yearly Recurring Revenue' is annual recurring revenue; whole numbers such as 91000 and 120450. Currency is not shown."
+  },
+  {
+   "id": "cc2a4b2e3",
+   "decision": "extra",
+   "reason": "Values SP-001, SP-002 are the plan's own row identifiers, not an owner or a join key."
+  },
+  {
+   "id": "cd04482c6",
+   "decision": "ask_owner",
+   "question": "Is 'Pulse Comment' a note the CSM wrote about the account, or a comment from the customer?",
+   "reason": "Five short phrases such as 'new admin joined'. Notes are scanned for risk wording, so the author matters."
+  },
+  {
+   "id": "c1425e954",
+   "decision": "map",
+   "field": "account.channel_model",
+   "reason": "Header 'Buying Route' with values direct, distributor, partner_led, exactly the channel model values."
+  },
+  {
+   "id": "c8ac905f5",
+   "decision": "extra",
+   "reason": "Green, Yellow and Red labels, not a score. The health score field is not open, and a label should not be read as a score."
+  },
+  {
+   "id": "cf0e55c81",
+   "decision": "map",
+   "field": "account.segment",
+   "reason": "Header 'Service Tier' with values scale and white_glove, exactly the two segments."
+  },
+  {
+   "id": "c1a549268",
+   "decision": "extra",
+   "reason": "One value in every row (a CSM name): context, not a sentiment score."
+  },
+  {
+   "id": "c0b1a6386",
+   "decision": "map",
+   "field": "account.ae_owner",
+   "reason": "Header 'Sales Lead' with the single value 'Dana Whitlock (AE)': the account executive. Single value, so low impact."
+  },
+  {
+   "id": "c1b3283cb",
+   "decision": "extra",
+   "reason": "Subscription start dates; no open subscription field takes them. Same dates as Kickoff Start, which is asked about."
+  },
+  {
+   "id": "caf505f72",
+   "decision": "extra",
+   "reason": "Dates from 2027-01-08 with no hint of what is watched. Kept as context; a wrong map would change a check."
+  },
+  {
+   "id": "c5d8ceb2e",
+   "decision": "extra",
+   "reason": "Renewal dates in the Gainsight file, same range as Renewal Next. No open gs_company field takes it; the account column carries renewal."
+  },
+  {
+   "id": "c1635c3fe",
+   "decision": "ask_owner",
+   "question": "Does 'Overall Amount' cover one year or the full length of the agreement, and is it recurring revenue or total deal value?",
+   "reason": "Whole numbers 25000 to 192000 without a period. It may clash with Yearly Recurring Revenue, which is proposed as ARR."
+  },
+  {
+   "id": "cd3331364",
+   "decision": "extra",
+   "reason": "Internal cost centre codes such as CC-104: internal labels no rule reads."
+  },
+  {
+   "id": "cb47e6471",
+   "decision": "map",
+   "field": "account.competitors",
+   "reason": "Header 'Rival Tools Seen' holds product names such as Hopframe and Wrenchly, filled in 42% of rows, as expected for competitors."
+  },
+  {
+   "id": "c4d4f2a7b",
+   "decision": "extra",
+   "reason": "Call titles such as 'Check-in': a label. The only open call field is the transcript path."
+  },
+  {
+   "id": "cc6f4e43f",
+   "decision": "extra",
+   "reason": "Five person names with no clear role, no matching open field. Kept as context."
+  },
+  {
+   "id": "c2096aeac",
+   "decision": "extra",
+   "reason": "Percentages 20% to 70% with no field open on success plans. Meaning unclear, kept as context."
+  },
+  {
+   "id": "cac98c4ad",
+   "decision": "extra",
+   "reason": "Author names on timeline entries; no open gs_timeline field takes them."
+  }
+ ]
+}

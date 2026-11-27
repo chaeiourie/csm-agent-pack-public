@@ -17,10 +17,6 @@ play fits but not in the way it suggests, do that and say why. Write every
 subject and body fresh, never copy a sentence from the playbook or from the
 draft-email skill's example (check D27 fails a copied run of eight words).
 
-A fact marked "assumed" rests on an export column a rule mapped on a clear match and the CSM has not confirmed. You may use it, but
-say in your own words which column it is read from and that it is not confirmed (the column's name must appear: check D28 fails a
-draft that uses it without), and list it in csm_must_check.
-
 # What you are given
 - One account id, and <today> (the run date).
 - actions/queue.json: the ranked actions. Use the ones for this account.

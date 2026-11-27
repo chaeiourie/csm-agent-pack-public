@@ -462,12 +462,13 @@ def profile(inbox, stack=None, samples=False):
             "summary": {s: sum(1 for c in cases if c["status"] == s) for s in ("active", "degraded", "inactive")}}
 
 def _flex_pass(contract, st, sources, have, unmapped, filedata, file_sources, spec_fields, samples=False):
-    """The new-column rules (scripts/flex_rules.py) on every unmapped column: a clear match with the right values is used and labelled assumed
-    (it is not 'unmapped' any more); a column that reads like an instruction is withheld; the rest waits for the data-mapper and the CSM.
-    A column the stack lists as a guess to confirm, or that the CSM rejected, is left to that flow. Changes info, have and unmapped in place."""
+    """The new-column rules (scripts/flex_rules.py) on every unmapped column: a clear match with the right values becomes a RULE MATCH, a proposal
+    that is NOT used until the CSM confirms it (the column stays unmapped, so it stays 'extra' and no field, check or fact reads it); a column that
+    reads like an instruction is withheld; the rest waits for the data-mapper and the CSM. A column the stack lists as a guess to confirm, or that
+    the CSM rejected, is left to that flow. Only withheld columns are taken out of `unmapped`; info and have are never changed here."""
     import flex_rules
     cfg = flex_rules.flex_cfg(contract)
-    out = {"auto": [], "pack": [], "withheld": [], "extra": [], "skipped": []}
+    out = {"matches": [], "pack": [], "withheld": [], "extra": [], "skipped": []}
     if not cfg or not unmapped: return out
     acc = sources.get("account") or {}
     id_col = ((acc.get("fields") or {}).get("id") or {}).get("column")
@@ -495,17 +496,11 @@ def _flex_pass(contract, st, sources, have, unmapped, filedata, file_sources, sp
                 # the column's own text is the thing that reads like an instruction: it is not copied into the profile; the file and its position say which column
                 out["withheld"].append({**base, "flags": d.get("flags") or [], "column": f"column {headers.index(h) + 1} of the file"})
                 unmapped[file] = [x for x in unmapped[file] if x != h]; continue
-            if d["decision"] == "auto":
-                s, f = d["field"].split(".", 1)
-                fill = round(sum(1 for v in vals if (v or "").strip()) / len(rows), 2) if rows else 0.0
-                sources[s]["fields"][f] = {"present": True, "column": h, "fill": fill, "need": spec_fields[s][f]["need"], "flex": "assumed"}
-                have[d["field"]] = True
-                unmapped[file] = [x for x in unmapped[file] if x != h]
-                out["auto"].append(base); continue
             sh = flex_rules.shape_of(vals, cfg, join_ids)
             item = {**base, "sources": srcs, "fill": sh["fill"], "distinct": sh["distinct"], "detail": sh["detail"], "candidates": d.get("candidates") or []}
             if samples: item["samples"] = flex_rules.sample_values(vals, cfg, sh["shape"])
-            out["pack"].append(item)
+            if d["decision"] == "auto": out["matches"].append({**item, "rule_reading": {"field": d["field"], "score": d["score"], "why": d["why"]}})
+            else: out["pack"].append(item)
     return out
 
 def _p(x): return plain_name(x)
