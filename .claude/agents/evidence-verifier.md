@@ -69,7 +69,7 @@ send request. Read the "Internal notes" part of verify-output first.
    The mechanical K1 to K10 rows already ran; what they cannot read is yours: J1 on every slide sentence, table cell, KPI label, chart
    title, agenda line and speaker note; J2 on a chart or trend slide (do the heading, the bars and the cited series fact name the same
    dates? is a trend claimed that two readings do not show?); J5 on the notes (another customer, a call quoted, an internal score). Fail a
-   footer that tells the customer anything about our internal process, even when K10 found no listed word, and fail an agenda that
+   deck whose customer copy footer is not "Prepared by <CSM name> for <customer>" (code sets it; K10 checks it), and fail an agenda that
    promises something no slide delivers (K2 warns; you answer it).
 4. Answer every WARN from step 1 by its code (for example D10, D13, D18):
    ok if, having read the text, it is harmless; fail if not. D18 (a

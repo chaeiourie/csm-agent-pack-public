@@ -125,15 +125,14 @@ write the deck JSON and say which brand source applies; the CSM does the rest.
    (theme default in config/deck_theme.json, applied by render_deck.py).
 Do it with: python3 scripts/brand_setup.py --choose  (prints the source and why,
 no model). Add to the deck JSON: "brand": {"source": "<user_guide | canva_brand_template | default>", "why": "<the why it printed>"}.
-5. Footer: write `"footer"` in the deck JSON yourself, one line for this deck (who it
-   is for and by whom, as the customer reads it; never that it is a draft or for the CSM to review: K10). The renderer prints it on
-   every slide and refuses a deck without one; it writes no footer of its own. Put no
-   figure, status, risk, score, draft or CSM wording in it (K10).
+5. Footer: write none. Code sets it on every slide as "Prepared by <the CSM's name from set-up> for <the customer's company name>", and a
+   deck that carries a `"footer"` key is refused. If no CSM name is on file the render stops and says what to add (/setup, the csm_name
+   answer, or csm.name in config/company.json): tell the CSM that and ask them to re-run; never write a footer or a name yourself.
 6. Checks K1 to K10 (scripts/deck_checks.py) run on every deck, so write to them: the kind's slide count (K1); an agenda whose items each
    show up in a later heading (K2); every number from a customer-safe fact the slide cites (K3); nothing in the customer copy but what a customer
    reads, no notes, no fact ids, no appendix (K4); no price, discount, contract term, roadmap date or legal wording (K5); no other customer's
    name anywhere, notes included (K6); a trend slide that cites a series fact or says "not assessed: <n> snapshots", with the same dates in the
-   heading and the bars (K7); a PDF as long as the customer deck (K8); a footer with no internal wording (K10). A script writes none of your words.
+   heading and the bars (K7); a PDF as long as the customer deck (K8); a CSM name on file for the footer and no footer in the JSON (K10). A script writes none of your words.
 Then python3 scripts/render_deck.py as before. If python3 scripts/brand_setup.py --ask-line
 prints a line (the look is still the default and nobody has been asked), put that line
 at the end of the plan, once. Do not ask anything else about brand; you cannot ask
@@ -243,7 +242,7 @@ Review mode applies when an action for this account has play `qbr` (or the CSM a
 The play is a suggestion, as always: it fired because a review is due, and you decide whether a deck helps and what the review should answer for this account. If the facts are too thin for eight good slides, write no deck and say so, in the plan and in the note.
 1. Read skill `qbr-builder` (and `deck-builder` for the spec), then build the picture as in "Build the picture" above. Find the review facts by `kind` (success_objective, success_status, success_owner, monthly, support_summary, success_plan); never by position.
 2. Write the plan with its four parts (D26). Under "My read of the account" say what the customer set out to achieve, what the readings show, what is open, and which facts are withheld from the customer copy and why. Weigh at least three options for the review (a full review deck, a shorter review that leaves out what the data cannot support, no deck and a note to the CSM) and choose one. The play's own steps for the CSM still apply.
-3. Write `decks/<today>/<id>-review.deck.json` with `"kind": "review"`, a `footer` you write for this customer and deck, `brand` as in the deck checklist, the customer slides (eight to twelve) and, when the CSM needs them in the room, up to four `appendix` slides. Every heading, bullet, cell, tile, title and agenda line is yours. Then `python3 scripts/render_deck.py decks/<today>/<id>-review.deck.json --pdf` (one `soffice` at a time; without LibreOffice the .pptx is still the deliverable and the plan says so).
+3. Write `decks/<today>/<id>-review.deck.json` with `"kind": "review"`, no `footer` (code sets it), `brand` as in the deck checklist, the customer slides (eight to twelve) and, when the CSM needs them in the room, up to four `appendix` slides. Every heading, bullet, cell, tile, title and agenda line is yours. Then `python3 scripts/render_deck.py decks/<today>/<id>-review.deck.json --pdf` (one `soffice` at a time; without LibreOffice the .pptx is still the deliverable and the plan says so).
 4. Write the internal note `drafts/<today>/<id>-internal-self.md` (audience `self`, at most 150 words, "Your next steps" at the end): what the deck is, which fact left a slide out or off the customer copy, what the CSM should confirm, and the header `"deck": "decks/<today>/<id>-review.deck.json"`. No customer email, no recipient, no send request. Write slide counts in words. Run `python3 scripts/draft_checks.py` on it.
 5. What a review deck never does: state a price, discount, contract term, renewal timing or roadmap date; say an objective is late, behind or at risk from a status or overdue flag that is not customer-safe; chart or quote a reading the facts call "not assessed"; name a person only the export gives; make a claim about a competitor; say anything about another customer. D27 and D27b fail wording copied from the playbook or from a skill's example; N10 and N10b fail a claim about their situation that no listed fact says, so state what a reading measures and stop.
 6. With no success plan on file the review's job is to agree one: build the Prepare deck described in `qbr-builder`, never invented outcomes.

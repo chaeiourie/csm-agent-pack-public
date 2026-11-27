@@ -6,19 +6,21 @@ Spec: {"account_id", "kind": engagement|review|meeting|leave_behind (none = enga
        "purpose": (meeting decks) kickoff|success_plan_review|renewal_prep|exec_reconnect|onboarding_check,
        "recap_source": (leave-behind decks, only when the slides retell a meeting) "csm": the CSM said what the meeting covered,
        "shape": Grow|Fix|Prove|Prepare|Decide|Recover|Composed, "why_this_shape", "left_out",
-       "footer": one line the engagement-drafter writes for this deck (who prepared it and for whom, as the customer reads it; check K10 fails internal wording),
+       (no "footer": the footer is layout, set by code on every slide: "Prepared by <the CSM's name from set-up> for <the customer's company name>"; a "footer" key in a deck is refused),
        "slides": [{"type": content (default)|title|agenda|table|kpi|chart|section|appendix, "heading",
                    content: "bullets" (up to 4) and an optional "chart"; title/section: "subtitle"; agenda: "items";
                    table: "table": {"columns": [...], "rows": [[...]]}; kpi: "kpis": [{"label", "value", "note"}] (up to 4);
                    chart: "chart": {"type": bar|line, "title", "categories", "values", "unit", "axis_min", "axis_note"};
                    appendix: CSM copy only (bullets);
                    every slide: "notes", "evidence": ["F3", ...]}]}
-Every word on a slide is the agent's: the renderer writes no sentence of its own. Its only addition is the page number ("n / total").
+Every word in the body of a slide is the agent's: the renderer writes no sentence of its own. Its only additions are the page number ("n / total")
+and the footer, which is layout: "Prepared by <csm.name in config/company.json, set in /setup> for <the account's name>". With no CSM name on file the deck is
+refused and says what to add; the vendor's name is never used instead.
 Slide counts per kind come from config/deck_kinds.json (counts only; a file that tries to change any other rule is refused and the
 built-in counts are used, with a note). Everything else is a rule in this file and the theme never changes it: one idea per slide
 stated in its heading; at most four short bullets; every number on a slide present in a fact listed in that slide's evidence and
 that fact customer-safe (an appendix is the CSM's own copy, so only the evidence is required there); no Grow deck while a risk
-signal is open; a footer written by the agent; a chart axis that starts at zero unless the agent says otherwise on the slide.
+signal is open; a footer set by code from config (CSM name) and the fact sheet (customer name); a chart axis that starts at zero unless the agent says otherwise on the slide.
 The renderer is an adapter: .pptx today; Google Slides or HTML are slots for later.
 Two files are written: <name>.pptx is the customer copy (empty notes pane, no evidence ids, no appendix) and <name>.csm.pptx is the
 CSM's copy (speaker notes, an Evidence line, the appendix; never attached to anything). --pdf also writes <name>.pdf from the
@@ -45,7 +47,7 @@ ALL_TYPES = {"content", "title", "agenda", "table", "kpi", "chart", "section", "
 KIND_TYPES = {"engagement": {"content", "table", "kpi", "chart"},          # two to four slides leave no room for a title, agenda or section
               "review": ALL_TYPES, "meeting": ALL_TYPES, "leave_behind": ALL_TYPES - {"appendix"}}   # a leave-behind goes to the customer: no CSM-only slide
 LIMITS = {"bullets": 4, "bullet_words": 25, "appendix_bullets": 6, "agenda_items": (2, 8), "agenda_words": 12, "table_cols": (2, 6), "table_rows": (1, 8),
-          "cell_words": 15, "kpis": 4, "kpi_label_words": 12, "kpi_value_words": 6, "kpi_note_words": 15, "footer_words": 20, "footer_chars": 140}
+          "cell_words": 15, "kpis": 4, "kpi_label_words": 12, "kpi_value_words": 6, "kpi_note_words": 15}
 
 def load_kinds(path=None):
     """The per-kind slide counts. Returns (kinds, note). The file may change counts and nothing else: any other key, an unknown kind or a
@@ -138,17 +140,32 @@ def _chart_problems(n, ch):
     if min(vals) < 0 and am == 0: out.append(f"slide {n}: a chart with a negative value needs an explicit axis_min (below the smallest value) and an axis_note")
     return out
 
-def footer_problems(spec, sheet=None):
-    """The agent-written footer. Hook for check K10 (no internal wording); here: present, one short line, and no figure outside the facts the deck cites."""
-    f = spec.get("footer")
-    if not isinstance(f, str) or not f.strip(): return ["no footer: the engagement-drafter writes one line for every deck (who prepared it and for whom, as the customer reads it; check K10 fails internal wording); the renderer adds none"]
+NO_NAME = {"", "not available", "n/a", "none", "unknown", "tbd"}
+def _clean(x): return " ".join(str(x or "").split())
+
+def footer_text(spec, sheet=None, cfg=None):
+    """The footer of every slide, set by code and never written by the agent: 'Prepared by <CSM name> for <customer company name>'.
+    The CSM's name is csm.name in config/company.json (captured by /setup, the csm_name question); the customer's name is the fact sheet's account_name
+    (else the account's record). Returns (text or None, problems). A missing name is a problem that says what to add; it is never replaced by the vendor's name."""
+    if cfg is None:
+        from common import company; cfg = company() or {}
+    csm = _clean((cfg.get("csm") or {}).get("name")); aid = spec.get("account_id"); cust = _clean((sheet or {}).get("account_name"))
+    if not cust and aid:
+        rec = ROOT / f"data/accounts/{aid}.json"
+        if rec.is_file():
+            try: cust = _clean(json.loads(rec.read_text()).get("name"))
+            except (ValueError, AttributeError): cust = ""
     out = []
-    if "\n" in f or words(f) > LIMITS["footer_words"] or len(f) > LIMITS["footer_chars"]: out.append(f"the footer is one line of at most {LIMITS['footer_words']} words")
-    if sheet is not None and nums(f):
-        facts = {x["id"]: x for x in sheet.get("facts", [])}
-        cited = set().union(set(), *[nums(facts[i]["text"]) for sl in spec.get("slides") or [] for i in sl.get("evidence", []) if i in facts])
-        if nums(f) - cited: out.append(f"the footer states numbers {sorted(nums(f) - cited)} that are not in a fact the deck cites")
-    return out
+    if csm.lower() in NO_NAME: out.append("no CSM name on file, so the footer cannot say who prepared the deck: add your name (run /setup and answer csm_name, or set csm.name in config/company.json) and run again. The footer reads 'Prepared by <your name> for <customer>'; it never uses the company's name instead")
+    if cust.lower() in NO_NAME: out.append("the customer's company name is not available (no account_name on the fact sheet, no name on the account record), so the footer cannot say who the deck is for: run scripts/fact_sheet.py --account <id> or add the name to the account's record, then run again")
+    return (None if out else f"Prepared by {csm} for {cust}"), out
+
+def footer_problems(spec, sheet=None, cfg=None):
+    """The footer is layout. A footer key written into the deck is refused (it would be ignored, and a stale one could say anything); a missing CSM or
+    customer name is a problem that says what to add. Hook for check K10, which also fails internal wording in a stale footer."""
+    out = []
+    if "footer" in spec: out.append("the deck carries a 'footer': the footer is set by code, 'Prepared by <CSM name> for <customer>', and is not written by the agent; remove the key from the deck JSON")
+    return out + footer_text(spec, sheet, cfg)[1]
 
 def kind_problems(spec, kinds=None):
     """K1: the kind is known and the slide count is in that kind's range (config/deck_kinds.json); appendix slides are CSM copy only and come last."""
@@ -267,7 +284,7 @@ def _brand_overlay(t, p):
 def load_theme(path=None):
     """The deck look from config/deck_theme.json. Returns (theme, note); a missing or broken theme gives the default look and a note saying so.
     The theme may change fonts, colours, layout and a .pptx template whose first layout is used; nothing else. It carries no footer: the footer is
-    written by the agent in each deck (a "footer" key left in an older theme file is ignored)."""
+    set by code from the CSM's name and the customer's name (a "footer" key left in an older theme file is ignored)."""
     p = Path(path) if path else ROOT / THEME
     if not p.is_file(): return DEFAULT_THEME, f"deck theme {p.name} not found: using the default look"
     try:
@@ -299,17 +316,18 @@ def _chart(sl, ch, x, y, w, h, accent, Inches, Pt, CategoryChartData, XL_CHART_T
         sr.marker.format.fill.solid(); sr.marker.format.fill.fore_color.rgb = accent; sr.marker.format.line.color.rgb = accent
     else: pl.series[0].format.fill.solid(); pl.series[0].format.fill.fore_color.rgb = accent
 
-def render(spec, dest, theme=None, notes=True):
+def render(spec, dest, theme=None, notes=True, footer=None):
     """notes=False is the customer copy: the notes pane stays empty and appendix slides are left out. notes=True is the CSM copy: speaker notes,
-    an Evidence line and the appendix. Every word comes from the spec; the only text added is the page number."""
+    an Evidence line and the appendix. Every word of the body comes from the spec; the only text added is the page number and the footer (footer_text: CSM name and customer name)."""
     from pptx import Presentation
     from pptx.chart.data import CategoryChartData
     from pptx.dml.color import RGBColor
     from pptx.enum.chart import XL_CHART_TYPE
     from pptx.enum.shapes import MSO_SHAPE
     from pptx.util import Inches, Pt
-    footer = spec.get("footer")
-    if not isinstance(footer, str) or not footer.strip(): raise ValueError("deck has no footer: the engagement-drafter writes it; the renderer adds none")
+    if footer is None:
+        footer, why = footer_text(spec)
+        if footer is None: raise ValueError("deck footer cannot be set: " + "; ".join(why))
     th = theme or load_theme()[0]; lay = {**LAYOUT, **(th.get("layout") or {})}; M = lay["margin"]; hf, bf, tpl = th["fonts"]["heading"], th["fonts"]["body"], th.get("template")
     ink, mute, accent = RGBColor.from_string(th["colours"]["ink"]), RGBColor.from_string(th["colours"]["mute"]), RGBColor.from_string(th["accent"].get(spec.get("shape"), th["colours"]["accent_default"]))
     if tpl:
@@ -409,7 +427,8 @@ if __name__ == "__main__":
     theme, note = load_theme()
     if note: print(f"note: {note}")
     dest = src.with_name(src.name.replace(".deck.json", ".pptx")); csm = dest.with_name(dest.stem + ".csm.pptx")
-    render(spec, dest, theme=theme, notes=False); render(spec, csm, theme=theme, notes=True)
+    foot, _ = footer_text(spec, sheet)
+    render(spec, dest, theme=theme, notes=False, footer=foot); render(spec, csm, theme=theme, notes=True, footer=foot)
     cust_n = len([s for s in spec["slides"] if s.get("type") != "appendix"]); app_n = len(spec["slides"]) - cust_n
     print(f"rendered {cust_n} slides ({kind_of(spec)} deck) -> {dest.relative_to(ROOT)} (customer copy, no notes, no appendix: the only one that may go to the customer)")
     print(f"                          -> {csm.relative_to(ROOT)} (CSM copy with speaker notes, evidence" + (f" and {app_n} appendix slide(s)" if app_n else "") + ": internal, never attach it). A deck is never sent automatically.")

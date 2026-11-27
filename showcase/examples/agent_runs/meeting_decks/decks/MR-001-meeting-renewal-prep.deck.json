@@ -6,7 +6,6 @@
  "intent": "Run a looking-ahead conversation with Hollin Haulage: show their enrolment readings plainly, then ask what next year needs to look like.",
  "why_this_shape": "The enrolment readings fell while the active share held up better; the honest use of a meeting is to show both dated readings and ask, not to explain or pitch.",
  "left_out": "Renewal timing, the open ticket, health score, status, the expansion gate, any product pitch; the success plan (no export).",
- "footer": "Prepared for Hollin Haulage by Jo Whitcombe, Customer Success, Marrowlake",
  "brand": {
   "source": "default",
   "why": "no brand guide and no Canva brand template recorded"

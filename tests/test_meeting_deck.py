@@ -51,13 +51,14 @@ check("the section keeps the deck unsent, the plan's four parts, and no price or
 check("the section does not let the request force a deck", "decline in the plan" in sec)
 
 # the renderer's purpose rules
-FOOT = "Prepared for the Acme team by their customer success manager"
+# these fixtures have no fact sheet, so the footer's customer name (set by code from the sheet) is not what they test: the footer rules are in test_render_deck_kinds.py and test_deck_checks.py
+nofoot = lambda ps: [x for x in ps if "customer's company name is not available" not in x]
 def deck(purpose="renewal_prep", n=5, kind="meeting", texts=None, **over):
     sl = [{"type": "title", "heading": "Looking back and ahead with the Acme team", "subtitle": "A working conversation", "evidence": []}]
     sl += [{"heading": (texts or {}).get(i, "A question for the room about what comes next"), "bullets": ["What would help most next year?"], "evidence": []} for i in range(n - 1)]
-    d = {"account_id": "ACC-1", "kind": kind, "purpose": purpose, "intent": "Run the conversation", "shape": "Prepare", "footer": FOOT, "slides": sl}
+    d = {"account_id": "ACC-1", "kind": kind, "purpose": purpose, "intent": "Run the conversation", "shape": "Prepare", "slides": sl}
     d.update(over); return d
-probs = lambda d: R.problems(d)
+probs = lambda d: nofoot(R.problems(d))
 check("a clean renewal-prep meeting deck of five slides passes", probs(deck()) == [], probs(deck()))
 check("eight slides pass and nine are refused", probs(deck(n=8)) == [] and any("5 to 8" in p for p in probs(deck(n=9))))
 check("four slides are refused for a meeting deck", any("5 to 8" in p for p in probs(deck(n=4))))
@@ -69,7 +70,7 @@ for label, word in (("price", "What price would you pay next year?"), ("discount
                     ("a term", "A new term of two years"), ("a quote", "We will send a quote"), ("an invoice", "Last invoice"), ("the renewal date", "The renewal date is close"),
                     ("a currency", "A saving of $500"), ("an uplift", "No uplift this time")):
     check(f"renewal-prep: {label} on a slide is refused", any("no commercial terms" in p for p in probs(deck(texts={0: word}))), word)
-check("renewal-prep: commercial wording in the footer is refused", any("no commercial terms" in p for p in probs(deck(footer="Prepared for Acme, ahead of the contract talks"))))
+check("renewal-prep: a footer written into the deck is refused (code sets it), so commercial wording cannot get in through it", any("the footer is set by code" in p for p in probs(deck(footer="Prepared for Acme, ahead of the contract talks"))))
 check("renewal-prep: commercial wording in a table cell is refused", any("no commercial terms" in p for p in probs(deck(slides=[{"type": "title", "heading": "Looking back and ahead", "evidence": []}] + [{"type": "table", "heading": "Each topic has an owner we can name", "table": {"columns": ["Topic", "Note"], "rows": [["Fees", "to discuss"]]}, "evidence": []}] * 4))))
 check("the same wording is not caught on the other purposes (the rule is about renewal talks)", probs(deck("onboarding_check", texts={0: "Your first contract with us is the term we set up"})) == [])
 check("renewal-prep: plain look-back wording passes", probs(deck(texts={0: "Most vehicles were reporting by midsummer", 1: "What do you need the system to do next year?"})) == [])
@@ -86,7 +87,7 @@ check("the docs and site copies hold the same sample set", {p.name for p in S.rg
 check("the sample is a requested meeting deck on a non-seat example company, and says it was requested", all(d["kind"] == "meeting" and d["requested"] and d["company"] != "Tallyroot" for d in meta["decks"]) and meta["decks"])
 for d in meta["decks"]:
     stem = d["stem"]; spec = json.loads((S / f"decks/{stem}.deck.json").read_text())
-    check(f"{stem}: the spec is a meeting deck of the stated purpose, valid under the renderer", spec["kind"] == "meeting" and spec["purpose"] == d["purpose"] and R.problems(spec) == [], R.problems(spec))
+    check(f"{stem}: the spec is a meeting deck of the stated purpose, valid under the renderer", spec["kind"] == "meeting" and spec["purpose"] == d["purpose"] and nofoot(R.problems(spec)) == [], nofoot(R.problems(spec)))
     check(f"{stem}: five to eight slides, a title slide first, a question slide, one preview per slide", 5 <= len(spec["slides"]) <= 8 and spec["slides"][0]["type"] == "title" and any("?" in " ".join(R.slide_texts(x)) for x in spec["slides"]) and all((S / f"decks/{stem}-{i}.png").is_file() for i in range(1, len(spec["slides"]) + 1)))
     v = json.loads((S / f"drafts/{Path(d['draft']).stem}.verdict.json").read_text())
     check(f"{stem}: a pass verdict, the agent's plan and the PDF beside it", v["verdict"] == "pass" and (S / f"plans/{d['account_id']}.plan.md").is_file() and (S / f"decks/{stem}.pdf").is_file())

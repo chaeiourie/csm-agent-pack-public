@@ -14,7 +14,7 @@ The CSM asks for it by naming the purpose (`/prep <account> meeting <purpose>`).
 - At least one slide is a question put to the customer, not a finding: what we would like to hear from them. The last content slide is what happens after the call and who does it, in roles ("your admin", "our CSM"), never a person's name.
 - Their situation and their words first, our product second. Use their numbers, with the dated readings the fact sheet gives (`monthly`, `trend`, adoption or usage facts). Never say a number caused a change; two readings are two readings.
 - Find a fact by its `kind` (ids are positional and shift): `success_objective`, `success_status`, `monthly` (its `trend_key`), `support_summary`, `contact`, `entitlement`. A fact the sheet marks NOT customer-safe never shows a figure on a slide. A figure that is missing is the words "not available" in the cell or line, never a guess and never a blank.
-- The footer is written for the customer who reads it: who the deck is prepared for and by whom (for example "Prepared by <company> for <customer>"). Never write that it is a draft or that the CSM should review it: the verifier fails that on a customer file.
+- Write no `footer`: it is set by code, "Prepared by <CSM name> for <customer company name>" (K10 refuses a deck that carries one).
 - Notes are for the CSM: the talk track, the question behind a question, what not to raise. The customer copy has none.
 - No price, discount, contract term, roadmap date or legal position, ever (CLAUDE.md, Never 5). No health score, risk band or status wording. No claim about a competitor. No quote of a call.
 - Your own words. The worked examples show what a good slide answers; they are not text to reuse (check D27 fails eight copied words).

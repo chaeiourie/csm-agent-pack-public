@@ -39,7 +39,7 @@ The engagement-drafter, a Claude agent, writes a short customer deck when there 
 
 [.pptx](docs/samples/decks/decks/001TR00020000DUMMY-review.pptx) · [PDF](docs/samples/decks/decks/001TR00020000DUMMY-review.pdf) · [deck spec](docs/samples/decks/decks/001TR00020000DUMMY-review.deck.json) · [the agent's plan](docs/samples/decks/plans/001TR00020000DUMMY.plan.md) · [note to the CSM](docs/samples/decks/drafts/001TR00020000DUMMY-internal-self.md) · [verifier verdict](docs/samples/decks/drafts/001TR00020000DUMMY-internal-self.verdict.json) · [first, failed verdict](docs/samples/decks/drafts/001TR00020000DUMMY-internal-self.first-fail.verdict.json)
 
-The verifier failed the first version of two of the short decks (a claim no fact supported) and of the review deck (a name in the speaker notes that no fact supported); the agent revised each once and the versions above passed. The slides use the neutral default look; the footer on each slide is a line the engagement-drafter wrote, and the first footers it wrote were failed by the verifier for internal wording, so it rewrote them. The charts start at zero. More on the site: [Decks the agents draft](showcase/samples/decks.html).
+The verifier failed the first version of two of the short decks (a claim no fact supported) and of the review deck (a name in the speaker notes that no fact supported); the agent revised each once and the versions above passed. The slides use the neutral default look; the footer on each slide is set by code, "Prepared by <the CSM's name from set-up> for <the customer's company name>" (the names here are fictional), not written by the agent; the stored verdicts date from before the footer moved to code and may quote the footer the agent wrote then. The charts start at zero. More on the site: [Decks the agents draft](showcase/samples/decks.html).
 
 ## A meeting deck the agent drafts
 
@@ -51,7 +51,7 @@ A CSM can ask for a deck to put on the screen during a call: `/prep <account> me
 
 [.pptx](docs/samples/meeting-decks/decks/MR-001-meeting-renewal-prep.pptx) · [PDF](docs/samples/meeting-decks/decks/MR-001-meeting-renewal-prep.pdf) · [deck spec](docs/samples/meeting-decks/decks/MR-001-meeting-renewal-prep.deck.json) · [the cover note it goes with](docs/samples/meeting-decks/drafts/MR-001-meeting-renewal-prep.md) · [the agent's plan](docs/samples/meeting-decks/plans/MR-001.plan.md) · [verifier verdict](docs/samples/meeting-decks/drafts/MR-001-meeting-renewal-prep.verdict.json) · [first verdict (fail)](docs/samples/meeting-decks/drafts/MR-001-meeting-renewal-prep.first-fail.verdict.json)
 
-The evidence-verifier failed the first version: the chart's heading and bars used different dates, and the footer said the deck was a draft for the CSM to review, on a file the customer reads. The agent revised it once and the version above passed. The slides use the neutral default look. More on the site: [A meeting deck the agent drafts](showcase/samples/meeting-deck.html).
+The evidence-verifier failed the first version: the chart's heading and bars used different dates, and the footer the agent wrote then said the deck was a draft for the CSM to review, on a file the customer reads (the footer is now set by code, "Prepared by <CSM name> for <customer>"). The agent revised the deck once and the version above passed. The slides use the neutral default look. More on the site: [A meeting deck the agent drafts](showcase/samples/meeting-deck.html).
 
 ## A leave-behind the agent drafts
 

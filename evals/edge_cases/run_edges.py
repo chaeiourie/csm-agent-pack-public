@@ -280,7 +280,7 @@ def _(repo):
     (repo / "drafts/2026-11-14").mkdir(parents=True, exist_ok=True); (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
     shutil.copy(src / "drafts/001LR17300000DUMMY.facts.json", repo / "drafts/2026-11-14/")
     spec = repo / "decks/2026-11-14/001LR17300000DUMMY-activation-plan.deck.json"; shutil.copy(src / "decks" / spec.name, spec)
-    sp = json.loads(spec.read_text()); sp["footer"] = "Prepared for the account team, a draft for the CSM to review"   # the stored deck predates the agent-written footer: a fixture footer in this throwaway copy only
+    sp = json.loads(spec.read_text()); sp.pop("footer", None)   # the footer is set by code now; a stored deck must not carry one
     spec.write_text(json.dumps(sp))
     for old in spec.parent.glob("*.pptx"): old.unlink()
     rc, o = sh(repo, "scripts/render_deck.py", spec)
@@ -304,14 +304,14 @@ def _(repo):
 
 
 # ---------------------------------------------------------------- deck checks K1 to K10 (docs/samples; scripts/deck_checks.py)
-DECK_SHEET = {"facts": [{"id": "F1", "kind": "fact", "text": "8 tickets in 90 days; 77.5% of seats active", "customer_safe": True},
+DECK_SHEET = {"account_name": "Kestrel Grounds and Landscaping", "facts": [{"id": "F1", "kind": "fact", "text": "8 tickets in 90 days; 77.5% of seats active", "customer_safe": True},
                         {"id": "F2", "kind": "monthly", "text": "Seats active, latest reading in each month: not assessed: 1 snapshots", "customer_safe": True, "assessed": False},
                         {"id": "F3", "kind": "status", "text": "Account status: yellow", "customer_safe": False, "status": "yellow"}]}
 def _deck(repo, slides, shape="Prepare", aid="001TR00020000DUMMY", sheet=DECK_SHEET):
     """A fixture deck (standing in for the agent's JSON) and fact sheet, then the renderer and the K checks on it."""
     (repo / "drafts/2026-11-14").mkdir(parents=True, exist_ok=True); (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
     (repo / f"drafts/2026-11-14/{aid}.facts.json").write_text(json.dumps(sheet))
-    spec = {"account_id": aid, "intent": "Agree what comes next", "shape": shape, "why_this_shape": "x", "left_out": "y", "footer": "Prepared by Tallyroot for the Kestrel team", "slides": slides}
+    spec = {"account_id": aid, "intent": "Agree what comes next", "shape": shape, "why_this_shape": "x", "left_out": "y", "slides": slides}
     f = repo / f"decks/2026-11-14/{aid}-k.deck.json"; f.write_text(json.dumps(spec))
     rc1, o1 = sh(repo, "scripts/render_deck.py", f); rc2, o2 = sh(repo, "scripts/deck_checks.py", f, "--facts", repo / f"drafts/2026-11-14/{aid}.facts.json")
     return (rc1 or rc2), o1 + "\n" + o2
@@ -343,7 +343,7 @@ def _(repo):
 def _(repo):
     return _deck(repo, [_s(type="table", heading="Each objective has a measure and a date", bullets=[], table={"columns": ["Objective", "Target"], "rows": [["Cut tickets", "40%"]]}), _s()])
 
-@case("K07", "deck", "A footer that says the deck is a draft for the CSM fails K10", expect=["FAIL  K10", "internal wording"], rc=1)
+@case("K07", "deck", "A deck that carries a footer saying it is a draft for the CSM fails K10 (the footer is code-set; a stale one is named)", expect=["FAIL  K10", "internal wording"], rc=1)
 def _(repo):
     (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
     rc, out = _deck(repo, [_s(), _s()])

@@ -12,7 +12,7 @@ A review deck is the CSM's slides for a business review with one customer. You d
 - It travels with an **internal note to the CSM** (audience `self`, skill `draft-email`, "Internal note") whose header names the deck: `"deck": "decks/<today>/<id>-review.deck.json"`. No customer email is written. The note is at most 150 words and ends with "Your next steps".
 
 ## Kind and size
-Set `"kind": "review"` in the deck JSON. Eight to twelve numbered slides (`config/deck_kinds.json`), plus up to four `appendix` slides that exist only in the CSM copy. The shape is usually **Prove** (what was agreed, the evidence, what is open, what next), or **Prepare** when the plan is missing. State the slide counts in words in the plan and the note ("ten slides"), because digits in a note must be traced to facts. A title slide opens the deck; the footer is yours, one line, at most twenty words, written for this customer and this deck, no figure unless a fact the deck cites carries it. It sits on the customer's copy, so it says who prepared the deck for whom and nothing about drafts, the CSM, review status, risk or renewal (a verifier has failed "a draft for the CSM to review" on a customer file).
+Set `"kind": "review"` in the deck JSON. Eight to twelve numbered slides (`config/deck_kinds.json`), plus up to four `appendix` slides that exist only in the CSM copy. The shape is usually **Prove** (what was agreed, the evidence, what is open, what next), or **Prepare** when the plan is missing. State the slide counts in words in the plan and the note ("ten slides"), because digits in a note must be traced to facts. A title slide opens the deck; the footer is not yours: code sets it on every slide as "Prepared by <the CSM's name from set-up> for <the customer's company name>", and a deck that carries a `footer` key is refused. Write no footer, and keep drafts, the CSM, review status, risk or renewal wording off every slide too.
 
 ## What a good review answers, in the order a customer cares
 1. **Where we are and why we are meeting** (title, agenda): their review, the date from the fact sheet if there is one, three to five agenda lines that you chose for this account.
@@ -59,7 +59,6 @@ This is a short excerpt, six slides of what would be a ten-slide deck, to show t
   "account_id": "ACC-0042",
   "intent": "Show the customer what has moved against the two outcomes they chose, and agree what the next three months should aim at.",
   "shape": "Prove",
-  "footer": "Prepared by the customer success team for the Eastgate operations group",
   "why_this_shape": "A plan exists with two objectives and a dated live-share series; nothing is being sold.",
   "left_out": "Ticket counts (internal), the owner column (not customer-safe), anything about the renewal.",
   "slides": [

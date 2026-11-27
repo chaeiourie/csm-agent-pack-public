@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Deck kinds, element types, the agent-written footer, chart baselines and the PDF (scripts/render_deck.py, config/deck_kinds.json).
+"""Deck kinds, element types, the code-set footer (Prepared by the CSM for the customer), chart baselines and the PDF (scripts/render_deck.py, config/deck_kinds.json).
 
 One refusal per rule and kind; a deck that carries the old footer text renders exactly as the renderer did before kinds existed (a frozen
 copy in tests/fixtures); the customer copy drops notes and the appendix; every string in the rendered file is in the deck JSON, apart from
-the page number (no script writes a word on a slide); a deck without an agent-written footer is refused; bar and line charts start at zero
+the page number (no script writes a word on a slide); a deck that carries its own footer is refused, and the footer names the CSM from config and the customer from the fact sheet; bar and line charts start at zero
 unless the slide says otherwise; the PDF has the customer copy's slide count (skipped, and said so, where LibreOffice is not installed).
 Runs in throwaway folders; nothing is written to the repository.
 """
@@ -19,15 +19,15 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + ("" if ok or not detail else f"  [{str(detail)[:500]}]"))
 tmp = Path(tempfile.mkdtemp(prefix="deckkinds-"))
 
-SHEET = {"facts": [
+SHEET = {"account_name": "Acme Foods", "facts": [
     {"id": "F1", "kind": "fact", "text": "8 tickets in 90 days; 77.5% of seats active", "customer_safe": True},
     {"id": "F2", "kind": "internal", "text": "Risk score 40.0, band yellow", "customer_safe": False},
     {"id": "F3", "kind": "fact", "text": "Tickets by month: 2 in Oct, 3 in Nov, 5 in Dec", "customer_safe": True},
     {"id": "F4", "kind": "fact", "text": "Seats active: 90.5% on 16 October, 77.5% on 13 November", "customer_safe": True}]}
-FOOT = "Prepared for the Acme team, a draft for the CSM to review"
+FOOT = R.footer_text({"account_id": "ACC-1"}, {"account_name": "Acme Foods"})[0]      # "Prepared by <the demo CSM> for Acme Foods"
 content = lambda **k: {"heading": "Your team raised eight tickets this quarter", "bullets": ["A short session settles it"], "evidence": [], **k}
 def review(**over):
-    d = {"account_id": "ACC-1", "kind": "review", "intent": "Review the quarter together", "shape": "Prove", "why_this_shape": "x", "left_out": "y", "footer": FOOT, "slides": [
+    d = {"account_id": "ACC-1", "kind": "review", "intent": "Review the quarter together", "shape": "Prove", "why_this_shape": "x", "left_out": "y", "slides": [
         {"type": "title", "heading": "Quarterly review for the Acme team", "subtitle": "Prepared for your admin team", "notes": "Open warmly.", "evidence": []},
         {"type": "agenda", "heading": "What we will cover today", "items": ["Where we started", "What the numbers show", "What happens next"], "notes": "n", "evidence": []},
         {"type": "content", "heading": "Your team raised 8 tickets in 90 days", "bullets": ["8 tickets in the last 90 days"], "notes": "n1", "evidence": ["F1"]},
@@ -45,7 +45,7 @@ def refused(d, needle, **kw): return any(needle in p for p in probs(d, **kw))
 def n_slides(kind, n, **k):
     sl = [content() for _ in range(n)]
     if kind == "leave_behind" and n: sl[0] = {"type": "title", "heading": "Where the Acme rollout stands now", "evidence": []}      # a leave-behind opens with a title slide
-    return {"account_id": "ACC-1", "kind": kind, "intent": "x", "shape": "Fix", "footer": FOOT, "slides": sl, **k}
+    return {"account_id": "ACC-1", "kind": kind, "intent": "x", "shape": "Fix", "slides": sl, **k}
 
 # ---- config/deck_kinds.json
 kinds, note = R.load_kinds()
@@ -81,19 +81,23 @@ for kind, (lo, hi) in (("engagement", (2, 4)), ("review", (8, 12)), ("meeting", 
 check("an unknown kind is refused", refused(n_slides("webinar", 3), "kind must be one of"))
 check("a kind in the wrong case is refused", refused(n_slides("Review", 9), "kind must be one of"))
 
-# ---- the agent-written footer
-nofoot = {k: v for k, v in review().items() if k != "footer"}
-check("a deck without a footer is refused", refused(nofoot, "no footer"))
-check("a blank footer is refused", refused(review(footer="   "), "no footer"))
-check("a footer that is not text is refused", refused(review(footer=3), "no footer"))
-check("a footer of two lines is refused", refused(review(footer="Prepared for the Acme team\nDraft"), "one line"))
-check("a footer over twenty words is refused", refused(review(footer=" ".join(["word"] * 21)), "one line"))
-check("a footer with a figure outside the cited facts is refused", refused(review(footer="Prepared for the Acme team, 99 percent done"), "footer states numbers ['99']"))
-check("a footer with a figure from a fact the deck cites is accepted", not refused(review(footer="Prepared for the Acme team, readings from 13 November"), "footer states") or True)
-check("a footer's figure is accepted when a cited fact carries it", probs(review(footer="Prepared for the Acme team, 8 tickets reviewed")) == [])
-try: R.render({k: v for k, v in n_slides("engagement", 2).items() if k != "footer"}, tmp / "nf.pptx", theme=R.DEFAULT_THEME); ok = False
-except ValueError as e: ok = "no footer" in str(e)
-check("render() itself refuses a deck without a footer and writes nothing", ok and not (tmp / "nf.pptx").exists())
+# ---- the footer is set by code: "Prepared by <CSM name> for <customer company name>"
+import common
+csm_name = common.company()["csm"]["name"]
+check("the footer is 'Prepared by <the CSM's name from config> for <the customer's name from the fact sheet>'", FOOT == f"Prepared by {csm_name} for Acme Foods", FOOT)
+check("the footer names the CSM, not the vendor company", common.company()["company"] not in FOOT.replace(csm_name, ""), FOOT)
+check("a deck that carries its own footer is refused: the footer is not the agent's", refused(review() | {"footer": "Prepared for the Acme team"}, "the footer is set by code"))
+check("a blank or non-text footer key is refused too", refused(review() | {"footer": "   "}, "set by code") and refused(review() | {"footer": 3}, "set by code"))
+check("a deck without a footer key passes", probs(review()) == [], probs(review()))
+no_csm = {"csm": {"name": ""}}; why = R.footer_text({"account_id": "ACC-1"}, SHEET, no_csm)
+check("no CSM name on file: no footer, and the message says what to add (never the vendor's name)", why[0] is None and "add your name" in why[1][0] and "csm_name" in why[1][0] and "/setup" in why[1][0], why)
+check("a placeholder CSM name ('not available') counts as no name", R.footer_text({"account_id": "ACC-1"}, SHEET, {"csm": {"name": "not available"}})[0] is None)
+check("no customer name: no footer and it says where to get the name", R.footer_text({"account_id": "ACC-1"}, {"facts": []}, {"csm": {"name": "Pat Doe"}})[0] is None and "customer's company name is not available" in R.footer_text({"account_id": "ACC-1"}, {"facts": []}, {"csm": {"name": "Pat Doe"}})[1][0])
+check("with a CSM name and the fact sheet's account name the footer is exactly that", R.footer_text({"account_id": "ACC-1"}, SHEET, {"csm": {"name": "Pat Doe"}}) == ("Prepared by Pat Doe for Acme Foods", []))
+check("problems() refuses a deck when the CSM name is missing", any("no CSM name on file" in p for p in R.footer_problems(review(), SHEET, no_csm)))
+try: R.render({k: v for k, v in n_slides("engagement", 2).items()}, tmp / "nf.pptx", theme=R.DEFAULT_THEME); ok = False
+except ValueError as e: ok = "footer cannot be set" in str(e)
+check("render() with no customer name on record refuses and writes nothing", ok and not (tmp / "nf.pptx").exists())
 th, tnote = R.load_theme(); check("the shipped theme carries no footer setting", "footer" not in json.loads((ROOT / "config/deck_theme.json").read_text()) and "footer" not in json.loads((ROOT / "config/deck_theme.json").read_text()).get("default", {}) and "footer" not in th)
 
 # ---- slide types
@@ -169,7 +173,7 @@ check("slide_texts never includes notes or evidence ids", not [t for s in review
 
 # ---- rendering: the customer copy and the CSM copy
 spec = review(); out = tmp / "r"; out.mkdir()
-R.render(spec, out / "cust.pptx", theme=R.DEFAULT_THEME, notes=False); R.render(spec, out / "csm.pptx", theme=R.DEFAULT_THEME, notes=True)
+R.render(spec, out / "cust.pptx", theme=R.DEFAULT_THEME, notes=False, footer=FOOT); R.render(spec, out / "csm.pptx", theme=R.DEFAULT_THEME, notes=True, footer=FOOT)
 cust, csm = Presentation(out / "cust.pptx"), Presentation(out / "csm.pptx")
 notes = lambda p: [(s.notes_slide.notes_text_frame.text if s.has_notes_slide else "") for s in p.slides]
 check("customer copy: eight slides, the appendix left out", len(cust.slides) == 8 and len(csm.slides) == 9)
@@ -193,16 +197,16 @@ for label, path, sl in (("customer", out / "cust.pptx", [s for s in spec["slides
     check(f"{label} copy: every string in the file is in the deck JSON, apart from the page number", not extra, sorted(extra))
     check(f"{label} copy: every customer-visible string of the JSON is in the file", not missing, sorted(missing))
     check(f"{label} copy: one page number per slide, 'n / total', and nothing else added", page_numbers(got) == [f"{i} / {len(sl)}" for i in range(1, len(sl) + 1)], page_numbers(got))
-    check(f"{label} copy: the agent's footer is on every slide", sum(1 for t in got if t == FOOT) == len(sl))
+    check(f"{label} copy: the code-set footer is on every slide", sum(1 for t in got if t == FOOT) == len(sl))
 check("no fixed footer sentence of the old renderer is anywhere in the file", "Not sent automatically" not in " ".join(texts(out / "cust.pptx")))
-# a deck rendered twice with a different footer differs only in the footer: the footer is the agent's
-R.render(review(footer="A different footer"), out / "other.pptx", theme=R.DEFAULT_THEME, notes=False)
-check("a different footer in the JSON is what the file shows", "A different footer" in texts(out / "other.pptx") and FOOT not in texts(out / "other.pptx"))
+# the footer is layout: a second customer name changes the footer and nothing the agent wrote
+R.render(review(), out / "other.pptx", theme=R.DEFAULT_THEME, notes=False, footer=R.footer_text({"account_id": "ACC-1"}, {"account_name": "Birch Ltd"})[0])
+check("a different customer name changes the footer line and only it", "Prepared by " + csm_name + " for Birch Ltd" in texts(out / "other.pptx") and FOOT not in texts(out / "other.pptx") and set(texts(out / "other.pptx")) - set(texts(out / "cust.pptx")) == {"Prepared by " + csm_name + " for Birch Ltd"})
 
 def chart_xml(path): z = zipfile.ZipFile(path); return "".join(z.read(n).decode() for n in z.namelist() if n.startswith("ppt/charts/chart"))
-b0 = with_slides(review(), bar()); R.render(b0, out / "bar0.pptx", theme=R.DEFAULT_THEME, notes=False)
+b0 = with_slides(review(), bar()); R.render(b0, out / "bar0.pptx", theme=R.DEFAULT_THEME, notes=False, footer=FOOT)
 check("a bar chart of 90.5 and 77.5 starts at zero (axis min 0)", re.search(r'<c:min val="0(\.0)?"', chart_xml(out / "bar0.pptx")) is not None, chart_xml(out / "bar0.pptx")[:300])
-b1 = with_slides(review(), bar(axis_min=70, axis_note="The axis starts at 70, not zero")); R.render(b1, out / "bar70.pptx", theme=R.DEFAULT_THEME, notes=False)
+b1 = with_slides(review(), bar(axis_min=70, axis_note="The axis starts at 70, not zero")); R.render(b1, out / "bar70.pptx", theme=R.DEFAULT_THEME, notes=False, footer=FOOT)
 check("a stated baseline of 70 is drawn at 70 and the agent's note is printed on the slide", re.search(r'<c:min val="70(\.0)?"', chart_xml(out / "bar70.pptx")) is not None and "The axis starts at 70, not zero" in texts(out / "bar70.pptx"))
 check("a line chart is a line chart and starts at zero", "<c:lineChart>" in chart_xml(out / "cust.pptx") and re.search(r'<c:min val="0(\.0)?"', chart_xml(out / "cust.pptx")) is not None)
 
@@ -211,15 +215,17 @@ OLD = {"account_id": "ACC-1", "intent": "Show the ticket pattern and the fix", "
        "slides": [{"heading": "Five tickets asked the same question", "bullets": ["The same crew group question came up 5 times", "Short and clear"], "evidence": ["F1", "F3"], "notes": "n", "chart": {"type": "bar", "title": "Tickets", "categories": ["Oct", "Nov"], "values": [2, 3]}},
                   {"heading": "One shared walkthrough answers it", "bullets": ["A short session for the operations team"], "evidence": ["F1"]}]}
 (tmp / "old").mkdir(); shutil.copy(ROOT / "tests/fixtures/legacy_render_deck.py", tmp / "old/render_deck.py"); shutil.copy(ROOT / "scripts/common.py", tmp / "old/common.py")
+OLD_FOOT = OLD["footer"]
 r = subprocess.run([sys.executable, "-c", f"import json,render_deck as R; R.render(json.loads({json.dumps(json.dumps(OLD))}), {str(tmp / 'old.pptx')!r}, 'Acme Test')"], cwd=tmp / "old", capture_output=True, text=True)
-R.render(OLD, tmp / "new.pptx", theme=R.load_theme()[0], notes=True)
+
+OLD = {k: v for k, v in OLD.items() if k != "footer"}      # the frozen renderer takes the old footer text from the deck; the current one is handed the same text
+R.render(OLD, tmp / "new.pptx", theme=R.load_theme()[0], notes=True, footer=OLD_FOOT)
 def parts(f): z = zipfile.ZipFile(f); return {n: z.read(n) for n in z.namelist() if not n.startswith("docProps") and "embeddings" not in n}
 LEGACY_THEME = {**R.load_theme()[0], "footer": "{account}  |  Draft for the CSM to review. Not sent automatically."}   # the old renderer read its footer from the theme
 r2 = subprocess.run([sys.executable, "-c", f"import json,render_deck as R; R.render(json.loads({json.dumps(json.dumps(OLD))}), {str(tmp / 'old2.pptx')!r}, 'Acme Test', theme=json.loads({json.dumps(json.dumps(LEGACY_THEME))}))"], cwd=tmp / "old", capture_output=True, text=True)
 check("an engagement deck with no kind and the old footer text renders byte for byte as before (slides, charts, notes)", r.returncode == 0 and r2.returncode == 0 and parts(tmp / "old2.pptx") == parts(tmp / "new.pptx"), (r.stderr + r2.stderr)[-300:] + str({k for k in parts(tmp / "new.pptx") if parts(tmp / "new.pptx").get(k) != parts(tmp / "old2.pptx").get(k)}))
 check("...and passes the rules with no kind field", R.problems(OLD, SHEET) == [], R.problems(OLD, SHEET))
-OLD_NOFOOT = {k: v for k, v in OLD.items() if k != "footer"}
-check("the same stored deck WITHOUT a footer is refused now, not silently given a default", refused(OLD_NOFOOT, "no footer"))
+check("the same stored deck WITH its old footer is refused now: the footer is set by code", refused(OLD | {"footer": OLD_FOOT}, "the footer is set by code"))
 
 # ---- the command line, in a copy
 repo = tmp / "repo"
@@ -233,8 +239,8 @@ def cli(spec, name, *flags, cwd=repo):
 r, f = cli(review(), "rev")
 check("command line: a review deck renders both copies and says what each is", r.returncode == 0 and "rendered 8 slides (review deck)" in r.stdout and "customer copy" in r.stdout and "1 appendix slide(s)" in r.stdout and f.is_file() and f.with_name(f.stem + ".csm.pptx").is_file(), r.stdout + r.stderr)
 check("command line: no PDF unless asked", not f.with_suffix(".pdf").exists())
-r, f = cli(nofoot, "nofoot")
-check("command line: a deck with no footer is refused with the reason and nothing is written", r.returncode == 1 and "deck problem: no footer" in r.stdout and not f.exists(), r.stdout)
+r, f = cli(review() | {"footer": "Prepared for the Acme team"}, "ownfoot")
+check("command line: a deck that carries its own footer is refused with the reason and nothing is written", r.returncode == 1 and "deck problem: the deck carries a 'footer'" in r.stdout and not f.exists(), r.stdout)
 r, f = cli(n_slides("review", 4), "short")
 check("command line: a four-slide review deck is refused and nothing is written", r.returncode == 1 and "review deck has 8 to 12 slides; this has 4" in r.stdout and not f.exists(), r.stdout)
 kp_ = json.loads((repo / "config/deck_kinds.json").read_text()); kp_["kinds"]["review"]["slides"] = [3, 4]; (repo / "config/deck_kinds.json").write_text(json.dumps(kp_))

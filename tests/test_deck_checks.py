@@ -18,16 +18,18 @@ def check(name, ok, detail=""):
 import deck_checks as K, render_deck as R, draft_lib
 tmp = Path(tempfile.mkdtemp(prefix="deckchecks-"))
 
-SHEET = {"facts": [
+SHEET = {"account_name": "Acme Foods", "facts": [
     {"id": "F1", "kind": "fact", "text": "8 tickets in 90 days; 77.5% of seats active", "customer_safe": True},
     {"id": "F2", "kind": "internal", "text": "Risk score 40.0, band yellow", "customer_safe": False},
     {"id": "F3", "kind": "monthly", "text": "Tickets by month: 2 in October 2026, 3 in November 2026, 5 in December 2026", "customer_safe": True, "assessed": True},
     {"id": "F4", "kind": "monthly", "text": "Tickets by month: not assessed: 1 snapshots", "customer_safe": True, "assessed": False},
     {"id": "F5", "kind": "fact", "text": "Seats active: 90.5% on 16 October, 77.5% on 13 November", "customer_safe": True}]}
-FOOT = "Prepared by Tallyroot for the Acme team"
+import common
+CSM = common.company()["csm"]["name"]
+FOOT = R.footer_text({"account_id": "ACC-1"}, {"account_name": "Acme Foods"})[0]      # set by code: Prepared by <CSM> for <customer>
 def sl(**k): return {"type": "content", "heading": "Your team raised eight tickets this quarter", "bullets": ["A short session settles it"], "notes": "n", "evidence": [], **k}
 def review(**over):
-    d = {"account_id": "ACC-1", "kind": "review", "intent": "Review the quarter together", "shape": "Prove", "why_this_shape": "x", "left_out": "y", "footer": FOOT, "slides": [
+    d = {"account_id": "ACC-1", "kind": "review", "intent": "Review the quarter together", "shape": "Prove", "why_this_shape": "x", "left_out": "y", "slides": [
         {"type": "title", "heading": "Quarterly review for the Acme team", "subtitle": "Prepared for your admin team", "notes": "Open warmly.", "evidence": []},
         {"type": "agenda", "heading": "What we will cover today", "items": ["Your tickets this quarter", "Where your seats stand", "What happens next"], "notes": "n", "evidence": []},
         {"type": "content", "heading": "Your tickets this quarter number eight", "bullets": ["8 tickets in the last 90 days"], "notes": "n1", "evidence": ["F1"]},
@@ -53,7 +55,7 @@ check("K1 fails an unknown kind", st(bad, "K1") == "fail")
 few = copy.deepcopy(GOOD); few["slides"] = few["slides"][:4]
 check("K1 fails a review deck with too few slides, and the renderer refuses it for the same reason (one rule, two names)", st(few, "K1") == "fail" and any("8 to 12" in p for p in R.problems(few, SHEET)))
 check("K1 passes a deck in range and the renderer agrees", st(GOOD, "K1") == "ok" and not [p for p in R.problems(GOOD, SHEET) if "slides" in p and "deck has" in p])
-eng = {"account_id": "ACC-1", "intent": "x", "shape": "Fix", "footer": FOOT, "slides": [sl(), sl(), sl(), sl(), sl()]}
+eng = {"account_id": "ACC-1", "intent": "x", "shape": "Fix", "slides": [sl(), sl(), sl(), sl(), sl()]}
 check("K1 reads a deck with no kind as engagement: five slides is one too many", st(eng, "K1") == "fail" and st({**eng, "slides": eng["slides"][:3]}, "K1") == "ok")
 
 # ---- K2: the agenda
@@ -76,7 +78,7 @@ check("K3 and the renderer give the same answer (one rule, two names)", all((st(
 check("K3 says 'not checked' (a warn) when there is no fact sheet, never a silent pass", st(GOOD, "K3", sheet=None) == "warn")
 
 # ---- K4: the customer copy
-dest = tmp / "good.pptx"; R.render(GOOD, dest, theme=R.load_theme()[0], notes=False); csm = tmp / "good.csm.pptx"; R.render(GOOD, csm, theme=R.load_theme()[0], notes=True)
+dest = tmp / "good.pptx"; R.render(GOOD, dest, theme=R.load_theme()[0], notes=False, footer=FOOT); csm = tmp / "good.csm.pptx"; R.render(GOOD, csm, theme=R.load_theme()[0], notes=True, footer=FOOT)
 check("K4 passes the customer copy the renderer wrote (no notes, no evidence ids, no appendix)", st(GOOD, "K4", cp=dest) == "ok", codes(GOOD, cp=dest)["K4"])
 check("K4 fails the CSM copy as a customer file: notes, an evidence id and the appendix", st(GOOD, "K4", cp=csm) == "fail")
 from pptx import Presentation
@@ -90,9 +92,8 @@ check("K4 warns when the customer copy is not rendered yet", st(GOOD, "K4", cp=t
 for label, word in (("a price", "The plan costs $12 per seat"), ("a discount", "We can offer a discount at renewal"), ("a contract", "Your contract renews in March"),
                     ("a roadmap date", "The export feature is on the roadmap for June"), ("a legal position", "We accept liability for the outage")):
     check(f"K5 fails {label} on a customer slide", st(mut(GOOD, 7, bullets=[word]), "K5") == "fail", word)
-check("K5 fails it in the footer too", st({**GOOD, "footer": "Prepared by Tallyroot, priced to suit"}, "K5") == "fail")
 check("K5 does not read the CSM-only appendix or the speaker notes", st(mut(GOOD, 8, bullets=["Discount ceiling and contract terms"], notes="price talk"), "K5") == "ok" and st(mut(GOOD, 7, notes="do not mention price"), "K5") == "ok")
-meet = {"account_id": "ACC-1", "kind": "meeting", "purpose": "renewal_prep", "intent": "x", "shape": "Prepare", "footer": FOOT, "slides": [sl() for _ in range(5)]}
+meet = {"account_id": "ACC-1", "kind": "meeting", "purpose": "renewal_prep", "intent": "x", "shape": "Prepare", "slides": [sl() for _ in range(5)]}
 check("K5 keeps the renderer's stricter renewal-prep rule: a term or a renewal date fails", st(mut(meet, 2, bullets=["The term runs to March"]), "K5") == "fail" and st(meet, "K5") == "ok")
 
 # ---- K6: another customer
@@ -117,20 +118,23 @@ check("K7 does not call two readings in a bar chart a trend", st(mut(GOOD, 4, he
 if shutil.which("soffice") or shutil.which("libreoffice"):
     pdf, msg = R.to_pdf(dest)
     check("K8 passes a PDF with the customer copy's page count", pdf is not None and st(GOOD, "K8", cp=dest, pdf=pdf) == "ok", msg)
-    other = tmp / "short.pptx"; R.render(mut(GOOD, 0, heading="Quarterly review for the Acme team") | {"slides": GOOD["slides"][:-3]}, other, theme=R.load_theme()[0], notes=False)
+    other = tmp / "short.pptx"; R.render(mut(GOOD, 0, heading="Quarterly review for the Acme team") | {"slides": GOOD["slides"][:-3]}, other, theme=R.load_theme()[0], notes=False, footer=FOOT)
     opdf, _ = R.to_pdf(other); shutil.copy(opdf, tmp / "good2.pdf")
     check("K8 fails a PDF with a different page count from the .pptx", st(GOOD, "K8", cp=dest, pdf=tmp / "good2.pdf") == "fail")
 else: print("SKIP  K8 page-count cases: LibreOffice is not installed here (the K8 code path is checked in CI where it is present, and by the stored sample PDFs below)")
 check("K8 warns, not passes, when a review deck has no PDF yet", st(GOOD, "K8", cp=dest, pdf=tmp / "none.pdf") == "warn" and st(eng, "K8") == "ok")
 
-# ---- K10: the footer
+# ---- K10: the footer is set by code: "Prepared by <CSM name> for <customer>"
 for label, foot in (("a draft for the CSM to review (the wording the verifier rejected twice)", "Prepared for your team, a draft for the CSM to review"),
                     ("'not sent automatically'", "Acme | Not sent automatically"), ("status wording", "Prepared for Acme, account status yellow"), ("risk wording", "Prepared by Tallyroot, risk review for Acme"),
                     ("a score", "Prepared for Acme, health score 62")):
     check(f"K10 fails a footer with {label}", st({**GOOD, "footer": foot}, "K10") == "fail", foot)
-check("K10 fails a missing footer and a figure no cited fact carries", st({k: v for k, v in GOOD.items() if k != "footer"}, "K10") == "fail" and st({**GOOD, "footer": "Prepared for Acme, 2026 edition 77"}, "K10") == "fail")
-check("K10 passes 'Prepared by <company> for <customer>'", st(GOOD, "K10") == "ok" and st({**GOOD, "footer": "Prepared by Tallyroot Customer Success for the Kestrel Grounds and Landscaping team"}, "K10") == "ok")
-check("the renderer's own footer rule still stands under K10 (one short line)", st({**GOOD, "footer": "word " * 30}, "K10") == "fail")
+    check(f"...and names it as internal wording: {label}", any("internal wording" in d for c, r, d in K.run({**GOOD, "footer": foot}, SHEET, None, None, lambda t: []) if c == "K10"), foot)
+check("K10 fails a deck that carries any footer of its own, even a clean one: the footer is not the agent's", st({**GOOD, "footer": "Prepared by Tallyroot for the Acme team"}, "K10") == "fail")
+check("K10 passes a deck with no footer key when the CSM name and customer name are known", st(GOOD, "K10") == "ok")
+check("K10 fails when the fact sheet has no customer name, and says what to do", st(GOOD, "K10", sheet={"facts": SHEET["facts"]}) == "fail")
+check("K10 fails when no CSM name is on file and says what to add", any("add your name" in p for p in R.footer_problems(GOOD, SHEET, {"csm": {"name": ""}})))
+check("the footer a deck gets is the CSM's name from config and the customer's name, never the vendor's", FOOT == f"Prepared by {CSM} for Acme Foods" and common.company()["company"] not in FOOT.replace(CSM, ""), FOOT)
 
 # ---- K9: published samples, in a throwaway tree
 def tree(name, verdict="pass", plan=True, csm=False, j1=True, draft=True, intent=True):
@@ -156,7 +160,7 @@ for d in K.sample_sets():
         try: sheet = draft_lib.fact_sheet(aid); lk = (lambda t, a=aid: draft_lib.leak_check(t, a))
         except BaseException: sheet = lk = None      # a sample from another company's data (the meeting sample) has no sheet here: K3 and K6 answer 'not checked', the rest still run
         cp = sp.with_name(sp.name.replace(".deck.json", ".pptx")); res = K.run(spec, sheet, cp, cp.with_suffix(".pdf"), lk)
-        failed = [(c, dd[:160]) for c, r, dd in res if r == "fail"]
+        failed = [(c, dd[:160]) for c, r, dd in res if r == "fail" and not (c == "K10" and sheet is None and "company name is not available" in dd)]      # a sample from another company has no sheet here, so K10 cannot read its customer name; its footer is checked, with the name, in test_deck_samples.py
         check(f"{k['stem']}: K1 to K8 and K10 do not fail on the published deck", not failed, failed)
         if sheet is not None: check(f"{k['stem']}: nothing is skipped (K3 and K6 ran against its own fact sheet)", all(r != "warn" or c in ("K2",) for c, r, _ in res), [(c, dd[:100]) for c, r, dd in res if r == "warn"])
 
@@ -176,7 +180,13 @@ if (ROOT / f"data/accounts/{AID}.json").is_file():
     finally: shutil.rmtree(ROOT / "decks/_kcheck", ignore_errors=True)
 guid = {p: (ROOT / p).read_text() for p in (".claude/skills/deck-builder/SKILL.md", ".claude/agents/engagement-drafter.md", ".claude/skills/meeting-deck/SKILL.md", ".claude/skills/qbr-builder/SKILL.md", ".claude/skills/leave-behind/SKILL.md")}
 check("no skill or agent still tells the drafter to write 'a draft for the CSM to review' in a footer (K10 fails it)", not [p for p, t in guid.items() if re.search(r"and that it is a draft", t) or re.search(r'"footer": "[^"]*draft', t)], [p for p, t in guid.items() if re.search(r'"footer": "[^"]*draft', t)])
-check("the renderer's missing-footer message does not suggest internal wording", "draft for the CSM" not in (ROOT / "scripts/render_deck.py").read_text())
+GUIDE = [".claude/skills/deck-builder/SKILL.md", ".claude/skills/meeting-deck/SKILL.md", ".claude/skills/leave-behind/SKILL.md", ".claude/skills/qbr-builder/SKILL.md", ".claude/agents/engagement-drafter.md", ".claude/skills/verify-output/SKILL.md", ".claude/agents/evidence-verifier.md"]
+gt = {p: (ROOT / p).read_text() for p in GUIDE}
+check("no skill or agent tells the drafter to write a footer: no '\"footer\":' in an example, no 'write `footer`'", not [p for p, x in gt.items() if re.search(r'"footer"\s*:\s*"', x) or re.search(r"write `?\"?footer", x, re.I) or "a `footer` you write" in x])
+check("every drafter-facing file says the footer is set by code", all(re.search(r"set by code|code sets it", gt[p]) for p in GUIDE[:5]), [p for p in GUIDE[:5] if not re.search(r"set by code|code sets it", gt[p])])
+check("the verifier's files say what the footer must read: Prepared by <CSM name> for <customer>", all("Prepared by <CSM name> for <customer>" in gt[p] for p in GUIDE[5:]))
+check("CAVEATS records the code-set footer, the refusal with no CSM name, and that the vendor's name is never the fallback", all(w in (ROOT / "CAVEATS.md").read_text() for w in ("The deck footer is set by code", "never falls back to the vendor")))
+check("the renderer's footer messages do not suggest internal wording", "draft for the CSM" not in (ROOT / "scripts/render_deck.py").read_text())
 vo = (ROOT / ".claude/skills/verify-output/SKILL.md").read_text(); ev = (ROOT / ".claude/agents/evidence-verifier.md").read_text()
 check("verify-output lists K1 to K10 and has a Decks section (J1 per slide, J2 on charts, J5 on notes, the footer)",
       all(f"| K{n}" in vo for n in range(1, 11)) and "## Decks" in vo and "same dates" in vo and "for the CSM to review" in vo)
