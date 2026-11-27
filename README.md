@@ -46,6 +46,10 @@ Your files are separate: each takes 10 to 20 minutes (the export is the long par
 
 On your yes, set-up writes your company's settings, keeps every number you did not change yourself, and moves the demo out of the way. It then lists what is still open, in plain words. `config/permissions.json` (what the agents may do outside this folder) stays on the demo's safe profile until you change it; that file is guarded and no agent edits it. Set-up also asks you to confirm your own email address once, yourself, in a terminal (`python3 scripts/confirm_csm_email.py`): the safety guard trusts only that confirmed address as yours, so a customer's address can never pass as your own calendar hold. Automatic sending also stays off until your company adds each country you write to in `config/send_policy.json` and `config/compliance.json` and legal signs off.
 
+Your own name, time zone, address and exports folder are saved in `config/personal.local.json`, which git ignores, so pulling updates to this pack never overwrites them. The full set-up guide, generated from the pack's own files so it cannot drift, is [`docs/SETUP_GUIDE.md`](docs/SETUP_GUIDE.md); `python3 scripts/optional_fields.py` lists the optional data fields your exports lack and which checks each would switch on.
+
+**Who pays for the model:** you do, on your own Claude account. The agents run inside your own Claude Code; this repository holds no API key and calls no model itself. The one optional exception (the weekly brief's text step, off unless you add a key to your own copy, capped per month) is described in [`CAVEATS.md`](CAVEATS.md) section 7.
+
 ## Your first week
 
 1. Put your exports in `data/inbox` and run `/start` (if set-up told you to connect your files first with `/setup connect`, do that, then `/start`). It takes your customer list, works out the columns (anything it is unsure about is shown to you as a guess to confirm), and builds your first status board.
