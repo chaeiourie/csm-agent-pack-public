@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample: account board</title>
+<meta name="description" content="A team of Claude agents for Customer Success Managers: what it does, what set-up takes, and real sample outputs on a fictional company.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+<a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">&#10003;</span>CSM agent pack</a>
+<nav class="nav" aria-label="Main"><a href="../index.html">Overview</a><a href="../setup.html">Set-up</a><a href="../how-it-works.html">How it works</a><a href="../guardrails.html">Guardrails</a><a href="../samples/index.html" aria-current="page">Samples</a><a href="../limits.html">Honest limits</a></nav>
+</div></header>
+<main>
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow"><a href="index.html" style="text-decoration:none">Samples</a> / Tallyroot, fictional</span>
+<h1 style="font-size:clamp(1.8rem,4vw,2.5rem)">The account board</h1>
+<p class="lede">Every account as red, yellow, green or green + expansion, with direction, the signals behind it and what would change it. This is the real page the pack builds, embedded below.</p>
+<p class="provenance"><b>Source:</b> <code>site/board.html</code>, built by <code>scripts/build_board.py</code> from the same run. <a href='board-page.html'>Open it full screen</a>.</p>
+</div></section><section style="border-top:0;padding-top:8px"><div class="wrap">
+<div class="frame-wrap"><iframe src="board-page.html" title="Tallyroot account board (sample)" loading="lazy"></iframe></div>
+<p class="small muted" style="margin-top:12px">In this demo run: 0 red, 13 yellow, 4 green + expansion, 19 green (1 on watch). Status is computed by a script from the risk band and the reviewed signals; no agent chooses it.</p>
+</div></section>
+</main>
+<footer class="site-foot"><div class="wrap">
+<p>All customers, contacts and data shown here belong to <b>Tallyroot</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
+<p>Sample pages were produced by running the pack's own scripts on that demo data; each names its source. Built from pack commit <code>d72775c</code>.</p>
+</div></footer>
+</body>
+</html>

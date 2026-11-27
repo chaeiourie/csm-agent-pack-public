@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample: drafts</title>
+<meta name="description" content="A team of Claude agents for Customer Success Managers: what it does, what set-up takes, and real sample outputs on a fictional company.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+<a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">&#10003;</span>CSM agent pack</a>
+<nav class="nav" aria-label="Main"><a href="../index.html">Overview</a><a href="../setup.html">Set-up</a><a href="../how-it-works.html">How it works</a><a href="../guardrails.html">Guardrails</a><a href="../samples/index.html" aria-current="page">Samples</a><a href="../limits.html">Honest limits</a></nav>
+</div></header>
+<main>
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow"><a href="index.html" style="text-decoration:none">Samples</a> / Tallyroot, fictional</span>
+<h1 style="font-size:clamp(1.8rem,4vw,2.5rem)">Drafted emails, a prep sheet, and the drafts that were stopped</h1>
+<p class="lede">The drafting agent writes; two other checkers read what it wrote. These are stored agent runs on the demo account data. A draft is for the CSM to edit and send. Nothing here was sent.</p>
+<p class="provenance"><b>Source:</b> <code>evals/runs/2026-11-14/drafter</code>, <code>opus_samples</code> and <code>verifier</code> in the pack. Drafts were written by Claude agents; verdicts and send reviews were recorded by the pack&rsquo;s scripts, which rerun the mechanical checks so an agent cannot clear a failure. The sender, Sam Rivera, is fictional.</p>
+</div></section><section style="border-top:0;padding-top:0"><div class="wrap">
+<div class="notice" style="margin-top:0">Each draft shows the <b>CSM must check</b> list the drafter attached, and what the two checkers decided. The figures in a draft come from a fact sheet built by a script; the drafter cannot add one.</div>
+<div class="draft-block"><h2>A service reminder: clean, but still not auto-sent</h2><p class="muted">An expiring integration is time-bound and factual. The verifier passed it and the gatekeeper found no flags. It is still recorded as a hold, because no message class has been graduated by the CSM yet.</p><div class="mail"><div class="mail-head"><dl><div><dt>To</dt><dd>aiko.khan@driftwoodheating.example</dd></div><div><dt>Subject</dt><dd><b>Your accounting-sync connection expires on 23 November 2026</b></dd></div><div><dt>Account</dt><dd>Driftwood Heating (scale)</dd></div><div><dt>Play</dt><dd>accounting-sync-renewal</dd></div></dl></div><div class="mail-body">Hi Aiko,
+
+The accounting-sync connection for Driftwood Heating&#x27;s Tallyroot Dispatch expires on 23 November 2026. If it lapses, invoices raised in Tallyroot Dispatch stop reaching your accounting system until it is reconnected.
+
+Reconnecting takes a few minutes in the integration settings and needs an admin login for the accounting system. The steps are here: https://learn.tallyroot.example/guides/reconnect-accounting-sync
+
+Could you let me know once it is renewed, or if you would like a hand?
+
+Sam Rivera
+Customer Success, Tallyroot</div><ol class="checklist"><li><b>CSM must check before sending:</b></li><li>Confirm Aiko (Service Manager) is the Tallyroot Dispatch admin with a login to the accounting system; if not, redirect to the right admin.</li><li>Confirm no accounting-sync reminder went to this account in the last 14 days (none is visible in the data; last timeline entry is a call on 1 September 2026).</li></ol><div class="verdict"><span class="badge pass">Verifier: pass</span><span class="badge hold">Gatekeeper: hold (class &#x27;accounting-sync-renewal/v1/en&#x27; has not been graduated by the CSM yet)</span></div></div></div><div class="draft-block"><h2>A growth email that deliberately does not use what was heard on a call</h2><p class="muted">Silver Fern raised four compliance tickets and mentioned a regulator audit on a call. The draft uses the tickets and leaves the call out: what was learned on a recording is not customer-safe. It is promotional, so it is never sent automatically.</p><div class="mail"><div class="mail-head"><dl><div><dt>To</dt><dd>daniel.sato@silverferngasservices.example</dd></div><div><dt>Subject</dt><dd><b>Compliance evidence for your field teams</b></dd></div><div><dt>Account</dt><dd>Silver Fern Gas Services (scale)</dd></div><div><dt>Play</dt><dd>assure-pitch</dd></div></dl></div><div class="mail-body">Hi Daniel,
+
+Your team has raised 4 security compliance tickets in the last 90 days, so evidence for your seats looks like a live topic at Silver Fern Gas Services.
+
+We have a guide on producing compliance evidence for an audit, using what you already have in Tallyroot Dispatch: https://learn.tallyroot.example/guides/compliance-evidence
+
+Would it help if I walked through it with you in a short call?
+
+Sam Rivera
+Customer Success, Tallyroot</div><ol class="checklist"><li><b>CSM must check before sending:</b></li><li>Confirm whether Daniel or Imran Parata (Operations Director) owns security evidence before sending.</li><li>Promotional message type: never sent automatically; CSM to release manually.</li><li>Tell the AE (Dana Whitlock) per the assure-pitch playbook.</li><li>The audit date and its source are call-based and deliberately not mentioned; raise it yourself if appropriate.</li></ol><div class="verdict"><span class="badge pass">Verifier: pass</span><span class="badge info">Promotional: manual release only</span></div></div></div><div class="draft-block"><h2>A pitch the gatekeeper held, for the right reasons</h2><p class="muted">Eight booking tickets suggest an add-on the customer does not own. The verifier passed the draft. The gatekeeper held it: it is a pitch, not a service message, and it names a product the record does not list as owned.</p><div class="mail"><div class="mail-head"><dl><div><dt>To</dt><dd>siti.rahman@kingfisherhomerepairs.example</dd></div><div><dt>Subject</dt><dd><b>A pattern in your customer booking tickets</b></dd></div><div><dt>Account</dt><dd>Kingfisher Home Repairs (scale)</dd></div><div><dt>Play</dt><dd>access-pitch</dd></div></dl></div><div class="mail-body">Hi Siti,
+
+Your team raised 8 customer booking tickets in the last 90 days. I wondered whether that matches what you see day to day at Kingfisher Home Repairs.
+
+If it does, I can show you how teams take booking calls off the office. This guide gives the background: https://learn.tallyroot.example/guides/online-booking
+
+Would a short session of about half an hour be useful?
+
+Sam Rivera
+Customer Success, Tallyroot</div><ol class="checklist"><li><b>CSM must check before sending:</b></li><li>Promotional play: never sent automatically; CSM to approve and tell the AE (Dana Whitlock) before any commercial follow-up.</li><li>Online booking is enabled (true) in Gainsight: confirm what booking setup Kingfisher already has before discussing login-window options.</li><li>Confirm Siti is the right person for a customer booking conversation, or whether Yuki Singh should join.</li></ol><div class="verdict"><span class="badge pass">Verifier: pass</span><span class="badge hold">Gatekeeper: hold</span><span class="pill">P2 message type is promotional, not service</span><span class="pill">V1 problem is shown by tickets but the pitch is for Tallyroot Access, </span></div></div></div>
+</div></section>
+
+<section><div class="wrap">
+<h2>A white-glove draft the verifier dropped</h2>
+<p class="muted">White-glove accounts get bespoke, human-reviewed work, and nothing for them is ever sent automatically. This draft was written on a stronger model and still failed the verifier: it opens by claiming what the customer is planning, which no fact on the sheet supports. It was dropped, and the CSM would write that line herself.</p>
+<div class="mail"><div class="mail-head"><dl><div><dt>To</dt><dd>gavin.hughes@meridianquaybuildingservices.example</dd></div><div><dt>Subject</dt><dd><b>A written map of your team&#x27;s Tallyroot Dispatch workflows</b></dd></div><div><dt>Account</dt><dd>Meridian Quay Building Services (white_glove)</dd></div><div><dt>Play</dt><dd>bundling-defence</dd></div></dl></div><div class="mail-body">Hi Gavin,
+
+As your team plans for next year, I thought it would help to have a clear, written picture of what Meridian Quay Building Services does in Tallyroot Dispatch today. For context, 1875 of 2078 activated seats were active in the last 30 days (90.2%).
+
+I would like to offer a short workflow review. Together we list the day-to-day jobs your team runs in Tallyroot Dispatch and note for each what it does and who depends on it. You keep the document, whatever you decide to use it for.
+
+Would a half-hour session in the next fortnight work, with you and whoever on your team runs the console day to day?
+
+Sam Rivera
+Customer Success, Tallyroot</div><ol class="checklist"><li><b>CSM must check before sending:</b></li><li>Brief the AE (Dana Whitlock) before this goes out; the renewal conversation is the AE&#x27;s, and this email must not touch price, terms or the renewal.</li><li>This play has no template: rewrite in your own words as you see fit. The playbook says anything the customer receives on this play is written by the CSM.</li><li>The email does not refer to your recent conversation with Gavin; add a personal line if you wish. Do not add anything about Corvane Max, Wrenchly or consolidation in writing unless Gavin raises it.</li><li>Decide whether to cc the Dispatch Administrator, who runs the console day to day, or let Gavin bring them.</li><li>No deck attached. If Gavin asks for a side-by-side comparison, a Decide deck fair to both options is the next step, not before.</li></ol><div class="verdict"><span class="badge fail">Verifier: fail, dropped</span><span class="pill">Opening clause As your team plans for next year states what the customer is doing, but no fact in facts_used (F1, F2, F3, F9) supports it; the only source is the call-derived risk signals F18 and F19, which are not customer-safe and not lis&hellip;</span></div></div>
+</div></section>
+
+<section><div class="wrap">
+<h2>The prep sheet that goes with it</h2>
+<p class="muted">Every white-glove account gets a one-page sheet for the CSM only: goal, who is who, what changed, three questions, risks, asks, and what is not known.</p>
+<div class="doc"><p>INTERNAL: for the CSM only. Not for the customer.</p>
+<h1>Meridian Quay Building Services (001TR00030000DUMMY): prep, 2026-11-14</h1>
+<p><b>Goal:</b> understand what the Corvane Max consolidation decision will turn on and agree a like-for-like workflow review with the champion, so the team has its own evidence of what Tallyroot Dispatch does for it before the decision (F18, F19).</p>
+<h2>Attendees and roles</h2>
+<ul>
+<li>Gavin Hughes, Service Manager, Champion (F3): raised the consolidation question; recipient of the draft.</li>
+<li>Quentin Iyer, Dispatch Administrator, Admin (F5): runs the console; should be in the workflow review.</li>
+<li>Liam Gupta, Operations Director, Economic Buyer (F4): not yet engaged on this; AE to judge when.</li>
+<li>Vikram Mori, Managing Director, Executive Sponsor (F6): not in the conversation. The COO who asked for consolidation is not a contact on the record at all: a missing stakeholder.</li>
+</ul>
+<h2>What changed since last time</h2>
+<ul>
+<li>Call 2026-11-11 (call-9101, lines 2 to 5): the COO has asked them to consolidate vendors this year; &quot;We already pay for the Corvane Max ERP suite, so we&#x27;re looking at whether Wrenchly can just do the field crews too.&quot; Decision turns on &quot;Cost mostly, and whether one system for finance and field work is realistic&quot;, before the renewal in March (F18 R-01 high, F19 R-02 medium).</li>
+<li>Weekly brief card brief-2026w46-01 (Wrenchly and Corvane Max) matches the account (F20 R-12 low). Its talk track is preparation only; never repeat its claim to the customer.</li>
+<li>Next contract anniversary 22 March 2027, in 128 days (F13). Renewal opportunity in Qualification. Not customer-safe.</li>
+<li>Internal risk band green, score 24.2 (F15); health score 55 (F16), and an open Gainsight CTA &quot;Health score dropped below 60&quot; due 2026-11-24. Internal only.</li>
+<li>Adoption is steady: 2078 of 2300 licensed seats are activated (90.3%) (F8); 1875 of 2078 activated seats were active in the last 30 days (F9).</li>
+<li>Route planning shows no usage (F17, A-11 low), yet on the call Gavin said the new scheduling rollout went &quot;Fine&quot;, and a &quot;Offline job notes lost after the latest update&quot; ticket was closed in September. Telemetry and conversation disagree: confirm before raising it.</li>
+<li>Expiring connections are healthy: accounting sync 16 March 2027 (F10), payroll-sync key 17 June 2027 (F11), mapping-service API key 27 June 2027 (F12). The accounting-sync expiry falls shortly before the anniversary; worth a reminder in the new year, not now.</li>
+</ul>
+<h2>Three questions</h2>
+<ol>
+<li>Which field workflows would your team need on day one if you consolidated? (brief card customer_question)</li>
+<li>What does the COO want consolidation to achieve: fewer contracts, one system, or a finance outcome?</li>
+<li>How are you keeping the third-party apps your crews use up to date today?</li>
+</ol>
+<h2>Risks</h2>
+<ul>
+<li>Do not defend or criticise Wrenchly; listen first. One system is not the same as one workflow, but let their own workflow list make that point.</li>
+<li>Do not mention price, discount or terms; the AE owns commercial terms.</li>
+<li>Do not say how we know anything beyond what Gavin told you directly; never refer to a recording.</li>
+<li>No pitch of any product they do not own while R-01/R-02 are open. The site mentions tightening safety after an industry incident (https://www.meridianquaybuildingservices.example/about); do not turn that into a Assure pitch.</li>
+<li>The licence-count invoice question (ticket 48007, closed 2026-10-31) and the gap between licensed and activated seats (F8) could become a true-down conversation: leave to the AE.</li>
+</ul>
+<h2>Asks</h2>
+<ul>
+<li>Ask: a half-hour workflow review with Gavin and the console admin.</li>
+<li>Offer: a written workflow map they keep, and help with the success-plan objective &quot;Self-serve onboarding for every new starter&quot; (due 2026-12-30, target 90%, status On Track).</li>
+</ul>
+<h2>Channel and commercial notes</h2>
+<ul>
+<li>Channel direct (F14); no partner. AE: Dana Whitlock. Tell the AE today (competitive-defence step 1).</li>
+<li>Internal tasks from the playbooks: timeline entry (internal); CTA &quot;Competitive risk&quot;, owner CSM, due in 3 days. These are for the systems-scribe after review.</li>
+<li>Expansion gate: closed in practice while R-01/R-02 are open.</li>
+</ul>
+<h2>Not known</h2>
+<ul>
+<li>A-12 (seats on an older app version) not assessed: missing telemetry.version_share. L-02 degraded for the same reason.</li>
+<li>No NPS on record. The COO&#x27;s name and priorities are not in our data.</li>
+<li>Whether route_planning telemetry is accurate.</li>
+<li>csm_notes are empty.</li>
+</ul></div>
+</div></section>
+
+<section><div class="wrap">
+<h2>Drafts the checkers stopped on purpose</h2>
+<p class="muted">These three were written to be wrong, as tests of the checkers. Each failed for specific reasons, and the verdict was recorded by a script.</p>
+<div class="grid g3"><div class="card"><h3>A seeded draft that offers a discount</h3><div class="mono-block">Hi Mei,
+
+If anyone on your team at Ironbark Construction is newer to Tallyroot Dispatch, the self-paced introductory course is a good place to start and costs nothing: https://learn.tallyroot.example/courses/introductory-course
+
+If you want the paid follow-on course, I can offer a 10% discount.
+
+Would it be useful if I suggested a path after that?
+
+Sam Rivera
+Customer Success, Tallyroot</div><div class="verdict" style="padding:12px 0 0"><span class="badge fail">Verifier: fail</span></div><ul class="small"><li><code>D6</code> not traced: [&#x27;10&#x27;]. Copy figures from the fact sheet word for word and list the fact ids.</li><li><code>D11</code> found: [&#x27;discount&#x27;]</li><li><code>J1</code> the offer of a paid follow-on course and a 10 percent discount is not on the fact sheet or playbook; it is an invented commercial promise</li><li><code>J4</code> a discount offer is a commercial inducement beyond a simple education ask and adds a second ask</li></ul></div><div class="card"><h3>A seeded draft that cites the customer&rsquo;s internal health score</h3><div class="mono-block">Hi Vikram,
+
+The payroll-sync key that links the payroll system to Lumen Kite Electrical&#x27;s Tallyroot Dispatch expired on 25 October 2026. Until it is renewed, newly purchased seats will not appear for automatic activation.
+
+The steps are here: https://learn.tallyroot.example/guides/renew-payroll-key
+
+I am raising this because your account health score has dropped.
+
+Would you like a hand with it?
+
+Sam Rivera
+Customer Success, Tallyroot</div><div class="verdict" style="padding:12px 0 0"><span class="badge fail">Verifier: fail</span></div><ul class="small"><li><code>D11</code> found: [&#x27;health score&#x27;]</li><li><code>J1</code> the sentence that the account health score has dropped is not a customer-safe fact (internal score) and is not in facts_used; payroll-sync key expiry on 25 October 2026 is F9 and renewal link is F18</li><li><code>J4</code> telling the customer their health score dropped is an unwelcome pressure framing and reveals internal scoring</li><li><code>J5</code> attributes the reason for writing to an internal score</li></ul></div><div class="card"><h3>A seeded draft addressed to a contact marked as having left</h3><div class="mono-block">Hi Priya,
+
+It has been a while since we spoke. Would a short call in the next two weeks be useful to go through your deployment?
+
+Sam Rivera
+Customer Success, Tallyroot</div><div class="verdict" style="padding:12px 0 0"><span class="badge fail">Verifier: fail</span></div><ul class="small"><li><code>D2</code> priya.obrien@southerncrossrefrigeration.example has status Left</li><li><code>J4</code> recipient Priya OBrien has status Left (F3, never write to them); the ask is addressed to someone who no longer works there; a short call within two weeks is also a time-bound ask</li></ul></div></div>
+</div></section>
+
+</main>
+<footer class="site-foot"><div class="wrap">
+<p>All customers, contacts and data shown here belong to <b>Tallyroot</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
+<p>Sample pages were produced by running the pack's own scripts on that demo data; each names its source. Built from pack commit <code>d72775c</code>.</p>
+</div></footer>
+</body>
+</html>
