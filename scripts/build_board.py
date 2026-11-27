@@ -204,7 +204,8 @@ def build(out=None):
             subs = [(r, [(a, v) for a, v in mine if next((x for x in YELLOW_BY if x in v["reasons"]), "other") == r]) for r in YELLOW_BY + ["other"]]
             body = "".join(f'<div class="sub" data-grp><h4>{e(labels[st])} · {e(REASONS.get(r, "Other"))} <small>{len(xs)}</small></h4>{"".join(item(a, v) for a, v in xs)}</div>' for r, xs in subs if xs)
         else: body = "".join(item(a, v) for a, v in mine)
-        groups.append(f'<div class="grp" data-grp><h3>{badge(st, labels)} <small>{len(mine)}</small></h3>{body or "<p class=\"empty\">None today.</p>"}</div>')
+        none_today = '<p class="empty">None today.</p>'
+        groups.append(f'<div class="grp" data-grp><h3>{badge(st, labels)} <small>{len(mine)}</small></h3>{body or none_today}</div>')
     counts = "".join(f'<button class="tile {TONE[st]}" type="button" data-set-state="{st}"><b>{sum(v["status"] == st for v in accs.values())}</b><span>{e(labels[st])}{(" (" + str(sum(1 for v in accs.values() if v["status"] == st and v.get("watch"))) + " on watch)") if any(v["status"] == st and v.get("watch") for v in accs.values()) else ""}</span></button>' for st in H.ORDER)
     dirs = "".join(f'<span class="chip dir {DIR_TONE[k]}">{DIR_MARK[k]} {e(k)} <b>{dcount[k]}</b></span>' for k in H.DIRECTIONS)
     yel = [a for a, v in accs.items() if v["status"] == "yellow"]

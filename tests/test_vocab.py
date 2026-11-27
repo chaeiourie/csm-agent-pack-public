@@ -169,6 +169,16 @@ check("capabilities.md names no demo credential and no demo product in its use c
 # ---- the scripts hold no demo vocabulary in text a person reads (generators and tests excepted)
 OWNED_ELSEWHERE = {"setup_company", "fetch_brief", "mirror_brief", "sync_competitors", "compare_briefs", "brief_match", "generate_brief_pack", "start"}
 FIELDISH = re.compile(r"^[\w.\-/*]+$")          # a key, a slug, an alias or a file pattern is a name, not a sentence
+def _literal_part(s):
+    out, depth, i = [], 0, 0
+    while i < len(s):
+        c = s[i]
+        if depth == 0 and c in "{}" and s[i + 1:i + 2] == c: out.append(c); i += 2; continue
+        if c == "{": depth += 1
+        elif c == "}" and depth: depth -= 1
+        elif depth == 0: out.append(c)
+        i += 1
+    return "".join(out)
 src_hits = []
 for f in sorted((ROOT / "scripts").glob("*.py")):
     if f.stem.startswith("generate_") or f.stem in OWNED_ELSEWHERE: continue
@@ -177,6 +187,7 @@ for f in sorted((ROOT / "scripts").glob("*.py")):
         if t.type == tokenize.STRING or t.type == getattr(tokenize, "FSTRING_MIDDLE", -1):
             doc = (prev is None or prev.type in (tokenize.NEWLINE, tokenize.INDENT, tokenize.NL, tokenize.DEDENT)) and t.string[:3] in ('"""', "'''")
             body = t.string.strip("'\"") if t.type == tokenize.STRING else t.string
+            if t.type == tokenize.STRING and re.match(r"(?i)[rbu]*f[rbu]*['\"]", t.string): body = _literal_part(body).lstrip("rRbBuUfF").strip("'\"")   # Python 3.11 hands an f-string over whole: keep the text, drop the {...} expressions, as 3.12 does
             if not doc and DEMO.search(MASK.sub(" ", body)) and " " in body.strip():
                 src_hits.append(f"{f.name}:{t.start[0]}: {body[:60]}")
         if t.type not in (tokenize.NL, tokenize.COMMENT): prev = t

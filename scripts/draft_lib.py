@@ -34,6 +34,10 @@ MONEY_WORDS = re.compile(r"\b(licen[cs]e|licen[cs]es|renewal|renew your contract
 SLIDES = re.compile(r"\b(\d|two|three|four|five|six)[- ]slide", re.I)
 WORDNUM = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
 
+def ticket_subject_text(t):
+    return ('subject "' + t['subject'] + '"') if t.get('subject') else 'subject not available (the export has no subject column)'
+
+
 def fmt_date(d):
     d = parse_date(d) if not isinstance(d, date) else d
     return f"{d.day} {d.strftime('%B %Y')}" if d else None
@@ -420,7 +424,7 @@ def fact_sheet(aid, day=None):
                 for e in s["evidence"]:      # an open P1 or P2 ticket a signal cites: when it was opened and what it is about, once per ticket
                     t = tk.get(str(e.get("record_id"))) if e.get("source") == "tickets" else None
                     if t and sw.norm(t.get("priority")) in ("p1", "p2") and sw.ticket_is_open(t) and sw.open_state_known(a.get("tickets")) and not any(f.get("ticket_id") == t["id"] for f in facts):
-                        add(f"Ticket {t['id']} ({t['priority']}, open): opened {fmt_date(t.get('created')) or 'date not available'}, {('subject \"' + t['subject'] + '\"') if t.get('subject') else 'subject not available (the export has no subject column)'}", f"data/accounts/{aid}.json tickets {t['id']} (cited by signal:{s['signal_id']})",
+                        add(f"Ticket {t['id']} ({t['priority']}, open): opened {fmt_date(t.get('created')) or 'date not available'}, {ticket_subject_text(t)}", f"data/accounts/{aid}.json tickets {t['id']} (cited by signal:{s['signal_id']})",
                             safe=False, why="support-ticket detail found through a risk signal: for the CSM's notes, not for customer copy", kind="ticket", ticket_id=t["id"])
                 for e in s["evidence"]:      # the call a signal cites: its id and date, once per call; the timeline record behind a bounced-email or champion-left signal
                     if e.get("source") == "transcript" and e.get("record_id") and e.get("date") and not any(f.get("call_id") == e["record_id"] for f in facts):
@@ -560,7 +564,7 @@ def fact_sheet(aid, day=None):
     for t_ in a.get("tickets") or []:
         if not (sw.open_state_known(a["tickets"]) and sw.ticket_is_open(t_)): continue
         role = role_of.get((t_.get("contact_email") or "").lower())
-        add(f"Open ticket {t_.get('id')} ({t_.get('priority') or 'priority not available'}): opened {fmt_date(t_.get('created')) or 'date not available'}, {('subject \"' + t_['subject'] + '\"') if t_.get('subject') else 'subject not available (the export has no subject column)'}, raised by a contact with role {role or 'not available'}",
+        add(f"Open ticket {t_.get('id')} ({t_.get('priority') or 'priority not available'}): opened {fmt_date(t_.get('created')) or 'date not available'}, {ticket_subject_text(t_)}, raised by a contact with role {role or 'not available'}",
             f"data/accounts/{aid}.json tickets {t_.get('id')}", safe=False, why="support-ticket detail: for the CSM's judgement of how a message will read, never customer copy", kind="ticket", ticket_id=t_.get("id"), open=True)
     try: watch_facts(aid, day, add, facts)
     except Exception: pass      # a missing or odd quiet file adds no watch fact; it never breaks the sheet

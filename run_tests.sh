@@ -102,6 +102,7 @@ python3 tests/test_account_review.py
 python3 tests/test_review_lead.py     # the review may change the play of an open action and fold same-story actions into the lead
 python3 tests/test_briefing.py
 python3 tests/test_feedback_interpret.py
+python3 tests/test_py311_syntax.py      # nothing that only Python 3.12 accepts: the pack runs on 3.11
 python3 tests/test_ci_workflow.py      # the CI workflow runs ./run_tests.sh on pull requests and main, with no secrets
 python3 tests/test_personal_config.py   # the CSM's own settings in a git-ignored file; never a second way to set the guard's address
 python3 tests/test_setup_guide.py       # the generated set-up guide and the optional-field report cannot drift

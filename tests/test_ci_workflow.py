@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The CI workflow runs the whole suite on every pull request and on pushes to main, on Python 3.12, with no secrets
+"""The CI workflow runs the whole suite on every pull request and on pushes to main, on Python 3.11 and 3.12, with no secrets
 and a read-only token, and the README says so. Run: python3 tests/test_ci_workflow.py"""
 import re, sys
 from pathlib import Path
@@ -17,7 +17,7 @@ check("it triggers on pull requests", re.search(r"^\s*pull_request:", code, re.M
 check("it triggers on pushes to main", re.search(r"push:\s*\n\s*branches:\s*\[\s*main\s*\]", code) is not None)
 check("it does not use pull_request_target", "pull_request_target" not in code)
 check("it runs ./run_tests.sh", re.search(r"run:\s*\./run_tests\.sh\s*$", code, re.M) is not None)
-check("it uses Python 3.12 (the oldest the code runs on: five files use f-string syntax from 3.12)", re.search(r'python-version:\s*"?3\.12"?', code) is not None)
+check("it runs on Python 3.11 and 3.12", re.search(r'python:\s*\[\s*"3\.11"\s*,\s*"3\.12"\s*\]', code) is not None and "python-version: ${{ matrix.python }}" in code)
 check("it installs requirements.txt", "pip install -r requirements.txt" in code)
 check("it uses no secrets", "secrets." not in code)
 check("its token is read-only", re.search(r"permissions:\s*\n\s*contents:\s*read\b", code) is not None and "write" not in code)
