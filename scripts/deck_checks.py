@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deck checks K1 to K10: the rules a deck must pass before it is shown to the CSM, written once so the draft checks, the tests and a person at a terminal agree.
+"""Deck checks K1 to K12: the rules a deck must pass before it is shown to the CSM, written once so the draft checks, the tests and a person at a terminal agree.
 
 Nothing here writes a word of a deck. Each check reads the agent's deck spec (decks/<day>/<id>-<slug>.deck.json), the fact sheet, and the customer copy
 (<name>.pptx and <name>.pdf beside the spec), and answers ok, fail or warn (warn: something the check needs is not there yet, such as the rendered file).
@@ -14,9 +14,11 @@ Which K is new and which gives an existing rule its code (a K never re-implement
   K7  new: a trend slide cites a series fact or says "not assessed: <n> snapshots", and its heading and bars name the same dates
   K8  new: the PDF has as many pages as the customer .pptx has slides
   K9  new, repository-wide: every published sample deck has the agent's plan and a verifier pass beside it, and no CSM copy is published
+  K11 new: a product the customer does not own is not named on a customer slide, unless the deck is a Grow deck and the fact sheet says the growth conversation is open
+  K12 new, leave-behind only: no placeholder wording, a PDF beside the deck, and a closing slide that says what happens next (a warning when that wording is unclear)
   K10 extends render_deck.footer_problems: the footer is set by code, 'Prepared by <CSM name> for <customer>'; a CSM name must be on file, the deck carries no footer of its own, and a stale one with internal wording is named
 
-Usage: python3 scripts/deck_checks.py <deck.json> [--facts <facts.json>]    one deck, K1 to K8 and K10 (needs the draft's facts file for K3)
+Usage: python3 scripts/deck_checks.py <deck.json> [--facts <facts.json>]    one deck, K1 to K8 and K10 to K12 (needs the draft's facts file for K3)
        python3 scripts/deck_checks.py --published                          K9 over every published sample, and K1 to K10 on each
 """
 import json, re, subprocess, sys
@@ -33,7 +35,9 @@ NAMES = {"K1": "K1 the deck's kind is known and its slide count is in range",
          "K6": "K6 no other customer's name anywhere in the deck, notes included",
          "K7": "K7 a trend slide has series facts or says 'not assessed', and its heading and bars name the same dates",
          "K8": "K8 the PDF has the customer .pptx's slide count",
-         "K10": "K10 the footer is set by code (Prepared by the CSM for the customer): a CSM name on file, no footer in the deck, no internal wording"}
+         "K10": "K10 the footer is set by code (Prepared by the CSM for the customer): a CSM name on file, no footer in the deck, no internal wording",
+         "K11": "K11 no product the customer does not own on a customer slide, unless a Grow conversation is open",
+         "K12": "K12 a leave-behind has no placeholder wording, a PDF beside it and a closing slide that says what happens next"}
 
 def body_slides(spec): return [s for s in spec.get("slides") or [] if s.get("type") != "appendix"]
 def customer_texts(spec): return [t for s in body_slides(spec) for t in R.slide_texts(s)] + [R.footer_text(spec)[0] or ""]
@@ -147,9 +151,46 @@ def footer_wording_problems(spec, sheet=None):
     if hits: out.append(f"the footer uses internal wording {hits}: it is on a customer's file. The footer is set by code as 'Prepared by <CSM name> for <customer>'; remove the footer from the deck JSON")
     return out
 
+# ---------------------------------------------------------------- K11 products the customer does not own
+def unowned_product_problems(spec, sheet=None, names=None):
+    """A customer slide names no add-on or bundle of ours that this customer does not own. The one exception is a Grow deck while the fact sheet says the growth
+    conversation is open (R.growth_closed). The names come from config/company.json products (addons and bundles); who owns what comes from the fact sheet's
+    product facts. Returns (fails, note): with no fact sheet nothing can be said, and the note says so (a finding, never a pass)."""
+    if sheet is None: return [], "not checked: no fact sheet, so what the customer owns is not known"
+    if names is None:
+        from common import company
+        pr = (company() or {}).get("products") or {}; names = list(pr.get("addons") or []) + list(pr.get("bundles") or [])
+    owned = {str(f.get("product") or "").lower() for f in sheet.get("facts", []) if f.get("kind") == "product"}
+    if spec.get("shape") == "Grow" and not R.growth_closed(sheet): return [], ""
+    out = []
+    for n, s in enumerate(body_slides(spec), 1):
+        text = " ".join(R.slide_texts(s))
+        for p in names:
+            if p and p.lower() not in owned and re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", text, re.I):
+                out.append(f"slide {n} names {p}, which this customer does not own: name it only on a Grow deck while the fact sheet says the growth conversation is open")
+    return out, ""
+
+# ---------------------------------------------------------------- K12 a leave-behind read alone
+PLACEHOLDER = re.compile(r"\[[^\]\n]*\]|<[^>\n]+>|\bTBD\b|\bTODO\b|\blorem ipsum\b|\bX{3,}\b|\bplaceholder\b|\binsert [a-z ]{1,30} here\b|\byour name here\b", re.I)
+NEXT_WORDS = re.compile(r"\bnext\b|\bwhat happens\b|\bfrom here\b|\bfollow[- ]?up\b|\bgoing forward\b|\bto agree\b|\bwe(?:'ll| will)\b|\bnext steps?\b", re.I)
+
+def leave_behind_read_alone(spec, pdf=None):
+    """(fails, warns) for a leave-behind: no placeholder wording on any customer slide or in the footer, a PDF beside the deck (a warning when it is not made yet:
+    LibreOffice builds it), and a closing slide that says what happens next (a warning when the wording is unclear: a script cannot tell a fair paraphrase from a gap).
+    The draft footer rule is K10's and the presenter wording is K1's, so neither is repeated here."""
+    fails, warns = [], []
+    slides = body_slides(spec)
+    hits = sorted({m.group(0) for t in customer_texts(spec) for m in PLACEHOLDER.finditer(t)})
+    if hits: fails.append(f"placeholder wording {hits}: a leave-behind goes out as it is, so every slot must be filled or the line removed")
+    if not (pdf and Path(pdf).is_file()): warns.append("no PDF beside the deck yet (LibreOffice is needed): run scripts/render_deck.py --pdf, the PDF is what the customer reads")
+    if slides:
+        last = slides[-1]; text = " ".join(R.slide_texts(last))
+        if not NEXT_WORDS.search(text): warns.append("the closing slide does not clearly say what happens next: a leave-behind is read alone, so end on the next step and who takes it, in roles")
+    return fails, warns
+
 # ---------------------------------------------------------------- run them
 def run(spec, sheet=None, cp=None, pdf=None, leak=None, has_open_risk=False):
-    """K1 to K8 and K10 for one deck: a list of (code, result, detail). leak is a function(text) -> list of other-customer hits (draft_lib.leak_check bound to the account)."""
+    """K1 to K8 and K10 to K12 for one deck: a list of (code, result, detail). leak is a function(text) -> list of other-customer hits (draft_lib.leak_check bound to the account)."""
     res = []
     def add(code, probs, note_warn=""):      # a fail wins; a warn (note_warn) is for the verifier to answer
         res.append((code, FAIL if probs else (WARN if note_warn else OK), "; ".join(probs) or note_warn))
@@ -166,6 +207,9 @@ def run(spec, sheet=None, cp=None, pdf=None, leak=None, has_open_risk=False):
     elif kind == "engagement": res.append(("K8", OK, "no PDF is made for an engagement deck"))
     else: res.append(("K8", WARN, "no PDF yet (LibreOffice is needed): run scripts/render_deck.py --pdf before the deck is shown"))
     add("K10", footer_wording_problems(spec, sheet))
+    f11, n11 = unowned_product_problems(spec, sheet); add("K11", f11, n11)
+    if kind == "leave_behind":
+        f12, w12 = leave_behind_read_alone(spec, pdf); add("K12", f12, "; ".join(w12))
     return res
 
 # ---------------------------------------------------------------- K9 published samples

@@ -37,7 +37,7 @@ send request. Read the "Internal notes" part of verify-output first.
    It prints every mechanical check as OK, FAIL or WARN: header, recipient,
    cross-account leak, every number traced to the fact sheet, facts that are
    not customer-safe, owned products, the expansion gate, banned wording,
-   links, personal detail, length, the deck's rules and its slide count (D19, D24, K1 to K10).
+   links, personal detail, length, the deck's rules and its slide count (D19, D24, K1 to K12).
    A FAIL is final: you cannot overrule it and you do not need to re-prove it.
 2. Read the draft, the fact sheet (python3 scripts/fact_sheet.py --account <id>
    prints it readably; it also rewrites the same sheet) and the deck spec.
@@ -66,7 +66,7 @@ send request. Read the "Internal notes" part of verify-output first.
    draft only restates the playbook and the plan shows no weighing of this
    account's own signals, the brief or the profile, say so under J2.
 3b. When the draft has a deck, judge the deck as you judge the email, slide by slide, and the notes too. Read "Decks" in verify-output.
-   The mechanical K1 to K10 rows already ran; what they cannot read is yours: J1 on every slide sentence, table cell, KPI label, chart
+   The mechanical K1 to K12 rows already ran; what they cannot read is yours: J1 on every slide sentence, table cell, KPI label, chart
    title, agenda line and speaker note; J2 on a chart or trend slide (do the heading, the bars and the cited series fact name the same
    dates? is a trend claimed that two readings do not show?); J5 on the notes (another customer, a call quoted, an internal score). Fail a
    deck whose customer copy footer is not "Prepared by <CSM name> for <customer>" (code sets it; K10 checks it), and fail an agenda that

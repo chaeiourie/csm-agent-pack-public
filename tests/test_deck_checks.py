@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deck checks K1 to K10 (WP6): scripts/deck_checks.py, its wiring into the draft checks, the guidance that agrees with it, and every published sample.
+"""Deck checks K1 to K12 (WP6): scripts/deck_checks.py, its wiring into the draft checks, the guidance that agrees with it, and every published sample.
 
 Every K has a case that fails when the behaviour breaks. The decks here are fixtures standing in for the agent's JSON, so the checks have something
 to refuse or pass; no script writes a word of a real deck and no model is called. Builds files in a throwaway folder (and a throwaway folder under
@@ -136,6 +136,41 @@ check("K10 fails when the fact sheet has no customer name, and says what to do",
 check("K10 fails when no CSM name is on file and says what to add", any("add your name" in p for p in R.footer_problems(GOOD, SHEET, {"csm": {"name": ""}})))
 check("the footer a deck gets is the CSM's name from config and the customer's name, never the vendor's", FOOT == f"Prepared by {CSM} for Acme Foods" and common.company()["company"] not in FOOT.replace(CSM, ""), FOOT)
 
+# ---- K11: a product the customer does not own
+NAMES11 = ["Tallyroot Access", "Tallyroot Assure"]
+def sheet11(owned=(), status=None):
+    f = [{"id": "F9", "kind": "product", "product": p, "text": f"Owns {p}", "customer_safe": True} for p in owned]
+    if status: f.append({"id": "F10", "kind": "status", "status": status, "text": "Account status", "customer_safe": False})
+    return {"facts": SHEET["facts"] + f}
+def k11(spec, sheet): return K.unowned_product_problems(spec, sheet, NAMES11)
+pitch = mut(GOOD, 2, bullets=["Tallyroot Access would give your admins one sign-in"])
+check("K11 fails an unowned product named on a customer slide", len(k11(pitch, sheet11())[0]) == 1 and "Tallyroot Access" in k11(pitch, sheet11())[0][0])
+check("K11 passes the same slide when the customer owns that product", k11(pitch, sheet11(owned=["Tallyroot Access"]))[0] == [])
+check("K11 does not read the appendix (the CSM's own copy)", k11(mut(GOOD, 8, bullets=["Tallyroot Assure is an upsell"]), sheet11())[0] == [])
+check("K11 fails a Grow deck while the growth conversation is closed (risk open)", len(k11({**pitch, "shape": "Grow"}, sheet11(status="yellow"))[0]) == 1)
+check("K11 allows a Grow deck to name the product while the growth conversation is open", k11({**pitch, "shape": "Grow"}, sheet11(status="green_expansion"))[0] == [])
+check("K11 fails a non-Grow deck even when growth is open", len(k11({**pitch, "shape": "Prove"}, sheet11(status="green_expansion"))[0]) == 1)
+check("K11 with no fact sheet says not checked and never passes silently", k11(pitch, None)[0] == [] and "not checked" in k11(pitch, None)[1] and st(pitch, "K11", sheet=None) == "warn")
+check("K11 is a named check in the run and reads the product names from config", "K11" in codes(GOOD) and K.NAMES["K11"].startswith("K11"))
+check("K11 does not fire on a word that only contains a product name", k11(mut(GOOD, 2, bullets=["Tallyroot Accessories are not a product"]), sheet11())[0] == [])
+
+# ---- K12: a leave-behind read alone
+def lb(**over):
+    d = review(kind="leave_behind", slides=[
+        {"type": "title", "heading": "Where the rollout stands for the Acme team", "subtitle": "Prepared for your admin team", "evidence": []},
+        {"type": "content", "heading": "Your tickets this quarter number eight", "bullets": ["8 tickets in the last 90 days"], "evidence": ["F1"]},
+        {"type": "content", "heading": "What happens next", "bullets": ["Your admin books one working session; our CSM follows up with a note"], "evidence": []}])
+    d.update(over); return d
+pdf12 = tmp / "lb.pdf"; pdf12.write_bytes(b"%PDF-1.4")
+r12 = lambda spec, pdf=pdf12: K.leave_behind_read_alone(spec, pdf)
+check("K12 passes a leave-behind with no placeholder, a PDF and a closing slide that says what happens next", r12(lb()) == ([], []))
+for label, bad in (("[customer name]", "Hello [customer name]"), ("TBD", "Owner: TBD"), ("<contact>", "Ask <contact> to book it"), ("lorem ipsum", "Lorem ipsum dolor")):
+    check(f"K12 fails placeholder wording ({label})", r12(mut(lb(), 1, bullets=[bad]))[0] != [], r12(mut(lb(), 1, bullets=[bad])))
+check("K12 warns when no PDF sits beside the deck", r12(lb(), None) == ([], [r12(lb(), None)[1][0]]) and "PDF" in r12(lb(), None)[1][0])
+check("K12 warns when the closing slide does not say what happens next", any("what happens next" in w for w in r12(mut(lb(), 2, heading="Thank you", bullets=["It was good to read this with you"]))[1]))
+check("K12 is in the run for a leave-behind only", "K12" in codes(lb()) and "K12" not in codes(GOOD))
+check("K12 fails through the run on placeholder wording", st(mut(lb(), 1, bullets=["Owner: TBD"]), "K12") == "fail")
+
 # ---- K9: published samples, in a throwaway tree
 def tree(name, verdict="pass", plan=True, csm=False, j1=True, draft=True, intent=True):
     d = tmp / name / "docs/samples/x"; (d / "decks").mkdir(parents=True); (d / "plans").mkdir(); (d / "drafts").mkdir()
@@ -161,7 +196,7 @@ for d in K.sample_sets():
         except BaseException: sheet = lk = None      # a sample from another company's data (the meeting sample) has no sheet here: K3 and K6 answer 'not checked', the rest still run
         cp = sp.with_name(sp.name.replace(".deck.json", ".pptx")); res = K.run(spec, sheet, cp, cp.with_suffix(".pdf"), lk)
         failed = [(c, dd[:160]) for c, r, dd in res if r == "fail" and not (c == "K10" and sheet is None and "company name is not available" in dd)]      # a sample from another company has no sheet here, so K10 cannot read its customer name; its footer is checked, with the name, in test_deck_samples.py
-        check(f"{k['stem']}: K1 to K8 and K10 do not fail on the published deck", not failed, failed)
+        check(f"{k['stem']}: K1 to K8 and K10 to K12 do not fail on the published deck", not failed, failed)
         if sheet is not None: check(f"{k['stem']}: nothing is skipped (K3 and K6 ran against its own fact sheet)", all(r != "warn" or c in ("K2",) for c, r, _ in res), [(c, dd[:100]) for c, r, dd in res if r == "warn"])
 
 # ---- the draft checks run them, and the guidance agrees
@@ -173,7 +208,7 @@ if (ROOT / f"data/accounts/{AID}.json").is_file():
         spec = copy.deepcopy(GOOD); spec["account_id"] = AID
         (ROOT / rel).write_text(json.dumps(spec)); got = []
         D.deck_checks({"deck": rel}, AID, SHEET, "white_glove", lambda c, r, d="": got.append((c[:3].strip(), r)))
-        check("the draft checks record K1 to K8 and K10 for a deck named in a header, beside D19, D19b and D24", {c for c, _ in got} >= {"K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K10", "D19", "D24"}, got)
+        check("the draft checks record K1 to K8 and K10 for a deck named in a header, beside D19, D19b and D24", {c for c, _ in got} >= {"K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K10", "K11", "D19", "D24"}, got)
         (ROOT / rel).write_text(json.dumps({**spec, "footer": "Prepared for your team, a draft for the CSM to review"})); got2 = []
         D.deck_checks({"deck": rel}, AID, SHEET, "white_glove", lambda c, r, d="": got2.append((c[:3].strip(), r)))
         check("a K failure reaches the draft checks: the rejected footer wording is a K10 fail there", ("K10", "fail") in got2, got2)
@@ -189,8 +224,8 @@ check("CAVEATS records the code-set footer, the refusal with no CSM name, and th
 check("the renderer's footer messages do not suggest internal wording", "draft for the CSM" not in (ROOT / "scripts/render_deck.py").read_text())
 vo = (ROOT / ".claude/skills/verify-output/SKILL.md").read_text(); ev = (ROOT / ".claude/agents/evidence-verifier.md").read_text()
 check("verify-output lists K1 to K10 and has a Decks section (J1 per slide, J2 on charts, J5 on notes, the footer)",
-      all(f"| K{n}" in vo for n in range(1, 11)) and "## Decks" in vo and "same dates" in vo and "for the CSM to review" in vo)
-check("the evidence-verifier is told to judge the deck and answer K2, K4 and K8", "K1 to K10" in ev and "J1 on every slide" in ev and "K2 warns" in ev)
-check("the drafter is told to write to K1 to K10", "Checks K1 to K10" in guid[".claude/agents/engagement-drafter.md"])
+      all(f"| K{n}" in vo for n in range(1, 13)) and "## Decks" in vo and "same dates" in vo and "for the CSM to review" in vo)
+check("the evidence-verifier is told to judge the deck and answer K2, K4 and K8", "K1 to K12" in ev and "J1 on every slide" in ev and "K2 warns" in ev)
+check("the drafter is told to write to K1 to K10", "Checks K1 to K12" in guid[".claude/agents/engagement-drafter.md"])
 shutil.rmtree(tmp, ignore_errors=True)
 print("\nall passed" if not fails else f"\n{fails} FAILED"); sys.exit(1 if fails else 0)
