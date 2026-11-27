@@ -165,7 +165,7 @@ def main(argv=None):
         if a.force_refresh:
             (state / "positioning_cache.json").unlink(missing_ok=True)
         print("live sweep: " + ("a model key is present (the model step runs within the monthly spend cap)" if has_key
-                                else "no model key (template text where the model would write)"))
+                                else "no model key (template text where the model would write). The optional text step is OFF: to turn it on, add your own key as the repository secret MODEL_API_KEY in your own copy (docs/WEEKLY_BRIEF_KEY.md); the cost then goes to your own Claude account"))
         rc, out = run(["bash", str(HOME / "engine" / "run_cycle.sh")], env, str(state), log=state / "last_run.out")
         for l in out.splitlines():
             if l.startswith(keep): print(l)

@@ -121,6 +121,7 @@ python3 tests/test_py311_syntax.py      # nothing that only Python 3.12 accepts:
 python3 tests/test_ci_workflow.py      # the CI workflow runs ./run_tests.sh on pull requests and main, with no secrets
 python3 tests/test_personal_config.py   # the CSM's own settings in a git-ignored file; never a second way to set the guard's address
 python3 tests/test_setup_guide.py       # the generated set-up guide and the optional-field report cannot drift
+python3 tests/test_sentinel_key_prompt.py   # the optional text step is off without a key and says so in plain words
 python3 tests/test_no_secrets.py        # no key-like secret, no direct model call outside the sentinel's opt-in step: usage is on the runner's own account
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.

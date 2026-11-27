@@ -17,6 +17,17 @@ Each file you bring takes 10 to 20 minutes to export and check: do one at a time
 
 Every agent runs inside your own Claude Code, on your own Claude account. Their usage is billed to that account and to no one else. This repository holds no API key, token or account identifier, makes no direct call to a model, and runs no model in its tests, its CI or its showcase site (`tests/test_no_secrets.py` fails if that changes). A scheduled run bills the account that scheduled it. The rule, and the one optional exception (the weekly brief's text step, off unless you add a key to your own copy, capped per month), are in CAVEATS.md section 7; the per-run budgets of the model agents are in section 6.
 
+## 2b. The weekly brief's optional text step
+
+```
+Weekly market brief: the text step is OFF until you add your own key.
+  Every week the brief checks your competitors' public news and pages and builds the cards your agents match to your accounts. That part always runs and needs no key.
+  An optional extra step lets Claude write the card and headline wording. Without it the brief uses plain standard wording, which still works. It is off, and it stays off, until you add a key from your own Claude account.
+  If you turn it on, the cost goes to your own Claude account (capped at the monthly amount in config/market.json, 5 USD unless you change it). Nothing is ever charged to anyone else.
+  To turn it on: in your own copy of this repository on GitHub, open Settings, Secrets and variables, Actions, New repository secret, name it MODEL_API_KEY and paste your key there. Never paste a key into this chat or into a file in the repository.
+  To turn it off again: delete that secret. Details: docs/WEEKLY_BRIEF_KEY.md.
+```
+
 ## 3. Your own settings stay out of git
 
 `/setup` writes your name, time zone, address and exports folder to `config/personal.local.json`. Git ignores that file, so updating this pack from upstream never overwrites it and it is never committed. Scripts read it over `config/company.json` (keys: `name`, `email`, `timezone` under `csm`, and `inbox`). The checks ignore it (`CSM_IGNORE_PERSONAL=1`, set by `run_tests.sh`).

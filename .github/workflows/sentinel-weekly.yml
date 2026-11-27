@@ -58,7 +58,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.MODEL_API_KEY }}
         run: |
-          if [ -n "$ANTHROPIC_API_KEY" ]; then pip install -q -r apps/sentinel/engine/requirements.txt; echo "model key present: the model step will run within the monthly spend cap"; else echo "no MODEL_API_KEY: template text only"; fi
+          if [ -n "$ANTHROPIC_API_KEY" ]; then pip install -q -r apps/sentinel/engine/requirements.txt; echo "model key present: the model step will run within the monthly spend cap"; else echo "no MODEL_API_KEY: the optional text step is off and the brief uses standard wording (see docs/WEEKLY_BRIEF_KEY.md to turn it on with your own key)"; fi
 
       - name: Regression suite (offline)
         run: python3 apps/sentinel/tests/run_tests.py
@@ -84,6 +84,8 @@ jobs:
 
       - name: Write the job summary
         if: always()
+        env:
+          HAS_MODEL_KEY: ${{ secrets.MODEL_API_KEY != '' }}
         run: |
           mkdir -p reports
           new=$(ls apps/sentinel/state/store/week-of-*.week.json 2>/dev/null | sort | tail -1 || true)
@@ -96,6 +98,15 @@ jobs:
             echo '```'
             grep -E "^\[[0-9]/5\]|^  (!|sweep|positioning|findings|model step|week.json)|^publish check" reports/run.log 2>/dev/null || echo "no run log"
             echo '```'
+            echo
+            if [ "$HAS_MODEL_KEY" = "true" ]; then
+              echo "### Optional text step: ON"
+              echo "Claude wrote the card and headline wording this week. The cost goes to the owner of the key you added, within the monthly cap in config/market.json. To turn it off, delete the repository secret MODEL_API_KEY."
+            else
+              echo "### Optional text step: OFF (nothing is wrong)"
+              echo "This week's brief was built and checked, with plain standard wording in place of Claude-written wording. To have Claude write the wording, add your own key: in your own copy of this repository open Settings, Secrets and variables, Actions, New repository secret, name it MODEL_API_KEY and paste your key. The cost then goes to your own Claude account, capped each month. Never paste a key into a chat or a file. Details: docs/WEEKLY_BRIEF_KEY.md"
+              echo "::notice title=Optional text step is off::The weekly brief ran without Claude-written wording. To turn it on, add your own key as the repository secret MODEL_API_KEY (see docs/WEEKLY_BRIEF_KEY.md). Nothing is wrong and nothing failed."
+            fi
             if [ -n "$new" ]; then echo; echo "### The weekly check of this brief"; echo '```'; python3 scripts/fetch_brief.py --check || true; echo '```'; fi
           } | tee reports/summary.md >> "$GITHUB_STEP_SUMMARY"
 
