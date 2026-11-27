@@ -188,24 +188,62 @@ def iso_date(s):
     d = parse_date(s)
     return d.isoformat() if d else s
 
-_MONEY = None
+_SYM_CCY = {"\u20ac": "EUR", "\u00a3": "GBP", "\u00a5": "JPY", "\u20b9": "INR", "A$": "AUD", "AU$": "AUD", "NZ$": "NZD", "C$": "CAD", "CA$": "CAD", "S$": "SGD",
+            "HK$": "HKD", "US$": "USD", "R$": "BRL", "$": None}
+_EURO_DECIMAL = {"EUR", "DKK", "NOK", "SEK", "BRL", "IDR", "TRY", "CHF"}      # currencies whose exports often write 9.800,50 (a hint for a lone '.', never a rule)
+
+def parse_money(s):
+    """(value, currency, note) from a cell. value is None when unreadable; note says in plain words what was guessed or why it could not be read
+    ('' when the reading is plain). Reads a currency code or symbol before or after ('AUD 96,000', 'A$96,000', '96,000 EUR', '\u20ac9.800,50'),
+    thousands written with commas, dots, spaces or apostrophes, a decimal comma ('12,5', '9.800,50') and k / m / bn suffixes ('12.5k', 'USD 40k')."""
+    import re as _re
+    if s is None: return None, None, ""
+    raw = str(s).strip()
+    if raw == "": return None, None, ""
+    if isinstance(s, (int, float)) and not isinstance(s, bool): return float(s), None, ""
+    t = raw.replace("\u00a0", " ").replace("\u202f", " ").strip()
+    ccy = None
+    m = _re.match(r"^([A-Z]{2,3}\$|[A-Z]{3})\s*(.*)$", t) or _re.match(r"^(.*?)\s*([A-Z]{3})$", t)
+    if m:
+        if _re.match(r"^([A-Z]{2,3}\$|[A-Z]{3})", m.group(1)): code, t = m.group(1), m.group(2)
+        else: t, code = m.group(1), m.group(2)
+        ccy = _SYM_CCY.get(code, code if len(code) == 3 and code.isalpha() else None)
+    for sym in sorted(_SYM_CCY, key=len, reverse=True):
+        if t.startswith(sym) or t.endswith(sym):
+            t = (t[len(sym):] if t.startswith(sym) else t[:-len(sym)]).strip(); ccy = ccy or _SYM_CCY[sym]; break
+    t = t.rstrip("%").strip()
+    neg = t.startswith("-") or (t.startswith("(") and t.endswith(")"))
+    t = t.strip("()").lstrip("+-").strip()
+    mult, note = 1, ""
+    sm = _re.match(r"^(.*?)\s*(k|m|mm|bn|b)$", t, _re.I)
+    if sm and _re.search(r"\d", sm.group(1)): t, mult = sm.group(1), {"k": 1e3, "m": 1e6, "mm": 1e6, "bn": 1e9, "b": 1e9}[sm.group(2).lower()]
+    t = _re.sub(r"[\s']", "", t)
+    if not _re.fullmatch(r"\d[\d.,]*", t or ""): return None, ccy, f"not read as a number: {raw!r}"
+    dots, commas = t.count("."), t.count(",")
+    if dots and commas:      # both: the last one is the decimal mark (1,234.50 / 1.234,50)
+        dec = "." if t.rfind(".") > t.rfind(",") else ","
+        t = t.replace("," if dec == "." else ".", "").replace(",", ".")
+    elif commas:
+        if commas == 1 and _re.fullmatch(r"\d+,\d{1,2}", t): t = t.replace(",", "."); note = f"read {raw!r} with a decimal comma"
+        elif _re.fullmatch(r"\d{1,3}(?:,\d{3})+", t): t = t.replace(",", "")
+        else: return None, ccy, f"not read as a number: {raw!r} (its commas fit neither thousands nor decimals)"
+    elif dots > 1:
+        if _re.fullmatch(r"\d{1,3}(?:\.\d{3})+", t): t = t.replace(".", "")
+        else: return None, ccy, f"not read as a number: {raw!r}"
+    elif dots == 1 and _re.fullmatch(r"\d{1,3}\.\d{3}", t) and (ccy in _EURO_DECIMAL or "\u20ac" in raw):
+        t = t.replace(".", ""); note = f"read {raw!r} as thousands (a {ccy or 'euro'} amount written with a dot)"
+    try: v = float(t) * mult
+    except ValueError: return None, ccy, f"not read as a number: {raw!r}"
+    return (-v if neg else v), ccy, note
 
 def num(s):
-    """A number from a cell, or None. Reads plain numbers and the ways an export writes money: a currency code or symbol before or after
-    ('AUD 96,000', 'A$96,000', '96,000 EUR', '£1,200.50'), thousands written with commas, spaces or apostrophes ('96 000', "1'200")."""
-    global _MONEY
+    """A number from a cell, or None (parse_money without the currency and the note)."""
     if s is None or str(s).strip() == "": return None
-    try: return float(str(s).replace(",", "").replace("$", "").replace("%", ""))
+    try:
+        v = float(str(s).strip())      # the plain case, fast
+        return v if v == v and v not in (float("inf"), float("-inf")) else None
     except ValueError: pass
-    import re as _re
-    if _MONEY is None:
-        sym = r"(?:[A-Z]{3}|[A-Z]{1,2}\$|[$\u20ac\u00a3\u00a5\u20b9])"
-        _MONEY = _re.compile(rf"^\s*{sym}?\s*([-+]?\d[\d\s,'\u00a0\u202f]*(?:\.\d+)?)\s*{sym}?\s*%?\s*$")
-    m = _MONEY.match(str(s))
-    if not m: return None
-    t = _re.sub(r"[\s,'\u00a0\u202f]", "", m.group(1))
-    try: return float(t)
-    except ValueError: return None
+    return parse_money(s)[0]
 
 def use_case_status(caps):
     return {u["id"]: u for u in caps["use_cases"]}

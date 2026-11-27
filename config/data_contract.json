@@ -2032,6 +2032,10 @@
     "call.call_id"
    ],
    "fallback": "Subject-only.",
+   "alt_requires": [
+    "case.description"
+   ],
+   "alt_fallback": "A ticket export with a body and no subject (an Intercom-style conversation export): scan the body, as R-01 to R-03 do.",
    "notes_requires": [
     "gs_timeline.notes"
    ],

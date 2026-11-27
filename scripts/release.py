@@ -37,6 +37,7 @@ if verdict == "release":
     if not comp.get("legal_signoff"): verdict, reason = "hold", "config/compliance.json has no legal sign-off; nothing may be auto-sent"
     elif mtype != "service": verdict, reason = "hold", "only service messages may be auto-sent; promotional content is always held"
     elif review.get("play") in perms.get("blocked_plays", []): verdict, reason = "hold", f"play '{review.get('play')}' is never sent automatically (commercial, defensive or escalation)"
+    elif rule is None: verdict, reason = "hold", f"'{country}' is not in config/compliance.json: add it there (its rule) and in config/send_policy.json (its calendar), spelled as on the account record"
     elif rule != "allow": verdict, reason = "hold", f"compliance rule for {country}/{mtype} is '{rule}', not 'allow'"
 digest = hashlib.sha256(json.dumps(req, sort_keys=True).encode()).hexdigest()
 signature = ""

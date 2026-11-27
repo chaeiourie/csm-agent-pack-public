@@ -85,7 +85,12 @@ def main():
         if not p["sources"]["account"]["present"]: fix.append("no account list was found: export your accounts or companies (an id or a name per row)")
         if p["blockers"]: fix.append(f"required columns missing: {', '.join(p['blockers'])}: map them in config/stacks/{stack}.json (/connect step 5)")
         st = load_json(f"config/stacks/{stack}.json") or {}
-        for k, m in (st.get("value_maps_to_confirm") or {}).items(): fix.append(f"values waiting for you: {k} -> {m} is not used (that field is not assessed) until you confirm it (setup_stack.py --force --confirm-values, /connect step 5)")
+        COST = {"priority": "an urgent or P1 ticket counts for nothing (support pain and the open-P1 status rule are off)",
+                "status": "every ticket's open or closed state is unknown, so open-ticket checks are off", "channel_model": "every account's channel is read as unknown (partner-led)"}
+        for k, m in (st.get("value_maps_to_confirm") or {}).items():
+            cost = next((v for f, v in COST.items() if f in str(k).lower()), "")
+            fix.append(f"values waiting for you: {k} -> {m} is not used (that field is not assessed) until you confirm it (setup_stack.py --force --confirm-values, /connect step 5)"
+                       + (f". Until then {cost}" if cost else ""))
         for src, g in (st.get("to_confirm") or {}).items():
             for h, f in g.items(): fix.append(f"column guess waiting for you: \"{h}\" may be {src}.{f} (confirm or reject it in config/stacks/{stack}.json, /connect step 5)")
         # ---- joins: every mapped source must reach the accounts; a source that joins only by a fallback or by a hand edit is said

@@ -61,6 +61,7 @@ rc, out = run("scripts/validate_outputs.py"); check("a draft edited after its ve
 cfgp = tmp / "config/company.json"; c = json.loads(cfgp.read_text()); c["writes"]["max_per_run"] = 3; cfgp.write_text(json.dumps(c))
 (tmp / "state/scribe_writes.jsonl").unlink(); d.write_text(d.read_text())
 rc, out = run("scripts/scribe.py"); check("more writes than the limit: nothing is written and FLOOD is reported", "FLOOD" in out and not (tmp / "state/scribe_writes.jsonl").exists(), out[:200])
+check("above the limit with every write local (shadow or outbox), today's digest is still written", "digest only" in out and (tmp / f"outbox/slack/{day}/digest.md").is_file(), out[-300:])
 import importlib.util
 sys.path.insert(0, str(ROOT / "scripts")); import scribe
 risk = {"A": {"band": "red", "score": 80, "account_name": "A"}}
@@ -82,7 +83,9 @@ check("--plan's counts equal what the real run intended", intends and f"{intends
       and intends.group(3) == ", ".join(f"{k} {v}" for k, v in sorted(kinds.items())), (outp[:300], outr[:200], kinds))
 pp = tmp / "config/permissions.json"; perm = json.loads(pp.read_text()); perm["limits"]["writes_per_run"] = 5; pp.write_text(json.dumps(perm))
 (tmp / "state/scribe_writes.jsonl").unlink(); snap = tree(); rc, out = run("scripts/scribe.py"); after = tree()
-check("the limit in permissions.json still stops the scribe: FLOOD, nothing written", rc == 2 and "FLOOD" in out and "limit 5" in out and after == snap, out[:300])
+changed = sorted(k for k in after if after.get(k) != snap.get(k))
+check("the limit in permissions.json still stops the scribe: FLOOD, no write parked or made, only today's digest", rc == 2 and "FLOOD" in out and "limit 5" in out and changed == [f"outbox/slack/{day}/digest.md"], (out[:300], changed))
+check("that digest says plainly that nothing was written and why", "Nothing was written to your systems today" in (tmp / f"outbox/slack/{day}/digest.md").read_text())
 rc, out = run("scripts/scribe.py", "--plan"); check("--plan names permissions.json in the owner's sentence when it is the one below", "set limits.writes_per_run in config/permissions.json to" in out, out[-300:])
 # the digest groups yellow accounts by reason code
 perm["limits"]["writes_per_run"] = 40; pp.write_text(json.dumps(perm)); shutil.copytree(ROOT / "state/health", tmp / "state/health", dirs_exist_ok=True)

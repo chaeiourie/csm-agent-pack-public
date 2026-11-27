@@ -52,7 +52,7 @@ Each is enforced by code, not by a prompt, unless marked otherwise.
 
 ## 3. Legal and privacy
 
-- **The compliance checklist is model-written and is not legal advice.** `config/compliance.json` has every country on `hold` and an empty `legal_signoff`. While that is so, nothing can be released for automatic sending. Only your company's legal and privacy team can change it.
+- **The compliance checklist is model-written and is not legal advice.** `config/compliance.json` ships with no countries and an empty `legal_signoff`. A recipient whose country is not listed there is always held, and while `legal_signoff` is empty nothing can be released for automatic sending at all. Only your company's legal and privacy team can change it.
 - The list of laws in that file is a reading list for legal, drawn from general knowledge. It may be incomplete or out of date. Every entry needs legal's confirmation of the current instrument for that country.
 - Promotional content (events, products not owned, upgrades) is never auto-sent, even after sign-off. It belongs on a marketing platform that records consent and handles unsubscribes.
 - Unknown and to be asked: whether your company's customer agreements and privacy notice permit processing contact, usage, support and call data with an AI model; whether call-recording consent covers this analysis; whether there are data-residency limits; whether AI-assisted messages need disclosure; retention periods for signals, drafts and logs. The questions are listed in `config/compliance.json`.
@@ -69,7 +69,7 @@ Each is enforced by code, not by a prompt, unless marked otherwise.
 - **Deliverability is not only volume.** Similar wording across many messages, links, and a sudden change in a mailbox's behaviour all matter. Hence warm-up, daily variation, one recipient per message, and real per-account content. None of this has been tested against a real mailbox.
 - **Cadence is a ceiling, not a quota.** One message per 7, 14 or 28 days by ARR tier is the most an account can receive, not what it should receive. No signal, no message.
 - At 70 scale accounts the cadence could ask for about 46 messages a week against a ceiling of about 45: tighten the cadence, do not raise the ceiling.
-- **Holiday calendars.** Fixed-date holidays are in the file from general knowledge and should be checked once. Moveable holidays (Lunar New Year, Eid, Diwali, Easter, Vesak, Chuseok and others) are listed by name only, deliberately: a model's recollection of future dates is not safe to send on. A person must load each year's dates from official government calendars and list the year in `calendar_verified_for_years`. Until then every country is closed.
+- **Holiday calendars.** The pack ships with no country calendars: you add one entry per country you write to in `config/send_policy.json` (the format is in its `_countries_format` note), with its fixed-date holidays checked against an official source. Moveable holidays (Lunar New Year, Eid, Diwali, Easter, Vesak, Chuseok and others) are listed by name only, deliberately: a model's recollection of future dates is not safe to send on. A person must load each year's dates from official government calendars and list the year in `calendar_verified_for_years`. Until then every country is closed.
 - Regional nuance is only as good as the account record: a per-country calendar, a regional or state holiday, a different weekend or a second time zone inside one country are all assumed from the country alone. The send calendar in `config/send_policy.json` is yours to fill for the countries you write to; a country with no calendar is never sent to automatically.
 - Bounce, complaint and unsubscribe detection (which creates `state/SEND_PAUSE`) is specified for the scribe but not built.
 - The Gmail connector may not support scheduled sending or labels in the way assumed; verify its tools.
@@ -161,6 +161,7 @@ Each is enforced by code, not by a prompt, unless marked otherwise.
 ## 10. Before the first automatic send: checklist
 
 - [ ] Your company has agreed in writing that automatic sending is permitted.
+- [ ] Each country you write to added to BOTH `config/send_policy.json` (its calendar) and `config/compliance.json` (its rule), spelled exactly as on the account record. A country in only one of them is still held.
 - [ ] `config/compliance.json` reviewed and signed by legal; rules set per country.
 - [ ] Gatekeeper key pair generated; private key stored only in the gatekeeper session's environment.
 - [ ] Gatekeeper running as its own scheduled session.

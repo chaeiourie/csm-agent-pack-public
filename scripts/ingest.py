@@ -66,9 +66,9 @@ def bounce(v):
     return True, d.isoformat() if d else None
 
 def cell_ccy(v):
-    """The currency code written in a money cell ('AUD 96,000', '96,000 EUR'), or None."""
-    m = re.match(r"^\s*([A-Z]{3})\s*[\d.,]|[\d.,]\s*([A-Z]{3})\s*$", str(v or ""))
-    return (m.group(1) or m.group(2)) if m else None
+    """The currency written in a money cell ('AUD 96,000', '96,000 EUR', '\u20ac48.000', '\u00a31,200'), or None."""
+    from common import parse_money
+    return parse_money(v)[1] if v not in (None, "") else None
 
 def tel_extra(t):
     return {f: num(t.get(f)) for f in TEL_EXTRA if f in t}
@@ -104,6 +104,11 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
     left out, impossible values stored as not available. Every message is one plain line appended to notes."""
     if rs is None: return None
     unmatched, by_name = set(), 0; names = names or {}
+    stem, stem_name, by_stem = {}, {}, set()
+    for k, v in names.items():      # names with legal suffixes, '&'/'and' and abbreviations set aside; a key two accounts share joins nothing
+        d = dup_key(k)
+        if d and len(d) >= 3: stem[d] = v if stem.get(d, v) == v else None; stem_name[d] = next(iter((display_names or {}).get(k, [])), k)
+    stem = {k: v for k, v in stem.items() if v}
     for r in rs:
         if "account_id" not in r: continue
         raw = r["account_id"]; k = idkey(raw)
@@ -111,6 +116,8 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
         elif k in canon:
             if canon[k] != raw: changed[raw] = canon[k]; r["account_id"] = canon[k]
         elif _plain(raw) in names: r["account_id"] = names[_plain(raw)]; by_name += 1
+        elif dup_key(raw) and dup_key(raw) in stem:      # 'Juniper Mobility S.A.', 'Dunmore Retail plc' -> the account named without the legal suffix
+            r["account_id"] = stem[dup_key(raw)]; by_name += 1; by_stem.add(f"{str(raw)[:40]} -> {stem_name.get(dup_key(raw), stem[dup_key(raw)])}")
         elif source == "call" and k:
             text = f" {_plain(raw)} "
             hit = [aid for key, aid in sorted(names.items(), key=lambda x: -len(x[0])) if f" {key} " in text] or [v for kk, v in canon.items() if f" {_plain(kk)} " in text]
@@ -119,13 +126,16 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
         elif k: unmatched.add(raw)
     if by_name:
         _add(notes, f"joined {by_name} {source} row(s) on the account name (the export holds names, not account ids)", "joined_by_name", fix_for(source))
+    if by_stem:
+        _add(notes, f"{source}: joined on the name without its legal suffix: {'; '.join(sorted(by_stem)[:5])}" + (f" and {len(by_stem) - 5} more" if len(by_stem) > 5 else "")
+             + ". If one is wrong, say so: /feedback <name> and <account> are different customers", "joined_by_name", fix_for(source))
     if unmatched:
         import difflib
         near = {}
         for u in sorted(unmatched)[:10]:      # a name that is nearly an account's name: suggested, never joined by itself
             m = difflib.get_close_matches(_plain(u), list(names), n=1, cutoff=0.85) if names and re.search(r"[A-Za-z]{3}", u) else []
             if m: near[u] = next((r for r in (display_names or {}).get(m[0], [])), m[0])
-        sugg = "".join(f"; did you mean {v!r} for {k!r}? If they are the same customer, say so: /feedback {k} is the same customer as {v}" for k, v in near.items())
+        sugg = "".join(f"; did you mean {v!r} for {k!r}? If they are the same customer, say so: /feedback {k} and {v} are the same customer, keep {v}" for k, v in near.items())
         _add(notes, f"not matched to any account: {source} {', '.join(sorted(unmatched)[:10])}{f' and {len(unmatched) - 10} more' if len(unmatched) > 10 else ''}{sugg}", "id_unmatched", fix_for(source))
     datecol = {"telemetry": "snapshot_date", "feature": "as_of"}.get(source)
     if datecol:
@@ -198,7 +208,7 @@ def note_date(v, now):
     d = parse_date(v)
     return d.isoformat() if d and d <= now else "not available"
 
-LEGAL = re.compile(r"\b(ltd|limited|inc|incorporated|llc|llp|plc|gmbh|ag|sa|sas|bv|nv|pty|co|corp|corporation|company|group|holdings|the)\b")
+LEGAL = re.compile(r"\b(ltd|limited|inc|incorporated|llc|l l c|llp|plc|gmbh|ag|sa|s a|sas|s a s|srl|s r l|spa|s p a|bv|b v|nv|n v|pty|pte|sdn bhd|bhd|oy|ab|kk|k k|co|corp|corporation|company|group|holdings|the)\b")
 
 ABBREV = {"and": "", "intl": "international", "int'l": "international", "svcs": "services", "svc": "services", "mfg": "manufacturing", "tech": "technology",
           "technologies": "technology", "sys": "systems", "dept": "department", "univ": "university", "assoc": "association", "bros": "brothers", "ctr": "centre", "center": "centre"}
@@ -208,6 +218,8 @@ def dup_key(name):
     two accounts with the same key are reported as a possible duplicate (never merged by themselves)."""
     words = [ABBREV.get(w, w) for w in LEGAL.sub(" ", _plain(name)).split()]
     return " ".join(w for w in words if w)
+
+ALIASES = {}      # plain name in another export -> account id, from accounts.same_as entries that name no account row
 
 def same_account(acc_rows, cfg, notes, skip=()):
     """Two rows that are one customer under two spellings ('Wickfield Energy Data' and 'Wickfield Energy Data Ltd').
@@ -222,6 +234,9 @@ def same_account(acc_rows, cfg, notes, skip=()):
     for copy, keep in same.items():
         if _plain(copy) in skip or _plain(keep) in skip: continue      # a second row of one CRM id: already read as one account (said by the caller)
         a, b = find(copy), find(keep)
+        if a is None and b is not None:      # a name no account row carries (a usage or ticket export's own spelling): rows naming it join the kept account
+            ALIASES[_plain(copy)] = b["id"]
+            notes.add(f"rows naming {copy!r} join {b.get('name') or b.get('id')} (your accounts.same_as)", "same_as", "config"); continue
         if a is None or b is None or a is b:
             notes.add(f"accounts.same_as: {copy!r} -> {keep!r} not applied ({'no account named ' + repr(copy if a is None else keep) if a is None or b is None else 'the same account'})", "same_as", "config")
             continue
@@ -368,6 +383,7 @@ def main():
     for aid, others in also_named.items():      # the other row of one CRM id: rows naming it join the account
         for o in others:
             if _plain(o) and len(_plain(o)) >= 3: names[_plain(o)] = canon.get(idkey(aid), aid)
+    for k, v in ALIASES.items(): names[k] = v
     for gone, kept in merged:      # rows that name the merged account (its id or its name) join the account it is the same as
         canon[idkey(gone.get("id"))] = kept["id"]
         if _plain(gone.get("name")): names[_plain(gone.get("name"))] = kept["id"]
@@ -446,6 +462,27 @@ def main():
         for r in rs or []: r.pop("_aid", None)
     tel_by, feats_by, cases_by, calls_by = by(tel, "account_id"), by(feats, "account_id"), by(cases, "account_id"), by(calls, "account_id")
 
+    # Money read with a guess (a decimal comma, a dot for thousands) or not read at all is said once, per value; amounts in different currencies are never ranked side by side.
+    from common import parse_money
+    row_ccy = lambda r: r.get("currency") or hdr_ccy or cell_ccy(r.get("arr"))
+    guessed, unread = [], []
+    for r in acc_rows:
+        v, _c, why = parse_money(r.get("arr"))
+        if why and v is None: unread.append(f"{r.get('name')}: {why}")
+        elif why: guessed.append(f"{r.get('name')}: {why}")
+    if unread:
+        notes.add(f"revenue not read for {len(unread)} account(s), so they are left out of any ranking by revenue: " + "; ".join(unread[:5]) + (" ..." if len(unread) > 5 else "")
+                  + ". Write the amount as a plain number in the export.", "money_unreadable", "export")
+        print(notes[-1]); checks.append({"kind": "money_unreadable", "text": notes[-1], "fix_in": "export"})
+    if guessed:
+        notes.add(f"revenue read with a guess for {len(guessed)} account(s): " + "; ".join(guessed[:5]) + (" ..." if len(guessed) > 5 else "") + ". Check these amounts.", "money_guessed", "export")
+        print(notes[-1]); checks.append({"kind": "money_guessed", "text": notes[-1], "fix_in": "export"})
+    ccys = sorted({c for c in (row_ccy(r) for r in acc_rows if num(r.get("arr")) is not None) if c})
+    if len(ccys) > 1:
+        notes.add(f"revenue is in {len(ccys)} currencies ({', '.join(ccys)}): amounts are ranked only against others in the same currency, never side by side, and never added up.",
+                  "mixed_currency", "none")
+        print(notes[-1]); checks.append({"kind": "mixed_currency", "text": notes[-1], "fix_in": "none"})
+
     # Segment when the export does not carry it: top N by ARR are white glove. Flagged as assumed.
     have_segment = any(r.get("segment") for r in acc_rows)
     top_n = set(); no_rank = False
@@ -460,8 +497,17 @@ def main():
                       "(\"list Name A, Name B\") or a column of your CRM", "segment_not_assessed", "set-up")
             print(notes[-1]); checks.append({"kind": "segment_not_assessed", "text": notes[-1], "fix_in": "set-up"})
         else:
-            ranked = sorted(acc_rows, key=lambda r: num(r.get("arr")) or 0, reverse=True)
-            top_n = {r["id"] for r in ranked[:cfg["segment"]["white_glove_top_n_by_arr_when_unknown"]]}
+            n_top = cfg["segment"]["white_glove_top_n_by_arr_when_unknown"]
+            if len(ccys) > 1:      # each currency ranked on its own, its share of the top N in proportion to its accounts (rounded up): never euros against dollars
+                import math
+                for c in ccys + [None]:
+                    grp = [r for r in acc_rows if (row_ccy(r) if num(r.get("arr")) is not None else None) == c and num(r.get("arr")) is not None]
+                    if not grp: continue
+                    k = math.ceil(n_top * len(grp) / max(1, sum(1 for r in acc_rows if num(r.get("arr")) is not None)))
+                    top_n |= {r["id"] for r in sorted(grp, key=lambda r: num(r.get("arr")), reverse=True)[:k]}
+            else:
+                ranked = sorted(acc_rows, key=lambda r: num(r.get("arr")) or 0, reverse=True)
+                top_n = {r["id"] for r in ranked[:n_top]}
 
     freshness = []
     tel_dates = sorted({d for d in (parse_date(r.get("snapshot_date")) for r in tel or []) if d})
@@ -520,11 +566,19 @@ def main():
     has_partner = bool((afields.get("partner_name") or {}).get("column") or (gfields.get("partner") or {}).get("column"))
     dflt = str((cfg.get("channel") or {}).get("default") or "").strip().lower()
     dflt = {"partner": "partner_led", "partners": "partner_led", "partner-led": "partner_led", "reseller": "partner_led", "resellers": "partner_led"}.get(dflt, dflt)
+    def norm_channel(v):
+        """'Direct', 'DIRECT ', 'Partner', 'Reseller', 'Partner-led', 'Distributor' -> direct / partner_led / distributor; anything else kept as written, in lower case."""
+        t = re.sub(r"[\s_-]+", " ", str(v or "").strip().lower())
+        if not t: return ""
+        if t in ("direct", "direct sale", "direct sales", "self serve", "self service", "online"): return "direct"
+        if t in ("partner", "partners", "partner led", "partner sold", "reseller", "resellers", "resold", "via partner", "channel", "msp", "var"): return "partner_led"
+        if t in ("distributor", "distribution", "distributors"): return "distributor"
+        return t.replace(" ", "_")
     def channel_of(a, g):
         """The account's channel: the export's channel column when it has one (a blank cell: the company default, else 'unknown', read as partner-led);
         with only a partner column, a filled cell is partner-led and a blank one is the company default (config channel.default), else direct."""
         fixed = dflt if dflt and dflt not in ("unknown", "mixed", "some") else ""      # 'mixed': some customers buy through partners, so a blank says nothing
-        if has_channel or not has_partner: return a.get("channel_model") or fixed or "unknown"
+        if has_channel or not has_partner: return norm_channel(a.get("channel_model")) or fixed or "unknown"
         if (a.get("partner_name") or (g or {}).get("partner") or "").strip(): return "partner_led"
         return fixed or "direct"
     out.mkdir(parents=True, exist_ok=True)

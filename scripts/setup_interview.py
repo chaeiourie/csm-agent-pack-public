@@ -424,7 +424,8 @@ def p_cadence(v, A):
         if re.search(pat, s): return word
     raise Bad("answer daily, weekly or monthly: how often a fresh usage export can be made")
 def p_allowance(v, A):
-    s = str(v or "").strip().lower()
+    if isinstance(v, bool): return v
+    s = str(v if v is not None else "").strip().lower()
     if s in YES or s in ("true", "yes") or re.match(r"^(yes|yeah|yep|y)\b", s): return True
     if s in NONE or s in ("false",) or re.match(r"^(no|nope|none)\b", s): return False
     raise Bad("answer yes if each customer has an included or committed volume you can compare their use against, otherwise no")
@@ -1291,7 +1292,7 @@ def cmd_answer(args):
             v = "skip" if dv == "" else dv
         elif isinstance(v, str) and v.strip().lower() in YES and q["default"] is None and qid not in YES_MEANS_YES:
             sys.exit(f"REJECTED: there is no default for '{qid}'; please answer it. Nothing was stored.")
-        if isinstance(v, str) and v.strip().lower() in NONE and not q["optional"] and qid not in ("connect",):
+        if isinstance(v, str) and v.strip().lower() in NONE and not q["optional"] and qid not in ("connect",) + YES_MEANS_YES:      # "no" is an answer to a yes/no question
             ask = q["ask"](A) if callable(q["ask"]) else q["ask"]
             sys.exit(f"REJECTED: '{qid}' needs an answer: {ask} (If you do not know, say I don't know and I will suggest something.)")
         try: val = q["parse"](v, A)
@@ -1830,7 +1831,7 @@ def cmd_apply(args):
         print(f"  1. Your files are connected: the exports folder is the one recorded in config/adapters.json inbox ({where}), the folder every script reads. /start builds your first status board from them (about 10 minutes); if it cannot find them, run python3 scripts/selfcheck.py first.\n  2. /scan each weekday; the brief arrives on your delivery day.")
     elif has_ex: print(f"  1. /start: your first status board from {where}, the exports folder every script now reads (about 10 minutes).\n  2. /scan each weekday; the brief arrives on your delivery day.")
     else: print(f"  1. /setup connect: bring in one customer list first (account name, renewal date, revenue if you have it; put it in {where}, the folder every script reads), then /start builds your first status board. Usage, tickets and contacts can follow, one source at a time, with /setup connect.\n  2. /scan each weekday once that works.")
-    print("  Everything outward stays parked until you switch it on in config/permissions.json (see the one line about your address above). The checks (./run_tests.sh) now run on the demo in a throwaway copy.")
+    print("  Everything outward stays parked until you switch it on in config/permissions.json: its profile is still the demo's, so nothing leaves this folder. Automatic sending also needs each country you write to in config/send_policy.json and config/compliance.json, and legal's sign-off. The checks (./run_tests.sh) now run on the demo in a throwaway copy.")
 
 DEMO_WORLD_WORDS = ["SSO certificate", "SSO signing certificate", "accounting-sync connection", "payroll-sync key", "mapping-service API key", "directory-sync", "SCIM", "identity provider", "crew group", "field crew",
                     "work order", "mobile OS", "dispatch"]   # the demo's own world (field work, identity add-on); reported only when the CSM's answers never use them

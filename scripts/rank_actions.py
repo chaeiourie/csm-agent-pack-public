@@ -62,9 +62,13 @@ def has_arr(a): return (a.get("arr") or {}).get("amount") is not None
 
 def quintiles(accs):
     """ARR quintile 1-5 among the accounts that have ARR; an account without ARR gets the neutral middle value."""
-    ranked = sorted((a for a in accs.values() if has_arr(a)), key=lambda a: a["arr"]["amount"])
-    n = len(ranked)
-    out = {a["account_id"]: min(5, i * 5 // n + 1) for i, a in enumerate(ranked)}
+    out = {}
+    by_ccy = {}
+    for a in accs.values():
+        if has_arr(a): by_ccy.setdefault(a["arr"].get("currency"), []).append(a)
+    for grp in by_ccy.values():      # amounts in different currencies are never ranked side by side: a quintile within each currency
+        ranked = sorted(grp, key=lambda a: a["arr"]["amount"]); n = len(ranked)
+        out.update({a["account_id"]: min(5, i * 5 // n + 1) for i, a in enumerate(ranked)})
     out.update({a["account_id"]: NEUTRAL_IMPACT for a in accs.values() if not has_arr(a)})
     return out
 
@@ -328,7 +332,8 @@ def build(signals, accs, cfg, now, risk, sent):
                "severity": sev, "summary": s["summary"], "signal_ids": [s["signal_id"]], "evidence": list(s["evidence"]),
                "impact": q[a["account_id"]], "arr_available": has_arr(a), "urgency": urg, "confidence": s["confidence"], "due_in_days": due,
                "days_to_renewal": m.get("days_to_renewal"), "channel_model": a.get("channel_model"), "partner_name": a.get("partner_name"),
-               "raise_with": s.get("raise_with"), "uncertainty": s.get("uncertainty", ""), "context_class": s.get("context_class"), "downgraded": s["status"] == "downgraded", "education_only": edu}
+               "raise_with": s.get("raise_with"), "uncertainty": s.get("uncertainty", ""), "context_class": s.get("context_class"), "downgraded": s["status"] == "downgraded", "education_only": edu,
+               "context_only": s.get("scores") is False}      # a reminder the score does not count (R-09 with no renewal record): at most a third of the digest places
         if play == "licence-true-up":      # the AE owns it: the plain step names the AE (display code reads plain_step before the generic verb); the name is the account record's, else not named
             ae = ae_name(a)
             meas[key] = signal_measure(s); act["plain_step"] = true_up_step(meas[key], ae)
@@ -337,6 +342,7 @@ def build(signals, accs, cfg, now, risk, sent):
             if play == "licence-true-up" and signal_measure(s) != meas.get(key): meas[key] = None; old["plain_step"] = true_up_step(None, ae_name(a))      # a seat overage and a volume overage on one account: both said
             old["evidence"] += [e for e in act["evidence"] if e not in old["evidence"]]
             for k in ("urgency", "confidence"): old[k] = max(old[k], act[k])
+            old["context_only"] = bool(old.get("context_only")) and bool(act.get("context_only"))
             if SEV.index(act["severity"]) > SEV.index(old["severity"]): old["severity"], old["summary"] = act["severity"], act["summary"]
         else: acts[key] = act
     acts = list(acts.values())
@@ -380,9 +386,14 @@ def build(signals, accs, cfg, now, risk, sent):
         a["rank_reason"] = ("low severity: listed after every medium or high action, then by priority" if a["severity"] == "low"
                             else "red band, or exit language: first; otherwise medium or high severity first, then priority" if first(a) == 0
                             else "medium or high severity first, then priority")
-    shown = 0
+    # Reminders the score does not count (an R-09 renewal with no renewal record in the export) take at most a third of the digest places, so a portfolio
+    # with no opportunity file is not a digest of renewal reminders above a champion who left; the rest stay queued and listed.
+    shown, ctx, ctx_cap = 0, 0, max(1, rk["daily_digest"] // 3)
     for a in acts:
-        a["in_digest"] = a["state"] == "open" and shown < rk["daily_digest"]; shown += a["in_digest"]
+        a["in_digest"] = a["state"] == "open" and shown < rk["daily_digest"] and not (a.get("context_only") and ctx >= ctx_cap)
+        shown += a["in_digest"]; ctx += bool(a["in_digest"] and a.get("context_only"))
+        if a["state"] == "open" and not a["in_digest"] and a.get("context_only") and ctx >= ctx_cap and shown < rk["daily_digest"]:
+            a["rank_reason"] += "; not in today's digest: renewal reminders the score does not count take at most a third of its places"
     return acts
 
 def main():

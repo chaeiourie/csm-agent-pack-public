@@ -121,7 +121,16 @@ def parse(text, about=None, ctx=None):
         return {**base, "result": "needs", "need": "That line reads like an instruction to the system (" + "; ".join(fl[:3]) + "), so nothing was recorded from it. "
                 "If it is your own call, say it again in plain words, for example: <account> is red because <your reason>."}
     targets, rest = find_targets(text, about, accts, queue, ledger)
-    if len([t for t in targets if t[0] == "status"]) < 2 and (SEPARATE.search(text) or SAME.search(text)) and re.search(r"\band\b", text):
+    one = [t for t in targets if t[0] == "status"]
+    pair = re.match(r"^\s*(.+?)\s+(?:and|is)\s+(.+?)\s+(?:are|is)\s+(?:the\s+)?same\s+(?:customer|account|company|client)(?:\s+as\s+(.+?))?\s*(?:[,;.]\s*keep\s+(.+?))?\s*\.?\s*$", text, re.I)
+    if len(one) == 1 and pair and not SEPARATE.search(text):      # a name in another export ('Juniper Mobility S.A.') and one account: rows naming it join the account
+        names = [x for x in (pair.group(1), pair.group(2) if not pair.group(3) else pair.group(3)) if x]
+        if pair.group(3): names = [pair.group(1), pair.group(3)]
+        acct = one[0][2]; plain = lambda x: re.sub(r"[^a-z0-9]+", " ", x.lower()).strip()
+        other = [n for n in names if plain(n) != plain(acct) and plain(acct) not in plain(n).split(" is ")]
+        if len(other) == 1 and plain(other[0]):
+            return {**base, "result": "config", "kind": "same_as", "pair": [other[0].strip(), acct], "target": f"rows naming {other[0].strip()} are read as {acct}"}
+    if len(one) < 2 and (SEPARATE.search(text) or SAME.search(text)) and re.search(r"\band\b", text):
         return {**base, "result": "needs", "need": "That reads as two accounts being one customer (or not), but I found " + ("only " + "; ".join(t[2] for t in targets) if targets else "neither name")
                 + " among your accounts. Name the two accounts in full as the account list writes them, for example: \"<A> and <B> are the same customer, keep <A>\"."}
     dup = duplicate_call(text, targets, rest) if len(targets) >= 2 and (SEPARATE.search(text) or SAME.search(text)) else None
