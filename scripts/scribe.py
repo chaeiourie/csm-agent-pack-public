@@ -23,7 +23,7 @@ import json, re, sys
 from datetime import date, timedelta
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_jsonl, accounts
-import brand_setup, check_playbooks, draft_lib, plain
+import brand_setup, briefing, check_playbooks, draft_lib, plain
 
 BANDS = ["green", "yellow", "orange", "red"]
 SEV = ["info", "low", "medium", "high"]
@@ -147,6 +147,10 @@ def decks_status(drafts, perms=None, dummy=None):
 def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, internal=(), decks=(), parked=None, plan=None):
     capsmd = load_json("state/capabilities.json") or {}; L = [f"*Daily digest for {cfg['csm']['name']}: {draft_lib.fmt_date(day)}*", f"_Every renewal date and every \"in N days\" below is as of {draft_lib.fmt_date(day)}, the run date._", ""]
     top = [a for a in queue["actions"] if a["in_digest"]]
+    top, brf, brf_note = briefing.ordered(top, queue)      # the briefing-writer's order and words, only when written for exactly today's digest actions
+    if brf:
+        L += ["*Today in short* (written by the briefing-writer from today's signals; the ranked queue keeps its own order)", brf["headline"]] + brf["story"] + [""]
+    elif brf_note: L += [f"_{brf_note}_", ""]
     cav = []; clean = {}                                  # the renewal caveat is said once, in the header, not on every line
     for a in top:
         clean[id(a)], had = plain.drop_renewal_caveat(plain.summary(a["summary"]))
@@ -160,9 +164,13 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     for n_, a in enumerate(top, 1):      # numbered in the order shown, never by queue rank (a held or watch-listed action in between left gaps: 1, 2, 3, 6)
         ren = plain.renewal(a["account_id"])
         L.append(f"{n_}. {ICON[a['severity']]} {plain.verb(a['play'], a)} | {a['account_name']} | {(clean[id(a)] + ' ' + plain.renewal_suffix(a['summary'], ren)).strip().rstrip('.')}. Evidence: {plain.evidence_plain(a)}." + (" (also on watch, see below)" if a["account_id"] in on_watch else ""))
+        if brf and brf["order_reasons"].get(a["action_id"]): L.append(f"    Why here: {brf['order_reasons'][a['action_id']]}")
         for n in internal:
             if n["account_id"] == a["account_id"] and n["play"] == a["play"]:
                 L.append(f"    internal note ready ({n['audience']}): {n['draft']}" if n["verdict"] == "pass" else f"    internal note NOT ready ({n['verdict']}): {n['draft']}")
+    if brf and brf["merges"]:
+        nm = {a["action_id"]: a for a in top}
+        L += ["    " + "One story: " + " + ".join(f"{nm[i]['account_name']} {nm[i]['trigger_id']}" for i in m["ids"]) + f": {m['why']}" for m in brf["merges"]]
     wl = plain.listed_wins(queue); per = plain.wins_per_day(); wo = [w for w in wl if w["state"] == "open"]
     if wl:
         # in_digest decides which wins are shown in full; when the ranking does not say, the first wins.per_day open wins are
@@ -193,6 +201,14 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
             for code in YELLOW_GROUPS + [None]:          # each yellow account once, under its first reason code; the others shown as "also"
                 g = [v for v in vs if (v.get("reasons") or [None])[0] == code or (code is None and (v.get("reasons") or [None])[0] not in YELLOW_GROUPS)]
                 if g: L += [f"  _{vs[0]['label']}, {YELLOW_GROUPS_NAME.get(code, 'other')} ({len(g)})_"] + [line(v, f" (also: {', '.join(v['reasons'][1:])})" if len(v.get("reasons") or []) > 1 else "") for v in g]
+    rvs = [json.loads(f.read_text()) for f in sorted((ROOT / f"state/account_review/{day}").glob("*.json")) if f.name != "plan.json"] if (ROOT / f"state/account_review/{day}").is_dir() else []
+    if rvs:
+        diff = [r for r in rvs if not r["agrees"] or r.get("originated_action")]
+        L += ["", f"*Account reviews* (an LLM read of each whole account: {len(rvs)} reviewed, {len(diff)} worth your eye; it proposes, the status above is unchanged)"]
+        for r in diff[:8]:
+            L.append(f"- {r['account_name']}: computed {r['computed_status'].replace('_', ' + ')}, review proposes {r['proposed_status'].replace('_', ' + ')} ({r['confidence']} confidence): {r['status_reason']}" if not r["agrees"] else f"- {r['account_name']}: {r['main_concern']}")
+            if r.get("originated_action"): L.append(f"    added an action: {plain.verb(r['originated_action']['play'])} ({r['originated_action']['severity']}, half weight): {r['originated_action']['why']}")
+        if len(diff) > 8: L.append(f"- and {len(diff) - 8} more in `state/account_review/{day}/`")
     dc = load_json("state/data_checks.json") or {}
     if dc.get("date") == str(day) and dc.get("checks"):
         L += ["", "*Data checks* (found when the exports were read; the CSM or the data owner can fix them)"]

@@ -35,7 +35,7 @@ For each small candidate, one at a time:
    - you are unsure. When unsure, escalate.
    Confirm:   python3 scripts/presettle.py confirm <kind> <signal_id>
    Escalate:  python3 scripts/presettle.py escalate <kind> <signal_id> "<what you found, record id, 25 words at most>"
-3. Tickets: compare the subject and first words with the suggested label and
+3. Tickets: every ticket is tiered small (no label is settled by a keyword alone), so you read every one. Compare the subject and first words with the suggested label and
    the definitions in .claude/skills/ticket-clustering/SKILL.md. The label
    fits: confirm (python3 scripts/presettle.py confirm tickets <ticket_id>).
    Another category fits better, or none does: escalate with the category you

@@ -16,7 +16,8 @@ Settled by script (settled_by "script", decision {...}), where a rule leaves no 
   - E-01 over licence with fresh telemetry and nothing on record that could explain it: confirmed
   - A-09 fully deployed (activated not above licensed) with no note on the record that bears on it: confirmed, info
   - A-11 core features not in use with no note on the record: confirmed, low
-  - a ticket whose subject and first words match exactly one category's keywords: that label
+  - a ticket whose subject and first words match exactly one category's keywords: that label ONLY when expansion.auto_label_single_keyword is true (default false:
+    every ticket is tiered small, so a model reads its subject and first words and confirms the suggested label or escalates it to the scout)
   - A-14 / A-15 / A-16 (certificate or token expiry, a date fact) with no note on record: confirmed with the script's severity
   - A-01, A-06, A-17 with no note and no overlapping open CTA on record: confirmed with the script's severity
   - R-06 (mirrors one adoption signal): confirmed when that adoption row was settled confirmed by script, else standard
@@ -27,7 +28,7 @@ record explains it, or a suggested ticket label) or "standard". Nothing with tra
 signal-triage may only confirm or escalate: this script refuses any other decision from it, and it never dismisses a risk.
 """
 import json, os, re, sys
-from common import ROOT, today, read_jsonl, write_jsonl, accounts, metrics, vocab
+from common import ROOT, today, read_jsonl, write_jsonl, accounts, metrics, vocab, company
 
 V = vocab()
 from cluster_tickets import guess_rules
@@ -107,6 +108,11 @@ def tier(c, acc=None, m=None):
     small = len(c.get("evidence") or []) == 1 and not has_transcript(c) and not c.get("needs_judgement") and not outside(c)
     return "small" if small else "standard"
 
+def auto_label_tickets():
+    """False by default: a keyword match is a suggestion, and a model reads every ticket (signal-triage confirms it or escalates to the scout).
+    expansion.auto_label_single_keyword true brings back the old rule: a ticket matching exactly one category's words takes that label unread."""
+    return bool(((company() or {}).get("expansion") or {}).get("auto_label_single_keyword", False))
+
 def ticket_cats(v): return sorted({cat for cat, pat in guess_rules() if any(re.search(pat, (v.get(f) or "").lower()) for f in ("subject", "first_words"))})
 
 def paths(kind, day):
@@ -131,7 +137,7 @@ def mark(kind, day):
         for v in rows.values():
             if v.get("label_source") == "agent": continue                        # a label a reader already set is never overwritten
             cats = ticket_cats(v)
-            if len(cats) == 1: v.update(label=cats[0], label_source="script", settled_by="script"); v.pop("tier", None); n["script"] += 1
+            if len(cats) == 1 and auto_label_tickets(): v.update(label=cats[0], label_source="script", settled_by="script"); v.pop("tier", None); n["script"] += 1
             else: v["tier"] = "small"; v.pop("settled_by", None); n["small"] += 1   # one record, no transcript, a suggested label
     else:
         for c in rows:

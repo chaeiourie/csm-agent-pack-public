@@ -76,6 +76,10 @@ python3 scripts/compute_metrics.py         data/accounts/ -> data/metrics/
 python3 scripts/adoption_triggers.py       -> signals/adoption/<date>.candidates.jsonl
 python3 scripts/compute_risk.py candidates | score
 python3 scripts/cluster_tickets.py prelabel ; python3 scripts/expansion_triggers.py
+python3 scripts/llm_read.py plan | show --account <id> | record ... | done --account <id> | status   the LLM read of new calls and tickets beyond keywords (transcript-reader); findings at half weight
+python3 scripts/account_review.py plan | context --account <id> | record --account <id> <file> | show   the whole-account review (account-reviewer): a proposed status, never a set one; may add one action where none is open
+python3 scripts/briefing.py context | write <file> | show   the digest's plain-words opening and bounded re-order (briefing-writer); refuses an added or dropped action, an unknown number, a promise
+python3 scripts/feedback_text.py --interpret "<sentence>" --json '{...}' | --confirm <n> | --cancel <n>   the assistant proposes a feedback record from the CSM's words; only a confirm records it
 python3 scripts/rank_actions.py            reviewed signals -> actions/queue.json
 python3 scripts/health_status.py [--md]     red / yellow / green / green + expansion, from the band and reviewed signals
 python3 scripts/status_feedback.py <account> <state|agree> [why]   the CSM's own call on an account's status

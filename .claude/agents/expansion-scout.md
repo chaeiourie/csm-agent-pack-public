@@ -40,7 +40,7 @@ Step 1. Label the tickets.
      unread. An entry suggested as "unlabelled" had no keyword match: read it
      and label it. A ticket that fits no category stays "unlabelled", and you
      say so in your summary. Change nothing else. Write the file back as JSON.
-  Tiered run: the orchestrator ran presettle tickets, so entries tiered "small" are the uncertain ones. If signal-triage
+  Tiered run: the orchestrator ran presettle tickets. By default (expansion.auto_label_single_keyword false) EVERY entry is tiered "small" with its keyword guess as a suggestion, so a model reads every ticket: signal-triage confirms the guess or escalates the ticket to you, and you label what is left. Entries tiered "small" are the ones not yet read. If signal-triage
   has not confirmed them, label them yourself (same rule as above). Every ticket needs a final label (label_source "agent"
   or "script") before Step 2.
 Step 2. Rebuild the candidates from the final labels, then settle and tier them. Run, in this order:

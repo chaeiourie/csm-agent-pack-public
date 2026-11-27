@@ -90,6 +90,10 @@ python3 tests/test_data_checks.py
 python3 tests/test_edge_commands.py
 python3 tests/test_weekly_history.py
 python3 tests/test_sentinel_app.py
+python3 tests/test_llm_read.py
+python3 tests/test_account_review.py
+python3 tests/test_briefing.py
+python3 tests/test_feedback_interpret.py
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py

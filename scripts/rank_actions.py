@@ -31,7 +31,7 @@ NEUTRAL_IMPACT = 3      # the middle of the 1-5 scale: what an account with no A
 ARR_NOTE = "ARR not available: ordered by urgency and confidence"
 
 
-WHO = {"adoption": "adoption-monitor", "risk": "risk-sentinel", "expansion": "expansion-scout", "wins": "adoption-monitor"}
+WHO = {"review": "account-reviewer", "adoption": "adoption-monitor", "risk": "risk-sentinel", "expansion": "expansion-scout", "wins": "adoption-monitor"}
 WIN_ORDER = ("W-02", "W-01", "W-06", "W-05", "W-03", "W-04")      # which confirmed win leads when an account has several; the others ride on it as "also"
 WINS_DEFAULT = {"per_day": 3, "promoter_min": 9, "cooldown_days": 30}
 EXIT_PLAY = "exit-risk-response"      # playbooks/exit-risk-response.md: the exit or renewal-risk conversation (R-10)
@@ -87,6 +87,7 @@ def collect(day):
         rows = read_jsonl(f"signals/{kind}/{day}.jsonl")
         if not rows and not (ROOT / f"signals/{kind}/{day}.jsonl").is_file(): missing.append(kind)      # an empty reviewed file is reviewed
         out += rows
+    out += read_jsonl(f"signals/review/{day}.jsonl")      # an action the account-reviewer proposed (X-REVIEW, half weight): ranked and budgeted like any other, never a status
     return out, missing
 
 def risky_accounts(acts, risk, cfg):

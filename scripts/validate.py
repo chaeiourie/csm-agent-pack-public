@@ -29,7 +29,7 @@ def check(sig, known_accounts, known_triggers):
     if sig["account_id"] not in known_accounts: errs.append(f"unknown account_id {sig['account_id']}")
     tid = sig["trigger_id"]
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:-]*", str(sig["signal_id"])): errs.append(f"signal_id {sig['signal_id']!r} is not slug-safe (letters, digits, dot, underscore, colon, hyphen; no spaces)")
-    if tid not in known_triggers and not re.fullmatch(r"[A-Z]-(00|TREND|BAND)|X-(NEW|INJECTION|NOTE)|T-0[1-9]|W-0[1-6]|Q-(0[1-9]|1[0-7])", tid): errs.append(f"unknown trigger_id {tid}")
+    if tid not in known_triggers and not re.fullmatch(r"[A-Z]-(00|TREND|BAND)|X-(NEW|INJECTION|NOTE|REVIEW)|T-0[1-9]|W-0[1-6]|Q-(0[1-9]|1[0-7])", tid): errs.append(f"unknown trigger_id {tid}")
     if sig["severity"] not in SEVERITY: errs.append(f"severity must be one of {sorted(SEVERITY)}")
     if sig["status"] not in STATUS: errs.append(f"status must be one of {sorted(STATUS)}")
     if sig["segment"] not in ("white_glove", "scale"): errs.append("segment must be white_glove or scale")

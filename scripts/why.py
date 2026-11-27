@@ -267,6 +267,12 @@ def explain(q, day=None):
             f"  /feedback {v['account_name']} is <{'|'.join(lab[k] for k in H.ORDER)}> because <your reason>",
             f"  or agree: /feedback {v['account_name']} agree"]
     out += trajectory(aid, day)
+    rv = load_json(f"state/account_review/{day}/{aid}.json")      # the account-reviewer's read of the whole account: shown beside the computed status, never changing it
+    if rv:
+        out += [f"Account review (an LLM read of the whole account, {day}; it proposes, it never changes the status):",
+                f"  proposed {rv['proposed_status']} against computed {rv['computed_status']} ({rv['confidence']} confidence): {rv['status_reason']}", f"  story: {rv['story']}", f"  main concern: {rv['main_concern']}"]
+        if rv.get("what_would_change_my_mind"): out.append(f"  would change its mind: {rv['what_would_change_my_mind']}")
+        if rv.get("originated_action"): out.append(f"  action added at half weight: {rv['originated_action']['play']} ({rv['originated_action']['severity']}): {rv['originated_action']['why']}")
     return out + [f"note: {n}" for n in notes]
 
 def main():

@@ -50,14 +50,20 @@ check("S23: the own-staff hit is in a transcript, so it stays standard for the a
 lp = tmp / f"signals/expansion/{day}.ticket_labels.json"; agent_labels = json.loads(lp.read_text())
 lp.write_text(json.dumps({i: {**v, "label": v["suggested"], "label_source": "keyword"} for i, v in agent_labels.items()}))
 rc, out = run("scripts/presettle.py", "tickets"); check("presettle tickets runs", rc == 0, out[-300:])
+L = json.loads(lp.read_text())
+check("tickets: by default no label is settled by script, a model reads every ticket", not [i for i, v in L.items() if v.get("settled_by") == "script"] and all(v.get("tier") == "small" and v.get("suggested") for v in L.values()))
+cfgp = tmp / "config/company.json"; cj = json.loads(cfgp.read_text()); cj.setdefault("expansion", {})["auto_label_single_keyword"] = True; cfgp.write_text(json.dumps(cj, indent=1))
+lp.write_text(json.dumps({i: {**v, "label": v["suggested"], "label_source": "keyword"} for i, v in agent_labels.items()}))
+rc, out = run("scripts/presettle.py", "tickets"); check("presettle tickets runs with the old rule switched on", rc == 0, out[-300:])
 L = json.loads(lp.read_text()); settled = {i: v for i, v in L.items() if v.get("settled_by") == "script"}
-print(f"       tickets: {len(settled)} settled by script, {sum(v.get('tier') == 'small' for v in L.values())} small, of {len(L)}")
-check("tickets: every label settled by script equals the stored agent label", settled and all(v["label"] == agent_labels[i]["label"] for i, v in settled.items()),
+print(f"       tickets (old rule on): {len(settled)} settled by script, {sum(v.get('tier') == 'small' for v in L.values())} small, of {len(L)}")
+check("tickets (old rule on): every label settled by script equals the stored agent label", settled and all(v["label"] == agent_labels[i]["label"] for i, v in settled.items()),
       str([(i, v["label"], agent_labels[i]["label"]) for i, v in settled.items() if v["label"] != agent_labels[i]["label"]]))
-check("tickets: the rest are small, with their suggested label for triage to confirm", all(v.get("tier") == "small" for i, v in L.items() if i not in settled))
+check("tickets (old rule on): the rest are small, with their suggested label for triage to confirm", all(v.get("tier") == "small" for i, v in L.items() if i not in settled))
 check("a ticket matching two categories is not settled", "48089" not in settled)
 L2 = {i: {**v, "label_source": "agent", "label": "how_to"} for i, v in L.items()}; lp.write_text(json.dumps(L2)); run("scripts/presettle.py", "tickets")
 check("a label an agent already set is never overwritten", all(v["label"] == "how_to" and v["label_source"] == "agent" for v in json.loads(lp.read_text()).values()))
+cj["expansion"].pop("auto_label_single_keyword"); cfgp.write_text(json.dumps(cj, indent=1))
 lp.write_text(json.dumps(agent_labels, indent=1))
 
 # 3. synthetic cases
