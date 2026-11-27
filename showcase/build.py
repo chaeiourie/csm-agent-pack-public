@@ -185,27 +185,9 @@ def index_page():
 
 <section><div class="wrap">
 <span class="eyebrow">Beta: who it is for right now</span>
-<h2>Built for one CSM willing to try it carefully</h2>
-<p class="lede">This version is a beta. It is drawn from the pack&rsquo;s own requirements and its <a href="limits.html">honest limits</a>, and it will widen as more is proven.</p>
-<div class="grid g2">
-<div class="card fit yes"><h3><span class="mark" aria-hidden="true">&#10003;</span> It is for</h3><ul>
-<li><b>A single CSM</b> at a B2B technology company, or a lead trying it on one CSM&rsquo;s book of accounts.</li>
-<li><b>Someone at home in Claude Code</b>: set-up is a conversation in a folder, and a few safety steps are done at a terminal.</li>
-<li><b>Someone who can export a customer list</b> as a spreadsheet. Usage, tickets and contacts can follow, one at a time.</li>
-<li><b>A company that has approved, or will approve in writing,</b> processing customer data with an AI model before any real record is read.</li>
-<li><b>Someone who will run a shadow period</b> of about two weeks, marking every item, before trusting it.</li>
-<li><b>Someone happy to send their own emails.</b> The pack drafts; you decide.</li>
-</ul></div>
-<div class="card fit no"><h3><span class="mark" aria-hidden="true">&#10005;</span> It is not for</h3><ul>
-<li><b>Teams that want emails sent automatically.</b> Nothing is sent today, and automatic sending needs legal sign-off and country rules first.</li>
-<li><b>Anyone who needs a hosted app</b> with a login and no terminal.</li>
-<li><b>Teams that cannot yet get approval</b> to put customer data through an AI model. You can still try the fictional demo.</li>
-<li><b>Teams with no usage export</b> who expect adoption monitoring. That source has no substitute.</li>
-<li><b>Anyone expecting live write-back</b> to Gainsight, Salesforce or Slack. Those writes are parked, and the connectors are untested.</li>
-<li><b>Anyone wanting a churn forecast.</b> The watch is a prompt to look, not a prediction, and a revenue forecast is not built.</li>
-<li><b>A shared workspace for a whole CS team.</b> It is built around one CSM.</li>
-</ul></div>
-</div>
+<h2>Built for a CSM who wants to try it carefully</h2>
+<p class="lede">This version is a beta. These fit lists are drawn from the pack&rsquo;s own requirements, its rehearsals and its <a href="limits.html">honest limits</a>, and will widen as more is proven. You also need approval from your company to use AI on customer data, and about two weeks in shadow, marking every item, before you trust it.</p>
+<div class="fitgrid"><div class="fitrow"><h3>Industry</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>B2B software companies with recurring revenue.</b> Plans priced by seat or licence, or by a usage volume such as API calls or messages. The pack&rsquo;s signals and playbooks assume a software product.</p><p class='small muted'>Shown on a fictional field-service software company. A usage-priced rehearsal ran the machinery but found judgement gaps (see limits).</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>Consumer or one-off-sale businesses</b> with no recurring accounts, and <b>non-software industries</b>. Usage-priced companies should expect rough edges in a first board.</p></div></div><div class="fitrow"><h3>Company type</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>Start-ups to mid-size companies</b> where account data lives in CRM, ticket and usage exports and call notes. A dedicated customer-success platform is not required; Gainsight- and Salesforce-style exports also work.</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>Companies that cannot yet approve AI processing</b> of customer data in writing. Regulated data (health, financial) needs your company&rsquo;s explicit say-so first. You can still try the demo.</p></div></div><div class="fitrow"><h3>Team</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>One CSM</b>, or a small team where each CSM runs their own copy. A <b>CS lead piloting</b> it on one CSM&rsquo;s book. Comfortable in Claude Code.</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>A shared workspace for a whole team</b>, hosted dashboards across CSMs, or anyone who needs a login with no terminal.</p></div></div><div class="fitrow"><h3>Size of the book</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>Named accounts you know by name</b>: mid- or high-touch. The demo has 36 accounts and the rehearsals 24 to 40.</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>High-volume or pooled books</b> with thousands of accounts. Not tested at that size.</p></div></div><div class="fitrow"><h3>What a CSM uses it for</h3><div class="fitcell yes"><span class="tagline">Built for</span><ul><li>Deciding each morning <b>which accounts need you</b> and why</li><li>Spotting <b>renewal risk</b> and stalled usage early</li><li>Catching <b>expansion</b> the customer&rsquo;s own data supports</li><li><b>Preparing for calls</b> and reviews, with the weekly market brief beside the account</li><li><b>First drafts</b> of outreach that you edit and send yourself</li></ul></div><div class="fitcell no"><span class="tagline">Not yet for</span><ul><li><b>Sending email automatically.</b> Nothing is sent; automatic sending needs legal sign-off and country rules first</li><li><b>Live write-back</b> to Gainsight, Salesforce or Slack (parked; connectors untested) or live CRM sync</li><li><b>A churn or revenue forecast.</b> The watch is a prompt to look, not a prediction</li><li><b>Adoption checks with no usage export.</b> That source has no substitute</li></ul></div></div></div>
 </div></section>
 
 <section><div class="wrap">
