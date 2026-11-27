@@ -31,10 +31,28 @@ def apply_profile(cfg, prof):
     walk((prof or {}).get("settings") or {}, ())
     return ignored
 
+PERSONAL = "config/personal.local.json"      # git-ignored; written by set-up's apply; the person's own name, address, time zone and exports folder
+PERSONAL_CSM_KEYS = ("name", "email", "timezone")
+
+def personal():
+    """The CSM's own settings from config/personal.local.json: {"csm": {name, email, timezone}, "inbox"}, or {} when the file is
+    absent, unreadable or switched off (CSM_IGNORE_PERSONAL=1, which run_tests.sh and the evals set so no check depends on one person's file).
+    Only strings are read, and only these keys. The email here is for drafts and the digest to show: the safety guard never reads this file
+    (it trusts only config/csm_identity.json, confirmed at a terminal), so this file is not a second way to set the trusted address."""
+    if os.environ.get("CSM_IGNORE_PERSONAL"): return {}
+    try: d = load_json(PERSONAL)
+    except (OSError, ValueError): return {}
+    if not isinstance(d, dict): return {}
+    csm = d.get("csm") if isinstance(d.get("csm"), dict) else {}
+    out = {"csm": {k: csm[k].strip() for k in PERSONAL_CSM_KEYS if isinstance(csm.get(k), str) and csm[k].strip()}}
+    for k in ("inbox",):
+        if isinstance(d.get(k), str) and d[k].strip(): out[k] = d[k].strip()
+    return out
+
 def inbox_setting():
     """The folder the CSM's exports live in, as recorded in config/adapters.json "inbox" (set-up's apply records it; the demo's is data/inbox).
     Every script that takes an inbox folder uses this when none is given, so a plain 'ingest.py' reads the CSM's exports wherever they are."""
-    rel = str(((load_json("config/adapters.json") or {}).get("inbox") or "data/inbox")).strip() or "data/inbox"
+    rel = str(personal().get("inbox") or (load_json("config/adapters.json") or {}).get("inbox") or "data/inbox").strip() or "data/inbox"
     return rel
 
 def default_inbox():
@@ -90,6 +108,7 @@ def company():
     cfg = load_json("config/company.json")
     prof = load_json(STATUS_PROFILE)
     if cfg is not None and prof: apply_profile(cfg, prof)
+    if cfg is not None and personal().get("csm"): cfg["csm"] = {**(cfg.get("csm") or {}), **personal()["csm"]}      # the person's own file wins, so an upstream merge of company.json never undoes it
     return cfg
 
 def today():

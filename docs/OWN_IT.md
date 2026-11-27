@@ -15,6 +15,8 @@ pip install -r requirements.txt
 ./run_tests.sh
 ```
 
+The model usage of every agent is billed to your own Claude account, because they run inside your own Claude Code; the repository holds no key (CAVEATS.md, section 7). The generated guide to set-up, the fields the pack reads and where your own settings are kept is [SETUP_GUIDE.md](SETUP_GUIDE.md); `python3 scripts/optional_fields.py` shows which optional fields your exports lack.
+
 ## 2. The set-up interview: `/setup` (about 30 minutes of questions, up to 45 if you think each answer through)
 
 Type `/setup`. Claude asks one short question at a time, in plain words, and says why it asks: 38 questions at most, fewer when some do not apply to you (no add-ons, no usage volume). Most questions have a default you accept with "yes", and "I don't know" is always an answer: the default is kept, an optional question is skipped, or Claude suggests something from what you already said for you to confirm. You can stop at any point; `/setup` picks up from the same question. Nothing is written until you confirm the summary at the end.

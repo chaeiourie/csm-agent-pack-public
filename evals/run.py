@@ -6,10 +6,11 @@ Run it on every change to an agent prompt, skill, threshold or model. The evals 
 run of each agent (signals/<kind>/<date>.jsonl and evals/runs/<date>/); rerun an agent and store its
 output before reading its line as a verdict on a new prompt or model. Exit 1 if any suite fails.
 """
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 from datetime import datetime, timezone
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
+os.environ["CSM_IGNORE_PERSONAL"] = "1"      # no check depends on one person's config/personal.local.json
 if subprocess.run([sys.executable, str(ROOT / "scripts/setup_interview.py"), "is-demo"], cwd=ROOT).returncode:   # set up for a real company: score the shipped demo in a throwaway copy
     sys.exit(subprocess.run([sys.executable, str(ROOT / "scripts/setup_interview.py"), "sandbox", "--append-back", "state/health.jsonl", "--", sys.executable, "evals/run.py", *sys.argv[1:]], cwd=ROOT).returncode)
 SUITES = [("tests", p) for p in ("test_harness", "test_adoption", "test_fictional", "test_paths", "test_risk", "test_expansion", "test_ranking", "test_drafts", "test_scribe", "test_stacks", "test_health")] + \

@@ -7,6 +7,8 @@ cd "$(dirname "$0")"
 # throwaway copy, so they test the shipped behaviour and never touch your config or data (scripts/setup_interview.py).
 if ! python3 scripts/setup_interview.py is-demo; then exec python3 scripts/setup_interview.py sandbox -- ./run_tests.sh "$@"; fi
 # A suite's own "all passed" is about that suite only: say plainly when a later step stops the run.
+# No check may depend on one person's config/personal.local.json (scripts/common.py personal())
+export CSM_IGNORE_PERSONAL=1
 trap 'echo "run_tests.sh: STOPPED, this step failed: $BASH_COMMAND" >&2' ERR
 python3 tests/test_harness.py
 python3 tests/test_rehearsal_fixes.py
@@ -99,6 +101,9 @@ python3 tests/test_review_lead.py     # the review may change the play of an ope
 python3 tests/test_briefing.py
 python3 tests/test_feedback_interpret.py
 python3 tests/test_ci_workflow.py      # the CI workflow runs ./run_tests.sh on pull requests and main, with no secrets
+python3 tests/test_personal_config.py   # the CSM's own settings in a git-ignored file; never a second way to set the guard's address
+python3 tests/test_setup_guide.py       # the generated set-up guide and the optional-field report cannot drift
+python3 tests/test_no_secrets.py        # no key-like secret, no direct model call outside the sentinel's opt-in step: usage is on the runner's own account
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py
