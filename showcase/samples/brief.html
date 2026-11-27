@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample: weekly brief</title>
+<meta name="description" content="A team of Claude agents for Customer Success Managers: what it does, what set-up takes, and real sample outputs on a fictional company.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+<a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">&#10003;</span>CSM agent pack</a>
+<nav class="nav" aria-label="Main"><a href="../index.html">Overview</a><a href="../setup.html">Set-up</a><a href="../how-it-works.html">How it works</a><a href="../guardrails.html">Guardrails</a><a href="../samples/index.html" aria-current="page">Samples</a><a href="../limits.html">Honest limits</a></nav>
+</div></header>
+<main>
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow"><a href="index.html" style="text-decoration:none">Samples</a> / Tallyroot, fictional</span>
+<h1 style="font-size:clamp(1.8rem,4vw,2.5rem)">The weekly competitive brief</h1>
+<p class="lede">Built by the pack&rsquo;s own sentinel app from fictional feeds. It knows nothing about customers; the pack then matches each card to accounts that list that vendor. A card is a prompt for a conversation, never a finding about a customer.</p>
+<p class="provenance"><b>Source:</b> <code>site/brief/</code>, mirrored from the sentinel&rsquo;s published pages by <code>scripts/mirror_brief.py</code>. Cards say whether a line was written by a model or by template text.</p>
+</div></section><section style="border-top:0;padding-top:8px"><div class="wrap">
+<div class="grid g2" style="margin-bottom:18px">
+<div class="card"><h3>How a card meets your accounts</h3><p>In the demo, the Wrenchly card matched three accounts that own Tallyroot Dispatch and run Wrenchly; two more cards matched one account each. The digest lists them. A card never scores alone: it counts only beside customer words, and never appears on a customer slide or in an email.</p></div>
+<div class="card"><h3>Pages</h3><p><a href="brief/2026/11/week-of-16-november.html" target="_blank" rel="noopener">Week of 16 November</a> (latest)<br><a href="brief/2026/11/week-of-09-november.html" target="_blank" rel="noopener">Week of 9 November</a><br><a href="brief/index.html" target="_blank" rel="noopener">Brief home</a></p></div>
+</div>
+<div class="frame-wrap"><iframe src="brief/2026/11/week-of-16-november.html" title="Sample weekly brief" loading="lazy"></iframe></div>
+</div></section>
+</main>
+<footer class="site-foot"><div class="wrap">
+<p>All customers, contacts and data shown here belong to <b>Tallyroot</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
+<p>Sample pages were produced by running the pack's own scripts on that demo data; each names its source. Built from pack commit <code>d72775c</code>.</p>
+</div></footer>
+</body>
+</html>

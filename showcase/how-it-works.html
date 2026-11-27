@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works</title>
+<meta name="description" content="A team of Claude agents for Customer Success Managers: what it does, what set-up takes, and real sample outputs on a fictional company.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+<a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">&#10003;</span>CSM agent pack</a>
+<nav class="nav" aria-label="Main"><a href="index.html">Overview</a><a href="setup.html">Set-up</a><a href="how-it-works.html" aria-current="page">How it works</a><a href="guardrails.html">Guardrails</a><a href="samples/index.html">Samples</a><a href="limits.html">Honest limits</a></nav>
+</div></header>
+<main>
+
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow">How it works</span>
+<h1>From your exports to a ranked list, with checkers at every hand-off.</h1>
+<p class="lede">A script does every count. Agents judge what a script cannot, one narrow job each. A second pair of agents checks anything that could reach a customer. You decide what is sent, and you send it yourself.</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>A daily run</h2>
+<p class="muted">Weekdays at 06:40 in your time zone, or when you type <code>/scan</code>. Nothing runs if the file <code>state/KILL_SWITCH</code> exists.</p>
+<ol class="flow">
+<li><span class="who script">Script</span><h3>Ingest</h3><p>Exports become one record per account. Odd data is repaired only where the fix is certain, and always reported.</p></li>
+<li><span class="who script">Script</span><h3>Metrics and candidates</h3><p>Activation, usage trends, ticket counts, risk, expansion, quiet-risk and good-news candidates are all computed in code.</p></li>
+<li><span class="who agent">Three analysts</span><h3>Adoption, risk, expansion</h3><p>Each reviews its candidates: known reasons, seasonality, CSM notes, links between signals. They confirm, downgrade or dismiss; they never change a number.</p></li>
+<li><span class="who script">Script</span><h3>Ranking and status</h3><p>Reviewed signals become a ranked action queue and a red, yellow, green or green + expansion status for every account.</p></li>
+<li><span class="who agent">Drafter</span><h3>Drafts</h3><p>One account per call. It decides what would help that customer most: an email, a short deck, an internal note, or a prep sheet. White-glove accounts get bespoke work.</p></li>
+<li><span class="who agent">Two checkers</span><h3>Verify</h3><p>The evidence-verifier runs mechanical checks, then judges every claim against a fact sheet. The send-gatekeeper then reviews rendering, privacy, compliance and the batch.</p></li>
+<li><span class="who script">Script</span><h3>Digest and board</h3><p>The scribe parks outward writes and writes the digest; the board page shows every account. Everything is marked [AI].</p></li>
+<li><span class="who you">You</span><h3>Read, edit, send</h3><p>Open the digest, read the drafts, then edit, send or drop each one yourself. <code>/feedback</code> tells it where it was wrong.</p></li>
+</ol>
+</div></section>
+
+<section><div class="wrap">
+<h2>What the four statuses mean</h2>
+<p>A script sets the status. No agent chooses it.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Status</th><th>Rule</th></tr></thead><tbody>
+<tr><td><span class="badge fail">Red</span></td><td>Risk score 50 or more: customer words about leaving or replacing, a champion who left, support pain.</td></tr>
+<tr><td><span class="badge hold">Yellow</span></td><td>Risk score 20 to 49, or green with an open P1 ticket or an open high-severity adoption signal.</td></tr>
+<tr><td><span class="badge pass">Green</span></td><td>None of the above.</td></tr>
+<tr><td><span class="badge info">Green + expansion</span></td><td>Green, with growth the customer&rsquo;s own data supports. Risk always outranks it.</td></tr>
+</tbody></table></div>
+<p class="small muted" style="margin-top:10px">These lines are defaults tuned on 24 fictional accounts. Do not show a colour to anyone as a fact about a customer until you have confirmed the numbers on real decisions. <code>/why "&lt;account&gt;"</code> explains any status in plain words and what would change it.</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>Two things beside the status</h2>
+<div class="grid g2">
+<div class="card"><h3>Green, on watch</h3><p>Some green customers churn quietly: nobody shouts, the account just goes silent. The watch marks a green account that shows several quiet signs at once (one contact left, support went quiet, fewer seats active, no renewal talk). It never changes the status, never enters the risk score, and never sends anything. It is a prompt to reconnect, not a prediction.</p></div>
+<div class="card"><h3>Good news</h3><p>A climbing account or a calmer support queue is a signal too. A win states dated readings, never a cause, and never thanks anyone for the change. It is held, not dropped, while the account has a live problem.</p></div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>The weekly competitive brief</h2>
+<p>A separate app in the repository builds the weekly market brief from the feeds you choose. It sits behind a wall from customer data: it knows nothing about your customers, and nothing flows back. The pack matches each card to the accounts that list that vendor, and says which cards relate to nobody. A brief item is never evidence about a customer; it scores only beside customer words. <a href="samples/brief.html">See the demo brief &rarr;</a></p>
+</div></section>
+
+<section><div class="wrap">
+<h2>The commands</h2>
+<div class="table-wrap"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>/setup</code></td><td>The guided set-up for your company, then connecting your tools, or changing one answer later</td></tr>
+<tr><td><code>/start</code></td><td>From your files to a first status board</td></tr>
+<tr><td><code>/scan</code></td><td>The daily scan, the weekly plan, or the monthly renewal review</td></tr>
+<tr><td><code>/prep</code></td><td>One account: prep sheet, business review outline, renewal view or onboarding</td></tr>
+<tr><td><code>/review</code></td><td>Held messages, and what the system learns from them</td></tr>
+<tr><td><code>/feedback</code></td><td>What you did, or what you would call an account, in your own words</td></tr>
+<tr><td><code>/why "&lt;account&gt;"</code></td><td>Why an account has its status, in plain words</td></tr>
+</tbody></table></div>
+</div></section>
+
+</main>
+<footer class="site-foot"><div class="wrap">
+<p>All customers, contacts and data shown here belong to <b>Tallyroot</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
+<p>Sample pages were produced by running the pack's own scripts on that demo data; each names its source. Built from pack commit <code>d72775c</code>.</p>
+</div></footer>
+</body>
+</html>
