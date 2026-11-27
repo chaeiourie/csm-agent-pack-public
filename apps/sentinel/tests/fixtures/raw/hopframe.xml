@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Hopframe blog</title>
+  <link>https://hopframe.example/blog/rss.xml</link>
+  <description>Fictional demo feed</description>
+  <item>
+    <title>Hopframe adds live arrival times for customers</title>
+    <link>https://hopframe.example/blog/live-eta</link>
+    <pubDate>Thu, 12 Nov 2026 09:00:00 +0000</pubDate>
+    <description>Customers follow the arrival time on a map and get a text when the van is on its way.</description>
+  </item>
+  <item>
+    <title>Hopframe at the field operations event</title>
+    <link>https://hopframe.example/blog/summit</link>
+    <pubDate>Mon, 05 Oct 2026 09:00:00 +0000</pubDate>
+    <description>Meet our team at the event.</description>
+  </item>
+</channel></rss>

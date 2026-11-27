@@ -1,0 +1,115 @@
+{
+ "verdict": "fail",
+ "draft": "drafts/2026-11-14/001TR00030000DUMMY-workflow-review.md",
+ "account_id": "001TR00030000DUMMY",
+ "at": "2026-11-15T14:18:47.087721+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 220 words for white_glove",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "47 characters"
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "fail",
+   "detail": "Opening clause As your team plans for next year states what the customer is doing, but no fact in facts_used (F1, F2, F3, F9) supports it; the only source is the call-derived risk signals F18 and F19, which are not customer-safe and not listed. Also the body names Tallyroot Dispatch as their product while F7 (Owns Tallyroot Dispatch) is not in facts_used. Other claims trace: account name F1, recipient F3, sender F2, active-seat figure F9, the workflow review offer is step 1 of the bundling-defence playbook."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "F9 is quoted word for word as a measurement with no cause or interpretation added; the draft does not mention the route_planning signal F17."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor, Corvane Max or Wrenchly is named or described."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "No pressure or hype; one easy ask (a half-hour session in the next fortnight) to the Service Manager champion, which fits a team workflow review; the fortnight is a scheduling proposal, not an invented deadline."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "Nothing is attributed to a call, internal score or other customer, and no instruction-like text was found in the draft or fact sheet; the planning framing is handled under J1."
+  }
+ ],
+ "must_fix": [
+  "J1: Opening clause As your team plans for next year states what the customer is doing, but no fact in facts_used (F1, F2, F3, F9) supports it; the only source is the call-derived risk signals F18 and F19, which are not customer-safe and not listed. Also the body names Tallyroot Dispatch as their product while F7 (Owns Tallyroot Dispatch) is not in facts_used. Other claims trace: account name F1, recipient F3, sender F2, active-seat figure F9, the workflow review offer is step 1 of the bundling-defence playbook."
+ ],
+ "draft_sha256": "fa895b47f15c0498b7dcd9443086759a25381157231e0801f07a08827eb1c106",
+ "send_request_sha256": "df0c5a3b392221a0ac29c21cb112456c117abb85bbdc4cecb5a0da99ee5252bc",
+ "fail_count": 2,
+ "dropped": true
+}

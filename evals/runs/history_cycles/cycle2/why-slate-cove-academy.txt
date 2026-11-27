@@ -1,0 +1,33 @@
+Slate Cove Academy (white_glove) is Yellow on 2026-11-14.
+Why:
+  - the risk score is in the yellow band or above
+    detail: risk band yellow (score 27.2)
+Signals behind it:
+  - risk R-06: 15.0 points
+      risk-R-06-001CL93590000DUMMY-adoption-2026-11-14: signals/adoption adoption-A-04-001CL93590000DUMMY-2026-11-14, 2026-11-14: "Activation fell 15.1 points in about 30 days (83.8% to 68.7%)."
+  - risk R-07: 12.2 points
+      risk-R-07-001CL93590000DUMMY-support-2026-11-14: tickets 61577, 2026-07-31: "P1 Closed: New technicians not appearing in the schedule after invitation"
+Other open signals (they do not change the status):
+  - A-04 medium: Slate Cove Academy's activation fell 15.1 points in about 30 days (83.8% to 68.7%); a January timeline note
+Set aside, parked or queued:
+  - nothing
+What would change it (nearest first):
+  - Below a risk score of 20 it would be Green; it is at 27.2, 7.2 at or above it. Risk signals count less as they age and drop out when they expire or are dismissed.
+  - A risk score of 50 makes it Red; it is at 27.2, 22.8 below. For example, one new R-01 (Competitor in an evaluating or replacing context, 25 points at full weight) would cross it.
+If you see it differently, say so in your own words, for example:
+  /feedback Slate Cove Academy is <Red|Yellow|Green + expansion|Green> because <your reason>
+  or agree: /feedback Slate Cove Academy agree
+Trajectory (trend as of 2026-11-14, history on):
+  direction: worsening: Activation fell 20.2 points from 88.9% on 15 August 2026 to 68.7% on 14 November 2026 (14 readings over 91 days); active share moved 0.2 points (within 2.0) from 88.9% on 15 August 2026 to 89.1% on 14 November 2026 (14 readings over 91 days); tickets opened per 30 days held from 3 to 3 between 15 September 2026 and 14 November 2026 (3 readings over 60 days).
+  - activation_pct: 88.9 on 2026-08-15 to 68.7 on 2026-11-14, 14 readings, gaps: none (derived)
+  - active_30d_pct: 88.9 on 2026-08-15 to 89.1 on 2026-11-14, 14 readings, gaps: none (derived)
+  - licensed: 1200 on 2026-08-15 to 1200 on 2026-11-14, 14 readings, gaps: none (derived)
+  - features_in_use: 6 on 2026-08-22 to 6 on 2026-11-14, 4 readings, gaps: none (derived)
+  - tickets_opened: 3 on 2026-09-15 to 3 on 2026-11-14, 3 readings, gaps: none (derived)
+  - touch_gap_days: 23 on 2026-09-25 to 27 on 2026-11-10, 3 readings, gaps: none (derived)
+  - deal: 3 snapshots; no close date moved later and no stage moved backward (derived)
+  Trend candidates are context for the analysts; they do not change the status.
+    - T-01 medium: Activation fell at 5 snapshots in a row, by 20.2 points from 88.9% on 15 August 2026 to 68.7% on 14 November 2026 (14 points over 91 days). A 30-day
+  Not assessed:
+    - health_score: not assessed: 0 points over 0 days in the last 91 days; needs at least 4 points spanning 28 days
+    - nps: not assessed: 0 points over 0 days in the last 91 days; needs at least 4 points spanning 28 days

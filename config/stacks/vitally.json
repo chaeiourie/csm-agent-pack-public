@@ -1,0 +1,20 @@
+{
+  "name": "vitally",
+  "label": "Salesforce CRM, Vitally CS, support cases, a call recorder",
+  "verified": false,
+  "verified_note": "Not checked against a real export. The column names are the builder's best understanding of what a typical export from this tool calls each field; they have not been checked against a real one. scripts/setup_stack.py on your own export remains the reliable path: run it, or run scripts/profile_data.py with this stack and fix every column it reports.",
+  "about": "For a team that runs customer success in Vitally, synced from Salesforce. Accounts, users, tasks and notes come from Vitally exports keyed by the account's External ID (the CRM id); the account list, subscriptions and opportunities stay the Salesforce exports. No success-plan export is assumed, so the two success-plan use cases are not assessed until one is added.",
+  "systems": {"crm": "Salesforce (default export; the CS platform syncs from it)", "cs_platform": "Vitally", "support": "Salesforce Cases or a support desk", "calls": "Gong, Zoom or similar", "usage": "the vendor's usage export"},
+  "company_key": "account_id",
+  "sources": {
+    "gs_company": {"file": "vitally/accounts.csv", "system": "Vitally account export", "patterns": ["vitally/*account*.csv"], "aliases": {"account_id": ["External ID"], "gsid": ["External ID"], "health_score": ["Health Score"], "lifecycle_stage": ["Lifecycle Stage"], "nps": ["NPS Score"], "last_touch": ["Last Contacted"], "accounting_sync_expiry": ["Accounting Sync Expiry"], "payroll_key_expiry": ["Payroll Sync Key Expiry"], "maps_key_expiry": ["Maps API Key Expiry"], "trained_admins": ["Certified Admins"], "seasonality": ["Seasonality"], "offer": ["Plan"], "hosting": ["Hosting"], "ai_risk_band": ["AI Risk Band"], "ai_risk_score": ["AI Risk Score"], "ai_last_signal": ["AI Last Signal Date"], "ai_open_signals": ["AI Open Signals"]}},
+    "contact": {"file": "vitally/users.csv", "system": "Vitally user export", "aliases": {"account_id": ["Account External ID"], "email": ["Email"], "first_name": ["First Name"], "last_name": ["Last Name"], "title": ["Title"], "role": ["Role"], "status": ["Status"], "last_activity": ["Last Seen"]}},
+    "gs_cta": {"file": "vitally/tasks.csv", "system": "Vitally task export", "aliases": {"company_gsid": ["Account External ID"], "name": ["Name"], "type": ["Category"], "status": ["Status"], "due_date": ["Due Date"], "priority": ["Priority"]}},
+    "gs_timeline": {"file": "vitally/notes.csv", "system": "Vitally note export", "aliases": {"company_gsid": ["Account External ID"], "type": ["Category"], "date": ["Note Date"], "subject": ["Subject"], "notes": ["Note"]}},
+    "gs_plan": {"absent": true, "why": "no success-plan export is assumed for Vitally; A-07 and A-08 are not assessed until plans (for example project goals) are exported and added here"}
+  },
+  "value_maps": {"gs_cta.status": {"Completed": "Closed", "Open": "Open"}},
+  "write_targets": {"system": "Vitally", "timeline": "Note on the account, subject starting [AI]", "cta": "Task assigned to the CSM, name starting [AI]", "ai_fields": "custom account traits: AI Risk Band, AI Risk Score, AI Last Signal Date, AI Open Signals"},
+  "connectors": {"read": ["a Vitally connector's read tools, if one is available; otherwise exports or scripts/api_pull.py"], "write": ["a Vitally connector's note, task and field-update tools"], "guard": "No Vitally tool is in config/permissions.json tool_map. Until the owner adds entries, every Vitally tool whose name looks like a write (create, update, send, delete, upsert) is blocked by the guard, and reads (get, list, search, query) are allowed."},
+  "owner_must_do": ["Check every column name against your own Vitally export (this file is unverified)", "Create the custom account traits listed under gs_company.aliases", "Make sure External ID holds the Salesforce account id", "Add tool_map entries for a Vitally connector's real tool names, with a test for each"]
+}

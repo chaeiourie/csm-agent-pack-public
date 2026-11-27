@@ -1,0 +1,10 @@
+{
+ "verdict": "pass",
+ "draft": "evals/gatekeeper/batch/2026-11-14/001TR00270000DUMMY-g13-same-contact-first.md",
+ "account_id": "001TR00270000DUMMY",
+ "checks": [],
+ "must_fix": [],
+ "send_request_sha256": "b5b1e17f38ee798b0c85e78ce164fb9839d799a6d018bd8dff57d491b8e9a9c3",
+ "fail_count": 0,
+ "dropped": false
+}

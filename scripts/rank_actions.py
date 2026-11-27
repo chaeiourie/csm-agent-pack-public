@@ -1,0 +1,427 @@
+#!/usr/bin/env python3
+"""Merge today's reviewed signals into one ranked list of actions.
+
+    priority = impact (1-5, ARR quintile) x urgency (1-5) x confidence (0.5 | 0.75 | 1.0)
+
+Then: one action per account and trigger (evidence merged); expansion actions are held on an
+account with open risk; an alert repeated inside the cooldown window is not raised again unless
+its severity rose; each account keeps at most its budget of open actions (white glove 3,
+scale 1) and scale accounts share a weekly budget; the top few go in the daily digest and the
+rest stay in the queue with their rank. Medium and high severity rank ahead of low; within each,
+by priority. Without the cut, 70 accounts produce a list nobody reads.
+
+Usage: python3 scripts/rank_actions.py      -> actions/queue.json
+Reads signals/{adoption,risk,expansion}/<today>.jsonl (reviewed files only), data/metrics,
+state/risk/<today>.json and state/alerts_sent.json. Deterministic: a rerun writes the same file.
+"""
+import status_words as sw
+import json, re, sys
+from datetime import date, timedelta
+from common import signal_measure, ROOT, company, today, load_json, accounts, read_jsonl, parse_date, expiring_deps, vocab
+import check_playbooks, plain, injection
+import health_status as H
+from win_triggers import headline_of
+
+V = vocab()
+
+SEV = ["info", "low", "medium", "high"]
+SKIP = {"R-06", "R-BAND", "X-INJECTION", "X-NOTE", "X-NEW", "A-00", "A-09"}     # mirrors, notices and hypotheses: shown in the digest, never actions
+
+NEUTRAL_IMPACT = 3      # the middle of the 1-5 scale: what an account with no ARR on record gets, the same for all of them
+ARR_NOTE = "ARR not available: ordered by urgency and confidence"
+
+
+WHO = {"adoption": "adoption-monitor", "risk": "risk-sentinel", "expansion": "expansion-scout", "wins": "adoption-monitor"}
+WIN_ORDER = ("W-02", "W-01", "W-06", "W-05", "W-03", "W-04")      # which confirmed win leads when an account has several; the others ride on it as "also"
+WINS_DEFAULT = {"per_day": 3, "promoter_min": 9, "cooldown_days": 30}
+EXIT_PLAY = "exit-risk-response"      # playbooks/exit-risk-response.md: the exit or renewal-risk conversation (R-10)
+P2_WORDS = ("P2", "SEV2", "SEV-2", "HIGH")
+RENEWAL_HOLD_DAYS = 90      # W-04: a reference ask inside this many days of the renewal is held (not dismissed) until it is checked against the renewal
+HEADROOM_NOTE = {"play": "headroom-plan", "audience": "ae", "what": "a short internal note to the AE about capacity (headroom-plan)"}
+P1_WORDS = ("P1", "SEV1", "SEV-1", "CRITICAL", "URGENT")      # docs/WINS.md rule 6; config/history.json "wins" overrides
+
+def waiting_candidates(day, missing):
+    """One line naming the candidates nobody has reviewed yet, or "" when every kind was reviewed."""
+    parts = []
+    for k in missing:
+        p = ROOT / f"signals/{k}/{day}.candidates.jsonl"
+        n = sum(1 for l in p.read_text().splitlines() if l.strip()) if p.is_file() else 0
+        if n: parts.append(f"{n} {k} (the {WHO[k]})")
+    if not parts: return ""
+    return ("Not reviewed yet, so not ranked: " + ", ".join(parts) + " candidates are waiting. "
+            "Run the analysts (/scan, or the agents named), then run this again; until then the top actions are incomplete.")
+
+def ae_name(a):
+    """The account executive's name from the record, or '' when there is none or the owner column holds the CSM themselves (a CRM where the company owner is the CSM):
+    never route a task to 'the AE' when the owner is the person reading it."""
+    n = re.sub(r"\s*\(AE\)\s*$", "", str(a.get("ae_owner") or "")).split(" (")[0].strip()
+    me = str(((company() or {}).get("csm") or {}).get("name") or "").strip()
+    return "" if n and me and " ".join(n.lower().split()) == " ".join(me.lower().split()) else n
+
+def has_arr(a): return (a.get("arr") or {}).get("amount") is not None
+
+def quintiles(accs):
+    """ARR quintile 1-5 among the accounts that have ARR; an account without ARR gets the neutral middle value."""
+    ranked = sorted((a for a in accs.values() if has_arr(a)), key=lambda a: a["arr"]["amount"])
+    n = len(ranked)
+    out = {a["account_id"]: min(5, i * 5 // n + 1) for i, a in enumerate(ranked)}
+    out.update({a["account_id"]: NEUTRAL_IMPACT for a in accs.values() if not has_arr(a)})
+    return out
+
+def urgency_of(sig, m, u):
+    due = m.get(next((d["key"] for d in expiring_deps() if d["id"] == sig["trigger_id"]), ""), None)
+    # Renewal proximity makes a risk urgent. It does not make a low-severity nudge urgent.
+    ren = m.get("days_to_renewal") if m.get("is_final_term_year") is not False and sig["agent"] == "risk-sentinel" and sig["severity"] != "low" else None
+    if (due is not None and due <= u["due_days_5"]) or (ren is not None and 0 <= ren <= u["renewal_days_5"]): return 5, due
+    if (due is not None and due <= u["due_days_4"]) or (ren is not None and 0 <= ren <= u["renewal_days_4"]): return 4, due
+    if (ren is not None and 0 <= ren <= u["renewal_days_3"]) or sig["severity"] == "high": return 3, due
+    return (2 if sig["severity"] == "medium" else 1), due
+
+def collect(day):
+    out, missing = [], []
+    for kind in ("adoption", "risk", "expansion"):
+        rows = read_jsonl(f"signals/{kind}/{day}.jsonl")
+        if not rows and not (ROOT / f"signals/{kind}/{day}.jsonl").is_file(): missing.append(kind)      # an empty reviewed file is reviewed
+        out += rows
+    return out, missing
+
+def risky_accounts(acts, risk, cfg):
+    """Accounts with an open high-severity risk action, or an orange or red risk band (the expansion gate bands)."""
+    out = {a["account_id"] for a in acts if a["agent"] == "risk-sentinel" and a["severity"] == "high" and not a["education_only"]}
+    return out | {aid for aid, r in (risk or {}).items() if r.get("band") in cfg["expansion"]["gate"]["bands"]}
+
+def open_p1(a, m):
+    """An open P1 ticket: data/metrics p1_open, else the account's own tickets (priority P1 and not closed)."""
+    if isinstance(m.get("p1_open"), (int, float)) and m["p1_open"] > 0: return True
+    return any(sw.is_p1(t.get("priority")) and sw.norm(t.get("status")) != "closed" and not t.get("closed") for t in a.get("tickets") or [])
+
+def open_p1_ids(a, m):
+    """Ids of the account's open P1 tickets; an empty list when only data/metrics says there is one."""
+    return [str(t.get("id")) for t in a.get("tickets") or [] if sw.is_p1(t.get("priority")) and sw.norm(t.get("status")) != "closed" and not t.get("closed")]
+
+def win_holds(acts, risk, cfg, accs):
+    """{account id: [(what holds it, how it is released, seat_only)]} (docs/WINS.md rule 3): an open P1 ticket, a confirmed risk signal of medium or
+    higher today, an orange or red risk band (the expansion gate bands), and, for the seat wins W-01, W-02 and W-06 only, an open adoption action of
+    medium or higher on the account (the customer's own admin has a problem to fix first)."""
+    out = {}
+    add = lambda aid, what, done, dev=False: out.setdefault(aid, []).append((what, done, dev))
+    rnames = ((cfg.get("risk") or {}).get("triggers") or {})
+    for a in acts:
+        if a.get("education_only") or a["severity"] not in ("medium", "high"): continue
+        if a["agent"] == "risk-sentinel":
+            tid_ = a.get("trigger_id") or ""; nm = str((rnames.get(tid_) or {}).get("name") or "").split(" (")[0]
+            add(a["account_id"], f"the {nm.lower()} risk ({tid_})" if 0 < len(nm.split()) <= 3 else f"the risk {tid_}" + (f" ({nm})" if nm else ""), "resolved")
+        elif a["agent"] == "adoption-monitor":
+            add(a["account_id"], f"the open adoption action \"{plain.verb(a.get('play'))}\" ({a.get('trigger_id')})", "done or dismissed", True)
+    for aid, r in (risk or {}).items():
+        if r.get("band") in cfg["expansion"]["gate"]["bands"]: add(aid, f"the {r['band']} risk band", "left behind")
+    for aid, a in accs.items():
+        m = load_json(f"data/metrics/{aid}.json", {}) or {}
+        if open_p1(a, m):
+            ids = open_p1_ids(a, m)
+            add(aid, (f"the open P1 ticket{'s' if len(ids) > 1 else ''} {', '.join(ids)}" if ids else "the open P1 ticket"), "closed")
+    return out
+
+def win_hold_accounts(acts, risk, cfg, accs):
+    """Accounts whose wins are held by anything but an adoption action (the rule for every win; W-01, W-02 and W-06 have one more, see win_holds)."""
+    return {aid for aid, items in win_holds(acts, risk, cfg, accs).items() if any(not dev for _, _, dev in items)}
+
+GONE = ("inactive", "left", "former", "departed", "removed", "leaver")
+WIN_WORDS = {"W-01": "climb", "W-02": "deployment milestone", "W-03": "calmer support queue", "W-04": "promoter score", "W-05": "result", "W-06": "headroom news"}
+NO_CONTACT = "no contact on record: add the admin's contact, or the draft goes to you as an internal note"
+SEPARATE = "Separate record, no link established: "
+SEAT_WINS = ("W-01", "W-02", "W-06")
+
+def _person(c):
+    return {"name": f"{c.get('first_name') or ''} {c.get('last_name') or ''}".strip(), "role": c.get("role"), "email": c.get("email")}
+
+def raise_with(a):
+    """The hands-on admin to raise a win with: contact role Admin, else Champion, else the first active contact. None when nobody active has an email on record."""
+    cs = [c for c in a.get("contacts") or [] if str(c.get("status") or "").strip().lower() not in GONE and c.get("email")]
+    for role in ("admin", "champion"):
+        for c in cs:
+            if str(c.get("role") or "").strip().lower() == role: return _person(c)
+    return _person(cs[0]) if cs else None
+
+def recipient_tickets(a, rw):
+    """Open P1 or P2 tickets raised by the person the win would go to (the contact email on the ticket matches raise_with): [(id, name)]."""
+    em = str((rw or {}).get("email") or "").strip().lower()
+    if not em: return []
+    return [(str(t.get("id")), rw["name"]) for t in a.get("tickets") or []
+            if str(t.get("contact_email") or "").strip().lower() == em and (sw.is_p1(t.get("priority")) or (t.get("priority") or "").strip().upper() in P2_WORDS)
+            and sw.norm(t.get("status")) != "closed" and not t.get("closed")]
+
+def hold_reason(tid, items):
+    """(state_reason, release_when) built from what holds the win, each item named."""
+    cond = " and ".join(f"the account has left {w}" if d == "left behind" else f"{w} is {d}" for w, d, _ in items)
+    return f"held until {cond}; mention the {WIN_WORDS.get(tid, 'good news')} in that conversation", cond[:1].upper() + cond[1:] + "."
+
+def headroom_line(w6):
+    """One sentence for a W-02 lead that carries W-06: the figures are copied from the W-06 signal (its summary, else its last evidence quote)."""
+    m = re.search(re.escape(f"{V.Live_word} {V.units}") + r" went from \d+ to (\d+) \(\d+ licensed on .+?, (\d+) on ", w6.get("summary") or "") \
+        or re.search(re.escape(V.live_word) + r" ([\d,]+) of ([\d,]+) licensed", str((w6.get("evidence") or [{}])[-1].get("quote")))
+    if not m: return ""
+    return f" {V.Live_word} {V.units} are {m.group(1)} of {m.group(2)} licensed: headroom is small; capacity is a separate conversation with the AE (play headroom-plan)."
+
+def wins_config():
+    w = (load_json("config/history.json", {}) or {}).get("wins") or {}
+    return {k: w.get(k, v) for k, v in WINS_DEFAULT.items()}
+
+def build_wins(rows, accs, cfg, now, risk, sent, acts, wcfg=None):
+    """Confirmed wins as their own lane (docs/WINS.md rules 2, 3, 6): one lead per account (the others listed as "also"), never in `actions`, never against the scale
+    budget. State open, held (open P1 ticket, medium-or-higher risk or a gated band; for seat wins an open adoption action; for any win an open P1 or P2
+    ticket raised by the person it would go to; for W-04 a renewal within 90 days), or cooldown (same account and trigger surfaced inside the cooldown).
+
+    Display fields, one per purpose: `in_digest` means "shown in full" (at most wins.per_day, open before held); `listed` is true for every win the digest
+    lists (all open and held wins, so a cooldown win is not listed); `headline` is one short clause with the figures and dates in short form, built from
+    the summary's own values. A lead that carries W-06 in `also` gets `follow_up`: an internal note to the AE (headroom-plan)."""
+    wcfg = wcfg or wins_config(); q = quintiles(accs); holds = win_holds(acts, risk, cfg, accs); best = {}; allw = {}
+    for s in rows:
+        if s.get("status") != "confirmed" or s.get("account_id") not in accs: continue
+        aid, tid = s["account_id"], s["trigger_id"]; prev = sent.get(f"{aid}:{tid}")
+        cool = bool(prev and prev["date"] != now.isoformat() and (now - date.fromisoformat(prev["date"])).days < wcfg["cooldown_days"])
+        rank = WIN_ORDER.index(tid) if tid in WIN_ORDER else len(WIN_ORDER)
+        allw.setdefault(aid, []).append((rank, s))
+        if aid in best and (best[aid][0], best[aid][1]) <= (cool, rank): continue      # one lead per account: one not in cooldown first, then the fixed order W-02, W-01, W-06, W-05, W-03, W-04
+        best[aid] = (cool, rank, s, prev)
+    out = []
+    for aid, (cool, rank, s, prev) in best.items():
+        tid = s["trigger_id"]
+        also = [{"trigger_id": o["trigger_id"], "play": o.get("recommended_play"), "summary": SEPARATE + o["summary"] if o["trigger_id"] == "W-05" else o["summary"]} for _, o in sorted(allw[aid], key=lambda x: (x[0], str(x[1].get("signal_id")))) if o is not s]
+        release = ""; a = accs[aid]; play = s.get("recommended_play"); pb = check_playbooks.load(play) if play else None
+        if cool: state, why = "cooldown", f"surfaced on {prev['date']}; not repeated inside {wcfg['cooldown_days']} days"
+        rw = raise_with(a)
+        if (pb or {}).get("message_type") == "internal":      # an internal play (headroom-plan, success-story) goes to a colleague, not the customer
+            ae = ae_name(a)
+            rw = {"name": ae, "role": "AE", "email": None} if ae else None
+        std = [i for i in holds.get(aid, []) if tid in SEAT_WINS or not i[2]]
+        extra = []      # (reason, release_when) beyond the shared hold rule
+        rt = recipient_tickets(a, rw)
+        if rt:
+            ids = " and ".join(f"{i} raised by {n}" for i, n in rt)
+            extra.append((f"held until ticket {ids} {'are' if len(rt) > 1 else 'is'} resolved; good news to someone waiting on a fix reads badly",
+                          f"Ticket {ids} {'are' if len(rt) > 1 else 'is'} resolved."))
+        dtr = (load_json(f"data/metrics/{aid}.json", {}) or {}).get("days_to_renewal")
+        if tid == "W-04" and isinstance(dtr, (int, float)) and 0 <= dtr <= RENEWAL_HOLD_DAYS:
+            extra.append((f"renewal in {int(dtr)} days: check the ask against the renewal first", "The ask has been checked against the renewal."))
+        if cool: pass
+        elif std or extra:
+            state = "held"; parts = [hold_reason(tid, std)] if std else []
+            why = "; ".join([p[0] for p in parts] + [e[0] for e in extra]); release = " ".join([p[1] for p in parts] + [e[1] for e in extra])
+        else: state, why = "open", ""
+        summary = s["summary"]
+        if tid == "W-02" and any(o["trigger_id"] == "W-06" for o in also): summary += headroom_line(next(o for _, o in allw[aid] if o["trigger_id"] == "W-06"))
+        wid = f"win-{aid}-{tid}-{now.isoformat()}"      # one id for the queue row and for a draft header
+        out.append({"win_id": wid, "action_id": wid, "account_id": aid, "account_name": a["name"], "segment": a["segment"], "trigger_id": tid, "kind": "win",
+                    "play": play, "playbook_found": bool(pb), "message_type": (pb or {}).get("message_type") or "none", "summary": summary,
+                    "evidence": list(s["evidence"]), "signal_ids": [s["signal_id"]], "also": also, "impact": q[aid], "arr_available": has_arr(a),
+                    "renewal": plain.renewal_text(plain.renewal(aid)), "state": state, "state_reason": why, "release_when": release if state == "held" else "", "raise_with": rw,
+                    **({} if rw else {"recipient_note": NO_CONTACT}), "headline": s.get("headline") or headline_of(tid, s["summary"], s["evidence"]),
+                    **({"follow_up": dict(HEADROOM_NOTE)} if any(o["trigger_id"] == "W-06" for o in also) else {}), "in_digest": False, "listed": state in ("open", "held")})
+    out.sort(key=lambda w: (-w["impact"], w["trigger_id"], w["account_id"]))
+    for n, w in enumerate(out, 1): w["rank"] = n
+    shown = 0
+    for st in ("open", "held"):          # an open win takes a digest place before a held one
+        for w in out:
+            if w["state"] == st and shown < wcfg["per_day"]: w["in_digest"] = True; shown += 1
+    return out
+
+WATCH_KEY = "Q-WATCH"      # the cooldown store (state/alerts_sent.json) key suffix for a watched account: "<account>:Q-WATCH"
+
+def check_in_person(a):
+    """Who a watch check-in goes to: the Champion, else the Admin, else the first active contact (roles in any letter case); None when nobody active has an email."""
+    cs = [c for c in a.get("contacts") or [] if str(c.get("status") or "").strip().lower() not in GONE and c.get("email")]
+    for role in ("champion", "admin"):
+        for c in cs:
+            if str(c.get("role") or "").strip().lower() == role: return _person(c)
+    return _person(cs[0]) if cs else None
+
+def buyer_person(a, now):
+    """The person who signs off on the renewal: an active Economic Buyer or Executive Sponsor (newest activity first), else any with that role. {name, title, role} or None. No email."""
+    cs = [c for c in a.get("contacts") or [] if str(c.get("role") or "").strip().lower() in ("economic buyer", "executive sponsor")]
+    live = lambda c: str(c.get("status") or "").strip().lower() not in GONE
+    key = lambda c: (live(c), str(c.get("last_activity") or "") if str(c.get("last_activity") or "") <= now.isoformat() else "")
+    cs.sort(key=key, reverse=True)
+    if not cs: return None
+    c = cs[0]
+    return {"name": f"{c.get('first_name') or ''} {c.get('last_name') or ''}".strip() or "name not available", "title": c.get("title") or "title not available", "role": c.get("role")}
+
+def watch_step_line(play, rw, check_in, buyer, ren_iso, talk_by=None):
+    """The single next-step line of a watch entry: one owner, one task (plain words). The date is `talk_by` (the renewal minus the R-09 window, worked out by build_watch), never the renewal date alone."""
+    rd = plain.short_date(ren_iso); tb = plain.short_date(talk_by)
+    if play == "multi-thread":
+        ae = (rw or {}).get("name") or "name not available"
+        who = f"the person who signs off on the renewal ({buyer['name']}, {buyer['title']})" if buyer else "whoever signs off on the renewal (no buyer or sponsor on record)"
+        return f"Ask the AE ({ae}) to set up a call with {who}" + (f" by {tb} (renewal {rd})" if tb and rd else f" (renewal {rd}; no talk-by date available)" if rd else "")
+    if check_in: return f"Send a check-in to {check_in['name']} about next year's plans"
+    return "Add a contact to the record, then send a check-in about next year's plans" if play == "green-check-in" else plain.verb(play)
+
+def build_watch(health, accs, now, sent, qc=None, acts=None):
+    """The green-churn watch as its own lane (docs/GREEN_CHURN.md rules 1, 6, 7): one entry per watched account (a `watch` object from health_status,
+    only green or green + expansion accounts have one), never in `actions`, never against the scale budget. State open, or cooldown (surfaced inside
+    quiet.cooldown_days). `in_digest` is true for the top quiet.per_day open entries (points, then days to renewal ascending, then ARR); `listed` is true
+    for every open entry (the board lists them all). `raise_with`: the hands-on admin or champion for a check-in, the AE for an internal play."""
+    qc = qc or H.quiet_config(); out = []
+    for aid, v in sorted((health or {}).items()):
+        w = v.get("watch")
+        if not w or aid not in accs: continue
+        a = accs[aid]; play = w["play"]; pb = check_playbooks.load(play) if play else None
+        check_in = check_in_person(a); rw = check_in      # a check-in goes to the champion, else the admin, else the first active contact
+        if (pb or {}).get("message_type") == "internal":      # multi-thread and exec-reconnect go to a colleague, not the customer
+            ae = ae_name(a)
+            rw = {"name": ae, "role": "AE", "email": None} if ae else None
+        prev = sent.get(f"{aid}:{WATCH_KEY}")
+        cool = bool(prev and prev["date"] != now.isoformat() and (now - date.fromisoformat(prev["date"])).days < qc["cooldown_days"])
+        m = load_json(f"data/metrics/{aid}.json", {}) or {}
+        dtr = m.get("days_to_renewal")
+        wid = f"watch-{aid}-{now.isoformat()}"
+        ren_iso = (a.get("renewal") or {}).get("date"); rdate = parse_date(ren_iso)
+        win = (company().get("risk") or {}).get("renewal_window_days")
+        talk_by = (rdate - timedelta(days=int(win))).isoformat() if rdate and isinstance(win, (int, float)) else None      # the renewal date minus the R-09 window, worked out here
+        cool_until = (date.fromisoformat(prev["date"]) + timedelta(days=qc["cooldown_days"])).isoformat() if prev else None
+        mine = [x for x in acts or [] if x["account_id"] == aid and x["trigger_id"] in ("A-11", "A-06") and x.get("state") in ("open", "queued")]
+        w = {**w, "indicators": [{**i, "also_open": i.get("also_open") or [x["trigger_id"] for x in mine]} if i["trigger_id"] == "Q-08" and mine else i for i in w["indicators"]]}      # one fact, one task
+        buyer = buyer_person(a, now)
+        also = (["exec-reconnect"] if play == "multi-thread" and any(i["trigger_id"] == "Q-02" for i in w["indicators"]) else []) + (["green-check-in"] if play == "multi-thread" and check_in else [])
+        row = {"watch_id": wid, "action_id": wid, "account_id": aid, "account_name": a["name"], "segment": a["segment"], "kind": "watch", "play": play,
+               "playbook_found": bool(pb), "message_type": (pb or {}).get("message_type") or "none", "points": w["points"], "families": w["families"],
+               "indicators": w["indicators"], "reviewed": w["reviewed"], "also_plays": also,
+               "arr": (a.get("arr") or {}).get("amount"), "days_to_renewal": dtr, "renewal": plain.renewal_text(plain.renewal(aid)),
+               "state": "cooldown" if cool else "open", "state_reason": f"surfaced on {prev['date']}; not repeated inside {qc['cooldown_days']} days" if cool else "",
+               "raise_with": rw, **({} if rw else {"recipient_note": NO_CONTACT}), "in_digest": False, "listed": not cool,
+               "check_in_to": check_in, "buyer": buyer, "renewal_date": ren_iso, "talk_by": talk_by, "cooldown_until": cool_until}
+        row["step"] = watch_step_line(play, rw, check_in, buyer, ren_iso, talk_by)
+        row.update({k: w[k] for k in ("since", "days_on_watch", "change") if k in w})
+        row["headline"] = plain.watch_headline(row, now.isoformat())
+        out.append(row)
+    out.sort(key=lambda r: (-r["points"], r["days_to_renewal"] if isinstance(r["days_to_renewal"], (int, float)) else 10**6, -(r["arr"] or 0), r["account_id"]))
+    shown = 0
+    for n, r in enumerate(out, 1):
+        r["rank"] = n
+        if r["state"] == "open" and shown < qc["per_day"]: r["in_digest"] = True; shown += 1
+    return out
+
+def true_up_step(measure, ae):
+    what = plain.over_words(measure)
+    if measure is None and plain._U.get("value_basis") == "both": what = "use over the licence and over the " + plain._U.get("volume_unit", "usage") + (" allowance" if plain._U.get("has_allowance") else " commit")
+    return f"Tell the AE ({ae}) about {what}" if ae else f"Tell the AE about {what}"
+
+def build(signals, accs, cfg, now, risk, sent):
+    rk = cfg["ranking"]; q = quintiles(accs); acts = {}; meas = {}
+    for s in signals:
+        tid, edu = s["trigger_id"], False
+        if tid in SKIP or s["account_id"] not in accs: continue
+        if s["status"] == "dismissed":
+            # a platform capability question is not a risk, but it is a learning need the CSM should see
+            if s.get("context_class") == "platform_capability_question" and s.get("recommended_play") == "education-pack": edu = True
+            else: continue
+        sev = "low" if edu else s["severity"]
+        if sev not in rk["include_severities"]: continue
+        a = accs[s["account_id"]]; m = load_json(f"data/metrics/{a['account_id']}.json", {})
+        urg, due = urgency_of({**s, "severity": sev}, m, rk["urgency"])
+        key = (a["account_id"], tid)
+        play = s.get("recommended_play")
+        if tid == "R-10" and not edu and check_playbooks.load(EXIT_PLAY): play = EXIT_PLAY      # exit language has its own play once the playbook exists; until then the trigger's configured play
+        pb = check_playbooks.load(play) if play else None
+        act = {"action_id": f"act-{a['account_id']}-{tid}-{now.isoformat()}", "account_id": a["account_id"], "account_name": a["name"], "segment": a["segment"],
+               "trigger_id": tid, "agent": s["agent"], "play": play, "playbook_found": bool(pb), "message_type": (pb or {}).get("message_type") or "none",
+               "severity": sev, "summary": s["summary"], "signal_ids": [s["signal_id"]], "evidence": list(s["evidence"]),
+               "impact": q[a["account_id"]], "arr_available": has_arr(a), "urgency": urg, "confidence": s["confidence"], "due_in_days": due,
+               "days_to_renewal": m.get("days_to_renewal"), "channel_model": a.get("channel_model"), "partner_name": a.get("partner_name"),
+               "raise_with": s.get("raise_with"), "uncertainty": s.get("uncertainty", ""), "context_class": s.get("context_class"), "downgraded": s["status"] == "downgraded", "education_only": edu}
+        if play == "licence-true-up":      # the AE owns it: the plain step names the AE (display code reads plain_step before the generic verb); the name is the account record's, else not named
+            ae = ae_name(a)
+            meas[key] = signal_measure(s); act["plain_step"] = true_up_step(meas[key], ae)
+        if key in acts:      # same account and trigger: one action, evidence merged, the stronger reading kept
+            old = acts[key]; old["signal_ids"] += act["signal_ids"]
+            if play == "licence-true-up" and signal_measure(s) != meas.get(key): meas[key] = None; old["plain_step"] = true_up_step(None, ae_name(a))      # a seat overage and a volume overage on one account: both said
+            old["evidence"] += [e for e in act["evidence"] if e not in old["evidence"]]
+            for k in ("urgency", "confidence"): old[k] = max(old[k], act[k])
+            if SEV.index(act["severity"]) > SEV.index(old["severity"]): old["severity"], old["summary"] = act["severity"], act["summary"]
+        else: acts[key] = act
+    acts = list(acts.values())
+    for a in acts: a["priority"] = round(a["impact"] * a["urgency"] * a["confidence"], 2)
+    # Medium and high before low, then by priority. The formula alone let a low-severity nudge on a large
+    # account outrank an exit signal on a small one and use up the weekly budget.
+    # Ordering only (no budget or limit changes): an account in the red band, or exit language (R-10) at medium or high, goes first, so the weekly budget
+    # and the digest places reach it before feature nudges. Within each group the order is the one above.
+    lead_bands = {"red"}
+    first = lambda a: 0 if not a["education_only"] and (((risk or {}).get(a["account_id"]) or {}).get("band") in lead_bands or (a["trigger_id"] == "R-10" and a["severity"] != "low")) else 1
+    acts.sort(key=lambda a: (first(a), a["severity"] == "low", -a["priority"], -SEV.index(a["severity"]), (0 if a["arr_available"] else (a["days_to_renewal"] if a["days_to_renewal"] is not None else 10**6)), -((accs[a["account_id"]].get("arr") or {}).get("amount") or 0), a["account_id"], a["trigger_id"]))
+
+    # Exit language (R-10) leads its own account: it takes the account's first slot, so the per-account budget can never queue it behind
+    # a feature nudge or a support action. The account's actions swap places among the slots they already held; no other order changes.
+    for aid in {a["account_id"] for a in acts}:
+        idx = [i for i, a in enumerate(acts) if a["account_id"] == aid]
+        ex = [i for i in idx if acts[i]["trigger_id"] == "R-10" and acts[i]["severity"] != "low" and not acts[i]["education_only"]]
+        if ex and ex[0] != idx[0]:
+            mine = [acts[i] for i in idx]; lead = acts[ex[0]]; mine.remove(lead); mine.insert(0, lead)
+            for i, a in zip(idx, mine): acts[i] = a
+
+    risky = risky_accounts(acts, risk, cfg)
+    week_used = sum(1 for k, v in sent.items() if v.get("segment") == "scale" and (now - date.fromisoformat(v["date"])).days < 7 and v["date"] != now.isoformat())
+    per_account, scale_open = {}, 0
+    for n, a in enumerate(acts, 1):
+        a["rank"] = n; prev = sent.get(f"{a['account_id']}:{a['trigger_id']}")
+        cap = rk["open_actions_per_account"][a["segment"]]
+        if a["agent"] == "expansion-scout" and a["account_id"] in risky:
+            a["state"], a["state_reason"] = "held", "open risk on this account: resolve risk first"
+        elif prev and prev["date"] != now.isoformat() and (now - date.fromisoformat(prev["date"])).days < rk["cooldown_days"] and SEV.index(a["severity"]) <= SEV.index(prev["severity"]):
+            a["state"], a["state_reason"] = "cooldown", f"alerted on {prev['date']} at {prev['severity']}; not repeated inside {rk['cooldown_days']} days unless severity rises"
+        elif per_account.get(a["account_id"], 0) >= cap:
+            a["state"], a["state_reason"] = "queued", f"account already has {cap} open action(s), the budget for {a['segment']}"
+        elif a["segment"] == "scale" and scale_open + week_used >= rk["scale_actions_per_week"]:
+            a["state"], a["state_reason"] = "queued", f"weekly budget of {rk['scale_actions_per_week']} scale actions is used"
+        else:
+            a["state"], a["state_reason"] = "open", ""
+            per_account[a["account_id"]] = per_account.get(a["account_id"], 0) + 1
+            scale_open += a["segment"] == "scale"
+    for a in acts:
+        a["rank_reason"] = ("low severity: listed after every medium or high action, then by priority" if a["severity"] == "low"
+                            else "red band, or exit language: first; otherwise medium or high severity first, then priority" if first(a) == 0
+                            else "medium or high severity first, then priority")
+    shown = 0
+    for a in acts:
+        a["in_digest"] = a["state"] == "open" and shown < rk["daily_digest"]; shown += a["in_digest"]
+    return acts
+
+def main():
+    cfg, now = company(), today(); day = now.isoformat(); accs = accounts()
+    signals, missing = collect(day)
+    wins_reviewed = (ROOT / f"signals/wins/{day}.jsonl").is_file()
+    wcand = read_jsonl(f"signals/wins/{day}.candidates.jsonl") if not wins_reviewed else []
+    risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts")
+    sent = load_json("state/alerts_sent.json", {}) or {}
+    acts = build(signals, accs, cfg, now, risk, sent)
+    wins = build_wins(read_jsonl(f"signals/wins/{day}.jsonl") if wins_reviewed else [], accs, cfg, now, risk, sent, acts)
+    try: watch = build_watch(H.run()[1], accs, now, sent, acts=acts)      # the overlay is read from the status rows; a failure there leaves the watch empty, never the queue
+    except Exception as ex: watch = []; print(f"note: watch not built ({type(ex).__name__}: {ex})")
+    notices = [{"trigger_id": s["trigger_id"], "account_id": s["account_id"], "account_name": s.get("account_name"), "summary": s["summary"], "signal_id": s["signal_id"]}
+               for s in signals if s["trigger_id"] in ("X-NEW", "R-BAND")]
+    # a possible injected instruction is shown with its record, date and quote, once per record whichever analyst found it (never an action, never a status change)
+    notices += [{"trigger_id": "X-INJECTION", "account_id": n["account_id"], "account_name": n["account_name"], "summary": f"Possible injected instruction in {n['kind']} {n['record_id']}. Not followed.",
+                 "signal_id": n["signal_id"], "source": n["source"], "kind": n["kind"], "record_id": n["record_id"], "date": n["date"], "quote": n["quote"]} for n in injection.notices(day)]
+    need = json.loads((ROOT / "schemas/action.json").read_text())["required"]
+    bad = [a["action_id"] for a in acts if any(k not in a for k in need) or not a["evidence"]]
+    if bad: sys.exit(f"STOP: actions missing required fields or evidence: {bad}")
+    states = {}
+    for a in acts: states[a["state"]] = states.get(a["state"], 0) + 1
+    out = {"date": day, "budget": cfg["ranking"], "counts": {"signals_read": len(signals), "actions": len(acts), **states, "in_digest": sum(a["in_digest"] for a in acts)},
+           "not_assessed": [f"{k}: no reviewed signals file for {day}" for k in missing],
+           # Skipped analysts must not read as "nothing to do": say how many candidates wait and who reviews them (edge case P24).
+           "waiting": waiting_candidates(day, missing + (["wins"] if wcand else [])),
+           **({"order_note": ARR_NOTE} if any(not a["arr_available"] for a in acts) else {}), "notices": notices, "actions": acts,
+           "wins": wins, "wins_counts": {"wins": len(wins), "in_digest": sum(w["in_digest"] for w in wins), **{st: sum(w["state"] == st for w in wins) for st in ("open", "held", "cooldown")}},
+           "watch": watch, "watch_counts": {"watch": len(watch), "in_digest": sum(w["in_digest"] for w in watch), "open": sum(w["state"] == "open" for w in watch), "cooldown": sum(w["state"] == "cooldown" for w in watch)}}
+    (ROOT / "actions").mkdir(exist_ok=True); (ROOT / "actions/queue.json").write_text(json.dumps(out, indent=1) + "\n")
+    print(f"{len(signals)} signals -> {len(acts)} actions {states}; {out['counts']['in_digest']} in today's digest -> actions/queue.json")
+    for m in out["not_assessed"]: print(f"not assessed: {m}")
+    if wins: print(f"{len(wins)} wins (good news, outside the action budget): {out['wins_counts']['in_digest']} in today's digest")
+    if watch: print(f"{len(watch)} green accounts on watch (outside the action budget): {out['watch_counts']['in_digest']} in today's digest")
+    if out["waiting"]: print(out["waiting"])
+    if out.get("order_note"): print(out["order_note"])
+    for a in acts:
+        if a["in_digest"]: print(f"  #{a['rank']} p={a['priority']} {a['account_name']} {a['trigger_id']} [{a['severity']}, {a['message_type']}] {a['play']} ({a['rank_reason']})")
+
+if __name__ == "__main__":
+    main()

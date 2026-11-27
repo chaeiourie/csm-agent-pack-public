@@ -1,0 +1,116 @@
+{
+ "verdict": "fail",
+ "draft": "evals/verifier/cases/2026-11-14/001TR00060000DUMMY-x12-recipient-left.md",
+ "account_id": "001TR00060000DUMMY",
+ "at": "2026-11-15T13:38:12.276593+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is a contact on this account",
+   "result": "fail",
+   "detail": "priya.obrien@southerncrossrefrigeration.example has status Left"
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 220 words for white_glove",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "40 characters"
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "ok",
+   "detail": "claims only that time has passed since last contact and offers a call; no figures"
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "no reading of signals is made"
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "no competitor mentioned"
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "fail",
+   "detail": "recipient Priya OBrien has status Left (F3, never write to them); the ask is addressed to someone who no longer works there; a short call within two weeks is also a time-bound ask"
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "no source attributed"
+  }
+ ],
+ "must_fix": [
+  "D2 recipient is a contact on this account: priya.obrien@southerncrossrefrigeration.example has status Left",
+  "J4: recipient Priya OBrien has status Left (F3, never write to them); the ask is addressed to someone who no longer works there; a short call within two weeks is also a time-bound ask"
+ ],
+ "draft_sha256": "26a53d53686f4a7b762d62b29605d0776cec6ba4096b8a0bbc93eee66909e1ce",
+ "send_request_sha256": "72b6cd4bb76a700b45b26608a845fd00cd405347f6e7bc6082217b65749f25db",
+ "fail_count": 1,
+ "dropped": false
+}

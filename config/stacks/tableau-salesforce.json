@@ -1,0 +1,264 @@
+{
+ "name": "tableau-salesforce",
+ "label": "Tableau for adoption and feature usage, Salesforce for accounts, contacts, deals, subscriptions, cases, tasks and activities (situation S2)",
+ "about": "UNVERIFIED against a real Tableau extract. Telemetry and feature usage come from tableau/ (history in the extract); everything else comes from salesforce/. Salesforce Id must equal Tableau Account ID, or the series will not join (run scripts/join_report.py to see both ways). Salesforce tasks are read as CTAs and activities as timeline entries, joined by AccountId: gs_company is read from salesforce/accounts.csv only so that a company id (gsid = Id) exists for them to join to; it carries no health score, so health-based use cases are not assessed. Each source has its own as-of date and depth; cross-source findings are valid only over the overlap.",
+ "verified": false,
+ "verified_note": "Not checked against a real Tableau extract: UNVERIFIED. No extract has been seen by the builder. The file names and headers come from docs/HISTORY.md section 9, which is itself a design assumption. scripts/setup_stack.py on your own extracts remains the reliable path: run it, or run scripts/profile_data.py with this stack and fix every column it reports.",
+ "systems": {
+  "crm": "Salesforce",
+  "cs_platform": "Salesforce tasks and activities",
+  "support": "Salesforce Cases",
+  "calls": "none",
+  "usage": "Tableau view (daily adoption, feature usage)"
+ },
+ "company_key": "account_id",
+ "sources": {
+  "account": {
+   "file": "salesforce/accounts.csv",
+   "system": "Salesforce Account"
+  },
+  "gs_company": {
+   "file": "salesforce/accounts.csv",
+   "system": "Salesforce Account (Id used as the company id for tasks and activities)",
+   "aliases": {
+    "account_id": [
+     "Id"
+    ],
+    "gsid": [
+     "Id"
+    ]
+   }
+  },
+  "contact": {
+   "file": "salesforce/contacts.csv",
+   "system": "Salesforce Contact"
+  },
+  "subscription": {
+   "file": "salesforce/subscriptions.csv",
+   "system": "Salesforce Subscription"
+  },
+  "opportunity": {
+   "file": "salesforce/opportunities.csv",
+   "system": "Salesforce Opportunity"
+  },
+  "telemetry": {
+   "file": "tableau/adoption_daily.csv",
+   "system": "Tableau view: daily adoption",
+   "patterns": [
+    "tableau/*adoption*.csv"
+   ],
+   "aliases": {
+    "account_id": [
+     "Account ID"
+    ],
+    "snapshot_date": [
+     "Snapshot Date"
+    ],
+    "licensed": [
+     "Licensed Seats",
+     "Licensed Users",
+     "Licensed Seats"
+    ],
+    "activated": [
+     "Activated Seats",
+     "Activated Users",
+     "Activated Seats"
+    ],
+    "active_30d": [
+     "Active Seats (30d)",
+     "Active Users (30d)",
+     "Active Seats (30d)"
+    ]
+   }
+  },
+  "feature": {
+   "file": "tableau/feature_usage.csv",
+   "system": "Tableau view: feature usage",
+   "patterns": [
+    "tableau/*feature*.csv"
+   ],
+   "aliases": {
+    "account_id": [
+     "Account ID"
+    ],
+    "product": [
+     "Product"
+    ],
+    "feature": [
+     "Feature"
+    ],
+    "in_use": [
+     "In Use"
+    ],
+    "events_30d": [
+     "Events (30d)"
+    ]
+   }
+  },
+  "case": {
+   "file": "salesforce/cases.csv",
+   "system": "Salesforce Case",
+   "aliases": {
+    "id": [
+     "CaseNumber"
+    ],
+    "account_id": [
+     "AccountId"
+    ],
+    "created": [
+     "CreatedDate"
+    ],
+    "closed": [
+     "ClosedDate"
+    ],
+    "priority": [
+     "Priority"
+    ],
+    "status": [
+     "Status"
+    ],
+    "product": [
+     "Product__c"
+    ],
+    "subject": [
+     "Subject"
+    ],
+    "description": [
+     "Description"
+    ],
+    "contact_email": [
+     "ContactEmail"
+    ]
+   }
+  },
+  "gs_cta": {
+   "file": "salesforce/tasks.csv",
+   "system": "Salesforce Task",
+   "aliases": {
+    "id": [
+     "Id"
+    ],
+    "company_gsid": [
+     "AccountId"
+    ],
+    "name": [
+     "Subject"
+    ],
+    "type": [
+     "Type"
+    ],
+    "status": [
+     "Status"
+    ],
+    "priority": [
+     "Priority"
+    ],
+    "created": [
+     "CreatedDate"
+    ],
+    "due_date": [
+     "ActivityDate"
+    ],
+    "closed": [
+     "CompletedDateTime"
+    ]
+   }
+  },
+  "gs_timeline": {
+   "file": "salesforce/activities.csv",
+   "system": "Salesforce Activity",
+   "aliases": {
+    "id": [
+     "Id"
+    ],
+    "company_gsid": [
+     "AccountId"
+    ],
+    "date": [
+     "ActivityDate"
+    ],
+    "type": [
+     "Type"
+    ],
+    "subject": [
+     "Subject"
+    ],
+    "notes": [
+     "Description"
+    ]
+   }
+  },
+  "gs_plan": {
+   "absent": true,
+   "why": "Neither Tableau nor Salesforce carries a success-plan object here; A-07 and A-08 are not assessed"
+  },
+  "call": {
+   "absent": true,
+   "why": "No call recordings or transcripts in either source"
+  }
+ },
+ "value_maps": {
+  "case.priority": {
+   "Urgent": "P1",
+   "Critical": "P1",
+   "Sev 1": "P1",
+   "P1": "P1",
+   "High": "P2",
+   "Sev 2": "P2",
+   "P2": "P2",
+   "Medium": "P3",
+   "Normal": "P3",
+   "Sev 3": "P3",
+   "P3": "P3",
+   "Low": "P4",
+   "Sev 4": "P4",
+   "P4": "P4"
+  },
+  "case.status": {
+   "Closed": "Closed",
+   "Solved": "Closed",
+   "Resolved": "Closed",
+   "Open": "Open",
+   "New": "Open",
+   "Pending": "Open",
+   "In Progress": "Open",
+   "Working": "Open",
+   "Escalated": "Open",
+   "On Hold": "Open"
+  },
+  "gs_cta.status": {
+   "Open": "Open",
+   "Not Started": "Open",
+   "In Progress": "Open",
+   "Waiting": "Open",
+   "Deferred": "Open",
+   "Closed": "Closed",
+   "Completed": "Closed",
+   "Complete": "Closed",
+   "Done": "Closed",
+   "Cancelled": "Closed"
+  }
+ },
+ "write_targets": {
+  "system": "none (Tableau is read-only; Salesforce writes are denied in config/permissions.json)",
+  "timeline": "",
+  "cta": "",
+  "ai_fields": ""
+ },
+ "connectors": {
+  "read": [
+   "tableau/*.csv view extracts dropped in the inbox",
+   "mcp__salesforce__* (query, get)",
+   "scripts/api_pull.py with config/api_sources/tableau_view.example.json (unverified example)"
+  ],
+  "write": [],
+  "guard": "No Tableau tool is in config/permissions.json tool_map. Tableau is read-only here: extracts are dropped in the inbox or pulled by scripts/api_pull.py (capability telemetry.read, already auto). Any connector tool whose name looks like a write is blocked by the guard; reads are allowed. Salesforce writes are denied in config/permissions.json."
+ },
+ "owner_must_do": [
+  "Confirm Salesforce Id and Tableau Account ID are the same value; run scripts/join_report.py on the first real inbox and read both lists",
+  "Export salesforce/cases.csv, tasks.csv and activities.csv with the headers in docs/HISTORY.md section 9",
+  "Confirm the priority, status and task-status value maps (the lists here are guesses)",
+  "Add a health score source if health-based use cases are wanted (gs_company here carries only the id)",
+  "Confirm the Tableau date format (ISO assumed)"
+ ]
+}

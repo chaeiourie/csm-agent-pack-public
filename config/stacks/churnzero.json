@@ -1,0 +1,19 @@
+{
+  "name": "churnzero",
+  "label": "Salesforce CRM, ChurnZero CS, support cases, a call recorder",
+  "verified": false,
+  "verified_note": "Not checked against a real export. The column names are the builder's best understanding of what a typical export from this tool calls each field; they have not been checked against a real one. scripts/setup_stack.py on your own export remains the reliable path: run it, or run scripts/profile_data.py with this stack and fix every column it reports.",
+  "about": "For a team that runs customer success in ChurnZero, synced from Salesforce. Accounts, tasks, activities and success plans come from ChurnZero exports keyed by the CRM account id (ChurnZero's Account External ID); the account list, contacts, subscriptions and opportunities stay the Salesforce exports. Product-specific dates are custom account fields.",
+  "systems": {"crm": "Salesforce (default export; the CS platform syncs from it)", "cs_platform": "ChurnZero", "support": "Salesforce Cases or a support desk", "calls": "Gong, Zoom or similar", "usage": "the vendor's usage export"},
+  "company_key": "account_id",
+  "sources": {
+    "gs_company": {"file": "churnzero/accounts.csv", "system": "ChurnZero account export", "patterns": ["churnzero/*account*.csv"], "aliases": {"account_id": ["Account External ID"], "gsid": ["Account External ID"], "health_score": ["ChurnScore"], "lifecycle_stage": ["Lifecycle Phase"], "nps": ["NPS Score"], "last_touch": ["Last Activity Date"], "accounting_sync_expiry": ["Accounting Sync Expiry"], "payroll_key_expiry": ["Payroll Sync Key Expiry"], "maps_key_expiry": ["Maps API Key Expiry"], "trained_admins": ["Certified Admins"], "seasonality": ["Seasonality"], "offer": ["Plan"], "hosting": ["Hosting"], "ai_risk_band": ["AI Risk Band"], "ai_risk_score": ["AI Risk Score"], "ai_last_signal": ["AI Last Signal Date"], "ai_open_signals": ["AI Open Signals"]}},
+    "gs_cta": {"file": "churnzero/tasks.csv", "system": "ChurnZero task export", "aliases": {"company_gsid": ["Account External ID"], "name": ["Subject"], "type": ["Task Type"], "status": ["Status"], "due_date": ["Due Date"], "reason": ["Description"], "priority": ["Priority"]}},
+    "gs_timeline": {"file": "churnzero/activities.csv", "system": "ChurnZero activity export", "aliases": {"company_gsid": ["Account External ID"], "type": ["Activity Type"], "date": ["Activity Date"], "subject": ["Subject"], "notes": ["Description"]}},
+    "gs_plan": {"file": "churnzero/success_plans.csv", "system": "ChurnZero success plan export", "aliases": {"company_gsid": ["Account External ID"], "objective": ["Goal"], "due_date": ["Target Date"], "status": ["Status"], "metric": ["Measure"], "target": ["Target Value"]}}
+  },
+  "value_maps": {"gs_cta.status": {"Completed": "Closed", "In Progress": "Open", "Open": "Open"}},
+  "write_targets": {"system": "ChurnZero", "timeline": "Activity on the account, subject starting [AI]", "cta": "Task assigned to the CSM, subject starting [AI]", "ai_fields": "custom account fields: AI Risk Band, AI Risk Score, AI Last Signal Date, AI Open Signals"},
+  "connectors": {"read": ["a ChurnZero connector's read tools, if one is available; otherwise exports or scripts/api_pull.py"], "write": ["a ChurnZero connector's note, task and field-update tools"], "guard": "No ChurnZero tool is in config/permissions.json tool_map. Until the owner adds entries, every ChurnZero tool whose name looks like a write (create, update, send, delete, upsert) is blocked by the guard, and reads (get, list, search, query) are allowed."},
+  "owner_must_do": ["Check every column name against your own ChurnZero export (this file is unverified)", "Create the custom account fields listed under gs_company.aliases", "Make sure Account External ID holds the Salesforce account id", "Add tool_map entries for a ChurnZero connector's real tool names, with a test for each"]
+}

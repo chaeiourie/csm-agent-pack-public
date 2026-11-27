@@ -1,0 +1,35 @@
+History pack for Pewter Landing Insurance (001CL64510000DUMMY), for risk
+As of 2026-11-14; history on; memory built 2026-11-14 with history on
+Direction: steady. Activation moved 0.1 points (within 2.0) from 86.6% on 15 August 2026 to 86.5% on 14 November 2026 (14 readings over 91 days); active share moved 0.2 points (within 2.0) from 94.1% on 15 August 2026 to 93.9% on 14 November 2026 (14 readings over 91 days); ...
+trend activation_pct: first 86.6 on 2026-08-15, last 86.5 on 2026-11-14, change -0.1 points, 14 readings, gaps none, flat (derived)
+trend activation_pct last year: not available: 0 snapshots between 15 August 2025 to 14 November 2025 (derived)
+trend active_30d_pct: first 94.1 on 2026-08-15, last 93.9 on 2026-11-14, change -0.2 points, 14 readings, gaps none, flat (derived)
+trend licensed: first 1100 on 2026-08-15, last 1100 on 2026-11-14, change 0 seats, 14 readings, gaps none, flat (derived)
+trend features_in_use: first 5 on 2026-08-22, last 5 on 2026-11-14, change 0 features, 4 readings, gaps none, flat (derived)
+trend tickets_opened: first 0 on 2026-09-15, last 1 on 2026-11-14, change 1 tickets, 3 readings, gaps none, flat (derived)
+trend touch_gap_days: first 16 on 2026-10-05, last 16 on 2026-11-09, change 0 days, 3 readings, gaps none, flat (derived)
+trend deal: 3 snapshots; Renewal 006CL6451000000REN: close date moved later 2 time(s) (2026-12-24 to 2027-02-22), stage moved backward 0 time(s) (derived)
+trend not assessed: health_score: not assessed: 0 points over 0 days in the last 91 days; needs at least 4 points spanning 28 days
+trend not assessed: nps: not assessed: 0 points over 0 days in the last 91 days; needs at least 4 points spanning 28 days
+trend candidate T-09 (shadow, for risk): Renewal 006CL6451000000REN: its close date moved later 2 times, from 2026-12-24 to 2027-02-22 between 17 October 2026 and 14 November 2026. [evidence 2026-10-17, 2026-11-14]
+task done 00TCL00000097DUMMY Schedule executive sponsor call: closed 2026-03-30; activation at close 33.3 (snapshot 2026-03-28); after 86.1 (snapshot 2026-05-23, target 2026-05-25); derived. Two readings, not a cause.
+task done 00TCL00000098DUMMY Review activation gap: closed 2026-06-18; activation at close 86.3 (snapshot 2026-06-20); after 86.6 (snapshot 2026-08-15, target 2026-08-13); derived. Two readings, not a cause.
+task done 00TCL00000099DUMMY Follow up on open ticket: closed 2026-09-11; activation at close 86.6 (snapshot 2026-09-12); after 86.4 (snapshot 2026-11-07, target 2026-11-06); derived. Two readings, not a cause.
+task done 00TCL00000100DUMMY Plan renewal conversation: closed 2026-09-21; activation at close 86.5 (snapshot 2026-09-19); after 86.5 (snapshot 2026-11-14, target 2026-11-16); derived. Two readings, not a cause.
+task done 00TCL00000101DUMMY Plan renewal conversation: closed 2026-11-12; activation at close 86.5 (snapshot 2026-11-14); after not available: no snapshot within 10 days of 2027-01-07 (snapshot None, target 2027-01-07); derived. Two readings, not a cause.
+note 2026-11-09 Meeting (5 days old): Reviewed adoption, open tickets and the plan for the next quarter.
+note 2026-10-24 Meeting (21 days old): Walked the admin team through activation and the self-service catalogue.
+note 2026-10-05 Meeting (40 days old): Reviewed adoption, open tickets and the plan for the next quarter.
+note 2026-09-19 Email (56 days old): Shared this month's release notes with the admin team.
+note 2026-09-02 Update (73 days old): Contract and contact details confirmed with the customer.
+note 2026-08-21 Email (85 days old): Shared this month's release notes with the admin team.
+note 2026-08-03 Email (103 days old): Sent the notes and the agreed next steps.
+note 2026-07-20 Update (117 days old): Contract and contact details confirmed with the customer.
+note 2026-07-04 Call (133 days old): Covered open tickets and the next release.
+note 2026-06-14 Meeting (153 days old): Walked the admin team through activation and the self-service catalogue.
+note 2026-05-25 Call (173 days old): Checked the fix with the operations team; they will confirm next week.
+note 2026-05-05 Email (193 days old, stale): Sent the notes and the agreed next steps.
+note 2026-04-22 Update (206 days old, stale): Contract and contact details confirmed with the customer.
+note 2026-04-03 Call (225 days old, stale): Checked the fix with the operations team; they will confirm next week.
+note 2026-03-18 Email (241 days old, stale): Shared this month's release notes with the admin team.
+Not assessed: said_before: no outbox or write log; past_signals: no reviewed signal file for this account in the last 365 days

@@ -1,0 +1,3 @@
+Gavin Zhang (Customer): Quick question. I read that our accounting platform has online booking built in now.
+Gavin Zhang (Customer): Does that mean we wouldn't need Tallyroot Access if we ever looked at it, or do they do different jobs?
+CSM (Tallyroot): Good question. They overlap in part; let me send you a short explainer.

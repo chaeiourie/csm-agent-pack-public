@@ -1,0 +1,506 @@
+{
+ "account_id": "001LR17300000DUMMY",
+ "account_name": "Ochre Cove Capital",
+ "segment": "white_glove",
+ "date": "2026-11-14",
+ "web_profile": null,
+ "facts": [
+  {
+   "id": "F1",
+   "text": "Account name: Ochre Cove Capital",
+   "kind": "account",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json name"
+  },
+  {
+   "id": "F2",
+   "text": "Sender: Sam Rivera, Customer Success, Tallyroot (csm@tallyroot.example)",
+   "kind": "sender",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/company.json csm"
+  },
+  {
+   "id": "F3",
+   "text": "Contact: Daniel Gupta, Service Manager (Champion), daniel.gupta@ochrecovecapital.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json contacts",
+   "email": "daniel.gupta@ochrecovecapital.example",
+   "first_name": "Daniel",
+   "last_name": "Gupta",
+   "title": "Service Manager"
+  },
+  {
+   "id": "F4",
+   "text": "Contact: Imran Iyer, Operations Director (Economic Buyer), imran.iyer@ochrecovecapital.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json contacts",
+   "email": "imran.iyer@ochrecovecapital.example",
+   "first_name": "Imran",
+   "last_name": "Iyer",
+   "title": "Operations Director"
+  },
+  {
+   "id": "F5",
+   "text": "Contact: Nikhil Mori, Dispatch Administrator (Admin), nikhil.mori@ochrecovecapital.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json contacts",
+   "email": "nikhil.mori@ochrecovecapital.example",
+   "first_name": "Nikhil",
+   "last_name": "Mori",
+   "title": "Dispatch Administrator"
+  },
+  {
+   "id": "F6",
+   "text": "Contact: Siti Sharma, Managing Director (Executive Sponsor), siti.sharma@ochrecovecapital.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json contacts",
+   "email": "siti.sharma@ochrecovecapital.example",
+   "first_name": "Siti",
+   "last_name": "Sharma",
+   "title": "Managing Director"
+  },
+  {
+   "id": "F7",
+   "text": "Owns Tallyroot Dispatch (4150 seats)",
+   "kind": "product",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json products_owned",
+   "product": "Tallyroot Dispatch"
+  },
+  {
+   "id": "F8",
+   "text": "Owns Tallyroot Access (3735 seats)",
+   "kind": "product",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json products_owned",
+   "product": "Tallyroot Access"
+  },
+  {
+   "id": "F9",
+   "text": "3128 of 4150 licensed seats are activated (75.4%), as of 14 November 2026",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001LR17300000DUMMY.json activation_pct"
+  },
+  {
+   "id": "F10",
+   "text": "2772 of 3128 activated seats were active in the last 30 days (88.6%)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001LR17300000DUMMY.json active_30d_pct"
+  },
+  {
+   "id": "F11",
+   "text": "The accounting-sync connection expires on 21 August 2027 (in 280 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json gainsight.accounting_sync_expiry",
+   "expiry_field": "accounting_sync_expiry"
+  },
+  {
+   "id": "F12",
+   "text": "The payroll-sync key expires on 30 December 2026 (in 46 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json gainsight.payroll_key_expiry",
+   "expiry_field": "payroll_key_expiry"
+  },
+  {
+   "id": "F13",
+   "text": "The mapping-service API key expires on 13 July 2027 (in 241 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json gainsight.maps_key_expiry",
+   "expiry_field": "maps_key_expiry"
+  },
+  {
+   "id": "F14",
+   "text": "Renewal date: 31 August 2027 (in 290 days)",
+   "kind": "renewal",
+   "customer_safe": false,
+   "not_safe_because": "renewal timing is a commercial topic: for the CSM's preparation, not for an automatic message",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json renewal"
+  },
+  {
+   "id": "F15",
+   "text": "Renewal term type: final year of a 12-month term; the date on record is the end of the term",
+   "kind": "renewal_term",
+   "customer_safe": false,
+   "not_safe_because": "renewal timing is a commercial topic: for the CSM's preparation",
+   "from_call": false,
+   "source": "data/metrics/001LR17300000DUMMY.json is_final_term_year, term_months"
+  },
+  {
+   "id": "F16",
+   "text": "Channel: direct",
+   "kind": "channel",
+   "customer_safe": false,
+   "not_safe_because": "internal routing information",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json channel_model"
+  },
+  {
+   "id": "F17",
+   "text": "Account executive: Kenji Aldous",
+   "kind": "ae",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json ae_owner"
+  },
+  {
+   "id": "F18",
+   "text": "Risk score 10.0, band green",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "state/risk/2026-11-14.json"
+  },
+  {
+   "id": "F19",
+   "text": "Account status: Green (no open risk and no expansion evidence). Growth conversation: CLOSED: no expansion evidence that reaches the threshold",
+   "kind": "status",
+   "customer_safe": false,
+   "not_safe_because": "internal status: never shown or hinted to a customer. It decides whether a growth conversation or a Grow deck is allowed",
+   "from_call": false,
+   "source": "state/health/2026-11-14.json",
+   "status": "green"
+  },
+  {
+   "id": "F20",
+   "text": "Health score 84",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "data/accounts/001LR17300000DUMMY.json gainsight.health_score"
+  },
+  {
+   "id": "F21",
+   "text": "[A-03, medium, 2026-11-14] Activation is 75.4% at day 430, under the 80% expected by day 90, and the history pack shows it falling steadily since early October (activation is down); nothing on record explains it, so check what changed with the customer.",
+   "kind": "signal",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "signal:adoption-A-03-001LR17300000DUMMY-2026-11-14",
+   "trigger_id": "A-03",
+   "play": "activation-plan",
+   "evidence": [
+    {
+     "source": "telemetry",
+     "record_id": "001LR17300000DUMMY",
+     "date": "2026-11-14",
+     "quote": "activated 3128 of 4150 licensed (75.4%)"
+    },
+    {
+     "source": "telemetry",
+     "record_id": "001LR17300000DUMMY",
+     "date": "2026-10-05",
+     "quote": "activated 3626 of 4150 licensed"
+    },
+    {
+     "source": "telemetry",
+     "record_id": "001LR17300000DUMMY",
+     "date": "2026-11-14",
+     "quote": "activated 3128 of 4150 licensed"
+    }
+   ],
+   "severity": "medium",
+   "status": "confirmed",
+   "scores": null,
+   "context_class": null
+  },
+  {
+   "id": "F22",
+   "text": "[A-11, low, 2026-11-14] Core features not in use after day 90: timesheets. Activation is down (-9.0 points in 30 days).",
+   "kind": "signal",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "signal:adoption-A-11-001LR17300000DUMMY-2026-11-14",
+   "trigger_id": "A-11",
+   "play": "feature-adoption",
+   "evidence": [
+    {
+     "source": "feature_usage",
+     "record_id": "001LR17300000DUMMY",
+     "date": "2026-11-14",
+     "quote": "not in use: timesheets"
+    }
+   ],
+   "severity": "low",
+   "status": "confirmed",
+   "scores": null,
+   "context_class": null
+  },
+  {
+   "id": "F23",
+   "text": "[R-08, low, 2026-11-14] Ochre Cove Capital's latest NPS response is 6 (detractor range); no follow-up is recorded in the timeline.",
+   "kind": "signal",
+   "customer_safe": false,
+   "not_safe_because": "a risk signal is internal: act on it, never tell the customer we noticed",
+   "from_call": false,
+   "source": "signal:risk-R-08-001LR17300000DUMMY-nps-2026-11-14",
+   "trigger_id": "R-08",
+   "play": "re-engage",
+   "evidence": [
+    {
+     "source": "gainsight",
+     "record_id": "1P02GS1730",
+     "date": "2026-11-14",
+     "quote": "NPS 6"
+    }
+   ],
+   "severity": "low",
+   "status": "confirmed",
+   "scores": null,
+   "context_class": null
+  },
+  {
+   "id": "F24",
+   "text": "Resource res-accounting-sync-reconnect: Reconnecting the accounting-sync connection in Tallyroot Dispatch (guide, about 10 minutes): https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "topics": [
+    "accounting-sync-renewal"
+   ]
+  },
+  {
+   "id": "F25",
+   "text": "Resource res-payroll-key: Renewing the payroll-sync key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-payroll-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-payroll-key",
+   "topics": [
+    "payroll-key-renewal",
+    "provisioning-troubleshooting"
+   ]
+  },
+  {
+   "id": "F26",
+   "text": "Resource res-maps-key: Renewing the mapping-service API key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-maps-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-maps-key",
+   "topics": [
+    "maps-key-renewal"
+   ]
+  },
+  {
+   "id": "F27",
+   "text": "Resource res-activation-checklist: Activation checklist: invitations, the payroll sync and crew scope (guide, about 15 minutes): https://learn.tallyroot.example/guides/activation-checklist",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/activation-checklist",
+   "topics": [
+    "provisioning-troubleshooting",
+    "onboarding-stall",
+    "activation-plan"
+   ]
+  },
+  {
+   "id": "F28",
+   "text": "Resource res-crew-groups: Building crew groups (video, about 12 minutes): https://learn.tallyroot.example/videos/crew-groups",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/videos/crew-groups",
+   "topics": [
+    "education-pack",
+    "stale-units",
+    "feature-adoption",
+    "crew_groups"
+   ]
+  },
+  {
+   "id": "F29",
+   "text": "Resource res-timesheets: Publishing items in the Tallyroot Timesheets (guide, about 8 minutes): https://learn.tallyroot.example/guides/portal-items",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/portal-items",
+   "topics": [
+    "education-pack",
+    "feature-adoption",
+    "timesheets"
+   ]
+  },
+  {
+   "id": "F30",
+   "text": "Resource res-route-planning: Route planning basics (guide, about 20 minutes): https://learn.tallyroot.example/guides/route-planning",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/route-planning",
+   "topics": [
+    "feature-adoption",
+    "route_planning"
+   ]
+  },
+  {
+   "id": "F31",
+   "text": "Resource res-tallyroot-100: Introductory self-paced course (free) (course, about 240 minutes): https://learn.tallyroot.example/courses/introductory-course",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/courses/introductory-course",
+   "topics": [
+    "training-invite",
+    "education-pack"
+   ]
+  },
+  {
+   "id": "F32",
+   "text": "Resource res-built-in-booking: Built-in booking and Tallyroot Access: what each does (guide, about 10 minutes): https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "topics": [
+    "education-pack",
+    "platform_capability"
+   ]
+  },
+  {
+   "id": "F33",
+   "text": "Resource res-online-booking: Taking booking calls off the office phone (guide, about 10 minutes): https://learn.tallyroot.example/guides/online-booking",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/online-booking",
+   "topics": [
+    "access-pitch"
+   ]
+  },
+  {
+   "id": "F34",
+   "text": "Resource res-compliance-evidence: Producing compliance evidence for an audit (guide, about 15 minutes): https://learn.tallyroot.example/guides/compliance-evidence",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/compliance-evidence",
+   "topics": [
+    "assure-pitch",
+    "education-pack",
+    "safety_compliance"
+   ]
+  },
+  {
+   "id": "F35",
+   "text": "Resource res-activate-access: Getting started with Tallyroot Access (guide, about 20 minutes): https://learn.tallyroot.example/guides/access-getting-started",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/access-getting-started",
+   "topics": [
+    "activate-product"
+   ]
+  },
+  {
+   "id": "F36",
+   "text": "Activation was 87.4% on 5 October 2026 and 75.4% on 14 November 2026 (29 snapshots). The record has gaps. Built from daily uploads.",
+   "kind": "trend",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/trends/001LR17300000DUMMY.json series.activation_pct",
+   "series": "activation_pct",
+   "label": "derived"
+  },
+  {
+   "id": "F37",
+   "text": "The share of activated seats active in the last 30 days was 88.6% on 5 October 2026 and 88.6% on 14 November 2026 (29 snapshots). The record has gaps. Built from daily uploads.",
+   "kind": "trend",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/trends/001LR17300000DUMMY.json series.active_30d_pct",
+   "series": "active_30d_pct",
+   "label": "derived"
+  },
+  {
+   "id": "F38",
+   "text": "Licensed seats were 4150 on 5 October 2026 and 4150 on 14 November 2026 (29 snapshots). The record has gaps. Built from daily uploads.",
+   "kind": "trend",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/trends/001LR17300000DUMMY.json series.licensed",
+   "series": "licensed",
+   "label": "derived"
+  },
+  {
+   "id": "F39",
+   "text": "Health score was 64 on 5 October 2026 and 84 on 14 November 2026 (29 snapshots). The record has gaps. Built from daily uploads.",
+   "kind": "trend",
+   "customer_safe": false,
+   "not_safe_because": "internal score",
+   "from_call": false,
+   "source": "data/trends/001LR17300000DUMMY.json series.health_score",
+   "series": "health_score",
+   "label": "derived"
+  }
+ ],
+ "battle_cards": []
+}

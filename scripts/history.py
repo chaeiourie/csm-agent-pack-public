@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""The CSM's commands for the history store (docs/HISTORY.md section 4).
+
+  python3 scripts/history.py status            the opening disclosure while no choice is made; else what is stored
+  python3 scripts/history.py choose folder <abs path> | choose runtime_branch
+  python3 scripts/history.py prune [--dry]     retention and thinning; lists what it removed        (a person, at a terminal)
+  python3 scripts/history.py forget --account <id> | --contact <email>                               (a person, at a terminal)
+  python3 scripts/history.py replace --date <d> [inbox]   drop that date's snapshot points and re-absorb  (a person, at a terminal)
+  python3 scripts/history.py export [dir]      the store as CSV, one file per series
+  python3 scripts/history.py adopt             a store started before set-up was applied (tagged with the demo profile) and
+                                               holding none of the demo's accounts: tag it with this copy's profile. Today the demo refuses
+                                               choose folder, so such a store comes from an older copy or from runtime_branch.
+
+prune, forget and replace refuse unless stdin is a terminal or --i-am-the-csm is given. No agent prompt mentions that flag.
+"""
+import json, os, shutil, subprocess, sys
+from pathlib import Path
+from common import ROOT, today, flag, parse_date, company
+import history_store as hs
+
+def person_only(args, what):
+    if sys.stdin.isatty() or "--i-am-the-csm" in args: return
+    sys.exit(f"REFUSED: {what} changes what the history keeps and is a person's call. Run it yourself at a terminal.")
+
+def inside_repo(p):
+    p = Path(p).resolve()
+    return p == ROOT or ROOT in p.parents
+
+def write_config(update):
+    f = ROOT / hs.CONFIG; cfg = json.loads(f.read_text()) if f.is_file() else dict(hs.DEFAULTS)
+    cfg.update({k: v for k, v in update.items() if k != "store"}); cfg["store"] = {**cfg.get("store", {}), **update.get("store", {})}; cfg["store"].pop("started_on", None)   # a new choice starts a new store
+    f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps(cfg, indent=1) + "\n")
+
+def cmd_status():
+    s = hs.status()
+    if hs.mode() == "unset" and demo_profile():
+        print("DEMO: this copy is still the demo, so there is no history choice to make now. You choose where your own history is kept after /setup."); return
+    if hs.mode() == "unset": print(hs.DISCLOSURE)
+    print(f"History: {'on' if s['enabled'] else 'off'}; store mode {s['mode']}; folder {s['root']}")
+    if not s["exists"]: print("Nothing stored yet. The next ingest with history on starts the store."); return
+    print(f"Profile {s['profile']}; {s['accounts']} accounts; {s['ingests']} ingests logged; size {s['size_bytes']} bytes")
+    for k, v in s["series"].items():
+        print(f"  {k:11} first {v['first'] or 'n/a'}  last {v['last'] or 'n/a'}  points {v['points']}  gaps {v['gaps']}")
+    print("  events: " + ", ".join(f"{k} {n}" for k, n in s["events"].items()) + f"; [AI] rows excluded {s['ai_tagged_excluded']}")
+    print(f"  restatements logged: {s['restatements']}")
+    for r in s["recent_restatements"]:
+        print(f"    {r['on']} {r['account']} {r['date']} {r['field']}: {r['old']} -> {r['new']}")
+    if s["prunes"]: print(f"  prunes: {len(s['prunes'])}, last on {s['prunes'][-1]['date']}")
+    if s["forgets"]: print(f"  forgets: {len(s['forgets'])} (account id and date only)")
+
+def move_check(new_root, args):
+    """A change of place when the current store holds accounts: refuse unless --copy or --start-empty. Returns True when copied."""
+    cur = hs.configured_root(); n, first, last = hs.store_summary(cur)
+    if not n or Path(new_root).resolve() == cur.resolve(): return False
+    if "--start-empty" in args: return False
+    if "--copy" not in args:
+        sys.exit(f"REFUSED: the current history store at {cur} holds {n} accounts, dates {first} to {last}. Changing where history lives would leave it behind. "
+                 "Two ways forward: add --copy to move it (copy the store to the new place, check it, then switch; the old copy is left for you to delete), "
+                 "or add --start-empty to switch and start a new empty store.")
+    new_root = Path(new_root)
+    if hs.store_summary(new_root)[0]: sys.exit(f"REFUSED: {new_root} already holds a history store; choose an empty place for --copy.")
+    new_root.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(cur, new_root, dirs_exist_ok=True)
+    if hs.store_summary(new_root) != (n, first, last): sys.exit(f"REFUSED: the copy at {new_root} did not match the original; nothing was switched. The old store at {cur} is untouched.")
+    print(f"Copied {n} accounts ({first} to {last}) to {new_root} and checked them. The old copy at {cur} is left for you to delete.")
+    return True
+
+DEMO_REFUSAL = ("REFUSED: this copy is still the demo (the fictional {company} data), so no folder is chosen now. A folder chosen while exploring the demo fills "
+                "with the demo's accounts and would then block your own history after set-up. The demo needs no choice: its history is off, or, if you turn "
+                "it on with python3 scripts/history.py choose runtime_branch, it stays in data/history inside this copy, which git ignores, and you can delete "
+                "it at any time. Choose your own folder after /setup has applied your company: python3 scripts/history.py choose folder <full path>.")
+
+def demo_profile():
+    return (company() or {}).get("profile") == "dummy"
+
+def cmd_choose(args):
+    what = args[0] if args else ""
+    if what == "folder" and demo_profile() and "--in-demo" not in args:      # --in-demo: the checks only (tests/test_history_store.py); no prompt names it
+        sys.exit(DEMO_REFUSAL.format(company=(company() or {}).get("company") or "demo"))
+    args = [a for a in args if a != "--in-demo"]
+    if what == "folder":
+        if len(args) < 2 or not Path(args[1]).is_absolute(): sys.exit("choose folder needs a full path (absolute), for example /Users/you/CSM-history")
+        p = Path(args[1])
+        if inside_repo(p): sys.exit(f"REFUSED: {p} is inside the repository. A folder inside it can end up in git; choose a folder outside it, or use runtime_branch.")
+        move_check(p.resolve(), args[2:])
+        made = not p.exists()
+        p.mkdir(parents=True, exist_ok=True)
+        write_config({"enabled": True, "store": {"mode": "folder", "path": str(p.resolve()), "chosen_on": today().isoformat()}})
+        print(f"History is on. Folder: {p.resolve()}" + (f" (created {p.resolve()})" if made else "") +
+              "\nThe data never enters git; deleting the folder deletes it. Run python3 scripts/ingest.py to start the store.")
+    elif what == "runtime_branch":
+        move_check(ROOT / "data/history", args[1:])
+        write_config({"enabled": True, "store": {"mode": "runtime_branch", "path": "data/history", "chosen_on": today().isoformat()}})
+        print("History is on. Store: data/history/ (git-ignored on code branches; add it only on the private runtime branch with git add -f).\n"
+              "Remember: a record deleted later stays in older commits of that branch.")
+    else: sys.exit("usage: history.py choose folder <abs path> | choose runtime_branch")
+
+def adopt_store(demo_ids=()):
+    """A store started while this copy still had the demo profile (ingest run on the CSM's own exports before set-up was
+    applied) is tagged with the profile config/company.json now has, so the next ingest does not stop. Only when it holds
+    none of the demo's accounts: a store holding the demo's history is left as it is, and the way forward is said.
+    Returns (True adopted | False left | None nothing to do, plain message). Deletes nothing."""
+    root = hs.configured_root(); mf = root / "manifest.json"
+    if not mf.is_file(): return None, "no history store yet"
+    m = json.loads(mf.read_text()); prof = (hs.company() or {}).get("profile")
+    if m.get("profile") in (None, prof): return None, f"the store at {root} already belongs to profile {prof}"
+    ids = {p.stem for p in (root / "accounts").glob("*.json")} if (root / "accounts").is_dir() else set()
+    demo = sorted(i for i in ids if i in set(demo_ids) or i.upper().endswith("DUMMY"))
+    if m.get("profile") != "dummy" or demo:
+        return False, (f"the store at {root} holds {'the demo' if demo else 'profile ' + str(m.get('profile'))}'s history ({len(ids)} accounts), not yours. "
+                       f"It was left as it is. Start yours in a new folder: python3 scripts/history.py choose folder <another full path> --start-empty")
+    m["profile"] = prof
+    m.setdefault("adoptions", []).append({"date": today().isoformat(), "from": "dummy", "to": prof, "accounts": len(ids),
+                                          "why": "started from the CSM's own exports before set-up was applied"})
+    hs._write(mf, m)
+    return True, (f"the store at {root} was started before set-up was applied (tagged with the demo profile); it holds {len(ids)} of your own "
+                  f"accounts and none of the demo's, so it now belongs to profile {prof}. Nothing was deleted.")
+
+def cmd_prune(args):
+    person_only(args, "prune")
+    r = hs.prune(dry="--dry" in args)
+    print(("Would remove" if "--dry" in args else "Removed") + f": {r['series_expired']} expired series points, {r['series_thinned']} thinned (weekly after the thin date), {r['events_expired']} expired events")
+    for aid, n in sorted(r["accounts"].items()): print(f"  {aid}: {n['expired']} expired, {n['thinned']} thinned, {n['events']} events")
+
+def cmd_forget(args):
+    person_only(args, "forget")
+    acc, con = flag(args, "--account"), flag(args, "--contact")
+    if bool(acc) == bool(con): sys.exit("usage: history.py forget --account <id> | --contact <email>")
+    r = hs.forget(account=acc, contact=con)
+    if not r["accounts_removed"] and not r["event_rows_removed"]:
+        print(f"{acc or con} is not in the store: nothing removed"); return
+    print(f"Removed {r['accounts_removed']} account file(s) and {r['event_rows_removed']} event row(s). The manifest keeps the account id and the date only.")
+    if con: print("Note: the contact is also held in the account records and exports of the CSM's own tools; this command removes only the history store's rows.")
+
+def cmd_replace(args):
+    person_only(args, "replace")
+    day = flag(args, "--date"); d = parse_date(day)
+    if not d: sys.exit("usage: history.py replace --date <YYYY-MM-DD> [inbox]")
+    rest = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] not in ("--date",))]
+    r = hs.replace(d.isoformat())
+    print(f"Dropped {r['points']} snapshot points and {r['events']} event rows seen only on {d}. Re-reading the export as of that date.")
+    env = {**os.environ, "CSM_TODAY": d.isoformat()}
+    p = subprocess.run([sys.executable, str(ROOT / "scripts/ingest.py"), *rest], cwd=ROOT, env=env)
+    sys.exit(p.returncode)
+
+def main():
+    a = sys.argv[1:]
+    cmd, rest = (a[0] if a else "status"), a[1:]
+    if cmd == "status": cmd_status()
+    elif cmd == "choose": cmd_choose(rest)
+    elif cmd == "prune": cmd_prune(rest)
+    elif cmd == "forget": cmd_forget(rest)
+    elif cmd == "replace": cmd_replace(rest)
+    elif cmd == "adopt":
+        import setup_interview as si
+        res, msg = adopt_store(si.demo_account_ids()); print(msg); sys.exit(1 if res is False else 0)
+    elif cmd == "export":
+        files = hs.export_csv(rest[0] if rest and not rest[0].startswith("--") else None)
+        print("Wrote:\n  " + "\n  ".join(files))
+    else: sys.exit(__doc__)
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,61 @@
+{
+  "_about": "When and how often automatic scale email may go out. Enforced by the guard hook through scripts/send_policy.py, so it holds even if an agent ignores its instructions. These are ceilings, not targets: a message is sent only when there is a real reason to write. Every number is a default to confirm. Applies to automatic sends only; drafts the CSM sends by hand are not limited here.",
+  "_why_these_numbers": "Google's published limit for a Workspace user is 2,000 messages a day (verify on Google's help page; limits change). The limit is not the risk. The risks are (1) pattern: many similar messages from a personal mailbox in a burst look like bulk mail to spam filters and to recipients, and (2) reputation: one spam complaint from a customer costs more than any message gains. So the ceiling is set at 1% of the technical limit, sends are individually addressed, spread across the day and week, and start slowly.",
+  "auto_send_started": null,
+  "hard_ceiling_per_day": 20,
+  "base_per_weekday": {"mon": 6, "tue": 12, "wed": 12, "thu": 10, "fri": 5, "sat": 0, "sun": 0},
+  "daily_jitter_pct": 25,
+  "warm_up": {"sending_days": 10, "start_factor": 0.3},
+  "max_per_hour": 5,
+  "one_external_recipient_per_message": true,
+  "cadence_by_arr": {
+    "_about": "Scale accounts ranked by ARR. The largest hear from us most often, the smallest least. The interval is per account, not per contact: two contacts at one account share it.",
+    "tiers": [
+      {"tier": "A", "top_share_of_accounts": 0.30, "max_accounts": 20, "min_days_between_sends": 7},
+      {"tier": "B", "top_share_of_accounts": 0.70, "min_days_between_sends": 14},
+      {"tier": "C", "top_share_of_accounts": 1.00, "min_days_between_sends": 28}
+    ]
+  },
+  "local_send_windows": [["09:30", "11:30"], ["14:00", "16:00"]],
+  "require_verified_calendar": true,
+  "calendar_verified_for_years": [],
+  "pause_file": "state/SEND_PAUSE",
+  "pause_when": ["any bounce from an auto-sent message", "any reply asking to stop or complaining", "any spam or abuse notice from Google", "more than one unsubscribe request in a week"],
+  "countries": {
+    "Singapore":   {"tz": "Asia/Singapore", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","05-01","08-09","12-25"], "quiet_periods": [["12-24","01-02"]],
+                    "moveable": ["Chinese New Year (2 days)", "Good Friday", "Hari Raya Puasa", "Vesak Day", "Hari Raya Haji", "Deepavali"]},
+    "Australia":   {"tz": "Australia/Sydney", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","01-26","04-25","12-25","12-26"], "quiet_periods": [["12-20","01-12"]],
+                    "moveable": ["Good Friday", "Easter Monday", "King's Birthday (differs by state)", "Labour Day (differs by state)", "state holidays, e.g. Melbourne Cup Day in Victoria"],
+                    "notes": "Three main time zones; Sydney time is used unless the account record gives a state. Western Australia is 2-3 hours behind. School-term calendars differ by state."},
+    "New Zealand": {"tz": "Pacific/Auckland", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","01-02","02-06","04-25","12-25","12-26"], "quiet_periods": [["12-20","01-14"]],
+                    "moveable": ["Good Friday", "Easter Monday", "King's Birthday (first Monday of June)", "Matariki", "Labour Day (fourth Monday of October)", "regional anniversary days"]},
+    "Japan":       {"tz": "Asia/Tokyo", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","01-02","01-03","02-11","02-23","04-29","05-03","05-04","05-05","08-11","11-03","11-23"],
+                    "quiet_periods": [["04-29","05-06"],["08-13","08-16"],["12-28","01-04"]],
+                    "moveable": ["Coming of Age Day", "Vernal Equinox Day", "Marine Day", "Respect for the Aged Day", "Autumnal Equinox Day", "Sports Day", "substitute holidays when a holiday falls on Sunday"],
+                    "notes": "Fiscal year for many companies ends 31 March: late March and early April are busy. Formal register expected; consider Japanese-language messages."},
+    "India":       {"tz": "Asia/Kolkata", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-26","08-15","10-02"], "quiet_periods": [],
+                    "moveable": ["Holi", "Good Friday", "Eid al-Fitr", "Eid al-Adha", "Dussehra", "Diwali (many firms slow for the week)", "many state and regional holidays"],
+                    "notes": "Some organisations work Saturdays. Holidays vary widely by state; use the customer's own closure list where known."},
+    "Malaysia":    {"tz": "Asia/Kuala_Lumpur", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","05-01","08-31","09-16","12-25"], "quiet_periods": [],
+                    "moveable": ["Chinese New Year (2 days)", "Hari Raya Aidilfitri (2 days)", "Wesak", "Hari Raya Haji", "Awal Muharram", "Deepavali", "state holidays"],
+                    "notes": "Kedah, Kelantan and Terengganu observe a Friday-Saturday weekend; confirm the customer's state. Shorter working hours are common during Ramadan."},
+    "Indonesia":   {"tz": "Asia/Jakarta", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","05-01","06-01","08-17","12-25"], "quiet_periods": [],
+                    "moveable": ["Chinese New Year", "Nyepi", "Good Friday", "Eid al-Fitr and the collective leave around it (Lebaran, about a week)", "Vesak", "Eid al-Adha", "Islamic New Year"],
+                    "notes": "Three time zones; Jakarta time is used. Shorter hours during Ramadan."},
+    "Philippines": {"tz": "Asia/Manila", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","04-09","05-01","06-12","11-01","11-30","12-25","12-30"], "quiet_periods": [["12-22","01-02"]],
+                    "moveable": ["Maundy Thursday", "Good Friday (Holy Week is very quiet)", "National Heroes Day (last Monday of August)", "Eid al-Fitr", "Eid al-Adha", "specially declared non-working days"]},
+    "Thailand":    {"tz": "Asia/Bangkok", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","04-06","04-13","04-14","04-15","05-01","12-05","12-10","12-31"], "quiet_periods": [["04-12","04-16"]],
+                    "moveable": ["Makha Bucha", "Visakha Bucha", "Asalha Bucha", "royal birthdays and substitute days"]},
+    "Vietnam":     {"tz": "Asia/Ho_Chi_Minh", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","04-30","05-01","09-02"], "quiet_periods": [],
+                    "moveable": ["Tet (Lunar New Year; allow a full week before and after)", "Hung Kings Commemoration Day"]},
+    "Hong Kong":   {"tz": "Asia/Hong_Kong", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","05-01","07-01","10-01","12-25","12-26"], "quiet_periods": [],
+                    "moveable": ["Lunar New Year (3 days)", "Ching Ming", "Good Friday and Easter Monday", "Buddha's Birthday", "Tuen Ng", "Mid-Autumn (day after)", "Chung Yeung"]},
+    "South Korea": {"tz": "Asia/Seoul", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","03-01","05-05","06-06","08-15","10-03","10-09","12-25"], "quiet_periods": [],
+                    "moveable": ["Seollal (3 days)", "Buddha's Birthday", "Chuseok (3 days)", "substitute holidays"]},
+    "Sri Lanka":   {"tz": "Asia/Colombo", "workdays": [0,1,2,3,4], "fixed_holidays": ["02-04","04-13","04-14","05-01","12-25"], "quiet_periods": [],
+                    "moveable": ["a Poya (full moon) day every month", "Thai Pongal", "Good Friday", "Eid al-Fitr", "Vesak (2 days)", "Eid al-Adha", "Deepavali"]}
+  },
+  "dated_holidays": {
+    "_about": "Moveable holidays as actual dates, per country, refreshed every year from an official government source. Until a year is listed in calendar_verified_for_years, automatic sending is held for every country. Format: {\"Singapore\": [\"2027-02-06\", \"2027-02-07\"]}."
+  }
+}

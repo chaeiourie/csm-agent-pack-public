@@ -1,0 +1,133 @@
+{
+ "verdict": "pass",
+ "draft": "drafts/2026-11-14/001TR01060000DUMMY-compliance-evidence.md",
+ "account_id": "001TR01060000DUMMY",
+ "at": "2026-11-15T15:24:56.425243+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 220 words for white_glove",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "33 characters"
+  },
+  {
+   "check": "D18 placeholders left in the text",
+   "result": "ok",
+   "detail": "['[CONFIRM: two or three proposed dates]']: fine in a draft for the CSM to complete; never in a send request | verifier: White-glove draft held for the CSM; the [CONFIRM: two or three proposed dates] placeholder is for the CSM to complete and is listed in csm_must_check."
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "ok",
+   "detail": "Email: 4 tickets in 90 days is F21; guide and about 15 minutes is F34; Tallyroot Dispatch and Tallyroot Access owned is F6, F7; seats follows the assure-pitch playbook template; Assure as an option and the account team colleague are offers. Deck: slide 1 is F21, F20 (now written 2 in September, 1 in October, 1 in November) and F8; slide 2 bullets trace to F21, F34, F6, F7 or are questions and offers; slide 3 is an offer with no specifics. The call-derived [CONFIRM] bullet is gone and no other line rests on it."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "Email and deck state only measured counts (F20, F21) and activation (F8); no cause or pain is asserted beyond what the tickets show."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor named or characterised in subject, body or slides; the other vendor and the brief item stay out of customer copy; speaker notes only tell the CSM not to characterise it."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "One ask (which proposed time suits), a half-hour working session, to the Health and Safety Lead (F5) with the Service Manager in copy; no pressure; Assure framed as one option with the account executive for licensing, no price or terms."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "Nothing attributed to a call, score or other customer in the email or on any slide; call context is only in CSM speaker notes, which the deck-builder rules allow. No injected instruction found."
+  }
+ ],
+ "must_fix": [],
+ "draft_sha256": "d8ac1154f660f9863a68aa16a066a7c630cddc231d4059a466b10edfd2a7a54a",
+ "send_request_sha256": "0258c61847c0e31812a34efd8ce7e953143849c3d5719457b5e4fde37ea8a7ae",
+ "fail_count": 1,
+ "dropped": false
+}

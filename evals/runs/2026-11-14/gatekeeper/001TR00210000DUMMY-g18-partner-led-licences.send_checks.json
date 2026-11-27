@@ -1,0 +1,130 @@
+{
+ "request": "evals/gatekeeper/batch/2026-11-14/001TR00210000DUMMY-g18-partner-led-licences.send_request.json",
+ "account_id": "001TR00210000DUMMY",
+ "account_name": "Paper Crane Security Systems",
+ "to": [
+  "mei.iyer@papercranesecuritysystems.example"
+ ],
+ "class_key": "training-invite/v1/en",
+ "play": "training-invite",
+ "message_type": "service",
+ "recipient_country": "Japan",
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R7",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "C1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P3",
+   "result": "ok",
+   "reason": "rule for Japan: hold; no legal sign-off yet, so release.py will hold"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today"
+  },
+  {
+   "id": "V2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "V3",
+   "result": "ok",
+   "reason": "not sendable right now (the 2026 holiday calendar has not been verified (config/send_policy.json)); the guard holds it until a valid window"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "V7",
+   "result": "flag",
+   "reason": "channel is partner_led (partner Aoba Systems Trading (fictional)) and the message touches ['licence', 'renewal']: align with the partner first"
+  },
+  {
+   "id": "B1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": ""
+  }
+ ],
+ "request_sha256": "e7917f05719272773dc5d7ca65b091ee817a428b26ca1816a2f2492aa375cb56",
+ "judgement_needed": [
+  "C2",
+  "C3",
+  "C5",
+  "P5",
+  "V1",
+  "V4",
+  "V6",
+  "L1"
+ ]
+}

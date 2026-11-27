@@ -1,0 +1,130 @@
+{
+ "draft": "drafts/2026-11-14/001LR28280000DUMMY-seat-drop.md",
+ "account_id": "001LR28280000DUMMY",
+ "date": "2026-11-14",
+ "header": {
+  "to": "mei.tan@frangipaniharbourcapital.example",
+  "cc": [],
+  "subject": "A change in your activated seat count",
+  "account_id": "001LR28280000DUMMY",
+  "action_ids": [
+   "act-001LR28280000DUMMY-A-04-2026-11-14"
+  ],
+  "segment": "scale",
+  "play": "usage-drop-check",
+  "message_class": "usage-drop-check/v1/en",
+  "deck": null,
+  "facts_used": [
+   "F1",
+   "F2",
+   "F3",
+   "F5",
+   "F6",
+   "F34"
+  ],
+  "web_facts": [],
+  "assumptions": [
+   "Mei Tan (Service Manager, Champion) is the person who can say what changed with the seats."
+  ],
+  "csm_must_check": [
+   "Check the timeline and CSM notes for a planned retirement, return, migration or office closure before sending.",
+   "Confirm Mei is the right admin contact for seat activation.",
+   "Activation trend is falling at every point since early October; the record has gaps, so confirm figures in the console."
+  ]
+ },
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D22 no sentence copied from a matched battle card's talk track or counter-arguments (market context is for the CSM's preparation, never customer text)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "38 characters"
+  }
+ ],
+ "draft_sha256": "514ffbd842351342bb3a726c8c8f2f99aa8229649279a0920caae4b1dd559518",
+ "send_request_sha256": "b87548fc990240841821044c3fa2ad6cb5bd849a4d11feb2300100c1e1e5814c",
+ "words": 84
+}

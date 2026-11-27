@@ -1,0 +1,22 @@
+{
+  "_about": "UNVERIFIED EXAMPLE for scripts/api_pull.py, never run against a real Tableau. It shows how one view's data could be pulled as records into tableau/adoption_daily.csv. The host is a placeholder under .example; the path, records_path and paging are guesses. Tableau's own REST API returns view data as CSV and needs a sign-in token first; api_pull.py is GET-only with a key from the environment and reads JSON, so a JSON-returning endpoint (for example a small service in front of the view) is assumed. Check every line against your own server before trusting it. The key is never written here.",
+  "name": "tableau-adoption-daily",
+  "capability": "telemetry.read",
+  "url": "https://tableau.your-company.example/api/views/adoption-daily/data?limit=1000",
+  "auth": {
+    "header": "X-Tableau-Auth",
+    "prefix": "",
+    "env": "TABLEAU_API_TOKEN"
+  },
+  "records_path": "data",
+  "next": {
+    "in": "body",
+    "path": "paging.next"
+  },
+  "write_to": "tableau/adoption_daily.csv",
+  "max_pages": 50,
+  "since_param": "updated_after",
+  "since_format": "%Y-%m-%d",
+  "id_column": "row_id",
+  "_since": "Only for --since: a view row has no natural id, so id_column must name a column the service adds (here row_id, an assumption). Leave since_param and id_column out to always pull the full view."
+}

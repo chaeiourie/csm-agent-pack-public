@@ -1,0 +1,129 @@
+# The weekly market brief (apps/sentinel): build and check on a schedule. It never deploys.
+#
+# What it does: runs the engine's regression suite, restores the saved run state, sweeps the feeds in
+# config/market.json (`run.py --check-only --live`), builds the brief pages and runs the publish check as a dry run,
+# writes the result to the job summary, uploads week.json and the CSM-facing pages as an artifact, and saves the run
+# state to its own orphan branch `sentinel-state` (apps/sentinel/state_branch.sh), never to the code branch.
+# A manual run can choose `offline` to replay the stored sweep instead (no network, no key).
+#
+# Secrets: MODEL_API_KEY only, and only if you add it (repository settings, Secrets and variables, Actions). Without it
+# the sweep still runs and the brief keeps its template text. There is no deploy token and no deploy step here;
+# `contents: write` is for the push of the state branch and nothing else.
+#
+# A failed publish check does not hide the artifacts or the summary: they are produced first, and the job is marked
+# failed in its last step.
+name: Market brief weekly run (check only)
+
+on:
+  schedule:
+    # SCHEDULE: one line, in UTC. Set it to your delivery day and time (config/market.json, brief.delivery).
+    # The default below is Monday 06:00 UTC.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "live: sweep the feeds now; offline: replay the stored sweep (no network, no key)"
+        type: choice
+        options: [live, offline]
+        default: live
+      force_refresh:
+        description: "with live: read the positioning pages again"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-brief-weekly
+  cancel-in-progress: false
+
+jobs:
+  weekly:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      MODE: ${{ github.event.inputs.mode || 'live' }}
+      FORCE_REFRESH: ${{ github.event.inputs.force_refresh == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the model package (only when a model key exists)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.MODEL_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then pip install -q -r apps/sentinel/engine/requirements.txt; echo "model key present: the model step will run within the monthly spend cap"; else echo "no MODEL_API_KEY: template text only"; fi
+
+      - name: Regression suite (offline)
+        run: python3 apps/sentinel/tests/run_tests.py
+
+      - name: Check the market file
+        run: python3 apps/sentinel/run.py --validate
+
+      - name: Restore the saved run state
+        if: env.MODE == 'live'
+        run: bash apps/sentinel/state_branch.sh restore apps/sentinel/state
+
+      - name: Sweep, build and publish check (never deploys)
+        id: publish
+        # the report steps below must run even when this fails
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.MODEL_API_KEY }}
+        run: |
+          mkdir -p reports
+          if [ "$MODE" = "offline" ]; then flag="--offline"; else flag="--live"; [ "$FORCE_REFRESH" = "true" ] && flag="$flag --force-refresh"; fi
+          python3 apps/sentinel/run.py --check-only $flag 2>&1 | tee reports/run.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Write the job summary
+        if: always()
+        run: |
+          mkdir -p reports
+          new=$(ls apps/sentinel/state/store/week-of-*.week.json 2>/dev/null | sort | tail -1 || true)
+          {
+            echo "## Market brief weekly run (check only)"
+            echo
+            echo "- mode: $MODE; publish check: ${{ steps.publish.outcome }}"
+            echo "- week.json: ${new:-none produced}"
+            echo
+            echo '```'
+            grep -E "^\[[0-9]/5\]|^  (!|sweep|positioning|findings|model step|week.json)|^publish check" reports/run.log 2>/dev/null || echo "no run log"
+            echo '```'
+            if [ -n "$new" ]; then echo; echo "### The weekly check of this brief"; echo '```'; python3 scripts/fetch_brief.py --check || true; echo '```'; fi
+          } | tee reports/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep week.json and the CSM-facing pages
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-brief-${{ github.run_id }}
+          path: |
+            apps/sentinel/state/store/week-of-*.week.json
+            apps/sentinel/state/store/week-of-*.md
+            apps/sentinel/state/dist/**
+            !apps/sentinel/state/dist/**/*-manager.html
+            apps/sentinel/state/last_run.out
+            reports/run.log
+            reports/summary.md
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Save the run state to the sentinel-state branch
+        if: always() && env.MODE == 'live'
+        run: |
+          git config user.name "market-brief-state"
+          git config user.email "market-brief-state@users.noreply.github.com"
+          bash apps/sentinel/state_branch.sh save apps/sentinel/state
+
+      - name: Fail the job if the publish check failed
+        if: always() && steps.publish.outcome == 'failure'
+        run: |
+          echo "the sweep or the publish check failed; the summary and the artifacts above are complete"
+          exit 1

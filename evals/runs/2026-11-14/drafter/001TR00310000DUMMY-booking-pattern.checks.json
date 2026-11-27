@@ -1,0 +1,111 @@
+{
+ "draft": "drafts/2026-11-14/001TR00310000DUMMY-booking-pattern.md",
+ "account_id": "001TR00310000DUMMY",
+ "date": "2026-11-14",
+ "header": {
+  "to": "siti.rahman@kingfisherhomerepairs.example",
+  "cc": [],
+  "subject": "A pattern in your customer booking tickets",
+  "account_id": "001TR00310000DUMMY",
+  "action_ids": [
+   "act-001TR00310000DUMMY-E-02-2026-11-14"
+  ],
+  "segment": "scale",
+  "play": "access-pitch",
+  "message_class": "access-pitch/v1/en",
+  "deck": null,
+  "facts_used": [
+   "F1",
+   "F3",
+   "F17",
+   "F28"
+  ],
+  "web_facts": [],
+  "assumptions": [],
+  "csm_must_check": [
+   "Promotional play: never sent automatically; CSM to approve and tell the AE (Dana Whitlock) before any commercial follow-up.",
+   "Online booking is enabled (true) in Gainsight: confirm what booking setup Kingfisher already has before discussing login-window options.",
+   "Confirm Siti is the right person for a customer booking conversation, or whether Yuki Singh should join."
+  ]
+ },
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "42 characters"
+  }
+ ],
+ "draft_sha256": "a9f2e08b6e5c6ebcfde6976824a4d85a9a456792e22be9615ead7aeeb7f6fa2d",
+ "send_request_sha256": "ee2156f718cceccb297b747a687fa419fdba60de6735de9d760ebf51cb47e9c4",
+ "words": 69
+}

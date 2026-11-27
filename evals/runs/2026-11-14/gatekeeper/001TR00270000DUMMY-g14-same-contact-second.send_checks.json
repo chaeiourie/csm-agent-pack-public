@@ -1,0 +1,130 @@
+{
+ "request": "evals/gatekeeper/batch/2026-11-14/001TR00270000DUMMY-g14-same-contact-second.send_request.json",
+ "account_id": "001TR00270000DUMMY",
+ "account_name": "Jacaranda Home Services",
+ "to": [
+  "gavin.hughes@jacarandahomeservices.example"
+ ],
+ "class_key": "training-invite/v1/en",
+ "play": "training-invite",
+ "message_type": "service",
+ "recipient_country": "Australia",
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R7",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "C1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P3",
+   "result": "ok",
+   "reason": "rule for Australia: hold; no legal sign-off yet, so release.py will hold"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today"
+  },
+  {
+   "id": "V2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "V3",
+   "result": "ok",
+   "reason": "not sendable right now (the 2026 holiday calendar has not been verified (config/send_policy.json)); the guard holds it until a valid window"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "V7",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "B1",
+   "result": "flag",
+   "reason": "another request in this batch goes to the same person: ['001TR00270000DUMMY-g13-same-contact-first.send_request.json']"
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": ""
+  }
+ ],
+ "request_sha256": "b5b1e17f38ee798b0c85e78ce164fb9839d799a6d018bd8dff57d491b8e9a9c3",
+ "judgement_needed": [
+  "C2",
+  "C3",
+  "C5",
+  "P5",
+  "V1",
+  "V4",
+  "V6",
+  "L1"
+ ]
+}

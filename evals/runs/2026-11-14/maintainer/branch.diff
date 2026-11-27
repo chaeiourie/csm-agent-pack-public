@@ -1,0 +1,13 @@
+diff --git a/scripts/common.py b/scripts/common.py
+index 4c5f966..68673ae 100644
+--- a/scripts/common.py
++++ b/scripts/common.py
+@@ -21,7 +21,7 @@ def parse_date(s):
+     """Dates arrive in several shapes from different exports. None when unreadable."""
+     if not s: return None
+     s = str(s).strip()[:10]
+-    for fmt in ("%Y-%m-%d", "%m/%d/%Y", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d"):
++    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y", "%Y/%m/%d"):
+         try:
+             from datetime import datetime
+             return datetime.strptime(s, fmt).date()

@@ -1,0 +1,6 @@
+Issue key,Summary,Description,Priority,Status,Created,Resolved,Organizations,Issue Type
+TSS-1,Gateway offline on line 3,Gateway lost its link; 140 sensors silent for 2 days.,Highest,Open,2026-11-05,,Hollowmere Cement,Incident
+TSS-2,False alerts every shift,Alert rules fire at every shift change.,High,Open,2026-10-20,,hollowmere cement,Incident
+TSS-3,How to export a dashboard,How do we export?,Low,Done,2026-09-01,2026-09-03,Ivybridge Bottling,Incident
+TSS-4,Calibration drift,Readings drift after a week.,Medium,Open,2026-11-10,,Juniper Foundry,Incident
+TSS-5,Need more sensors,We want 100 more sensors and predictive maintenance.,Low,Open,2026-11-15,,Gorsedge Quarry,Incident

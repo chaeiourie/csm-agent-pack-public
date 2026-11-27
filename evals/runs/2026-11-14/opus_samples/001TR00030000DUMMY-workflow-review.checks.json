@@ -1,0 +1,117 @@
+{
+ "draft": "drafts/2026-11-14/001TR00030000DUMMY-workflow-review.md",
+ "account_id": "001TR00030000DUMMY",
+ "date": "2026-11-14",
+ "header": {
+  "to": "gavin.hughes@meridianquaybuildingservices.example",
+  "cc": [],
+  "subject": "A written map of your team's Tallyroot Dispatch workflows",
+  "account_id": "001TR00030000DUMMY",
+  "action_ids": [
+   "act-001TR00030000DUMMY-R-01-2026-11-14",
+   "act-001TR00030000DUMMY-R-02-2026-11-14"
+  ],
+  "segment": "white_glove",
+  "play": "bundling-defence",
+  "message_class": "bundling-defence/v1/en",
+  "deck": null,
+  "facts_used": [
+   "F1",
+   "F2",
+   "F3",
+   "F9"
+  ],
+  "web_facts": [],
+  "assumptions": [
+   "Gavin is the right owner for a workflow review because he raised the consolidation question himself; the review is the like-for-like step the bundling-defence playbook names.",
+   "No specific workflows are named in the email; the review itself establishes which jobs the team runs in Tallyroot Dispatch."
+  ],
+  "csm_must_check": [
+   "Brief the AE (Dana Whitlock) before this goes out; the renewal conversation is the AE's, and this email must not touch price, terms or the renewal.",
+   "This play has no template: rewrite in your own words as you see fit. The playbook says anything the customer receives on this play is written by the CSM.",
+   "The email does not refer to your recent conversation with Gavin; add a personal line if you wish. Do not add anything about Corvane Max, Wrenchly or consolidation in writing unless Gavin raises it.",
+   "Decide whether to cc the Dispatch Administrator, who runs the console day to day, or let Gavin bring them.",
+   "No deck attached. If Gavin asks for a side-by-side comparison, a Decide deck fair to both options is the next step, not before."
+  ]
+ },
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 220 words for white_glove",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "47 characters"
+  }
+ ],
+ "draft_sha256": "fa895b47f15c0498b7dcd9443086759a25381157231e0801f07a08827eb1c106",
+ "send_request_sha256": "df0c5a3b392221a0ac29c21cb112456c117abb85bbdc4cecb5a0da99ee5252bc",
+ "words": 116
+}

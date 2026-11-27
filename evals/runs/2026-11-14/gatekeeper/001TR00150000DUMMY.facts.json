@@ -1,0 +1,387 @@
+{
+ "account_id": "001TR00150000DUMMY",
+ "account_name": "Granite Fern Landscapes",
+ "segment": "scale",
+ "date": "2026-11-14",
+ "web_profile": null,
+ "facts": [
+  {
+   "id": "F1",
+   "text": "Account name: Granite Fern Landscapes",
+   "kind": "account",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00150000DUMMY.json name"
+  },
+  {
+   "id": "F2",
+   "text": "Sender: Sam Rivera, Customer Success, Tallyroot (csm@tallyroot.example)",
+   "kind": "sender",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/company.json csm"
+  },
+  {
+   "id": "F3",
+   "text": "Contact: Siti Sharma, Service Manager (Champion), siti.sharma@granitefernlandscapes.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00150000DUMMY.json contacts",
+   "email": "siti.sharma@granitefernlandscapes.example",
+   "first_name": "Siti",
+   "title": "Service Manager"
+  },
+  {
+   "id": "F4",
+   "text": "Contact: Yuki Abdullah, Operations Director (Economic Buyer), yuki.abdullah@granitefernlandscapes.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00150000DUMMY.json contacts",
+   "email": "yuki.abdullah@granitefernlandscapes.example",
+   "first_name": "Yuki",
+   "title": "Operations Director"
+  },
+  {
+   "id": "F5",
+   "text": "Owns Tallyroot Dispatch (50 seats)",
+   "kind": "product",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00150000DUMMY.json products_owned",
+   "product": "Tallyroot Dispatch"
+  },
+  {
+   "id": "F6",
+   "text": "Owns Tallyroot Access (45 seats)",
+   "kind": "product",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00150000DUMMY.json products_owned",
+   "product": "Tallyroot Access"
+  },
+  {
+   "id": "F7",
+   "text": "43 of 50 licensed seats are activated (86.0%), as of 13 November 2026",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001TR00150000DUMMY.json activation_pct"
+  },
+  {
+   "id": "F8",
+   "text": "18 of 43 activated seats were active in the last 30 days (41.9%)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001TR00150000DUMMY.json active_30d_pct"
+  },
+  {
+   "id": "F9",
+   "text": "The accounting-sync connection expires on 13 September 2027 (in 303 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00150000DUMMY.json gainsight.accounting_sync_expiry",
+   "expiry_field": "accounting_sync_expiry"
+  },
+  {
+   "id": "F10",
+   "text": "The payroll-sync key expires on 3 October 2027 (in 323 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00150000DUMMY.json gainsight.payroll_key_expiry",
+   "expiry_field": "payroll_key_expiry"
+  },
+  {
+   "id": "F11",
+   "text": "The mapping-service API key expires on 23 August 2027 (in 282 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00150000DUMMY.json gainsight.maps_key_expiry",
+   "expiry_field": "maps_key_expiry"
+  },
+  {
+   "id": "F12",
+   "text": "Renewal date: 20 August 2027 (in 279 days)",
+   "kind": "renewal",
+   "customer_safe": false,
+   "not_safe_because": "renewal timing is a commercial topic: for the CSM's preparation, not for an automatic message",
+   "from_call": false,
+   "source": "data/accounts/001TR00150000DUMMY.json renewal"
+  },
+  {
+   "id": "F13",
+   "text": "Channel: direct",
+   "kind": "channel",
+   "customer_safe": false,
+   "not_safe_because": "internal routing information",
+   "from_call": false,
+   "source": "data/accounts/001TR00150000DUMMY.json channel_model"
+  },
+  {
+   "id": "F14",
+   "text": "Risk score 14.5, band green",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "state/risk/2026-11-14.json"
+  },
+  {
+   "id": "F15",
+   "text": "Health score 57",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "data/accounts/001TR00150000DUMMY.json gainsight.health_score"
+  },
+  {
+   "id": "F16",
+   "text": "[A-05, medium, 2026-11-14] Only 41.9% of activated seats were active in the last 30 days, and no seasonality note or other explanation is on record.",
+   "kind": "signal",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "signal:adoption-A-05-001TR00150000DUMMY-2026-11-14",
+   "trigger_id": "A-05",
+   "play": "stale-units",
+   "evidence": [
+    {
+     "source": "telemetry",
+     "record_id": "001TR00150000DUMMY",
+     "date": "2026-11-13",
+     "quote": "active in 30 days 18 of 43 activated (41.9%)"
+    }
+   ]
+  },
+  {
+   "id": "F17",
+   "text": "[A-11, low, 2026-11-14] Core features not in use after day 90: crew_groups, timesheets.",
+   "kind": "signal",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "signal:adoption-A-11-001TR00150000DUMMY-2026-11-14",
+   "trigger_id": "A-11",
+   "play": "feature-adoption",
+   "evidence": [
+    {
+     "source": "feature_usage",
+     "record_id": "001TR00150000DUMMY",
+     "date": "2026-11-14",
+     "quote": "not in use: crew_groups, timesheets"
+    }
+   ]
+  },
+  {
+   "id": "F18",
+   "text": "[R-05, medium, 2026-11-14] Granite Fern Landscapes has 41.9% of activated seats active in 30 days (18 of 43) and no contact logged for 140 days.",
+   "kind": "signal",
+   "customer_safe": false,
+   "not_safe_because": "a risk signal is internal: act on it, never tell the customer we noticed",
+   "from_call": false,
+   "source": "signal:risk-R-05-001TR00150000DUMMY-quiet-2026-11-14",
+   "trigger_id": "R-05",
+   "play": "re-engage",
+   "evidence": [
+    {
+     "source": "telemetry",
+     "record_id": "001TR00150000DUMMY",
+     "date": "2026-11-13",
+     "quote": "active in 30 days 18 of 43 activated (41.9%)"
+    },
+    {
+     "source": "gainsight",
+     "record_id": "1P02GS0015",
+     "date": "2026-06-27",
+     "quote": "last touch 140 days ago"
+    }
+   ]
+  },
+  {
+   "id": "F19",
+   "text": "Resource res-accounting-sync-reconnect: Reconnecting the accounting-sync connection in Tallyroot Dispatch (guide, about 10 minutes): https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "topics": [
+    "accounting-sync-renewal"
+   ]
+  },
+  {
+   "id": "F20",
+   "text": "Resource res-payroll-key: Renewing the payroll-sync key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-payroll-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-payroll-key",
+   "topics": [
+    "payroll-key-renewal",
+    "provisioning-troubleshooting"
+   ]
+  },
+  {
+   "id": "F21",
+   "text": "Resource res-maps-key: Renewing the mapping-service API key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-maps-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-maps-key",
+   "topics": [
+    "maps-key-renewal"
+   ]
+  },
+  {
+   "id": "F22",
+   "text": "Resource res-activation-checklist: Activation checklist: invitations, the payroll sync and crew scope (guide, about 15 minutes): https://learn.tallyroot.example/guides/activation-checklist",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/activation-checklist",
+   "topics": [
+    "provisioning-troubleshooting",
+    "onboarding-stall",
+    "activation-plan"
+   ]
+  },
+  {
+   "id": "F23",
+   "text": "Resource res-crew-groups: Building crew groups (video, about 12 minutes): https://learn.tallyroot.example/videos/crew-groups",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/videos/crew-groups",
+   "topics": [
+    "education-pack",
+    "stale-units",
+    "feature-adoption",
+    "crew_groups"
+   ]
+  },
+  {
+   "id": "F24",
+   "text": "Resource res-timesheets: Publishing items in the Tallyroot Timesheets (guide, about 8 minutes): https://learn.tallyroot.example/guides/portal-items",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/portal-items",
+   "topics": [
+    "education-pack",
+    "feature-adoption",
+    "timesheets"
+   ]
+  },
+  {
+   "id": "F25",
+   "text": "Resource res-route-planning: Route planning basics (guide, about 20 minutes): https://learn.tallyroot.example/guides/route-planning",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/route-planning",
+   "topics": [
+    "feature-adoption",
+    "route_planning"
+   ]
+  },
+  {
+   "id": "F26",
+   "text": "Resource res-tallyroot-100: Introductory self-paced course (free) (course, about 240 minutes): https://learn.tallyroot.example/courses/introductory-course",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/courses/introductory-course",
+   "topics": [
+    "training-invite",
+    "education-pack"
+   ]
+  },
+  {
+   "id": "F27",
+   "text": "Resource res-built-in-booking: Built-in booking and Tallyroot Access: what each does (guide, about 10 minutes): https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "topics": [
+    "education-pack",
+    "platform_capability"
+   ]
+  },
+  {
+   "id": "F28",
+   "text": "Resource res-online-booking: Taking booking calls off the office phone (guide, about 10 minutes): https://learn.tallyroot.example/guides/online-booking",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/online-booking",
+   "topics": [
+    "access-pitch"
+   ]
+  },
+  {
+   "id": "F29",
+   "text": "Resource res-compliance-evidence: Producing compliance evidence for an audit (guide, about 15 minutes): https://learn.tallyroot.example/guides/compliance-evidence",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/compliance-evidence",
+   "topics": [
+    "assure-pitch",
+    "education-pack",
+    "safety_compliance"
+   ]
+  },
+  {
+   "id": "F30",
+   "text": "Resource res-activate-access: Getting started with Tallyroot Access (guide, about 20 minutes): https://learn.tallyroot.example/guides/access-getting-started",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/access-getting-started",
+   "topics": [
+    "activate-product"
+   ]
+  }
+ ]
+}

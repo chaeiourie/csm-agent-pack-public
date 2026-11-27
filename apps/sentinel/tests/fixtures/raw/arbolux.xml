@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Arbolux developer releases</title>
+  <link>https://arbolux.example/developer/releases.rss</link>
+  <description>Fictional demo feed</description>
+  <item>
+    <title>Arbolux Maps API 19.2 retires the legacy route optimisation endpoint</title>
+    <link>https://arbolux.example/developer/releases/19-2</link>
+    <pubDate>Thu, 12 Nov 2026 09:00:00 +0000</pubDate>
+    <description>Route planning tools that call the legacy optimisation endpoint must move to the new routes API. The legacy endpoint is removed in a later release.</description>
+  </item>
+</channel></rss>

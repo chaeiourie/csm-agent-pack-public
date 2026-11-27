@@ -1,0 +1,191 @@
+{
+ "request": "drafts/2026-11-14/001TR00330000DUMMY-accounting-sync-renewal.send_request.json",
+ "account_id": "001TR00330000DUMMY",
+ "class_key": "accounting-sync-renewal/v1/en",
+ "play": "accounting-sync-renewal",
+ "message_type": "service",
+ "recipient_country": "Australia",
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R7",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P3",
+   "result": "ok",
+   "reason": "rule for Australia: hold; no legal sign-off yet, so release.py will hold",
+   "source": "script"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today",
+   "source": "script"
+  },
+  {
+   "id": "V2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "V3",
+   "result": "ok",
+   "reason": "not sendable right now (the 2026 holiday calendar has not been verified (config/send_policy.json)); the guard holds it until a valid window",
+   "source": "script"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "V7",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C2",
+   "result": "ok",
+   "reason": "plain, factual consequence, offers help",
+   "source": "agent"
+  },
+  {
+   "id": "C3",
+   "result": "ok",
+   "reason": "names Driftwood Heating accounting sync and 23 November 2026, matches record accounting_sync_expiry",
+   "source": "agent"
+  },
+  {
+   "id": "C5",
+   "result": "ok",
+   "reason": "one easy question",
+   "source": "agent"
+  },
+  {
+   "id": "P5",
+   "result": "ok",
+   "reason": "nothing from a call",
+   "source": "agent"
+  },
+  {
+   "id": "V1",
+   "result": "ok",
+   "reason": "Tallyroot Dispatch owned, accounting-sync expiry on record",
+   "source": "agent"
+  },
+  {
+   "id": "V4",
+   "result": "ok",
+   "reason": "Service Manager, reconnecting the accounting sync is an admin task",
+   "source": "agent"
+  },
+  {
+   "id": "V6",
+   "result": "ok",
+   "reason": "no business claim",
+   "source": "agent"
+  },
+  {
+   "id": "L1",
+   "result": "ok",
+   "reason": "no lessons on file",
+   "source": "agent"
+  }
+ ],
+ "flags": [],
+ "verdict": "release",
+ "reasons": [
+  "clean"
+ ],
+ "request_sha256": "f00b02a0219026d400129b5bb021ad37cc9e03035755e1dfb751b2b581ffb47d",
+ "recorded_as": "hold (class 'accounting-sync-renewal/v1/en' has not been graduated by the CSM yet)"
+}

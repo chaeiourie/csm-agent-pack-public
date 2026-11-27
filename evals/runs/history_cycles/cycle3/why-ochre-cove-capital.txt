@@ -1,0 +1,34 @@
+Ochre Cove Capital (white_glove) is Green on 2026-11-14.
+Why:
+  - nothing pushes it to yellow or red
+    detail: no open risk and no expansion evidence
+Signals behind it:
+  - risk R-08: 10.0 points
+      risk-R-08-001LR17300000DUMMY-nps-2026-11-14: gainsight 1P02GS1730, 2026-11-14: "NPS 6"
+Other open signals (they do not change the status):
+  - A-03 medium: Activation is 75.4% at day 430, under the 80% expected by day 90, and the history pack shows
+  - A-11 low: Core features not in use after day 90: timesheets. Activation is down (-9.0 points in 30 days).
+Set aside, parked or queued:
+  - nothing
+What would change it (nearest first):
+  - A risk score of 20 makes it Yellow; it is at 10.0, 10.0 below. For example, one new R-12 (Brief card (replace or reduce) matches the account, 10 points at full weight) would cross it.
+  - Green + expansion (an expansion opportunity) needs 30 points; it has 0, 30 short. For example, a confirmed E-01 (At or over licence, 30 points) would reach it.
+  - A risk score of 50 makes it Red; it is at 10.0, 40.0 below. No single risk signal is worth that much; it would take more than one.
+If you see it differently, say so in your own words, for example:
+  /feedback Ochre Cove Capital is <Red|Yellow|Green + expansion|Green> because <your reason>
+  or agree: /feedback Ochre Cove Capital agree
+Trajectory (trend as of 2026-11-14, history on):
+  direction: worsening: Activation fell 12.0 points from 87.4% on 5 October 2026 to 75.4% on 14 November 2026 (29 points over 40 days); active share moved 0.0 points (within 2.0) from 88.6% on 5 October 2026 to 88.6% on 14 November 2026 (29 points over 40 days).
+  - activation_pct: 87.4 on 2026-10-05 to 75.4 on 2026-11-14, 29 points, gaps: 2026-10-09 to 2026-10-12 (3 days); 2026-10-16 to 2026-10-19 (3 days); 2026-10-23 to 2026-10-26 (3 days); 2026-10-30 to 2026-11-02 (3 days); 2026-11-05 to 2026-11-09 (4 days) (derived)
+  - active_30d_pct: 88.6 on 2026-10-05 to 88.6 on 2026-11-14, 29 points, gaps: 2026-10-09 to 2026-10-12 (3 days); 2026-10-16 to 2026-10-19 (3 days); 2026-10-23 to 2026-10-26 (3 days); 2026-10-30 to 2026-11-02 (3 days); 2026-11-05 to 2026-11-09 (4 days) (derived)
+  - licensed: 4150 on 2026-10-05 to 4150 on 2026-11-14, 29 points, gaps: 2026-10-09 to 2026-10-12 (3 days); 2026-10-16 to 2026-10-19 (3 days); 2026-10-23 to 2026-10-26 (3 days); 2026-10-30 to 2026-11-02 (3 days); 2026-11-05 to 2026-11-09 (4 days) (derived)
+  - health_score: 64 on 2026-10-05 to 84 on 2026-11-14, 29 points, gaps: 2026-10-09 to 2026-10-12 (3 days); 2026-10-16 to 2026-10-19 (3 days); 2026-10-23 to 2026-10-26 (3 days); 2026-10-30 to 2026-11-02 (3 days); 2026-11-05 to 2026-11-09 (4 days) (derived)
+  - nps: 6 on 2026-10-05 to 6 on 2026-11-14, 29 points, gaps: 2026-10-09 to 2026-10-12 (3 days); 2026-10-16 to 2026-10-19 (3 days); 2026-10-23 to 2026-10-26 (3 days); 2026-10-30 to 2026-11-02 (3 days); 2026-11-05 to 2026-11-09 (4 days) (derived)
+  - features_in_use: 5 on 2026-10-05 to 5 on 2026-11-14, 29 points, gaps: 2026-10-09 to 2026-10-12 (3 days); 2026-10-16 to 2026-10-19 (3 days); 2026-10-23 to 2026-10-26 (3 days); 2026-10-30 to 2026-11-02 (3 days); 2026-11-05 to 2026-11-09 (4 days) (derived)
+  - touch_gap_days: 20 on 2026-10-07 to 16 on 2026-11-10, 3 points, gaps: none (derived)
+  - deal: not available on date not available to not available on date not available, 29 points, gaps: none (derived)
+  Trend candidates are context for the analysts; they do not change the status.
+    - T-01 medium: Activation fell at 28 snapshots in a row, by 12.0 points from 87.4% on 5 October 2026 to 75.4% on 14 November 2026 (29 points over 40 days). No single
+    - T-04 medium: Health score is rising (64 on 5 October 2026 to 84 on 14 November 2026) while activation fell 12.0 points from 87.4% on 5 October 2026 to 75.4% on 14
+  Not assessed:
+    - tickets_opened: not assessed: 1 point over 0 days in the last 91 days; needs at least 3 points spanning 28 days (coverage starts 2026-10-04, the earliest ticket created date; only buckets fully inside it count)

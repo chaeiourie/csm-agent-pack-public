@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git push --force*)", "Bash(rm -rf*)", "Bash(curl*)", "Bash(wget*)",
+      "Edit(config/send_policy.json)", "Edit(config/gatekeeper_public_key.pem)", "Edit(state/graduated_classes.json)", "Edit(state/release_tickets.json)",
+      "Write(config/send_policy.json)", "Write(config/gatekeeper_public_key.pem)", "Write(state/graduated_classes.json)", "Write(state/release_tickets.json)"
+    ],
+    "ask": [
+      "Edit(.claude/hooks/**)", "Edit(.claude/settings.json)", "Edit(config/permissions.json)", "Edit(config/do_not_contact.json)", "Edit(config/compliance.json)",
+      "Write(.claude/hooks/**)", "Write(.claude/settings.json)", "Write(config/permissions.json)", "Write(config/do_not_contact.json)", "Write(config/compliance.json)"
+    ],
+    "allow": [
+      "Bash(python3 scripts/*)", "Bash(python3 tests/*)", "Bash(python3 -m pytest*)",
+      "Bash(git status*)", "Bash(git diff*)", "Bash(git add*)", "Bash(git commit*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {"matcher": "mcp__.*", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""}]}
+    ],
+    "PostToolUse": [
+      {"matcher": "mcp__.*", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/audit_log.py\""}]}
+    ]
+  }
+}

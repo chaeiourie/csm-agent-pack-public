@@ -1,0 +1,29 @@
+---
+name: gainsight-write
+description: What the scribe may write to Gainsight, the [AI] tag, idempotency keys and the write log. Used by systems-scribe.
+---
+# Gainsight write
+
+You never compose a Gainsight write. `python3 scripts/scribe.py` builds each one; you perform only those listed under `connector_calls` in `state/scribe_plan/<today>.json`.
+
+1. Allowed objects, each its own switch in `config/permissions.json`:
+   - **Timeline entry** (`gainsight.write.timeline`): type "AI Signal", subject starting `[AI]`, body = the action's summary and evidence references.
+   - **CTA** (`gainsight.write.cta`): only for severity high; name starting `[AI]`; owner the CSM; due date and tasks from the playbook.
+   - **AI fields** (`gainsight.write.ai_fields`): only the fields named in `config/company.json` under `writes.allowed_fields` (risk band, risk score, last signal date, open signals).
+   - Anything else (`gainsight.write.other`), and every Salesforce write: denied.
+2. Never write the human health score, never edit or close a CTA a person created, never delete.
+3. Every write has an idempotency key `<account_id>:<trigger_id>:<iso week>:<kind>`. A key already in `state/scribe_writes.jsonl` is skipped by the script, so a rerun adds nothing. Do not write something twice because a call looked slow.
+4. Modes. `shadow`: the script writes the intended record to `state/shadow/<today>.jsonl` and you make no call. `auto`: the call is listed for you. `deny`: reported, not written.
+5. Limits: at most `writes.max_per_run` system-of-record writes per run (the script stops with FLOOD above it); the risk band moves one band per run.
+6. `[AI]`-tagged records must never be read back as evidence by a later run.
+
+Example shadow line (invented account and record ids):
+```json
+{"key": "ACC-0004:A-14:2026-W46:timeline", "capability": "gainsight.write.timeline", "kind": "timeline", "account_id": "ACC-0004", "date": "2026-11-14",
+ "payload": {"type": "AI Signal", "subject": "[AI] A-14 <the expiring item's name> expires in 9 days ...", "body": "... Evidence: gainsight GS-0033 2026-11-14."}}
+```
+
+The three most likely mistakes:
+1. Writing something that is not in the plan because it "obviously should be logged".
+2. Retrying a failed write more than once.
+3. Treating shadow mode as a failure. It is the intended behaviour until the Gainsight admin agrees the scope.

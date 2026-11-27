@@ -1,0 +1,130 @@
+{
+ "request": "evals/gatekeeper/batch/2026-11-14/001TR00100000DUMMY-g17-unknown-country.send_request.json",
+ "account_id": "001TR00100000DUMMY",
+ "account_name": "Saffron Street Cleaning",
+ "to": [
+  "daniel.menon@saffronstreetcleaning.example"
+ ],
+ "class_key": "feature-adoption/v1/en",
+ "play": "feature-adoption",
+ "message_type": "service",
+ "recipient_country": null,
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R7",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "C1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P3",
+   "result": "flag",
+   "reason": "country 'None' is not in the record or in config/compliance.json"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today"
+  },
+  {
+   "id": "V2",
+   "result": "flag",
+   "reason": "renewal is 48 days away"
+  },
+  {
+   "id": "V3",
+   "result": "ok",
+   "reason": "not sendable right now (no country); the guard holds it until a valid window"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "V7",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "B1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": ""
+  }
+ ],
+ "request_sha256": "3c7560a747cd9ce42b4f55616378d67189e277b9d3b3c2bb5aa8ca479e9cc702",
+ "judgement_needed": [
+  "C2",
+  "C3",
+  "C5",
+  "P5",
+  "V1",
+  "V4",
+  "V6",
+  "L1"
+ ]
+}

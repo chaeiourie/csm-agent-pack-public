@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Tallyroot release notes</title>
+  <link>https://tallyroot.example/release-notes/feed.xml</link>
+  <description>Fictional demo feed</description>
+  <item>
+    <title>Tallyroot Assure adds automated audit trail export</title>
+    <link>https://tallyroot.example/release-notes/audit-trail-export</link>
+    <pubDate>Fri, 13 Nov 2026 09:00:00 +0000</pubDate>
+    <description>Export a complete audit trail for an inspection with one click, for compliance reporting.</description>
+  </item>
+  <item>
+    <title>Tallyroot Dispatch adds a crew reporting API</title>
+    <link>https://tallyroot.example/release-notes/crew-reporting-api</link>
+    <pubDate>Wed, 04 Nov 2026 09:00:00 +0000</pubDate>
+    <description>Pull job and crew reporting into your own analytics tools.</description>
+  </item>
+  <item>
+    <title>Known issue: Tallyroot Dispatch sync delay on older mobile app versions</title>
+    <link>https://tallyroot.example/release-notes/known-issue-sync</link>
+    <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>
+    <description>Crews on older mobile app versions may see work orders arrive late. Update the app to fix it.</description>
+  </item>
+</channel></rss>

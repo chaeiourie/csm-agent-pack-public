@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ranked action (actions/queue.json, written by scripts/rank_actions.py)",
+  "type": "object",
+  "required": ["action_id", "account_id", "account_name", "segment", "trigger_id", "agent", "play", "message_type", "severity", "summary",
+               "signal_ids", "evidence", "impact", "urgency", "confidence", "priority", "rank", "state", "in_digest"],
+  "properties": {
+    "action_id": {"type": "string", "description": "act-<account>-<trigger>-<date>; one per account and trigger per day"},
+    "segment": {"enum": ["white_glove", "scale"]},
+    "message_type": {"enum": ["service", "commercial", "promotional", "internal", "none"], "description": "From the playbook. Only 'service' can ever be sent automatically."},
+    "severity": {"enum": ["low", "medium", "high"]},
+    "impact": {"type": "integer", "minimum": 1, "maximum": 5, "description": "ARR quintile within the portfolio"},
+    "urgency": {"type": "integer", "minimum": 1, "maximum": 5},
+    "confidence": {"enum": [0.5, 0.75, 1.0]},
+    "priority": {"type": "number", "description": "impact x urgency x confidence"},
+    "state": {"enum": ["open", "queued", "cooldown", "held"], "description": "open: within budget. queued: over the account or weekly budget. cooldown: alerted inside the cooldown window with no rise in severity. held: an expansion action on an account with open risk"},
+    "state_reason": {"type": "string"},
+    "in_digest": {"type": "boolean", "description": "Among the top actions shown in the daily digest"},
+    "evidence": {"type": "array", "minItems": 1},
+    "signal_ids": {"type": "array", "minItems": 1}
+  }
+}

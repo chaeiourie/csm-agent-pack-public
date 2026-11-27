@@ -1,0 +1,352 @@
+{
+ "account_id": "001TR00160000DUMMY",
+ "account_name": "Kopi Lane Facilities",
+ "segment": "scale",
+ "date": "2026-11-14",
+ "web_profile": null,
+ "facts": [
+  {
+   "id": "F1",
+   "text": "Account name: Kopi Lane Facilities",
+   "kind": "account",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00160000DUMMY.json name"
+  },
+  {
+   "id": "F2",
+   "text": "Sender: Sam Rivera, Customer Success, Tallyroot (csm@tallyroot.example)",
+   "kind": "sender",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/company.json csm"
+  },
+  {
+   "id": "F3",
+   "text": "Contact: Vikram Lim, Service Manager (Champion), vikram.lim@kopilanefacilities.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00160000DUMMY.json contacts",
+   "email": "vikram.lim@kopilanefacilities.example",
+   "first_name": "Vikram",
+   "title": "Service Manager"
+  },
+  {
+   "id": "F4",
+   "text": "Contact: Chitra Chen, Operations Director (Economic Buyer), chitra.chen@kopilanefacilities.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00160000DUMMY.json contacts",
+   "email": "chitra.chen@kopilanefacilities.example",
+   "first_name": "Chitra",
+   "title": "Operations Director"
+  },
+  {
+   "id": "F5",
+   "text": "Owns Tallyroot Dispatch (510 seats)",
+   "kind": "product",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00160000DUMMY.json products_owned",
+   "product": "Tallyroot Dispatch"
+  },
+  {
+   "id": "F6",
+   "text": "438 of 510 licensed seats are activated (85.9%), as of 13 November 2026",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001TR00160000DUMMY.json activation_pct"
+  },
+  {
+   "id": "F7",
+   "text": "388 of 438 activated seats were active in the last 30 days (88.6%)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001TR00160000DUMMY.json active_30d_pct"
+  },
+  {
+   "id": "F8",
+   "text": "The accounting-sync connection expires on 23 September 2027 (in 313 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00160000DUMMY.json gainsight.accounting_sync_expiry",
+   "expiry_field": "accounting_sync_expiry"
+  },
+  {
+   "id": "F9",
+   "text": "The payroll-sync key expires on 27 February 2027 (in 105 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00160000DUMMY.json gainsight.payroll_key_expiry",
+   "expiry_field": "payroll_key_expiry"
+  },
+  {
+   "id": "F10",
+   "text": "The mapping-service API key expires on 13 July 2027 (in 241 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00160000DUMMY.json gainsight.maps_key_expiry",
+   "expiry_field": "maps_key_expiry"
+  },
+  {
+   "id": "F11",
+   "text": "Renewal date: 27 January 2027 (in 74 days)",
+   "kind": "renewal",
+   "customer_safe": false,
+   "not_safe_because": "renewal timing is a commercial topic: for the CSM's preparation, not for an automatic message",
+   "from_call": false,
+   "source": "data/accounts/001TR00160000DUMMY.json renewal"
+  },
+  {
+   "id": "F12",
+   "text": "Channel: direct",
+   "kind": "channel",
+   "customer_safe": false,
+   "not_safe_because": "internal routing information",
+   "from_call": false,
+   "source": "data/accounts/001TR00160000DUMMY.json channel_model"
+  },
+  {
+   "id": "F13",
+   "text": "Risk score 15.0, band green",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "state/risk/2026-11-14.json"
+  },
+  {
+   "id": "F14",
+   "text": "Health score 79",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "data/accounts/001TR00160000DUMMY.json gainsight.health_score"
+  },
+  {
+   "id": "F15",
+   "text": "[A-11, low, 2026-11-14] Core features not in use after day 90: timesheets.",
+   "kind": "signal",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "signal:adoption-A-11-001TR00160000DUMMY-2026-11-14",
+   "trigger_id": "A-11",
+   "play": "feature-adoption",
+   "evidence": [
+    {
+     "source": "feature_usage",
+     "record_id": "001TR00160000DUMMY",
+     "date": "2026-11-14",
+     "quote": "not in use: timesheets"
+    }
+   ]
+  },
+  {
+   "id": "F16",
+   "text": "[R-09, medium, 2026-11-14] Kopi Lane Facilities renews on 2027-01-27, 74 days away, with no renewal opportunity or renewal conversation on record.",
+   "kind": "signal",
+   "customer_safe": false,
+   "not_safe_because": "a risk signal is internal: act on it, never tell the customer we noticed",
+   "from_call": false,
+   "source": "signal:risk-R-09-001TR00160000DUMMY-renewal-2026-11-14",
+   "trigger_id": "R-09",
+   "play": "renewal-t120",
+   "evidence": [
+    {
+     "source": "salesforce",
+     "record_id": "001TR00160000DUMMY",
+     "date": "2026-11-14",
+     "quote": "renewal date 2027-01-27; 0 renewal opportunities; 0 timeline entries about renewal"
+    }
+   ]
+  },
+  {
+   "id": "F17",
+   "text": "Resource res-accounting-sync-reconnect: Reconnecting the accounting-sync connection in Tallyroot Dispatch (guide, about 10 minutes): https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "topics": [
+    "accounting-sync-renewal"
+   ]
+  },
+  {
+   "id": "F18",
+   "text": "Resource res-payroll-key: Renewing the payroll-sync key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-payroll-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-payroll-key",
+   "topics": [
+    "payroll-key-renewal",
+    "provisioning-troubleshooting"
+   ]
+  },
+  {
+   "id": "F19",
+   "text": "Resource res-maps-key: Renewing the mapping-service API key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-maps-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-maps-key",
+   "topics": [
+    "maps-key-renewal"
+   ]
+  },
+  {
+   "id": "F20",
+   "text": "Resource res-activation-checklist: Activation checklist: invitations, the payroll sync and crew scope (guide, about 15 minutes): https://learn.tallyroot.example/guides/activation-checklist",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/activation-checklist",
+   "topics": [
+    "provisioning-troubleshooting",
+    "onboarding-stall",
+    "activation-plan"
+   ]
+  },
+  {
+   "id": "F21",
+   "text": "Resource res-crew-groups: Building crew groups (video, about 12 minutes): https://learn.tallyroot.example/videos/crew-groups",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/videos/crew-groups",
+   "topics": [
+    "education-pack",
+    "stale-units",
+    "feature-adoption",
+    "crew_groups"
+   ]
+  },
+  {
+   "id": "F22",
+   "text": "Resource res-timesheets: Publishing items in the Tallyroot Timesheets (guide, about 8 minutes): https://learn.tallyroot.example/guides/portal-items",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/portal-items",
+   "topics": [
+    "education-pack",
+    "feature-adoption",
+    "timesheets"
+   ]
+  },
+  {
+   "id": "F23",
+   "text": "Resource res-route-planning: Route planning basics (guide, about 20 minutes): https://learn.tallyroot.example/guides/route-planning",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/route-planning",
+   "topics": [
+    "feature-adoption",
+    "route_planning"
+   ]
+  },
+  {
+   "id": "F24",
+   "text": "Resource res-tallyroot-100: Introductory self-paced course (free) (course, about 240 minutes): https://learn.tallyroot.example/courses/introductory-course",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/courses/introductory-course",
+   "topics": [
+    "training-invite",
+    "education-pack"
+   ]
+  },
+  {
+   "id": "F25",
+   "text": "Resource res-built-in-booking: Built-in booking and Tallyroot Access: what each does (guide, about 10 minutes): https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "topics": [
+    "education-pack",
+    "platform_capability"
+   ]
+  },
+  {
+   "id": "F26",
+   "text": "Resource res-online-booking: Taking booking calls off the office phone (guide, about 10 minutes): https://learn.tallyroot.example/guides/online-booking",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/online-booking",
+   "topics": [
+    "access-pitch"
+   ]
+  },
+  {
+   "id": "F27",
+   "text": "Resource res-compliance-evidence: Producing compliance evidence for an audit (guide, about 15 minutes): https://learn.tallyroot.example/guides/compliance-evidence",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/compliance-evidence",
+   "topics": [
+    "assure-pitch",
+    "education-pack",
+    "safety_compliance"
+   ]
+  },
+  {
+   "id": "F28",
+   "text": "Resource res-activate-access: Getting started with Tallyroot Access (guide, about 20 minutes): https://learn.tallyroot.example/guides/access-getting-started",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/access-getting-started",
+   "topics": [
+    "activate-product"
+   ]
+  }
+ ]
+}

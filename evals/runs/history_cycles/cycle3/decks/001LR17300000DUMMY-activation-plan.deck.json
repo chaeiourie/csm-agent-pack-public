@@ -1,0 +1,25 @@
+{
+  "account_id": "001LR17300000DUMMY",
+  "intent": "Give the team a shared view of where activation stands and what a dated plan for the rest would settle, plus one date coming up.",
+  "shape": "Prepare",
+  "why_this_shape": "Activation is lower than on 5 October 2026 and a token date is ahead; no growth conversation is open, so nothing is sold.",
+  "left_out": "Health score, NPS, renewal timing and risk bands (internal). Any product they do not own. Any cause for the fall: nothing on record explains it. The Tallyroot Timesheets topic (low severity, one thing at a time).",
+  "brand": {"source": "default", "why": "no brand guide and no Canva brand template recorded"},
+  "slides": [
+    {"heading": "Activation moved from 87.4% to 75.4% between 5 October and 14 November 2026",
+     "bullets": ["3128 of 4150 licensed seats are activated as of 14 November 2026"],
+     "chart": {"type": "bar", "title": "Activation, share of licensed seats", "categories": ["5 Oct 2026", "14 Nov 2026"], "values": [87.4, 75.4], "unit": "%"},
+     "notes": "Open with their numbers and ask what changed. Do not suggest a cause: nothing on record explains it. The record has gaps (daily uploads).",
+     "evidence": ["F9", "F36"]},
+    {"heading": "A dated plan for the remaining seats settles what help is needed and when",
+     "bullets": ["The remaining phases and their dates, even roughly", "Anything that changed along the way", "Guide: Activation checklist: invitations, the payroll sync and crew scope"],
+     "chart": null,
+     "notes": "Playbook activation-plan: ask for the remaining phases and dates. Do not treat a phased plan as a problem. Record the plan in csm_notes afterwards.",
+     "evidence": ["F27"]},
+    {"heading": "The payroll-sync key expires on 30 December 2026",
+     "bullets": ["Guide: Renewing the payroll-sync key, about 10 minutes"],
+     "chart": null,
+     "notes": "One date to put in the diary. Offer a hand; the admin may be the better person to own it.",
+     "evidence": ["F12", "F25"]}
+  ]
+}

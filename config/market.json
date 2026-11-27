@@ -1,0 +1,102 @@
+{
+  "_about": "The weekly market brief's configuration (apps/sentinel reads only this file from config/). Schema sentinel.market/1. company: your company's name. products: [{name, what (one line), keywords (words that mean an item touches it), short (optional; default: the name without the company prefix)}]; bundles: plan or bundle names (optional). pillars: the market categories to watch, any number: [{id, name, scope, keywords}]. vendors: [{name, aliases, exact_case_aliases (optional: names that are also ordinary words), pillar (a pillar id), tier (primary | secondary | watch), role (competitor, the default, or platform: a vendor whose releases your product depends on), competes_with (names of your products), sources: [{kind: rss | atom | html_index, url}]}]. publications: news or review sites [{name, sources}]; an item that names a tracked vendor is filed under that vendor, otherwise under 'Industry news', never under the publication. own_sources: your company's own feeds (release notes, blog). positioning_sources: public pages of YOUR company [{title, url}]; battlecards are written only from these, with citations; with none the brief has no battlecards and says so. brief: audience (csm | csm_and_manager), sections on or off, max_cards, delivery, tone, models per job, model prices, monthly_spend_cap_usd, publish target. scoring: the four tests (replace, reduce, grow, conflict) with points and marker words, tier weights, levels and windows. Check it with: python3 apps/sentinel/run.py --validate [--online]. Find feeds for a vendor with: python3 apps/sentinel/discover_sources.py --vendor <name> --site <url>.",
+  "_demo": "This is the fictional demo market of the demo company Tallyroot. Every vendor, page and address in it is invented (all addresses end in .example). Replace it during set-up.",
+  "schema": "sentinel.market/1",
+  "company": "Tallyroot",
+  "products": [
+    {"name": "Tallyroot Dispatch", "what": "Schedules, dispatches and tracks work orders for field crews, with a mobile app that works offline.",
+     "keywords": ["scheduling", "dispatch", "work order", "route", "crew", "technician", "field service", "mobile app", "offline", "location"]},
+    {"name": "Tallyroot Access", "what": "A customer portal: customers book jobs, see the technician's ETA and pay invoices online.",
+     "keywords": ["online booking", "booking", "customer portal", "self-service", "arrival time", "appointment", "pay online", "payment"]},
+    {"name": "Tallyroot Assure", "what": "Job safety checklists, technician certifications, inspection records and an audit trail.",
+     "keywords": ["inspection", "audit trail", "audit", "compliance", "certification", "evidence", "safety"]}
+  ],
+  "bundles": ["Tallyroot Field Suite", "Tallyroot Complete"],
+  "pillars": [
+    {"id": "field_ops", "name": "Field work management", "scope": "Scheduling, dispatch, work orders and the mobile app crews use on site.",
+     "keywords": ["scheduling", "dispatch", "work order", "route", "crew", "technician", "field service", "mobile app", "offline"]},
+    {"id": "bookings", "name": "Customer booking and payments", "scope": "Online booking, appointment reminders, technician ETA and payments for the customers of field teams.",
+     "keywords": ["online booking", "booking", "appointment", "customer portal", "self-service", "arrival time", "payment", "reminder"]},
+    {"id": "assurance", "name": "Safety and compliance", "scope": "Inspections, audit trails, safety checklists and technician certifications.",
+     "keywords": ["inspection", "audit", "compliance", "certification", "safety", "vulnerability", "cve", "incident", "permit", "breach"]},
+    {"id": "service_desk", "name": "Service desk and asset tracking", "scope": "Ticketing and the asset records field teams raise and close.",
+     "keywords": ["ticket", "service desk", "help desk", "asset", "itsm"]}
+  ],
+  "vendors": [
+    {"name": "Wrenchly", "aliases": ["Wrenchly", "Wrenchly Console", "wrench lee"], "pillar": "field_ops", "tier": "primary",
+     "competes_with": ["Tallyroot Dispatch"], "sources": [{"kind": "rss", "url": "https://wrenchly.example/blog/feed.xml"}]},
+    {"name": "Crewvane", "aliases": ["Crewvane", "Vanecrew"], "pillar": "field_ops", "tier": "primary",
+     "competes_with": ["Tallyroot Dispatch"], "sources": [{"kind": "atom", "url": "https://crewvane.example/atom.xml"}]},
+    {"name": "Orbitask", "aliases": ["Orbitask"], "pillar": "field_ops", "tier": "secondary",
+     "competes_with": ["Tallyroot Dispatch"], "sources": [{"kind": "html_index", "url": "https://orbitask.example/changelog"}]},
+    {"name": "Tessaloom", "aliases": ["Tessaloom"], "pillar": "field_ops", "tier": "secondary",
+     "competes_with": ["Tallyroot Dispatch"], "sources": [{"kind": "rss", "url": "https://tessaloom.example/news/rss"}]},
+    {"name": "Zorvik", "aliases": ["ZorvikOps"], "exact_case_aliases": ["Zorvik"], "pillar": "field_ops", "tier": "watch",
+     "competes_with": ["Tallyroot Dispatch"], "sources": [{"kind": "rss", "url": "https://zorvik.example/rss.xml"}]},
+    {"name": "Hopframe", "aliases": ["Hopframe"], "pillar": "bookings", "tier": "secondary",
+     "competes_with": ["Tallyroot Dispatch", "Tallyroot Access"], "sources": [{"kind": "rss", "url": "https://hopframe.example/blog/rss.xml"}]},
+    {"name": "Keypost ID", "aliases": ["Keypost ID", "Keypost"], "pillar": "bookings", "tier": "primary",
+     "competes_with": ["Tallyroot Access"], "sources": [{"kind": "rss", "url": "https://keypostid.example/feed"}]},
+    {"name": "Corvane Bookings", "aliases": ["Corvane Bookings", "Corvane Book"], "pillar": "bookings", "tier": "primary",
+     "competes_with": ["Tallyroot Access"], "sources": [{"kind": "rss", "url": "https://corvanebookings.example/blog/feed"}]},
+    {"name": "Corvane Shield", "aliases": ["Corvane Shield"], "pillar": "assurance", "tier": "primary",
+     "competes_with": ["Tallyroot Assure"], "sources": [{"kind": "rss", "url": "https://corvaneshield.example/blog/feed"}]},
+    {"name": "Brightmoor", "aliases": ["Brightmoor", "Moorwatch"], "pillar": "assurance", "tier": "primary",
+     "competes_with": ["Tallyroot Assure"], "sources": [{"kind": "atom", "url": "https://brightmoor.example/atom.xml"}]},
+    {"name": "Wardloop", "aliases": ["Wardloop"], "pillar": "assurance", "tier": "secondary",
+     "competes_with": ["Tallyroot Assure"], "sources": [{"kind": "rss", "url": "https://wardloop.example/feed"}]},
+    {"name": "Yantrel", "aliases": ["Yantrel"], "pillar": "service_desk", "tier": "secondary",
+     "competes_with": [], "sources": [{"kind": "rss", "url": "https://yantrel.example/rss"}]},
+    {"name": "Deskwhistle", "aliases": ["Deskwhistle"], "pillar": "service_desk", "tier": "watch",
+     "competes_with": [], "sources": [{"kind": "rss", "url": "https://deskwhistle.example/blog/feed"}]},
+    {"name": "Arbolux", "aliases": ["Arbolux"], "pillar": "field_ops", "tier": "primary", "role": "platform",
+     "competes_with": [], "sources": [{"kind": "rss", "url": "https://arbolux.example/developer/releases.rss"}]}
+  ],
+  "publications": [
+    {"name": "Field Ops Weekly", "sources": [{"kind": "rss", "url": "https://fieldopsweekly.example/feed"}]}
+  ],
+  "own_sources": [
+    {"kind": "rss", "url": "https://tallyroot.example/release-notes/feed.xml"}
+  ],
+  "positioning_sources": [
+    {"title": "Why Tallyroot", "url": "https://tallyroot.example/why-tallyroot"},
+    {"title": "Tallyroot Dispatch", "url": "https://tallyroot.example/products/dispatch"},
+    {"title": "Tallyroot Access and Assure", "url": "https://tallyroot.example/products/access-assure"}
+  ],
+  "brief": {
+    "audience": "csm",
+    "sections": {"headline": true, "decision": true, "summary": true, "risks": true, "wins": true, "vendor_cards": true,
+                 "battlecards": true, "week_over_week": true, "feed_health": true, "month_view": true},
+    "max_cards": 8,
+    "max_risks": 3,
+    "max_wins": 3,
+    "delivery": {"day": "monday", "time": "07:30", "timezone": "UTC"},
+    "tone": "Plain words, short sentences, British spelling. Never promise a price, discount, contract term or roadmap date.",
+    "models": {"summary": "claude-opus-5-5", "cards": "claude-sonnet-5-5", "battlecards": "claude-sonnet-5-5", "discovery": "claude-haiku-5-5"},
+    "model_prices_usd_per_mtok": {
+      "claude-opus-5-5": {"input": 4.00, "output": 20.00},
+      "claude-sonnet-5-5": {"input": 2.00, "output": 10.00},
+      "claude-haiku-5-5": {"input": 0.10, "output": 0.50}
+    },
+    "monthly_spend_cap_usd": 5.0,
+    "publish": {"target": "none"}
+  },
+  "scoring": {
+    "tests": {
+      "replace": {"points": 40, "markers": ["replace", "replacement", "migrat", "switch from", "move from", "alternative to", "all-in-one"],
+                  "_note": "also fires when a competitor's item uses the keywords of a product it competes with"},
+      "reduce": {"points": 30, "markers": ["bundle", "included at no", "at no extra", "no extra cost", "free tier", "free plan", "pricing", "per-seat", "per seat", "licen", "consolidat", "acquire", "acquisition"]},
+      "conflict": {"points": 25, "markers": ["compatib", "breaking", "known issue", "deprecat", "retire", "end of life", "no longer", "minimum version", "removed"]},
+      "grow": {"points": 20, "markers": ["integration", "api", "compliance", "audit", "automat", "reporting", "analytics", "vulnerab", "cve-", "outage", "degraded", "price increase"]}
+    },
+    "vulnerability_bonus": 20,
+    "flaw_markers": ["cve-", "vulnerab", "outage", "degraded", "breach", "incident report"],
+    "marketing_only": ["webinar", "register now", "join us", "ebook", "whitepaper", "podcast", "award", "case study", "customer story"],
+    "movement_words": ["announc", "introduc", "launch", "release", "now available", "generally available", "deprecat", "retire", "adds", "new ", "update", "unveil", "expands", "is here", "outage", "acquire", "cve-"],
+    "tier_weights": {"primary": 1.5, "secondary": 1.2, "watch": 1.0},
+    "levels": {"critical": 70, "high": 40, "medium": 18},
+    "this_week_days": 7,
+    "sweep_window_days": 35,
+    "min_sources_answered": 0.6
+  }
+}

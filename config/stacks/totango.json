@@ -1,0 +1,19 @@
+{
+  "name": "totango",
+  "label": "Salesforce CRM, Totango CS, support cases, a call recorder",
+  "verified": false,
+  "verified_note": "Not checked against a real export. The column names are the builder's best understanding of what a typical export from this tool calls each field; they have not been checked against a real one. scripts/setup_stack.py on your own export remains the reliable path: run it, or run scripts/profile_data.py with this stack and fix every column it reports.",
+  "about": "For a team that runs customer success in Totango, synced from Salesforce. Accounts, tasks and touchpoints come from Totango exports keyed by the CRM account id; the account list, contacts, subscriptions and opportunities stay the Salesforce exports. No success-plan export is assumed, so the two success-plan use cases are not assessed until one is added.",
+  "systems": {"crm": "Salesforce (default export; the CS platform syncs from it)", "cs_platform": "Totango", "support": "Salesforce Cases or a support desk", "calls": "Gong, Zoom or similar", "usage": "the vendor's usage export"},
+  "company_key": "account_id",
+  "sources": {
+    "gs_company": {"file": "totango/accounts.csv", "system": "Totango account export", "patterns": ["totango/*account*.csv"], "aliases": {"account_id": ["Account ID"], "gsid": ["Account ID"], "health_score": ["Health"], "lifecycle_stage": ["Lifecycle Stage"], "nps": ["NPS"], "last_touch": ["Last Touchpoint Date"], "accounting_sync_expiry": ["Accounting Sync Expiry"], "payroll_key_expiry": ["Payroll Sync Key Expiry"], "maps_key_expiry": ["Maps API Key Expiry"], "trained_admins": ["Certified Admins"], "seasonality": ["Seasonality"], "offer": ["Plan"], "hosting": ["Hosting"], "ai_risk_band": ["AI Risk Band"], "ai_risk_score": ["AI Risk Score"], "ai_last_signal": ["AI Last Signal Date"], "ai_open_signals": ["AI Open Signals"]}},
+    "gs_cta": {"file": "totango/tasks.csv", "system": "Totango task export", "aliases": {"company_gsid": ["Account ID"], "name": ["Title"], "type": ["Activity Type"], "status": ["Status"], "due_date": ["Due Date"], "priority": ["Priority"]}},
+    "gs_timeline": {"file": "totango/touchpoints.csv", "system": "Totango touchpoint export", "aliases": {"company_gsid": ["Account ID"], "type": ["Touchpoint Type"], "date": ["Date"], "subject": ["Subject"], "notes": ["Content"]}},
+    "gs_plan": {"absent": true, "why": "no success-plan export is assumed for Totango; A-07 and A-08 are not assessed until plans are exported and added here"}
+  },
+  "value_maps": {"gs_cta.status": {"done": "Closed", "open": "Open"}},
+  "write_targets": {"system": "Totango", "timeline": "Touchpoint on the account, subject starting [AI]", "cta": "Task assigned to the CSM, title starting [AI]", "ai_fields": "custom account attributes: AI Risk Band, AI Risk Score, AI Last Signal Date, AI Open Signals"},
+  "connectors": {"read": ["a Totango connector's read tools, if one is available; otherwise exports or scripts/api_pull.py"], "write": ["a Totango connector's note, task and field-update tools"], "guard": "No Totango tool is in config/permissions.json tool_map. Until the owner adds entries, every Totango tool whose name looks like a write (create, update, send, delete, upsert) is blocked by the guard, and reads (get, list, search, query) are allowed."},
+  "owner_must_do": ["Check every column name against your own Totango export (this file is unverified)", "Create the custom account attributes listed under gs_company.aliases", "Make sure Account ID holds the Salesforce account id", "If you keep success plans, export them and replace the absent gs_plan entry", "Add tool_map entries for a Totango connector's real tool names, with a test for each"]
+}

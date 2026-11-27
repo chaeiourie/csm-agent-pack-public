@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Every automated check, in the order a session should run them. Exits non-zero on any failure.
+# Usage: ./run_tests.sh            (from the project root)
+set -euo pipefail
+cd "$(dirname "$0")"
+# A copy set up for a real company (/setup) keeps its own config; the checks then run on the shipped demo in a
+# throwaway copy, so they test the shipped behaviour and never touch your config or data (scripts/setup_interview.py).
+if ! python3 scripts/setup_interview.py is-demo; then exec python3 scripts/setup_interview.py sandbox -- ./run_tests.sh "$@"; fi
+# A suite's own "all passed" is about that suite only: say plainly when a later step stops the run.
+trap 'echo "run_tests.sh: STOPPED, this step failed: $BASH_COMMAND" >&2' ERR
+python3 tests/test_harness.py
+python3 tests/test_adoption.py          # regenerates the dummy exports, ingests, computes metrics
+python3 scripts/bootstrap_state.py      # a fresh checkout has no run state: rebuild state/risk from the stored signals
+python3 tests/test_fictional.py
+python3 tests/test_paths.py
+python3 tests/test_risk.py
+python3 tests/test_expansion.py
+python3 tests/test_ranking.py
+python3 tests/test_drafts.py
+python3 tests/test_scribe.py
+python3 tests/test_stacks.py
+python3 tests/test_health.py
+python3 tests/test_watch.py
+python3 tests/test_api_since.py
+python3 tests/test_presettle.py
+python3 tests/test_run_cost.py
+python3 tests/test_fetch_brief_branch.py
+python3 tests/test_why.py
+python3 tests/test_status_honesty.py
+python3 tests/test_cycle3_status.py
+python3 tests/test_renewal_inside.py
+python3 tests/test_exclusion_lift.py
+python3 tests/test_feedback_text.py
+python3 tests/test_start.py
+python3 tests/test_weekly.py
+python3 tests/test_thin_order.py
+python3 tests/test_weekly_page.py
+python3 tests/test_deliver.py
+python3 tests/test_brief_stale.py
+python3 tests/test_battlecard.py
+python3 tests/test_fyi.py
+python3 tests/test_commands.py
+python3 tests/test_board.py
+python3 tests/test_theme.py
+python3 tests/test_deck_notes.py
+python3 tests/test_brand.py
+python3 tests/test_setup_company.py
+python3 tests/test_vocab.py
+python3 tests/test_setup_interview.py
+python3 tests/test_setup_questions.py
+python3 tests/test_setup_e2e.py
+python3 tests/test_setup_after.py      # what set-up leaves behind, and the brief after set-up
+python3 tests/test_setup_c2.py        # cycle 2: override wording, quiet periods, approval, re-opening a question, plays, the 30 minutes
+python3 tests/test_setup_c3h3.py      # cycle 3: add-on categories, answer parsing, quiet periods for accounts, approval storage, reopen
+python3 tests/test_seam3.py            # cycle 3 seams: tool names, first board order, plain missing fields, delivery, same-day reruns, duplicates in words, R-10, Red sentence, allowance words
+python3 tests/test_cycle4_wording.py     # cycle 4 (i2): licence or allowance words by measure, one plural rule, list answers, Red sentence, keyword groups
+python3 tests/test_cycle5_reading.py     # cycle 5 (j2): quiet-period line everywhere, tool names, play title by measure, no device words
+python3 tests/test_no_trace.py        # no trace of where this pack came from (terms kept as hashes)
+python3 tests/test_package.py
+# History, trends and account memory (docs/HISTORY.md)
+python3 tests/test_history_store.py
+python3 tests/test_trends.py
+python3 tests/test_memory.py
+python3 tests/test_direction.py
+python3 tests/test_trend_facts.py
+python3 tests/test_tableau_stack.py
+python3 tests/test_export_shapes.py
+python3 tests/test_import_c4.py      # cycle 4: usage joined through a workspace id, no silent zero join, inline call JSON, one active count end to end
+python3 tests/test_import_c5.py      # cycle 5: name-keyed CS-platform files join, text R-04, typed expiry column, shared CRM id, week-start dates, money values, one guess at a time
+python3 tests/test_usage_setup.py     # a usage-priced and a monthly-export company through the interview, apply and the triggers
+python3 tests/test_selfcheck.py       # set-up to first run on the CSM's own exports, and the read-only self-check
+python3 tests/test_start_history.py
+python3 tests/test_history_pack.py
+python3 tests/test_green_churn_pack.py
+python3 tests/test_edge_data.py
+python3 tests/test_empty_exports.py
+python3 tests/test_playbooks_wins.py
+python3 tests/test_generic_content.py
+python3 tests/test_wins.py
+python3 tests/test_wins_wiring.py
+python3 tests/test_quiet_risk.py
+python3 tests/test_watch_extras.py
+python3 tests/test_watch_facts.py
+python3 tests/test_green_watch.py
+python3 tests/test_backtest.py
+python3 tests/test_win_facts.py
+python3 tests/test_digest_readability.py
+python3 tests/test_data_checks.py
+python3 tests/test_edge_commands.py
+python3 tests/test_weekly_history.py
+python3 tests/test_sentinel_app.py
+python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
+# Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
+python3 evals/check_adoption_run.py
+python3 evals/check_risk_run.py
+python3 evals/check_expansion_run.py
+python3 evals/check_drafter_run.py
+python3 evals/check_verifier_run.py
+python3 evals/check_gatekeeper_run.py
+python3 evals/check_scribe_run.py
+python3 evals/check_maintainer_run.py
+python3 evals/check_watcher_run.py
+echo "run_tests.sh: every suite ran; all passed"

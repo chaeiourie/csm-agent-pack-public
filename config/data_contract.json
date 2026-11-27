@@ -1,0 +1,2481 @@
+{
+ "_about": "What the system reads, under which header names, and what each use case needs. scripts/profile_data.py compares this with whatever exports are present and writes state/capabilities.json. Agents read that file and work only inside it. Add an alias here when an export uses a different column header; no code changes. A use case with alt_requires still runs, degraded, on its fallback when those fields exist. Each source may also list file patterns: when the exact file name is absent, the newest file matching a pattern is used. A stack file in config/stacks/ can override the file and add column aliases for a whole toolset. A use case marked built: false is listed as not assessed (trigger not built yet) whatever the data.",
+ "sources": {
+  "account": {
+   "file": "salesforce/accounts.csv",
+   "system": "Salesforce Account (or Gainsight Company)",
+   "fields": {
+    "id": {
+     "need": "required",
+     "aliases": [
+      "Id",
+      "Account ID",
+      "AccountId",
+      "SFDC Account Id",
+      "Account ID (18)",
+      "Record ID",
+      "Company ID",
+      "Customer ID",
+      "Account Number"
+     ]
+    },
+    "name": {
+     "need": "required",
+     "aliases": [
+      "Name",
+      "Account Name",
+      "Company Name",
+      "Company name",
+      "Organisation",
+      "Organization Name"
+     ]
+    },
+    "arr": {
+     "need": "core",
+     "aliases": [
+      "ARR__c",
+      "ARR",
+      "Annual Recurring Revenue",
+      "Current ARR",
+      "ACV",
+      "AnnualRevenue_ARR__c",
+      "Annual revenue",
+      "Annual Revenue",
+      "ARR (EUR)",
+      "ARR (USD)",
+      "ARR (GBP)",
+      "Annual Recurring Revenue (EUR)",
+      "Contract Value"
+     ]
+    },
+    "renewal_date": {
+     "need": "core",
+     "aliases": [
+      "Contract_End_Date__c",
+      "Renewal Date",
+      "Next Renewal Date",
+      "Contract End Date",
+      "Subscription End Date",
+      "Contract renewal date",
+      "Renewal",
+      "Renews On",
+      "Term End",
+      "Contract End",
+      "Renewal date",
+      "Contract end date",
+      "Subscription End"
+     ]
+    },
+    "contract_start": {
+     "need": "core",
+     "aliases": [
+      "Contract_Start_Date__c",
+      "Contract Start Date",
+      "Original Contract Date",
+      "Customer Since",
+      "Go Live Date"
+     ]
+    },
+    "segment": {
+     "need": "useful",
+     "aliases": [
+      "Segment__c",
+      "Segment",
+      "CS Segment",
+      "Coverage Model",
+      "CS Coverage"
+     ]
+    },
+    "industry": {
+     "need": "useful",
+     "aliases": [
+      "Industry",
+      "Vertical"
+     ]
+    },
+    "country": {
+     "need": "useful",
+     "aliases": [
+      "BillingCountry",
+      "Country",
+      "Billing Country",
+      "Region"
+     ]
+    },
+    "website": {
+     "need": "useful",
+     "aliases": [
+      "Website",
+      "Domain"
+     ]
+    },
+    "employees": {
+     "need": "useful",
+     "aliases": [
+      "NumberOfEmployees",
+      "Employees",
+      "Employee Count"
+     ]
+    },
+    "competitors": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Competitors__c",
+      "Competitors",
+      "Incumbent",
+      "Competitor"
+     ]
+    },
+    "term_months": {
+     "need": "useful",
+     "aliases": [
+      "Contract_Term_Months__c",
+      "Term (Months)",
+      "Contract Term"
+     ]
+    },
+    "auto_renew": {
+     "need": "useful",
+     "aliases": [
+      "Auto_Renew__c",
+      "Auto Renew",
+      "Auto-Renewal"
+     ]
+    },
+    "currency": {
+     "need": "useful",
+     "aliases": [
+      "CurrencyIsoCode",
+      "Currency"
+     ]
+    },
+    "parent_id": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "ParentId",
+      "Parent Account",
+      "Parent Account ID"
+     ]
+    },
+    "ae_owner": {
+     "need": "useful",
+     "aliases": [
+      "OwnerName",
+      "Account Owner",
+      "Owner",
+      "Company owner",
+      "Account Owner Name",
+      "Owner.Name"
+     ]
+    },
+    "channel_model": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Channel_Model__c",
+      "Channel Model",
+      "Route to Market",
+      "Sales Channel"
+     ],
+     "note": "direct | partner_led | distributor. Missing is treated as partner_led for commercial actions."
+    },
+    "partner_name": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Partner_Name__c",
+      "Partner",
+      "Reseller",
+      "Distributor",
+      "Partner_Installer__gc"
+     ]
+    },
+    "contract_year": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Contract_Year__c",
+      "Contract Year",
+      "Year of Term"
+     ]
+    },
+    "notes": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Description",
+      "Account Notes",
+      "Notes",
+      "CSM Notes",
+      "Account Description",
+      "Comments",
+      "Background"
+     ],
+     "note": "Free text kept on the account (CRM description or notes). Read as the CSM's notes: it can carry exit, champion and competitor language."
+    },
+    "licensed": {
+     "need": "useful",
+     "aliases": [
+      "Seats Licensed",
+      "Licensed Seats",
+      "Seats Purchased",
+      "Licences",
+      "Licenses",
+      "Licensed Users",
+      "Licensed Units",
+      "Workspaces Purchased",
+      "Workspaces_Purchased__c",
+      "Seats__c",
+      "Licensed_Seats__c",
+      "Quantity Purchased"
+     ],
+     "note": "The licensed count held on the account record; used for telemetry.licensed when the usage export has none (labelled derived)."
+    },
+    "usage_commit": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Committed Volume",
+      "Commit",
+      "Committed Usage",
+      "Monthly Commit",
+      "Committed_Monthly_Usage__c",
+      "Plan Allowance",
+      "Included Volume",
+      "Usage Allowance",
+      "Quota",
+      "Monthly Quota",
+      "Usage Entitlement"
+     ],
+     "note": "The usage the customer committed to (or the plan includes) per month, in the usage unit (config usage.volume_unit). Read when the usage export has no commit column."
+    }
+   },
+   "patterns": [
+    "*/accounts*.csv",
+    "*/companies*.csv",
+    "accounts*.csv"
+   ]
+  },
+  "contact": {
+   "file": "salesforce/contacts.csv",
+   "system": "Salesforce Contact (or Gainsight Person)",
+   "fields": {
+    "account_id": {
+     "need": "required",
+     "aliases": [
+      "AccountId",
+      "Account ID",
+      "Associated Company ID",
+      "Company ID",
+      "Customer ID",
+      "Associated Company"
+     ]
+    },
+    "email": {
+     "need": "required",
+     "aliases": [
+      "Email",
+      "Email Address"
+     ]
+    },
+    "first_name": {
+     "need": "core",
+     "aliases": [
+      "FirstName",
+      "First Name"
+     ]
+    },
+    "last_name": {
+     "need": "core",
+     "aliases": [
+      "LastName",
+      "Last Name"
+     ]
+    },
+    "title": {
+     "need": "useful",
+     "aliases": [
+      "Title",
+      "Job Title"
+     ]
+    },
+    "role": {
+     "need": "useful",
+     "aliases": [
+      "Role__c",
+      "Role",
+      "Contact Role",
+      "Persona"
+     ]
+    },
+    "status": {
+     "need": "useful",
+     "aliases": [
+      "Status__c",
+      "Status",
+      "Active",
+      "No Longer At Company"
+     ]
+    },
+    "last_activity": {
+     "need": "useful",
+     "aliases": [
+      "LastActivityDate",
+      "Last Activity",
+      "Last Activity Date",
+      "Last activity date",
+      "Last Contacted"
+     ]
+    },
+    "email_bounced": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Email Bounced",
+      "EmailBounced",
+      "IsEmailBounced",
+      "EmailBouncedDate",
+      "Email Bounced Date",
+      "Bounced"
+     ]
+    }
+   },
+   "patterns": [
+    "*/contacts*.csv",
+    "*/persons*.csv"
+   ]
+  },
+  "subscription": {
+   "file": "salesforce/subscriptions.csv",
+   "system": "Salesforce Subscription, Asset or Opportunity Product lines",
+   "fields": {
+    "account_id": {
+     "need": "required",
+     "aliases": [
+      "AccountId",
+      "Account ID"
+     ]
+    },
+    "product": {
+     "need": "required",
+     "aliases": [
+      "Product",
+      "Product Name",
+      "Product2.Name"
+     ]
+    },
+    "quantity": {
+     "need": "core",
+     "aliases": [
+      "Quantity",
+      "Qty",
+      "Licences",
+      "Licenses"
+     ]
+    },
+    "arr": {
+     "need": "useful",
+     "aliases": [
+      "ARR",
+      "Line ARR"
+     ]
+    },
+    "end_date": {
+     "need": "useful",
+     "aliases": [
+      "EndDate",
+      "End Date"
+     ]
+    }
+   },
+   "patterns": [
+    "*/subscriptions*.csv",
+    "*/line_items*.csv",
+    "*/products*.csv"
+   ]
+  },
+  "opportunity": {
+   "file": "salesforce/opportunities.csv",
+   "system": "Salesforce Opportunity",
+   "fields": {
+    "account_id": {
+     "need": "required",
+     "aliases": [
+      "AccountId",
+      "Account ID",
+      "Associated Company ID",
+      "Company ID",
+      "Customer ID"
+     ]
+    },
+    "type": {
+     "need": "required",
+     "aliases": [
+      "Type",
+      "Opportunity Type",
+      "Deal Type",
+      "Pipeline"
+     ]
+    },
+    "stage": {
+     "need": "core",
+     "aliases": [
+      "StageName",
+      "Stage",
+      "Deal Stage",
+      "Deal stage"
+     ]
+    },
+    "amount": {
+     "need": "core",
+     "aliases": [
+      "Amount"
+     ]
+    },
+    "close_date": {
+     "need": "core",
+     "aliases": [
+      "CloseDate",
+      "Close Date",
+      "Expected Close Date"
+     ]
+    },
+    "forecast": {
+     "need": "useful",
+     "aliases": [
+      "ForecastCategory",
+      "Forecast Category"
+     ]
+    },
+    "last_activity": {
+     "need": "useful",
+     "aliases": [
+      "LastActivityDate",
+      "Last Activity Date"
+     ]
+    },
+    "id": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Id",
+      "Opportunity ID",
+      "OpportunityId",
+      "Opportunity Id"
+     ]
+    },
+    "description": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Description",
+      "Notes",
+      "Next Step",
+      "NextStep",
+      "Deal Notes",
+      "Comments"
+     ],
+     "note": "Free text on the deal. Kept on the opportunity and in the account's crm_notes for the keyword scan."
+    }
+   },
+   "patterns": [
+    "*/opportunities*.csv",
+    "*/deals*.csv"
+   ]
+  },
+  "gs_company": {
+   "file": "gainsight/company.csv",
+   "system": "Gainsight Company + Scorecard",
+   "fields": {
+    "account_id": {
+     "need": "required",
+     "aliases": [
+      "SFDC_Account_Id",
+      "SFDC Account Id",
+      "Account ID"
+     ]
+    },
+    "gsid": {
+     "need": "core",
+     "aliases": [
+      "Gsid",
+      "GSID",
+      "Company ID"
+     ]
+    },
+    "health_score": {
+     "need": "core",
+     "aliases": [
+      "Overall_Health_Score",
+      "Overall Score",
+      "Health Score",
+      "Current Score",
+      "Health",
+      "Customer Health",
+      "Health Score (0-100)"
+     ]
+    },
+    "lifecycle_stage": {
+     "need": "useful",
+     "aliases": [
+      "Lifecycle_Stage",
+      "Stage",
+      "Lifecycle Stage",
+      "Lifecycle stage"
+     ]
+    },
+    "adoption_score": {
+     "need": "useful",
+     "aliases": [
+      "Adoption_Score",
+      "Product Adoption"
+     ]
+    },
+    "engagement_score": {
+     "need": "useful",
+     "aliases": [
+      "Engagement_Score",
+      "Engagement"
+     ]
+    },
+    "support_score": {
+     "need": "useful",
+     "aliases": [
+      "Support_Score",
+      "Support"
+     ]
+    },
+    "sentiment_score": {
+     "need": "useful",
+     "aliases": [
+      "Sentiment_Score",
+      "CSM Sentiment",
+      "Sentiment"
+     ]
+    },
+    "nps": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "NPS",
+      "NPS Score",
+      "Latest NPS"
+     ]
+    },
+    "nps_comment": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "NPS_Comment",
+      "NPS Comment",
+      "NPS Verbatim",
+      "NPS_Verbatim__c",
+      "Survey Comment"
+     ]
+    },
+    "nps_date": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "NPS_Date",
+      "NPS Response Date",
+      "Survey Date"
+     ]
+    },
+    "last_touch": {
+     "need": "useful",
+     "aliases": [
+      "Last_Touch_Date",
+      "Last Activity Date",
+      "Last Timeline Activity",
+      "Last Touch Date",
+      "Last Touch",
+      "Last Contact Date",
+      "Last CSM Touch"
+     ]
+    },
+    "seasonality": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Seasonality_Note",
+      "Seasonality"
+     ]
+    },
+    "ai_risk_band": {
+     "need": "write_target",
+     "sparse_ok": true,
+     "aliases": [
+      "AI_Risk_Band__gc"
+     ]
+    },
+    "ai_risk_score": {
+     "need": "write_target",
+     "sparse_ok": true,
+     "aliases": [
+      "AI_Risk_Score__gc"
+     ]
+    },
+    "ai_last_signal": {
+     "need": "write_target",
+     "sparse_ok": true,
+     "aliases": [
+      "AI_Last_Signal_Date__gc"
+     ]
+    },
+    "ai_open_signals": {
+     "need": "write_target",
+     "sparse_ok": true,
+     "aliases": [
+      "AI_Open_Signals__gc"
+     ]
+    },
+    "hosting": {
+     "need": "useful",
+     "sparse_ok": false,
+     "aliases": [
+      "Hosting__gc",
+      "Hosting",
+      "Deployment Type"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "product_version": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Dispatch_Version__gc",
+      "Dispatch Version"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "offer": {
+     "need": "useful",
+     "sparse_ok": false,
+     "aliases": [
+      "Offer__gc",
+      "Offer",
+      "Plan",
+      "Bundle"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "web_units": {
+     "need": "useful",
+     "sparse_ok": false,
+     "aliases": [
+      "Web_App_Seats__gc",
+      "Web App Seats",
+      "Web Users",
+      "Desktop Seats",
+      "Web_App_Seats__gc"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "mobile_units": {
+     "need": "useful",
+     "sparse_ok": false,
+     "aliases": [
+      "Mobile_App_Seats__gc",
+      "Mobile App Seats",
+      "Mobile Users",
+      "Mobile_App_Seats__gc"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "accounting_sync_expiry": {
+     "need": "useful",
+     "sparse_ok": false,
+     "aliases": [
+      "Accounting_Sync_Expiry__gc",
+      "Accounting Sync Expiry",
+      "Accounting Connection Expiry"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "payroll_key_expiry": {
+     "need": "useful",
+     "sparse_ok": false,
+     "aliases": [
+      "Payroll_Sync_Key_Expiry__gc",
+      "Payroll Sync Key Expiry",
+      "Payroll Key Expiry"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "maps_key_expiry": {
+     "need": "useful",
+     "sparse_ok": false,
+     "aliases": [
+      "Maps_API_Key_Expiry__gc",
+      "Maps API Key Expiry"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "online_booking_enabled": {
+     "need": "useful",
+     "sparse_ok": false,
+     "aliases": [
+      "Online_Booking_Enabled__gc",
+      "SSO Enabled"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "onboarding_completed": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Onboarding_Completed_Date__gc",
+      "Onboarding Completed"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "trained_admins": {
+     "need": "useful",
+     "sparse_ok": false,
+     "aliases": [
+      "Trained_Admins__gc",
+      "Trained Admins",
+      "Trained Administrators",
+      "Trained_Admins__gc",
+      "Certified Admins"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "admin_training_level": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Admin_Training_Level__gc",
+      "Admin Training Level",
+      "Highest Course Completed",
+      "Admin_Training_Level__gc",
+      "Highest Certification"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "support_plan": {
+     "need": "useful",
+     "sparse_ok": false,
+     "aliases": [
+      "Support_Plan__gc",
+      "Support Plan",
+      "Premium Support"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "community_members": {
+     "need": "useful",
+     "sparse_ok": false,
+     "aliases": [
+      "Community_Members__gc",
+      "Community Members"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "last_event_attended": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Last_Event_Attended__gc",
+      "Last Event Attended",
+      "Last Customer Event",
+      "Last_Event_Attended__gc",
+      "Summit Attended"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    },
+    "partner": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Partner_Installer__gc",
+      "Partner",
+      "Reseller"
+     ],
+     "note": "A field the pack's sample data has. Your own CRM will name it differently or not hold it: map it to your column, or drop it."
+    }
+   }
+  },
+  "gs_cta": {
+   "file": "gainsight/ctas.csv",
+   "system": "Gainsight Cockpit (Calls to Action)",
+   "fields": {
+    "company_gsid": {
+     "need": "required",
+     "aliases": [
+      "Company_Gsid",
+      "Company ID"
+     ]
+    },
+    "name": {
+     "need": "core",
+     "aliases": [
+      "Name",
+      "CTA Name"
+     ]
+    },
+    "type": {
+     "need": "core",
+     "aliases": [
+      "Type",
+      "CTA Type"
+     ]
+    },
+    "status": {
+     "need": "core",
+     "aliases": [
+      "Status"
+     ]
+    },
+    "due_date": {
+     "need": "core",
+     "aliases": [
+      "Due_Date",
+      "Due Date"
+     ]
+    },
+    "reason": {
+     "need": "useful",
+     "aliases": [
+      "Reason"
+     ]
+    },
+    "priority": {
+     "need": "useful",
+     "aliases": [
+      "Priority"
+     ]
+    },
+    "source": {
+     "need": "useful",
+     "aliases": [
+      "Source"
+     ]
+    },
+    "id": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "CTA_Id",
+      "CTA Id",
+      "CTA ID",
+      "Task ID",
+      "Task Id",
+      "Id",
+      "ID"
+     ]
+    },
+    "created": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Created_Date",
+      "Created Date",
+      "Created",
+      "Date Created",
+      "CreatedDate"
+     ]
+    },
+    "closed": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Closed_Date",
+      "Closed Date",
+      "Completed Date",
+      "Completed_Date",
+      "Date Closed",
+      "ClosedDate"
+     ]
+    }
+   }
+  },
+  "gs_timeline": {
+   "file": "gainsight/timeline.csv",
+   "system": "Gainsight Timeline",
+   "fields": {
+    "company_gsid": {
+     "need": "required",
+     "aliases": [
+      "Company_Gsid",
+      "Company ID"
+     ]
+    },
+    "type": {
+     "need": "core",
+     "aliases": [
+      "Type",
+      "Activity Type"
+     ]
+    },
+    "date": {
+     "need": "core",
+     "aliases": [
+      "Activity_Date",
+      "Activity Date"
+     ]
+    },
+    "subject": {
+     "need": "useful",
+     "aliases": [
+      "Subject"
+     ]
+    },
+    "notes": {
+     "need": "useful",
+     "aliases": [
+      "Notes",
+      "Note"
+     ]
+    },
+    "id": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Activity_Id",
+      "Activity ID",
+      "Activity Id",
+      "Task ID",
+      "Id",
+      "ID"
+     ]
+    }
+   }
+  },
+  "gs_plan": {
+   "file": "gainsight/success_plans.csv",
+   "system": "Gainsight Success Plans (objectives)",
+   "fields": {
+    "company_gsid": {
+     "need": "required",
+     "aliases": [
+      "Company_Gsid",
+      "Company ID"
+     ]
+    },
+    "objective": {
+     "need": "core",
+     "aliases": [
+      "Objective",
+      "Objective Name"
+     ]
+    },
+    "due_date": {
+     "need": "core",
+     "aliases": [
+      "Due_Date",
+      "Due Date"
+     ]
+    },
+    "status": {
+     "need": "core",
+     "aliases": [
+      "Status"
+     ]
+    },
+    "metric": {
+     "need": "useful",
+     "aliases": [
+      "Metric"
+     ]
+    },
+    "target": {
+     "need": "useful",
+     "aliases": [
+      "Target"
+     ]
+    }
+   }
+  },
+  "telemetry": {
+   "file": "telemetry/seat_counts.csv",
+   "system": "{{company}} product usage export (dashboard, warehouse or Gainsight usage data; API later)",
+   "fields": {
+    "account_id": {
+     "need": "required",
+     "aliases": [
+      "account_id",
+      "Account ID",
+      "sfdc_account_id",
+      "Account Id",
+      "customer_id",
+      "company_id",
+      "Customer ID",
+      "Company ID"
+     ]
+    },
+    "snapshot_date": {
+     "need": "required",
+     "aliases": [
+      "snapshot_date",
+      "date",
+      "as_of",
+      "month",
+      "Month",
+      "period",
+      "Period",
+      "week",
+      "Week",
+      "day",
+      "usage_date",
+      "Usage Date",
+      "report_date",
+      "Report Date",
+      "Snapshot Date",
+      "As Of",
+      "as_of_date",
+      "timestamp",
+      "event_date",
+      "week_ending",
+      "Week Ending",
+      "period_start",
+      "period_end",
+      "Usage As Of",
+      "As Of Date",
+      "Data As Of",
+      "Usage Month",
+      "Week Starting",
+      "Reporting Period",
+      "week_start",
+      "Week Start",
+      "week_start_date",
+      "week_beginning",
+      "Week Beginning",
+      "week_commencing",
+      "Week Commencing",
+      "week_of",
+      "Week Of",
+      "month_start",
+      "Month Start",
+      "timestamp_ms",
+      "ts",
+      "reading_date",
+      "recorded_at",
+      "usage_week",
+      "Usage Week"
+     ]
+    },
+    "licensed": {
+     "need": "core",
+     "aliases": [
+      "licensed_seats",
+      "licensed",
+      "licences_purchased",
+      "entitled_seats",
+      "seats_purchased",
+      "licensed_users",
+      "licensed_seats",
+      "entitled_seats",
+      "licensed_devices",
+      "devices_licensed",
+      "licensed_units",
+      "units_licensed",
+      "licensed_workspaces",
+      "licensed_licences",
+      "Licensed Seats",
+      "Seats Licensed",
+      "seats_licensed",
+      "licensed_count",
+      "Licences",
+      "Licensed Units"
+     ]
+    },
+    "activated": {
+     "need": "core",
+     "aliases": [
+      "activated_seats",
+      "activated",
+      "activated_users",
+      "assigned_seats",
+      "provisioned_seats",
+      "activated_seats",
+      "activated",
+      "provisioned_units",
+      "live_units",
+      "activated_units",
+      "Activated Seats",
+      "Live Seats",
+      "live_count",
+      "provisioned_count",
+      "assigned_count",
+      "assigned_users",
+      "provisioned_users"
+     ]
+    },
+    "active_30d": {
+     "need": "useful",
+     "aliases": [
+      "active_30d_seats",
+      "active_seats_30d",
+      "active_30d_users",
+      "active_users_30d",
+      "active_30d_seats",
+      "active_seats_30d",
+      "active_30d_devices",
+      "active_devices_30d",
+      "active_30d_units",
+      "active_units_30d",
+      "active_users",
+      "Active Users",
+      "monthly_active_users",
+      "MAU",
+      "mau",
+      "Active Users 30d",
+      "Active 30d",
+      "active_count"
+     ]
+    },
+    "unit_mix": {
+     "need": "useful",
+     "aliases": [
+      "desktop",
+      "desktop_count",
+      "desktop_seats",
+      "mobile_seats",
+      "unit_types",
+      "web_app",
+      "mobile_app"
+     ]
+    },
+    "version_share": {
+     "need": "useful",
+     "aliases": [
+      "os_latest_pct",
+      "pct_on_latest_version",
+      "latest_version_pct",
+      "version_share",
+      "version_share"
+     ]
+    },
+    "active_7d": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "checked_in_7d_seats",
+      "seats_checked_in_7d",
+      "active_7d_seats",
+      "active_7d",
+      "active_7d_users",
+      "checked_in_7d_seats",
+      "seats_checked_in_7d",
+      "active_7d_seats",
+      "active_7d"
+     ]
+    },
+    "current_version_pct": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "pct_on_current_os",
+      "current_os_pct",
+      "pct_seats_current_os",
+      "pct_on_current_version",
+      "current_version_pct",
+      "pct_seats_current_os",
+      "current_version_pct",
+      "pct_on_supported_version"
+     ]
+    },
+    "admin_changes_30d": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "admin_changes",
+      "policy_changes_30d",
+      "rule_changes_30d",
+      "change_log_edits_30d"
+     ]
+    },
+    "usage_volume": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "usage_volume",
+      "Usage",
+      "usage",
+      "volume",
+      "Volume",
+      "api_calls",
+      "API Calls",
+      "api_requests",
+      "requests",
+      "Requests",
+      "calls",
+      "events",
+      "Events",
+      "transactions",
+      "Transactions",
+      "messages",
+      "Messages",
+      "gb",
+      "GB",
+      "data_gb",
+      "storage_gb",
+      "gb_used",
+      "Data GB",
+      "minutes",
+      "compute_hours",
+      "credits_used",
+      "Credits Used",
+      "units_consumed",
+      "consumption",
+      "Consumption",
+      "calls_30d",
+      "api_calls_30d",
+      "monthly_usage",
+      "Monthly Usage"
+     ],
+     "note": "Usage volume (API calls, events, GB, transactions...) over the row's period: a day for daily rows, a month for monthly rows. The unit is config usage.volume_unit. Several rows on one date for one account are summed when the export has an entity column (a workspace, project or site). Aggregated into 30-day windows by scripts/compute_metrics.py, never by an agent."
+    },
+    "usage_commit": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "usage_commit",
+      "commit",
+      "Commit",
+      "committed",
+      "committed_volume",
+      "Committed Volume",
+      "monthly_commit",
+      "plan_allowance",
+      "Plan Allowance",
+      "allowance",
+      "included_volume",
+      "Included Volume",
+      "quota",
+      "Quota",
+      "entitlement",
+      "usage_entitlement"
+     ],
+     "note": "The usage committed or included per month, in the same unit as usage_volume."
+    },
+    "entity_id": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "entity_id",
+      "workspace_id",
+      "Workspace ID",
+      "workspace",
+      "project_id",
+      "Project ID",
+      "site_id",
+      "Site ID",
+      "instance_id",
+      "tenant_id",
+      "environment_id",
+      "app_id",
+      "org_unit_id",
+      "sub_account_id"
+     ],
+     "note": "A unit inside the account (workspace, project, site) when the export has one row per unit: rows of one account and date are then added together."
+    }
+   },
+   "patterns": [
+    "telemetry/*seat*.csv",
+    "telemetry/*usage*weekly*.csv",
+    "*/seat_counts*.csv",
+    "telemetry/*device*.csv",
+    "telemetry/*unit*.csv",
+    "*/unit_counts*.csv",
+    "telemetry/*usage*.csv",
+    "*usage*.csv",
+    "*/usage*.csv"
+   ]
+  },
+  "feature": {
+   "file": "telemetry/feature_usage.csv",
+   "system": "{{company}} product usage export, per feature",
+   "fields": {
+    "account_id": {
+     "need": "required",
+     "aliases": [
+      "account_id",
+      "Account ID"
+     ]
+    },
+    "product": {
+     "need": "core",
+     "aliases": [
+      "product"
+     ]
+    },
+    "feature": {
+     "need": "required",
+     "aliases": [
+      "feature",
+      "feature_name"
+     ]
+    },
+    "in_use": {
+     "need": "core",
+     "aliases": [
+      "in_use",
+      "enabled"
+     ]
+    },
+    "events_30d": {
+     "need": "useful",
+     "aliases": [
+      "events_30d",
+      "usage_30d"
+     ]
+    },
+    "as_of": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "As Of Date",
+      "As Of",
+      "Snapshot Date",
+      "Date"
+     ]
+    }
+   },
+   "patterns": [
+    "telemetry/*feature*.csv"
+   ]
+  },
+  "case": {
+   "file": "tickets/cases.csv",
+   "system": "Support cases (Salesforce Case or the support desk)",
+   "fields": {
+    "id": {
+     "need": "useful",
+     "aliases": [
+      "CaseNumber",
+      "Case Number",
+      "Case ID",
+      "Ticket ID",
+      "Id",
+      "id",
+      "Issue key",
+      "Ticket Number",
+      "Conversation ID"
+     ]
+    },
+    "account_id": {
+     "need": "required",
+     "aliases": [
+      "AccountId",
+      "Account ID",
+      "organization_id",
+      "Organization ID",
+      "custom_attributes.Account ID",
+      "custom_attributes.Salesforce Account ID",
+      "Company ID"
+     ]
+    },
+    "created": {
+     "need": "required",
+     "aliases": [
+      "CreatedDate",
+      "Created Date",
+      "Opened",
+      "created_at",
+      "Created",
+      "Created At",
+      "Date Created",
+      "Opened At",
+      "Submitted At"
+     ]
+    },
+    "subject": {
+     "need": "core",
+     "aliases": [
+      "Subject",
+      "Title",
+      "Summary",
+      "title",
+      "Ticket Subject",
+      "Conversation Title"
+     ]
+    },
+    "priority": {
+     "need": "core",
+     "aliases": [
+      "Priority",
+      "Severity",
+      "priority",
+      "Ticket Priority"
+     ]
+    },
+    "status": {
+     "need": "core",
+     "aliases": [
+      "Status",
+      "state",
+      "status",
+      "Ticket Status",
+      "Resolution Status"
+     ]
+    },
+    "closed": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "ClosedDate",
+      "Closed Date",
+      "Resolved",
+      "resolved_at",
+      "solved_at",
+      "closed_at",
+      "statistics.last_close_at",
+      "Resolution Date",
+      "Date Resolved",
+      "Resolved time",
+      "Resolved Time",
+      "Resolved At",
+      "Solved At",
+      "Closed At",
+      "Closed time"
+     ]
+    },
+    "description": {
+     "need": "useful",
+     "aliases": [
+      "Description",
+      "Body",
+      "description",
+      "source.body",
+      "Ticket Description",
+      "First Message",
+      "conversation_message.body"
+     ]
+    },
+    "product": {
+     "need": "useful",
+     "aliases": [
+      "Product",
+      "Product Area"
+     ]
+    },
+    "contact_email": {
+     "need": "useful",
+     "aliases": [
+      "ContactEmail",
+      "Contact Email",
+      "Requester",
+      "requester_email",
+      "Reporter",
+      "source.author.email",
+      "Requester Email"
+     ]
+    }
+   },
+   "patterns": [
+    "tickets/*.csv",
+    "*/cases*.csv",
+    "*/tickets*.csv",
+    "*/support_tickets*.csv"
+   ]
+  },
+  "call": {
+   "file": "transcripts/index.csv",
+   "system": "Call recording tool (Gong, Zoom or similar): index plus one text file per call",
+   "fields": {
+    "call_id": {
+     "need": "required",
+     "aliases": [
+      "call_id",
+      "Call ID"
+     ]
+    },
+    "account_id": {
+     "need": "required",
+     "aliases": [
+      "account_id",
+      "Account ID",
+      "account_hint"
+     ]
+    },
+    "date": {
+     "need": "required",
+     "aliases": [
+      "date",
+      "Call Date",
+      "call_date",
+      "meeting_date",
+      "Date",
+      "started_at",
+      "start_time"
+     ]
+    },
+    "attendees": {
+     "need": "useful",
+     "aliases": [
+      "attendees",
+      "Participants"
+     ]
+    },
+    "language": {
+     "need": "useful",
+     "aliases": [
+      "language"
+     ]
+    },
+    "path": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "path",
+      "file",
+      "transcript_path",
+      "note_file"
+     ],
+     "note": "Where the call's text is, relative to the inbox; without it, transcripts/<call_id>.txt."
+    }
+   },
+   "patterns": [
+    "transcripts/*index*.csv",
+    "*/calls*.csv",
+    "_derived/*notes_index.csv"
+   ]
+  },
+  "web": {
+   "file": "web/",
+   "system": "Customer's public website (live fetch when web access is permitted; saved profile otherwise)",
+   "fields": {
+    "profile": {
+     "need": "useful",
+     "aliases": []
+    }
+   }
+  },
+  "brief": {
+   "file": "brief/week.json",
+   "system": "CS Sentinel weekly brief (week.json), fetched from the brief's published store",
+   "fields": {
+    "cards": {
+     "need": "useful",
+     "aliases": []
+    }
+   }
+  },
+  "invoice": {
+   "file": "finance/invoices.csv",
+   "system": "Finance accounts-receivable export (ERP, billing or NetSuite invoice list)",
+   "fields": {
+    "account_id": {
+     "need": "useful",
+     "aliases": [
+      "AccountId",
+      "Account ID",
+      "Customer ID",
+      "sfdc_account_id"
+     ]
+    },
+    "invoice_id": {
+     "need": "useful",
+     "aliases": [
+      "Invoice ID",
+      "InvoiceId",
+      "Invoice Number",
+      "Invoice No",
+      "Invoice"
+     ]
+    },
+    "due_date": {
+     "need": "useful",
+     "aliases": [
+      "Due Date",
+      "DueDate",
+      "Invoice Due Date",
+      "Payment Due"
+     ]
+    },
+    "paid_date": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Paid Date",
+      "PaidDate",
+      "Payment Date",
+      "Date Paid",
+      "Settled Date"
+     ]
+    },
+    "amount": {
+     "need": "useful",
+     "aliases": [
+      "Amount",
+      "Invoice Amount",
+      "Total",
+      "Amount Due"
+     ]
+    },
+    "status": {
+     "need": "useful",
+     "aliases": [
+      "Status",
+      "Invoice Status",
+      "Payment Status"
+     ]
+    }
+   },
+   "patterns": [
+    "finance/*invoice*.csv",
+    "*/invoices*.csv",
+    "*/ar_*.csv"
+   ]
+  }
+ },
+ "use_cases": [
+  {
+   "id": "A-01",
+   "agent": "adoption-monitor",
+   "name": "No {{unit}} {{live_word}} by day 30",
+   "requires": [
+    "account.contract_start",
+    "telemetry.activated"
+   ],
+   "improves": [],
+   "fallback": "Without contract_start, use the first telemetry snapshot as day 0 and mark the day count as estimated.",
+   "alt_requires": [
+    "telemetry.usage_volume",
+    "account.contract_start"
+   ],
+   "alt_fallback": "On usage volume: no usage at all in the usage export by day 30 (inside onboarding only)."
+  },
+  {
+   "id": "A-02",
+   "agent": "adoption-monitor",
+   "name": "{{Live_noun}} under 50% at day 60",
+   "requires": [
+    "account.contract_start",
+    "telemetry.activated",
+    "telemetry.licensed"
+   ],
+   "improves": [
+    "case.subject"
+   ],
+   "fallback": "Without licensed, use subscription.quantity as the denominator and say so."
+  },
+  {
+   "id": "A-03",
+   "agent": "adoption-monitor",
+   "name": "{{Live_noun}} under 80% at day 90",
+   "requires": [
+    "account.contract_start",
+    "telemetry.activated",
+    "telemetry.licensed"
+   ],
+   "improves": [],
+   "fallback": "As A-02."
+  },
+  {
+   "id": "A-04",
+   "agent": "adoption-monitor",
+   "name": "{{Live_noun}} fell 10 points in 30 days",
+   "requires": [
+    "telemetry.activated",
+    "telemetry.licensed",
+    "telemetry.snapshot_date"
+   ],
+   "improves": [
+    "gs_company.seasonality"
+   ],
+   "fallback": "Needs at least two snapshots 21 or more days apart.",
+   "alt_requires": [
+    "telemetry.usage_volume",
+    "telemetry.snapshot_date"
+   ],
+   "alt_fallback": "On usage volume: usage over the last 30 days against the 30 days before, the same 10-point line read as a percentage fall (adoption.drop_points_30d, or usage.drop_pct_30d when set).",
+   "one_count_requires": [
+    "telemetry.active_30d",
+    "telemetry.licensed",
+    "telemetry.snapshot_date"
+   ],
+   "one_count_fallback": "One active count and no separate live count: the fall is read on the active share of the licensed count (labelled derived), the same 10-point line; the live share is not assessed."
+  },
+  {
+   "id": "A-05",
+   "agent": "adoption-monitor",
+   "name": "Stale {{units}}: active share under 70% of {{live_word}}",
+   "requires": [
+    "telemetry.active_30d",
+    "telemetry.activated"
+   ],
+   "alt_requires": [
+    "telemetry.active_30d",
+    "telemetry.licensed"
+   ],
+   "alt_fallback": "One active count and no separate live count: the active share is read against the licensed count (labelled derived), and the live share is not assessed.",
+   "improves": [
+    "gs_company.seasonality",
+    "account.industry"
+   ],
+   "fallback": "None. Not assessed without an active-{{unit}} count."
+  },
+  {
+   "id": "A-06",
+   "agent": "adoption-monitor",
+   "name": "Shelfware: product owned, no usage",
+   "requires": [
+    "subscription.product",
+    "feature.in_use"
+   ],
+   "improves": [
+    "feature.events_30d"
+   ],
+   "fallback": "None."
+  },
+  {
+   "id": "A-07",
+   "agent": "adoption-monitor",
+   "name": "Success-plan outcome overdue",
+   "requires": [
+    "gs_plan.due_date",
+    "gs_plan.status"
+   ],
+   "improves": [],
+   "fallback": "None."
+  },
+  {
+   "id": "A-08",
+   "agent": "adoption-monitor",
+   "name": "White-glove account with no success plan",
+   "requires": [
+    "gs_plan.objective",
+    "account.segment"
+   ],
+   "improves": [],
+   "fallback": "If the success-plan export is absent entirely, do not fire: absence of a file is not absence of a plan."
+  },
+  {
+   "id": "A-09",
+   "agent": "adoption-monitor",
+   "name": "Fully deployed (hands to E-01)",
+   "requires": [
+    "telemetry.activated",
+    "telemetry.licensed"
+   ],
+   "improves": [],
+   "fallback": "None."
+  },
+  {
+   "id": "A-10",
+   "agent": "adoption-monitor",
+   "name": "Repeated how-to tickets on one topic (education need)",
+   "requires": [
+    "case.subject",
+    "case.created"
+   ],
+   "improves": [
+    "case.description"
+   ],
+   "fallback": "Subject-only matching; confidence 0.75."
+  },
+  {
+   "id": "A-11",
+   "agent": "adoption-monitor",
+   "name": "Core feature not adopted after day 90",
+   "requires": [
+    "feature.in_use",
+    "feature.feature"
+   ],
+   "improves": [
+    "account.contract_start"
+   ],
+   "fallback": "Without contract_start, report as information only."
+  },
+  {
+   "id": "A-12",
+   "agent": "adoption-monitor",
+   "name": "{{Units}} on an older product version",
+   "requires": [
+    "telemetry.version_share"
+   ],
+   "improves": [],
+   "fallback": "None."
+  },
+  {
+   "id": "A-13",
+   "agent": "adoption-monitor",
+   "name": "Onboarding running past 100 days",
+   "requires": [
+    "gs_company.lifecycle_stage",
+    "account.contract_start"
+   ],
+   "improves": [],
+   "fallback": "None."
+  },
+  {
+   "id": "A-14",
+   "agent": "adoption-monitor",
+   "name": "accounting-sync connection expired or expiring within 30 days",
+   "requires": [
+    "gs_company.accounting_sync_expiry"
+   ],
+   "improves": [
+    "contact.role"
+   ],
+   "fallback": "None. Without the date, ask the customer at the next touch."
+  },
+  {
+   "id": "A-15",
+   "agent": "adoption-monitor",
+   "name": "payroll-sync key expired or expiring within 30 days",
+   "requires": [
+    "gs_company.payroll_key_expiry"
+   ],
+   "improves": [
+    "case.subject"
+   ],
+   "fallback": "Look for {{live_noun}} tickets mentioning the credential.",
+   "alt_requires": [
+    "case.subject"
+   ]
+  },
+  {
+   "id": "A-16",
+   "agent": "adoption-monitor",
+   "name": "mapping-service API key expired or expiring within 30 days",
+   "requires": [
+    "gs_company.maps_key_expiry"
+   ],
+   "improves": [],
+   "fallback": "None."
+  },
+  {
+   "id": "A-17",
+   "agent": "adoption-monitor",
+   "name": "No trained administrator after day 90 (training need)",
+   "requires": [
+    "gs_company.trained_admins"
+   ],
+   "improves": [
+    "account.contract_start"
+   ],
+   "fallback": "None."
+  },
+  {
+   "id": "R-01",
+   "agent": "risk-sentinel",
+   "name": "Competitor evaluation named by the customer",
+   "requires": [
+    "call.call_id"
+   ],
+   "improves": [
+    "account.competitors",
+    "case.description"
+   ],
+   "fallback": "Without transcripts, scan ticket descriptions and CSM notes only; confidence capped at 0.75.",
+   "alt_requires": [
+    "case.description"
+   ],
+   "notes_requires": [
+    "gs_timeline.notes"
+   ],
+   "notes_fallback": "Without transcripts or ticket text, scan the CSM's notes only: what a note says is the CSM's report, not the customer's words. Fallback; confidence capped at 0.75; the trigger keeps its normal severity and the weaker evidence is shown by the label and the confidence cap, not by a lower severity."
+  },
+  {
+   "id": "R-02",
+   "agent": "risk-sentinel",
+   "name": "Bundling or consolidation pressure",
+   "requires": [
+    "call.call_id"
+   ],
+   "improves": [
+    "case.description"
+   ],
+   "fallback": "As R-01.",
+   "alt_requires": [
+    "case.description"
+   ],
+   "notes_requires": [
+    "gs_timeline.notes"
+   ],
+   "notes_fallback": "Without transcripts or ticket text, scan the CSM's notes only: what a note says is the CSM's report, not the customer's words. Fallback; confidence capped at 0.75; the trigger keeps its normal severity and the weaker evidence is shown by the label and the confidence cap, not by a lower severity."
+  },
+  {
+   "id": "R-03",
+   "agent": "risk-sentinel",
+   "name": "Budget pressure",
+   "requires": [
+    "call.call_id"
+   ],
+   "improves": [
+    "case.description"
+   ],
+   "fallback": "As R-01.",
+   "alt_requires": [
+    "case.description"
+   ],
+   "notes_requires": [
+    "gs_timeline.notes"
+   ],
+   "notes_fallback": "Without transcripts or ticket text, scan the CSM's notes only: what a note says is the CSM's report, not the customer's words. Fallback; confidence capped at 0.75; the trigger keeps its normal severity and the weaker evidence is shown by the label and the confidence cap, not by a lower severity."
+  },
+  {
+   "id": "R-04",
+   "agent": "risk-sentinel",
+   "name": "Champion or sponsor left",
+   "requires": [
+    "contact.status"
+   ],
+   "improves": [
+    "contact.role",
+    "gs_timeline.notes"
+   ],
+   "fallback": "Without contact.status, look for bounce or departure notes in the timeline; otherwise not assessed.",
+   "alt_requires": [
+    "gs_timeline.notes"
+   ],
+   "notes_requires": [
+    "gs_timeline.notes"
+   ],
+   "notes_fallback": "Without transcripts or ticket text, scan the CSM's notes only: what a note says is the CSM's report, not the customer's words. Fallback; confidence capped at 0.75; the trigger keeps its normal severity and the weaker evidence is shown by the label and the confidence cap, not by a lower severity.",
+   "text_requires_any": [
+    "call.call_id",
+    "case.description",
+    "gs_timeline.notes",
+    "account.notes",
+    "opportunity.description"
+   ],
+   "text_fallback": "Without contact.status, R-04 runs from text only: a ticket, call, timeline, CSM or CRM note that says the champion or sponsor left. One source; confidence capped at 0.75."
+  },
+  {
+   "id": "R-05",
+   "agent": "risk-sentinel",
+   "name": "Gone quiet",
+   "requires": [
+    "gs_company.last_touch"
+   ],
+   "improves": [
+    "contact.last_activity",
+    "telemetry.active_30d"
+   ],
+   "fallback": "Use the newest contact.last_activity, then the newest timeline date.",
+   "alt_requires": [
+    "contact.last_activity"
+   ],
+   "notes_requires": [
+    "gs_timeline.notes"
+   ],
+   "notes_fallback": "Without a last-contact date, a note that says the customer has gone quiet is raised as the CSM's report, not as a count of days: the CSM's note itself is the evidence (label: reported in the CSM's note, not a customer quote). Fallback; confidence capped at 0.75; the trigger keeps its normal severity and the weaker evidence is shown by the label and the confidence cap, not by a lower severity."
+  },
+  {
+   "id": "R-06",
+   "agent": "risk-sentinel",
+   "name": "Open high-severity adoption signal",
+   "requires": [
+    "telemetry.activated"
+   ],
+   "improves": [],
+   "fallback": "None."
+  },
+  {
+   "id": "R-07",
+   "agent": "risk-sentinel",
+   "name": "Support pain: repeated P1s or long-open tickets",
+   "requires": [
+    "case.priority",
+    "case.created",
+    "case.status"
+   ],
+   "improves": [
+    "case.closed"
+   ],
+   "fallback": "Without closed dates, treat status Open plus created date as the age.",
+   "notes_requires": [
+    "gs_timeline.notes"
+   ],
+   "notes_fallback": "Without ticket records, a P1 or escalation named in the CSM's notes is raised as the CSM's report, not as a ticket count. Fallback; confidence capped at 0.75; the trigger keeps its normal severity and the weaker evidence is shown by the label and the confidence cap, not by a lower severity."
+  },
+  {
+   "id": "R-08",
+   "agent": "risk-sentinel",
+   "name": "Negative sentiment or NPS detractor",
+   "requires": [
+    "gs_company.nps"
+   ],
+   "improves": [
+    "call.call_id",
+    "gs_company.sentiment_score"
+   ],
+   "fallback": "Transcript sentiment alone, confidence 0.5.",
+   "alt_requires": [
+    "call.call_id"
+   ]
+  },
+  {
+   "id": "R-09",
+   "agent": "risk-sentinel",
+   "name": "Renewal inside 120 days with no renewal motion",
+   "requires": [
+    "account.renewal_date",
+    "opportunity.type"
+   ],
+   "improves": [
+    "opportunity.last_activity",
+    "gs_timeline.subject"
+   ],
+   "fallback": "Without the opportunity export, raise the renewal from the renewal date alone at the existing gates, labelled \"no renewal record in this file: confirm the renewal conversation has started\"; do not claim a renewal motion is missing.",
+   "alt_requires": [
+    "account.renewal_date"
+   ]
+  },
+  {
+   "id": "R-10",
+   "agent": "risk-sentinel",
+   "name": "Exit signals: contract copy, termination terms, data export, true-down",
+   "requires": [
+    "case.subject"
+   ],
+   "improves": [
+    "case.description",
+    "call.call_id"
+   ],
+   "fallback": "Subject-only.",
+   "notes_requires": [
+    "gs_timeline.notes"
+   ],
+   "notes_fallback": "Without transcripts or ticket text, scan the CSM's notes only: what a note says is the CSM's report, not the customer's words. Fallback; confidence capped at 0.75; the trigger keeps its normal severity and the weaker evidence is shown by the label and the confidence cap, not by a lower severity."
+  },
+  {
+   "id": "R-11",
+   "agent": "risk-sentinel",
+   "name": "Corporate change at the customer",
+   "requires": [
+    "call.call_id"
+   ],
+   "improves": [
+    "web.profile"
+   ],
+   "fallback": "Web profile or news only.",
+   "alt_requires": [
+    "web.profile"
+   ],
+   "notes_requires": [
+    "gs_timeline.notes"
+   ],
+   "notes_fallback": "Without transcripts or ticket text, scan the CSM's notes only: what a note says is the CSM's report, not the customer's words. Fallback; confidence capped at 0.75; the trigger keeps its normal severity and the weaker evidence is shown by the label and the confidence cap, not by a lower severity."
+  },
+  {
+   "id": "R-12",
+   "agent": "risk-sentinel",
+   "name": "Weekly brief card (replace, reduce) matches the account",
+   "requires": [
+    "account.competitors"
+   ],
+   "improves": [
+    "subscription.product",
+    "account.renewal_date"
+   ],
+   "fallback": "Match on products owned only; say the competitor match was not possible.",
+   "alt_requires": [
+    "subscription.product"
+   ]
+  },
+  {
+   "id": "R-13",
+   "agent": "risk-sentinel",
+   "name": "An outage, price change or end of sale of a product the customer owns",
+   "requires": [
+    "subscription.product"
+   ],
+   "improves": [],
+   "fallback": "Treat every account as owning the core product and say so.",
+   "alt_requires": [
+    "account.id"
+   ]
+  },
+  {
+   "id": "R-14",
+   "agent": "risk-sentinel",
+   "name": "Health score fell 15 points between runs",
+   "requires": [
+    "gs_company.health_score"
+   ],
+   "improves": [],
+   "fallback": "Needs two runs of history.",
+   "built": false
+  },
+  {
+   "id": "R-15",
+   "agent": "risk-sentinel",
+   "name": "Single-threaded: one active contact",
+   "requires": [
+    "contact.email"
+   ],
+   "improves": [
+    "contact.status",
+    "contact.role"
+   ],
+   "fallback": "Count contacts on file.",
+   "built": false
+  },
+  {
+   "id": "R-16",
+   "agent": "risk-sentinel",
+   "name": "White-glove account with no executive sponsor",
+   "requires": [
+    "contact.role",
+    "account.segment"
+   ],
+   "improves": [],
+   "fallback": "Infer from titles; flag as inferred.",
+   "alt_requires": [
+    "contact.title"
+   ],
+   "built": false
+  },
+  {
+   "id": "R-17",
+   "agent": "risk-sentinel",
+   "name": "Renewal opportunity stalled or close date slipped",
+   "requires": [
+    "opportunity.stage",
+    "opportunity.close_date"
+   ],
+   "improves": [
+    "opportunity.last_activity"
+   ],
+   "fallback": "None.",
+   "built": false
+  },
+  {
+   "id": "R-18",
+   "agent": "risk-sentinel",
+   "name": "Ticket volume double the account's own baseline",
+   "requires": [
+    "case.created"
+   ],
+   "improves": [],
+   "fallback": "Needs 90 days of tickets.",
+   "built": false
+  },
+  {
+   "id": "E-01",
+   "agent": "expansion-scout",
+   "name": "At or over licence",
+   "requires": [
+    "telemetry.activated",
+    "telemetry.licensed"
+   ],
+   "improves": [
+    "web.profile"
+   ],
+   "fallback": "Use subscription.quantity as the denominator.",
+   "alt_requires": [
+    "telemetry.usage_volume",
+    "telemetry.usage_commit"
+   ],
+   "alt_fallback": "On usage volume: usage over the last 30 days against the monthly commit, the same over-licence line (expansion.over_licence_pct).",
+   "one_count_requires": [
+    "telemetry.active_30d",
+    "telemetry.licensed"
+   ],
+   "one_count_fallback": "One active count and no separate live count: the active count is compared with the licensed count (labelled derived), the same over-licence line (expansion.over_licence_pct)."
+  },
+  {
+   "id": "E-02",
+   "agent": "expansion-scout",
+   "name": "Customer booking ticket pattern without {{addon:customer_bookings}}",
+   "requires": [
+    "case.subject",
+    "case.created",
+    "subscription.product"
+   ],
+   "improves": [
+    "case.description"
+   ],
+   "fallback": "Without products owned, raise as 'confirm {{addon:customer_bookings}} is not already owned'.",
+   "alt_requires": [
+    "case.subject",
+    "case.created"
+   ]
+  },
+  {
+   "id": "E-03",
+   "agent": "expansion-scout",
+   "name": "Security, compliance or audit need without {{addon:safety_compliance}}",
+   "requires": [
+    "case.subject",
+    "subscription.product"
+   ],
+   "improves": [
+    "call.call_id",
+    "web.profile"
+   ],
+   "fallback": "As E-02.",
+   "alt_requires": [
+    "case.subject"
+   ]
+  },
+  {
+   "id": "E-04",
+   "agent": "expansion-scout",
+   "name": "Other kinds of {{unit}} in use beyond the plan",
+   "requires": [
+    "telemetry.unit_mix"
+   ],
+   "improves": [
+    "subscription.product"
+   ],
+   "fallback": "None."
+  },
+  {
+   "id": "E-05",
+   "agent": "expansion-scout",
+   "name": "New entity, region, acquisition or hiring wave",
+   "requires": [
+    "call.call_id"
+   ],
+   "improves": [
+    "web.profile",
+    "account.employees"
+   ],
+   "fallback": "Web profile only; confidence 0.5.",
+   "alt_requires": [
+    "web.profile"
+   ]
+  },
+  {
+   "id": "E-06",
+   "agent": "expansion-scout",
+   "name": "Weekly brief card (grow) matches the account",
+   "requires": [
+    "subscription.product"
+   ],
+   "improves": [
+    "account.competitors"
+   ],
+   "fallback": "None."
+  },
+  {
+   "id": "E-07",
+   "agent": "expansion-scout",
+   "name": "Separate products where a bundle would fit",
+   "requires": [
+    "subscription.product",
+    "subscription.quantity"
+   ],
+   "improves": [],
+   "fallback": "None."
+  },
+  {
+   "id": "E-08",
+   "agent": "expansion-scout",
+   "name": "Champion moved to a new company (lead for sales)",
+   "requires": [
+    "contact.status"
+   ],
+   "improves": [
+    "gs_timeline.notes"
+   ],
+   "fallback": "None.",
+   "built": false
+  },
+  {
+   "id": "E-09",
+   "agent": "expansion-scout",
+   "name": "Headcount growth visible on the customer's site",
+   "requires": [
+    "web.profile"
+   ],
+   "improves": [
+    "telemetry.licensed"
+   ],
+   "fallback": "None.",
+   "built": false
+  },
+  {
+   "id": "E-10",
+   "agent": "expansion-scout",
+   "name": "Advocacy candidate: healthy, outcome proven, promoter",
+   "requires": [
+    "gs_company.health_score",
+    "gs_company.nps"
+   ],
+   "improves": [
+    "gs_plan.status"
+   ],
+   "fallback": "None.",
+   "built": false
+  },
+  {
+   "id": "E-11",
+   "agent": "expansion-scout",
+   "name": "Multi-year or auto-renew conversion candidate",
+   "requires": [
+    "account.term_months",
+    "account.renewal_date"
+   ],
+   "improves": [
+    "account.auto_renew",
+    "gs_company.health_score"
+   ],
+   "fallback": "None.",
+   "built": false
+  },
+  {
+   "id": "L-01",
+   "agent": "engagement-drafter",
+   "name": "Onboarding welcome and first-90-days sequence (scale)",
+   "requires": [
+    "account.contract_start",
+    "contact.email"
+   ],
+   "improves": [
+    "gs_company.lifecycle_stage"
+   ],
+   "fallback": "None."
+  },
+  {
+   "id": "L-02",
+   "agent": "engagement-drafter",
+   "name": "Release readiness note",
+   "requires": [
+    "contact.email"
+   ],
+   "improves": [
+    "telemetry.version_share",
+    "feature.in_use"
+   ],
+   "fallback": "Generic note without the account's own readiness numbers."
+  },
+  {
+   "id": "L-03",
+   "agent": "engagement-drafter",
+   "name": "A feature or release note about a product the customer owns",
+   "requires": [
+    "contact.email",
+    "subscription.product"
+   ],
+   "improves": [
+    "feature.in_use"
+   ],
+   "fallback": "None."
+  },
+  {
+   "id": "L-04",
+   "agent": "engagement-drafter",
+   "name": "Renewal value summary at T-90",
+   "requires": [
+    "account.renewal_date",
+    "contact.email"
+   ],
+   "improves": [
+    "telemetry.activated",
+    "gs_plan.status",
+    "case.created"
+   ],
+   "fallback": "Shorter summary with only the facts on file."
+  },
+  {
+   "id": "L-05",
+   "agent": "engagement-drafter",
+   "name": "Business review due (white glove quarterly)",
+   "requires": [
+    "account.segment",
+    "gs_timeline.date"
+   ],
+   "improves": [
+    "gs_plan.status"
+   ],
+   "fallback": "Use last contact date."
+  },
+  {
+   "id": "L-06",
+   "agent": "engagement-drafter",
+   "name": "Training or webinar invitation by lifecycle stage",
+   "requires": [
+    "contact.email"
+   ],
+   "improves": [
+    "gs_company.lifecycle_stage",
+    "feature.in_use"
+   ],
+   "fallback": "None."
+  },
+  {
+   "id": "L-07",
+   "agent": "engagement-drafter",
+   "name": "Security advisory relevant to products owned",
+   "requires": [
+    "contact.email"
+   ],
+   "improves": [
+    "subscription.product",
+    "contact.role"
+   ],
+   "fallback": "None."
+  },
+  {
+   "id": "H-01",
+   "agent": "systems-scribe",
+   "name": "Customer call or meeting not logged to the timeline",
+   "requires": [
+    "call.call_id",
+    "gs_timeline.date"
+   ],
+   "improves": [],
+   "fallback": "None."
+  },
+  {
+   "id": "H-02",
+   "agent": "systems-scribe",
+   "name": "Overdue CTA",
+   "requires": [
+    "gs_cta.due_date",
+    "gs_cta.status"
+   ],
+   "improves": [],
+   "fallback": "None."
+  },
+  {
+   "id": "H-03",
+   "agent": "systems-scribe",
+   "name": "Record gaps: no champion flagged, no renewal date, no segment",
+   "requires": [
+    "account.id"
+   ],
+   "improves": [],
+   "fallback": "Always available; it reports exactly what this profile found missing."
+  },
+  {
+   "id": "H-04",
+   "agent": "systems-scribe",
+   "name": "Portfolio GRR and NRR forecast",
+   "requires": [
+    "account.arr",
+    "account.renewal_date"
+   ],
+   "improves": [
+    "opportunity.amount",
+    "gs_company.health_score"
+   ],
+   "fallback": "Without opportunities, GRR range only; NRR not forecast."
+  },
+  {
+   "id": "Q-13",
+   "agent": "quiet-script",
+   "name": "Watch extras: sponsor left, {{units}} going dark, admins quiet, paying late",
+   "requires": [],
+   "improves": [
+    "contact.email_bounced",
+    "telemetry.active_7d",
+    "telemetry.current_version_pct",
+    "telemetry.admin_changes_30d",
+    "invoice.due_date",
+    "invoice.paid_date"
+   ],
+   "fallback": "Shadow signs Q-13 to Q-17 (docs/GREEN_CHURN.md section 7) are assessed one by one: each is 'not assessed: <field>' without its own field and never counts toward the watch until promoted. Nothing is inactive: the watch itself needs none of these."
+  }
+ ],
+ "derivations": {
+  "account.segment": "If absent: rank accounts by ARR; the top N (config, default 10) are treated as white_glove, the rest as scale. Mark segment_source = assumed and list it in the digest until the CSM confirms.",
+  "telemetry.licensed": "If absent: sum of subscription.quantity for the core product. Else the licensed count on the account record (account.licensed).",
+  "account.contract_start": "If absent: date of the first telemetry snapshot with licensed > 0, marked estimated.",
+  "account.renewal_date": "If absent: gs_company.Next_Renewal_Date, then the close date of an open Renewal opportunity.",
+  "telemetry.activated": "If absent and the export has an active count: the active count is used as a lower bound of the live count (every active unit is live). The active share (A-05) is then not assessed, because both would read one column.",
+  "telemetry.snapshot_date": "If the usage columns sit on the account file and it has no date column: the run date, marked assumed.",
+  "telemetry.usage_commit": "If absent: account.usage_commit."
+ }
+}

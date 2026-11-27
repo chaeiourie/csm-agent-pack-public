@@ -1,0 +1,443 @@
+[
+ {
+  "run": 0,
+  "shape": "daily",
+  "generator_seed": 17239,
+  "today": "2026-11-14",
+  "faults": {
+   "role_case": "001XC95150000DUMMY"
+  },
+  "churners": [
+   "001XC95150000DUMMY",
+   "001XC67770000DUMMY"
+  ],
+  "noise": [
+   "001XC60720000DUMMY",
+   "001XC62680000DUMMY"
+  ],
+  "outliers": {
+   "001XC16290000DUMMY": "tiny_fleet",
+   "001XC26810000DUMMY": "huge_fleet",
+   "001XC31690000DUMMY": "brand_new",
+   "001XC60020000DUMMY": "no_contacts",
+   "001XC06430000DUMMY": "no_tickets",
+   "001XC36840000DUMMY": "no_nps",
+   "001XC73950000DUMMY": "renewal_passed",
+   "001XC52220000DUMMY": "blank_roles",
+   "001XC98580000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001XC67770000DUMMY",
+   "001XC95150000DUMMY"
+  ],
+  "states": {
+   "001XC06430000DUMMY": "green",
+   "001XC16290000DUMMY": "green",
+   "001XC26810000DUMMY": "green",
+   "001XC31690000DUMMY": "green",
+   "001XC36840000DUMMY": "green",
+   "001XC52220000DUMMY": "green",
+   "001XC60020000DUMMY": "green",
+   "001XC60720000DUMMY": "green",
+   "001XC62680000DUMMY": "green",
+   "001XC67770000DUMMY": "green",
+   "001XC73950000DUMMY": "green",
+   "001XC95150000DUMMY": "green",
+   "001XC98580000DUMMY": "green"
+  },
+  "fired": {
+   "001XC60720000DUMMY": [
+    "Q-01"
+   ],
+   "001XC62680000DUMMY": [
+    "Q-05"
+   ],
+   "001XC67770000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-05",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10",
+    "Q-11"
+   ],
+   "001XC95150000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10"
+   ]
+  },
+  "problems": [],
+  "repo": null
+ },
+ {
+  "run": 1,
+  "shape": "daily",
+  "generator_seed": 60268,
+  "today": "2026-11-14",
+  "faults": {
+   "churner_p1": "001XU81880000DUMMY"
+  },
+  "churners": [
+   "001XU54950000DUMMY",
+   "001XU81880000DUMMY"
+  ],
+  "noise": [
+   "001XU31690000DUMMY",
+   "001XU97180000DUMMY"
+  ],
+  "outliers": {
+   "001XU97880000DUMMY": "tiny_fleet",
+   "001XU45400000DUMMY": "huge_fleet",
+   "001XU19990000DUMMY": "brand_new",
+   "001XU08850000DUMMY": "no_contacts",
+   "001XU53490000DUMMY": "no_tickets",
+   "001XU93060000DUMMY": "no_nps",
+   "001XU81240000DUMMY": "renewal_passed",
+   "001XU24970000DUMMY": "blank_roles",
+   "001XU63180000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001XU54950000DUMMY"
+  ],
+  "states": {
+   "001XU08850000DUMMY": "green",
+   "001XU19990000DUMMY": "green",
+   "001XU24970000DUMMY": "green",
+   "001XU31690000DUMMY": "green",
+   "001XU45400000DUMMY": "green",
+   "001XU53490000DUMMY": "green",
+   "001XU54950000DUMMY": "green",
+   "001XU63180000DUMMY": "green",
+   "001XU81240000DUMMY": "green",
+   "001XU81880000DUMMY": "yellow",
+   "001XU93060000DUMMY": "green",
+   "001XU97180000DUMMY": "green",
+   "001XU97880000DUMMY": "green"
+  },
+  "fired": {
+   "001XU31690000DUMMY": [
+    "Q-01"
+   ],
+   "001XU54950000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10",
+    "Q-11"
+   ],
+   "001XU81880000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-05",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10",
+    "Q-11"
+   ],
+   "001XU97180000DUMMY": [
+    "Q-05"
+   ]
+  },
+  "problems": [],
+  "repo": null
+ },
+ {
+  "run": 2,
+  "shape": "split",
+  "generator_seed": 91059,
+  "today": "2026-11-14",
+  "faults": {
+   "churner_p1": "001MM11420000DUMMY",
+   "blank_dates": "001MM17810000DUMMY"
+  },
+  "churners": [
+   "001MM11420000DUMMY",
+   "001MM58480000DUMMY"
+  ],
+  "noise": [
+   "001MM17810000DUMMY",
+   "001MM05460000DUMMY"
+  ],
+  "outliers": {
+   "001MM53140000DUMMY": "tiny_fleet",
+   "001MM47180000DUMMY": "huge_fleet",
+   "001MM76830000DUMMY": "brand_new",
+   "001MM16250000DUMMY": "no_contacts",
+   "001MM14800000DUMMY": "no_tickets",
+   "001MM60290000DUMMY": "no_nps",
+   "001MM96500000DUMMY": "renewal_passed",
+   "001MM46540000DUMMY": "blank_roles",
+   "001MM17070000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001MM58480000DUMMY"
+  ],
+  "states": {
+   "001MM05460000DUMMY": "green",
+   "001MM11420000DUMMY": "yellow",
+   "001MM14800000DUMMY": "green",
+   "001MM16250000DUMMY": "green",
+   "001MM17070000DUMMY": "green",
+   "001MM17810000DUMMY": "green",
+   "001MM46540000DUMMY": "green",
+   "001MM47180000DUMMY": "green",
+   "001MM53140000DUMMY": "green",
+   "001MM58480000DUMMY": "green",
+   "001MM60290000DUMMY": "green",
+   "001MM76830000DUMMY": "green",
+   "001MM96500000DUMMY": "green"
+  },
+  "fired": {
+   "001MM05460000DUMMY": [
+    "Q-04"
+   ],
+   "001MM11420000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-07",
+    "Q-08",
+    "Q-09"
+   ],
+   "001MM17810000DUMMY": [],
+   "001MM58480000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-04",
+    "Q-07",
+    "Q-08",
+    "Q-09"
+   ]
+  },
+  "problems": [],
+  "repo": null
+ },
+ {
+  "run": 3,
+  "shape": "split",
+  "generator_seed": 75493,
+  "today": "2026-11-14",
+  "faults": {
+   "blank_dates": "001RX39280000DUMMY",
+   "dup_contacts": "001RX39280000DUMMY"
+  },
+  "churners": [
+   "001RX81340000DUMMY",
+   "001RX71970000DUMMY"
+  ],
+  "noise": [
+   "001RX01900000DUMMY",
+   "001RX39280000DUMMY"
+  ],
+  "outliers": {
+   "001RX62170000DUMMY": "tiny_fleet",
+   "001RX27580000DUMMY": "huge_fleet",
+   "001RX72000000DUMMY": "brand_new",
+   "001RX95080000DUMMY": "no_contacts",
+   "001RX39130000DUMMY": "no_tickets",
+   "001RX66930000DUMMY": "no_nps",
+   "001RX37310000DUMMY": "renewal_passed",
+   "001RX88550000DUMMY": "blank_roles",
+   "001RX92880000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001RX71970000DUMMY",
+   "001RX81340000DUMMY"
+  ],
+  "states": {
+   "001RX01900000DUMMY": "green",
+   "001RX27580000DUMMY": "green",
+   "001RX37310000DUMMY": "green",
+   "001RX39130000DUMMY": "green",
+   "001RX39280000DUMMY": "green",
+   "001RX62170000DUMMY": "green",
+   "001RX66930000DUMMY": "green",
+   "001RX71970000DUMMY": "green",
+   "001RX72000000DUMMY": "green",
+   "001RX81340000DUMMY": "green",
+   "001RX88550000DUMMY": "green",
+   "001RX92880000DUMMY": "green",
+   "001RX95080000DUMMY": "green"
+  },
+  "fired": {
+   "001RX01900000DUMMY": [
+    "Q-01"
+   ],
+   "001RX39280000DUMMY": [
+    "Q-04"
+   ],
+   "001RX71970000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-04",
+    "Q-07",
+    "Q-08",
+    "Q-09"
+   ],
+   "001RX81340000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-04",
+    "Q-07",
+    "Q-08",
+    "Q-09"
+   ]
+  },
+  "problems": [],
+  "repo": null
+ },
+ {
+  "run": 4,
+  "shape": "daily",
+  "generator_seed": 50606,
+  "today": "2026-11-14",
+  "faults": {
+   "role_case": "001XN71960000DUMMY",
+   "dup_contacts": "001XN47620000DUMMY"
+  },
+  "churners": [
+   "001XN05590000DUMMY",
+   "001XN71960000DUMMY"
+  ],
+  "noise": [
+   "001XN47620000DUMMY",
+   "001XN31110000DUMMY"
+  ],
+  "outliers": {
+   "001XN20150000DUMMY": "tiny_fleet",
+   "001XN19650000DUMMY": "huge_fleet",
+   "001XN95990000DUMMY": "brand_new",
+   "001XN96450000DUMMY": "no_contacts",
+   "001XN53090000DUMMY": "no_tickets",
+   "001XN85870000DUMMY": "no_nps",
+   "001XN38830000DUMMY": "renewal_passed",
+   "001XN22450000DUMMY": "blank_roles",
+   "001XN04200000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001XN05590000DUMMY",
+   "001XN71960000DUMMY"
+  ],
+  "states": {
+   "001XN04200000DUMMY": "green",
+   "001XN05590000DUMMY": "green",
+   "001XN19650000DUMMY": "green",
+   "001XN20150000DUMMY": "green",
+   "001XN22450000DUMMY": "green",
+   "001XN31110000DUMMY": "green",
+   "001XN38830000DUMMY": "green",
+   "001XN47620000DUMMY": "green",
+   "001XN53090000DUMMY": "green",
+   "001XN71960000DUMMY": "green",
+   "001XN85870000DUMMY": "green",
+   "001XN95990000DUMMY": "green",
+   "001XN96450000DUMMY": "green"
+  },
+  "fired": {
+   "001XN05590000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10",
+    "Q-11"
+   ],
+   "001XN31110000DUMMY": [
+    "Q-05"
+   ],
+   "001XN47620000DUMMY": [
+    "Q-01"
+   ],
+   "001XN71960000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-05",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10",
+    "Q-11"
+   ]
+  },
+  "problems": [],
+  "repo": null
+ },
+ {
+  "run": 5,
+  "shape": "tableau",
+  "generator_seed": 25304,
+  "today": "2026-11-14",
+  "faults": {
+   "role_case": "001ZA64630000DUMMY",
+   "churner_p1": "001ZA05520000DUMMY",
+   "blank_dates": "001ZA59030000DUMMY",
+   "dup_contacts": "001ZA85990000DUMMY"
+  },
+  "churners": [
+   "001ZA64630000DUMMY",
+   "001ZA05520000DUMMY"
+  ],
+  "noise": [
+   "001ZA85990000DUMMY",
+   "001ZA59030000DUMMY"
+  ],
+  "outliers": {
+   "001ZA82190000DUMMY": "tiny_fleet",
+   "001ZA98530000DUMMY": "huge_fleet",
+   "001ZA00210000DUMMY": "brand_new",
+   "001ZA42350000DUMMY": "no_contacts",
+   "001ZA41620000DUMMY": "no_tickets",
+   "001ZA62450000DUMMY": "no_nps",
+   "001ZA43770000DUMMY": "renewal_passed",
+   "001ZA36760000DUMMY": "blank_roles",
+   "001ZA90810000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001ZA49290000DUMMY",
+   "001ZA64630000DUMMY"
+  ],
+  "states": {
+   "001ZA00210000DUMMY": "green",
+   "001ZA05520000DUMMY": "yellow",
+   "001ZA36760000DUMMY": "green",
+   "001ZA41620000DUMMY": "green",
+   "001ZA42350000DUMMY": "green",
+   "001ZA43770000DUMMY": "green",
+   "001ZA59030000DUMMY": "green",
+   "001ZA62450000DUMMY": "green",
+   "001ZA64630000DUMMY": "green",
+   "001ZA82190000DUMMY": "green",
+   "001ZA85990000DUMMY": "green",
+   "001ZA90810000DUMMY": "green",
+   "001ZA98530000DUMMY": "green"
+  },
+  "fired": {
+   "001ZA05520000DUMMY": [
+    "Q-05",
+    "Q-07",
+    "Q-08"
+   ],
+   "001ZA59030000DUMMY": [
+    "Q-05"
+   ],
+   "001ZA64630000DUMMY": [
+    "Q-04",
+    "Q-07",
+    "Q-08"
+   ],
+   "001ZA85990000DUMMY": [
+    "Q-04"
+   ]
+  },
+  "problems": [],
+  "repo": null
+ }
+]

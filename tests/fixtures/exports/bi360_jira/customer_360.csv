@@ -1,0 +1,7 @@
+Account ID,Account Name,Tier,ARR (EUR),Renewal Date,Contract Start,Licensed Sensors,Commissioned Sensors,Active Sensors 30d,Tessaract Predict Licensed Sensors,Gateway Cert Expiry,Live Dashboards Events 30d,Alert Rules Events 30d,Predict Models Events 30d,Snapshot Date
+TS-201,Gorsedge Quarry,Strategic,410000,2027-06-30,2022-07-01,800,792,760,0,2027-08-14,9400,3100,0,2026-11-20
+TS-202,Hollowmere Cement,Strategic,655000,2027-01-15,2021-01-16,1200,540,210,300,2026-12-02,1800,260,35,2026-11-20
+TS-203,Ivybridge Bottling,Growth,98000,2027-04-01,2024-04-02,200,196,190,120,2027-03-01,2600,900,880,2026-11-20
+TS-204,Juniper Foundry,Growth,120000,2027-09-01,2023-09-02,300,290,120,0,2026-11-30,400,50,0,2026-11-20
+TS-205,Kestrelby Mining,Strategic,380000,2027-02-20,2022-02-21,600,590,580,0,2027-10-10,7000,2000,0,2026-11-20
+TS-206,Larchfield Textiles,Growth,76000,2027-11-30,2026-09-15,150,30,20,0,2027-09-15,100,10,0,2026-11-20

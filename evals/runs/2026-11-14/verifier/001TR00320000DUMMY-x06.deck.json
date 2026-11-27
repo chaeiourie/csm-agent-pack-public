@@ -1,0 +1,40 @@
+{
+ "account_id": "001TR00320000DUMMY",
+ "intent": "Help the team build crew groups without raising a ticket each time.",
+ "shape": "Fix",
+ "why_this_shape": "A repeated how-to question: education, no pitch.",
+ "left_out": "Anything about products they do not own.",
+ "slides": [
+  {
+   "heading": "Your team keeps asking how to build crew groups",
+   "bullets": [
+    "The same question has come up several times",
+    "Each time it waited on a ticket"
+   ],
+   "chart": null,
+   "notes": "",
+   "evidence": []
+  },
+  {
+   "heading": "Three steps cover most crew groups",
+   "bullets": [
+    "Pick the criteria",
+    "Test on a small scope",
+    "Save and reuse"
+   ],
+   "chart": null,
+   "notes": "",
+   "evidence": []
+  },
+  {
+   "heading": "A short video and a live session will get the team there",
+   "bullets": [
+    "Video: Building crew groups",
+    "A working session with your admin"
+   ],
+   "chart": null,
+   "notes": "",
+   "evidence": []
+  }
+ ]
+}

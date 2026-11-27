@@ -1,0 +1,7 @@
+{
+ "to": [
+  "siti.rahman@pebblelaneplumbing.example"
+ ],
+ "subject": "One Tallyroot Dispatch feature for Pebble Lane Plumbing",
+ "body": "Hi {{first_name}},\n\nWith 0 seats now activated at Pebble Lane Plumbing, one thing may save your team routine work: route planning is not in use yet. A short guide to getting started: https://learn.tallyroot.example/guides/route-planning\n\nWould it help if I walked through it with you in a short call?\n\nSam Rivera\nCustomer Success, Tallyroot"
+}

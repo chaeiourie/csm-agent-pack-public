@@ -1,0 +1,71 @@
+{
+ "type": "conversation.list",
+ "conversations": [
+  {
+   "type": "conversation",
+   "id": "71001",
+   "created_at": 1793610000,
+   "updated_at": 1793696400,
+   "state": "closed",
+   "priority": "priority",
+   "title": "Gateway 502 on payments routes",
+   "source": {
+    "type": "email",
+    "body": "<p>All /v2/payments routes return <b>502</b>.</p>",
+    "author": {
+     "email": "ops@mossgate.example"
+    }
+   },
+   "statistics": {
+    "last_close_at": 1793696400
+   },
+   "custom_attributes": {
+    "Salesforce Account ID": "001X00000VRT001"
+   }
+  },
+  {
+   "type": "conversation",
+   "id": "71002",
+   "created_at": 1794992400,
+   "updated_at": 1794992400,
+   "state": "open",
+   "priority": "priority",
+   "title": "Repeat 502s",
+   "source": {
+    "type": "email",
+    "body": "<p>Same 502 pattern again.</p>",
+    "author": {
+     "email": "ops@mossgate.example"
+    }
+   },
+   "statistics": {
+    "last_close_at": null
+   },
+   "custom_attributes": {
+    "Salesforce Account ID": "001X00000VRT001"
+   }
+  },
+  {
+   "type": "conversation",
+   "id": "71003",
+   "created_at": 1794301200,
+   "updated_at": 1794301200,
+   "state": "open",
+   "priority": "not_priority",
+   "title": "Custom domain check fails",
+   "source": {
+    "type": "email",
+    "body": "DNS check fails for our domain.",
+    "author": {
+     "email": "dev@rookwood.example"
+    }
+   },
+   "statistics": {
+    "last_close_at": null
+   },
+   "custom_attributes": {
+    "Salesforce Account ID": "001X00000VRT006"
+   }
+  }
+ ]
+}

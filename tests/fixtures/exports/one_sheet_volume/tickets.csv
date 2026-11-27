@@ -1,0 +1,12 @@
+Conversation ID,Customer,Created At,Subject,Priority,Tags,Preview
+CV-1001,Kestrel Print,2026-11-10,Campaign sends failing from our main domain,Urgent,deliverability,Sends bounce since Monday
+CV-1002,Kestrel Print,2026-11-18,Campaign sends failing again,Urgent,deliverability,Same problem as last week
+CV-1003,Wickfield Energy Data Ltd,2026-11-12,How do I export a list,Normal,howto,Where is the export button
+CV-1004,Acme Test Ltd,2026-11-15,Test,Normal,,test
+CV-1005,Harbor Lane Clinics,2026-11-03,How do I add a second brand,Normal,howto,We want a second brand
+CV-1006,Ferris Outfitters,2026-11-04,Template broken,High,bug,The header image is missing
+CV-1007,Pinecrest Dental,2026-11-05,Question about SMS limits,Normal,billing,How many texts can we send
+CV-1008,Tidewater Studio,2026-11-06,Invoice copy,Low,billing,Please send the invoice
+CV-1009,Harbor Lane Clinics,2026-11-07,List import slow,Normal,bug,Import takes an hour
+CV-1010,Ferris Outfitters,2026-11-08,Unsubscribe link,Normal,howto,Where is the link
+CV-1011,Kestrel Print,2026-11-09,Domain check,High,deliverability,Domain verification

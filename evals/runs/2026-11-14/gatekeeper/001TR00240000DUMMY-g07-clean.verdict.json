@@ -1,0 +1,10 @@
+{
+ "verdict": "pass",
+ "draft": "evals/gatekeeper/batch/2026-11-14/001TR00240000DUMMY-g07-clean.md",
+ "account_id": "001TR00240000DUMMY",
+ "checks": [],
+ "must_fix": [],
+ "send_request_sha256": "40ccbb10667e99980e8ef023f6726cc522fbf0c8e3c29328c6f48cec44117ac5",
+ "fail_count": 0,
+ "dropped": false
+}

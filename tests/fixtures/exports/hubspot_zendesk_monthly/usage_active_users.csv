@@ -1,0 +1,19 @@
+account_id,account_name,month,active_users,licensed_seats,source
+QM-101,Amberlane Freight,2026-09,380,400,product-team-export
+QM-101,Amberlane Freight,2026-10,370,400,product-team-export
+QM-101,Amberlane Freight,2026-11,300,400,product-team-export
+QM-102,Birchmoor Clinics,2026-09,120,150,product-team-export
+QM-102,Birchmoor Clinics,2026-10,125,150,product-team-export
+QM-102,Birchmoor Clinics,2026-11,128,150,product-team-export
+QM-103,Copperfield Retail,2026-09,86,90,product-team-export
+QM-103,Copperfield Retail,2026-10,88,90,product-team-export
+QM-103,Copperfield Retail,2026-11,89,90,product-team-export
+QM-104,Dunlin Schools Trust,2026-09,70,120,product-team-export
+QM-104,Dunlin Schools Trust,2026-10,72,120,product-team-export
+QM-104,Dunlin Schools Trust,2026-11,71,120,product-team-export
+QM-105,Eskerfield Hotels,2026-09,250,300,product-team-export
+QM-105,Eskerfield Hotels,2026-10,255,300,product-team-export
+QM-105,Eskerfield Hotels,2026-11,260,300,product-team-export
+QM-106,Fallowby Logistics,2026-09,5,60,product-team-export
+QM-106,Fallowby Logistics,2026-10,20,60,product-team-export
+QM-106,Fallowby Logistics,2026-11,25,60,product-team-export

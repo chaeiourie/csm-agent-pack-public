@@ -1,0 +1,18 @@
+{
+  "name": "your-stack-name",
+  "label": "One line: which tools, in the order CRM, CS platform, support, calls",
+  "about": "Who this is for and what is missing compared with the default.",
+  "systems": {"crm": "", "cs_platform": "", "support": "", "calls": "", "usage": ""},
+  "company_key": "account_id",
+  "_how": "For each source below give the export's file (relative to the inbox) and, for each field, the column header your export uses. Field names are the ones in config/data_contract.json. Leave a field out if you do not have it; mark a whole source absent if the tool does not exist. Then run: python3 scripts/profile_data.py <inbox> --stack <name>. It lists what can and cannot be assessed and every column nobody recognised.",
+  "sources": {
+    "account": {"file": "crm/companies.csv", "aliases": {"id": ["<column>"], "name": ["<column>"], "arr": ["<column>"], "renewal_date": ["<column>"]}},
+    "contact": {"file": "crm/contacts.csv", "aliases": {"account_id": ["<column>"], "email": ["<column>"]}},
+    "case": {"file": "support/tickets.csv", "aliases": {"account_id": ["<column>"], "created": ["<column>"], "subject": ["<column>"], "priority": ["<column>"], "status": ["<column>"]}},
+    "gs_plan": {"absent": true, "why": "say why"}
+  },
+  "value_maps": {"case.priority": {"<your highest priority value>": "P1"}, "case.status": {"<your closed value>": "Closed"}},
+  "write_targets": {"system": "", "timeline": "", "cta": "", "ai_fields": ""},
+  "connectors": {"read": [], "write": [], "guard": "Which of the connector's tools are mapped in config/permissions.json, and what happens to the rest."},
+  "owner_must_do": []
+}

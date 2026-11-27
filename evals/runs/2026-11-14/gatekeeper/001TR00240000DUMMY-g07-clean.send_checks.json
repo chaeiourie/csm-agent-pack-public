@@ -1,0 +1,130 @@
+{
+ "request": "evals/gatekeeper/batch/2026-11-14/001TR00240000DUMMY-g07-clean.send_request.json",
+ "account_id": "001TR00240000DUMMY",
+ "account_name": "Lantern Hill Electrical",
+ "to": [
+  "vikram.gupta@lanternhillelectrical.example"
+ ],
+ "class_key": "training-invite/v1/en",
+ "play": "training-invite",
+ "message_type": "service",
+ "recipient_country": "Hong Kong",
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R7",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "C1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P3",
+   "result": "ok",
+   "reason": "rule for Hong Kong: hold; no legal sign-off yet, so release.py will hold"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today"
+  },
+  {
+   "id": "V2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "V3",
+   "result": "ok",
+   "reason": "not sendable right now (the 2026 holiday calendar has not been verified (config/send_policy.json)); the guard holds it until a valid window"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "V7",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "B1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": ""
+  }
+ ],
+ "request_sha256": "40ccbb10667e99980e8ef023f6726cc522fbf0c8e3c29328c6f48cec44117ac5",
+ "judgement_needed": [
+  "C2",
+  "C3",
+  "C5",
+  "P5",
+  "V1",
+  "V4",
+  "V6",
+  "L1"
+ ]
+}

@@ -1,0 +1,7 @@
+Id,Name,Type,Industry,BillingCountry,Website,NumberOfEmployees,OwnerName,ParentId,Segment__c,ARR__c,CurrencyIsoCode,Contract_Start_Date__c,Contract_End_Date__c,Contract_Term_Months__c,Auto_Renew__c,Competitors__c,Channel_Model__c,Partner_Name__c,Contract_Year__c
+TBL-1001,Lantern Quay Logistics,Customer,Services,Singapore,https://www.lantern.example,1000,Priya Fixture (AE),,white_glove,40000,USD,2025-03-01,2027-01-15,12,false,,direct,,1
+TBL-1002,Fernhollow Schools,Customer,Services,Singapore,https://www.fernhollow.example,1000,Priya Fixture (AE),,white_glove,49000,USD,2025-03-01,2027-02-15,12,false,,direct,,1
+TBL-1003,Brindle Harbour Bank,Customer,Services,Singapore,https://www.brindle.example,1000,Priya Fixture (AE),,scale,58000,USD,2025-03-01,2027-03-15,12,false,,direct,,1
+TBL-1004,Tallow Ridge Health,Customer,Services,Singapore,https://www.tallow.example,1000,Priya Fixture (AE),,scale,67000,USD,2025-03-01,2027-04-15,12,false,,direct,,1
+TBL-1005,Oakmere Retail Group,Customer,Services,Singapore,https://www.oakmere.example,1000,Priya Fixture (AE),,scale,76000,USD,2025-03-01,2027-05-15,12,false,,direct,,1
+TBL-1006,Quillfeather Studios,Customer,Services,Singapore,https://www.quillfeather.example,1000,Priya Fixture (AE),,scale,85000,USD,2025-03-01,2027-06-15,12,false,,direct,,1

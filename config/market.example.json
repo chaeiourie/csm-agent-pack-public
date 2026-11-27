@@ -1,0 +1,31 @@
+{
+  "_about": "A blank market for your own company. Copy it to config/market.json during set-up and fill it in (the set-up interview asks for each field). The full schema is in apps/sentinel/README.md and in the _about of the shipped config/market.json. Check your file with: python3 apps/sentinel/run.py --validate --online. Find a vendor's feeds with: python3 apps/sentinel/discover_sources.py --vendor \"<name>\" --site <url>.",
+  "schema": "sentinel.market/1",
+  "company": "",
+  "products": [
+    {"name": "", "what": "", "keywords": []}
+  ],
+  "bundles": [],
+  "pillars": [
+    {"id": "", "name": "", "scope": "", "keywords": []}
+  ],
+  "vendors": [
+    {"name": "", "aliases": [], "pillar": "", "tier": "secondary", "competes_with": [], "sources": []}
+  ],
+  "publications": [],
+  "own_sources": [],
+  "positioning_sources": [],
+  "brief": {
+    "audience": "csm",
+    "sections": {"headline": true, "decision": true, "summary": true, "risks": true, "wins": true, "vendor_cards": true,
+                 "battlecards": true, "week_over_week": true, "feed_health": true, "month_view": true},
+    "max_cards": 8,
+    "max_risks": 3,
+    "max_wins": 3,
+    "delivery": {"day": "monday", "time": "07:30", "timezone": "UTC"},
+    "tone": "Plain words, short sentences. Never promise a price, discount, contract term or roadmap date.",
+    "models": {"summary": "claude-opus-5-5", "cards": "claude-sonnet-5-5", "battlecards": "claude-sonnet-5-5", "discovery": "claude-haiku-5-5"},
+    "monthly_spend_cap_usd": 5.0,
+    "publish": {"target": "none"}
+  }
+}

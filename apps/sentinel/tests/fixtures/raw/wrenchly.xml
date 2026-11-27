@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Wrenchly blog</title>
+  <link>https://wrenchly.example/blog/feed.xml</link>
+  <description>Fictional demo feed</description>
+  <item>
+    <title>Wrenchly launches offline mode for crew scheduling in its mobile app</title>
+    <link>https://wrenchly.example/blog/offline-crew-scheduling</link>
+    <pubDate>Thu, 12 Nov 2026 09:00:00 +0000</pubDate>
+    <description>Technicians can now view and update work orders without signal. Included at no extra cost for Corvane ERP suite customers.</description>
+  </item>
+  <item>
+    <title>Wrenchly route planning is now generally available</title>
+    <link>https://wrenchly.example/blog/route-planning-ga</link>
+    <pubDate>Tue, 03 Nov 2026 09:00:00 +0000</pubDate>
+    <description>Route planning for field service teams is now available to every Wrenchly customer.</description>
+  </item>
+  <item>
+    <title>Join us: webinar on field service trends</title>
+    <link>https://wrenchly.example/blog/webinar-field-trends</link>
+    <pubDate>Tue, 20 Oct 2026 09:00:00 +0000</pubDate>
+    <description>Register now for our webinar with industry analysts.</description>
+  </item>
+</channel></rss>

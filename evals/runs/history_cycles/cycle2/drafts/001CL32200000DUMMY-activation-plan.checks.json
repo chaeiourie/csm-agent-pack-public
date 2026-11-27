@@ -1,0 +1,135 @@
+{
+ "draft": "drafts/2026-11-14/001CL32200000DUMMY-activation-plan.md",
+ "account_id": "001CL32200000DUMMY",
+ "date": "2026-11-14",
+ "header": {
+  "to": "aiko.iyer@banksiacanalhealth.example",
+  "cc": [],
+  "subject": "Your remaining Tallyroot Dispatch rollout",
+  "account_id": "001CL32200000DUMMY",
+  "action_ids": [
+   "act-001CL32200000DUMMY-A-03-2026-11-14"
+  ],
+  "segment": "scale",
+  "play": "activation-plan",
+  "message_class": "activation-plan/v1/en",
+  "deck": null,
+  "facts_used": [
+   "F1",
+   "F2",
+   "F3",
+   "F5",
+   "F7",
+   "F19",
+   "F28"
+  ],
+  "web_facts": [],
+  "assumptions": [
+   "Aiko Iyer, Service Manager (Champion), is the right person to hold the rollout plan; the Operations Director is the other active contact."
+  ],
+  "csm_must_check": [
+   "Confirm whether a phased rollout or hiring plan is on record anywhere else, or whether licences were bought ahead of need (playbook 'Check first'); the sheet has nothing either way.",
+   "Direct channel, so no partner alignment needed; renewal timing is deliberately not mentioned."
+  ]
+ },
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D22 no sentence copied from a matched battle card's talk track or counter-arguments (market context is for the CSM's preparation, never customer text)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "31 characters"
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  }
+ ],
+ "draft_sha256": "6865a0ffdbb3148295a8f984685f162ea3db28c32cae0f8b2ce00d55ab7267b4",
+ "send_request_sha256": "499ec5eedee0d156f79a0e7ba20f0f4f056ec7dd42b06a3949879b864627efd3",
+ "words": 80
+}

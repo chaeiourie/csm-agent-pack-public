@@ -1,0 +1,15 @@
+{
+  "name": "jira-service-management",
+  "label": "Salesforce CRM, Gainsight CS, Jira Service Management support, a call recorder",
+  "verified": false,
+  "verified_note": "Not checked against a real export. The column names are the builder's best understanding of what a typical export from this tool calls each field; they have not been checked against a real one. scripts/setup_stack.py on your own export remains the reliable path: run it, or run scripts/profile_data.py with this stack and fix every column it reports.",
+  "about": "For a team whose support runs in Jira Service Management. Requests are linked to the account by a custom field holding the CRM account id (Jira's own Organizations field holds names, not ids). Jira's CSV export writes dates such as 16/Nov/26 3:04 PM, which scripts/common.py parse_date does not read: export with ISO dates, or convert them, before ingest.",
+  "systems": {"crm": "Salesforce (default export)", "cs_platform": "Gainsight (default export)", "support": "Jira Service Management", "calls": "Gong, Zoom or similar", "usage": "the vendor's usage export"},
+  "sources": {
+    "case": {"file": "jira/requests.csv", "system": "Jira Service Management issue export", "patterns": ["jira/*.csv"], "aliases": {"id": ["Issue key"], "account_id": ["Custom field (Customer Account ID)"], "created": ["Created"], "subject": ["Summary"], "priority": ["Priority"], "status": ["Status"], "closed": ["Resolved"], "description": ["Description"], "product": ["Component/s"]}}
+  },
+  "value_maps": {"case.priority": {"Highest": "P1", "High": "P2", "Medium": "P3", "Lowest": "P4", "Low": "P4"}, "case.status": {"Resolved": "Closed", "Closed": "Closed", "Canceled": "Closed", "Waiting for support": "Open", "Waiting for customer": "Open", "In progress": "Open", "Open": "Open"}},
+  "write_targets": {"system": "Gainsight", "timeline": "Timeline entry of type AI Signal", "cta": "CTA owned by the CSM", "ai_fields": "the AI_* fields on the Company object"},
+  "connectors": {"read": ["a Jira Service Management connector's read tools (get, list, search)"], "write": [], "guard": "No Jira Service Management tool is in config/permissions.json tool_map. Until the owner adds entries, every Jira Service Management tool whose name looks like a write (create, update, send, delete, upsert) is blocked by the guard, and reads (get, list, search, query) are allowed. The agents never write to the support desk."},
+  "owner_must_do": ["Check every column name against your own Jira export (this file is unverified)", "Add a custom field holding the CRM account id to the request type", "Export dates in ISO form (yyyy-MM-dd) or convert them before ingest", "Confirm the priority and status value maps against your project's workflow", "Reporter is a display name, not an email: the one-author check counts it as unknown"]
+}

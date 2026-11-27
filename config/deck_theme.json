@@ -1,0 +1,60 @@
+{
+ "note": "The look of the decks render_deck.py writes. Colours are six-digit hex without '#'. {account} in the footer is the customer's name. template: a .pptx path (relative to the repository) whose first layout is used, or null. A missing or broken file falls back to the default look and the renderer says so. The deck rules do not change with the theme. brand_source picks the look: default (the neutral default block below), user_guide (brand_guide, a path under config/brand/) or canva_brand_template (canva_brand_template_id; the scribe builds the private Canva design from it, the local .pptx keeps the default look). Set them with scripts/brand_setup.py. The top-level fonts/colours/accent keys are the classic fallback look used when this file is missing or broken.",
+ "fonts": {
+  "heading": "Calibri",
+  "body": "Calibri"
+ },
+ "colours": {
+  "ink": "0F172A",
+  "mute": "64748B",
+  "accent_default": "334155"
+ },
+ "accent": {
+  "Grow": "1F7A4D",
+  "Fix": "B45309",
+  "Prove": "1D4ED8",
+  "Prepare": "0F766E",
+  "Decide": "6D28D9",
+  "Recover": "B91C1C",
+  "Composed": "334155"
+ },
+ "footer": "{account}  |  Draft for the CSM to review. Not sent automatically.",
+ "template": null,
+ "brand_source": "default",
+ "canva_brand_template_id": null,
+ "brand_guide": null,
+ "brand_guide_requested_on": null,
+ "default": {
+  "_sources": "A neutral look with no claim to any company's brand: dark slate ink, grey secondary text, one muted blue accent, Arial (widely installed) with Helvetica as the fallback, generous whitespace, one idea per slide. Replace it with your own brand by sending a brand guide (scripts/brand_setup.py --guide) or a Canva brand template id. No logo is stored; a logo is used only if the CSM supplies one under config/brand/.",
+  "values_status": "neutral default",
+  "fonts": {
+   "heading": "Arial",
+   "body": "Arial",
+   "fallback": "Helvetica"
+  },
+  "colours": {
+   "ink": "1F2933",
+   "mute": "616E7C",
+   "accent_default": "2F6F9F"
+  },
+  "accent": {
+   "Grow": "2F6F9F",
+   "Fix": "2F6F9F",
+   "Prove": "2F6F9F",
+   "Prepare": "2F6F9F",
+   "Decide": "2F6F9F",
+   "Recover": "2F6F9F",
+   "Composed": "2F6F9F"
+  },
+  "footer": "{account}  |  Draft for the CSM to review. Not sent automatically.",
+  "layout": {
+   "accent_bar": false,
+   "title_size": 36,
+   "body_size": 22,
+   "title_bold": false,
+   "title_top": 0.9,
+   "body_top": 2.6,
+   "margin": 1.0
+  }
+ }
+}

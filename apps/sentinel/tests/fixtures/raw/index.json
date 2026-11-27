@@ -1,0 +1,23 @@
+{
+ "https://arbolux.example/developer/releases.rss": "arbolux.xml",
+ "https://brightmoor.example/atom.xml": "brightmoor.xml",
+ "https://corvanebookings.example/blog/feed": "corvane_directory.xml",
+ "https://corvaneshield.example/blog/feed": "corvane_shield.xml",
+ "https://crewvane.example/atom.xml": "crewvane.xml",
+ "https://fieldopsweekly.example/feed": "fieldopsweekly.xml",
+ "https://hopframe.example/blog/rss.xml": "hopframe.xml",
+ "https://keypostid.example/feed": "keypost.xml",
+ "https://zorvik.example/rss.xml": "zorvik.xml",
+ "https://orbitask.example/": "orbitask_home.html",
+ "https://orbitask.example/changelog": "orbitask_changelog.html",
+ "https://orbitask.example/news": "undated_news.html",
+ "https://tallyroot.example/products/access-assure": "tallyroot_access_assure.html",
+ "https://tallyroot.example/products/dispatch": "tallyroot_dispatch.html",
+ "https://tallyroot.example/release-notes/feed.xml": "tallyroot_release_notes.xml",
+ "https://tallyroot.example/why-tallyroot": "tallyroot_why.html",
+ "https://tessaloom.example/news/rss": "tessaloom.xml",
+ "https://yantrel.example/rss": "yantrel.xml",
+ "https://wardloop.example/feed": "wardloop.xml",
+ "https://wrenchly.example/": "wrenchly_home.html",
+ "https://wrenchly.example/blog/feed.xml": "wrenchly.xml"
+}

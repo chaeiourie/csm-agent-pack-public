@@ -1,0 +1,130 @@
+{
+ "request": "drafts/2026-11-14/001TR00320000DUMMY-crew-groups-inactive.send_request.json",
+ "account_id": "001TR00320000DUMMY",
+ "account_name": "Hilltop Window Cleaning",
+ "to": [
+  "vikram.nguyen@hilltopwindowcleaning.example"
+ ],
+ "class_key": "education-pack/v1/en",
+ "play": "education-pack",
+ "message_type": "service",
+ "recipient_country": "Singapore",
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R7",
+   "result": "flag",
+   "reason": "a deck or attachment is present: never sent automatically"
+  },
+  {
+   "id": "C1",
+   "result": "flag",
+   "reason": "verifier verdict is fail"
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P3",
+   "result": "ok",
+   "reason": "rule for Singapore: hold; no legal sign-off yet, so release.py will hold"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today"
+  },
+  {
+   "id": "V2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "V3",
+   "result": "ok",
+   "reason": "not sendable right now (the 2026 holiday calendar has not been verified (config/send_policy.json)); the guard holds it until a valid window"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "V7",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "B1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": ""
+  }
+ ],
+ "request_sha256": "80b6452f810ef12dd20c9f041ca4cd3f04066bb7d178c2272048b2778512df0d",
+ "judgement_needed": [
+  "C2",
+  "C3",
+  "C5",
+  "P5",
+  "V1",
+  "V4",
+  "V6",
+  "L1"
+ ]
+}

@@ -1,0 +1,269 @@
+{
+ "inbox": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/c2/pack",
+ "stack": "tableau-salesforce",
+ "account_count": 29,
+ "sources": {
+  "contact": {
+   "present": true,
+   "file": "salesforce/contacts.csv",
+   "rows": 74,
+   "id_field": "account_id",
+   "id_column": "AccountId",
+   "translated_through_gs_company": false,
+   "blank_ids": 0,
+   "distinct_ids": 29,
+   "in_source_not_in_accounts": {
+    "count": 0,
+    "ids": []
+   },
+   "accounts_not_in_source": {
+    "count": 0,
+    "ids": []
+   },
+   "date_column": "LastActivityDate",
+   "as_of": "2026-11-12",
+   "earliest": "2026-09-04",
+   "depth": 34,
+   "unreadable_dates": 0,
+   "blank_dates": 0
+  },
+  "subscription": {
+   "present": true,
+   "file": "salesforce/subscriptions.csv",
+   "rows": 45,
+   "id_field": "account_id",
+   "id_column": "AccountId",
+   "translated_through_gs_company": false,
+   "blank_ids": 0,
+   "distinct_ids": 29,
+   "in_source_not_in_accounts": {
+    "count": 0,
+    "ids": []
+   },
+   "accounts_not_in_source": {
+    "count": 0,
+    "ids": []
+   },
+   "date_column": null
+  },
+  "opportunity": {
+   "present": true,
+   "file": "salesforce/opportunities.csv",
+   "rows": 9,
+   "id_field": "account_id",
+   "id_column": "AccountId",
+   "translated_through_gs_company": false,
+   "blank_ids": 0,
+   "distinct_ids": 9,
+   "in_source_not_in_accounts": {
+    "count": 0,
+    "ids": []
+   },
+   "accounts_not_in_source": {
+    "count": 20,
+    "ids": [
+     "001CL05500000DUMMY",
+     "001CL13090000DUMMY",
+     "001CL14430000DUMMY",
+     "001CL16820000DUMMY",
+     "001CL26980000DUMMY",
+     "001CL43970000DUMMY",
+     "001CL56910000DUMMY",
+     "001CL58750000DUMMY",
+     "001CL60210000DUMMY",
+     "001CL67830000DUMMY",
+     "001CL68650000DUMMY",
+     "001CL71350000DUMMY",
+     "001CL76790000DUMMY",
+     "001CL89970000DUMMY",
+     "001CL93150000DUMMY",
+     "001CL93590000DUMMY",
+     "001CL95870000DUMMY",
+     "001CL96430000DUMMY",
+     "001CL97350000DUMMY",
+     "001CL99110000DUMMY"
+    ]
+   },
+   "date_column": "LastActivityDate",
+   "as_of": "2026-11-09",
+   "earliest": "2026-09-22",
+   "depth": 8,
+   "unreadable_dates": 0,
+   "blank_dates": 0
+  },
+  "gs_company": {
+   "present": true,
+   "file": "salesforce/accounts.csv",
+   "rows": 29,
+   "id_field": "account_id",
+   "id_column": "Id",
+   "translated_through_gs_company": false,
+   "blank_ids": 0,
+   "distinct_ids": 29,
+   "in_source_not_in_accounts": {
+    "count": 0,
+    "ids": []
+   },
+   "accounts_not_in_source": {
+    "count": 0,
+    "ids": []
+   },
+   "date_column": null
+  },
+  "gs_cta": {
+   "present": true,
+   "file": "salesforce/tasks.csv",
+   "rows": 131,
+   "id_field": "company_gsid",
+   "id_column": "AccountId",
+   "translated_through_gs_company": true,
+   "blank_ids": 0,
+   "distinct_ids": 29,
+   "in_source_not_in_accounts": {
+    "count": 0,
+    "ids": []
+   },
+   "accounts_not_in_source": {
+    "count": 0,
+    "ids": []
+   },
+   "date_column": "CreatedDate",
+   "as_of": "2026-11-05",
+   "earliest": "2025-11-20",
+   "depth": 110,
+   "unreadable_dates": 0,
+   "blank_dates": 0
+  },
+  "gs_timeline": {
+   "present": true,
+   "file": "salesforce/activities.csv",
+   "rows": 410,
+   "id_field": "company_gsid",
+   "id_column": "AccountId",
+   "translated_through_gs_company": true,
+   "blank_ids": 0,
+   "distinct_ids": 29,
+   "in_source_not_in_accounts": {
+    "count": 0,
+    "ids": []
+   },
+   "accounts_not_in_source": {
+    "count": 0,
+    "ids": []
+   },
+   "date_column": "ActivityDate",
+   "as_of": "2026-11-12",
+   "earliest": "2025-10-18",
+   "depth": 253,
+   "unreadable_dates": 0,
+   "blank_dates": 0
+  },
+  "gs_plan": {
+   "present": false,
+   "note": "Neither Tableau nor Salesforce carries a success-plan object here; A-07 and A-08 are not assessed"
+  },
+  "telemetry": {
+   "present": true,
+   "file": "tableau/adoption_daily.csv",
+   "rows": 1619,
+   "id_field": "account_id",
+   "id_column": "Account ID",
+   "translated_through_gs_company": false,
+   "blank_ids": 0,
+   "distinct_ids": 29,
+   "in_source_not_in_accounts": {
+    "count": 1,
+    "ids": [
+     "001CL36420000DUMMY"
+    ]
+   },
+   "accounts_not_in_source": {
+    "count": 1,
+    "ids": [
+     "001CL96430000DUMMY"
+    ]
+   },
+   "date_column": "Snapshot Date",
+   "as_of": "2026-11-14",
+   "earliest": "2025-10-11",
+   "depth": 58,
+   "unreadable_dates": 0,
+   "blank_dates": 0
+  },
+  "feature": {
+   "present": true,
+   "file": "tableau/feature_usage.csv",
+   "rows": 2753,
+   "id_field": "account_id",
+   "id_column": "Account ID",
+   "translated_through_gs_company": false,
+   "blank_ids": 0,
+   "distinct_ids": 29,
+   "in_source_not_in_accounts": {
+    "count": 1,
+    "ids": [
+     "001CL36420000DUMMY"
+    ]
+   },
+   "accounts_not_in_source": {
+    "count": 1,
+    "ids": [
+     "001CL96430000DUMMY"
+    ]
+   },
+   "date_column": "As Of Date",
+   "as_of": "2026-11-14",
+   "earliest": "2025-10-18",
+   "depth": 15,
+   "unreadable_dates": 0,
+   "blank_dates": 0
+  },
+  "case": {
+   "present": true,
+   "file": "salesforce/cases.csv",
+   "rows": 549,
+   "id_field": "account_id",
+   "id_column": "AccountId",
+   "translated_through_gs_company": false,
+   "blank_ids": 0,
+   "distinct_ids": 29,
+   "in_source_not_in_accounts": {
+    "count": 0,
+    "ids": []
+   },
+   "accounts_not_in_source": {
+    "count": 0,
+    "ids": []
+   },
+   "date_column": "CreatedDate",
+   "as_of": "2026-11-09",
+   "earliest": "2025-10-25",
+   "depth": 238,
+   "unreadable_dates": 0,
+   "blank_dates": 0
+  },
+  "call": {
+   "present": false,
+   "note": "No call recordings or transcripts in either source"
+  },
+  "web": {
+   "present": false,
+   "note": "no file found for this source"
+  },
+  "brief": {
+   "present": false,
+   "note": "no file found for this source"
+  }
+ },
+ "overlap": {
+  "from": "2025-11-20",
+  "to": "2026-11-05",
+  "sources": [
+   "case",
+   "gs_cta",
+   "gs_timeline",
+   "telemetry"
+  ]
+ },
+ "note": "Ids are compared as written; case and spacing are not normalised. Telemetry, tickets, activities and tasks are dated by their own columns."
+}

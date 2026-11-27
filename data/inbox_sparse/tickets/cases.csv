@@ -1,0 +1,90 @@
+CaseNumber,AccountId,CreatedDate,ClosedDate,Priority,Status,Subject,ContactEmail
+48001,001TR00010000DUMMY,2026-09-23,2026-09-26,P3,Closed,Question about licence count on invoice,farah.walker@harbourlinefacilitiesservices.example
+48002,001TR00010000DUMMY,2026-10-13,2026-10-16,P3,Closed,How do I set up a recurring maintenance job,farah.walker@harbourlinefacilitiesservices.example
+48003,001TR00010000DUMMY,2026-09-26,2026-09-29,P3,Closed,Offline job notes lost after the latest update,priya.lim@harbourlinefacilitiesservices.example
+48004,001TR00020000DUMMY,2026-10-26,2026-10-29,P3,Closed,How do I build a crew group for one depot,imran.parata@kestrelgroundslandscaping.example
+48005,001TR00020000DUMMY,2026-10-24,2026-10-27,P3,Closed,How to scope a job template,nikhil.rao@kestrelgroundslandscaping.example
+48006,001TR00030000DUMMY,2026-09-10,2026-09-13,P3,Closed,Offline job notes lost after the latest update,vikram.mori@meridianquaybuildingservices.example
+48007,001TR00030000DUMMY,2026-10-28,2026-10-31,P3,Closed,Question about licence count on invoice,liam.gupta@meridianquaybuildingservices.example
+48008,001TR00030000DUMMY,2026-09-17,2026-09-20,P3,Closed,Schedule clash: two technicians sent to the same job,quentin.iyer@meridianquaybuildingservices.example
+48009,001TR00040000DUMMY,2026-09-26,2026-09-29,P3,Closed,Mobile app update reminder not showing for crews,jia.singh@tanjongairconditioninggroup.example
+48010,001TR00040000DUMMY,2026-09-22,2026-09-25,P3,Closed,Offline job notes lost after the latest update,aiko.brown@tanjongairconditioninggroup.example
+48011,001TR00060000DUMMY,2026-10-06,2026-10-09,P3,Closed,Accounting integration stopped syncing invoicing,ben.gupta@southerncrossrefrigeration.example
+48012,001TR00060000DUMMY,2026-08-19,2026-08-22,P3,Closed,Jobs not syncing to crews after the update,ben.gupta@southerncrossrefrigeration.example
+48013,001TR00080000DUMMY,2026-09-23,2026-09-26,P3,Closed,Jobs not syncing to crews after the update,chitra.kim@lumenkiteelectrical.example
+48014,001TR00080000DUMMY,2026-09-19,2026-09-22,P3,Closed,How do I set up a recurring maintenance job,vikram.nguyen@lumenkiteelectrical.example
+48015,001TR00080000DUMMY,2026-10-17,2026-10-20,P3,Closed,Question about licence count on invoice,chitra.kim@lumenkiteelectrical.example
+48016,001TR00090000DUMMY,2026-10-28,2026-10-31,P3,Closed,Timesheet export to payroll fails,farah.obrien@ridgebackengineering.example
+48017,001TR00090000DUMMY,2026-10-23,2026-10-26,P3,Closed,How do I set up a recurring maintenance job,aiko.khan@ridgebackengineering.example
+48018,001TR00100000DUMMY,2026-10-20,2026-10-23,P3,Closed,Accounting integration stopped syncing invoicing,daniel.menon@saffronstreetcleaning.example
+48019,001TR00110000DUMMY,2026-10-07,2026-10-10,P3,Closed,New technicians not appearing in the schedule after invitation,gavin.zhang@tidewaterpoolservices.example
+48020,001TR00110000DUMMY,2026-10-04,2026-10-07,P3,Closed,Payroll sync key expired warning,gavin.zhang@tidewaterpoolservices.example
+48021,001TR00110000DUMMY,2026-09-16,2026-09-19,P3,Closed,Payroll sync key expired warning,gavin.zhang@tidewaterpoolservices.example
+48022,001TR00120000DUMMY,2026-08-18,2026-08-21,P3,Closed,Question about licence count on invoice,olivia.khan@banyanrowroofing.example
+48023,001TR00120000DUMMY,2026-08-24,2026-08-27,P3,Closed,Accounting integration stopped syncing invoicing,olivia.khan@banyanrowroofing.example
+48024,001TR00140000DUMMY,2026-10-05,2026-10-08,P3,Closed,How to scope a job template,uma.zhang@orchidbaypestcontrol.example
+48025,001TR00140000DUMMY,2026-10-22,2026-10-25,P3,Closed,Payroll sync key expired warning,priya.wilson@orchidbaypestcontrol.example
+48026,001TR00140000DUMMY,2026-10-29,2026-11-01,P3,Closed,Offline job notes lost after the latest update,uma.zhang@orchidbaypestcontrol.example
+48027,001TR00170000DUMMY,2026-10-28,2026-10-31,P3,Closed,How to scope a job template,aiko.lee@wattlebirdgasfitting.example
+48028,001TR00170000DUMMY,2026-10-13,2026-10-16,P3,Closed,Timesheet export to payroll fails,aiko.lee@wattlebirdgasfitting.example
+48029,001TR00190000DUMMY,2026-10-13,2026-10-16,P3,Closed,Offline job notes lost after the latest update,liam.lim@monsoonpeakdrainage.example
+48030,001TR00190000DUMMY,2026-09-24,2026-09-27,P3,Closed,How do I set up a recurring maintenance job,gavin.brown@monsoonpeakdrainage.example
+48031,001TR00200000DUMMY,2026-09-15,2026-09-18,P3,Closed,Schedule clash: two technicians sent to the same job,jia.rao@bluegumsolar.example
+48032,001TR00200000DUMMY,2026-08-29,2026-09-01,P3,Closed,Offline job notes lost after the latest update,jia.rao@bluegumsolar.example
+48033,001TR00200000DUMMY,2026-10-31,2026-11-03,P3,Closed,How to scope a job template,olivia.lee@bluegumsolar.example
+48034,001TR00210000DUMMY,2026-11-10,2026-11-13,P3,Closed,How do I build a crew group for one depot,mei.iyer@papercranesecuritysystems.example
+48035,001TR00210000DUMMY,2026-09-28,2026-10-01,P3,Closed,Schedule clash: two technicians sent to the same job,rahul.mori@papercranesecuritysystems.example
+48036,001TR00210000DUMMY,2026-08-21,2026-08-24,P3,Closed,How do I set up a recurring maintenance job,mei.iyer@papercranesecuritysystems.example
+48037,001TR00220000DUMMY,2026-08-28,2026-08-31,P3,Closed,Payroll sync key expired warning,priya.walker@sandalwoodpropertymaintenance.example
+48038,001TR00220000DUMMY,2026-08-19,2026-08-22,P3,Closed,How to scope a job template,uma.brown@sandalwoodpropertymaintenance.example
+48039,001TR00230000DUMMY,2026-10-25,2026-10-28,P3,Closed,Accounting integration stopped syncing invoicing,yuki.rao@coralshelfmarine.example
+48040,001TR00250000DUMMY,2026-09-27,2026-09-30,P3,Closed,Timesheet export to payroll fails,aiko.tan@teaktinappliancerepair.example
+48041,001TR00250000DUMMY,2026-10-06,2026-10-09,P3,Closed,Payroll sync key expired warning,farah.walker@teaktinappliancerepair.example
+48042,001TR00250000DUMMY,2026-10-04,2026-10-07,P3,Closed,Timesheet export to payroll fails,aiko.tan@teaktinappliancerepair.example
+48043,001TR00260000DUMMY,2026-10-25,2026-10-28,P3,Closed,Jobs not syncing to crews after the update,daniel.sato@silverferngasservices.example
+48044,001TR00270000DUMMY,2026-10-09,2026-10-12,P3,Closed,Jobs not syncing to crews after the update,gavin.hughes@jacarandahomeservices.example
+48045,001TR00270000DUMMY,2026-10-13,2026-10-16,P3,Closed,Jobs not syncing to crews after the update,gavin.hughes@jacarandahomeservices.example
+48046,001TR00280000DUMMY,2026-09-01,2026-09-04,P3,Closed,Accounting integration stopped syncing invoicing,jia.singh@mangrovefibreinstalls.example
+48047,001TR00290000DUMMY,2026-10-12,2026-10-15,P3,Closed,Mobile app update reminder not showing for crews,rahul.sato@ironbarkconstruction.example
+48048,001TR00290000DUMMY,2026-09-29,2026-10-02,P3,Closed,Jobs not syncing to crews after the update,rahul.sato@ironbarkconstruction.example
+48049,001TR00290000DUMMY,2026-10-22,2026-10-25,P3,Closed,Seats added through the partner not appearing for new technicians,rahul.sato@ironbarkconstruction.example
+48050,001TR00320000DUMMY,2026-09-05,2026-09-08,P3,Closed,Accounting integration stopped syncing invoicing,chitra.kim@hilltopwindowcleaning.example
+48051,001TR00330000DUMMY,2026-09-02,2026-09-05,P3,Closed,Timesheet export to payroll fails,farah.obrien@driftwoodheating.example
+48052,001TR00340000DUMMY,2026-09-24,2026-09-27,P3,Closed,Offline job notes lost after the latest update,daniel.menon@cinnamonquaykitchenservices.example
+48053,001TR00080000DUMMY,2026-10-25,2026-10-28,P3,Closed,Payroll sync key expired warning,vikram.nguyen@lumenkiteelectrical.example
+48054,001TR00140000DUMMY,2026-10-05,2026-10-07,P1,Closed,All technicians deactivated after the payroll sync key lapsed,uma.zhang@orchidbaypestcontrol.example
+48055,001TR00140000DUMMY,2026-11-03,,P1,Open,Job lists not loading in the mobile app for any branch,uma.zhang@orchidbaypestcontrol.example
+48056,001TR00140000DUMMY,2026-09-20,,P2,Open,Offline job notes lost after the latest update,uma.zhang@orchidbaypestcontrol.example
+48057,001TR00220000DUMMY,2026-11-09,,P3,Open,Request for contract copy and data export process,uma.brown@sandalwoodpropertymaintenance.example
+48058,001TR00310000DUMMY,2026-11-08,2026-11-11,P3,Closed,Booking requests lost between email and the schedule,yuki.singh@kingfisherhomerepairs.example
+48059,001TR00310000DUMMY,2026-10-29,2026-11-01,P3,Closed,Customers phoning the office to book every job,siti.rahman@kingfisherhomerepairs.example
+48060,001TR00310000DUMMY,2026-10-19,2026-10-22,P3,Closed,Customers phoning the office to book every job,siti.rahman@kingfisherhomerepairs.example
+48061,001TR00310000DUMMY,2026-10-09,2026-10-12,P3,Closed,Customers calling the office to ask for the technician ETA,siti.rahman@kingfisherhomerepairs.example
+48062,001TR00310000DUMMY,2026-09-29,2026-10-02,P3,Closed,Customers cannot change an appointment without calling,siti.rahman@kingfisherhomerepairs.example
+48063,001TR00310000DUMMY,2026-09-19,2026-09-22,P3,Closed,Customers calling the office to ask for the technician ETA,siti.rahman@kingfisherhomerepairs.example
+48064,001TR00310000DUMMY,2026-09-09,2026-09-12,P3,Closed,Customers calling the office to ask for the technician ETA,yuki.singh@kingfisherhomerepairs.example
+48065,001TR00310000DUMMY,2026-08-30,2026-09-02,P3,Closed,Customers phoning the office to book every job,yuki.singh@kingfisherhomerepairs.example
+48066,001TR00260000DUMMY,2026-11-06,2026-11-09,P3,Closed,Auditor asking for proof of safety checklists on all job records,daniel.sato@silverferngasservices.example
+48067,001TR00260000DUMMY,2026-10-20,2026-10-23,P3,Closed,Need compliance report of technicians with lapsed certifications,imran.parata@silverferngasservices.example
+48068,001TR00260000DUMMY,2026-10-03,2026-10-06,P3,Closed,How do we evidence compliance for an ISO 45001 audit,daniel.sato@silverferngasservices.example
+48069,001TR00260000DUMMY,2026-09-16,2026-09-19,P3,Closed,How do we evidence compliance for an ISO 45001 audit,imran.parata@silverferngasservices.example
+48070,001TR00250000DUMMY,2026-10-15,2026-10-16,P2,Closed,Customers cannot change an appointment without calling,aiko.tan@teaktinappliancerepair.example
+48071,001TR00250000DUMMY,2026-10-14,2026-10-15,P2,Closed,Customers cannot change an appointment without calling,farah.walker@teaktinappliancerepair.example
+48072,001TR00250000DUMMY,2026-10-13,2026-10-14,P2,Closed,Customers cannot change an appointment without calling,aiko.tan@teaktinappliancerepair.example
+48073,001TR00250000DUMMY,2026-10-15,2026-10-16,P2,Closed,Customers cannot change an appointment without calling,aiko.tan@teaktinappliancerepair.example
+48074,001TR00250000DUMMY,2026-10-14,2026-10-15,P2,Closed,Customers cannot change an appointment without calling,farah.walker@teaktinappliancerepair.example
+48075,001TR00250000DUMMY,2026-10-13,2026-10-14,P2,Closed,Customers cannot change an appointment without calling,farah.walker@teaktinappliancerepair.example
+48076,001TR00250000DUMMY,2026-10-15,2026-10-16,P2,Closed,Customers cannot change an appointment without calling,aiko.tan@teaktinappliancerepair.example
+48077,001TR00280000DUMMY,2026-11-09,2026-11-12,P3,Closed,Customers calling the office to ask for the technician ETA,jia.singh@mangrovefibreinstalls.example
+48078,001TR00280000DUMMY,2026-10-28,2026-10-31,P3,Closed,Customers cannot change an appointment without calling,olivia.tan@mangrovefibreinstalls.example
+48079,001TR00280000DUMMY,2026-10-16,2026-10-19,P3,Closed,Customers phoning the office to book every job,jia.singh@mangrovefibreinstalls.example
+48080,001TR00280000DUMMY,2026-10-04,2026-10-07,P3,Closed,Customers cannot change an appointment without calling,olivia.tan@mangrovefibreinstalls.example
+48081,001TR00280000DUMMY,2026-09-22,2026-09-25,P3,Closed,Customers phoning the office to book every job,olivia.tan@mangrovefibreinstalls.example
+48082,001TR00280000DUMMY,2026-09-10,2026-09-13,P3,Closed,Customers calling the office to ask for the technician ETA,jia.singh@mangrovefibreinstalls.example
+48083,001TR00280000DUMMY,2026-11-05,,P1,Open,Mobile app job list broken for all install crews,jia.singh@mangrovefibreinstalls.example
+48084,001TR00320000DUMMY,2026-11-10,2026-11-13,P3,Closed,How do I set up a recurring maintenance job,vikram.nguyen@hilltopwindowcleaning.example
+48085,001TR00320000DUMMY,2026-11-01,2026-11-04,P3,Closed,How do I set up a recurring maintenance job,chitra.kim@hilltopwindowcleaning.example
+48086,001TR00320000DUMMY,2026-10-23,2026-10-26,P3,Closed,How do I set up a recurring maintenance job,chitra.kim@hilltopwindowcleaning.example
+48087,001TR00320000DUMMY,2026-10-14,2026-10-17,P3,Closed,How do I set up a recurring maintenance job,chitra.kim@hilltopwindowcleaning.example
+48088,001TR00320000DUMMY,2026-10-05,2026-10-08,P3,Closed,How do I set up a recurring maintenance job,vikram.nguyen@hilltopwindowcleaning.example
+48089,001TR00130000DUMMY,2026-11-11,2026-11-14,P3,Closed,Question about the accounting connector,rahul.menon@quillfeatherfireprotection.example

@@ -1,0 +1,49 @@
+Account ID,Account Name,Snapshot Date,Licensed Seats,Activated Seats,Active Seats (30d)
+TBL-1001,Lantern Quay Logistics,2026-09-25,1200,720,662
+TBL-1001,Lantern Quay Logistics,2026-10-02,1200,768,698
+TBL-1001,Lantern Quay Logistics,2026-10-09,1200,815,733
+TBL-1001,Lantern Quay Logistics,2026-10-16,1200,864,768
+TBL-1001,Lantern Quay Logistics,2026-10-23,1200,912,802
+TBL-1001,Lantern Quay Logistics,2026-10-30,1200,960,835
+TBL-1001,Lantern Quay Logistics,2026-11-06,1200,1008,866
+TBL-1001,Lantern Quay Logistics,2026-11-13,1200,1056,897
+TBL-1002,Fernhollow Schools,2026-09-25,800,480,441
+TBL-1002,Fernhollow Schools,2026-10-02,800,512,465
+TBL-1002,Fernhollow Schools,2026-10-09,800,544,489
+TBL-1002,Fernhollow Schools,2026-10-16,800,576,512
+TBL-1002,Fernhollow Schools,2026-10-23,800,608,535
+TBL-1002,Fernhollow Schools,2026-10-30,800,640,556
+TBL-1002,Fernhollow Schools,2026-11-06,800,672,577
+TBL-1002,Fernhollow Schools,2026-11-13,800,704,598
+TBL-1003,Brindle Harbour Bank,2026-09-25,500,300,276
+TBL-1003,Brindle Harbour Bank,2026-10-02,500,320,291
+TBL-1003,Brindle Harbour Bank,2026-10-09,500,339,305
+TBL-1003,Brindle Harbour Bank,2026-10-16,500,360,320
+TBL-1003,Brindle Harbour Bank,2026-10-23,500,380,334
+TBL-1003,Brindle Harbour Bank,2026-10-30,500,400,348
+TBL-1003,Brindle Harbour Bank,2026-11-06,500,420,361
+TBL-1003,Brindle Harbour Bank,2026-11-13,500,440,374
+TBL-1004,Tallow Ridge Health,2026-09-25,400,240,220
+TBL-1004,Tallow Ridge Health,2026-10-02,400,256,232
+TBL-1004,Tallow Ridge Health,2026-10-09,400,272,244
+TBL-1004,Tallow Ridge Health,2026-10-16,400,288,256
+TBL-1004,Tallow Ridge Health,2026-10-23,400,304,267
+TBL-1004,Tallow Ridge Health,2026-10-30,400,320,278
+TBL-1004,Tallow Ridge Health,2026-11-06,400,336,288
+TBL-1004,Tallow Ridge Health,2026-11-13,400,352,299
+TBL-1005,Oakmere Retail Group,2026-09-25,300,180,165
+TBL-1005,Oakmere Retail Group,2026-10-02,300,192,174
+TBL-1005,Oakmere Retail Group,2026-10-09,300,203,182
+TBL-1005,Oakmere Retail Group,2026-10-16,300,216,192
+TBL-1005,Oakmere Retail Group,2026-10-23,300,228,200
+TBL-1005,Oakmere Retail Group,2026-10-30,300,240,208
+TBL-1005,Oakmere Retail Group,2026-11-06,300,252,216
+TBL-1005,Oakmere Retail Group,2026-11-13,300,264,224
+TBL-1007,Marrowdale Freight,2026-09-25,90,54,49
+TBL-1007,Marrowdale Freight,2026-10-02,90,57,51
+TBL-1007,Marrowdale Freight,2026-10-09,90,61,54
+TBL-1007,Marrowdale Freight,2026-10-16,90,64,56
+TBL-1007,Marrowdale Freight,2026-10-23,90,68,59
+TBL-1007,Marrowdale Freight,2026-10-30,90,72,62
+TBL-1007,Marrowdale Freight,2026-11-06,90,75,64
+TBL-1007,Marrowdale Freight,2026-11-13,90,79,67

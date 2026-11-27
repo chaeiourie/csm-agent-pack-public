@@ -1,0 +1,8 @@
+History: on; store mode runtime_branch; folder /tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/c2/repo/data/history
+Profile dummy; 29 accounts; 3 ingests logged; size 749650 bytes
+  telemetry   first 2025-10-11  last 2026-11-14  points 1561  gaps 0
+  scores      first 2026-10-17  last 2026-11-14  points 87  gaps 0
+  features    first 2025-10-18  last 2026-11-14  points 404  gaps 0
+  commercial  first 2026-10-17  last 2026-11-14  points 87  gaps 0
+  events: tickets 549, tasks 131, notes 409, left_export 0; [AI] rows excluded 1
+  restatements logged: 0

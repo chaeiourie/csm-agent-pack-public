@@ -1,0 +1,25 @@
+{
+ "callTranscripts": [
+  {
+   "callId": "call-7002",
+   "account_id": "PW-101",
+   "date": "2026-11-11",
+   "parties": [
+    {
+     "speakerId": "s1",
+     "name": "Sam Reyes"
+    }
+   ],
+   "transcript": [
+    {
+     "speakerId": "s1",
+     "sentences": [
+      {
+       "text": "We would like Expenses at two new depots."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

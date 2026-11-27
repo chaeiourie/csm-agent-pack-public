@@ -1,0 +1,615 @@
+#!/usr/bin/env python3
+"""Turn whatever exports are present into one normalised record per account.
+
+Reads the inbox through the column mapping in config/data_contract.json (via
+profile_data), so a renamed header or a missing file never needs a code change.
+Missing sources become null sections (null = "we were not given this", an empty
+list = "we were given it and there is nothing"). Derived values carry a
+*_source field so every later output can say it was derived.
+
+Usage: python3 scripts/ingest.py [inbox_dir] [--out data/accounts]
+Writes data/accounts/<account_id>.json and state/capabilities.json.
+Raw ticket bodies and transcripts are not copied; records hold a pointer.
+Timeline and CTA rows tagged [AI] (or with source AI) are always left out: the system must not read its own output as evidence.
+With history on (scripts/history_store.py, config/history.json) and the main output, the rows are also absorbed into the history
+store and telemetry.history is written from it, so a daily single-snapshot export accumulates. With history off nothing changes.
+"""
+import csv, json, re, sys
+from pathlib import Path
+from common import ROOT, company, today, parse_date, iso_date, num, read_csv, contract as _contract, use_setup_preview, reading_date, default_inbox, telemetry_max_age, cadence_of, period_end, plain_name
+import profile_data
+import history_store
+
+class Notes(list):
+    """Printed data warnings; each also remembers its kind and where it is fixed, for state/data_checks.json."""
+    def __init__(self): super().__init__(); self.meta = {}
+    def add(self, text, kind, fix_in): self.append(text); self.meta[text] = (kind, fix_in)
+
+def _add(notes, text, kind, fix_in):
+    if hasattr(notes, "add"): notes.add(text, kind, fix_in)
+    else: notes.append(text)
+
+def fix_for(source): return "CRM" if source in ("account", "contact", "opportunity") else ("telemetry export" if source in ("telemetry", "feature") else "export")
+
+# Fields the contract reads only for the history store: kept off the account record so it is the same with history on or off.
+STORE_ONLY = {"gs_cta": ("id", "created", "closed"), "gs_timeline": ("id",), "opportunity": ("id",)}
+
+def is_ai(r):
+    """A row the system itself wrote (the [AI] tag in a text field, or source AI)."""
+    return "[ai]" in " ".join(str(r.get(k) or "") for k in ("subject", "name", "notes", "source")).lower() or (r.get("source") or "").strip().upper() == "AI"
+
+def strip(r, source): return {k: v for k, v in r.items() if k not in STORE_ONLY[source]}
+
+SCORES = ("health_score", "adoption_score", "engagement_score", "support_score", "sentiment_score")
+SOURCES_WITH_ACCOUNT = ("contact", "subscription", "opportunity", "gs_company", "telemetry", "feature", "case", "call", "invoice")
+
+# Optional telemetry fields for the shadow quiet-risk signs (docs/GREEN_CHURN.md section 7): carried only when the export has the column, so a
+# record and a stored point are exactly what they were before when it does not.
+TEL_EXTRA = ("active_7d", "current_version_pct", "admin_changes_30d", "usage_volume", "usage_commit")
+COUNTS = ("licensed", "activated", "active_30d", "active_7d", "admin_changes_30d", "usage_volume", "usage_commit")      # added up across the units of one account and date
+TAG = re.compile(r"<[^>]+>")
+
+def clean_text(t):
+    """Ticket and note text without HTML tags or entities (an Intercom or Zendesk body arrives as HTML)."""
+    if not t or "<" not in str(t) and "&" not in str(t): return t
+    import html
+    return re.sub(r"\s+", " ", html.unescape(TAG.sub(" ", str(t)))).strip()
+FALSE_WORDS = {"false", "f", "no", "n", "0", "off", "none", "null", "nil", "-"}
+
+def bounce(v):
+    """(bounced, date) from an email-bounced cell: true / yes / 1 or any non-empty value that is not a false word (an EmailBouncedDate) is a bounce;
+    the date is kept when the cell is one. A blank cell is not a bounce. HasOptedOutOfEmail is a different field and is never read here."""
+    t = str(v or "").strip()
+    if not t: return False, None
+    if t.lower() in FALSE_WORDS: return False, None
+    d = parse_date(t)
+    return True, d.isoformat() if d else None
+
+def cell_ccy(v):
+    """The currency code written in a money cell ('AUD 96,000', '96,000 EUR'), or None."""
+    m = re.match(r"^\s*([A-Z]{3})\s*[\d.,]|[\d.,]\s*([A-Z]{3})\s*$", str(v or ""))
+    return (m.group(1) or m.group(2)) if m else None
+
+def tel_extra(t):
+    return {f: num(t.get(f)) for f in TEL_EXTRA if f in t}
+
+def idkey(i): return str(i or "").strip().upper()
+
+# only a column that SAYS it holds the week's first day ('week_start', 'Week starting', 'Week of', 'Week beginning'); a bare 'Week' is ambiguous: left as it is
+WEEK_START = re.compile(r"week[\s_-]*(start|starting|begin|beginning|commencing|of)\b|(start|beginning|first[\s_-]*day)[\s_-]*(of[\s_-]*)?(the[\s_-]*)?week", re.I)
+WEEK_END = re.compile(r"end|ending|until|\bto\b|last", re.I)
+
+def week_start_dates(rs, col, now, notes):
+    """A weekly usage export dated by the week's FIRST day (a 'week_start' column): each reading covers the whole week, so it is dated by the
+    week's last day (start + 6; a week still under way: the run date), the same rule as a month or week label. Only when the column says week
+    and the readings are a week apart, so a daily export is never moved."""
+    from datetime import timedelta
+    if not col or not WEEK_START.search(col) or WEEK_END.search(col): return
+    ds = sorted({d for d in (parse_date(r.get("snapshot_date")) for r in rs) if d})
+    gaps = sorted((b - a).days for a, b in zip(ds, ds[1:]))
+    if not gaps or gaps[len(gaps) // 2] != 7: return
+    part = set()
+    for r in rs:
+        d = parse_date(r.get("snapshot_date"))
+        if not d or period_end(r.get("snapshot_date")): continue      # a week or month label is dated by reading_date
+        end = d + timedelta(days=6)
+        if end > now and d <= now: end = now; part.add(d.isoformat())
+        r["snapshot_date"] = end.isoformat()
+    _add(notes, f"telemetry: column {col!r} holds the first day of each week, so each reading is dated by the week's last day (start + 6: a week's reading covers the whole week)"
+         + (f"; the week of {', '.join(sorted(part))} is not over yet, so it is read as at the run date {now.isoformat()}" if part else ""), "period_dates", "none")
+
+def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, display_names=None):
+    """Rows of one export made safe to join and count: ids matched ignoring case and spaces (else on the account NAME, when the export holds
+    names: a Jira "Organizations" column; a notes index matches the name or id written in the file), future dates and double snapshots
+    left out, impossible values stored as not available. Every message is one plain line appended to notes."""
+    if rs is None: return None
+    unmatched, by_name = set(), 0; names = names or {}
+    for r in rs:
+        if "account_id" not in r: continue
+        raw = r["account_id"]; k = idkey(raw)
+        if alt and k in alt: r["account_id"] = alt[k]      # the account file's other key (stack join_keys: a workspace or CS-platform id)
+        elif k in canon:
+            if canon[k] != raw: changed[raw] = canon[k]; r["account_id"] = canon[k]
+        elif _plain(raw) in names: r["account_id"] = names[_plain(raw)]; by_name += 1
+        elif source == "call" and k:
+            text = f" {_plain(raw)} "
+            hit = [aid for key, aid in sorted(names.items(), key=lambda x: -len(x[0])) if f" {key} " in text] or [v for kk, v in canon.items() if f" {_plain(kk)} " in text]
+            if hit: r["account_id"] = hit[0]; by_name += 1
+            else: unmatched.add(raw[:60])
+        elif k: unmatched.add(raw)
+    if by_name:
+        _add(notes, f"joined {by_name} {source} row(s) on the account name (the export holds names, not account ids)", "joined_by_name", fix_for(source))
+    if unmatched:
+        import difflib
+        near = {}
+        for u in sorted(unmatched)[:10]:      # a name that is nearly an account's name: suggested, never joined by itself
+            m = difflib.get_close_matches(_plain(u), list(names), n=1, cutoff=0.85) if names and re.search(r"[A-Za-z]{3}", u) else []
+            if m: near[u] = next((r for r in (display_names or {}).get(m[0], [])), m[0])
+        sugg = "".join(f"; did you mean {v!r} for {k!r}? If they are the same customer, say so: /feedback {k} is the same customer as {v}" for k, v in near.items())
+        _add(notes, f"not matched to any account: {source} {', '.join(sorted(unmatched)[:10])}{f' and {len(unmatched) - 10} more' if len(unmatched) > 10 else ''}{sugg}", "id_unmatched", fix_for(source))
+    datecol = {"telemetry": "snapshot_date", "feature": "as_of"}.get(source)
+    if datecol:
+        # a reading stamped with a month (2026-10) or a week (2026-W45) covers the whole period: dated by the period's END (a period still
+        # under way: the run date), so a monthly export is not 'a month older' than it is, and the series sits where the readings belong
+        kinds, open_ = {}, set()
+        for r in rs:
+            raw = r.get(datecol)
+            d, kind = reading_date(raw, now)
+            if kind and d:
+                r[datecol] = d.isoformat(); k = kind.split()[0]; kinds[k] = kinds.get(k, 0) + 1
+                if kind.endswith("not over"): open_.add(str(raw).strip())
+        for k, n in kinds.items():
+            _add(notes, f"{source}: {n} reading(s) stamped with a {k} are dated by the {k}'s last day (a {k}'s reading covers the whole {k})"
+                 + (f"; {', '.join(sorted(open_))} is not over yet, so it is read as at the run date {now.isoformat()} (a part {k})" if open_ else ""), "period_dates", "none")
+        fut = [r for r in rs if (parse_date(r.get(datecol)) or now) > now]
+        if fut:
+            _add(notes, f"left out {len(fut)} snapshot(s) dated after the run date {now.isoformat()} (future dates; check the export's clock or date format)", "future_date", fix_for(source))
+            rs = [r for r in rs if not (parse_date(r.get(datecol)) or now) > now]
+    if source == "telemetry" and any((r.get("entity_id") or "").strip() for r in rs):
+        # one row per unit (workspace, project, site) per day: add the units of one account and date together, by script
+        agg, units = {}, {}
+        for r in rs:
+            d = parse_date(r.get("snapshot_date")); k = (r.get("account_id"), d.isoformat() if d else r.get("snapshot_date"))
+            if k not in agg: agg[k] = {**r}; units[k] = set()
+            else:
+                for f in COUNTS:
+                    if f in r:
+                        a, b = num(agg[k].get(f)), num(r.get(f))
+                        agg[k][f] = "" if a is None and b is None else str((a or 0) + (b or 0))
+            units[k].add(r.get("entity_id"))
+        _add(notes, f"{source}: {len(rs)} row(s) of single units added up to {len(agg)} account-day reading(s) (one row per unit and date in the export)", "aggregated", "none")
+        rs = list(agg.values())
+    if source == "telemetry":
+        last, conflicts, order = {}, [], []
+        for r in rs:
+            d = parse_date(r.get("snapshot_date")); k = (r.get("account_id"), d) if d else None
+            if k is None: order.append(r); continue
+            if k in last:
+                o = last[k]
+                if any(o.get(f) != r.get(f) for f in ("licensed", "activated", "active_30d", "usage_volume")) and k not in conflicts: conflicts.append(k)
+                order[order.index(o)] = r
+            else: order.append(r)
+            last[k] = r
+        if conflicts:
+            _add(notes, f"conflict: {len(conflicts)} account(s) have two different values on the same date (for example {conflicts[0][0]} {conflicts[0][1].isoformat()}); kept the last row", "conflict", fix_for(source))
+        rs = order
+    ranges = []
+    if source == "gs_company": ranges = [(f, 0, 100) for f in SCORES] + [("nps", -100, 100)]
+    if source == "telemetry": ranges = [(f, 0, None) for f in ("licensed", "activated", "active_30d", "active_7d", "admin_changes_30d", "usage_volume", "usage_commit")] + [("current_version_pct", 0, 100)]
+    bad = []
+    for r in rs:
+        for f, lo, hi in ranges:
+            v = num(r.get(f))
+            if v is not None and (v < lo or (hi is not None and v > hi)):
+                bad.append(f"out of range: {f} {r[f]} for {r.get('account_id')}, stored as not available"); r[f] = ""
+    for b in bad[:10]: _add(notes, b, "out_of_range", fix_for(source))
+    if len(bad) > 10: _add(notes, f"and {len(bad) - 10} more out of range values, stored as not available", "out_of_range", fix_for(source))
+    return rs
+
+def _plain(x): return plain_name(x)
+
+def same_person(a, b):
+    """True when an owner cell names the CSM (config csm.name): an owner column that holds the CSM is not the account executive."""
+    x, y = _plain(re.sub(r"\(.*?\)", "", str(a or ""))), _plain(b)
+    return bool(x and y and x == y)
+
+def note_date(v, now):
+    """The date of a note as the export gives it, or 'not available' (never a future date)."""
+    d = parse_date(v)
+    return d.isoformat() if d and d <= now else "not available"
+
+LEGAL = re.compile(r"\b(ltd|limited|inc|incorporated|llc|llp|plc|gmbh|ag|sa|sas|bv|nv|pty|co|corp|corporation|company|group|holdings|the)\b")
+
+ABBREV = {"and": "", "intl": "international", "int'l": "international", "svcs": "services", "svc": "services", "mfg": "manufacturing", "tech": "technology",
+          "technologies": "technology", "sys": "systems", "dept": "department", "univ": "university", "assoc": "association", "bros": "brothers", "ctr": "centre", "center": "centre"}
+
+def dup_key(name):
+    """A name with legal suffixes, '&'/'and', case, punctuation and common abbreviations set aside ('ACME Limited', 'Acme Ltd' and 'Acme' -> 'acme'):
+    two accounts with the same key are reported as a possible duplicate (never merged by themselves)."""
+    words = [ABBREV.get(w, w) for w in LEGAL.sub(" ", _plain(name)).split()]
+    return " ".join(w for w in words if w)
+
+def same_account(acc_rows, cfg, notes, skip=()):
+    """Two rows that are one customer under two spellings ('Wickfield Energy Data' and 'Wickfield Energy Data Ltd').
+    config accounts.same_as {"<name or id of the copy>": "<name or id of the account kept>"}: the copy's row is dropped and every row naming it
+    (tickets, usage, contacts) joins the kept account. accounts.keep_separate [["A", "B"]]: two accounts the CSM says are different.
+    Any other pair whose names match once legal suffixes, case and punctuation are set aside is reported for the CSM to decide (never merged
+    by itself). Returns [(dropped row, kept row)]."""
+    acc = cfg.get("accounts") or {}; same = acc.get("same_as") or {}; sep = {frozenset(_plain(x) for x in p) for p in acc.get("keep_separate") or [] if isinstance(p, list)}
+    key = lambda r: {_plain(r.get("id")), _plain(r.get("name"))} - {""}
+    find = lambda x: next((r for r in acc_rows if _plain(x) in key(r)), None)
+    merged = []
+    for copy, keep in same.items():
+        if _plain(copy) in skip or _plain(keep) in skip: continue      # a second row of one CRM id: already read as one account (said by the caller)
+        a, b = find(copy), find(keep)
+        if a is None or b is None or a is b:
+            notes.add(f"accounts.same_as: {copy!r} -> {keep!r} not applied ({'no account named ' + repr(copy if a is None else keep) if a is None or b is None else 'the same account'})", "same_as", "config")
+            continue
+        acc_rows.remove(a); merged.append((a, b))
+        notes.add(f"{a.get('name') or a.get('id')} is read as the same customer as {b.get('name') or b.get('id')} (your accounts.same_as): its rows join that account", "same_as", "config")
+    base = {}
+    for r in acc_rows:
+        b = dup_key(r.get("name"))
+        if b: base.setdefault(b, []).append(r)
+    for rs in base.values():
+        if len(rs) < 2 or frozenset(_plain(r.get("name")) for r in rs[:2]) in sep: continue
+        nm = [str(r.get("name") or r.get("id")) for r in rs]
+        zero = [str(r.get("name")) for r in rs if num(r.get("arr")) in (0, None)]
+        notes.add(f"possible duplicate accounts: {' / '.join(nm)}" + (f" ({', '.join(zero)} has no revenue)" if zero and len(zero) < len(rs) else "") +
+                  f". Say which in your own words: python3 scripts/feedback_text.py \"{nm[0]} and {nm[1]} are the same customer, keep {nm[0]}\" (or \"... are different customers\"). "
+                  f"It writes config accounts.same_as ({{\"{nm[1]}\": \"{nm[0]}\"}}) or accounts.keep_separate for you; the next ingest applies it",
+                  "possible_duplicate", "CRM")
+    return merged
+
+def assign_segments(acc_rows, seg, notes=None):
+    """{account id: (segment, source)} from the company's segment rule (config segment), or {} when the export decides.
+      column  the export's segment column (the contract maps the CSM's own column to it): a value in white_glove_values is white glove, any other value scale,
+              a blank cell scale (flagged); no value in the whole column: the top-N rule below
+      list    white_glove_accounts: an account id or a name (case and punctuation ignored) on the list is white glove, every other account scale; a name on
+              the list that is in no account is reported
+      top_n / no rule   the export's own segment column when it has values (the demo), else the top N by ARR (assumed)
+    Every assumed segment is labelled in its source."""
+    seg = seg or {}; rule = seg.get("rule"); out = {}; say = (lambda t, k, f: _add(notes, t, k, f)) if notes is not None else (lambda *a: None)
+    if rule == "list" and seg.get("white_glove_accounts"):
+        want = {_plain(x) for x in seg["white_glove_accounts"]}; hit = set()
+        for r in acc_rows:
+            ids = {_plain(r.get("id")), _plain(r.get("name"))} - {""}
+            if ids & want: hit |= ids & want; out[r["id"]] = ("white_glove", "export: your white-glove list")
+            else: out[r["id"]] = ("scale", "export: not on your white-glove list")
+        lost = [x for x in seg["white_glove_accounts"] if _plain(x) not in hit]
+        if lost: say(f"on your white-glove list but in no account of the export: {', '.join(lost[:10])}{f' and {len(lost) - 10} more' if len(lost) > 10 else ''} (check the spelling or the account id)", "segment_list", "CRM")
+        return out
+    if rule == "column" and seg.get("white_glove_values") and any((r.get("segment") or "").strip() for r in acc_rows):
+        wg = {_plain(x) for x in seg["white_glove_values"]}; blank = [r for r in acc_rows if not (r.get("segment") or "").strip()]
+        for r in acc_rows:
+            v = (r.get("segment") or "").strip()
+            out[r["id"]] = (("white_glove" if _plain(v) in wg else "scale"), f"export: column {seg.get('column') or 'segment'} = {v}") if v else ("scale", f"assumed: column {seg.get('column') or 'segment'} is blank")
+        if not any(x[0] == "white_glove" for x in out.values()):
+            say(f"no account has a white-glove value in column {seg.get('column') or 'segment'} ({', '.join(seg['white_glove_values'])}): every account is scale; check the spelling of the values", "segment_values", "CRM")
+        if blank: say(f"{len(blank)} account(s) have a blank {seg.get('column') or 'segment'}: treated as scale (assumed)", "segment_blank", "CRM")
+        return out
+    return out
+
+def main():
+    skip = {i + 1 for i, a in enumerate(sys.argv) if a in ("--out", "--stack")}
+    args = [a for i, a in enumerate(sys.argv) if i > 0 and not a.startswith("--") and i not in skip]
+    inbox = (ROOT / args[0]).resolve() if args else default_inbox()      # no folder given: the one recorded at set-up (config/adapters.json inbox)
+    note = use_setup_preview(inbox)      # /connect during set-up: the CSM's words, not the demo's (apply and /start rebuild under the real config)
+    if note: print(note)
+    out = ROOT / (sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "data/accounts")
+    prof = profile_data.profile(inbox, sys.argv[sys.argv.index("--stack") + 1] if "--stack" in sys.argv else None)
+    checks = []
+    for sname, i in prof["sources"].items():
+        for n in i.get("read_notes", []):
+            print(n); checks.append({"kind": "no_header" if "no header" in n else "delimiter" if "delimited" in n else "encoding", "text": n, "fix_in": fix_for(sname)})
+    for n in prof.get("prepared") or []: print(f"built from your files: {n}"); checks.append({"kind": "derived_file", "text": n, "fix_in": "none"})
+    seen_why = {}
+    for k, why in (prof.get("unreadable_dates") or {}).items(): seen_why.setdefault(why, k.split(".", 1)[0])
+    for why, s_ in seen_why.items():
+        t = f"not assessed: {s_} ({why}): save the column as a date (2026-11-23), a month (2026-11) or a Unix timestamp"
+        print(t); checks.append({"kind": "unreadable_dates", "text": t, "fix_in": fix_for(s_)})
+    for sh in prof.get("shared_columns") or []:
+        t = (f"one column for two measures: {sh['source']} column {sh['column']!r} is used for {sh['kept']} only, not for {sh['dropped']} "
+             f"(list it under shared_columns_ok in the stack file if it really means both)")
+        print(f"WARNING: {t}"); checks.append({"kind": "shared_column", "text": t, "fix_in": "stack file"})
+    cad = prof.get("telemetry_cadence") or {}
+    if cad.get("confirm"): print(f"to confirm: {cad['confirm']}"); checks.append({"kind": "cadence", "text": cad["confirm"], "fix_in": "set-up"})
+    ai = prof["sources"]["account"]
+    if ai["present"] and ai["rows"] == 0:
+        sys.exit(f"STOP: the account export {ai['file']} has a header row but no rows. Export the accounts again.")
+    if prof["blockers"]:
+        sys.exit(f"STOP: required columns missing: {', '.join(prof['blockers'])}. Add an alias in config/data_contract.json or fix the export.")
+    if not prof["sources"]["account"]["present"]:
+        sys.exit("STOP: no account export found. Nothing can be assessed without an account list.")
+    contract = _contract()
+    cfg, now = company(), today()
+    csm_name = (cfg.get("csm") or {}).get("name")
+
+    def rows(source):
+        """Rows of one source with canonical field names, or None when the source is absent."""
+        info = prof["sources"][source]
+        if not info["present"]: return None
+        cols = {f: v["column"] for f, v in info["fields"].items() if v.get("column")}
+        vm = {f.split(".", 1)[1]: m for f, m in prof.get("value_maps", {}).items() if f.startswith(source + ".")}
+        _, rs, _ = read_csv(inbox / info["file"])
+        return [{f: vm.get(f, {}).get((r.get(c) or "").strip(), (r.get(c) or "").strip()) for f, c in cols.items()} for r in rs]
+
+    def by(rs, key):
+        d = {}
+        for r in rs or []: d.setdefault(r.get(key, ""), []).append(r)
+        return d
+
+    notes = Notes()
+    acc_rows, seen = [], {}
+    raw_acc = rows("account")
+    if "account.id" in (prof.get("derived") or {}):      # no id column: the id is made from the name, the same way every run
+        used_ids = {}
+        for r in raw_acc:
+            base = profile_data.name_id(r.get("name")) or "account"; i = used_ids.get(base, 0) + 1; used_ids[base] = i
+            r["id"] = base if i == 1 else f"{base}-{i}"
+        notes.add(f"no id column in {ai['file']}: each account's id is made from its name (for example {raw_acc[0].get('name')!r} -> {raw_acc[0]['id']!r})"
+                  if raw_acc else f"no id column in {ai['file']}", "id_from_name", "CRM")
+    for r in raw_acc:
+        k = idkey(r.get("id"))
+        if k in seen: seen[k].append(r)
+        else: seen[k] = [r]; acc_rows.append(r)
+    dups = [v for v in seen.values() if len(v) > 1]
+    same_cfg = {frozenset((_plain(a), _plain(b))) for a, b in ((cfg.get("accounts") or {}).get("same_as") or {}).items()}
+    also_named, said_same = {}, set()
+    for v in dups:      # one CRM id on two rows: read as ONE account (the first row's name, revenue and dates); every row naming either joins it
+        others = [x.get("name") for x in v[1:] if (x.get("name") or "").strip() and _plain(x.get("name")) != _plain(v[0].get("name"))]
+        if others: also_named[v[0]["id"]] = others
+        if others and all(frozenset((_plain(o), _plain(v[0].get("name")))) in same_cfg for o in others):
+            said_same |= {_plain(o) for o in others}
+            notes.add(f"{', '.join(others)} is read as the same customer as {v[0].get('name')} (one CRM id {v[0].get('id')}, your accounts.same_as): its rows join that account", "same_as", "config")
+    for v in [v for v in dups if not set(_plain(x.get("name")) for x in v[1:]) <= said_same][:10]:
+        nm = [x.get("name") or "no name" for x in v]
+        notes.add(f"possible duplicate accounts: duplicate account id {v[0].get('id')} on {len(v)} rows of {ai['file']} ({' / '.join(nm)}). Read as one account for now: the first row's name, "
+                  f"revenue and dates are used; usage, tickets and other rows naming any of them join it (the other row's revenue, {', '.join(str(x.get('arr') or 'none') for x in v[1:])}, is not added). "
+                  + (f"Say it in your own words: python3 scripts/feedback_text.py \"{nm[1]} and {nm[0]} are the same customer, keep {nm[0]}\", or fix the id in the CRM"
+                     if len(v) == 2 and nm[1] != nm[0] else "Fix the id in the CRM"), "duplicate_id", "CRM")
+    if len(dups) > 10: notes.add(f"and {len(dups) - 10} more duplicate account ids in {ai['file']}", "duplicate_id", "CRM")
+    merged = same_account(acc_rows, cfg, notes, skip=said_same | {_plain(n) for ns in also_named.values() for n in ns})      # the CSM's "these are one" (config accounts.same_as) and a near-duplicate check
+    rule = (cfg.get("segment") or {}).get("rule")
+    if rule in ("top_n", "list"):      # the CSM's own rule always wins: an export column that looks like a segment (a plan or tier) is not the segment
+        vals = sorted({(r.get("segment") or "").strip() for r in acc_rows} - {""})
+        if vals:
+            notes.add(f"your segment rule ({'top ' + str(cfg['segment'].get('white_glove_top_n_by_arr_when_unknown')) + ' by revenue' if rule == 'top_n' else 'your white-glove list'}) "
+                      f"is used; the export's segment-like column (values {', '.join(vals[:5])}) is not the segment. To use that column instead, answer the set-up segment "
+                      "question with a column rule", "segment_rule_wins", "set-up")
+        for r in acc_rows: r.pop("segment", None)
+    segs = assign_segments(acc_rows, cfg.get("segment"), notes)      # before the notes are printed: its own notes are part of them
+    canon = {idkey(r["id"]): r["id"] for r in acc_rows}
+    names = {}
+    for r in acc_rows:
+        n = _plain(r.get("name"))
+        if n and len(n) >= 3: names[n] = r["id"] if n not in names else None      # a name two accounts share joins nothing
+    names = {k: v for k, v in names.items() if v}
+    for aid, others in also_named.items():      # the other row of one CRM id: rows naming it join the account
+        for o in others:
+            if _plain(o) and len(_plain(o)) >= 3: names[_plain(o)] = canon.get(idkey(aid), aid)
+    for gone, kept in merged:      # rows that name the merged account (its id or its name) join the account it is the same as
+        canon[idkey(gone.get("id"))] = kept["id"]
+        if _plain(gone.get("name")): names[_plain(gone.get("name"))] = kept["id"]
+    alts = {}
+    if prof.get("join_keys"):      # a source keyed by another column of the account file: that column's value -> the account id
+        _, raw_file, _ = read_csv(inbox / ai["file"])
+        for s_, col in prof["join_keys"].items():
+            alts[s_] = {idkey(rf.get(col)): canon.get(idkey(r["id"]), r["id"]) for rf, r in zip(raw_file, raw_acc) if (rf.get(col) or "").strip()}
+            notes.add(f"{s_}: joined through column {col!r} of {ai['file']} (the export holds that key, not the account id)", "joined_by_key", "none")
+    for s_, j in (prof.get("joins") or {}).items():
+        if j["rows"] and not j["matched"]:
+            notes.add(f"NOT JOINED: {j['plain']}. Its checks are not assessed until it joins", "join_none", "stack file")
+    changed = {}; raw_src = {s: rows(s) for s in SOURCES_WITH_ACCOUNT}
+    if raw_src.get("telemetry"):
+        week_start_dates(raw_src["telemetry"], ((prof["sources"]["telemetry"]["fields"].get("snapshot_date") or {}).get("column")), now, notes)
+    shown = {}
+    for r in acc_rows: shown.setdefault(_plain(r.get("name")), []).append(r.get("name"))
+    ex = {s: clean_export(s, raw_src[s], now, canon, notes, changed, names, alts.get(s), shown) for s in SOURCES_WITH_ACCOUNT}
+    der = prof.get("derived") or {}
+    tel_assumed_date = "telemetry.snapshot_date" in der
+    active_of_licensed = bool(prof.get("one_active_count"))      # one active count, no live count: its share is read against licensed (compute_metrics)
+    for t in ex["telemetry"] or []:
+        if tel_assumed_date and not (t.get("snapshot_date") or "").strip(): t["snapshot_date"] = now.isoformat()
+    for c in ex["case"] or []:
+        for f in ("created", "closed"):
+            if c.get(f): c[f] = iso_date(c[f])
+        for f in ("subject", "description"):
+            if c.get(f): c[f] = clean_text(c[f])
+    for c in ex["call"] or []:
+        if c.get("date"): c["date"] = iso_date(c["date"])
+    arr_col = ((prof["sources"]["account"]["fields"].get("arr") or {}).get("column")) or ""
+    notes_col = ((prof["sources"]["account"]["fields"].get("notes") or {}).get("column")) or ""
+    notes_is_crm = bool(re.fullmatch(r"(account[ _]?)?description(__c)?", notes_col.strip(), re.I))      # Salesforce's account Description, not a CSM notes column
+    hdr_ccy = (re.search(r"\(([A-Z]{3})\)", arr_col) or [None, None])[1]
+    if changed:
+        e = next(iter(changed.items()))
+        t = f"matched {len(changed)} ids that differed only in case or spaces (for example '{e[0]}' -> {e[1]})"
+        notes.insert(len(dups[:10]) + (len(dups) > 10), t); notes.meta[t] = ("id_case", "export")
+    for n in notes: print(n); checks.append({"kind": notes.meta[n][0], "text": n, "fix_in": notes.meta[n][1]})
+    cf = (prof["sources"].get("case") or {}).get("fields") or {}
+    ticket_state_known = bool((cf.get("status") or {}).get("present") or (cf.get("closed") or {}).get("present"))      # open or closed can be told apart
+    contacts, subs, opps = by(ex["contact"], "account_id"), ex["subscription"], ex["opportunity"]
+    gs = ex["gs_company"]; gs_by = {r["account_id"]: r for r in gs or []}
+    ctas, tl, plans = rows("gs_cta"), rows("gs_timeline"), rows("gs_plan")
+    # CS-platform rows (tasks, timeline, plans) join through THE one join (profile_data.account_keys, the same one join_stats reports): a
+    # CS-platform id from gs_company, the account id, or the account NAME (a timeline exported with "Company Name" only). Keyed by account id.
+    gs_keys = profile_data.account_keys([{"id": a["id"], "name": a.get("name"), "keys": [(gs_by.get(a["id"]) or {}).get("gsid")]} for a in acc_rows]
+                                        + [{"id": kept["id"], "name": gone.get("name"), "keys": [gone.get("id")]} for gone, kept in merged]
+                                        + [{"id": aid, "name": o} for aid, os_ in also_named.items() for o in os_])
+    def gs_join(rs, source):
+        if rs is None: return None
+        by_name = 0
+        for r in rs:
+            raw = r.get("company_gsid", ""); aid = profile_data.join_account(gs_keys, raw)
+            r["_aid"] = canon.get(idkey(aid), aid) if aid else None
+            if aid and profile_data._p(raw) not in {profile_data._p(k) for k in [aid, (gs_by.get(aid) or {}).get("gsid")]}: by_name += 1
+        if by_name:
+            notes.add(f"joined {by_name} {source} row(s) on the account name (the export holds names, not ids)", "joined_by_name", "export")
+            print(notes[-1]); checks.append({"kind": "joined_by_name", "text": notes[-1], "fix_in": "export"})
+        return rs
+    ctas, tl, plans = gs_join(ctas, "gs_cta"), gs_join(tl, "gs_timeline"), gs_join(plans, "gs_plan")
+    ai_by_gsid = {}                       # [AI]-tagged rows dropped, per account, for the history store's count
+    def drop_ai(rs):
+        keep = []
+        for r in rs:
+            if is_ai(r): ai_by_gsid[r.get("_aid")] = ai_by_gsid.get(r.get("_aid"), 0) + 1
+            else: keep.append(r)
+        return keep
+    if ctas is not None: ctas = drop_ai(ctas)
+    if tl is not None: tl = drop_ai(tl)
+    tel, feats, cases, calls = ex["telemetry"], ex["feature"], ex["case"], ex["call"]
+    invoices = ex["invoice"]; invoices_by = by(invoices, "account_id")
+    subs_by, opps_by = by(subs, "account_id"), by(opps, "account_id")
+    ctas_by, tl_by, plans_by = by(ctas, "_aid"), by(tl, "_aid"), by(plans, "_aid")
+    for rs in (ctas, tl, plans):
+        for r in rs or []: r.pop("_aid", None)
+    tel_by, feats_by, cases_by, calls_by = by(tel, "account_id"), by(feats, "account_id"), by(cases, "account_id"), by(calls, "account_id")
+
+    # Segment when the export does not carry it: top N by ARR are white glove. Flagged as assumed.
+    have_segment = any(r.get("segment") for r in acc_rows)
+    top_n = set(); no_rank = False
+    if not have_segment and not segs:
+        if not any(num(r.get("arr")) for r in acc_rows):
+            # no revenue in the export: a top-N-by-revenue rule cannot rank anyone (file order is not revenue). Every account gets the safe
+            # treatment (segment-rules: white glove is reviewed every run and is never sent), labelled, until the CSM names their white-glove accounts.
+            no_rank = True
+            arr_why = (prof.get("unreadable_dates") or {}).get("account.arr") or (f"the revenue column {arr_col!r} is mapped but has no number in it" if arr_col else "no revenue column")
+            notes.add(f"segment not assessed: {arr_why}, so the top-N-by-revenue rule cannot rank your accounts. Every account is treated as white glove "
+                      "(the safe default: reviewed every run, nothing sent) until you name your white-glove accounts: answer the set-up segment question with a list "
+                      "(\"list Name A, Name B\") or a column of your CRM", "segment_not_assessed", "set-up")
+            print(notes[-1]); checks.append({"kind": "segment_not_assessed", "text": notes[-1], "fix_in": "set-up"})
+        else:
+            ranked = sorted(acc_rows, key=lambda r: num(r.get("arr")) or 0, reverse=True)
+            top_n = {r["id"] for r in ranked[:cfg["segment"]["white_glove_top_n_by_arr_when_unknown"]]}
+
+    freshness = []
+    tel_dates = sorted({d for d in (parse_date(r.get("snapshot_date")) for r in tel or []) if d})
+    tel_max_age, _ = telemetry_max_age(cfg, cadence_of([(b - a).days for a, b in zip(tel_dates, tel_dates[1:])]))
+    for s, label in (("telemetry", "snapshot_date"), ("case", "created"), ("call", "date")):
+        rs = {"telemetry": tel, "case": cases, "call": calls}[s]
+        dates = [d for d in (parse_date(r.get(label)) for r in rs or []) if d]
+        stale = s == "telemetry" and dates and (now - max(dates)).days > tel_max_age      # the same line compute_metrics uses
+        freshness.append({"source": s, "status": "absent" if rs is None else "stale" if stale else "ok", "as_of": max(dates).isoformat() if dates else None,
+                          "age_days": (now - max(dates)).days if dates else None})
+
+    all_snaps = [d for d in (parse_date(t.get("snapshot_date")) for t in tel or []) if d]
+    window_start = min(all_snaps).isoformat() if all_snaps else None
+
+    # History store: only when switched on and this is the main run. Refuses before anything is deleted if the store is another portfolio's.
+    use_store = history_store.enabled() and out == ROOT / "data/accounts"
+    if use_store:
+        try: history_store.check_profile(); history_store.check_portfolio([a["id"] for a in acc_rows])
+        except history_store.StoreRefused as e: sys.exit(f"STOP: {e}")
+        tel_dates = {d for d in (parse_date(t.get("snapshot_date")) for t in tel or []) if d}
+        tel_origin = "source" if len(tel_dates) > 1 else "snapshot"      # more than one date in the whole export: the source holds history
+        feat_dates = {d for d in (parse_date(f.get("as_of")) for f in feats or []) if d}
+        feat_origin = "source" if len(feat_dates) > 1 else "snapshot"
+        run = now.isoformat(); payloads = {}
+        for a in acc_rows:
+            aid = a["id"]; g = gs_by.get(aid); gsid = g.get("gsid") if g else None
+            pl = {"ai_excluded": ai_by_gsid.get(aid, 0) if (gsid or aid in ai_by_gsid) else 0}
+            if tel is not None:
+                pl["telemetry"] = [{"date": parse_date(t["snapshot_date"]).isoformat(), "licensed": num(t.get("licensed")), "activated": num(t.get("activated")),
+                                    "active_30d": num(t.get("active_30d")), **tel_extra(t), "origin": tel_origin, "date_source": "export"}
+                                   for t in tel_by.get(aid, []) if parse_date(t.get("snapshot_date"))]
+            if feats is not None:
+                byd = {}
+                for f in feats_by.get(aid, []):
+                    d = parse_date(f.get("as_of")); key = d.isoformat() if d else run
+                    byd.setdefault(key, {"in_use": [], "src": "export" if d else "assumed: run date"})
+                    if f.get("in_use", "").lower() == "true": byd[key]["in_use"].append(f["feature"])
+                pl["features"] = [{"date": k, "in_use": v["in_use"], "origin": feat_origin, "date_source": v["src"]} for k, v in byd.items()]
+            if g is not None:
+                pl["scores"] = {k: num(g.get(k)) for k in ("health_score", "adoption_score", "engagement_score", "support_score", "sentiment_score", "nps")}
+            if g is not None or opps is not None or a.get("arr"):
+                rn = parse_date(a.get("renewal_date")) or (parse_date(g.get("next_renewal")) if g else None)
+                pl["commercial"] = {"arr": num(a.get("arr")), "renewal_date": rn.isoformat() if rn else None,
+                                    "opportunities": [{**{k: o.get(k) for k in ("id", "type", "stage", "close_date")}, "amount": num(o.get("amount"))} for o in opps_by.get(aid, [])]}
+            if cases is not None: pl["tickets"] = cases_by.get(aid, [])
+            if ctas is not None: pl["tasks"] = ctas_by.get(aid, [])
+            if tl is not None and (gsid or aid in tl_by): pl["notes"] = tl_by.get(aid, [])
+            payloads[aid] = pl
+        tally = history_store.absorb(payloads, run_date=now)
+        checks += [{"kind": w["kind"], "text": w["text"], "fix_in": "none"} for w in tally.get("warnings", [])]
+        print(f"history store: {tally['points_added']} points added, {tally['restatements']} restated, {tally['left_export']} left the export, "
+              f"{tally['ai_excluded']} [AI] rows excluded -> {history_store.root()}")
+
+    afields = prof["sources"]["account"]["fields"]; gfields = (prof["sources"].get("gs_company") or {}).get("fields") or {}
+    has_channel = bool((afields.get("channel_model") or {}).get("present"))
+    has_partner = bool((afields.get("partner_name") or {}).get("column") or (gfields.get("partner") or {}).get("column"))
+    dflt = str((cfg.get("channel") or {}).get("default") or "").strip().lower()
+    dflt = {"partner": "partner_led", "partners": "partner_led", "partner-led": "partner_led", "reseller": "partner_led", "resellers": "partner_led"}.get(dflt, dflt)
+    def channel_of(a, g):
+        """The account's channel: the export's channel column when it has one (a blank cell: the company default, else 'unknown', read as partner-led);
+        with only a partner column, a filled cell is partner-led and a blank one is the company default (config channel.default), else direct."""
+        fixed = dflt if dflt and dflt not in ("unknown", "mixed", "some") else ""      # 'mixed': some customers buy through partners, so a blank says nothing
+        if has_channel or not has_partner: return a.get("channel_model") or fixed or "unknown"
+        if (a.get("partner_name") or (g or {}).get("partner") or "").strip(): return "partner_led"
+        return fixed or "direct"
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.json"): old.unlink()
+    n = 0
+    for a in acc_rows:
+        aid = a["id"]; g = gs_by.get(aid); gsid = g.get("gsid") if g else None
+        history = sorted(({"date": parse_date(t["snapshot_date"]).isoformat(), "licensed": num(t.get("licensed")), "activated": num(t.get("activated")),
+                           "active_30d": num(t.get("active_30d")), **tel_extra(t)} for t in tel_by.get(aid, []) if parse_date(t.get("snapshot_date"))), key=lambda x: x["date"])
+        products = None if subs is None else [{"product": s["product"], "quantity": num(s.get("quantity"))} for s in subs_by.get(aid, [])]
+        start, start_src = parse_date(a.get("contract_start")), "export"
+        if not start:
+            live = [h for h in history if (h["licensed"] or 0) > 0]
+            if not live: start, start_src = None, "not available"
+            elif live[0]["date"] == window_start:      # already a customer when the export begins: only a lower bound
+                start, start_src = parse_date(live[0]["date"]), "minimum: on or before the first telemetry snapshot; the true start may be much earlier"
+            else:
+                start, start_src = parse_date(live[0]["date"]), "estimated: first telemetry snapshot; the true start may be up to one snapshot interval earlier"
+        renewal, renewal_src = parse_date(a.get("renewal_date")), "export"
+        if not renewal and g and parse_date(g.get("next_renewal")): renewal, renewal_src = parse_date(g["next_renewal"]), "derived: Gainsight"
+        rec = {
+            "account_id": aid, "name": a.get("name"), **({"also_named": also_named[aid]} if aid in also_named else {}),
+            "segment": segs[aid][0] if aid in segs else a.get("segment") or ("white_glove" if aid in top_n or no_rank else "scale"),
+            "segment_source": segs[aid][1] if aid in segs else "export" if a.get("segment") else
+                (f"assumed: segment not assessed ({arr_why}); white glove, the safe default, until you name your white-glove accounts" if no_rank else
+                 f"your rule: top {cfg['segment'].get('white_glove_top_n_by_arr_when_unknown')} by ARR" if rule == "top_n" else "assumed: ARR rank"),
+            "industry": a.get("industry") or None, "country": a.get("country") or None, "website": a.get("website") or None,
+            "employees": num(a.get("employees")), "ae_owner": (a.get("ae_owner") or None) if not same_person(a.get("ae_owner"), csm_name) else None,
+            "arr": {"amount": num(a.get("arr")), "currency": a.get("currency") or hdr_ccy or cell_ccy(a.get("arr")) or None,
+                    **({"currency_source": f"the column header {arr_col!r}"} if not a.get("currency") and hdr_ccy else
+                       {"currency_source": f"the value itself ({str(a.get('arr')).strip()!r})"} if not a.get("currency") and cell_ccy(a.get("arr")) else {})},
+            "contract_start": start.isoformat() if start else None, "contract_start_source": start_src,
+            "renewal": {"date": renewal.isoformat() if renewal else None, "source": renewal_src if renewal else "not available",
+                        "term_months": num(a.get("term_months")), "auto_renew": a.get("auto_renew") or None,
+                        "contract_year": num(a.get("contract_year"))},
+            "channel_model": channel_of(a, g), "partner_name": a.get("partner_name") or (g or {}).get("partner") or None,
+            "competitors_present": [c.strip() for c in a.get("competitors", "").split(";") if c.strip()] if "competitors" in a else None,
+            "products_owned": products,
+            "contacts": [{**{k: c.get(k) or None for k in ("first_name", "last_name", "email", "title", "role", "status", "last_activity")},
+                         **({"email_bounced": bounce(c.get("email_bounced"))[0], "email_bounced_date": bounce(c.get("email_bounced"))[1]} if "email_bounced" in c else {})}
+                        for c in contacts.get(aid, [])],
+            "opportunities": None if opps is None else [{**strip(o, "opportunity"), **({"description": clean_text(o["description"])} if o.get("description") else {})} for o in opps_by.get(aid, [])],
+            "gainsight": None if g is None else {k: v or None for k, v in g.items() if k not in ("account_id",) and not k.startswith("ai_")},
+            "open_ctas": None if ctas is None else [strip(c, "gs_cta") for c in ctas_by.get(aid, []) if c.get("status", "").lower() != "closed"],
+            "timeline": None if tl is None else [strip(t, "gs_timeline") for t in sorted(tl_by.get(aid, []), key=lambda t: t.get("date", ""), reverse=True)[:10]],
+            "success_plan": None if plans is None else plans_by.get(aid, []),
+            "telemetry": None if tel is None else {"history": history, **({"active_basis": "licensed"} if active_of_licensed else {}),
+                                                    **({"date_source": der["telemetry.snapshot_date"]} if tel_assumed_date else {})},
+            "features": None if feats is None else [{"product": f.get("product"), "feature": f["feature"], "in_use": f.get("in_use", "").lower() == "true",
+                                                      "events_30d": num(f.get("events_30d"))} for f in feats_by.get(aid, [])],
+            "tickets": None if cases is None else [{"id": c.get("id") or None, "created": c.get("created"), "closed": c.get("closed") or None, "priority": c.get("priority") or None,
+                        "status": c.get("status") or None, "subject": c.get("subject") or None, "product": c.get("product") or None,
+                        "contact_email": c.get("contact_email") or None, "has_description": bool(c.get("description"))} for c in cases_by.get(aid, [])],
+            **({"tickets_open_state": "not available: the ticket export has no status or closed column"} if cases is not None and not ticket_state_known else {}),
+            "calls": None if calls is None else [{"call_id": c["call_id"], "date": c["date"], "transcript": f"{prof['inbox']}/{c.get('path') or 'transcripts/' + c['call_id'] + '.txt'}"} for c in calls_by.get(aid, [])],
+            "brief": f"{prof['inbox']}/brief/week.json" if (inbox / "brief/week.json").is_file() else None,
+            "web_profile": f"{prof['inbox']}/web/{aid}.md" if (inbox / "web" / f"{aid}.md").is_file() else None,
+            "csm_notes": " | ".join(dict.fromkeys([t["notes"] for t in sorted(tl_by.get(aid, []), key=lambda t: t.get("date", ""), reverse=True)
+                                              if (t.get("type") or "").strip().lower() == "csm note" and t.get("notes")] + ([clean_text(a["notes"])] if (a.get("notes") or "").strip() and not notes_is_crm else []))),
+            "freshness": freshness,
+        }
+        # a deal's free text: its own record id and its own date (the last activity on the deal), never the close date, which is a plan for the future
+        crm = [{"source": "opportunity", "record_id": o.get("id") or f"{aid}-deal-{n + 1}", "date": note_date(o.get("last_activity"), now), "text": clean_text(o["description"])}
+               for n, o in enumerate(opps_by.get(aid, [])) if (o.get("description") or "").strip()]
+        if notes_is_crm and (a.get("notes") or "").strip():      # a CRM account 'Description': written by a colleague (often the AE), undated: never the CSM's note
+            crm.append({"source": "account-description", "record_id": aid, "date": None, "text": clean_text(a["notes"])})
+        if crm: rec["crm_notes"] = crm      # free text on the deals: for the keyword scan (only when the export has it, so other records are unchanged)
+        for k in ("licensed", "usage_commit"):
+            if num(a.get(k)) is not None: rec.setdefault("on_record", {})[k] = num(a.get(k))      # counts held on the account record (derived when telemetry lacks them)
+        if invoices is not None:      # only when the finance export is there: a record without it is what it was before (null would read as "none owed")
+            rec["invoices"] = [{"invoice_id": i.get("invoice_id") or None, "due_date": i.get("due_date") or None, "paid_date": i.get("paid_date") or None,
+                                "amount": num(i.get("amount")), "status": i.get("status") or None} for i in invoices_by.get(aid, [])]
+        if use_store and rec["telemetry"] is not None:
+            pts = history_store.telemetry_history(aid)
+            rec["telemetry"] = {"history": [{k: p.get(k) for k in ("date", "licensed", "activated", "active_30d", "origin") + tuple(f for f in TEL_EXTRA if f in p)} for p in pts]}
+            rec["history"] = {"store": "on", "telemetry_points": len(pts), "first": pts[0]["date"] if pts else None, "last": pts[-1]["date"] if pts else None}
+        (out / f"{aid}.json").write_text(json.dumps(rec, indent=1) + "\n"); n += 1
+
+    (ROOT / "state").mkdir(exist_ok=True)
+    if out == ROOT / "data/accounts":
+        (ROOT / "state/capabilities.json").write_text(json.dumps(prof, indent=1) + "\n")
+        (ROOT / "state/capabilities.md").write_text(profile_data.to_markdown(prof, checks))
+        (ROOT / "state/data_checks.json").write_text(json.dumps({"date": now.isoformat(), "checks": checks}, indent=1) + "\n")
+    print(f"ingested {n} accounts from {prof['inbox']} -> {out}; use cases {prof['summary']}")
+    return prof
+
+if __name__ == "__main__":
+    main()

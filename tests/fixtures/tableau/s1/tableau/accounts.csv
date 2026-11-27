@@ -1,0 +1,7 @@
+Account ID,Account Name,ARR,Currency,Renewal Date,Contract Start Date,Segment,Industry,Country,Competitors,Health Score,NPS,Last Touch Date,Lifecycle Stage,Account Owner
+TBL-1001,Lantern Quay Logistics,40000,USD,2027-01-15,2025-03-01,white_glove,Services,Singapore,Fixture Rival A,70,30,2026-11-01,Adopt,Priya Fixture (AE)
+TBL-1002,Fernhollow Schools,49000,USD,2027-02-15,2025-03-01,white_glove,Services,Singapore,,65,31,2026-11-02,Adopt,Priya Fixture (AE)
+TBL-1003,Brindle Harbour Bank,58000,USD,2027-03-15,2025-03-01,scale,Services,Singapore,Fixture Rival A,60,32,2026-11-03,Adopt,Priya Fixture (AE)
+TBL-1004,Tallow Ridge Health,67000,USD,2027-04-15,2025-03-01,scale,Services,Singapore,,55,33,2026-11-04,Adopt,Priya Fixture (AE)
+TBL-1005,Oakmere Retail Group,76000,USD,2027-05-15,2025-03-01,scale,Services,Singapore,Fixture Rival A,50,34,2026-11-05,Adopt,Priya Fixture (AE)
+TBL-1006,Quillfeather Studios,85000,USD,2027-06-15,2025-03-01,scale,Services,Singapore,,45,35,2026-11-06,Adopt,Priya Fixture (AE)

@@ -1,0 +1,5 @@
+CTA Id,Company Gsid,Name,Type,Reason,Priority,Status,Owner,Due Date,Created Date
+CTA-1,GS01,Health score dropped below 50,Risk,Support pain,High,Open,Priya Ramanathan,2026-12-01,2026-11-10
+CTA-2,GS02,Champion left,Risk,Champion change,High,Open,Priya Ramanathan,2026-12-01,2026-10-20
+CTA-3,GS06,Exit signal,Risk,Churn intent,High,Open,Priya Ramanathan,2026-12-05,2026-11-12
+CTA-4,GS03,Expansion review,Opportunity,Training,Medium,Open,Priya Ramanathan,2026-12-15,2026-11-15

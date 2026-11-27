@@ -1,0 +1,401 @@
+#!/usr/bin/env python3
+"""Everything the systems-scribe would write outward, worked out in code and parked where the permissions say.
+
+Usage: python3 scripts/scribe.py            build today's writes, park or list them, write the digest
+       python3 scripts/scribe.py --dry      print what would happen; change nothing
+       python3 scripts/scribe.py --plan     how many writes of each kind today's run intends, the write limit, and the smallest
+                                            limit that would let a first run on this portfolio through; writes nothing
+
+For every open action: one Gainsight timeline entry; a CTA when severity is high; the AI risk band and
+score when the band moved (one band per run at most). For every new high-severity action: one Slack alert.
+One daily digest. Drafts with a passing verdict are filed; held scale messages are listed with the
+gatekeeper's flags. Each write has an idempotency key <account>:<trigger>:<iso week>:<kind>; a key already
+in state/scribe_writes.jsonl is skipped, so a second run adds nothing.
+
+Where a write goes depends on config/permissions.json:
+  shadow -> state/shadow/<today>.jsonl      outbox -> outbox/<kind>/<today>/      deny -> not written, reported
+  auto   -> listed under "connector_calls" in state/scribe_plan/<today>.json for the agent to perform with its tools
+In the dummy profile nothing is ever listed as a connector call: fictional data does not leave the repository.
+More system-of-record writes than the limit (the lower of writes.max_per_run in config/company.json and limits.writes_per_run in
+config/permissions.json, which only the owner edits) and nothing is written: FLOOD. --plan says what limit a first run needs.
+"""
+import json, re, sys
+from datetime import date, timedelta
+from pathlib import Path
+from common import ROOT, company, today, load_json, read_jsonl, accounts
+import brand_setup, check_playbooks, draft_lib, plain
+
+BANDS = ["green", "yellow", "orange", "red"]
+SEV = ["info", "low", "medium", "high"]
+YELLOW_GROUPS = ["risk", "risk-pending", "support", "adoption"]
+YELLOW_GROUPS_NAME = {"risk": "risk", "risk-pending": "risk pending a second run", "support": "support", "adoption": "adoption"}
+ICON = {"high": ":warning:", "medium": ":large_orange_diamond:", "low": ":small_blue_diamond:"}
+
+NOTE_GUIDE = ("- Who is told", "- What they need", "- What the AE needs", "- The CSM logs")      # playbook lines that guide the internal note; they are not CTA tasks
+
+def cta_tasks(pb):
+    return [l for l in (pb or {}).get("sections", {}).get("Internal tasks", "").splitlines() if l and not l.startswith(NOTE_GUIDE)]
+
+def iso_week(d): y, w, _ = d.isocalendar(); return f"{y}-W{w:02d}"
+def due_from(play, now):
+    pb = check_playbooks.load(play) if play else None
+    m = re.search(r"due in (\d+) days?", (pb or {}).get("sections", {}).get("Internal tasks", ""))
+    return (now + timedelta(days=int(m.group(1)) if m else 7)).isoformat()
+
+def ev_refs(a):
+    return "; ".join(f"{e.get('source')} {e.get('record_id')} {e.get('date')}" for e in a["evidence"][:4])
+
+def build(cfg, now, perms, first_run=False):
+    """Every write today's run intends. first_run: as if nothing had been written before (no write log, no bands on record)."""
+    day = now.isoformat(); w = cfg["writes"]; tag = w["ai_tag"]; caps = perms["capabilities"]; accs = accounts()
+    queue = load_json("actions/queue.json")
+    if not queue or queue.get("date") != day: raise SystemExit(f"STOP: actions/queue.json is missing or not for {day}. Run python3 scripts/rank_actions.py first.")
+    done = set() if first_run else {r["key"] for r in read_jsonl("state/scribe_writes.jsonl")}
+    writes, skipped = [], 0
+    def want(key, capability, kind, account_id, payload):
+        nonlocal skipped
+        if key in done: skipped += 1; return
+        writes.append({"key": key, "capability": capability, "mode": caps.get(capability, "deny"), "kind": kind, "account_id": account_id, "date": day, "payload": payload})
+    week = iso_week(now)
+    roll = {}                                             # one timeline entry per account per week, covering every open action that clears the floor
+    for a in queue["actions"]:
+        if a["state"] != "open" or a["account_id"] not in accs: continue
+        floor = w["timeline_min_severity"][a["segment"]]
+        if SEV.index(a["severity"]) >= SEV.index(floor): roll.setdefault(a["account_id"], []).append(a)
+    for aid, acts in roll.items():
+        tids = sorted({a["trigger_id"] for a in acts})
+        want(f"{aid}:{'+'.join(tids)}:{week}:timeline", "gainsight.write.timeline", "timeline", aid,
+             {"type": "AI Signal", "subject": f"{tag} {', '.join(tids)} {acts[0]['summary']}"[:200],
+              "body": " ".join(f"[{a['trigger_id']}] {a['summary']} Evidence: {ev_refs(a)}." for a in acts), "signal_ids": [i for a in acts for i in a["signal_ids"]]})
+    for a in queue["actions"]:
+        if a["state"] != "open" or a["account_id"] not in accs: continue
+        if a["severity"] == "high":
+            pb = check_playbooks.load(a["play"]) if a["play"] else None
+            want(f"{a['account_id']}:{a['trigger_id']}:{week}:cta", "gainsight.write.cta", "cta", a["account_id"],
+                 {"name": f"{tag} {a['trigger_id']} {a['account_name']}", "type": "Risk" if a["agent"] == "risk-sentinel" else "Lifecycle", "owner": cfg["csm"]["name"],
+                  "due_date": due_from(a["play"], now), "playbook": a["play"], "tasks": cta_tasks(pb), "reason": a["summary"]})
+            want(f"alert:{a['account_id']}:{a['trigger_id']}:{week}", "slack.post_alert_channel", "slack_alert", a["account_id"], {"text": alert_text(a, accs[a["account_id"]]), "action_id": a["action_id"]})
+    risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts", {}); last = {} if first_run else load_json("state/scribe_state.json", {}) or {}; notes = []
+    for aid, r in risk.items():
+        prev = last.get(aid, {}).get("band", "green")
+        if r["band"] == prev: continue
+        step = BANDS.index(r["band"]) - BANDS.index(prev)
+        to = BANDS[BANDS.index(prev) + (1 if step > 0 else -1)] if abs(step) > perms["limits"]["risk_band_moves_per_run"] else r["band"]
+        if to != r["band"]: notes.append(f"{r['account_name']}: computed band {r['band']} is more than one band from {prev}; writing {to} only. Large move, CSM to confirm.")
+        want(f"{aid}:band:{day}", "gainsight.write.ai_fields", "ai_fields", aid,
+             {"fields": {w["allowed_fields"]["ai_risk_band"]: to, w["allowed_fields"]["ai_risk_score"]: r["score"], w["allowed_fields"]["ai_last_signal"]: day}, "previous_band": prev, "computed_band": r["band"]})
+    return queue, writes, skipped, notes, risk
+
+def alert_text(a, acc):
+    pb = check_playbooks.load(a["play"]) if a["play"] else None
+    checks = " ".join(l.lstrip("- ") for l in (pb or {}).get("sections", {}).get("Check first", "").splitlines()[:4])
+    ren = (acc.get("renewal") or {}).get("date")
+    days = plain.renewal(a["account_id"])["days"]
+    return (f"{ICON[a['severity']]} {a['account_name']} | {plain.verb(a['play'], a)}\n{plain.summary(a['summary'])}\n"
+            f"Renewal: {draft_lib.fmt_date(ren) if ren else 'not available'}{(f', in {int(days)} days' if days >= 0 else f', passed {-int(days)} days ago (confirm and update the CRM)') if ren and days is not None else ''}. ARR band: {a['impact']} of 5. Segment: {a['segment'].replace('_', ' ')}.\n"
+            + (f"Check first: {checks}\n" if checks else "") + f"Evidence: {ev_refs(a)}. [{a['trigger_id']}]")
+
+MODE_WORDS = {"shadow": "rehearsed in state/shadow", "outbox": "parked in outbox", "auto": "left for the agent to send", "deny": "not allowed"}
+def modes_in_words(modes):
+    parts = [f"{n} {MODE_WORDS.get(m, m)}" for m, n in modes.items() if n]
+    return ("where they went: " + ", ".join(parts)) if parts else "none went anywhere"
+
+def drafts_status(day, cfg):
+    """Every draft written today: verdict, send request, gatekeeper decision, and what the scribe does with it."""
+    out = []; d = ROOT / f"drafts/{day}"
+    for p in sorted(d.glob("*.md")) if d.is_dir() else []:
+        if p.name.endswith((".plan.md", ".prep.md")): continue
+        try: h, body = draft_lib.parse_draft(p)
+        except Exception as e:      # an unreadable draft is listed, never skipped in silence
+            out.append({"draft": str(p.relative_to(ROOT)), "account_id": p.name.split("-")[0], "to": "", "subject": "", "segment": "", "play": "", "verdict": f"unreadable ({e})",
+                        "gatekeeper": None, "flags": [], "csm_must_check": [], "deck": None, "file_it": False}); continue
+        v = load_json(str(p.relative_to(ROOT))[:-3] + ".verdict.json"); rv = load_json(str(p.relative_to(ROOT))[:-3] + ".review.json")
+        stale = v is not None and v.get("draft_sha256") != draft_lib.sha(p)
+        if draft_lib.is_internal_note(h): continue       # never a customer draft: see internal_notes_status
+        s = {"draft": str(p.relative_to(ROOT)), "account_id": h["account_id"], "to": h["to"], "subject": h["subject"], "segment": h["segment"], "play": h["play"],
+             "verdict": "edited after verification" if stale else (v or {}).get("verdict", "not verified"), "gatekeeper": (rv or {}).get("recorded_as"), "flags": (rv or {}).get("flags", []),
+             "csm_must_check": h.get("csm_must_check", []), "deck": h.get("deck")}
+        s["file_it"] = s["verdict"] == "pass"
+        s["must_fix"] = (v or {}).get("must_fix", []) if not s["file_it"] else []; s["dropped"] = bool((v or {}).get("dropped"))
+        out.append(s)
+    return out
+
+def internal_notes_status(day):
+    """Internal notes written today. They are for the CSM to paste or act on: never filed in Gmail, never parked in outbox/email."""
+    out = []; d = ROOT / f"drafts/{day}"
+    for p in sorted(d.glob("*.md")) if d.is_dir() else []:
+        if p.name.endswith((".plan.md", ".prep.md")): continue
+        try: h, _ = draft_lib.parse_draft(p)
+        except Exception: continue
+        if not draft_lib.is_internal_note(h): continue
+        rel = str(p.relative_to(ROOT)); v = load_json(rel[:-3] + ".verdict.json"); stale = v is not None and v.get("draft_sha256") != draft_lib.sha(p)
+        out.append({"draft": rel, "account_id": h.get("account_id"), "play": h.get("play"), "audience": h.get("audience"),
+                    "verdict": "edited after verification" if stale else (v or {}).get("verdict", "not verified")})
+    return out
+
+def decks_status(drafts, perms=None, dummy=None):
+    """A deck is listed only when its draft passed the evidence-verifier. The deliverable is the locally rendered .pptx; the scribe makes no Canva call."""
+    t = brand_setup.theme(); out = []
+    for s in drafts:
+        if not s.get("file_it") or not s.get("deck"): continue
+        spec = load_json(s["deck"]) or {}; src = (spec.get("brand") or {}).get("source") or brand_setup.choose_brand(t)[0]
+        pptx = s["deck"].replace(".deck.json", ".pptx")
+        out.append({"draft": s["draft"], "deck": s["deck"], "pptx": pptx, "pptx_exists": (ROOT / pptx).is_file(), "brand_source": src, "route": brand_setup.deck_route(t),
+                    "canva_template_recorded": bool(t.get("canva_brand_template_id"))})
+    return out
+
+def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, internal=(), decks=(), parked=None, plan=None):
+    capsmd = load_json("state/capabilities.json") or {}; L = [f"*Daily digest for {cfg['csm']['name']}: {draft_lib.fmt_date(day)}*", f"_Every renewal date and every \"in N days\" below is as of {draft_lib.fmt_date(day)}, the run date._", ""]
+    top = [a for a in queue["actions"] if a["in_digest"]]
+    cav = []; clean = {}                                  # the renewal caveat is said once, in the header, not on every line
+    for a in top:
+        clean[id(a)], had = plain.drop_renewal_caveat(plain.summary(a["summary"]))
+        if had and a["account_name"] not in cav: cav.append(a["account_name"])
+    if cav: L += [f"_Renewal note: for {', '.join(cav)} there is no renewal record in this file, so the renewal date alone is used. Confirm the renewal conversation has started._", ""]
+    L.append(f"*Top {len(top)} actions* (of {queue['counts']['actions']}; {queue['counts'].get('open', 0)} open, {queue['counts'].get('queued', 0)} queued, {queue['counts'].get('held', 0)} held, {queue['counts'].get('cooldown', 0)} in cooldown)")
+    if queue.get("waiting"): L.append("_" + queue["waiting"] + "_")
+    if queue.get("order_note"): L.append(queue["order_note"] + ".")
+    wt = plain.listed_watch(queue); shown_w = [w for w in wt if w.get("in_digest")][:plain.watch_per_day()]
+    on_watch = {w["account_id"] for w in shown_w}          # one account, two lists: the Top-N line points to the watch below (one fact, one task)
+    for n_, a in enumerate(top, 1):      # numbered in the order shown, never by queue rank (a held or watch-listed action in between left gaps: 1, 2, 3, 6)
+        ren = plain.renewal(a["account_id"])
+        L.append(f"{n_}. {ICON[a['severity']]} {plain.verb(a['play'], a)} | {a['account_name']} | {(clean[id(a)] + ' ' + plain.renewal_suffix(a['summary'], ren)).strip().rstrip('.')}. Evidence: {plain.evidence_plain(a)}." + (" (also on watch, see below)" if a["account_id"] in on_watch else ""))
+        for n in internal:
+            if n["account_id"] == a["account_id"] and n["play"] == a["play"]:
+                L.append(f"    internal note ready ({n['audience']}): {n['draft']}" if n["verdict"] == "pass" else f"    internal note NOT ready ({n['verdict']}): {n['draft']}")
+    wl = plain.listed_wins(queue); per = plain.wins_per_day(); wo = [w for w in wl if w["state"] == "open"]
+    if wl:
+        # in_digest decides which wins are shown in full; when the ranking does not say, the first wins.per_day open wins are
+        full_ids = {id(w) for w in wl if w.get("in_digest")} if any("in_digest" in w for w in wl) else {id(w) for w in wo[:per]}
+        L += ["", "*Good news* (never counted against the action budget; the account's status is unchanged)"]
+        for w in wl:
+            b = plain.win_block(w, day, full=id(w) in full_ids); L += ["- " + b[0]] + b[1:]
+    if shown_w:
+        nw = len(queue.get("watch") or [])
+        L += ["", f"*{plain.WATCH_NAME}* (status unchanged; not counted against the action budget)", plain.WATCH_EXPLAIN, f"{nw} account{'s' if nw != 1 else ''} on watch (green, several quiet signs)"]
+        for w in shown_w: L += [f"- {w['account_name']}: {plain.watch_headline(w, day)}"] + ([f"    {plain.watch_since(w, day)}"] if plain.watch_since(w, day) else []) + [f"    {plain.watch_task(w)}", f"    To: {plain.watch_to(w)}"]
+        if len(wt) > len(shown_w): L.append(f"- and {len(wt) - len(shown_w)} more on the board: {', '.join(w['account_name'] for w in wt if w not in shown_w)}")
+    changed = [f"{r['account_name']}: {r['previous_band'] or 'none'} -> {r['band']}" for r in risk.values() if r.get("band_changed")]
+    pending = [f"{r['account_name']}: may move to {r['pending_band']} if tomorrow's run agrees" for r in risk.values() if r.get("pending_band")]
+    hl = load_json(f"state/health/{day}.json")
+    if hl:
+        onw = {}
+        for v in hl["accounts"].values():
+            if v.get("watch"): onw[v["status"]] = onw.get(v["status"], 0) + 1
+        L += ["", "*Account status* (red / yellow / green / green with an expansion opportunity)",
+              "- " + ", ".join(f"{k.replace('_', ' + ')}: {v}" + (f" ({onw[k]} on watch)" if onw.get(k) else "") for k, v in hl["counts"].items())]
+        sg = {}
+        for a in queue["actions"]: sg.setdefault(a["account_id"], []).append({"kind": {"adoption-monitor": "adoption", "expansion-scout": "expansion", "risk-sentinel": "risk"}.get(a["agent"]), "trigger_id": a["trigger_id"], "severity": a["severity"], "plain": plain.drop_renewal_caveat(plain.summary(a["summary"]))[0]})
+        line = lambda v, also="": f"- {v['label']}: {v['account_name']}: {'; '.join(plain.why(w, sg.get(v['account_id'], [])) for w in v['why'])}" + also + (f" [{plain.summary(v['parked_expansion']['note'])}]" if v.get("parked_expansion") else "")
+        for k in ("red", "yellow", "green_expansion"):
+            vs = [v for v in sorted(({**v, "account_id": k} for k, v in hl["accounts"].items()), key=lambda v: v["account_name"]) if v["status"] == k]
+            if k != "yellow": L += [line(v) for v in vs]; continue
+            for code in YELLOW_GROUPS + [None]:          # each yellow account once, under its first reason code; the others shown as "also"
+                g = [v for v in vs if (v.get("reasons") or [None])[0] == code or (code is None and (v.get("reasons") or [None])[0] not in YELLOW_GROUPS)]
+                if g: L += [f"  _{vs[0]['label']}, {YELLOW_GROUPS_NAME.get(code, 'other')} ({len(g)})_"] + [line(v, f" (also: {', '.join(v['reasons'][1:])})" if len(v.get("reasons") or []) > 1 else "") for v in g]
+    dc = load_json("state/data_checks.json") or {}
+    if dc.get("date") == str(day) and dc.get("checks"):
+        L += ["", "*Data checks* (found when the exports were read; the CSM or the data owner can fix them)"]
+        L += [f"- {plain.code_paths(plain.missing_plain(c['text']))} ({'fix in the ' + c['fix_in'] if c.get('fix_in') not in (None, 'none') else 'nothing to fix, for information'})" for c in dc["checks"][:8]]
+        if len(dc["checks"]) > 8: L.append(f"- and {len(dc['checks']) - 8} more in `state/data_checks.json`")
+    qn = [f"- {v['account_name']}: {q}" for k, v in sorted(hl["accounts"].items(), key=lambda kv: kv[1]["account_name"]) for q in plain.quiet_notes(k)] if hl else []
+    if qn: L += ["", "*Quiet periods* (a fall inside one is not compared, so no fall is flagged for these accounts)"] + qn
+    L += ["", "*Risk band changes*"] + ([f"- {x}" for x in changed + pending + [n for n in notes if not any(n.startswith(v['account_name'] + ":") and v["status"] == "red" for v in (hl or {"accounts": {}})["accounts"].values())]] or ["- none"])
+    try:
+        import brief_match
+        from common import brief as _brief
+        wk = _brief()
+        if wk:
+            L += ["", f"*This week's market brief (week of {wk.get('week')})*", f"- {wk.get('headline', '')}"]
+            L.append("- Read the full brief yourself: it is built by the market sentinel (apps/sentinel/state/store/week-of-<monday>.week.json and its site).")
+            if wk.get("decision"): L.append(f"- The brief asks: {wk['decision']}")
+            for v in brief_match.by_vendor(cfg, wk):
+                if v["accounts"]: L.append(f"- {v['vendor']} ({len(v['items'])} item(s)): " + "; ".join(x["name"] + (f" (owns {', '.join(x['exposed'])})" if x["exposed"] else "") for x in v["accounts"]))
+            dl = brief_match.decision_list(cfg, wk)
+            if dl:
+                L.append("- The list that question asks for (accounts that own a product a named vendor competes with, and run that vendor):")
+                for x in dl: L.append(f"    - {x['name']} ({x['segment']}): owns {', '.join(x['owns'])}, runs {x['vendor']}")
+            quiet_v = [v["vendor"] for v in brief_match.by_vendor(cfg, wk) if not v["accounts"]]
+            if quiet_v: L.append(f"- No account lists: {', '.join(quiet_v)}. If any of yours use them, add it to the account record.")
+        else: L += ["", "*This week's market brief*", f"- {plain.brief_not_assessed() or 'brief: not assessed (no brief this week)'}"]
+    except Exception as e: L += ["", "*This week's market brief*", f"- could not be read ({type(e).__name__})"]
+    L += ["", "*Drafts waiting for you*"]
+    for s in drafts:
+        if s["file_it"]:
+            how = "held by the gatekeeper" if s["gatekeeper"] and s["gatekeeper"].startswith("hold") else ("rejected by the gatekeeper" if s["gatekeeper"] and s["gatekeeper"].startswith("reject") else "draft only")
+            L.append(f"- {s['draft']} to {s['to']}: \"{s['subject']}\" ({plain.verb(s['play']).lower()}; {how}). {parked_note}")
+            for dk in decks:
+                if dk["draft"] == s["draft"]: L.append(f"    deck: {dk['pptx']}" + ("" if dk["pptx_exists"] else " (file not found: run render_deck.py)"))
+            for f in s["flags"]: L.append(f"    flag: {f}")
+            if s["gatekeeper"] and not s["flags"]: L.append(f"    gatekeeper: {s['gatekeeper']}")
+            for c in s["csm_must_check"]: L.append(f"    check first: {c}")
+        else:
+            L.append(f"- NOT filed: {s['draft']} (verifier: {s['verdict']}" + ("; failed twice, dropped" if s.get("dropped") else "") + "). Yours to rewrite or discard; nothing was sent.")
+            for m in s.get("must_fix", [])[:3]: L.append(f"    verifier: {m[:300]}")
+    if not drafts: L.append("- none" if not internal else "- no email to a customer; the internal note(s) above are ready for you")
+    shown = {(a["account_id"], a["play"]) for a in top}
+    rest = [n for n in internal if (n["account_id"], n["play"]) not in shown]
+    if rest: L += ["", "*Internal notes (not tied to a top action)*"] + [f"- internal note {'ready' if n['verdict'] == 'pass' else 'NOT ready (' + n['verdict'] + ')'} ({n['audience']}): {n['draft']}" for n in rest]
+    plans = sorted((ROOT / f"drafts/{day}").glob("*.plan.md")) if (ROOT / f"drafts/{day}").is_dir() else []
+    quiet = [p.name for p in plans if not any(s["account_id"] == p.name.split(".")[0] for s in drafts)]
+    if quiet: L += ["", "*Plans that recommend no customer contact*"] + [f"- drafts/{day}/{n}" for n in quiet]
+    if queue.get("notices"):
+        L += ["", "*Notices*"] + [f"- {n.get('account_name') or n['account_id']}: {plain.notice_text(n)}" for n in queue["notices"] if n["trigger_id"] != "R-BAND"]
+    old = []
+    for d in sorted((ROOT / "drafts").glob("20*")) if (ROOT / "drafts").is_dir() else []:
+        try: age = (date.fromisoformat(day) - date.fromisoformat(d.name)).days
+        except ValueError: continue
+        if age > cfg["drafts"]["stale_after_days"]: old.append(f"{d.name} ({age} days old, {len(list(d.glob('*.md')))} files)")
+    if old: L += ["", "*Drafts older than a week (yours to delete; agents never delete)*"] + [f"- drafts/{x}" for x in old]
+    if decks: L += ["", "*Decks (local .pptx files for you to edit; never shared or sent)*"] + [f"- {d['draft']}: {d['pptx']} ({'file present' if d['pptx_exists'] else 'file not found: run render_deck.py'}); brand source {d['brand_source']}" for d in decks] + ([f"- {brand_setup.OPEN_IN_CANVA}"] if any(d["canva_template_recorded"] for d in decks) else [])
+    ask = brand_setup.ask_line(brand_setup.theme(), day)
+    ask_plain, _, ask_cmd = ask.partition(": python3 ")
+    if ask: L += ["", "*Brand for decks*", f"- {ask_plain.rstrip(':')}."]
+    import profile_data
+    na = [f"{u['id']} {u['name']}: " + (u.get("why") or f"missing {', '.join(u['missing_required'])}") for u in capsmd.get("use_cases", []) if u["status"] == "inactive" and not u.get("not_built") and (u.get("missing_required") or u.get("why"))] + [x for x in queue.get("not_assessed", []) if str(x).strip() and not str(x).rstrip().endswith("missing")]
+    grouped = [g.lstrip(" -").strip() for g in profile_data.not_assessed_summary(capsmd)]      # one line per area, as start.py says it; the codes stay in the log below
+    extra = list(dict.fromkeys(plain.missing_plain(x) for x in queue.get("not_assessed", []) if str(x).strip() and not str(x).rstrip().endswith("missing")))
+    plain_na = list(dict.fromkeys(plain.missing_plain(x) for x in na))
+    few = plain_na if len(plain_na) <= 5 else []      # a few: each in plain words; many: grouped by area, as start.py says it (the codes stay in the log below)
+    L += ["", "*Not assessed today*"] + ([f"- {g}" for g in grouped] if not few else []) + [f"- {x}" for x in (few or extra)] + ([f"- the full list, by code: state/capabilities.md"] if grouped and not few else [])
+    if not (grouped or few or extra): L.append("- nothing: every use case had its data")
+    wna = watch_not_assessed()
+    if wna: L.append(f"- Watch signs not assessed: {wna}")
+    try:
+        import run_cost
+        rc = run_cost.summary(day)
+        if rc: L += ["", "*What this run used* (tokens and minutes, from what each agent call reported)"] + run_cost.lines(rc)
+    except Exception as e: L += ["", "*What this run used*", f"- could not be read ({type(e).__name__})"]
+    by_mode = {}
+    for x in writes: by_mode[x["mode"]] = by_mode.get(x["mode"], 0) + 1
+    L += ["", "_Everything the system writes is marked [AI]. Nothing was sent to a customer._"]
+    L += ["", "*For the log* (codes, play ids and write counts; nothing here needs your action)"]
+    L += [f"- Action {n_}, {a['account_name']}: play {a['play'] or 'none'} ({a['message_type']}), trigger {a['trigger_id']}, evidence {ev_refs(a)}" for n_, a in enumerate(top, 1)]
+    L += [f"- Good news, {w['account_name']}: play {w['play'] or 'none'} ({w['message_type']}), trigger {w['trigger_id']}, evidence {ev_refs(w)}" for w in wl]
+    L += [f"- Green watch, {w['account_name']}: play {w['play'] or 'none'} ({w['message_type']}), indicators {', '.join(i['trigger_id'] for i in w['indicators'])}" for w in shown_w]
+    L += [f"- Notice, {n.get('account_name') or n['account_id']}: " + (plain.INJECTION_WORDS + " [X-INJECTION]" if n["trigger_id"] == "X-INJECTION" else f"trigger {n['trigger_id']}") for n in queue.get("notices", []) if n["trigger_id"] != "R-BAND"]
+    L.append(f"- Writes prepared this run: {len(writes)} ({', '.join(f'{n} {m}' for m, n in sorted(by_mode.items())) or 'none new'}).")
+    if plan:
+        L.append(f"- Writes in plain words: {plan['writes_new']} new, {plan['skipped_already_written']} skipped because they were already written earlier; {modes_in_words(plan['by_effective_mode'])}.")
+        L.append(f"- Connector calls left for the agent to make: {plan['connector_calls_n']}" + (" (fictional data: none, by design)." if plan.get("dummy") else "."))
+    if ask: L.append("- To register a brand guide or a Canva brand template: python3 " + ask_cmd + ".")
+    raw_na = [x for x in dict.fromkeys(na) if plain.missing_plain(x) != x]
+    L += [f"- Not assessed, as the system wrote it: {x}" for x in raw_na[:8]] + ([f"- and {len(raw_na) - 8} more in state/capabilities.md"] if len(raw_na) > 8 else [])
+    if parked:
+        import deliver; L.append("_" + deliver.parked_words({"slack_alerts": parked[0], "email_drafts": parked[1], "writes_rehearsed": parked[2]}, parked[3]) + "_")
+    return "\n".join(L) + "\n"
+
+def watch_not_assessed():
+    """One line: the quiet signs that could not be assessed, counted by reason across the portfolio (accounts per reason), from data/metrics/quiet/*.json. '' when there are none."""
+    n = {}
+    for f in sorted((ROOT / "data/metrics/quiet").glob("*.json")) if (ROOT / "data/metrics/quiet").is_dir() else []:
+        try: m = json.loads(f.read_text())
+        except ValueError: continue
+        for r in {str(x) for x in ((m or {}).get("not_assessed") or {}).values()}:
+            base = r.split(" (")[0]; pr = plain.quiet_na(r); key = pr if pr != r else (r if " " not in base else base)      # field names become plain words; counted by the words
+            n[key] = n.get(key, 0) + 1
+    return "; ".join(f"{k}: {v} account{'s' if v != 1 else ''}" for k, v in sorted(n.items(), key=lambda kv: (-kv[1], kv[0])))
+
+def is_record(x): return x["capability"].startswith(("gainsight", "salesforce"))
+def kinds(ws):
+    n = {}
+    for x in ws: n[x["kind"]] = n.get(x["kind"], 0) + 1
+    return ", ".join(f"{k} {v}" for k, v in sorted(n.items())) or "none"
+def limit_source(cfg, perms):
+    return f"the lower of writes.max_per_run in config/company.json ({cfg['writes']['max_per_run']}) and limits.writes_per_run in config/permissions.json ({perms['limits']['writes_per_run']})"
+
+def plan_report(cfg, now, perms, writes, skipped, cap):
+    """--plan: counts only. Nothing is written, not even the digest."""
+    first = [x for x in build(cfg, now, perms, first_run=True)[1] if is_record(x)]; rec = [x for x in writes if is_record(x)]
+    print(f"Today's run intends {len(writes)} new write(s) ({kinds(writes)}); {skipped} skipped as already written.")
+    print(f"System-of-record writes (Gainsight, Salesforce): {len(rec)} ({kinds(rec)}). Limit: {cap}, {limit_source(cfg, perms)}.")
+    print("Today's run " + ("fits inside the limit." if len(rec) <= cap else "is above the limit: the scribe would stop with FLOOD and write nothing."))
+    print(f"A first run on this portfolio ({len(accounts())} accounts, nothing written before) intends {len(first)} system-of-record writes ({kinds(first)}).")
+    if len(first) <= cap: print(f"The smallest limit that lets a first run through is {len(first)}; the current limit of {cap} already does.")
+    else:
+        low = [n for n, v in (("limits.writes_per_run in config/permissions.json", perms["limits"]["writes_per_run"]), ("writes.max_per_run in config/company.json", cfg["writes"]["max_per_run"])) if v < len(first)]
+        print(f"The smallest limit that lets a first run through is {len(first)}. For the owner: \"Please set {' and '.join(low)} to {len(first)} for the first run "
+              f"on this portfolio, then back to {cap}; above the limit the scribe stops with FLOOD and writes nothing.\"")
+    for d in decks_status(drafts_status(now.isoformat(), cfg)): print(f"{d['deck']}: {d['route']}")
+    print("Nothing was written (--plan).")
+    return 0
+
+def main():
+    dry = "--dry" in sys.argv; cfg, now = company(), today(); day = now.isoformat(); perms = load_json("config/permissions.json")
+    if (ROOT / perms["kill_switch_file"]).exists(): sys.exit("STOP: the kill switch is on (state/KILL_SWITCH). Nothing written.")
+    queue, writes, skipped, notes, risk = build(cfg, now, perms); dummy = cfg.get("profile") == "dummy" or perms.get("profile") == "dummy"
+    cap = min(cfg["writes"]["max_per_run"], perms["limits"]["writes_per_run"])
+    records = [x for x in writes if is_record(x)]      # the limit is on system-of-record writes
+    if "--plan" in sys.argv: return plan_report(cfg, now, perms, writes, skipped, cap)
+    if len(records) > cap:
+        print(f"FLOOD: {len(records)} system-of-record writes intended ({kinds(records)}), limit {cap}: {limit_source(cfg, perms)}. Nothing written.\n"
+              "  On a first run every account gets its first band and timeline entry, so a count above the limit can be expected; on a later run it\n"
+              "  means something upstream is wrong. Run python3 scripts/scribe.py --plan for the smallest limit a first run needs and the sentence\n"
+              "  to give the owner. Only the owner changes the limit; report this, do not look for another route."); return 2
+    drafts = drafts_status(day, cfg); internal = internal_notes_status(day); calls, parked, denied = [], [], []
+    shadow_lines = []
+    for x in writes:
+        mode = x["mode"]
+        if cfg["writes"]["mode"] == "shadow" and x["capability"].startswith("gainsight"): mode = "shadow"
+        if mode == "auto" and dummy: mode = "outbox" if not x["capability"].startswith("gainsight") else "shadow"      # fictional data never leaves the repo
+        x["effective_mode"] = mode
+        if mode == "shadow": shadow_lines.append(x); parked.append(x)
+        elif mode == "outbox": parked.append(x)
+        elif mode == "auto": calls.append(x)
+        else: denied.append(x)
+    email_mode = "outbox" if dummy else perms["capabilities"].get("email.draft", "deny")
+    parked_note = {"outbox": f"Parked in outbox/email/{day}/, not filed in Gmail (the permissions profile is still the demo's, so nothing leaves the repository).", "auto": "Filed as a Gmail draft labelled AI/Needs-review.", "draft": "Filed as a Gmail draft labelled AI/Needs-review."}.get(email_mode, "Not filed: email drafts are not allowed.")
+    decks = decks_status(drafts)
+    def make_digest(parked): return digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, internal, decks, parked, plan_view())
+    def plan_view(): return {"writes_new": len(writes), "skipped_already_written": skipped, "by_effective_mode": plan["by_effective_mode"], "connector_calls_n": len(plan["connector_calls"]), "dummy": dummy}
+    plan = {"date": day, "writes_new": len(writes), "skipped_already_written": skipped, "by_effective_mode": {m: sum(1 for x in writes if x["effective_mode"] == m) for m in ("shadow", "outbox", "auto", "deny")},
+            "connector_calls": [{"capability": x["capability"], "kind": x["kind"], "key": x["key"], "payload": x["payload"]} for x in calls] +
+                               ([{"capability": "email.draft", "kind": "gmail_draft", "label": "AI/Needs-review", "draft": s["draft"], "to": s["to"], "subject": s["subject"]} for s in drafts if s["file_it"]] if email_mode in ("auto", "draft") else []) +
+                               ([{"capability": "slack.post_alert_channel", "kind": "slack_digest", "file": f"outbox/slack/{day}/digest.md"}] if not dummy and perms["capabilities"].get("slack.post_alert_channel") == "auto" else []),
+            "denied": [{"capability": x["capability"], "key": x["key"]} for x in denied], "notes": notes, "drafts": drafts, "internal_notes": internal, "decks": decks}
+    def run_lines():      # for the agent and the log: printed after the digest in a dry run, never above its title
+        out = [f"{len(writes)} new write(s), {skipped} skipped as already written: {plan['by_effective_mode']}. Drafts: {sum(s['file_it'] for s in drafts)} to file, {sum(not s['file_it'] for s in drafts)} not verified."]
+        out += [f"note: {n}" for n in notes] + [f"not allowed (mode deny): {x['capability']} {x['key']}" for x in denied]
+        return out + [f"connector calls for the agent to make: {len(plan['connector_calls'])}" + (" (none, by design: fictional data or the demo permissions profile)" if dummy else "")]
+    if dry:
+        import deliver; c = deliver.counts(day)      # what is already parked today plus what this run would add
+        print(make_digest((c["slack_alerts"] + sum(1 for x in writes if x["kind"] == "slack_alert" and x["effective_mode"] == "outbox"),
+                           c["email_drafts"] + (sum(s["file_it"] for s in drafts) if email_mode == "outbox" else 0), c["writes_rehearsed"] + len(shadow_lines), dummy)))
+        print("\n".join(run_lines())); return 0
+    print("\n".join(run_lines()))
+    if shadow_lines:
+        with (ROOT / "state/shadow").mkdir(parents=True, exist_ok=True) or (ROOT / f"state/shadow/{day}.jsonl").open("a") as f:
+            for x in shadow_lines: f.write(json.dumps({k: x[k] for k in ("key", "capability", "kind", "account_id", "date", "payload")}) + "\n")
+    sl = ROOT / f"outbox/slack/{day}"; sl.mkdir(parents=True, exist_ok=True)
+    for x in writes:
+        if x["kind"] == "slack_alert" and x["effective_mode"] == "outbox": (sl / f"alert-{x['payload']['action_id']}.md").write_text(x["payload"]["text"] + "\n")
+    if email_mode == "outbox":
+        em = ROOT / f"outbox/email/{day}"; em.mkdir(parents=True, exist_ok=True)
+        for s in drafts:
+            if s["file_it"]: (em / Path(s["draft"]).name).write_text((ROOT / s["draft"]).read_text())
+    import deliver; c = deliver.counts(day)      # the digest ends with what is parked for the day, counted from the files just written
+    digest = make_digest((c["slack_alerts"], c["email_drafts"], c["writes_rehearsed"], dummy))
+    (sl / "digest.md").write_text(digest)
+    with (ROOT / "state/scribe_writes.jsonl").open("a") as f:
+        for x in writes:
+            if x["effective_mode"] != "deny": f.write(json.dumps({"key": x["key"], "at": day, "capability": x["capability"], "mode": x["effective_mode"], "record_id": None}) + "\n")
+    sent = load_json("state/alerts_sent.json", {}) or {}
+    for a in queue["actions"]:
+        if a["state"] == "open": sent.setdefault(f"{a['account_id']}:{a['trigger_id']}", {}).update(date=day, severity=a["severity"], segment=a["segment"])
+    for w in queue.get("watch") or []:      # the watch cooldown: an account shown in today's digest is not shown again inside quiet.cooldown_days
+        if w.get("in_digest") and w.get("state") == "open": sent[f"{w['account_id']}:Q-WATCH"] = {"date": day, "severity": "info", "segment": w["segment"]}
+    (ROOT / "state/alerts_sent.json").write_text(json.dumps(sent, indent=1) + "\n")
+    st = load_json("state/scribe_state.json", {}) or {}
+    for x in writes:
+        if x["kind"] == "ai_fields" and x["effective_mode"] != "deny": st[x["account_id"]] = {"band": list(x["payload"]["fields"].values())[0], "date": day}
+    (ROOT / "state/scribe_state.json").write_text(json.dumps(st, indent=1) + "\n")
+    (ROOT / "state/scribe_plan").mkdir(exist_ok=True); (ROOT / f"state/scribe_plan/{day}.json").write_text(json.dumps(plan, indent=1) + "\n")
+    with (ROOT / "state/runs.jsonl").open("a") as f:
+        f.write(json.dumps({"date": day, "step": "scribe", "writes_new": len(writes), "skipped": skipped, "modes": plan["by_effective_mode"], "drafts_filed": sum(s["file_it"] for s in drafts), "connector_calls": len(plan["connector_calls"])}) + "\n")
+    for d in decks: print(f"{d['deck']}: {d['route']}")
+    if brand_setup.ask_line(brand_setup.theme(), day): brand_setup.mark_asked_state(day)     # the ask is in today's digest: not repeated daily
+    print(f"digest -> outbox/slack/{day}/digest.md; plan -> state/scribe_plan/{day}.json")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

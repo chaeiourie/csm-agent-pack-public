@@ -1,0 +1,5 @@
+Case Number,Account ID,Opened Date,Closed Date,Priority,Status,Subject,Product
+9001,TBL-1001,2026-10-02,2026-10-05,Medium,Closed,Profile will not scope to a crew group,Tallyroot Dispatch
+9002,TBL-1001,2026-11-09,,Urgent,Open,Activation failing for new seats,Tallyroot Dispatch
+9003,TBL-1003,2026-10-20,2026-10-21,Low,Solved,Question about licence count,Tallyroot Dispatch
+9004,TBL-1005,2026-11-11,,High,Pending,Policy not running on schedule,Tallyroot Dispatch

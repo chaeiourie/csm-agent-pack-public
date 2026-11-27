@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Keypost ID</title>
+  <link>https://keypostid.example/feed</link>
+  <description>Fictional demo feed</description>
+  <item>
+    <title>Keypost ID adds text-message appointment reminders</title>
+    <link>https://keypostid.example/blog/appointment-reminders</link>
+    <pubDate>Mon, 09 Nov 2026 09:00:00 +0000</pubDate>
+    <description>Customers get a text the day before a visit and can confirm or move the appointment from the message.</description>
+  </item>
+  <item>
+    <title>Keypost ID outage report: online booking degraded for four hours</title>
+    <link>https://keypostid.example/status/2026-11-15</link>
+    <pubDate>Sun, 15 Nov 2026 09:00:00 +0000</pubDate>
+    <description>Online booking was degraded for some customers. A full report follows.</description>
+  </item>
+  <item>
+    <title>Keypost ID online booking update</title>
+    <link>https://keypostid.example/blog/booking-update</link>
+    <pubDate>Fri, 30 Oct 2026 09:00:00 +0000</pubDate>
+    <description>Small update to the online booking page.</description>
+  </item>
+</channel></rss>

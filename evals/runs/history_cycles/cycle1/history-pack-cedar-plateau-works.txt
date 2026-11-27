@@ -1,0 +1,38 @@
+History pack for Cedar Plateau Works (001RG79040000DUMMY), for prep
+As of 2026-11-14; history on; memory built 2026-11-14 with history on
+Direction: improving. Activation rose 5.0 points from 76.3% on 15 August 2026 to 81.3% on 14 November 2026 (14 readings over 91 days); active share moved 0.4 points (within 2.0) from 89.6% on 15 August 2026 to 90.0% on 14 November 2026 (14 readings over 91 days); ...
+trend activation_pct: first 76.3 on 2026-08-15, last 81.3 on 2026-11-14, change 5.0 points, 14 readings, gaps none, rising (derived)
+trend activation_pct last year: not available: 0 snapshots between 15 August 2025 to 14 November 2025 (derived)
+trend active_30d_pct: first 89.6 on 2026-08-15, last 90.0 on 2026-11-14, change 0.4 points, 14 readings, gaps none, flat (derived)
+trend licensed: first 2300 on 2026-08-15, last 2300 on 2026-11-14, change 0 seats, 14 readings, gaps none, flat (derived)
+trend features_in_use: first 7 on 2026-08-22, last 7 on 2026-11-14, change 0 features, 4 readings, gaps none, flat (derived)
+trend tickets_opened: first 3 on 2026-09-15, last 3 on 2026-11-14, change 0 tickets, 3 readings, gaps none, flat (derived)
+trend touch_gap_days: first 21 on 2026-10-04, last 18 on 2026-11-10, change -3 days, 3 readings, gaps none, falling (derived)
+trend not assessed: health_score: not assessed: 1 point over 0 days in the last 91 days; needs at least 4 points spanning 28 days
+trend not assessed: nps: not assessed: 1 point over 0 days in the last 91 days; needs at least 4 points spanning 28 days
+trend not assessed: deal: not assessed: 1 snapshot over 0 days in the last 91 days; needs at least 3 snapshots spanning 28 days
+trend candidate T-02 (shadow, for adoption): Activation recovered 14.1 points from its low of 67.2% on 12 September 2026 to 81.3% on 14 November 2026 (14 points over 91 days). [evidence 2026-09-12, 2026-11-14]
+task done TSK-00122 Follow up on open ticket: closed 2026-02-09; activation at close 48.7 (snapshot 2026-02-07); after 76.2 (snapshot 2026-04-04, target 2026-04-06); derived. Two readings, not a cause.
+task done TSK-00123 Complete onboarding checklist: closed 2026-02-24; activation at close 62.8 (snapshot 2026-02-21); after 76.3 (snapshot 2026-04-18, target 2026-04-21); derived. Two readings, not a cause.
+task done TSK-00124 Follow up on open ticket: closed 2026-05-07; activation at close 76.2 (snapshot 2026-05-09); after 75.8 (snapshot 2026-07-04, target 2026-07-02); derived. Two readings, not a cause.
+task done TSK-00125 Review activation gap: closed 2026-07-26; activation at close 75.9 (snapshot 2026-07-25); after 68.9 (snapshot 2026-09-19, target 2026-09-20); derived. Two readings, not a cause.
+task done TSK-00126 Re-activate seats after token renewal: closed 2026-09-11; activation at close 67.2 (snapshot 2026-09-12); after 79.8 (snapshot 2026-11-07, target 2026-11-06); derived. Two readings, not a cause.
+note 2026-11-10 Email (4 days old): Sent the notes and the agreed next steps.
+note 2026-10-23 Call (22 days old): Covered open tickets and the next release.
+note 2026-10-04 Email (41 days old): Sent the notes and the agreed next steps.
+note 2026-09-13 Email (62 days old): Sent the notes and the agreed next steps.
+note 2026-08-29 Email (77 days old): Shared this month's release notes with the admin team.
+note 2026-08-09 Meeting (97 days old): Walked the admin team through activation and the self-service catalogue.
+note 2026-07-20 Update (117 days old): Contract and contact details confirmed with the customer.
+note 2026-07-05 Email (132 days old): Shared this month's release notes with the admin team.
+note 2026-06-20 Call (147 days old): Checked the fix with the operations team; they will confirm next week.
+note 2026-06-03 Meeting (164 days old): Reviewed adoption, open tickets and the plan for the next quarter.
+note 2026-05-18 Email (180 days old): Sent the notes and the agreed next steps.
+note 2026-04-26 Call (202 days old, stale): Covered open tickets and the next release.
+note 2026-04-08 Email (220 days old, stale): Shared this month's release notes with the admin team.
+note 2026-03-22 Meeting (237 days old, stale): Reviewed adoption, open tickets and the plan for the next quarter.
+note 2026-03-03 Meeting (256 days old, stale): Walked the admin team through activation and the self-service catalogue.
+note 2026-02-08 Update (279 days old, stale): Contract and contact details confirmed with the customer.
+note 2026-01-21 Email (297 days old, stale): Sent the notes and the agreed next steps.
+note 2025-12-31 Update (318 days old, stale): Contract and contact details confirmed with the customer.
+Not assessed: said_before: no outbox or write log; past_signals: no reviewed signal file for this account in the last 365 days

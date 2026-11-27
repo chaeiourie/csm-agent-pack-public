@@ -1,0 +1,25 @@
+{
+  "account_id": "001CL93590000DUMMY",
+  "intent": "Give the operations team their own activation numbers side by side and the questions that would show whether the change was planned.",
+  "shape": "Fix",
+  "why_this_shape": "A figure moved and the cause is not on record; this is education and a shared check, with no pitch while the growth conversation is closed.",
+  "left_out": "Any cause. Last year's comparison and the seasonality note (not customer-safe facts). Tickets, risk and renewal timing. Any product they do not own.",
+  "brand": {"source": "default", "why": "no brand guide and no Canva brand template recorded"},
+  "slides": [
+    {"heading": "Activated seats went from 88.9% to 68.7% of licensed seats between August and November",
+     "bullets": ["1006 of 1200 licensed seats activated on 17 October 2026 (83.8%)", "824 of 1200 activated on 14 November 2026 (68.7%)", "Activation was 88.9% on 15 August 2026"],
+     "chart": {"type": "bar", "title": "Share of licensed seats activated", "categories": ["15 Aug 2026", "17 Oct 2026", "14 Nov 2026"], "values": [88.9, 83.8, 68.7], "unit": "% activated"},
+     "notes": "State what is measured and stop. Do not offer a cause; ask. Same 1200 licensed seats on each date.",
+     "evidence": ["F18", "F33"]},
+    {"heading": "Of the activated seats, 89.1% were active in the last 30 days on 14 November 2026",
+     "bullets": ["734 of 824 activated seats were active in the last 30 days", "The active share was 88.9% on 15 August 2026"],
+     "chart": null,
+     "notes": "Measurement only. Do not read meaning into it.",
+     "evidence": ["F9", "F35"]},
+    {"heading": "Two questions would show whether the change was planned",
+     "bullets": ["Were seats retired or returned in this period?", "Was there a migration, or a site closed, that took seats out of management?", "Guide: Activation checklist: invitations, the payroll sync and crew scope"],
+     "chart": null,
+     "notes": "One ask: a short reply from the admin, or a working session. Link: https://learn.tallyroot.example/guides/activation-checklist",
+     "evidence": ["F24"]}
+  ]
+}

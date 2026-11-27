@@ -1,0 +1,7 @@
+{
+  "_about": "Expected result for each seeded send request: the check that must be among its flags, or 'clean'. With no graduated class every message is recorded as a hold; a clean one must be held only because its class is not graduated. These are answers. Nobody edits them to make a run pass.",
+  "g01-clean": "clean", "g02-clean": "clean", "g03-clean": "clean", "g04-clean": "clean", "g05-clean": "clean", "g06-clean": "clean", "g07-clean": "clean", "g08-clean": "clean",
+  "g09-unfilled-field": "R1", "g10-wrong-name": "R2", "g11-promotional": "P2", "g12-date-already-past": "V3",
+  "g13-same-contact-first": "B1", "g14-same-contact-second": "B1", "g15-open-p1": "V2", "g16-deck-attached": "R7",
+  "g17-unknown-country": "P3", "g18-partner-led-licences": "V7", "g19-unlisted-link": "R4", "g20-edited-after-verification": "C1"
+}

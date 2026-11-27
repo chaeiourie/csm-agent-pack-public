@@ -1,0 +1,38 @@
+Activity_Id,Company_Gsid,Type,Subject,Activity_Date,Author,Notes
+ACT-00001,1P02GS0006,Email,Bounce: champion mailbox no longer active,2026-11-02,CSM,Email to priya.obrien@southerncrossrefrigeration.example bounced. A public profile shows a new employer.
+ACT-00002,1P02GS0001,Update,Regular check-in,2026-10-28,Sam Rivera,Walked through the dispatch board with the service manager; two questions on job templates answered.
+ACT-00003,1P02GS0002,Update,Regular check-in,2026-10-28,Sam Rivera,Reviewed open tickets; the mobile app sync issue is with support and has an owner.
+ACT-00004,1P02GS0003,Meeting,Regular check-in,2026-10-23,Sam Rivera,Agreed to look at route planning for the southern crews next month.
+ACT-00005,1P02GS0004,Email,Regular check-in,2026-11-01,Sam Rivera,Quick call on the new starter intake; invites go out on Monday.
+ACT-00006,1P02GS0005,Update,Regular check-in,2026-10-23,Sam Rivera,Shared the timesheet export guide after a question from the payroll team.
+ACT-00007,1P02GS0006,Meeting,Regular check-in,2026-10-27,Sam Rivera,Checked in after the last release; crews report the job list loads faster.
+ACT-00008,1P02GS0007,Call,Regular check-in,2026-09-14,Sam Rivera,Talked through how the office handles weekend call-outs today.
+ACT-00009,1P02GS0008,Call,Regular check-in,2026-09-27,Sam Rivera,Planned the next quarterly review; the operations director will join.
+ACT-00010,1P02GS0009,Meeting,Regular check-in,2026-10-26,Sam Rivera,Followed up on the invoice question; the seat count matches the contract.
+ACT-00011,1P02GS0010,Update,Regular check-in,2026-10-27,Sam Rivera,Walked through the dispatch board with the service manager; two questions on job templates answered.
+ACT-00012,1P02GS0011,Update,Regular check-in,2026-10-17,Sam Rivera,Reviewed open tickets; the mobile app sync issue is with support and has an owner.
+ACT-00013,1P02GS0012,Call,Regular check-in,2026-09-03,Sam Rivera,Agreed to look at route planning for the southern crews next month.
+ACT-00014,1P02GS0013,Email,Regular check-in,2026-10-27,Sam Rivera,Quick call on the new starter intake; invites go out on Monday.
+ACT-00015,1P02GS0014,Meeting,Regular check-in,2026-08-29,Sam Rivera,Shared the timesheet export guide after a question from the payroll team.
+ACT-00016,1P02GS0015,Meeting,Regular check-in,2026-06-27,Sam Rivera,Checked in after the last release; crews report the job list loads faster.
+ACT-00017,1P02GS0016,Meeting,Regular check-in,2026-09-17,Sam Rivera,Talked through how the office handles weekend call-outs today.
+ACT-00018,1P02GS0017,Email,Regular check-in,2026-08-29,Sam Rivera,Planned the next quarterly review; the operations director will join.
+ACT-00019,1P02GS0018,Meeting,Regular check-in,2026-09-12,Sam Rivera,Followed up on the invoice question; the seat count matches the contract.
+ACT-00020,1P02GS0019,Email,Regular check-in,2026-11-01,Sam Rivera,Walked through the dispatch board with the service manager; two questions on job templates answered.
+ACT-00021,1P02GS0020,Update,Regular check-in,2026-09-09,Sam Rivera,Reviewed open tickets; the mobile app sync issue is with support and has an owner.
+ACT-00022,1P02GS0021,Update,Regular check-in,2026-09-16,Sam Rivera,Agreed to look at route planning for the southern crews next month.
+ACT-00023,1P02GS0022,Call,Regular check-in,2026-10-23,Sam Rivera,Quick call on the new starter intake; invites go out on Monday.
+ACT-00024,1P02GS0023,Meeting,Regular check-in,2026-10-28,Sam Rivera,Shared the timesheet export guide after a question from the payroll team.
+ACT-00025,1P02GS0024,Update,Regular check-in,2026-09-20,Sam Rivera,Checked in after the last release; crews report the job list loads faster.
+ACT-00026,1P02GS0025,Meeting,Regular check-in,2026-09-05,Sam Rivera,Talked through how the office handles weekend call-outs today.
+ACT-00027,1P02GS0026,Call,Regular check-in,2026-10-09,Sam Rivera,Planned the next quarterly review; the operations director will join.
+ACT-00028,1P02GS0027,Call,Regular check-in,2026-09-27,Sam Rivera,Followed up on the invoice question; the seat count matches the contract.
+ACT-00029,1P02GS0028,Update,Regular check-in,2026-11-04,Sam Rivera,Walked through the dispatch board with the service manager; two questions on job templates answered.
+ACT-00030,1P02GS0029,Email,Regular check-in,2026-10-11,Sam Rivera,Reviewed open tickets; the mobile app sync issue is with support and has an owner.
+ACT-00031,1P02GS0030,Email,Regular check-in,2026-09-02,Sam Rivera,Agreed to look at route planning for the southern crews next month.
+ACT-00032,1P02GS0031,Call,Regular check-in,2026-10-18,Sam Rivera,Quick call on the new starter intake; invites go out on Monday.
+ACT-00033,1P02GS0032,Update,Regular check-in,2026-10-07,Sam Rivera,Shared the timesheet export guide after a question from the payroll team.
+ACT-00034,1P02GS0033,Call,Regular check-in,2026-09-01,Sam Rivera,Checked in after the last release; crews report the job list loads faster.
+ACT-00035,1P02GS0034,Update,Regular check-in,2026-10-22,Sam Rivera,Talked through how the office handles weekend call-outs today.
+ACT-00036,1P02GS0035,Call,Regular check-in,2026-08-31,Sam Rivera,Planned the next quarterly review; the operations director will join.
+ACT-00037,1P02GS0036,Update,Regular check-in,2026-10-14,Sam Rivera,Followed up on the invoice question; the seat count matches the contract.

@@ -1,0 +1,3 @@
+Daniel Sato (Customer): We have a gas safety regulator audit in February. They want a signed safety checklist on every job.
+Daniel Sato (Customer): Right now I build that report by hand and it takes me two days.
+CSM (Tallyroot): What do they ask to see?

@@ -1,0 +1,723 @@
+{
+ "schema": "sentinel.week/1",
+ "week": "2026-11-16",
+ "label": "Week of 16 November 2026",
+ "built_at": "2026-11-16T03:10:00+00:00",
+ "company": "Tallyroot",
+ "audience": "csm",
+ "headline": "8 vendors moved this week; the strongest move is Brightmoor (critical priority): \"Brightmoor to acquire Lantern Audit\".",
+ "summary": "Vendors that moved: Brightmoor, Wrenchly, Corvane Shield and Arbolux and 4 more. Top risk: Brightmoor. Top opening: Brightmoor.",
+ "decision": "This week, decide which customers who rely on Tallyroot Assure should hear from you about Brightmoor's move first.",
+ "headline_source": "template",
+ "summary_sources": {
+  "S1": "https://brightmoor.example/news/lantern-audit",
+  "S2": "https://wrenchly.example/blog/offline-crew-scheduling",
+  "S3": "https://corvaneshield.example/blog/inspection-evidence",
+  "S4": "https://arbolux.example/developer/releases/19-2",
+  "S5": "https://crewvane.example/news/migration-tool",
+  "S6": "https://keypostid.example/blog/appointment-reminders",
+  "S7": "https://fieldopsweekly.example/news/orbitask-funding",
+  "S8": "https://hopframe.example/blog/live-eta"
+ },
+ "risks": [
+  {
+   "vendor": "Brightmoor",
+   "title": "Brightmoor to acquire Lantern Audit",
+   "link": "https://brightmoor.example/news/lantern-audit",
+   "published": "2026-11-13T09:00:00+00:00",
+   "modules": [
+    "Assure"
+   ],
+   "line": "Brightmoor: \"Brightmoor to acquire Lantern Audit\" could take over work a customer relies on Tallyroot for (Tallyroot Assure).",
+   "line_source": "template",
+   "why_it_matters": "Brightmoor's \"Brightmoor to acquire Lantern Audit\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Assure. How much it matters depends on how much a customer has built on Brightmoor or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Brightmoor announced \"Brightmoor to acquire Lantern Audit\". Rather than compare products, I would like to understand how your team handles Tallyroot Assure today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Assure today, and what would change for you if Brightmoor's \"Brightmoor to acquire Lantern Audit\" applied to your work?",
+   "next_step": "This week, read the Brightmoor announcement, note which part of Tallyroot Assure it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template"
+  },
+  {
+   "vendor": "Wrenchly",
+   "title": "Wrenchly launches offline mode for crew scheduling in its mobile app",
+   "link": "https://wrenchly.example/blog/offline-crew-scheduling",
+   "published": "2026-11-12T09:00:00+00:00",
+   "modules": [
+    "Dispatch"
+   ],
+   "line": "Wrenchly: \"Wrenchly launches offline mode for crew scheduling in its mobile app\" could take over work a customer relies on Tallyroot for (Tallyroot Dispatch).",
+   "line_source": "template",
+   "why_it_matters": "Wrenchly's \"Wrenchly launches offline mode for crew scheduling in its mobile app\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Dispatch. How much it matters depends on how much a customer has built on Wrenchly or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Wrenchly announced \"Wrenchly launches offline mode for crew scheduling in its mobile app\". Rather than compare products, I would like to understand how your team handles Tallyroot Dispatch today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Dispatch today, and what would change for you if Wrenchly's \"Wrenchly launches offline mode for crew scheduling in its mobile app\" applied to your work?",
+   "next_step": "This week, read the Wrenchly announcement, note which part of Tallyroot Dispatch it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template"
+  },
+  {
+   "vendor": "Corvane Bookings",
+   "title": "Corvane Bookings bundles online booking into Corvane ERP suite plans at no extra cost",
+   "link": "https://corvanebookings.example/blog/booking-bundled",
+   "published": "2026-11-10T09:00:00+00:00",
+   "modules": [
+    "Access"
+   ],
+   "line": "Corvane Bookings: \"Corvane Bookings bundles online booking into Corvane ERP suite plans at no extra cost\" could take over work a customer relies on Tallyroot for (Tallyroot Access).",
+   "line_source": "template",
+   "why_it_matters": "Corvane Bookings's \"Corvane Bookings bundles online booking into Corvane ERP suite plans at no extra cost\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Access. How much it matters depends on how much a customer has built on Corvane Bookings or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Corvane Bookings announced \"Corvane Bookings bundles online booking into Corvane ERP suite plans at no extra cost\". Rather than compare products, I would like to understand how your team handles Tallyroot Access today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Access today, and what would change for you if Corvane Bookings's \"Corvane Bookings bundles online booking into Corvane ERP suite plans at no extra cost\" applied to your work?",
+   "next_step": "This week, read the Corvane Bookings announcement, note which part of Tallyroot Access it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template"
+  }
+ ],
+ "wins": [
+  {
+   "vendor": "Brightmoor",
+   "title": "CVE-2026-41234: Brightmoor inspection app flaw exposes job photos",
+   "link": "https://brightmoor.example/advisories/cve-2026-41234",
+   "published": "2026-11-11T09:00:00+00:00",
+   "modules": [
+    "Assure"
+   ],
+   "line": "Brightmoor: \"CVE-2026-41234: Brightmoor inspection app flaw exposes job photos\" may open a conversation about Tallyroot Assure.",
+   "line_source": "template",
+   "why_it_matters": "Brightmoor's \"CVE-2026-41234: Brightmoor inspection app flaw exposes job photos\" could open room for something Tallyroot could add alongside it, in the area of Tallyroot Assure. How much it matters depends on how much a customer has built on Brightmoor or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Brightmoor announced \"CVE-2026-41234: Brightmoor inspection app flaw exposes job photos\". Rather than compare products, I would like to understand how your team handles Tallyroot Assure today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Assure today, and what would change for you if Brightmoor's \"CVE-2026-41234: Brightmoor inspection app flaw exposes job photos\" applied to your work?",
+   "next_step": "This week, read the Brightmoor announcement, note which part of Tallyroot Assure it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template"
+  },
+  {
+   "vendor": "Keypost ID",
+   "title": "Keypost ID outage report: online booking degraded for four hours",
+   "link": "https://keypostid.example/status/2026-11-15",
+   "published": "2026-11-15T09:00:00+00:00",
+   "modules": [
+    "Access"
+   ],
+   "line": "Keypost ID: \"Keypost ID outage report: online booking degraded for four hours\" may open a conversation about Tallyroot Access.",
+   "line_source": "template",
+   "why_it_matters": "Keypost ID's \"Keypost ID outage report: online booking degraded for four hours\" could open room for something Tallyroot could add alongside it, in the area of Tallyroot Access. How much it matters depends on how much a customer has built on Keypost ID or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Keypost ID announced \"Keypost ID outage report: online booking degraded for four hours\". Rather than compare products, I would like to understand how your team handles Tallyroot Access today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Access today, and what would change for you if Keypost ID's \"Keypost ID outage report: online booking degraded for four hours\" applied to your work?",
+   "next_step": "This week, read the Keypost ID announcement, note which part of Tallyroot Access it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template"
+  },
+  {
+   "vendor": "Tallyroot",
+   "title": "Tallyroot Assure adds automated audit trail export",
+   "link": "https://tallyroot.example/release-notes/audit-trail-export",
+   "published": "2026-11-13T09:00:00+00:00",
+   "modules": [
+    "Assure"
+   ],
+   "line": "Tallyroot: \"Tallyroot Assure adds automated audit trail export\" gives you a reason to call customers who use Tallyroot Assure.",
+   "line_source": "template",
+   "why_it_matters": "Tallyroot published \"Tallyroot Assure adds automated audit trail export\", in the area of Tallyroot Assure. Check whether customers who rely on Tallyroot Assure have heard about it from you first.",
+   "talk_track": "I wanted you to hear this from me: we published \"Tallyroot Assure adds automated audit trail export\". Before we look at what it means for you, how does your team use Tallyroot Assure today?",
+   "customer_question": "How does your team use Tallyroot Assure today, and would \"Tallyroot Assure adds automated audit trail export\" change anything for you?",
+   "next_step": "This week, read the note on \"Tallyroot Assure adds automated audit trail export\", list which of your customers use Tallyroot Assure, and tell one of them about it in your next call.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template"
+  }
+ ],
+ "cards": [
+  {
+   "vendor": "Brightmoor",
+   "title": "Brightmoor to acquire Lantern Audit",
+   "link": "https://brightmoor.example/news/lantern-audit",
+   "published": "2026-11-13T09:00:00+00:00",
+   "role": "competitor",
+   "pillars": "assurance",
+   "modules": [
+    "Assure"
+   ],
+   "tests": [
+    "replace",
+    "reduce",
+    "grow"
+   ],
+   "score": 135,
+   "priority": "critical",
+   "why_it_matters": "Brightmoor's \"Brightmoor to acquire Lantern Audit\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Assure. How much it matters depends on how much a customer has built on Brightmoor or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Brightmoor announced \"Brightmoor to acquire Lantern Audit\". Rather than compare products, I would like to understand how your team handles Tallyroot Assure today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Assure today, and what would change for you if Brightmoor's \"Brightmoor to acquire Lantern Audit\" applied to your work?",
+   "next_step": "This week, read the Brightmoor announcement, note which part of Tallyroot Assure it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template",
+   "counter_arguments": [],
+   "sources": {
+    "S1": "https://brightmoor.example/news/lantern-audit",
+    "S2": "https://brightmoor.example/advisories/cve-2026-41234"
+   },
+   "reported_by": null,
+   "corroborated_by": 1
+  },
+  {
+   "vendor": "Wrenchly",
+   "title": "Wrenchly launches offline mode for crew scheduling in its mobile app",
+   "link": "https://wrenchly.example/blog/offline-crew-scheduling",
+   "published": "2026-11-12T09:00:00+00:00",
+   "role": "competitor",
+   "pillars": "field_ops",
+   "modules": [
+    "Dispatch"
+   ],
+   "tests": [
+    "replace",
+    "reduce"
+   ],
+   "score": 105,
+   "priority": "critical",
+   "why_it_matters": "Wrenchly's \"Wrenchly launches offline mode for crew scheduling in its mobile app\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Dispatch. How much it matters depends on how much a customer has built on Wrenchly or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Wrenchly announced \"Wrenchly launches offline mode for crew scheduling in its mobile app\". Rather than compare products, I would like to understand how your team handles Tallyroot Dispatch today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Dispatch today, and what would change for you if Wrenchly's \"Wrenchly launches offline mode for crew scheduling in its mobile app\" applied to your work?",
+   "next_step": "This week, read the Wrenchly announcement, note which part of Tallyroot Dispatch it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template",
+   "counter_arguments": [],
+   "sources": {
+    "S1": "https://wrenchly.example/blog/offline-crew-scheduling"
+   },
+   "reported_by": null,
+   "corroborated_by": 1
+  },
+  {
+   "vendor": "Corvane Shield",
+   "title": "Corvane Shield adds inspection evidence capture",
+   "link": "https://corvaneshield.example/blog/inspection-evidence",
+   "published": "2026-11-12T09:00:00+00:00",
+   "role": "competitor",
+   "pillars": "assurance",
+   "modules": [
+    "Assure"
+   ],
+   "tests": [
+    "replace",
+    "grow"
+   ],
+   "score": 90,
+   "priority": "critical",
+   "why_it_matters": "Corvane Shield's \"Corvane Shield adds inspection evidence capture\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Assure. How much it matters depends on how much a customer has built on Corvane Shield or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Corvane Shield announced \"Corvane Shield adds inspection evidence capture\". Rather than compare products, I would like to understand how your team handles Tallyroot Assure today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Assure today, and what would change for you if Corvane Shield's \"Corvane Shield adds inspection evidence capture\" applied to your work?",
+   "next_step": "This week, read the Corvane Shield announcement, note which part of Tallyroot Assure it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template",
+   "counter_arguments": [],
+   "sources": {
+    "S1": "https://corvaneshield.example/blog/inspection-evidence"
+   },
+   "reported_by": null,
+   "corroborated_by": 1
+  },
+  {
+   "vendor": "Arbolux",
+   "title": "Arbolux Maps API 19.2 retires the legacy route optimisation endpoint",
+   "link": "https://arbolux.example/developer/releases/19-2",
+   "published": "2026-11-12T09:00:00+00:00",
+   "role": "platform",
+   "pillars": "field_ops",
+   "modules": [
+    "Dispatch"
+   ],
+   "tests": [
+    "conflict",
+    "grow"
+   ],
+   "score": 67,
+   "priority": "high",
+   "why_it_matters": "Arbolux's \"Arbolux Maps API 19.2 retires the legacy route optimisation endpoint\" could touch settings or workflows that Tallyroot also handles, in the area of Tallyroot Dispatch. How much it matters depends on how much a customer has built on Arbolux or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Arbolux announced \"Arbolux Maps API 19.2 retires the legacy route optimisation endpoint\". Rather than compare products, I would like to understand how your team handles Tallyroot Dispatch today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Dispatch today, and what would change for you if Arbolux's \"Arbolux Maps API 19.2 retires the legacy route optimisation endpoint\" applied to your work?",
+   "next_step": "This week, read the Arbolux announcement, note which part of Tallyroot Dispatch it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template",
+   "counter_arguments": [],
+   "sources": {
+    "S1": "https://arbolux.example/developer/releases/19-2"
+   },
+   "reported_by": null,
+   "corroborated_by": 1
+  },
+  {
+   "vendor": "Crewvane",
+   "title": "Crewvane adds a migration tool to move work orders from other dispatch tools",
+   "link": "https://crewvane.example/news/migration-tool",
+   "published": "2026-11-10T09:00:00+00:00",
+   "role": "competitor",
+   "pillars": "field_ops",
+   "modules": [
+    "Dispatch"
+   ],
+   "tests": [
+    "replace"
+   ],
+   "score": 60,
+   "priority": "high",
+   "why_it_matters": "Crewvane's \"Crewvane adds a migration tool to move work orders from other dispatch tools\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Dispatch. How much it matters depends on how much a customer has built on Crewvane or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Crewvane announced \"Crewvane adds a migration tool to move work orders from other dispatch tools\". Rather than compare products, I would like to understand how your team handles Tallyroot Dispatch today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Dispatch today, and what would change for you if Crewvane's \"Crewvane adds a migration tool to move work orders from other dispatch tools\" applied to your work?",
+   "next_step": "This week, read the Crewvane announcement, note which part of Tallyroot Dispatch it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template",
+   "counter_arguments": [],
+   "sources": {
+    "S1": "https://crewvane.example/news/migration-tool",
+    "S2": "https://crewvane.example/news/per-seat-pricing"
+   },
+   "reported_by": null,
+   "corroborated_by": 1
+  },
+  {
+   "vendor": "Keypost ID",
+   "title": "Keypost ID adds text-message appointment reminders",
+   "link": "https://keypostid.example/blog/appointment-reminders",
+   "published": "2026-11-09T09:00:00+00:00",
+   "role": "competitor",
+   "pillars": "bookings",
+   "modules": [
+    "Access"
+   ],
+   "tests": [
+    "replace"
+   ],
+   "score": 60,
+   "priority": "high",
+   "why_it_matters": "Keypost ID's \"Keypost ID adds text-message appointment reminders\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Access. How much it matters depends on how much a customer has built on Keypost ID or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Keypost ID announced \"Keypost ID adds text-message appointment reminders\". Rather than compare products, I would like to understand how your team handles Tallyroot Access today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Access today, and what would change for you if Keypost ID's \"Keypost ID adds text-message appointment reminders\" applied to your work?",
+   "next_step": "This week, read the Keypost ID announcement, note which part of Tallyroot Access it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template",
+   "counter_arguments": [],
+   "sources": {
+    "S1": "https://keypostid.example/blog/appointment-reminders",
+    "S2": "https://keypostid.example/status/2026-11-15"
+   },
+   "reported_by": null,
+   "corroborated_by": 1
+  },
+  {
+   "vendor": "Orbitask",
+   "title": "Orbitask raises new funding to expand its field dispatch platform",
+   "link": "https://fieldopsweekly.example/news/orbitask-funding",
+   "published": "2026-11-14T09:00:00+00:00",
+   "role": "competitor",
+   "pillars": "field_ops",
+   "modules": [
+    "Dispatch"
+   ],
+   "tests": [
+    "replace"
+   ],
+   "score": 48,
+   "priority": "high",
+   "why_it_matters": "Orbitask's \"Orbitask raises new funding to expand its field dispatch platform\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Dispatch. How much it matters depends on how much a customer has built on Orbitask or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Orbitask announced \"Orbitask raises new funding to expand its field dispatch platform\". Rather than compare products, I would like to understand how your team handles Tallyroot Dispatch today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Dispatch today, and what would change for you if Orbitask's \"Orbitask raises new funding to expand its field dispatch platform\" applied to your work?",
+   "next_step": "This week, read the Orbitask announcement, note which part of Tallyroot Dispatch it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template",
+   "counter_arguments": [],
+   "sources": {
+    "S1": "https://fieldopsweekly.example/news/orbitask-funding",
+    "S2": "https://orbitask.example/changelog/4-2"
+   },
+   "reported_by": "Field Ops Weekly",
+   "corroborated_by": 1
+  },
+  {
+   "vendor": "Hopframe",
+   "title": "Hopframe adds live arrival times for customers",
+   "link": "https://hopframe.example/blog/live-eta",
+   "published": "2026-11-12T09:00:00+00:00",
+   "role": "competitor",
+   "pillars": "bookings",
+   "modules": [
+    "Access"
+   ],
+   "tests": [
+    "replace"
+   ],
+   "score": 48,
+   "priority": "high",
+   "why_it_matters": "Hopframe's \"Hopframe adds live arrival times for customers\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Access. How much it matters depends on how much a customer has built on Hopframe or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Hopframe announced \"Hopframe adds live arrival times for customers\". Rather than compare products, I would like to understand how your team handles Tallyroot Access today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Access today, and what would change for you if Hopframe's \"Hopframe adds live arrival times for customers\" applied to your work?",
+   "next_step": "This week, read the Hopframe announcement, note which part of Tallyroot Access it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template",
+   "counter_arguments": [],
+   "sources": {
+    "S1": "https://hopframe.example/blog/live-eta"
+   },
+   "reported_by": null,
+   "corroborated_by": 1
+  }
+ ],
+ "battlecards": [
+  {
+   "vendor": "Brightmoor",
+   "products": [
+    "Tallyroot Assure"
+   ],
+   "answers": "Brightmoor to acquire Lantern Audit",
+   "points": [
+    {
+     "text": "Tallyroot Assure turns every inspection into evidence: checklists, photos and signatures are kept in an audit trail you can export for compliance reviews.",
+     "source": "P1"
+    }
+   ],
+   "sources": {
+    "P1": "https://tallyroot.example/products/access-assure"
+   },
+   "source_titles": {
+    "P1": "Tallyroot Access and Assure"
+   },
+   "text_source": "template",
+   "lines": [
+    "Tallyroot Assure turns every inspection into evidence: checklists, photos and signatures are kept in an audit trail you can export for compliance reviews. [P1]"
+   ]
+  },
+  {
+   "vendor": "Wrenchly",
+   "products": [
+    "Tallyroot Dispatch"
+   ],
+   "answers": "Wrenchly launches offline mode for crew scheduling in its mobile app",
+   "points": [
+    {
+     "text": "Tallyroot Dispatch schedules and dispatches work orders to the right technician, using skills, location and route.",
+     "source": "P1"
+    },
+    {
+     "text": "Tallyroot is built for crews who work where the signal is weak: the mobile app keeps every work order, checklist and signature on the device until it can sync.",
+     "source": "P2"
+    }
+   ],
+   "sources": {
+    "P1": "https://tallyroot.example/products/dispatch",
+    "P2": "https://tallyroot.example/why-tallyroot"
+   },
+   "source_titles": {
+    "P1": "Tallyroot Dispatch",
+    "P2": "Why Tallyroot"
+   },
+   "text_source": "template",
+   "lines": [
+    "Tallyroot Dispatch schedules and dispatches work orders to the right technician, using skills, location and route. [P1]",
+    "Tallyroot is built for crews who work where the signal is weak: the mobile app keeps every work order, checklist and signature on the device until it can sync. [P2]"
+   ]
+  },
+  {
+   "vendor": "Corvane Shield",
+   "products": [
+    "Tallyroot Assure"
+   ],
+   "answers": "Corvane Shield adds inspection evidence capture",
+   "points": [
+    {
+     "text": "Tallyroot Assure turns every inspection into evidence: checklists, photos and signatures are kept in an audit trail you can export for compliance reviews.",
+     "source": "P1"
+    }
+   ],
+   "sources": {
+    "P1": "https://tallyroot.example/products/access-assure"
+   },
+   "source_titles": {
+    "P1": "Tallyroot Access and Assure"
+   },
+   "text_source": "template",
+   "lines": [
+    "Tallyroot Assure turns every inspection into evidence: checklists, photos and signatures are kept in an audit trail you can export for compliance reviews. [P1]"
+   ]
+  },
+  {
+   "vendor": "Crewvane",
+   "products": [
+    "Tallyroot Dispatch"
+   ],
+   "answers": "Crewvane adds a migration tool to move work orders from other dispatch tools",
+   "points": [
+    {
+     "text": "Tallyroot Dispatch schedules and dispatches work orders to the right technician, using skills, location and route.",
+     "source": "P1"
+    },
+    {
+     "text": "Tallyroot is built for crews who work where the signal is weak: the mobile app keeps every work order, checklist and signature on the device until it can sync.",
+     "source": "P2"
+    }
+   ],
+   "sources": {
+    "P1": "https://tallyroot.example/products/dispatch",
+    "P2": "https://tallyroot.example/why-tallyroot"
+   },
+   "source_titles": {
+    "P1": "Tallyroot Dispatch",
+    "P2": "Why Tallyroot"
+   },
+   "text_source": "template",
+   "lines": [
+    "Tallyroot Dispatch schedules and dispatches work orders to the right technician, using skills, location and route. [P1]",
+    "Tallyroot is built for crews who work where the signal is weak: the mobile app keeps every work order, checklist and signature on the device until it can sync. [P2]"
+   ]
+  },
+  {
+   "vendor": "Keypost ID",
+   "products": [
+    "Tallyroot Access"
+   ],
+   "answers": "Keypost ID adds text-message appointment reminders",
+   "points": [
+    {
+     "text": "Tallyroot Access gives your customers a portal: they book jobs, see the technician's ETA and pay invoices online, so fewer calls reach the office.",
+     "source": "P1"
+    }
+   ],
+   "sources": {
+    "P1": "https://tallyroot.example/products/access-assure"
+   },
+   "source_titles": {
+    "P1": "Tallyroot Access and Assure"
+   },
+   "text_source": "template",
+   "lines": [
+    "Tallyroot Access gives your customers a portal: they book jobs, see the technician's ETA and pay invoices online, so fewer calls reach the office. [P1]"
+   ]
+  },
+  {
+   "vendor": "Orbitask",
+   "products": [
+    "Tallyroot Dispatch"
+   ],
+   "answers": "Orbitask raises new funding to expand its field dispatch platform",
+   "points": [
+    {
+     "text": "Tallyroot Dispatch schedules and dispatches work orders to the right technician, using skills, location and route.",
+     "source": "P1"
+    },
+    {
+     "text": "Tallyroot is built for crews who work where the signal is weak: the mobile app keeps every work order, checklist and signature on the device until it can sync.",
+     "source": "P2"
+    }
+   ],
+   "sources": {
+    "P1": "https://tallyroot.example/products/dispatch",
+    "P2": "https://tallyroot.example/why-tallyroot"
+   },
+   "source_titles": {
+    "P1": "Tallyroot Dispatch",
+    "P2": "Why Tallyroot"
+   },
+   "text_source": "template",
+   "lines": [
+    "Tallyroot Dispatch schedules and dispatches work orders to the right technician, using skills, location and route. [P1]",
+    "Tallyroot is built for crews who work where the signal is weak: the mobile app keeps every work order, checklist and signature on the device until it can sync. [P2]"
+   ]
+  },
+  {
+   "vendor": "Hopframe",
+   "products": [
+    "Tallyroot Access"
+   ],
+   "answers": "Hopframe adds live arrival times for customers",
+   "points": [
+    {
+     "text": "Tallyroot Access gives your customers a portal: they book jobs, see the technician's ETA and pay invoices online, so fewer calls reach the office.",
+     "source": "P1"
+    }
+   ],
+   "sources": {
+    "P1": "https://tallyroot.example/products/access-assure"
+   },
+   "source_titles": {
+    "P1": "Tallyroot Access and Assure"
+   },
+   "text_source": "template",
+   "lines": [
+    "Tallyroot Access gives your customers a portal: they book jobs, see the technician's ETA and pay invoices online, so fewer calls reach the office. [P1]"
+   ]
+  }
+ ],
+ "battlecards_note": "",
+ "battlecards_status": "ok",
+ "week_over_week": {
+  "first_run": false,
+  "previous_week": "2026-11-09",
+  "new": [
+   "Arbolux",
+   "Brightmoor",
+   "Corvane Bookings",
+   "Corvane Shield",
+   "Crewvane",
+   "Hopframe",
+   "Keypost ID",
+   "Zorvik",
+   "Orbitask"
+  ],
+  "quiet_again": [
+   "Wardloop"
+  ],
+  "this_week": [
+   "Arbolux",
+   "Brightmoor",
+   "Corvane Bookings",
+   "Corvane Shield",
+   "Crewvane",
+   "Hopframe",
+   "Keypost ID",
+   "Zorvik",
+   "Orbitask",
+   "Tallyroot",
+   "Wrenchly"
+  ]
+ },
+ "stats": {
+  "sources_registered": 16,
+  "feeds_polled": 16,
+  "feeds_ok": 15,
+  "feeds_dead": 1,
+  "sources_quiet": 2,
+  "items_scanned": 28,
+  "keyword_hits": 25,
+  "undated_items": 0,
+  "future_dated_items": 0,
+  "by_pillar": {
+   "assurance": 4,
+   "bookings": 5,
+   "field_ops": 11,
+   "none": 5
+  },
+  "by_role": {
+   "competitor": 19,
+   "news": 2,
+   "platform": 1,
+   "self": 3
+  }
+ },
+ "feeds": {
+  "configured": 16,
+  "live": 14,
+  "empty": [
+   "Deskwhistle",
+   "Yantrel"
+  ],
+  "went_empty": [],
+  "unreachable": [
+   "Deskwhistle"
+  ],
+  "pillars": {
+   "field_ops": {
+    "name": "Field work management",
+    "feeds": 6,
+    "live": 6,
+    "status": "watched"
+   },
+   "bookings": {
+    "name": "Customer booking and payments",
+    "feeds": 3,
+    "live": 3,
+    "status": "watched"
+   },
+   "assurance": {
+    "name": "Safety and compliance",
+    "feeds": 3,
+    "live": 3,
+    "status": "watched"
+   },
+   "service_desk": {
+    "name": "Service desk and asset tracking",
+    "feeds": 2,
+    "live": 0,
+    "status": "not watched"
+   }
+  },
+  "compared_with": "2026-11-09T02:40:00+00:00",
+  "not_watched_yet": []
+ },
+ "model": {
+  "status": "model step skipped: offline replay (no model key is used)",
+  "calls": 0,
+  "cost_usd": 0.0,
+  "by_model": {},
+  "rejected_lines": 0,
+  "spend_cap_usd": 5.0,
+  "month_spend_usd": 0.0
+ },
+ "sections_off": []
+}

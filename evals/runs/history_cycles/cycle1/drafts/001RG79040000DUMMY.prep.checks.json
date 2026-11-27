@@ -1,0 +1,11 @@
+{
+ "draft": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/c1/repo/drafts/2026-11-14/001RG79040000DUMMY.prep.md",
+ "checks": [
+  {
+   "check": "D1 header and body parse",
+   "result": "fail",
+   "detail": "draft must start with a ```json header block, then a line of ---, then the body"
+  }
+ ],
+ "header": null
+}

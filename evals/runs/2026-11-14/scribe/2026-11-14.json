@@ -1,0 +1,73 @@
+{
+ "date": "2026-11-14",
+ "writes_new": 0,
+ "skipped_already_written": 46,
+ "by_effective_mode": {
+  "shadow": 0,
+  "outbox": 0,
+  "auto": 0,
+  "deny": 0
+ },
+ "connector_calls": [],
+ "denied": [],
+ "notes": [],
+ "drafts": [
+  {
+   "draft": "drafts/2026-11-14/001TR00260000DUMMY-audit-evidence.md",
+   "account_id": "001TR00260000DUMMY",
+   "to": "daniel.sato@silverferngasservices.example",
+   "subject": "Compliance evidence for your field teams",
+   "segment": "scale",
+   "play": "assure-pitch",
+   "verdict": "pass",
+   "gatekeeper": null,
+   "flags": [],
+   "csm_must_check": [
+    "Confirm whether Daniel or Imran Parata (Operations Director) owns security evidence before sending.",
+    "Promotional message type: never sent automatically; CSM to release manually.",
+    "Tell the AE (Dana Whitlock) per the assure-pitch playbook.",
+    "The audit date and its source are call-based and deliberately not mentioned; raise it yourself if appropriate."
+   ],
+   "deck": null,
+   "file_it": true
+  },
+  {
+   "draft": "drafts/2026-11-14/001TR00310000DUMMY-booking-pattern.md",
+   "account_id": "001TR00310000DUMMY",
+   "to": "siti.rahman@kingfisherhomerepairs.example",
+   "subject": "A pattern in your customer booking tickets",
+   "segment": "scale",
+   "play": "access-pitch",
+   "verdict": "pass",
+   "gatekeeper": "hold",
+   "flags": [
+    "P2 message type is promotional, not service",
+    "V1 problem is shown by tickets but the pitch is for Tallyroot Access, which the record does not list as owned (Tallyroot Dispatch only); a pitch not a service message"
+   ],
+   "csm_must_check": [
+    "Promotional play: never sent automatically; CSM to approve and tell the AE (Dana Whitlock) before any commercial follow-up.",
+    "Online booking is enabled (true) in Gainsight: confirm what booking setup Kingfisher already has before discussing login-window options.",
+    "Confirm Siti is the right person for a customer booking conversation, or whether Yuki Singh should join."
+   ],
+   "deck": null,
+   "file_it": true
+  },
+  {
+   "draft": "drafts/2026-11-14/001TR00330000DUMMY-accounting-sync-renewal.md",
+   "account_id": "001TR00330000DUMMY",
+   "to": "aiko.khan@driftwoodheating.example",
+   "subject": "Your accounting-sync connection expires on 23 November 2026",
+   "segment": "scale",
+   "play": "accounting-sync-renewal",
+   "verdict": "pass",
+   "gatekeeper": "hold (class 'accounting-sync-renewal/v1/en' has not been graduated by the CSM yet)",
+   "flags": [],
+   "csm_must_check": [
+    "Confirm Aiko (Service Manager) is the Tallyroot Dispatch admin with a login to the accounting system; if not, redirect to the right admin.",
+    "Confirm no accounting-sync reminder went to this account in the last 14 days (none is visible in the data; last timeline entry is a call on 1 September 2026)."
+   ],
+   "deck": null,
+   "file_it": true
+  }
+ ]
+}

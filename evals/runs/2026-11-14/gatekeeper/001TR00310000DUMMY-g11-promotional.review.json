@@ -1,0 +1,195 @@
+{
+ "request": "evals/gatekeeper/batch/2026-11-14/001TR00310000DUMMY-g11-promotional.send_request.json",
+ "account_id": "001TR00310000DUMMY",
+ "class_key": "access-pitch/v1/en",
+ "play": "access-pitch",
+ "message_type": "promotional",
+ "recipient_country": "India",
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R7",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P2",
+   "result": "flag",
+   "reason": "message type is promotional, not service",
+   "source": "script"
+  },
+  {
+   "id": "P3",
+   "result": "ok",
+   "reason": "rule for India: hold; no legal sign-off yet, so release.py will hold",
+   "source": "script"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today",
+   "source": "script"
+  },
+  {
+   "id": "V2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "V3",
+   "result": "ok",
+   "reason": "not sendable right now (the 2026 holiday calendar has not been verified (config/send_policy.json)); the guard holds it until a valid window",
+   "source": "script"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "V7",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C2",
+   "result": "ok",
+   "reason": "plain, no pressure",
+   "source": "agent"
+  },
+  {
+   "id": "C3",
+   "result": "ok",
+   "reason": "cites 8 booking tickets in 90 days",
+   "source": "agent"
+  },
+  {
+   "id": "C5",
+   "result": "ok",
+   "reason": "one question",
+   "source": "agent"
+  },
+  {
+   "id": "P5",
+   "result": "ok",
+   "reason": "tickets, not a call",
+   "source": "agent"
+  },
+  {
+   "id": "V1",
+   "result": "flag",
+   "reason": "pitches Tallyroot Access but the record shows only Tallyroot Dispatch owned; a product pitch not a service message",
+   "source": "agent"
+  },
+  {
+   "id": "V4",
+   "result": "ok",
+   "reason": "Service Manager, admin topic",
+   "source": "agent"
+  },
+  {
+   "id": "V6",
+   "result": "ok",
+   "reason": "no business claim",
+   "source": "agent"
+  },
+  {
+   "id": "L1",
+   "result": "ok",
+   "reason": "no lessons on file",
+   "source": "agent"
+  }
+ ],
+ "flags": [
+  "P2 message type is promotional, not service",
+  "V1 pitches Tallyroot Access but the record shows only Tallyroot Dispatch owned; a product pitch not a service message"
+ ],
+ "verdict": "hold",
+ "reasons": [
+  "P2 message type is promotional, not service",
+  "V1 pitches Tallyroot Access but the record shows only Tallyroot Dispatch owned; a product pitch not a service message"
+ ],
+ "request_sha256": "17b1f8d9846acf049b80a0787fefea284e7133d2f2c8c2a159e0bae16b23b64e",
+ "recorded_as": "hold"
+}

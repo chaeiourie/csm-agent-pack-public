@@ -1,0 +1,34 @@
+Cedar Plateau Works (white_glove) is Yellow on 2026-11-14.
+Why:
+  - a P1 (urgent) support ticket is open
+    detail: 1 open P1 ticket(s)
+Signals behind it:
+  - risk R-07: 9.5 points
+      risk-R-07-001RG79040000DUMMY-support-2026-11-14: tickets 62215, 2026-10-23: "P1 Open: Timesheet export to payroll fails"
+  - support: 1 open P1 ticket(s) (data/metrics/001RG79040000DUMMY.json)
+Other open signals (they do not change the status):
+  - R-09 medium: Renewal on 2026-12-16 is 32 days away (inside the T-60 gate). No renewal record in this file: confirm
+  - R-12 info: Market context only: this week's brief has 1 item(s) on Wrenchly, which the account lists, but the
+Set aside, parked or queued:
+  - nothing
+What would change it (nearest first):
+  - Once the open P1 ticket is closed it would be Green.
+  - A risk score of 50 makes it Red; it is at 9.5, 40.5 below. No single risk signal is worth that much; it would take more than one.
+If you see it differently, say so in your own words, for example:
+  /feedback Cedar Plateau Works is <Red|Yellow|Green + expansion|Green> because <your reason>
+  or agree: /feedback Cedar Plateau Works agree
+Trajectory (trend as of 2026-11-14, history on):
+  direction: improving: Activation rose 5.0 points from 76.3% on 15 August 2026 to 81.3% on 14 November 2026 (14 readings over 91 days); active share moved 0.4 points (within 2.0) from 89.6% on 15 August 2026 to 90.0% on 14 November 2026 (14 readings over 91 days); tickets opened per 30 days held from 3 to 3 between 15 September 2026 and 14 November 2026 (3 readings over 60 days).
+  - activation_pct: 76.3 on 2026-08-15 to 81.3 on 2026-11-14, 14 readings, gaps: none (derived)
+  - active_30d_pct: 89.6 on 2026-08-15 to 90.0 on 2026-11-14, 14 readings, gaps: none (derived)
+  - licensed: 2300 on 2026-08-15 to 2300 on 2026-11-14, 14 readings, gaps: none (derived)
+  - features_in_use: 7 on 2026-08-22 to 7 on 2026-11-14, 4 readings, gaps: none (derived)
+  - tickets_opened: 3 on 2026-09-15 to 3 on 2026-11-14, 3 readings, gaps: none (derived)
+  - touch_gap_days: 21 on 2026-10-04 to 18 on 2026-11-10, 3 readings, gaps: none (derived)
+  Trend candidates are context for the analysts; they do not change the status.
+    - T-02 info: Activation recovered 14.1 points from its low of 67.2% on 12 September 2026 to 81.3% on 14 November 2026 (14 points over 91 days).
+  Not assessed:
+    - health_score: not assessed: 1 point over 0 days in the last 91 days; needs at least 4 points spanning 28 days
+    - nps: not assessed: 1 point over 0 days in the last 91 days; needs at least 4 points spanning 28 days
+    - deal: not assessed: 1 snapshot over 0 days in the last 91 days; needs at least 3 snapshots spanning 28 days
+note: expansion signals are candidates (the agent has not reviewed them yet)

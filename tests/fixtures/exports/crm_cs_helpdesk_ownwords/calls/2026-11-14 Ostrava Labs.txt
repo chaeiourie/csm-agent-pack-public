@@ -1,0 +1,4 @@
+Date: 2026-11-14  Customer: Ostrava Labs
+Mei Ong (Customer): We need automatic clean-up when bad mail already got delivered.
+Priya Ramanathan (Guardlane): Noted, let me look at what we offer.
+Mei Ong (Customer): A beacon of hope would be a faster recall.

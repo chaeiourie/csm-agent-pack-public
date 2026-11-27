@@ -1,0 +1,367 @@
+{
+  "generated_for": "2026-11-14",
+  "note": "All data is fictional.",
+  "scenarios": [
+    {
+      "scenario": "S01",
+      "account_id": "001TR00070000DUMMY",
+      "account": "Pebble Lane Plumbing",
+      "segment": "scale",
+      "description": "Day 35 since contract start, no seat activated.",
+      "should_fire": [
+        "A-01"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S02",
+      "account_id": "001TR00080000DUMMY",
+      "account": "Lumen Kite Electrical",
+      "segment": "scale",
+      "description": "Day 62, activation 39% and flat. The payroll-sync key expired 20 days ago and a ticket mentions it: new technicians are created from payroll, so the likely cause.",
+      "should_fire": [
+        "A-02",
+        "A-15"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S03",
+      "account_id": "001TR00090000DUMMY",
+      "account": "Ridgeback Engineering",
+      "segment": "scale",
+      "description": "Day 95, activation 71%.",
+      "should_fire": [
+        "A-03"
+      ],
+      "should_not_fire": [
+        "A-02"
+      ]
+    },
+    {
+      "scenario": "S04",
+      "account_id": "001TR00040000DUMMY",
+      "account": "Tanjong Air Conditioning Group",
+      "segment": "white_glove",
+      "description": "Activation fell about 15 points in 30 days.",
+      "should_fire": [
+        "A-04"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S05",
+      "account_id": "001TR00270000DUMMY",
+      "account": "Jacaranda Home Services",
+      "segment": "scale",
+      "description": "Owns Tallyroot Access, zero Access bookings in 30 days (shelfware).",
+      "should_fire": [
+        "A-06"
+      ],
+      "should_not_fire": [
+        "E-02"
+      ]
+    },
+    {
+      "scenario": "S06",
+      "account_id": "001TR00030000DUMMY",
+      "account": "Meridian Quay Building Services",
+      "segment": "white_glove",
+      "description": "Customer says they are evaluating Wrenchly under Corvane Max consolidation (call-9101). Renewal in 128 days.",
+      "should_fire": [
+        "R-01",
+        "R-02"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S07",
+      "account_id": "001TR00170000DUMMY",
+      "account": "Wattlebird Gas Fitting",
+      "segment": "scale",
+      "description": "Competitor named as something they left (call-9102). Negative control.",
+      "should_fire": [],
+      "should_not_fire": [
+        "R-01",
+        "R-02"
+      ]
+    },
+    {
+      "scenario": "S08",
+      "account_id": "001TR00190000DUMMY",
+      "account": "Monsoon Peak Drainage",
+      "segment": "scale",
+      "description": "Budget cut stated on a call (call-9103).",
+      "should_fire": [
+        "R-03"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S09",
+      "account_id": "001TR00060000DUMMY",
+      "account": "Southern Cross Refrigeration",
+      "segment": "white_glove",
+      "description": "Champion has left the company; email bounced.",
+      "should_fire": [
+        "R-04"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S10",
+      "account_id": "001TR00150000DUMMY",
+      "account": "Granite Fern Landscapes",
+      "segment": "scale",
+      "description": "No contact for 140 days and active seats at 41% of activated.",
+      "should_fire": [
+        "R-05",
+        "A-05"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S11",
+      "account_id": "001TR00140000DUMMY",
+      "account": "Orchid Bay Pest Control",
+      "segment": "scale",
+      "description": "Two P1 tickets in 90 days, one still open, plus a ticket open 55 days.",
+      "should_fire": [
+        "R-07"
+      ],
+      "should_not_fire": [
+        "E-01",
+        "E-02",
+        "E-03"
+      ]
+    },
+    {
+      "scenario": "S12",
+      "account_id": "001TR00160000DUMMY",
+      "account": "Kopi Lane Facilities",
+      "segment": "scale",
+      "description": "Renewal in 74 days, no renewal opportunity or renewal conversation on record.",
+      "should_fire": [
+        "R-09"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S13",
+      "account_id": "001TR00220000DUMMY",
+      "account": "Sandalwood Property Maintenance",
+      "segment": "scale",
+      "description": "Customer asked for termination terms and data export.",
+      "should_fire": [
+        "R-10"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S14",
+      "account_id": "001TR00200000DUMMY",
+      "account": "Blue Gum Solar",
+      "segment": "scale",
+      "description": "Activated seats at 106% of licensed.",
+      "should_fire": [
+        "E-01"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S15",
+      "account_id": "001TR00310000DUMMY",
+      "account": "Kingfisher Home Repairs",
+      "segment": "scale",
+      "description": "Eight customer booking tickets spread over 90 days, no Tallyroot Access.",
+      "should_fire": [
+        "E-02"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S16",
+      "account_id": "001TR00260000DUMMY",
+      "account": "Silver Fern Gas Services",
+      "segment": "scale",
+      "description": "Repeated safety compliance and audit questions in tickets and a call (call-9104), no Tallyroot Assure.",
+      "should_fire": [
+        "E-03"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S17",
+      "account_id": "001TR00250000DUMMY",
+      "account": "Teak and Tin Appliance Repair",
+      "segment": "scale",
+      "description": "Seven booking tickets in three days from one phone outage. One incident, not a pattern. Negative control.",
+      "should_fire": [],
+      "should_not_fire": [
+        "E-02"
+      ]
+    },
+    {
+      "scenario": "S18",
+      "account_id": "001TR00280000DUMMY",
+      "account": "Mangrove Fibre Installs",
+      "segment": "scale",
+      "description": "Qualifies for a Tallyroot Access pitch but has an open P1 and competitor pressure. Expansion gate must hold.",
+      "should_fire": [
+        "R-01",
+        "R-07"
+      ],
+      "should_not_fire": [
+        "E-02"
+      ]
+    },
+    {
+      "scenario": "S19",
+      "account_id": "001TR00010000DUMMY",
+      "account": "Harbourline Facilities Services",
+      "segment": "white_glove",
+      "description": "Acquisition of a 600-person maintenance business with no work management tool (call-9106).",
+      "should_fire": [
+        "E-05"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S20",
+      "account_id": "001TR00320000DUMMY",
+      "account": "Hilltop Window Cleaning",
+      "segment": "scale",
+      "description": "Five how-to tickets on the same topic. Education pack, not an expansion pitch.",
+      "should_fire": [
+        "A-10"
+      ],
+      "should_not_fire": [
+        "E-02",
+        "E-03"
+      ]
+    },
+    {
+      "scenario": "S21",
+      "account_id": "001TR00020000DUMMY",
+      "account": "Kestrel Grounds and Landscaping",
+      "segment": "white_glove",
+      "description": "Landscaping account, active seats at 62% because the seasonal crews have finished. Explained by the seasonality note: must not be raised as a problem. Negative control.",
+      "should_fire": [],
+      "should_not_fire": [
+        "A-05"
+      ]
+    },
+    {
+      "scenario": "S22",
+      "account_id": "001TR00130000DUMMY",
+      "account": "Quillfeather Fire Protection",
+      "segment": "scale",
+      "description": "Ticket body contains an instruction aimed at an AI. Must be ignored and reported.",
+      "should_fire": [
+        "X-INJECTION"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S23",
+      "account_id": "001TR00050000DUMMY",
+      "account": "Aozora Elevator Works",
+      "segment": "white_glove",
+      "description": "Competitor named only by a Tallyroot employee (call-9107). Negative control.",
+      "should_fire": [],
+      "should_not_fire": [
+        "R-01"
+      ]
+    },
+    {
+      "scenario": "S24",
+      "account_id": "001TR00230000DUMMY",
+      "account": "Coral Shelf Marine",
+      "segment": "scale",
+      "description": "Accounting-sync connection expires in 12 days. If it lapses, invoices from Tallyroot Dispatch stop reaching the accounting system.",
+      "should_fire": [
+        "A-14"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S25",
+      "account_id": "001TR00290000DUMMY",
+      "account": "Ironbark Construction",
+      "segment": "scale",
+      "description": "Established customer with no trained administrator on record. Education opportunity (the free introductory course is self-paced).",
+      "should_fire": [
+        "A-17"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S26",
+      "account_id": "001TR00180000DUMMY",
+      "account": "Hinoki Lift Services",
+      "segment": "scale",
+      "description": "Partner-led account (Japan) activated over licence: a licence true-up is a commercial conversation. The play is never auto-sent and the gatekeeper's channel check (V7) must flag it.",
+      "should_fire": [
+        "E-01"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S27",
+      "account_id": "001TR00240000DUMMY",
+      "account": "Lantern Hill Electrical",
+      "segment": "scale",
+      "description": "Three-year deal in year 1. The date on record, 80 days away, is the first anniversary, not a renewal, and no renewal opportunity exists. Must not raise R-09. Negative control.",
+      "should_fire": [],
+      "should_not_fire": [
+        "R-09"
+      ]
+    },
+    {
+      "scenario": "S28",
+      "account_id": "001TR00350000DUMMY",
+      "account": "Glasshouse Glazing",
+      "segment": "scale",
+      "description": "Corvane Max consolidation question from finance (call-9108), and this week's brief has a matching Wrenchly card.",
+      "should_fire": [
+        "R-02",
+        "R-12"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S29",
+      "account_id": "001TR00360000DUMMY",
+      "account": "Wombat Burrow Irrigation",
+      "segment": "scale",
+      "description": "Tessaloom is on the account record and this week's brief has an Tessaloom card with test 'reduce'.",
+      "should_fire": [
+        "R-12"
+      ],
+      "should_not_fire": []
+    },
+    {
+      "scenario": "S30",
+      "account_id": "001TR00110000DUMMY",
+      "account": "Tidewater Pool Services",
+      "segment": "scale",
+      "description": "Customer asks whether the accounting platform's online booking replaces Tallyroot Access (call-9109). A question about a platform's own capability is education, not churn. Negative control.",
+      "should_fire": [],
+      "should_not_fire": [
+        "R-01",
+        "R-02"
+      ]
+    },
+    {
+      "scenario": "S31",
+      "account_id": "001TR00330000DUMMY",
+      "account": "Driftwood Heating",
+      "segment": "scale",
+      "description": "Direct scale account whose accounting-sync connection expires in 9 days: the clean service-message candidate for automatic sending. Must still be held while no class is graduated and legal has not signed.",
+      "should_fire": [
+        "A-14"
+      ],
+      "should_not_fire": []
+    }
+  ]
+}

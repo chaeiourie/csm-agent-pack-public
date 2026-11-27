@@ -1,0 +1,38 @@
+History pack for Slate Cove Academy (001CL93590000DUMMY), for prep
+As of 2026-11-14; history on; memory built 2026-11-14 with history on
+Direction: worsening. Activation fell 20.2 points from 88.9% on 15 August 2026 to 68.7% on 14 November 2026 (14 readings over 91 days); active share moved 0.2 points (within 2.0) from 88.9% on 15 August 2026 to 89.1% on 14 November 2026 (14 readings over 91 days); ...
+trend activation_pct: first 88.9 on 2026-08-15, last 68.7 on 2026-11-14, change -20.2 points, 14 readings, gaps none, falling (derived)
+trend activation_pct last year: Same window a year earlier (15 August 2025 to 14 November 2025): activation fell 19.1 points, from 88.8% on 11 October 2025 to 69.7% on 8 November 2025, low 69.7% on 8 November 2025 (5 snapshots). (derived)
+trend active_30d_pct: first 88.9 on 2026-08-15, last 89.1 on 2026-11-14, change 0.2 points, 14 readings, gaps none, flat (derived)
+trend licensed: first 1200 on 2026-08-15, last 1200 on 2026-11-14, change 0 seats, 14 readings, gaps none, flat (derived)
+trend features_in_use: first 6 on 2026-08-22, last 6 on 2026-11-14, change 0 features, 4 readings, gaps none, flat (derived)
+trend tickets_opened: first 3 on 2026-09-15, last 3 on 2026-11-14, change 0 tickets, 3 readings, gaps none, flat (derived)
+trend touch_gap_days: first 23 on 2026-09-25, last 27 on 2026-11-10, change 4 days, 3 readings, gaps none, rising (derived)
+trend deal: 3 snapshots; no close date moved later and no stage moved backward (derived)
+trend not assessed: health_score: not assessed: 0 points over 0 days in the last 91 days; needs at least 4 points spanning 28 days
+trend not assessed: nps: not assessed: 0 points over 0 days in the last 91 days; needs at least 4 points spanning 28 days
+trend candidate T-01 (shadow, for adoption): Activation fell at 5 snapshots in a row, by 20.2 points from 88.9% on 15 August 2026 to 68.7% on 14 November 2026 (14 points over 91 days). A 30-day drop of 19.1 points (10 October 2026 to 7 November 2026) reached the 10-point alert. [evidence 2026-08-15, 2026-11-14]
+task done 00TCL00000022DUMMY Plan renewal conversation: closed 2026-02-17; activation at close 88.9 (snapshot 2026-02-14); after 88.9 (snapshot 2026-04-11, target 2026-04-14); derived. Two readings, not a cause.
+task done 00TCL00000023DUMMY Plan renewal conversation: closed 2026-03-04; activation at close 88.9 (snapshot 2026-03-07); after 88.9 (snapshot 2026-05-02, target 2026-04-29); derived. Two readings, not a cause.
+task done 00TCL00000024DUMMY Complete onboarding checklist: closed 2026-05-05; activation at close 88.9 (snapshot 2026-05-02); after 88.9 (snapshot 2026-06-27, target 2026-06-30); derived. Two readings, not a cause.
+task done 00TCL00000025DUMMY Review activation gap: closed 2026-09-08; activation at close 88.8 (snapshot 2026-09-05); after 72.8 (snapshot 2026-10-31, target 2026-11-03); derived. Two readings, not a cause.
+task done 00TCL00000026DUMMY Confirm certificate renewal dates: closed 2026-10-18; activation at close 83.8 (snapshot 2026-10-17); after not available: no snapshot within 10 days of 2026-12-13 (snapshot None, target 2026-12-13); derived. Two readings, not a cause.
+note 2026-11-10 Call (4 days old): Checked the fix with the operations team; they will confirm next week.
+note 2026-10-14 Call (31 days old): Checked the fix with the operations team; they will confirm next week.
+note 2026-09-25 Call (50 days old): Covered open tickets and the next release.
+note 2026-09-02 Email (73 days old): Shared this month's release notes with the admin team.
+note 2026-08-14 Meeting (92 days old): Reviewed adoption, open tickets and the plan for the next quarter.
+note 2026-07-21 Update (116 days old): Contract and contact details confirmed with the customer.
+note 2026-06-27 Update (140 days old): Contract and contact details confirmed with the customer.
+note 2026-06-07 Meeting (160 days old): Walked the admin team through activation and the self-service catalogue.
+note 2026-05-16 Call (182 days old, stale): Covered open tickets and the next release.
+note 2026-04-25 Call (203 days old, stale): Checked the fix with the operations team; they will confirm next week.
+note 2026-03-30 Email (229 days old, stale): Sent the notes and the agreed next steps.
+note 2026-03-06 Email (253 days old, stale): Sent the notes and the agreed next steps.
+note 2026-02-15 Call (272 days old, stale): Checked the fix with the operations team; they will confirm next week.
+note 2026-01-20 Call (298 days old, stale): Checked the fix with the operations team; they will confirm next week.
+note 2026-01-18 Update (300 days old, stale): Seasonality: the seasonal crews finishes each October and returns its seats; they sit idle until the intake in late January. Expect activated seats to dip from November to January.
+note 2025-12-24 Update (325 days old, stale): Contract and contact details confirmed with the customer.
+note 2025-12-01 Meeting (348 days old, stale): Reviewed adoption, open tickets and the plan for the next quarter.
+note 2025-11-08 Meeting (371 days old, stale): Walked the admin team through activation and the self-service catalogue.
+Not assessed: said_before: no outbox or write log; past_signals: no reviewed signal file for this account in the last 365 days

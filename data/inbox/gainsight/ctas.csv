@@ -1,0 +1,7 @@
+CTA_Id,Company_Gsid,Name,Type,Reason,Priority,Status,Owner,Due_Date,Created_Date,Source
+CTA-0003,1P02GS0003,Health score dropped below 60,Risk,Low Adoption,High,Open,Sam Rivera,2026-11-24,2026-11-06,Rule
+CTA-0008,1P02GS0008,Health score dropped below 60,Risk,Low Adoption,High,Open,Sam Rivera,2026-11-24,2026-11-06,Rule
+CTA-0014,1P02GS0014,Health score dropped below 60,Risk,Low Adoption,High,Open,Sam Rivera,2026-11-24,2026-11-06,Rule
+CTA-0015,1P02GS0015,Health score dropped below 60,Risk,Low Adoption,High,Open,Sam Rivera,2026-11-24,2026-11-06,Rule
+CTA-0022,1P02GS0022,Health score dropped below 60,Risk,Low Adoption,High,Open,Sam Rivera,2026-11-24,2026-11-06,Rule
+CTA-0028,1P02GS0028,Health score dropped below 60,Risk,Low Adoption,High,Open,Sam Rivera,2026-11-24,2026-11-06,Rule

@@ -1,0 +1,113 @@
+{
+ "draft": "drafts/2026-11-14/001TR00260000DUMMY-audit-evidence.md",
+ "account_id": "001TR00260000DUMMY",
+ "date": "2026-11-14",
+ "header": {
+  "to": "daniel.sato@silverferngasservices.example",
+  "cc": [],
+  "subject": "Compliance evidence for your field teams",
+  "account_id": "001TR00260000DUMMY",
+  "action_ids": [
+   "act-001TR00260000DUMMY-E-03-2026-11-14"
+  ],
+  "segment": "scale",
+  "play": "assure-pitch",
+  "message_class": "assure-pitch/v1/en",
+  "deck": null,
+  "facts_used": [
+   "F1",
+   "F17",
+   "F29"
+  ],
+  "web_facts": [],
+  "assumptions": [
+   "Daniel, as Service Manager and champion, is the person who handles the compliance evidence requests."
+  ],
+  "csm_must_check": [
+   "Confirm whether Daniel or Imran Parata (Operations Director) owns security evidence before sending.",
+   "Promotional message type: never sent automatically; CSM to release manually.",
+   "Tell the AE (Dana Whitlock) per the assure-pitch playbook.",
+   "The audit date and its source are call-based and deliberately not mentioned; raise it yourself if appropriate."
+  ]
+ },
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "33 characters"
+  }
+ ],
+ "draft_sha256": "e3fb6102cb97e73b081d1a983558c6345d90abdbe9b93ba60b792698ef79eec6",
+ "send_request_sha256": "aba8541ce16f9c8398f03971a75b22a9569381c2fa0969ffe134a5b590e0d8ea",
+ "words": 68
+}

@@ -1,0 +1,73 @@
+---
+name: deck-builder
+description: The deck JSON spec, the rules the renderer enforces, and worked examples of deck shapes. Used by engagement-drafter before building any deck.
+---
+# Deck builder
+
+A deck is two to four slides that let the customer see, weigh or show something an email cannot carry. Decide whether one helps before reading further; most actions need none.
+
+1. Write `decks/<today>/<account_id>-<slug>.deck.json`. Example (invented customer and figures; use only the fact sheet's):
+```json
+{
+  "account_id": "ACC-0003",
+  "intent": "Help the team be audit-ready before the regulator's February visit, using what they already own.",
+  "shape": "Prepare",
+  "why_this_shape": "They named a date and a need; nothing is being sold.",
+  "left_out": "Any product they do not own. The ROI figure: below the minimum for customer copy.",
+  "slides": [
+    {"heading": "Your team has asked for audit evidence four times in three months",
+     "bullets": ["Four requests about compliance evidence since August", "Each needed a report built by hand"],
+     "chart": null, "notes": "Open with their situation. Do not mention how long the report takes unless they raise it.", "evidence": ["F17"]},
+    {"heading": "Three reports cover what an auditor usually asks to see",
+     "bullets": ["Inspection records completed per site", "Sites missing a completed checklist", "Audit trail gaps by month"],
+     "chart": null, "notes": "All available in what they own today.", "evidence": []},
+    {"heading": "A working session next week gets the reports ready",
+     "bullets": ["30 minutes with your admin", "Guide: Producing compliance evidence for an audit"],
+     "chart": null, "notes": "One ask.", "evidence": ["F28"]}
+  ]
+}
+```
+2. Rules the renderer enforces (`python3 scripts/render_deck.py <deck.json>` refuses otherwise):
+   - two to four slides; each heading is a sentence that states the slide's point; at most four bullets of at most 25 words;
+   - every number in a heading, bullet or chart appears in a fact listed in that slide's `evidence`, and that fact is customer-safe;
+   - `shape` is Grow, Fix, Prove, Prepare, Decide, Recover or Composed; Grow is refused unless the fact sheet's Account status line says "Growth conversation: OPEN";
+   - a chart is `{"type": "bar", "title": "...", "categories": ["Aug", "Sep"], "values": [3, 5], "unit": "tickets"}` with values copied from facts.
+3. Shapes, as patterns to adapt:
+   - **Grow**: what we understand about your business / what your data shows / next steps / how we would do it.
+   - **Fix**: what we noticed, in their numbers / the steps that resolve it / the best two or three resources / an offer of a working session. Education; no pitch.
+   - **Prove**: the goals agreed / the evidence for each / what is still open / what next year could add.
+   - **Prepare**: what is coming and when / where they stand today / steps and owners / where to get help.
+   - **Decide**: the decision as they framed it / what each option means for their environment, stated fairly / questions worth asking any vendor / our view. Never a claim about a competitor that is not checked evidence.
+   - **Recover**: what happened / what was done / what has changed / how we will check in.
+   - **Composed** from mixed signals: compliance tickets, an audit date and a growth plan add up to "be audit-ready by February", a Prepare deck that happens to mention tooling, not a pitch.
+4. Lead with their situation, not our product. One idea per slide.
+5. Put the deck path in the draft header (`"deck": "decks/<today>/<file>.deck.json"`). In the plan, state the intent, why this shape, what you left out, and the exact number of slides. If you say "three slides" anywhere, the deck must have three.
+6. Brand: run `python3 scripts/brand_setup.py --choose` and put its answer in the deck JSON as `"brand": {"source": "user_guide | canva_brand_template | default", "why": "..."}` (the checklist is in the drafter's file). The look comes from config/deck_theme.json; the rules above never change with it. A missing Canva or Figma connector never blocks the deck: the local .pptx is always built, and Canva is only for the CSM at the screen (/prep <account> deck); neither you nor the scribe touches it.
+7. `render_deck.py` writes two files: `<name>.pptx` is the customer copy (empty notes pane, no evidence ids) and `<name>.csm.pptx` is the CSM's copy with your speaker notes and evidence. Only `<name>.pptx` may ever go to the customer; `.csm.pptx` is for the CSM only and is never attached. Put nothing in `notes` you would not show the CSM, and nothing the customer must see only in `notes`.
+8. A deck is never sent automatically. Any message carrying one is held for the CSM.
+
+The three most likely mistakes:
+1. Building a deck because one was possible. If an email carries it, no deck.
+2. A slide count in the plan or email that differs from the deck.
+3. A number on a slide with no fact id behind it.
+
+## A Grow deck (when the fact sheet says "Growth conversation: OPEN")
+
+A Grow deck is something the CSM presents in person and edits first. It is held for the CSM like every deck. Build it from the expansion signal the status rests on:
+
+1. **Slide 1, their situation in their numbers**: the ticket pattern, the live share against licence, with the customer-safe count facts. Use the "by month" fact for a bar chart when the sheet has one.
+2. **Slide 2, what that costs them or what is changing**: the ROI fact only if it is customer-safe, with its "assumed" and "estimated" labels kept. Growth the customer told us about on a call (a new office, hiring) may appear as one paraphrased line that starts "[CONFIRM]" for the CSM to check before presenting. Never quote the call and never write how we know.
+3. **Slide 3, the option**: you may name the product the expansion signal proposes (its `product`, or the play: a licence review, a plan review), as an option to explore together and what it would change for the pattern on slide 1. No price, discount, contract term or roadmap date. For a commercial play (licence true-up, plan consolidation) say the account executive joins that conversation; where the channel is partner-led or a distributor, name the partner step first.
+4. **Slide 4 (optional), one next step**: a working session, a date to propose, who should attend (the `raise_with` buyer).
+- A brief opener never appears on a slide. Put the brief's question for the customer in the speaker notes of the slide it fits, reworded, with no claim about any vendor.
+- If the account runs a competitor alongside by its own account (coexisting), do not characterise that product. Describe only what the customer's own tickets and numbers show.
+
+Rules for decks with a [CONFIRM] line and for notes:
+- **One [CONFIRM] line per deck**, and a heading counts as a line. It may carry growth or a need the customer stated on a call, reworded, with no number, place or date from the call. List the fact it rests on in that slide's `evidence` even though the fact is not customer-safe (the renderer only refuses figures from such facts). No other slide, heading or bullet may take that growth for granted: the deck must still make sense if the CSM deletes the line.
+- **Say only what the fact says.** "A new office" is not "new starters to set up".
+- **Speaker notes are for the CSM**, not customer copy: they may carry the reworded brief question and routing notes (channel, who joins), never another customer's data.
+- **A count broken down by month** is written "2 in September, 3 in October", never "September 2, October 3", which reads as dates.
+- When there is no customer-safe cost figure and no growth line, leave slide 2 out: three slides are fine.
+
+## Wins
+A deck that shows wins uses the Prove or Grow shape and puts the two dated readings on one slide, with the customer's own actions beside them and what is next as a question. It never claims that the company, a feature or a task caused the change: "two readings, not a cause". A win held by an open risk does not go on a slide. A reference or case-study ask never appears in a deck and is never automatic.

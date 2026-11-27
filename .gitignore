@@ -1,0 +1,28 @@
+__pycache__/
+*.pyc
+.mcp.json
+state/writes.jsonl
+state/outbox.jsonl
+outbox/
+evals/verifier/cases/
+evals/gatekeeper/batch/
+# Run output. It belongs on the `runtime` branch only (tests/test_paths.py), where the scheduled run adds it
+# with `git add -f`. Ignored here so a code branch never picks it up by accident.
+data/accounts/
+data/metrics/
+actions/
+drafts/
+decks/
+state/
+data/history/
+data/trends/
+data/memory/
+site/weekly.html
+# The sentinel copy's run state (apps/sentinel/state: feed ingest, findings store, built site, store/ week files).
+# Seed data it starts from is committed under apps/sentinel/seed/.
+apps/sentinel/state/
+data/inbox_brief_pack/
+# Built plugin package (scripts/package_plugin.py)
+dist/
+# Files scripts/profile_data.py builds from an inbox (JSON lists, wide columns, a notes folder): rebuilt on every run
+_derived/

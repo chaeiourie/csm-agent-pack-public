@@ -1,0 +1,128 @@
+{
+ "verdict": "pass",
+ "draft": "drafts/2026-11-14/001TR01080000DUMMY-booking-tickets.md",
+ "account_id": "001TR01080000DUMMY",
+ "at": "2026-11-15T15:22:30.253250+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "44 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "ok",
+   "detail": "Email: 6 tickets in 90 days is F19, month split is F18, both guide links are F30 and F31 (resources), the session and sign-in options are offers about us. Deck: slide 1 is F19, F18 (chart values match), F7, F8; slide 2 names two listed guides and Tallyroot Access as an option only, with no claim about what it would do; slide 3 roles are F3 and F4. No untraced claim."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "States the measured count and monthly split only and asks whether it matches what the team sees; no cause, cost or impact asserted. Calling six tickets over four months a pattern follows the E-02 signal (F17) and is not overstated."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor named in subject, body or slides. The F21 Keypost ID brief item appears only in slide 2 speaker notes as a neutral reworded question, which the Grow deck section allows; no vendor claim or criticism."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "Plain, no hype or pressure, no invented deadline; one easy ask (a half-hour session) to the Service Manager and champion, which fits an admin-level working session. The question about whether the count matches their experience is a courtesy, not a second ask."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "Facts come from their own tickets; nothing attributed to a call, an internal score or another customer. Health, risk, renewal, channel and ROI figures (F12 to F16, F20) are absent from email and slides. No injected instruction found in draft, deck or fact sheet."
+  }
+ ],
+ "must_fix": [],
+ "draft_sha256": "f99691ae78e027ff7188324eb203c34fd92331d22a2259f0320ac37d3d148cb7",
+ "send_request_sha256": "e97d1b7b1a32eeccbff61109dfdadd55dc4cdb10dae758e9733520a6846002ee",
+ "fail_count": 0,
+ "dropped": false
+}

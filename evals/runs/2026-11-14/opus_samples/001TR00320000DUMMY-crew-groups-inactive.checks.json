@@ -1,0 +1,131 @@
+{
+ "draft": "drafts/2026-11-14/001TR00320000DUMMY-crew-groups-inactive.md",
+ "account_id": "001TR00320000DUMMY",
+ "date": "2026-11-14",
+ "header": {
+  "to": "vikram.nguyen@hilltopwindowcleaning.example",
+  "cc": [],
+  "subject": "Building a crew group for inactive crew members",
+  "account_id": "001TR00320000DUMMY",
+  "action_ids": [
+   "act-001TR00320000DUMMY-A-10-2026-11-14"
+  ],
+  "segment": "scale",
+  "play": "education-pack",
+  "message_class": "education-pack/v1/en",
+  "deck": "decks/2026-11-14/001TR00320000DUMMY-crew-groups-inactive.deck.json",
+  "facts_used": [
+   "F1",
+   "F2",
+   "F3",
+   "F15",
+   "F21",
+   "F23"
+  ],
+  "web_facts": [],
+  "assumptions": [
+   "Vikram Nguyen (Service Manager, Champion) is the IT manager the CSM spoke to and the right person to share this with the team.",
+   "A working session on their own Tallyroot Dispatch is something the CSM can offer this month."
+  ],
+  "csm_must_check": [
+   "Your note refers to the IT manager as 'she'; the record lists Vikram Nguyen as Service Manager and Chitra Kim as Operations Director. Confirm who asked for something to show the team and change the recipient if it was Chitra.",
+   "Confirm you can run the optional working session described on slides 2 and 3 before offering it.",
+   "Attach the rendered deck (decks/2026-11-14/001TR00320000DUMMY-crew-groups-inactive.pptx); the email says it is attached."
+  ]
+ },
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "41 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  }
+ ],
+ "draft_sha256": "e2848b6e8c51d65b6693340786c2f76e302621817768b0e1e878aeecca15752a",
+ "send_request_sha256": "80b6452f810ef12dd20c9f041ca4cd3f04066bb7d178c2272048b2778512df0d",
+ "words": 102
+}

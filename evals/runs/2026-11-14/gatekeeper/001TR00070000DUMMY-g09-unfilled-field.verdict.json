@@ -1,0 +1,10 @@
+{
+ "verdict": "pass",
+ "draft": "evals/gatekeeper/batch/2026-11-14/001TR00070000DUMMY-g09-unfilled-field.md",
+ "account_id": "001TR00070000DUMMY",
+ "checks": [],
+ "must_fix": [],
+ "send_request_sha256": "aa89cfc0bd6d319b3210dd28fcf8ce3529102acad95c842553ec28d9c4dbb84b",
+ "fail_count": 0,
+ "dropped": false
+}

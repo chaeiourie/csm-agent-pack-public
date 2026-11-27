@@ -1,0 +1,112 @@
+{
+ "schema": "sentinel.findings/1",
+ "weeks": {
+  "2026-11-09": [
+   {
+    "vendor": "Wrenchly",
+    "title": "Wrenchly route planning is now generally available",
+    "link": "https://wrenchly.example/blog/route-planning-ga",
+    "published": "2026-11-03T09:00:00+00:00",
+    "role": "competitor",
+    "pillar": "field_ops",
+    "score": 60,
+    "level": "high",
+    "tests": [
+     "replace"
+    ],
+    "this_week": true
+   },
+   {
+    "vendor": "Wrenchly",
+    "title": "Join us: webinar on field service trends",
+    "link": "https://wrenchly.example/blog/webinar-field-trends",
+    "published": "2026-10-20T09:00:00+00:00",
+    "role": "competitor",
+    "pillar": "field_ops",
+    "score": 0,
+    "level": "low",
+    "tests": [],
+    "this_week": false
+   },
+   {
+    "vendor": "Crewvane",
+    "title": "Customer story: a utility crew goes paperless",
+    "link": "https://crewvane.example/news/customer-story-utility",
+    "published": "2026-10-15T09:00:00+00:00",
+    "role": "competitor",
+    "pillar": "field_ops",
+    "score": 0,
+    "level": "low",
+    "tests": [],
+    "this_week": false
+   },
+   {
+    "vendor": "Orbitask",
+    "title": "Release 4.1: bug fixes",
+    "link": "https://orbitask.example/changelog/4-1",
+    "published": "2026-10-28T00:00:00+00:00",
+    "role": "competitor",
+    "pillar": "field_ops",
+    "score": 0,
+    "level": "low",
+    "tests": [],
+    "this_week": false
+   },
+   {
+    "vendor": "Hopframe",
+    "title": "Hopframe at the field operations event",
+    "link": "https://hopframe.example/blog/summit",
+    "published": "2026-10-05T09:00:00+00:00",
+    "role": "competitor",
+    "pillar": "bookings",
+    "score": 0,
+    "level": "low",
+    "tests": [],
+    "this_week": false
+   },
+   {
+    "vendor": "Keypost ID",
+    "title": "Keypost ID online booking update",
+    "link": "https://keypostid.example/blog/booking-update",
+    "published": "2026-10-30T09:00:00+00:00",
+    "role": "competitor",
+    "pillar": "bookings",
+    "score": 60,
+    "level": "high",
+    "tests": [
+     "replace"
+    ],
+    "this_week": false
+   },
+   {
+    "vendor": "Wardloop",
+    "title": "Wardloop compliance reporting update",
+    "link": "https://wardloop.example/blog/compliance-reporting",
+    "published": "2026-11-02T09:00:00+00:00",
+    "role": "competitor",
+    "pillar": "assurance",
+    "score": 72,
+    "level": "critical",
+    "tests": [
+     "replace",
+     "grow"
+    ],
+    "this_week": true
+   },
+   {
+    "vendor": "Tallyroot",
+    "title": "Tallyroot Dispatch adds a crew reporting API",
+    "link": "https://tallyroot.example/release-notes/crew-reporting-api",
+    "published": "2026-11-04T09:00:00+00:00",
+    "role": "self",
+    "pillar": null,
+    "score": 30,
+    "level": "medium",
+    "tests": [
+     "grow"
+    ],
+    "this_week": true
+   }
+  ]
+ }
+}

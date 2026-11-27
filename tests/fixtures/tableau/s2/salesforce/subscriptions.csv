@@ -1,0 +1,7 @@
+Id,AccountId,Product,Quantity,Unit,StartDate,EndDate,ARR
+SUB-1,TBL-1001,Tallyroot Dispatch,1200,seat,2025-03-01,2027-01-15,40000
+SUB-2,TBL-1002,Tallyroot Dispatch,800,seat,2025-03-01,2027-02-15,49000
+SUB-3,TBL-1003,Tallyroot Dispatch,500,seat,2025-03-01,2027-03-15,58000
+SUB-4,TBL-1004,Tallyroot Dispatch,400,seat,2025-03-01,2027-04-15,67000
+SUB-5,TBL-1005,Tallyroot Dispatch,300,seat,2025-03-01,2027-05-15,76000
+SUB-6,TBL-1006,Tallyroot Dispatch,150,seat,2025-03-01,2027-06-15,85000

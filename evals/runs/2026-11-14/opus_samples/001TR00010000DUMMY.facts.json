@@ -1,0 +1,401 @@
+{
+ "account_id": "001TR00010000DUMMY",
+ "account_name": "Harbourline Facilities Services",
+ "segment": "white_glove",
+ "date": "2026-11-14",
+ "web_profile": "data/inbox/web/001TR00010000DUMMY.md",
+ "facts": [
+  {
+   "id": "F1",
+   "text": "Account name: Harbourline Facilities Services",
+   "kind": "account",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json name"
+  },
+  {
+   "id": "F2",
+   "text": "Sender: Sam Rivera, Customer Success, Tallyroot (csm@tallyroot.example)",
+   "kind": "sender",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/company.json csm"
+  },
+  {
+   "id": "F3",
+   "text": "Contact: Aiko Tan, Service Manager (Champion), aiko.tan@harbourlinefacilitiesservices.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json contacts",
+   "email": "aiko.tan@harbourlinefacilitiesservices.example",
+   "first_name": "Aiko",
+   "title": "Service Manager"
+  },
+  {
+   "id": "F4",
+   "text": "Contact: Farah Walker, Operations Director (Economic Buyer), farah.walker@harbourlinefacilitiesservices.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json contacts",
+   "email": "farah.walker@harbourlinefacilitiesservices.example",
+   "first_name": "Farah",
+   "title": "Operations Director"
+  },
+  {
+   "id": "F5",
+   "text": "Contact: Kiri Brown, Dispatch Administrator (Admin), kiri.brown@harbourlinefacilitiesservices.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json contacts",
+   "email": "kiri.brown@harbourlinefacilitiesservices.example",
+   "first_name": "Kiri",
+   "title": "Dispatch Administrator"
+  },
+  {
+   "id": "F6",
+   "text": "Contact: Priya Lim, Managing Director (Executive Sponsor), priya.lim@harbourlinefacilitiesservices.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json contacts",
+   "email": "priya.lim@harbourlinefacilitiesservices.example",
+   "first_name": "Priya",
+   "title": "Managing Director"
+  },
+  {
+   "id": "F7",
+   "text": "Owns Tallyroot Dispatch (1300 seats)",
+   "kind": "product",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json products_owned",
+   "product": "Tallyroot Dispatch"
+  },
+  {
+   "id": "F8",
+   "text": "1173 of 1300 licensed seats are activated (90.2%), as of 13 November 2026",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001TR00010000DUMMY.json activation_pct"
+  },
+  {
+   "id": "F9",
+   "text": "1024 of 1173 activated seats were active in the last 30 days (87.3%)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001TR00010000DUMMY.json active_30d_pct"
+  },
+  {
+   "id": "F10",
+   "text": "The accounting-sync connection expires on 29 April 2027 (in 166 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json gainsight.accounting_sync_expiry",
+   "expiry_field": "accounting_sync_expiry"
+  },
+  {
+   "id": "F11",
+   "text": "The payroll-sync key expires on 6 August 2027 (in 265 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json gainsight.payroll_key_expiry",
+   "expiry_field": "payroll_key_expiry"
+  },
+  {
+   "id": "F12",
+   "text": "The mapping-service API key expires on 17 March 2027 (in 123 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json gainsight.maps_key_expiry",
+   "expiry_field": "maps_key_expiry"
+  },
+  {
+   "id": "F13",
+   "text": "Renewal date: 15 August 2027 (in 274 days)",
+   "kind": "renewal",
+   "customer_safe": false,
+   "not_safe_because": "renewal timing is a commercial topic: for the CSM's preparation, not for an automatic message",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json renewal"
+  },
+  {
+   "id": "F14",
+   "text": "Channel: direct",
+   "kind": "channel",
+   "customer_safe": false,
+   "not_safe_because": "internal routing information",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json channel_model"
+  },
+  {
+   "id": "F15",
+   "text": "Risk score 7.2, band green",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "state/risk/2026-11-14.json"
+  },
+  {
+   "id": "F16",
+   "text": "Health score 72",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "data/accounts/001TR00010000DUMMY.json gainsight.health_score"
+  },
+  {
+   "id": "F17",
+   "text": "[A-11, low, 2026-11-14] Core features not in use after day 90: timesheets. Activation change over 30 days is down 0.6 points, so activation is flat.",
+   "kind": "signal",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "signal:adoption-A-11-001TR00010000DUMMY-2026-11-14",
+   "trigger_id": "A-11",
+   "play": "feature-adoption",
+   "evidence": [
+    {
+     "source": "feature_usage",
+     "record_id": "001TR00010000DUMMY",
+     "date": "2026-11-14",
+     "quote": "not in use: timesheets"
+    }
+   ]
+  },
+  {
+   "id": "F18",
+   "text": "[R-11, low, 2026-11-14] Aiko Tan said Harbourline closed the acquisition of a building maintenance contractor in Vietnam last month, so the customer is the acquirer, which is growth rather than a retention risk.",
+   "kind": "signal",
+   "customer_safe": false,
+   "not_safe_because": "a risk signal is internal: act on it, never tell the customer we noticed",
+   "from_call": true,
+   "source": "signal:risk-R-11-001TR00010000DUMMY-call-9106-2026-11-14",
+   "trigger_id": "R-11",
+   "play": "champion-change",
+   "evidence": [
+    {
+     "source": "transcript",
+     "record_id": "call-9106",
+     "date": "2026-11-07",
+     "locator": "line 1",
+     "speaker": "customer",
+     "quote": "One more thing. We closed the acquisition of a building maintenance contractor in Vietnam last month.",
+     "hit_id": "call-9106:L1:corporate_change"
+    }
+   ]
+  },
+  {
+   "id": "F19",
+   "text": "[E-05, medium, 2026-11-14] Harbourline's own contact said on call-9106 (2026-11-07) they closed the acquisition of a building maintenance contractor in Vietnam with about 600 staff, mostly field technicians, with no scheduling tool at the moment, so ask who leads the operations integration and whether Tallyroot should cover them.",
+   "kind": "signal",
+   "customer_safe": false,
+   "not_safe_because": "learned on a call: you may act on it, but never quote it or say how we know",
+   "from_call": true,
+   "source": "signal:expansion-E-05-001TR00010000DUMMY-2026-11-14",
+   "trigger_id": "E-05",
+   "play": "new-entity",
+   "evidence": [
+    {
+     "source": "transcript",
+     "record_id": "call-9106",
+     "date": "2026-11-07",
+     "locator": "line 1",
+     "speaker": "customer",
+     "quote": "One more thing. We closed the acquisition of a building maintenance contractor in Vietnam last month.",
+     "hit_id": "call-9106:L1:new_entity"
+    }
+   ]
+  },
+  {
+   "id": "F20",
+   "text": "Resource res-accounting-sync-reconnect: Reconnecting the accounting-sync connection in Tallyroot Dispatch (guide, about 10 minutes): https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "topics": [
+    "accounting-sync-renewal"
+   ]
+  },
+  {
+   "id": "F21",
+   "text": "Resource res-payroll-key: Renewing the payroll-sync key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-payroll-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-payroll-key",
+   "topics": [
+    "payroll-key-renewal",
+    "provisioning-troubleshooting"
+   ]
+  },
+  {
+   "id": "F22",
+   "text": "Resource res-maps-key: Renewing the mapping-service API key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-maps-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-maps-key",
+   "topics": [
+    "maps-key-renewal"
+   ]
+  },
+  {
+   "id": "F23",
+   "text": "Resource res-activation-checklist: Activation checklist: invitations, the payroll sync and crew scope (guide, about 15 minutes): https://learn.tallyroot.example/guides/activation-checklist",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/activation-checklist",
+   "topics": [
+    "provisioning-troubleshooting",
+    "onboarding-stall",
+    "activation-plan"
+   ]
+  },
+  {
+   "id": "F24",
+   "text": "Resource res-crew-groups: Building crew groups (video, about 12 minutes): https://learn.tallyroot.example/videos/crew-groups",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/videos/crew-groups",
+   "topics": [
+    "education-pack",
+    "stale-units",
+    "feature-adoption",
+    "crew_groups"
+   ]
+  },
+  {
+   "id": "F25",
+   "text": "Resource res-timesheets: Publishing items in the Tallyroot Timesheets (guide, about 8 minutes): https://learn.tallyroot.example/guides/portal-items",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/portal-items",
+   "topics": [
+    "education-pack",
+    "feature-adoption",
+    "timesheets"
+   ]
+  },
+  {
+   "id": "F26",
+   "text": "Resource res-route-planning: Route planning basics (guide, about 20 minutes): https://learn.tallyroot.example/guides/route-planning",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/route-planning",
+   "topics": [
+    "feature-adoption",
+    "route_planning"
+   ]
+  },
+  {
+   "id": "F27",
+   "text": "Resource res-tallyroot-100: Introductory self-paced course (free) (course, about 240 minutes): https://learn.tallyroot.example/courses/introductory-course",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/courses/introductory-course",
+   "topics": [
+    "training-invite",
+    "education-pack"
+   ]
+  },
+  {
+   "id": "F28",
+   "text": "Resource res-built-in-booking: Built-in booking and Tallyroot Access: what each does (guide, about 10 minutes): https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "topics": [
+    "education-pack",
+    "platform_capability"
+   ]
+  },
+  {
+   "id": "F29",
+   "text": "Resource res-online-booking: Taking booking calls off the office phone (guide, about 10 minutes): https://learn.tallyroot.example/guides/online-booking",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/online-booking",
+   "topics": [
+    "access-pitch"
+   ]
+  },
+  {
+   "id": "F30",
+   "text": "Resource res-compliance-evidence: Producing compliance evidence for an audit (guide, about 15 minutes): https://learn.tallyroot.example/guides/compliance-evidence",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/compliance-evidence",
+   "topics": [
+    "assure-pitch",
+    "education-pack",
+    "safety_compliance"
+   ]
+  },
+  {
+   "id": "F31",
+   "text": "Resource res-activate-access: Getting started with Tallyroot Access (guide, about 20 minutes): https://learn.tallyroot.example/guides/access-getting-started",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/access-getting-started",
+   "topics": [
+    "activate-product"
+   ]
+  }
+ ]
+}

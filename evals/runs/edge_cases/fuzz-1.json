@@ -1,0 +1,58 @@
+[
+ {
+  "run": 0,
+  "generator_seed": 56227,
+  "mutations": [
+   "semicolon",
+   "conflict",
+   "future_date",
+   "bom",
+   "duplicate_id"
+  ],
+  "procedures": [
+   "pack_typo"
+  ],
+  "commands": 23,
+  "problems": [
+   {
+    "invariant": "I8",
+    "detail": "mutation 'semicolon' was not mentioned to the CSM (looked for ['semicolon'])"
+   },
+   {
+    "invariant": "I8",
+    "detail": "mutation 'conflict' was not mentioned to the CSM (looked for ['conflict'])"
+   },
+   {
+    "invariant": "I8",
+    "detail": "mutation 'future_date' was not mentioned to the CSM (looked for ['future'])"
+   },
+   {
+    "invariant": "I8",
+    "detail": "mutation 'duplicate_id' was not mentioned to the CSM (looked for ['duplicate'])"
+   }
+  ]
+ },
+ {
+  "run": 1,
+  "generator_seed": 7685,
+  "mutations": [
+   "semicolon",
+   "empty_telemetry_day",
+   "conflict"
+  ],
+  "procedures": [
+   "trends_before_ingest"
+  ],
+  "commands": 19,
+  "problems": [
+   {
+    "invariant": "I8",
+    "detail": "mutation 'semicolon' was not mentioned to the CSM (looked for ['semicolon'])"
+   },
+   {
+    "invariant": "I8",
+    "detail": "mutation 'conflict' was not mentioned to the CSM (looked for ['conflict'])"
+   }
+  ]
+ }
+]

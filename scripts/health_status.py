@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""The four-state account status: red, yellow, green, green with an expansion opportunity.
+
+It reads what the run already produced and adds no judgement of its own:
+  the risk band (state/risk/<today>.json, from compute_risk.py score)
+  the reviewed expansion signals (signals/expansion/<today>.jsonl) and the gate file
+  open P1 tickets (data/metrics) and open high-severity adoption signals
+
+  red                 the risk band is orange or red
+  yellow              the risk band is yellow; or it is green but a higher band is pending a second run,
+                      a P1 ticket is open, or a high-severity adoption signal is open
+  green + expansion   green with none of the above, and the reviewed expansion signals reach the
+                      expansion threshold, at least one of them resting on something the customer did
+                      or said (over licence, a ticket pattern, a growth remark); a brief item alone never does
+  green               everything else
+
+Each status carries reason codes (risk, risk-pending, support, adoption, expansion) so a long yellow list can be sorted:
+an expiring certificate (adoption) is not the same day's work as a customer weighing a competitor (risk).
+
+Risk outranks opportunity: an account that is yellow or red keeps its expansion evidence on record
+("parked") but is never shown as an opportunity. Thresholds and points: config/company.json "health".
+
+A trend adds a direction beside the state and never moves it (docs/HISTORY.md principles 5 and 9): each row gains "direction"
+(worsening, improving, steady, mixed, not assessed) and "direction_why", copied from data/trends/<id>.json. No trend file is
+"not assessed" with the reason "no trend file". The state, the reasons and every count are computed without it.
+
+Each row also lists "wins": the trigger ids of today's confirmed wins (signals/wins/<today>.jsonl). Like the direction, it sits
+beside the state and never moves it (docs/WINS.md rule 2).
+
+Each row also has "watch" (docs/GREEN_CHURN.md): {points, families, indicators, play, reviewed, since, days_on_watch, change} for a green or green + expansion account whose
+confirmed quiet-risk indicators (signals/quiet/<today>.jsonl; before review, the candidates, marked reviewed false) reach quiet.min_points from
+quiet.min_families families and whose account is at least quiet.min_account_days old; else null. It sits beside the state and never moves it.
+`since` is the first date of the current unbroken watch run in history.json, `days_on_watch` is worked out here, and `change` is new, "up from <w>", "down from <w>" or same
+against the previous recorded day. history.json entries carry the watch ({points, indicators}) too. CSM-facing text calls the figure "watch weight"; the JSON key stays `points`.
+
+Usage: python3 scripts/health_status.py [--md]      writes state/health/<today>.json and prints the table
+Each run also records every account's state in state/health/history.json (date, status, reasons, score, points), one
+entry per account per run day: a second run on the same day replaces that day's entry. The board reads it for movement.
+"""
+import status_words as sw
+import json, sys
+from datetime import date
+from common import ROOT, company, today, load_json, accounts, read_jsonl, final_signals
+
+QUIET_DEFAULT = {"min_points": 6, "min_families": 2, "min_account_days": 120, "per_day": 3, "cooldown_days": 45, "family_cap": 4}
+MULTI_THREAD_IDS = ("Q-02", "Q-09")      # senior silence or an early renewal with no buyer in sight: the AE reaches the buyer; anything else is a value check-in
+
+NO_RISK = "no open risk and no expansion evidence"      # only when the risk review ran for today and left nothing open for the account
+ORDER = ["red", "yellow", "green_expansion", "green"]
+DEFAULT_LABEL = {"red": "Red", "yellow": "Yellow", "green_expansion": "Green + expansion", "green": "Green"}
+LABEL = dict(DEFAULT_LABEL)      # the words shown; an organisation renames them in config/status_profile.json (health.labels)
+
+def labels(cfg):
+    return {**DEFAULT_LABEL, **(cfg.get("health", {}).get("labels") or {})}
+
+def decide(f, yellow_min, red_min, exp_min, count_adoption=True, count_p1=True, needs_customer=True):
+    """The state from one account's stored features and a set of lines. The same rule status_for applies; used to try other lines."""
+    if f["risk_score"] is not None and f["risk_score"] >= red_min: return "red"
+    if (f["risk_score"] is not None and f["risk_score"] >= yellow_min) or f.get("pending") or (count_p1 and f.get("p1_open")) or (count_adoption and f.get("high_adoption")): return "yellow"
+    if f["expansion_points"] >= exp_min and (f.get("customer_evidence") or not needs_customer): return "green_expansion"
+    return "green"
+
+def expansion_points(sigs, hx):
+    """Best signal per trigger, weighted by severity and review status. Returns (points, parts, has_customer_evidence, has_opener)."""
+    best = {}
+    for s in sigs:
+        base = hx["points"].get(s["trigger_id"])
+        if base is None or s.get("status") not in hx["status_factor"]: continue
+        pts = base * hx["severity_factor"].get(s.get("severity"), 0) * hx["status_factor"][s["status"]]
+        if pts > best.get(s["trigger_id"], (0, None))[0]: best[s["trigger_id"]] = (pts, s)
+    opener = any(s.get("brief_openers") for _, s in best.values())
+    cust = any(t in hx["customer_evidence_triggers"] for t in best)
+    total = sum(p for p, _ in best.values()) + (hx["brief_opener_bonus"] if opener and cust else 0)
+    parts = [{"trigger_id": t, "points": round(p, 1), "signal_id": s["signal_id"], "play": s.get("recommended_play")} for t, (p, s) in sorted(best.items())]
+    return round(total, 1), parts, cust, opener
+
+NOT_RISK_ROWS = ("R-BAND", "X-NOTE", "X-INJECTION", "X-NEW")
+
+def open_risk_rows(rows, r):
+    """The reviewed risk signals of one account that are still open (confirmed or downgraded; not the band line, not a note-review or injection row),
+    each with the points the score gave it: [{trigger_id, severity, status, points, scores}]. The band is worked out elsewhere; this only lists."""
+    pts = {sid: p["points"] for p in (r or {}).get("contributions") or [] for sid in p.get("signals") or []}
+    out = []
+    for s in rows or []:
+        if s.get("status") not in ("confirmed", "downgraded") or s.get("trigger_id") in NOT_RISK_ROWS or str(s.get("trigger_id", "")).startswith(("W-", "Q-", "T-")): continue
+        out.append({"trigger_id": s["trigger_id"], "severity": s.get("severity"), "status": s.get("status"), "signal_id": s.get("signal_id"),
+                    "points": pts.get(s.get("signal_id"), 0.0), "scores": s.get("scores") is not False})
+    return sorted(out, key=lambda x: (x["trigger_id"], x["signal_id"] or ""))
+
+def open_risk_line(op, band, r):
+    """What is open and why the band is still what it is, in one line."""
+    def one(x):
+        why = "" if x["scores"] and x["points"] else (", not scored: context, not a measured risk" if not x["scores"] else ", scored 0 after its context class")
+        return f"{x['trigger_id']} {x['severity']}" + (f" ({x['points']} points)" if x["points"] else "") + why
+    return f"risk band {band} (score {r['score'] if r else 'not available'}); open risk signal(s): " + ", ".join(one(x) for x in op) + "; the band is below the yellow line"
+
+def status_for(aid, risk, m, adoption, exp, gated, cfg, risk_rows=None):
+    h = cfg["health"]; hx = h["expansion"]; r = (risk or {}).get(aid); why = []; codes = []
+    op = open_risk_rows(risk_rows, r)
+    pts, parts, cust, opener = expansion_points(exp, hx)
+    band = r["band"] if r else None
+    high = []
+    if band in h["red_bands"]: state = "red"; why.append(f"risk band {band} (score {r['score']})"); codes.append("risk")
+    else:
+        if band in h["yellow_bands"]: why.append(f"risk band {band} (score {r['score']})"); codes.append("risk")
+        if r and h["yellow_also"]["pending_band"] and r.get("pending_band") and r["pending_band"] != band: why.append(f"band {r['pending_band']} pending a second run (score {r['score']})"); codes.append("risk-pending")
+        if h["yellow_also"]["open_p1"] and m.get("p1_open"): why.append(sw.open_p1_text(aid, m['p1_open'])); codes.append("support")
+        high = sorted({s["trigger_id"] for s in adoption if s["account_id"] == aid and s["severity"] == "high" and s.get("status") != "dismissed"})
+        if h["yellow_also"]["open_high_adoption"] and high: why.append(f"open high-severity adoption signal(s) {', '.join(high)}"); codes.append("adoption")
+        state = "yellow" if why else "green"
+    parked = None
+    if state == "green":
+        if r is None: why.append("risk band not computed: status rests on tickets and adoption only")
+        elif op: why.append(open_risk_line(op, band, r))
+        if pts >= hx["min_points"] and (cust or not hx["needs_customer_evidence"]):
+            state = "green_expansion"; why.append(f"expansion points {pts} (threshold {hx['min_points']}): " + ", ".join(f"{p['trigger_id']} {p['points']}" for p in parts) + (f", brief opener +{hx['brief_opener_bonus']}" if opener and cust else ""))
+        elif parts: why.append(f"expansion points {pts}, below the threshold of {hx['min_points']}" + ("" if cust else " and nothing the customer did or said behind them"))
+        elif r is None: why.append("risk not assessed and no expansion evidence")
+        elif op: why.append("no expansion evidence")
+        else: why.append(NO_RISK)
+    elif parts or gated:
+        parked = {"points": pts, "triggers": sorted({p["trigger_id"] for p in parts} | set((gated or {}).get("would_have_fired", []))), "note": "expansion evidence parked: resolve the risk first"}
+    if state == "green" and gated and gated.get("renewal_parked"):
+        parked = {"points": pts, "triggers": sorted({p["trigger_id"] for p in parts} | set(gated.get("would_have_fired", []))), "note": "expansion evidence parked: renewal inside 90 days, not yet in motion"}
+    if state == "green_expansion": codes.append("expansion")
+    feats = {"risk_score": r["score"] if r else None, "pending": bool(r and r.get("pending_band") and r["pending_band"] != band), "p1_open": bool(m.get("p1_open")),
+             "high_adoption": bool(high) if band not in h["red_bands"] else False, "expansion_points": pts, "customer_evidence": cust}
+    return {"status": state, "label": labels(cfg)[state], "reasons": codes, "features": feats, "why": why, "risk_band": band, "risk_score": r["score"] if r else None,
+            "expansion_points": pts, "expansion_parts": parts, "brief_opener": opener, "parked_expansion": parked, "open_risk": op}
+
+DIRECTIONS = ["worsening", "improving", "steady", "mixed", "not assessed"]
+
+def trend_info(aid):
+    """(direction, why) copied from data/trends/<id>.json; ("not assessed", "no trend file") when it is missing or unreadable."""
+    try: tr = load_json(f"data/trends/{aid}.json")
+    except (ValueError, OSError): tr = None
+    if not isinstance(tr, dict): return "not assessed", "no trend file"
+    d = tr.get("direction")
+    return (d if d in DIRECTIONS else "not assessed"), str(tr.get("direction_why") or "no direction recorded in the trend file")
+
+def quiet_config():
+    q = (load_json("config/history.json", {}) or {}).get("quiet") or {}
+    return {k: q.get(k, v) for k, v in QUIET_DEFAULT.items()}
+
+def quiet_rows(day):
+    """(rows, reviewed): the confirmed rows of signals/quiet/<day>.jsonl when it exists, else the candidates (reviewed False); ([], False) when neither is there."""
+    for name, rev in ((f"{day}.jsonl", True), (f"{day}.candidates.jsonl", False)):
+        p = ROOT / "signals/quiet" / name
+        if p.is_file():
+            try: rows = read_jsonl(p)
+            except (ValueError, OSError): return [], False
+            return [r for r in rows if isinstance(r, dict) and (r.get("status") == "confirmed" if rev else r.get("status", "candidate") == "candidate")], rev
+    return [], False
+
+def lead_play(ids): return "multi-thread" if any(i in MULTI_THREAD_IDS for i in ids) else "green-check-in"
+
+def watch_for(aid, state, rows, reviewed, qc):
+    """The watch overlay for one account, or None. Never reads or changes the state beyond requiring green or green + expansion."""
+    if state not in ("green", "green_expansion"): return None
+    ind = {}
+    for r in rows:
+        if r.get("account_id") != aid or r.get("kind", "watch") != "watch" or not r.get("trigger_id"): continue
+        ind.setdefault(r["trigger_id"], {"trigger_id": r["trigger_id"], "family": r.get("family"), "points": r.get("points") or 0, "summary": r.get("summary"), "evidence": r.get("evidence") or [],
+                                                                  **{k: r[k] for k in ("also_open", "judgement_reason", "doubt") if r.get(k)}})
+    if not ind: return None
+    m = load_json(f"data/metrics/quiet/{aid}.json", {}) or {}
+    age = m.get("account_age_days")
+    if not isinstance(age, (int, float)) or age < qc["min_account_days"]: return None      # an unknown age is "not assessed", never a watch
+    if m.get("eligible_by_age") is False: return None
+    fams = sorted({v["family"] for v in ind.values() if v["family"]})
+    per = {}
+    for v in ind.values(): per[v["family"]] = per.get(v["family"], 0) + v["points"]
+    cap = qc.get("family_cap")                  # quiet.family_cap: one family counts at most this many points
+    pts = sum(min(p, cap) if isinstance(cap, (int, float)) and cap > 0 else p for p in per.values())
+    if pts < qc["min_points"] or len(fams) < qc["min_families"]: return None
+    ids = sorted(ind)
+    return {"points": pts, "families": fams, "indicators": [ind[i] for i in ids], "play": lead_play(ids), "reviewed": reviewed}
+
+def history_runs(aid):
+    """The recorded runs of one account from state/health/history.json, oldest first; [] when there is no history or it cannot be read."""
+    p = ROOT / HISTORY
+    try: h = json.loads(p.read_text()) if p.is_file() else {}
+    except (ValueError, OSError): return []
+    r = (h.get(aid) or {}).get("runs") if isinstance(h, dict) else None
+    return [x for x in r if isinstance(x, dict) and x.get("date")] if isinstance(r, list) else []
+
+def annotate_watch(out, day):
+    """Adds `since`, `days_on_watch` and `change` to each account's watch, from the recorded runs before `day` (a rerun on the same day gives the same answer).
+    since: the first date of the current unbroken run of recorded days on watch, ending today. days_on_watch: worked out here. change: new, up from <w>, down from <w>, same,
+    against the previous recorded day (new when that day was not on watch or nothing is recorded). Nothing here changes a state."""
+    for aid, v in out.items():
+        w = v.get("watch")
+        if not w: continue
+        prev = sorted((r for r in history_runs(aid) if r["date"] < day), key=lambda r: r["date"])
+        since = day
+        for r in reversed(prev):
+            if not isinstance(r.get("watch"), dict): break
+            since = r["date"]
+        last = prev[-1].get("watch") if prev else None
+        pw = last.get("points") if isinstance(last, dict) else None
+        if not isinstance(pw, (int, float)): ch = "new"
+        elif w["points"] > pw: ch = f"up from {pw:g}"
+        elif w["points"] < pw: ch = f"down from {pw:g}"
+        else: ch = "same"
+        w["since"] = since; w["days_on_watch"] = (date.fromisoformat(day) - date.fromisoformat(since)).days; w["change"] = ch
+
+def run():
+    cfg, day = company(), today().isoformat()
+    risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts")
+    adoption, _ = final_signals("adoption", day, or_candidates=True)
+    p = ROOT / f"signals/expansion/{day}.jsonl"
+    exp = read_jsonl(p) if p.is_file() else []
+    risk_rows = final_signals("risk", day)[0]
+    gated = {g["account_id"]: g for g in (load_json(f"signals/expansion/{day}.gated.json") or [])}
+    out = {}
+    wins = {}                # confirmed wins only (docs/WINS.md rule 2): listed beside the state, never read by it
+    for w in read_jsonl(f"signals/wins/{day}.jsonl") if (ROOT / f"signals/wins/{day}.jsonl").is_file() else []:
+        if w.get("status") == "confirmed": wins.setdefault(w["account_id"], set()).add(w["trigger_id"])
+    qc = quiet_config(); qrows, qrev = quiet_rows(day)
+    for aid, a in accounts().items():
+        s = status_for(aid, risk, load_json(f"data/metrics/{aid}.json", {}), adoption, [x for x in exp if x["account_id"] == aid], gated.get(aid), cfg,
+                       [x for x in risk_rows if x.get("account_id") == aid])
+        d, dw = trend_info(aid)
+        out[aid] = {"account_name": a["name"], "segment": a["segment"], **s, "direction": d, "direction_why": dw, "wins": sorted(wins.get(aid, [])),
+                   "watch": watch_for(aid, s["status"], qrows, qrev, qc)}
+    annotate_watch(out, day)
+    notes = ([] if risk is not None else ["risk band not computed today: the risk-sentinel has not reviewed today's candidates (run /scan); red cannot show until it does"]) + ([] if p.is_file() else ["expansion signals not reviewed today: no account can show an expansion opportunity"])
+    return day, out, notes
+
+HISTORY = "state/health/history.json"
+
+def record_history(day, out, keep=90):
+    """Append today's state per account to the history; never two entries for one account on one day."""
+    p = ROOT / HISTORY; hist = json.loads(p.read_text()) if p.is_file() else {}
+    for aid, v in out.items():
+        runs = [r for r in hist.get(aid, {}).get("runs", []) if r["date"] != day]
+        runs.append({"date": day, "status": v["status"], "reasons": v["reasons"], "score": v["risk_score"], "points": v["expansion_points"],
+                     **({"watch": {"points": v["watch"]["points"], "indicators": [i["trigger_id"] for i in v["watch"]["indicators"]]}} if v.get("watch") else {})})
+        hist[aid] = {"account_name": v["account_name"], "runs": sorted(runs, key=lambda r: r["date"])[-keep:]}
+    p.write_text(json.dumps(hist, indent=1) + "\n")
+
+def main():
+    day, out, notes = run()
+    (ROOT / "state/health").mkdir(parents=True, exist_ok=True)
+    counts = {k: sum(1 for v in out.values() if v["status"] == k) for k in ORDER}
+    (ROOT / f"state/health/{day}.json").write_text(json.dumps({"date": day, "counts": counts, "notes": notes, "accounts": out}, indent=1) + "\n")
+    record_history(day, out)
+    md = "--md" in sys.argv
+    if md: print("| Status | Account | Segment | Direction | Why |\n|---|---|---|---|---|")
+    for k in ORDER:
+        for aid, v in sorted(out.items(), key=lambda kv: kv[1]["account_name"]):
+            if v["status"] != k or (k == "green" and not md and "--all" not in sys.argv): continue
+            extra = f" [{v['parked_expansion']['note']}: {', '.join(v['parked_expansion']['triggers'])}]" if v["parked_expansion"] else ""
+            print(f"| {v['label']} | {v['account_name']} | {v['segment']} | {v['direction']} | {'; '.join(v['why'])}{extra} |" if md else f"{v['label']:<18} {v['account_name']} ({v['segment']}): {'; '.join(v['why'])}{extra}")
+    LABEL.update(labels(company()))
+    wl = [v for v in out.values() if v.get("watch")]
+    if wl: print(f"green, on watch (beside the state, never changing it): {len(wl)} account(s): " + ", ".join(v["account_name"] for v in sorted(wl, key=lambda v: v["account_name"])))
+    dc = {k: sum(1 for v in out.values() if v["direction"] == k) for k in DIRECTIONS}
+    print(("\n" if md else "") + "direction (beside the state, never changing it): " + ", ".join(f"{k} {dc[k]}" for k in DIRECTIONS))
+    print("status counts: " + ", ".join(f"{LABEL[k]} {counts[k]}" for k in ORDER) + f" -> state/health/{day}.json")
+    for n in notes: print(f"note: {n}")
+
+if __name__ == "__main__":
+    main()

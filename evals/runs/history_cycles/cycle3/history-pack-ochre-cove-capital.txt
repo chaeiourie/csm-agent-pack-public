@@ -1,0 +1,20 @@
+History pack for Ochre Cove Capital (001LR17300000DUMMY), for prep
+As of 2026-11-14; history on; memory built 2026-11-14 with history on
+Direction: worsening. Activation fell 12.0 points from 87.4% on 5 October 2026 to 75.4% on 14 November 2026 (29 points over 40 days); active share moved 0.0 points (within 2.0) from 88.6% on 5 October 2026 to 88.6% on 14 November 2026 (29 points over 40 days).
+trend activation_pct: first 87.4 on 2026-10-05, last 75.4 on 2026-11-14, change -12.0 points, 29 readings, gaps 5 (2026-10-09 to 2026-10-12, 3 days; 2026-10-16 to 2026-10-19, 3 days), falling (derived)
+trend activation_pct last year: not available: 0 snapshots between 15 August 2025 to 14 November 2025 (derived)
+trend active_30d_pct: first 88.6 on 2026-10-05, last 88.6 on 2026-11-14, change 0.0 points, 29 readings, gaps 5 (2026-10-09 to 2026-10-12, 3 days; 2026-10-16 to 2026-10-19, 3 days), flat (derived)
+trend licensed: first 4150 on 2026-10-05, last 4150 on 2026-11-14, change 0 seats, 29 readings, gaps 5 (2026-10-09 to 2026-10-12, 3 days; 2026-10-16 to 2026-10-19, 3 days), flat (derived)
+trend health_score: first 64 on 2026-10-05, last 84 on 2026-11-14, change 20 points, 29 readings, gaps 5 (2026-10-09 to 2026-10-12, 3 days; 2026-10-16 to 2026-10-19, 3 days), rising (derived)
+trend nps: first 6 on 2026-10-05, last 6 on 2026-11-14, change 0 points, 29 readings, gaps 5 (2026-10-09 to 2026-10-12, 3 days; 2026-10-16 to 2026-10-19, 3 days), flat (derived)
+trend features_in_use: first 5 on 2026-10-05, last 5 on 2026-11-14, change 0 features, 29 readings, gaps 5 (2026-10-09 to 2026-10-12, 3 days; 2026-10-16 to 2026-10-19, 3 days), flat (derived)
+trend touch_gap_days: first 20 on 2026-10-07, last 16 on 2026-11-10, change -4 days, 3 readings, gaps none, falling (derived)
+trend deal: 29 snapshots; no close date moved later and no stage moved backward (derived)
+trend not assessed: tickets_opened: not assessed: 1 point over 0 days in the last 91 days; needs at least 3 points spanning 28 days (coverage starts 2026-10-04, the earliest ticket created date; only buckets fully inside it count)
+trend candidate T-01 (shadow, for adoption): Activation fell at 28 snapshots in a row, by 12.0 points from 87.4% on 5 October 2026 to 75.4% on 14 November 2026 (29 points over 40 days). No single 30-day drop reached the 10-point alert (largest 9.0 points). [evidence 2026-10-05, 2026-11-14]
+trend candidate T-04 (shadow, for risk): Health score is rising (64 on 5 October 2026 to 84 on 14 November 2026) while activation fell 12.0 points from 87.4% on 5 October 2026 to 75.4% on 14 November 2026. [evidence 2026-10-05, 2026-11-14]
+note 2026-11-10 Meeting (4 days old): Reviewed adoption, open tickets and the plan for the next quarter.
+note 2026-10-25 Update (20 days old): Contract and contact details confirmed with the customer.
+note 2026-10-07 Email (38 days old): Sent the notes and the agreed next steps.
+note 2026-09-17 Meeting (58 days old): Reviewed adoption, open tickets and the plan for the next quarter.
+Not assessed: said_before: no outbox or write log; past_signals: no reviewed signal file for this account in the last 365 days

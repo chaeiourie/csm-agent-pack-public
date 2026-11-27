@@ -1,0 +1,1056 @@
+{
+ "date": "2026-11-14",
+ "counts": {
+  "red": 0,
+  "yellow": 11,
+  "green_expansion": 13,
+  "green": 36
+ },
+ "notes": [],
+ "accounts": {
+  "001TR00010000DUMMY": {
+   "account_name": "Harbourline Facilities Services",
+   "segment": "white_glove",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "expansion points 20.0, below the threshold of 30"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 20.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-05",
+     "points": 20.0,
+     "signal_id": "expansion-E-05-001TR00010000DUMMY-2026-11-14",
+     "play": "new-entity"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00020000DUMMY": {
+   "account_name": "Kestrel Grounds and Landscaping",
+   "segment": "white_glove",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 10.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00030000DUMMY": {
+   "account_name": "Meridian Quay Building Services",
+   "segment": "white_glove",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 24.2,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00040000DUMMY": {
+   "account_name": "Tanjong Air Conditioning Group",
+   "segment": "white_glove",
+   "status": "yellow",
+   "label": "Yellow",
+   "why": [
+    "open high-severity adoption signal(s) A-04"
+   ],
+   "risk_band": "green",
+   "risk_score": 15.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00050000DUMMY": {
+   "account_name": "Aozora Elevator Works",
+   "segment": "white_glove",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00060000DUMMY": {
+   "account_name": "Southern Cross Refrigeration",
+   "segment": "white_glove",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 22.5,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00070000DUMMY": {
+   "account_name": "Pebble Lane Plumbing",
+   "segment": "scale",
+   "status": "yellow",
+   "label": "Yellow",
+   "why": [
+    "open high-severity adoption signal(s) A-01"
+   ],
+   "risk_band": "green",
+   "risk_score": 15.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00080000DUMMY": {
+   "account_name": "Lumen Kite Electrical",
+   "segment": "scale",
+   "status": "yellow",
+   "label": "Yellow",
+   "why": [
+    "open high-severity adoption signal(s) A-02, A-15"
+   ],
+   "risk_band": "green",
+   "risk_score": 15.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00090000DUMMY": {
+   "account_name": "Ridgeback Engineering",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 5.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00100000DUMMY": {
+   "account_name": "Saffron Street Cleaning",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00110000DUMMY": {
+   "account_name": "Tidewater Pool Services",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00120000DUMMY": {
+   "account_name": "Banyan Row Roofing",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00130000DUMMY": {
+   "account_name": "Quillfeather Fire Protection",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00140000DUMMY": {
+   "account_name": "Orchid Bay Pest Control",
+   "segment": "scale",
+   "status": "yellow",
+   "label": "Yellow",
+   "why": [
+    "1 open P1 ticket(s)"
+   ],
+   "risk_band": "green",
+   "risk_score": 12.2,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00150000DUMMY": {
+   "account_name": "Granite Fern Landscapes",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 14.5,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00160000DUMMY": {
+   "account_name": "Kopi Lane Facilities",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 15.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00170000DUMMY": {
+   "account_name": "Wattlebird Gas Fitting",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 10.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00180000DUMMY": {
+   "account_name": "Hinoki Lift Services",
+   "segment": "scale",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 30.0 (threshold 30): E-01 30.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 30.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-01",
+     "points": 30.0,
+     "signal_id": "expansion-E-01-001TR00180000DUMMY-2026-11-14",
+     "play": "licence-true-up"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00190000DUMMY": {
+   "account_name": "Monsoon Peak Drainage",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 14.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00200000DUMMY": {
+   "account_name": "Blue Gum Solar",
+   "segment": "scale",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 30.0 (threshold 30): E-01 30.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 10.0,
+   "expansion_points": 30.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-01",
+     "points": 30.0,
+     "signal_id": "expansion-E-01-001TR00200000DUMMY-2026-11-14",
+     "play": "licence-true-up"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00210000DUMMY": {
+   "account_name": "Paper Crane Security Systems",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00220000DUMMY": {
+   "account_name": "Sandalwood Property Maintenance",
+   "segment": "scale",
+   "status": "yellow",
+   "label": "Yellow",
+   "why": [
+    "risk band yellow (score 28.8)"
+   ],
+   "risk_band": "yellow",
+   "risk_score": 28.8,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00230000DUMMY": {
+   "account_name": "Coral Shelf Marine",
+   "segment": "scale",
+   "status": "yellow",
+   "label": "Yellow",
+   "why": [
+    "risk band yellow (score 25.0)",
+    "open high-severity adoption signal(s) A-14"
+   ],
+   "risk_band": "yellow",
+   "risk_score": 25.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00240000DUMMY": {
+   "account_name": "Lantern Hill Electrical",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00250000DUMMY": {
+   "account_name": "Teak and Tin Appliance Repair",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00260000DUMMY": {
+   "account_name": "Silver Fern Gas Services",
+   "segment": "scale",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 30.0 (threshold 30): E-03 30.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 30.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-03",
+     "points": 30.0,
+     "signal_id": "expansion-E-03-001TR00260000DUMMY-2026-11-14",
+     "play": "assure-pitch"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00270000DUMMY": {
+   "account_name": "Jacaranda Home Services",
+   "segment": "scale",
+   "status": "yellow",
+   "label": "Yellow",
+   "why": [
+    "open high-severity adoption signal(s) A-06"
+   ],
+   "risk_band": "green",
+   "risk_score": 15.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00280000DUMMY": {
+   "account_name": "Mangrove Fibre Installs",
+   "segment": "scale",
+   "status": "yellow",
+   "label": "Yellow",
+   "why": [
+    "risk band yellow (score 36.7)",
+    "1 open P1 ticket(s)"
+   ],
+   "risk_band": "yellow",
+   "risk_score": 36.7,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": {
+    "points": 0,
+    "triggers": [
+     "E-02"
+    ],
+    "note": "expansion evidence parked: resolve the risk first"
+   }
+  },
+  "001TR00290000DUMMY": {
+   "account_name": "Ironbark Construction",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00300000DUMMY": {
+   "account_name": "Plum Blossom Garden Care",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00310000DUMMY": {
+   "account_name": "Kingfisher Home Repairs",
+   "segment": "scale",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 30.0 (threshold 30): E-02 30.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 30.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-02",
+     "points": 30.0,
+     "signal_id": "expansion-E-02-001TR00310000DUMMY-2026-11-14",
+     "play": "access-pitch"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00320000DUMMY": {
+   "account_name": "Hilltop Window Cleaning",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 10.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00330000DUMMY": {
+   "account_name": "Driftwood Heating",
+   "segment": "scale",
+   "status": "yellow",
+   "label": "Yellow",
+   "why": [
+    "open high-severity adoption signal(s) A-14"
+   ],
+   "risk_band": "green",
+   "risk_score": 15.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00340000DUMMY": {
+   "account_name": "Cinnamon Quay Kitchen Services",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00350000DUMMY": {
+   "account_name": "Glasshouse Glazing",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 23.6,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR00360000DUMMY": {
+   "account_name": "Wombat Burrow Irrigation",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 10.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01010000DUMMY": {
+   "account_name": "Larkspur Facilities",
+   "segment": "white_glove",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 50.0 (threshold 30): E-02 30.0, E-05 20.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 50.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-02",
+     "points": 30.0,
+     "signal_id": "expansion-E-02-001TR01010000DUMMY-2026-11-14",
+     "play": "access-pitch"
+    },
+    {
+     "trigger_id": "E-05",
+     "points": 20.0,
+     "signal_id": "expansion-E-05-001TR01010000DUMMY-2026-11-14",
+     "play": "new-entity"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01020000DUMMY": {
+   "account_name": "Banyan Tree Plumbing",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "expansion points 7.5, below the threshold of 30"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 7.5,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-02",
+     "points": 7.5,
+     "signal_id": "expansion-E-02-001TR01020000DUMMY-2026-11-14",
+     "play": "access-pitch"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01030000DUMMY": {
+   "account_name": "Mistral Bay Gas Services",
+   "segment": "white_glove",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 30.0 (threshold 30): E-03 30.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 10.0,
+   "expansion_points": 30.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-03",
+     "points": 30.0,
+     "signal_id": "expansion-E-03-001TR01030000DUMMY-2026-11-14",
+     "play": "assure-pitch"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01040000DUMMY": {
+   "account_name": "Quokka Electrical",
+   "segment": "white_glove",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 50.0 (threshold 30): E-01 30.0, E-05 20.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 5.0,
+   "expansion_points": 50.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-01",
+     "points": 30.0,
+     "signal_id": "expansion-E-01-001TR01040000DUMMY-2026-11-14",
+     "play": "licence-true-up"
+    },
+    {
+     "trigger_id": "E-05",
+     "points": 20.0,
+     "signal_id": "expansion-E-05-001TR01040000DUMMY-2026-11-14",
+     "play": "new-entity"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01050000DUMMY": {
+   "account_name": "Pepper Vine Fire Safety",
+   "segment": "scale",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 30.0 (threshold 30): E-03 30.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 30.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-03",
+     "points": 30.0,
+     "signal_id": "expansion-E-03-001TR01050000DUMMY-2026-11-14",
+     "play": "assure-pitch"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01060000DUMMY": {
+   "account_name": "Ironbark Building Services",
+   "segment": "white_glove",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 30.0 (threshold 30): E-03 30.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 30.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-03",
+     "points": 30.0,
+     "signal_id": "expansion-E-03-001TR01060000DUMMY-2026-11-14",
+     "play": "assure-pitch"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01070000DUMMY": {
+   "account_name": "Saltbush Solar",
+   "segment": "scale",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 30.0 (threshold 30): E-01 30.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 5.0,
+   "expansion_points": 30.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-01",
+     "points": 30.0,
+     "signal_id": "expansion-E-01-001TR01070000DUMMY-2026-11-14",
+     "play": "licence-true-up"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01080000DUMMY": {
+   "account_name": "Kumquat Home Services",
+   "segment": "scale",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 30.0 (threshold 30): E-02 30.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 30.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-02",
+     "points": 30.0,
+     "signal_id": "expansion-E-02-001TR01080000DUMMY-2026-11-14",
+     "play": "access-pitch"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01090000DUMMY": {
+   "account_name": "Firefly Security Installs",
+   "segment": "scale",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 50.0 (threshold 30): E-01 30.0, E-05 20.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 5.0,
+   "expansion_points": 50.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-01",
+     "points": 30.0,
+     "signal_id": "expansion-E-01-001TR01090000DUMMY-2026-11-14",
+     "play": "licence-true-up"
+    },
+    {
+     "trigger_id": "E-05",
+     "points": 20.0,
+     "signal_id": "expansion-E-05-001TR01090000DUMMY-2026-11-14",
+     "play": "new-entity"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01100000DUMMY": {
+   "account_name": "Wattle Grove Grounds",
+   "segment": "scale",
+   "status": "green_expansion",
+   "label": "Green + expansion",
+   "why": [
+    "expansion points 30.0 (threshold 30): E-01 30.0"
+   ],
+   "risk_band": "green",
+   "risk_score": 10.0,
+   "expansion_points": 30.0,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-01",
+     "points": 30.0,
+     "signal_id": "expansion-E-01-001TR01100000DUMMY-2026-11-14",
+     "play": "licence-true-up"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01110000DUMMY": {
+   "account_name": "Granite Peak Mechanical",
+   "segment": "white_glove",
+   "status": "yellow",
+   "label": "Yellow",
+   "why": [
+    "risk band yellow (score 38.6)"
+   ],
+   "risk_band": "yellow",
+   "risk_score": 38.6,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01120000DUMMY": {
+   "account_name": "Silver Wattle Utility Services",
+   "segment": "white_glove",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 11.4,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01130000DUMMY": {
+   "account_name": "Monsoon Air Conditioning",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 20.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01140000DUMMY": {
+   "account_name": "Lotus Pond Appliance Repair",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 23.1,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01150000DUMMY": {
+   "account_name": "Cedar Row Property Services",
+   "segment": "white_glove",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 22.2,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01160000DUMMY": {
+   "account_name": "Bluebell Elevator Services",
+   "segment": "white_glove",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 21.9,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01170000DUMMY": {
+   "account_name": "Heron Lake Water Services",
+   "segment": "white_glove",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "expansion points 7.5, below the threshold of 30"
+   ],
+   "risk_band": "green",
+   "risk_score": 21.4,
+   "expansion_points": 7.5,
+   "expansion_parts": [
+    {
+     "trigger_id": "E-03",
+     "points": 7.5,
+     "signal_id": "expansion-E-03-001TR01170000DUMMY-2026-11-14",
+     "play": "assure-pitch"
+    }
+   ],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01180000DUMMY": {
+   "account_name": "Thistle Down Cleaning",
+   "segment": "scale",
+   "status": "yellow",
+   "label": "Yellow",
+   "why": [
+    "1 open P1 ticket(s)"
+   ],
+   "risk_band": "green",
+   "risk_score": 19.2,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": {
+    "points": 0,
+    "triggers": [
+     "E-03"
+    ],
+    "note": "expansion evidence parked: resolve the risk first"
+   }
+  },
+  "001TR01190000DUMMY": {
+   "account_name": "Harbour Mist Pest Control",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 15.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01200000DUMMY": {
+   "account_name": "Juniper Ridge Fire Protection",
+   "segment": "white_glove",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 5.0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01210000DUMMY": {
+   "account_name": "Opal Coast Pool Services",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01220000DUMMY": {
+   "account_name": "Marlin Deep Marine Services",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01230000DUMMY": {
+   "account_name": "Sandalwood Garden Care",
+   "segment": "scale",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  },
+  "001TR01240000DUMMY": {
+   "account_name": "Tamarind Heating",
+   "segment": "white_glove",
+   "status": "green",
+   "label": "Green",
+   "why": [
+    "no open risk and no expansion evidence"
+   ],
+   "risk_band": "green",
+   "risk_score": 0,
+   "expansion_points": 0,
+   "expansion_parts": [],
+   "brief_opener": false,
+   "parked_expansion": null
+  }
+ }
+}

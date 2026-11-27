@@ -1,0 +1,7 @@
+Id,Name,Tier,ARR__c,Contract_End_Date__c,Customer_Since__c,Workspaces_Purchased__c,Committed_Monthly_API_Calls__c,Website,Description
+001X00000VRT001,Mossgate Payments,Strategic,310000,2027-01-31,2024-02-01,4,60000000,https://x.example,Champion is the Head of Platform.
+001X00000VRT002,Nettlefold Health,Growth,90000,2027-06-30,2025-01-15,2,10000000,https://x.example,Expansion opportunity open.
+001X00000VRT003,Oxbow Media,Growth,70000,2027-03-31,2023-03-01,2,8000000,https://x.example,
+001X00000VRT004,Pipistrel Retail,Strategic,200000,2027-09-30,2022-09-01,4,30000000,https://x.example,
+001X00000VRT005,Quayle Insurance,Growth,60000,2027-05-31,2024-06-01,2,9000000,https://x.example,
+001X00000VRT006,Rookwood Travel,Growth,55000,2027-08-31,2026-10-20,2,5000000,https://x.example,

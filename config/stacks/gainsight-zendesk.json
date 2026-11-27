@@ -1,0 +1,31 @@
+{
+  "name": "gainsight-zendesk",
+  "label": "Gainsight as the customer record, Zendesk support, Gong calls",
+  "about": "For a CS team that works from Gainsight and has no direct CRM export: the company list, ARR, renewal date and contacts come from Gainsight reports; tickets come from Zendesk. Opportunities and product subscriptions are not available, so the renewal-motion check reports renewals due without claiming a motion is missing, and expansion pitches ask the CSM to confirm what is owned.",
+  "systems": {"crm": "not exported (Gainsight holds the synced fields)", "cs_platform": "Gainsight", "support": "Zendesk", "calls": "Gong", "usage": "a Gainsight usage report or the vendor's export"},
+  "company_key": "account_id",
+  "sources": {
+    "account": {"file": "gainsight/company_report.csv", "system": "Gainsight Company report", "patterns": ["gainsight/*company*.csv"],
+      "aliases": {"id": ["Company ID"], "name": ["Company Name"], "arr": ["ARR"], "renewal_date": ["Renewal Date"], "contract_start": ["Original Contract Date"], "segment": ["Segment"],
+                  "industry": ["Industry"], "country": ["Billing Country"], "website": ["Website"], "employees": ["Employees"], "term_months": ["Term (Months)"], "channel_model": ["Route to Market"],
+                  "partner_name": ["Partner"], "contract_year": ["Year of Term"], "competitors": ["Competitors"]}},
+    "gs_company": {"file": "gainsight/company_report.csv", "system": "Gainsight Company report",
+      "aliases": {"account_id": ["Company ID"], "gsid": ["Company ID"], "health_score": ["Overall Score"], "lifecycle_stage": ["Stage"], "nps": ["NPS Score"], "last_touch": ["Last Activity Date"],
+                  "seasonality": ["Seasonality"], "accounting_sync_expiry": ["Accounting Sync Expiry"], "payroll_key_expiry": ["Payroll Sync Key Expiry"], "maps_key_expiry": ["Maps API Key Expiry"], "trained_admins": ["Certified Admins"]}},
+    "contact": {"file": "gainsight/person_report.csv", "system": "Gainsight Person report",
+      "aliases": {"account_id": ["Company ID"], "email": ["Email"], "first_name": ["First Name"], "last_name": ["Last Name"], "title": ["Title"], "role": ["Role"], "status": ["Status"], "last_activity": ["Last Activity"]}},
+    "subscription": {"absent": true, "why": "no product or contract-line export; products owned are unknown, so expansion signals say 'confirm it is not already owned'"},
+    "opportunity": {"absent": true, "why": "no CRM opportunity export; a missing renewal motion cannot be claimed"},
+    "gs_cta": {"file": "gainsight/cta_report.csv", "aliases": {"company_gsid": ["Company ID"], "name": ["CTA Name"], "type": ["CTA Type"], "status": ["Status"], "due_date": ["Due Date"], "reason": ["Reason"], "priority": ["Priority"]}},
+    "gs_timeline": {"file": "gainsight/timeline_report.csv", "aliases": {"company_gsid": ["Company ID"], "type": ["Activity Type"], "date": ["Activity Date"], "subject": ["Subject"], "notes": ["Note"]}},
+    "gs_plan": {"file": "gainsight/success_plan_report.csv", "aliases": {"company_gsid": ["Company ID"], "objective": ["Objective Name"], "due_date": ["Due Date"], "status": ["Status"], "metric": ["Metric"], "target": ["Target"]}},
+    "case": {"file": "zendesk/tickets.csv", "system": "Zendesk ticket export", "patterns": ["zendesk/*ticket*.csv"],
+      "aliases": {"id": ["Id"], "account_id": ["Organization external ID"], "created": ["Created at"], "subject": ["Subject"], "priority": ["Priority"], "status": ["Status"], "closed": ["Solved at"],
+                  "description": ["Description"], "contact_email": ["Requester email"]}}
+  },
+  "value_maps": {"case.priority": {"urgent": "P1", "high": "P2", "normal": "P3", "low": "P4"}, "case.status": {"solved": "Closed", "closed": "Closed", "open": "Open", "pending": "Open", "new": "Open", "hold": "Open"}},
+  "write_targets": {"system": "Gainsight", "timeline": "Timeline entry of type AI Signal", "cta": "CTA owned by the CSM", "ai_fields": "the AI_* fields on the Company object"},
+  "connectors": {"read": ["mcp__gainsight__*", "mcp__zendesk__* search and get", "mcp__gong__* calls and transcripts"], "write": ["mcp__gainsight__* timeline, CTA and company-field tools"],
+                 "guard": "Gainsight tools are already mapped. Zendesk tools are not: Zendesk reads are allowed, and any Zendesk tool whose name looks like a write (update, create, reply) is blocked until mapped. Gong matches the transcripts.read pattern."},
+  "owner_must_do": ["Schedule the five Gainsight reports and the Zendesk export", "Set each Zendesk organization's external id to the Gainsight company id", "Decide whether products owned can be added as a Gainsight field; until then expansion asks the CSM to confirm ownership"]
+}

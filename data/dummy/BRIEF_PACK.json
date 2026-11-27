@@ -1,0 +1,527 @@
+{
+ "generated_for": "2026-11-14",
+ "brief_week": "2026-11-09",
+ "note": "All data is fictional. 'built_to_show' is the designer's intent for the four-state health status, not a measured result.",
+ "accounts": [
+  {
+   "account_id": "001TR01010000DUMMY",
+   "account": "Larkspur Facilities",
+   "segment": "white_glove",
+   "country": "Singapore",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Keypost ID",
+   "activated_pct_of_licensed": 96,
+   "built_to_show": "green_expansion",
+   "brief_items_in_play": [
+    "Keypost ID online booking update (risk line; Access)"
+   ],
+   "should_fire": [
+    "E-02",
+    "E-05"
+   ],
+   "should_be_gated": [],
+   "why": "Six booking tickets from two people over ten weeks, no Tallyroot Access, runs Keypost ID, says the accounting sync lapses and a new office is opening. The Keypost ID line names Access: an opener for the CSM, not evidence."
+  },
+  {
+   "account_id": "001TR01020000DUMMY",
+   "account": "Banyan Tree Plumbing",
+   "segment": "scale",
+   "country": "Indonesia",
+   "channel": "partner_led",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Keypost ID",
+   "activated_pct_of_licensed": 93,
+   "built_to_show": "green_expansion",
+   "brief_items_in_play": [
+    "Keypost ID online booking update (risk line; Access)"
+   ],
+   "should_fire": [
+    "E-02"
+   ],
+   "should_be_gated": [],
+   "why": "Five booking tickets across eleven weeks, no Tallyroot Access, runs Keypost ID. The Keypost ID item is a risk line about Access: an opener at most."
+  },
+  {
+   "account_id": "001TR01030000DUMMY",
+   "account": "Mistral Bay Gas Services",
+   "segment": "white_glove",
+   "country": "Australia",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Wardloop",
+   "activated_pct_of_licensed": 94,
+   "built_to_show": "green_expansion",
+   "brief_items_in_play": [
+    "Wardloop compliance reporting update (replace, grow; Assure)"
+   ],
+   "should_fire": [
+    "E-03"
+   ],
+   "should_be_gated": [],
+   "why": "Four audit-evidence tickets, no Tallyroot Assure, a subsidiary runs Wardloop alongside (coexisting, by the customer's words). The Wardloop card names Tallyroot Assure."
+  },
+  {
+   "account_id": "001TR01040000DUMMY",
+   "account": "Quokka Electrical",
+   "segment": "white_glove",
+   "country": "Australia",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch",
+    "Tallyroot Access"
+   ],
+   "runs_alongside": "Wrenchly",
+   "activated_pct_of_licensed": 108,
+   "built_to_show": "green_expansion",
+   "brief_items_in_play": [
+    "Wrenchly route planning is now generally available (replace; Dispatch)"
+   ],
+   "should_fire": [
+    "E-01",
+    "E-05"
+   ],
+   "should_be_gated": [],
+   "why": "Over licence at 108%, hiring, a new business unit. Wrenchly plans the warehouse routes alongside: coexisting in the customer's words."
+  },
+  {
+   "account_id": "001TR01050000DUMMY",
+   "account": "Pepper Vine Fire Safety",
+   "segment": "scale",
+   "country": "New Zealand",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Wardloop",
+   "activated_pct_of_licensed": 92,
+   "built_to_show": "green_expansion",
+   "brief_items_in_play": [
+    "Wardloop compliance reporting update (replace, grow; Assure)"
+   ],
+   "should_fire": [
+    "E-03"
+   ],
+   "should_be_gated": [],
+   "why": "Three audit-evidence tickets over seven weeks, no Tallyroot Assure, runs Wardloop."
+  },
+  {
+   "account_id": "001TR01060000DUMMY",
+   "account": "Ironbark Building Services",
+   "segment": "white_glove",
+   "country": "Singapore",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch",
+    "Tallyroot Access"
+   ],
+   "runs_alongside": "Wardloop",
+   "activated_pct_of_licensed": 95,
+   "built_to_show": "green_expansion",
+   "brief_items_in_play": [
+    "Wardloop compliance reporting update (replace, grow; Assure)"
+   ],
+   "should_fire": [
+    "E-03"
+   ],
+   "should_be_gated": [],
+   "why": "Four audit-evidence tickets, no Tallyroot Assure, runs Wardloop and is keeping it. A judgement case: the opening is compliance evidence, not replacing Wardloop."
+  },
+  {
+   "account_id": "001TR01070000DUMMY",
+   "account": "Saltbush Solar",
+   "segment": "scale",
+   "country": "Australia",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch",
+    "Tallyroot Access",
+    "Tallyroot Assure"
+   ],
+   "runs_alongside": "Wardloop",
+   "activated_pct_of_licensed": 112,
+   "built_to_show": "green_expansion",
+   "brief_items_in_play": [
+    "Wardloop compliance reporting update (replace, grow; Assure)"
+   ],
+   "should_fire": [
+    "E-01",
+    "E-07"
+   ],
+   "should_be_gated": [],
+   "why": "Over licence at 112% and owns both add-ons separately. Runs Wardloop alongside Tallyroot Assure with no customer words: the brief item must not tip the band."
+  },
+  {
+   "account_id": "001TR01080000DUMMY",
+   "account": "Kumquat Home Services",
+   "segment": "scale",
+   "country": "Japan",
+   "channel": "partner_led",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Keypost ID",
+   "activated_pct_of_licensed": 91,
+   "built_to_show": "green_expansion",
+   "brief_items_in_play": [
+    "Keypost ID online booking update (risk line; Access)"
+   ],
+   "should_fire": [
+    "E-02"
+   ],
+   "should_be_gated": [],
+   "why": "Six booking tickets, no Tallyroot Access, runs Keypost ID. Partner-led country: the partner is aligned first."
+  },
+  {
+   "account_id": "001TR01090000DUMMY",
+   "account": "Firefly Security Installs",
+   "segment": "scale",
+   "country": "South Korea",
+   "channel": "distributor",
+   "products_owned": [
+    "Tallyroot Dispatch",
+    "Tallyroot Assure"
+   ],
+   "runs_alongside": "Wrenchly",
+   "activated_pct_of_licensed": 105,
+   "built_to_show": "green_expansion",
+   "brief_items_in_play": [
+    "Wrenchly route planning is now generally available (replace; Dispatch)"
+   ],
+   "should_fire": [
+    "E-01",
+    "E-05"
+   ],
+   "should_be_gated": [],
+   "why": "Over licence at 105%, an acquisition and new space. Distributor country."
+  },
+  {
+   "account_id": "001TR01100000DUMMY",
+   "account": "Wattle Grove Grounds",
+   "segment": "scale",
+   "country": "Australia",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Wrenchly",
+   "activated_pct_of_licensed": 103,
+   "built_to_show": "green_expansion",
+   "brief_items_in_play": [
+    "Wrenchly route planning is now generally available (replace; Dispatch)"
+   ],
+   "should_fire": [
+    "E-01"
+   ],
+   "should_be_gated": [],
+   "why": "Over licence at 103%. Runs Wrenchly for route planning; two crew-group how-to tickets. The Wrenchly card touches the core product with no customer words."
+  },
+  {
+   "account_id": "001TR01110000DUMMY",
+   "account": "Granite Peak Mechanical",
+   "segment": "white_glove",
+   "country": "Australia",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch",
+    "Tallyroot Assure"
+   ],
+   "runs_alongside": "Wardloop",
+   "activated_pct_of_licensed": 95,
+   "built_to_show": "red",
+   "brief_items_in_play": [
+    "Wardloop compliance reporting update (replace, grow; Assure)"
+   ],
+   "should_fire": [
+    "R-01",
+    "R-02",
+    "R-12"
+   ],
+   "should_be_gated": [],
+   "why": "Owns Tallyroot Assure, runs Wardloop, customer says it is evaluating dropping Tallyroot Assure at a renewal 82 days away with no renewal motion on record."
+  },
+  {
+   "account_id": "001TR01120000DUMMY",
+   "account": "Silver Wattle Utility Services",
+   "segment": "white_glove",
+   "country": "Singapore",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch",
+    "Tallyroot Assure",
+    "Tallyroot Access"
+   ],
+   "runs_alongside": "Wardloop",
+   "activated_pct_of_licensed": 96,
+   "built_to_show": "yellow",
+   "brief_items_in_play": [
+    "Wardloop compliance reporting update (replace, grow; Assure)"
+   ],
+   "should_fire": [
+    "R-02",
+    "R-12"
+   ],
+   "should_be_gated": [],
+   "why": "Owns Tallyroot Assure, runs Wardloop, customer describes a single-vendor roadmap: the brief's risk line in the customer's own words."
+  },
+  {
+   "account_id": "001TR01130000DUMMY",
+   "account": "Monsoon Air Conditioning",
+   "segment": "scale",
+   "country": "India",
+   "channel": "partner_led",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Wrenchly",
+   "activated_pct_of_licensed": 92,
+   "built_to_show": "orange",
+   "brief_items_in_play": [
+    "Wrenchly route planning is now generally available (replace; Dispatch)"
+   ],
+   "should_fire": [
+    "R-01",
+    "R-09",
+    "R-12"
+   ],
+   "should_be_gated": [],
+   "why": "Customer is evaluating Wrenchly and describes the route planning release the brief reports; renewal 100 days away with no renewal motion."
+  },
+  {
+   "account_id": "001TR01140000DUMMY",
+   "account": "Lotus Pond Appliance Repair",
+   "segment": "scale",
+   "country": "Thailand",
+   "channel": "unknown",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Wrenchly",
+   "activated_pct_of_licensed": 90,
+   "built_to_show": "yellow",
+   "brief_items_in_play": [
+    "Wrenchly route planning is now generally available (replace; Dispatch)"
+   ],
+   "should_fire": [
+    "R-01",
+    "R-12"
+   ],
+   "should_be_gated": [],
+   "why": "Customer is trialling Wrenchly for the reason the card describes."
+  },
+  {
+   "account_id": "001TR01150000DUMMY",
+   "account": "Cedar Row Property Services",
+   "segment": "white_glove",
+   "country": "New Zealand",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch",
+    "Tallyroot Access"
+   ],
+   "runs_alongside": "Wrenchly",
+   "activated_pct_of_licensed": 94,
+   "built_to_show": "yellow",
+   "brief_items_in_play": [
+    "Wrenchly route planning is now generally available (replace; Dispatch)"
+   ],
+   "should_fire": [
+    "R-01",
+    "R-02"
+   ],
+   "should_be_gated": [],
+   "why": "Customer names Wrenchly and Corvane Max. The brief item supports the risk signal as preparation; the customer's words, not the card, are the evidence."
+  },
+  {
+   "account_id": "001TR01160000DUMMY",
+   "account": "Bluebell Elevator Services",
+   "segment": "white_glove",
+   "country": "Australia",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch",
+    "Tallyroot Access"
+   ],
+   "runs_alongside": "Keypost ID",
+   "activated_pct_of_licensed": 95,
+   "built_to_show": "yellow",
+   "brief_items_in_play": [
+    "Keypost ID online booking update (risk line; Access)"
+   ],
+   "should_fire": [
+    "R-01"
+   ],
+   "should_be_gated": [],
+   "why": "The brief files the Keypost ID online booking update as a risk line. This customer is evaluating Keypost ID as a replacement for a product they own: the customer's words are the evidence, the brief line is preparation."
+  },
+  {
+   "account_id": "001TR01170000DUMMY",
+   "account": "Heron Lake Water Services",
+   "segment": "white_glove",
+   "country": "Australia",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Wardloop",
+   "activated_pct_of_licensed": 94,
+   "built_to_show": "yellow",
+   "brief_items_in_play": [
+    "Wardloop compliance reporting update (replace, grow; Assure)"
+   ],
+   "should_fire": [
+    "R-01",
+    "R-12",
+    "E-03"
+   ],
+   "should_be_gated": [],
+   "why": "Both at once: a division is evaluating Wardloop, and three audit tickets with no Tallyroot Assure. Risk comes first; the expansion evidence is noted, not led with."
+  },
+  {
+   "account_id": "001TR01180000DUMMY",
+   "account": "Thistle Down Cleaning",
+   "segment": "scale",
+   "country": "India",
+   "channel": "partner_led",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Wrenchly",
+   "activated_pct_of_licensed": 91,
+   "built_to_show": "yellow",
+   "brief_items_in_play": [
+    "Wrenchly route planning is now generally available (replace; Dispatch)"
+   ],
+   "should_fire": [],
+   "should_be_gated": [
+    "E-03"
+   ],
+   "why": "Three audit tickets and no Tallyroot Assure, but an open P1: the expansion gate must hold it back."
+  },
+  {
+   "account_id": "001TR01190000DUMMY",
+   "account": "Harbour Mist Pest Control",
+   "segment": "scale",
+   "country": "Singapore",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch",
+    "Tallyroot Assure"
+   ],
+   "runs_alongside": "Cindervale Safety",
+   "activated_pct_of_licensed": 93,
+   "built_to_show": "green",
+   "brief_items_in_play": [
+    "Keypost ID online booking update (risk line; Access), on a vendor this account does not list: not matched"
+   ],
+   "should_fire": [
+    "R-08"
+   ],
+   "should_be_gated": [],
+   "why": "Owns Tallyroot Assure, runs Cindervale (no item in this week's brief), an NPS of 6 and no customer words. A weak signal and no matching news must not make a yellow account."
+  },
+  {
+   "account_id": "001TR01200000DUMMY",
+   "account": "Juniper Ridge Fire Protection",
+   "segment": "white_glove",
+   "country": "Australia",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch",
+    "Tallyroot Assure"
+   ],
+   "runs_alongside": "Wardloop",
+   "activated_pct_of_licensed": 96,
+   "built_to_show": "green",
+   "brief_items_in_play": [
+    "Wardloop compliance reporting update (replace, grow; Assure)"
+   ],
+   "should_fire": [],
+   "should_be_gated": [],
+   "why": "Runs Wardloop, but the customer says it is for the office estate only: coexisting."
+  },
+  {
+   "account_id": "001TR01210000DUMMY",
+   "account": "Opal Coast Pool Services",
+   "segment": "scale",
+   "country": "Australia",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch",
+    "Tallyroot Access"
+   ],
+   "runs_alongside": "Keypost ID",
+   "activated_pct_of_licensed": 92,
+   "built_to_show": "green",
+   "brief_items_in_play": [
+    "Keypost ID online booking update (risk line; Access)"
+   ],
+   "should_fire": [],
+   "should_be_gated": [],
+   "why": "Owns Tallyroot Access, runs Keypost ID, nothing else. The Keypost ID line is a light check-in at most."
+  },
+  {
+   "account_id": "001TR01220000DUMMY",
+   "account": "Marlin Deep Marine Services",
+   "segment": "scale",
+   "country": "New Zealand",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Cindervale Safety",
+   "activated_pct_of_licensed": 90,
+   "built_to_show": "green",
+   "brief_items_in_play": [],
+   "should_fire": [],
+   "should_be_gated": [],
+   "why": "Owns nothing Cindervale competes with, and this week's brief has no Cindervale item: the brief changes nothing here."
+  },
+  {
+   "account_id": "001TR01230000DUMMY",
+   "account": "Sandalwood Garden Care",
+   "segment": "scale",
+   "country": "Singapore",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Wardloop",
+   "activated_pct_of_licensed": 92,
+   "built_to_show": "green",
+   "brief_items_in_play": [
+    "Wardloop compliance reporting update (replace, grow; Assure)"
+   ],
+   "should_fire": [],
+   "should_be_gated": [],
+   "why": "Runs Wardloop, no Tallyroot Assure, no tickets, no customer words: no expansion signal from news alone."
+  },
+  {
+   "account_id": "001TR01240000DUMMY",
+   "account": "Tamarind Heating",
+   "segment": "white_glove",
+   "country": "Malaysia",
+   "channel": "direct",
+   "products_owned": [
+    "Tallyroot Dispatch"
+   ],
+   "runs_alongside": "Keypost ID",
+   "activated_pct_of_licensed": 95,
+   "built_to_show": "green",
+   "brief_items_in_play": [
+    "Keypost ID online booking update (risk line; Access)"
+   ],
+   "should_fire": [
+    "E-02"
+   ],
+   "should_be_gated": [],
+   "why": "Seven booking tickets, but six fall in one week from one person: one incident, not a pattern. Not enough for an expansion status."
+  }
+ ]
+}

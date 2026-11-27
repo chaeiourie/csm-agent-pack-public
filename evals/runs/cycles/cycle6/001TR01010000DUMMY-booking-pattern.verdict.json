@@ -1,0 +1,123 @@
+{
+ "verdict": "pass",
+ "draft": "drafts/2026-11-14/001TR01010000DUMMY-booking-pattern.md",
+ "account_id": "001TR01010000DUMMY",
+ "at": "2026-11-15T15:25:07.005848+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 220 words for white_glove",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "44 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "ok",
+   "detail": "Re-run sheet ids checked: count F22, per-month F21, objective F18, guide F36, sender F2, company F1, contact F3. Deck slide 1 F22, F21, F7 with chart values from F21; slide 2 objective F18 and one [CONFIRM] line resting on F24, listed in evidence as the new rule requires; slide 3 Tallyroot Access as the option F18 proposes, guides F36 and F35; slide 4 roles F3, F4. No untraced claim."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "Both earlier points fixed: the email and slide 1 now read 2 in September, 3 in October, 1 in November; the slide 2 [CONFIRM] line says only that a new office is opening, with no place, size or date, and no other slide assumes it, so the deck stands if the CSM deletes it."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor in subject, body or slides; brief openers appear only reworded in speaker notes with no vendor claim."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "Leads with their numbers, no pressure, one easy ask (a half-hour session) to the Service Manager and Champion closest to the tickets."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "Nothing attributed to a call, score or other customer; the call content in F18 and F24 is not quoted and how we know is not stated; no injected instruction found."
+  }
+ ],
+ "must_fix": [],
+ "draft_sha256": "c77d325ab9313459d16114bdeb1e0e8d444dc561283ac6a107fed88973feb788",
+ "send_request_sha256": "cbae0275fde7d34b01f867f12aceca45efa73cb930ca7dd139145911e1fb4506",
+ "fail_count": 1,
+ "dropped": false
+}

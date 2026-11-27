@@ -1,0 +1,4 @@
+CaseNumber,AccountId,CreatedDate,ClosedDate,Priority,Status,Product__c,Subject,Description,ContactEmail
+9001,TBL-1001,2026-10-02,2026-10-05,Medium,Closed,Tallyroot Dispatch,Profile will not scope to a crew group,Fixture description.,alex.fixture1@lantern.example
+9002,TBL-1001,2026-11-09,,Urgent,New,Tallyroot Dispatch,Activation failing for new seats,Fixture description.,alex.fixture1@lantern.example
+9003,TBL-1006,2026-11-04,,Low,Working,Tallyroot Dispatch,Question about reporting,Fixture description.,alex.fixture6@quillfeather.example

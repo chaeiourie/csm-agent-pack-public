@@ -1,0 +1,3 @@
+# Standard library only for the sweep, the build and the checks.
+# The model step needs this one package, and only when a model key is present:
+anthropic>=2.8,<3

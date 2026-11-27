@@ -1,0 +1,465 @@
+[
+ {
+  "run": 0,
+  "shape": "daily",
+  "generator_seed": 75087,
+  "today": "2026-11-14",
+  "faults": {
+   "role_case": "001RC74290000DUMMY",
+   "blank_dates": "001RC02780000DUMMY",
+   "dup_contacts": "001RC91370000DUMMY"
+  },
+  "churners": [
+   "001RC26330000DUMMY",
+   "001RC74290000DUMMY"
+  ],
+  "noise": [
+   "001RC02780000DUMMY",
+   "001RC91370000DUMMY"
+  ],
+  "outliers": {
+   "001RC78560000DUMMY": "tiny_fleet",
+   "001RC16530000DUMMY": "huge_fleet",
+   "001RC29720000DUMMY": "brand_new",
+   "001RC05860000DUMMY": "no_contacts",
+   "001RC61460000DUMMY": "no_tickets",
+   "001RC08910000DUMMY": "no_nps",
+   "001RC75570000DUMMY": "renewal_passed",
+   "001RC20450000DUMMY": "blank_roles",
+   "001RC79480000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001RC26330000DUMMY",
+   "001RC74290000DUMMY"
+  ],
+  "states": {
+   "001RC02780000DUMMY": "green",
+   "001RC05860000DUMMY": "green",
+   "001RC08910000DUMMY": "green",
+   "001RC16530000DUMMY": "green",
+   "001RC20450000DUMMY": "green",
+   "001RC26330000DUMMY": "green",
+   "001RC29720000DUMMY": "green",
+   "001RC61460000DUMMY": "green",
+   "001RC74290000DUMMY": "green",
+   "001RC75570000DUMMY": "green",
+   "001RC78560000DUMMY": "green",
+   "001RC79480000DUMMY": "green",
+   "001RC91370000DUMMY": "green"
+  },
+  "fired": {
+   "001RC02780000DUMMY": [],
+   "001RC26330000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10"
+   ],
+   "001RC74290000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-05",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10"
+   ],
+   "001RC91370000DUMMY": [
+    "Q-05"
+   ]
+  },
+  "problems": [],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/gc3/run0/repo"
+ },
+ {
+  "run": 1,
+  "shape": "daily",
+  "generator_seed": 86229,
+  "today": "2026-11-14",
+  "faults": {
+   "role_case": "001SM77330000DUMMY",
+   "churner_p1": "001SM48060000DUMMY",
+   "blank_dates": "001SM81890000DUMMY",
+   "dup_contacts": "001SM81890000DUMMY"
+  },
+  "churners": [
+   "001SM48060000DUMMY",
+   "001SM77330000DUMMY"
+  ],
+  "noise": [
+   "001SM86680000DUMMY",
+   "001SM81890000DUMMY"
+  ],
+  "outliers": {
+   "001SM72110000DUMMY": "tiny_fleet",
+   "001SM44240000DUMMY": "huge_fleet",
+   "001SM19800000DUMMY": "brand_new",
+   "001SM75760000DUMMY": "no_contacts",
+   "001SM18080000DUMMY": "no_tickets",
+   "001SM22340000DUMMY": "no_nps",
+   "001SM93450000DUMMY": "renewal_passed",
+   "001SM15710000DUMMY": "blank_roles",
+   "001SM70160000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001SM22340000DUMMY",
+   "001SM70160000DUMMY",
+   "001SM77330000DUMMY"
+  ],
+  "states": {
+   "001SM15710000DUMMY": "green",
+   "001SM18080000DUMMY": "green",
+   "001SM19800000DUMMY": "green",
+   "001SM22340000DUMMY": "green",
+   "001SM44240000DUMMY": "green",
+   "001SM48060000DUMMY": "yellow",
+   "001SM70160000DUMMY": "green",
+   "001SM72110000DUMMY": "green",
+   "001SM75760000DUMMY": "green",
+   "001SM77330000DUMMY": "green",
+   "001SM81890000DUMMY": "green",
+   "001SM86680000DUMMY": "green",
+   "001SM93450000DUMMY": "green"
+  },
+  "fired": {
+   "001SM48060000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10"
+   ],
+   "001SM77330000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-05",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10",
+    "Q-11"
+   ],
+   "001SM81890000DUMMY": [
+    "Q-05"
+   ],
+   "001SM86680000DUMMY": [
+    "Q-01"
+   ]
+  },
+  "problems": [
+   {
+    "invariant": "G12",
+    "detail": "future_activity 001SM70160000DUMMY watched (daily): fired ['Q-01', 'Q-11', 'Q-12'], families ['commercial', 'relationship'], points 6"
+   }
+  ],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/gc3/run1/repo"
+ },
+ {
+  "run": 2,
+  "shape": "daily",
+  "generator_seed": 78544,
+  "today": "2026-11-14",
+  "faults": {
+   "role_case": "001GT05550000DUMMY",
+   "churner_p1": "001GT53840000DUMMY",
+   "blank_dates": "001GT93920000DUMMY",
+   "dup_contacts": "001GT44730000DUMMY"
+  },
+  "churners": [
+   "001GT53840000DUMMY",
+   "001GT05550000DUMMY"
+  ],
+  "noise": [
+   "001GT44730000DUMMY",
+   "001GT93920000DUMMY"
+  ],
+  "outliers": {
+   "001GT53850000DUMMY": "tiny_fleet",
+   "001GT11860000DUMMY": "huge_fleet",
+   "001GT37310000DUMMY": "brand_new",
+   "001GT39070000DUMMY": "no_contacts",
+   "001GT56770000DUMMY": "no_tickets",
+   "001GT48230000DUMMY": "no_nps",
+   "001GT35650000DUMMY": "renewal_passed",
+   "001GT20900000DUMMY": "blank_roles",
+   "001GT09540000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001GT05550000DUMMY",
+   "001GT09540000DUMMY"
+  ],
+  "states": {
+   "001GT05550000DUMMY": "green",
+   "001GT09540000DUMMY": "green",
+   "001GT11860000DUMMY": "green",
+   "001GT20900000DUMMY": "green",
+   "001GT35650000DUMMY": "green",
+   "001GT37310000DUMMY": "green",
+   "001GT39070000DUMMY": "green",
+   "001GT44730000DUMMY": "green",
+   "001GT48230000DUMMY": "green",
+   "001GT53840000DUMMY": "yellow",
+   "001GT53850000DUMMY": "green",
+   "001GT56770000DUMMY": "green",
+   "001GT93920000DUMMY": "green"
+  },
+  "fired": {
+   "001GT05550000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-05",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10",
+    "Q-11"
+   ],
+   "001GT44730000DUMMY": [
+    "Q-01"
+   ],
+   "001GT53840000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10"
+   ],
+   "001GT93920000DUMMY": [
+    "Q-05"
+   ]
+  },
+  "problems": [
+   {
+    "invariant": "G12",
+    "detail": "future_activity 001GT09540000DUMMY watched (daily): fired ['Q-01', 'Q-11', 'Q-12'], families ['commercial', 'relationship'], points 6"
+   }
+  ],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/gc3/run2/repo"
+ },
+ {
+  "run": 3,
+  "shape": "split",
+  "generator_seed": 64019,
+  "today": "2026-11-14",
+  "faults": {
+   "role_case": "001HG31360000DUMMY",
+   "churner_p1": "001HG06700000DUMMY",
+   "blank_dates": "001HG65120000DUMMY"
+  },
+  "churners": [
+   "001HG31360000DUMMY",
+   "001HG06700000DUMMY"
+  ],
+  "noise": [
+   "001HG65120000DUMMY",
+   "001HG97480000DUMMY"
+  ],
+  "outliers": {
+   "001HG42390000DUMMY": "tiny_fleet",
+   "001HG69380000DUMMY": "huge_fleet",
+   "001HG39570000DUMMY": "brand_new",
+   "001HG79820000DUMMY": "no_contacts",
+   "001HG52900000DUMMY": "no_tickets",
+   "001HG20010000DUMMY": "no_nps",
+   "001HG87970000DUMMY": "renewal_passed",
+   "001HG68230000DUMMY": "blank_roles",
+   "001HG34310000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001HG31360000DUMMY"
+  ],
+  "states": {
+   "001HG06700000DUMMY": "yellow",
+   "001HG20010000DUMMY": "green",
+   "001HG31360000DUMMY": "green",
+   "001HG34310000DUMMY": "green",
+   "001HG39570000DUMMY": "green",
+   "001HG42390000DUMMY": "green",
+   "001HG52900000DUMMY": "green",
+   "001HG65120000DUMMY": "green",
+   "001HG68230000DUMMY": "green",
+   "001HG69380000DUMMY": "green",
+   "001HG79820000DUMMY": "green",
+   "001HG87970000DUMMY": "green",
+   "001HG97480000DUMMY": "green"
+  },
+  "fired": {
+   "001HG06700000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-07",
+    "Q-08",
+    "Q-09"
+   ],
+   "001HG31360000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-04",
+    "Q-07",
+    "Q-08",
+    "Q-09"
+   ],
+   "001HG65120000DUMMY": [],
+   "001HG97480000DUMMY": [
+    "Q-04"
+   ]
+  },
+  "problems": [],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/gc3/run3/repo"
+ },
+ {
+  "run": 4,
+  "shape": "daily",
+  "generator_seed": 54140,
+  "today": "2026-11-14",
+  "faults": {
+   "dup_contacts": "001EG90950000DUMMY"
+  },
+  "churners": [
+   "001EG95580000DUMMY",
+   "001EG68880000DUMMY"
+  ],
+  "noise": [
+   "001EG90950000DUMMY",
+   "001EG41690000DUMMY"
+  ],
+  "outliers": {
+   "001EG41850000DUMMY": "tiny_fleet",
+   "001EG16870000DUMMY": "huge_fleet",
+   "001EG30620000DUMMY": "brand_new",
+   "001EG93450000DUMMY": "no_contacts",
+   "001EG56850000DUMMY": "no_tickets",
+   "001EG60680000DUMMY": "no_nps",
+   "001EG83660000DUMMY": "renewal_passed",
+   "001EG48820000DUMMY": "blank_roles",
+   "001EG69730000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001EG68880000DUMMY",
+   "001EG95580000DUMMY"
+  ],
+  "states": {
+   "001EG16870000DUMMY": "green",
+   "001EG30620000DUMMY": "green",
+   "001EG41690000DUMMY": "green",
+   "001EG41850000DUMMY": "green",
+   "001EG48820000DUMMY": "green",
+   "001EG56850000DUMMY": "green",
+   "001EG60680000DUMMY": "green",
+   "001EG68880000DUMMY": "green",
+   "001EG69730000DUMMY": "yellow",
+   "001EG83660000DUMMY": "green",
+   "001EG90950000DUMMY": "green",
+   "001EG93450000DUMMY": "green",
+   "001EG95580000DUMMY": "green"
+  },
+  "fired": {
+   "001EG41690000DUMMY": [
+    "Q-05"
+   ],
+   "001EG68880000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-05",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10",
+    "Q-11"
+   ],
+   "001EG90950000DUMMY": [
+    "Q-01"
+   ],
+   "001EG95580000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10",
+    "Q-11"
+   ]
+  },
+  "problems": [],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/gc3/run4/repo"
+ },
+ {
+  "run": 5,
+  "shape": "daily",
+  "generator_seed": 34961,
+  "today": "2026-11-14",
+  "faults": {
+   "role_case": "001FP12250000DUMMY"
+  },
+  "churners": [
+   "001FP52760000DUMMY",
+   "001FP12250000DUMMY"
+  ],
+  "noise": [
+   "001FP13060000DUMMY",
+   "001FP95600000DUMMY"
+  ],
+  "outliers": {
+   "001FP26650000DUMMY": "tiny_fleet",
+   "001FP61140000DUMMY": "huge_fleet",
+   "001FP84130000DUMMY": "brand_new",
+   "001FP15640000DUMMY": "no_contacts",
+   "001FP93910000DUMMY": "no_tickets",
+   "001FP14900000DUMMY": "no_nps",
+   "001FP92860000DUMMY": "renewal_passed",
+   "001FP06250000DUMMY": "blank_roles",
+   "001FP35570000DUMMY": "future_activity"
+  },
+  "watched": [
+   "001FP12250000DUMMY",
+   "001FP52760000DUMMY"
+  ],
+  "states": {
+   "001FP06250000DUMMY": "green",
+   "001FP12250000DUMMY": "green",
+   "001FP13060000DUMMY": "green",
+   "001FP14900000DUMMY": "green",
+   "001FP15640000DUMMY": "green",
+   "001FP26650000DUMMY": "green",
+   "001FP35570000DUMMY": "green",
+   "001FP52760000DUMMY": "green",
+   "001FP61140000DUMMY": "green",
+   "001FP84130000DUMMY": "green",
+   "001FP92860000DUMMY": "green",
+   "001FP93910000DUMMY": "green",
+   "001FP95600000DUMMY": "green"
+  },
+  "fired": {
+   "001FP12250000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-05",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10"
+   ],
+   "001FP13060000DUMMY": [
+    "Q-01"
+   ],
+   "001FP52760000DUMMY": [
+    "Q-01",
+    "Q-02",
+    "Q-07",
+    "Q-08",
+    "Q-09",
+    "Q-10",
+    "Q-11"
+   ],
+   "001FP95600000DUMMY": [
+    "Q-05"
+   ]
+  },
+  "problems": [],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/gc3/run5/repo"
+ }
+]

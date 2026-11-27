@@ -1,0 +1,65 @@
+{
+  "schema": "csm.brief_mirror/1",
+  "source": {
+    "repository": "apps/sentinel/state",
+    "built_by": "apps/sentinel (config/market.json)"
+  },
+  "mirrored_at": "2026-11-27T09:46:11+08:00",
+  "newest_published_week": "2026-11-16",
+  "newest_week_in_state": "2026-11-16",
+  "unpublished_weeks": [],
+  "published_weeks": [
+    "2026-11-09",
+    "2026-11-16"
+  ],
+  "files": [
+    {
+      "path": "2026/11/index.html",
+      "source": "dist/2026/11/index.html",
+      "source_sha256": "2b738993995a0ffef90163467cf8721a15c64a9217100b09bf511d4a3eeba0b6",
+      "mirrored_sha256": "2b738993995a0ffef90163467cf8721a15c64a9217100b09bf511d4a3eeba0b6",
+      "mode": "copied_unchanged"
+    },
+    {
+      "path": "2026/11/week-of-09-november.html",
+      "source": "dist/2026/11/week-of-09-november.html",
+      "source_sha256": "a623b9b8c607bc230c9f5f73dedefbe88ca97c4d91e04c5a508e92deae56bea0",
+      "mirrored_sha256": "a623b9b8c607bc230c9f5f73dedefbe88ca97c4d91e04c5a508e92deae56bea0",
+      "mode": "copied_unchanged"
+    },
+    {
+      "path": "2026/11/week-of-16-november.html",
+      "source": "dist/2026/11/week-of-16-november.html",
+      "source_sha256": "c6902a146283bf8bff34fab6b950c669663c445b9ad0f3c510b177a15e83afee",
+      "mirrored_sha256": "c6902a146283bf8bff34fab6b950c669663c445b9ad0f3c510b177a15e83afee",
+      "mode": "copied_unchanged"
+    },
+    {
+      "path": "assets/site.css",
+      "source": "dist/assets/site.css",
+      "source_sha256": "114eb9bfd48611433dc7ec52e5a7a31390a0ea92f436c462f01fdbc63a6163fb",
+      "mirrored_sha256": "114eb9bfd48611433dc7ec52e5a7a31390a0ea92f436c462f01fdbc63a6163fb",
+      "mode": "copied_unchanged"
+    },
+    {
+      "path": "index.html",
+      "source": "dist/index.html",
+      "source_sha256": "dbbdacd1088b9a3cb494b1d09fc744474e8712074fa496cb2e86781dc0299542",
+      "mirrored_sha256": "dbbdacd1088b9a3cb494b1d09fc744474e8712074fa496cb2e86781dc0299542",
+      "mode": "copied_unchanged"
+    },
+    {
+      "path": "months.html",
+      "source": "dist/months.html",
+      "source_sha256": "fdb53f4c4dba9f970320275fce74737a16966b89170c2aec9cdefe469ccd2c85",
+      "mirrored_sha256": "fdb53f4c4dba9f970320275fce74737a16966b89170c2aec9cdefe469ccd2c85",
+      "mode": "copied_unchanged"
+    }
+  ],
+  "links_to_pages_not_mirrored": [],
+  "not_mirrored": [
+    "404.html",
+    "robots.txt"
+  ],
+  "rule": "CSM-facing pages only: no *-manager.html, meetings.html, _worker.js or store/manager/. Visible text equals the source."
+}

@@ -1,0 +1,3 @@
+Id,AccountId,Name,Type,StageName,Amount,CloseDate,Description
+006X1,001X00000VRT001,Renewal FY27,Renewal,Negotiation,310000,2027-01-31,Customer asked for a copy of the contract and termination terms.
+006X2,001X00000VRT002,Expansion,Expansion,Proposal,30000,2027-01-15,More workspaces.

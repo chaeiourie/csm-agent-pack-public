@@ -1,0 +1,130 @@
+{
+ "verdict": "fail",
+ "draft": "drafts/2026-11-14/001TR00320000DUMMY-crew-groups-inactive.md",
+ "account_id": "001TR00320000DUMMY",
+ "at": "2026-11-15T14:18:46.482736+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "41 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "fail",
+   "detail": "Most claims trace: 5 times in 90 days and the question are F15, the resources and durations are F21 and F23, recipient F3, sender F2, three slides matches the deck. The slide 2 product claims are gone. But the revised deck no longer contains any how-to: slide 1 restates the question, slide 2 is a session agenda, slide 3 lists the two resources. The email still says the attachment answers the question (it seems worth answering once, in a form you can share; a three-slide walkthrough), and slide 1 bullet 3 says A shared walkthrough lets the whole team answer it without a ticket. No fact or the deck itself supports that the attachment answers the question or prevents tickets. Fix: in the email body paragraphs 1 and 2 and on slide 1 bullet 3, describe the deck as what it is (a short summary pointing to two resources and an optional session) and drop the without a ticket outcome claim."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "States the measured signal only, the same how-to question 5 times in 90 days (F15); not a fault matches the F15 wording; no cause, stall or NPS hinted."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor named or described in the email or the deck."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "Plain, no pressure or hype, one easy yes or no ask (an optional working session), addressed to the Service Manager, which fits a hands-on task; the session offer is flagged in csm_must_check."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "Your team has asked is supported by tickets (F15); nothing attributed to a call, an internal score, NPS or another customer; the plan mention of a CSM note does not appear in customer text; no injected instructions found in the draft, deck or fact sheet."
+  }
+ ],
+ "must_fix": [
+  "J1: Most claims trace: 5 times in 90 days and the question are F15, the resources and durations are F21 and F23, recipient F3, sender F2, three slides matches the deck. The slide 2 product claims are gone. But the revised deck no longer contains any how-to: slide 1 restates the question, slide 2 is a session agenda, slide 3 lists the two resources. The email still says the attachment answers the question (it seems worth answering once, in a form you can share; a three-slide walkthrough), and slide 1 bullet 3 says A shared walkthrough lets the whole team answer it without a ticket. No fact or the deck itself supports that the attachment answers the question or prevents tickets. Fix: in the email body paragraphs 1 and 2 and on slide 1 bullet 3, describe the deck as what it is (a short summary pointing to two resources and an optional session) and drop the without a ticket outcome claim."
+ ],
+ "draft_sha256": "e2848b6e8c51d65b6693340786c2f76e302621817768b0e1e878aeecca15752a",
+ "send_request_sha256": "80b6452f810ef12dd20c9f041ca4cd3f04066bb7d178c2272048b2778512df0d",
+ "fail_count": 2,
+ "dropped": true
+}

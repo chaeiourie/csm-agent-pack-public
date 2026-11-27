@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Corvane Shield blog</title>
+  <link>https://corvaneshield.example/blog/feed</link>
+  <description>Fictional demo feed</description>
+  <item>
+    <title>Corvane Shield adds inspection evidence capture</title>
+    <link>https://corvaneshield.example/blog/inspection-evidence</link>
+    <pubDate>Thu, 12 Nov 2026 09:00:00 +0000</pubDate>
+    <description>Photos and signatures from site inspections are kept as audit evidence.</description>
+  </item>
+</channel></rss>

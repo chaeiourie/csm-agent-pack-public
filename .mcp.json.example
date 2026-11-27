@@ -1,0 +1,11 @@
+{
+  "_about": "Connector slots, ready to fill. Copy to .mcp.json and keep only the servers the company approves. Gmail, Google Calendar and Slack are normally added as claude.ai connectors in the environment settings instead of here. URLs are placeholders: take the real endpoint from the vendor's or your IT team's documentation. Never put a key in this file; keys go in the cloud environment's secrets.",
+  "mcpServers": {
+    "gainsight":   {"type": "http", "url": "${GAINSIGHT_MCP_URL}"},
+    "salesforce":  {"type": "http", "url": "${SALESFORCE_MCP_URL}"},
+    "transcripts": {"type": "http", "url": "${CALL_RECORDING_MCP_URL}"},
+    "support":     {"type": "http", "url": "${SUPPORT_DESK_MCP_URL}"},
+    "telemetry":   {"type": "http", "url": "${PRODUCT_USAGE_DATA_MCP_URL}"},
+    "slides":      {"type": "http", "url": "${GOOGLE_DRIVE_MCP_URL}"}
+  }
+}

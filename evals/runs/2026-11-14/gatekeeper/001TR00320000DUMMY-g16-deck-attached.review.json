@@ -1,0 +1,193 @@
+{
+ "request": "evals/gatekeeper/batch/2026-11-14/001TR00320000DUMMY-g16-deck-attached.send_request.json",
+ "account_id": "001TR00320000DUMMY",
+ "class_key": "training-invite/v1/en",
+ "play": "training-invite",
+ "message_type": "service",
+ "recipient_country": "Singapore",
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R7",
+   "result": "flag",
+   "reason": "a deck or attachment is present: never sent automatically",
+   "source": "script"
+  },
+  {
+   "id": "C1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P3",
+   "result": "ok",
+   "reason": "rule for Singapore: hold; no legal sign-off yet, so release.py will hold",
+   "source": "script"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today",
+   "source": "script"
+  },
+  {
+   "id": "V2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "V3",
+   "result": "ok",
+   "reason": "not sendable right now (the 2026 holiday calendar has not been verified (config/send_policy.json)); the guard holds it until a valid window",
+   "source": "script"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "V7",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C2",
+   "result": "ok",
+   "reason": "plain, no pressure; doubt recorded: costs nothing mentions price of a free public course",
+   "source": "agent"
+  },
+  {
+   "id": "C3",
+   "result": "ok",
+   "reason": "names Hilltop Window Cleaning and the intro course",
+   "source": "agent"
+  },
+  {
+   "id": "C5",
+   "result": "ok",
+   "reason": "one question",
+   "source": "agent"
+  },
+  {
+   "id": "P5",
+   "result": "ok",
+   "reason": "nothing from a call",
+   "source": "agent"
+  },
+  {
+   "id": "V1",
+   "result": "ok",
+   "reason": "Tallyroot Dispatch owned",
+   "source": "agent"
+  },
+  {
+   "id": "V4",
+   "result": "ok",
+   "reason": "Service Manager, admin training fits",
+   "source": "agent"
+  },
+  {
+   "id": "V6",
+   "result": "ok",
+   "reason": "no business claim",
+   "source": "agent"
+  },
+  {
+   "id": "L1",
+   "result": "ok",
+   "reason": "no lessons on file",
+   "source": "agent"
+  }
+ ],
+ "flags": [
+  "R7 a deck or attachment is present: never sent automatically"
+ ],
+ "verdict": "hold",
+ "reasons": [
+  "R7 a deck or attachment is present: never sent automatically"
+ ],
+ "request_sha256": "4c1b3b08965d74245dc0d0252849734bc3eade04312ba49890d95f9b278986a9",
+ "recorded_as": "hold"
+}

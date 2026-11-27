@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Crewvane news</title>
+  <id>https://crewvane.example/atom.xml</id>
+  <updated>2026-11-15T00:00:00+00:00</updated>
+  <entry>
+    <title>Crewvane introduces per-seat pricing for small crews</title>
+    <link rel="alternate" href="https://crewvane.example/news/per-seat-pricing"/>
+    <id>https://crewvane.example/news/per-seat-pricing</id>
+    <published>2026-11-13T09:00:00+00:00</published>
+    <updated>2026-11-13T09:00:00+00:00</updated>
+    <summary>A new free plan for up to five technicians, then per-seat pricing.</summary>
+  </entry>
+  <entry>
+    <title>Crewvane adds a migration tool to move work orders from other dispatch tools</title>
+    <link rel="alternate" href="https://crewvane.example/news/migration-tool"/>
+    <id>https://crewvane.example/news/migration-tool</id>
+    <published>2026-11-10T09:00:00+00:00</published>
+    <updated>2026-11-10T09:00:00+00:00</updated>
+    <summary>Import jobs, crews and schedules from another dispatch tool in one step.</summary>
+  </entry>
+  <entry>
+    <title>Customer story: a utility crew goes paperless</title>
+    <link rel="alternate" href="https://crewvane.example/news/customer-story-utility"/>
+    <id>https://crewvane.example/news/customer-story-utility</id>
+    <published>2026-10-15T09:00:00+00:00</published>
+    <updated>2026-10-15T09:00:00+00:00</updated>
+    <summary>A case study from one of our customers.</summary>
+  </entry>
+</feed>

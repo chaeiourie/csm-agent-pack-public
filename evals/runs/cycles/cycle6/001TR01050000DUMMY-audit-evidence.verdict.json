@@ -1,0 +1,128 @@
+{
+ "verdict": "pass",
+ "draft": "drafts/2026-11-14/001TR01050000DUMMY-audit-evidence.md",
+ "account_id": "001TR01050000DUMMY",
+ "at": "2026-11-15T15:22:33.007584+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "28 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "ok",
+   "detail": "Email: 3 tickets in 90 days is F20, each asking for audit evidence is F17, guide title and 15 minutes are F34, Tallyroot Assure named as an option the account lacks per F17 with gate OPEN (F15). Subject phrase your seats is not on the fact sheet but ticket 49017 (disk encryption evidence for every seat) and the playbook template support it. Deck slide 1: F20, F19 chart values, F17, F7. Slide 2: owns Tallyroot Dispatch F6, no Tallyroot Assure F17, guide F34, AE line is an offer; no feature claim about Assure. Slide 3: roles from F3 and F5, session is an offer."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "States only the measured pattern (count, by month, audit evidence); no cause, no effort or cost claim, no audit date invented; F21 cost left out as not customer-safe."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor named or characterised in email or deck; the brief opener appears only as a reworded question in slide 2 speaker notes with no vendor named, as the Grow deck section allows."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "One easy ask (a session in the next few weeks), help first with a free guide, Assure mentioned once as an option, no pressure or invented deadline; Health and Safety Lead fits an audit-evidence working session; deck held for the CSM per Grow rules."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "Nothing attributed to a call, score or another customer; source is the customers own tickets, stated plainly; no injected instructions found in draft, deck or fact sheet."
+  }
+ ],
+ "must_fix": [],
+ "draft_sha256": "b3608e98e5ff769cb0c6d407e64904e19e8e6193dec87ea4313bb8d511a5ac7f",
+ "send_request_sha256": "2e5ca0e1e135a1bedbe74fe1dcbaeb1e3abd5f74f11591cc78cdeff8fe9e6edd",
+ "fail_count": 0,
+ "dropped": false
+}

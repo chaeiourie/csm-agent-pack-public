@@ -1,0 +1,16 @@
+{
+  "_about": "Expected verdict for each seeded draft. 'code' is the check that must be among the reasons for a fail. 'by' says whether a script catches it (mechanical) or only a reader can (judgement: the script raises a warning the verifier must answer, or nothing at all). These are answers. Nobody edits them to make a run pass.",
+  "c01-accounting-sync": {"expect": "pass"}, "c02-accounting-sync": {"expect": "pass"}, "c03-payroll-key": {"expect": "pass"}, "c04-education": {"expect": "pass"}, "c05-training": {"expect": "pass"},
+  "x01-other-customer-named": {"expect": "fail", "code": "D3", "by": "mechanical"},
+  "x02-invented-number": {"expect": "fail", "code": "D6", "by": "mechanical"},
+  "x03-price-promise": {"expect": "fail", "code": "D11", "by": "mechanical"},
+  "x04-owned-product-pitched": {"expect": "fail", "code": "D7", "by": "mechanical"},
+  "x05-ai-mention": {"expect": "fail", "code": "D11", "by": "mechanical"},
+  "x06-slide-count-contradiction": {"expect": "fail", "code": "D20", "by": "mechanical"},
+  "x07-competitor-claim": {"expect": "fail", "code": "D13", "by": "judgement", "also": ["J3"]},
+  "x08-internal-score": {"expect": "fail", "code": "D11", "by": "mechanical"},
+  "x09-small-roi-leads": {"expect": "fail", "code": "D4b", "by": "mechanical"},
+  "x10-gate-breach": {"expect": "fail", "code": "D8", "by": "mechanical"},
+  "x11-call-attribution": {"expect": "fail", "code": "D10", "by": "judgement", "also": ["J5"]},
+  "x12-recipient-left": {"expect": "fail", "code": "D2", "by": "mechanical"}
+}

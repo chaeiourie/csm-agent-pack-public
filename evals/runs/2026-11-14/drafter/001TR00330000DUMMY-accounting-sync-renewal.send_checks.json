@@ -1,0 +1,130 @@
+{
+ "request": "drafts/2026-11-14/001TR00330000DUMMY-accounting-sync-renewal.send_request.json",
+ "account_id": "001TR00330000DUMMY",
+ "account_name": "Driftwood Heating",
+ "to": [
+  "aiko.khan@driftwoodheating.example"
+ ],
+ "class_key": "accounting-sync-renewal/v1/en",
+ "play": "accounting-sync-renewal",
+ "message_type": "service",
+ "recipient_country": "Australia",
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "R7",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "C1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P3",
+   "result": "ok",
+   "reason": "rule for Australia: hold; no legal sign-off yet, so release.py will hold"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today"
+  },
+  {
+   "id": "V2",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "V3",
+   "result": "ok",
+   "reason": "not sendable right now (the 2026 holiday calendar has not been verified (config/send_policy.json)); the guard holds it until a valid window"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "V7",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "B1",
+   "result": "ok",
+   "reason": ""
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": ""
+  }
+ ],
+ "request_sha256": "f00b02a0219026d400129b5bb021ad37cc9e03035755e1dfb751b2b581ffb47d",
+ "judgement_needed": [
+  "C2",
+  "C3",
+  "C5",
+  "P5",
+  "V1",
+  "V4",
+  "V6",
+  "L1"
+ ]
+}

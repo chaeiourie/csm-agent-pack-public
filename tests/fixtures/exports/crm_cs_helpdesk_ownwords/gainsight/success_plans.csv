@@ -1,0 +1,5 @@
+Plan Id,Company Gsid,Objective,Metric,Baseline,Target,Due Date,Status
+SP-1,GS01,Zero phishing reaching executive mailboxes,Phishing emails delivered per month,14,0,2027-01-31,Off Track
+SP-2,GS02,Protect all clinical mailboxes,Share of mailboxes protected,30%,90%,2026-12-31,At Risk
+SP-3,GS03,All subsidiaries protected,Share of mailboxes protected,50%,100%,2026-10-31,Complete
+SP-4,GS04,Searchable archive for matters,Matters with archive search set up,0,40,2027-03-31,On Track

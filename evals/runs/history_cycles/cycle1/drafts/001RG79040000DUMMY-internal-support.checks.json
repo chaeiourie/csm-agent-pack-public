@@ -1,0 +1,103 @@
+{
+ "draft": "drafts/2026-11-14/001RG79040000DUMMY-internal-support.md",
+ "account_id": "001RG79040000DUMMY",
+ "date": "2026-11-14",
+ "header": {
+  "kind": "internal_note",
+  "audience": "support",
+  "subject": "Open P1 at Cedar Plateau Works: owner needed",
+  "account_id": "001RG79040000DUMMY",
+  "action_ids": [
+   "act-001RG79040000DUMMY-R-07-2026-11-14"
+  ],
+  "segment": "white_glove",
+  "play": "support-escalation",
+  "facts_used": [
+   "F1",
+   "F5",
+   "F16",
+   "F17",
+   "F18"
+  ],
+  "csm_must_check": [
+   "Confirm the ticket is still open and who owns it today.",
+   "Confirm who the customer has been told owns it."
+  ]
+ },
+ "checks": [
+  {
+   "check": "N1 header has every required field, kind internal_note, and no recipient or message class",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N4 audience is ae, support or self",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N2 the note is at most 150 words",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N3 a 'Your next steps' checklist of 3 to 5 lines follows the note",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the note comes from a fact listed in facts_used; in the checklist, from a fact or the playbook's steps and internal tasks",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N5 no quotation longer than 40 words",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 words about price, discount, contract term, roadmap, guarantee or SLA",
+   "result": "warn",
+   "detail": "found: ['SLA']: an internal note may say that nothing on these was discussed. Judge it a FAIL if the note proposes or implies a promise of price, discount, term or roadmap date to the customer."
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  }
+ ],
+ "kind": "internal_note",
+ "skipped": [
+  "D2 recipient (an internal note has no recipient)",
+  "D4b not-customer-safe figures (an internal note may use internal facts, each with its id)",
+  "D7/D7b/D8 pitch and ownership rules for customer copy",
+  "D12 pressure wording",
+  "D15 named individuals (the reader is a colleague)",
+  "D16/D17 customer email length and subject limits (replaced by N2, N3)",
+  "D19/D20 deck rules",
+  "greeting, sign-off and unsubscribe rules"
+ ],
+ "draft_sha256": "0527d00589890b3bf1360492cb906e280de394a0dc112db20e5ea56b4cb4f989",
+ "send_request_sha256": null,
+ "words": 106
+}

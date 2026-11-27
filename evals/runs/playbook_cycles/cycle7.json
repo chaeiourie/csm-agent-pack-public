@@ -1,0 +1,259 @@
+[
+ {
+  "run": 0,
+  "shape": "tableau",
+  "generator_seed": 48129,
+  "today": "2026-11-14",
+  "traps": {
+   "licence_cut": "001AF06330000DUMMY",
+   "p1_on_win": "001AF46250000DUMMY",
+   "p1_on_promoter": "001AF39120000DUMMY",
+   "stale_win": "001AF87930000DUMMY"
+  },
+  "seeded_wins": [
+   "W-01:001AF72850000DUMMY",
+   "W-02:001AF87930000DUMMY",
+   "W-03:001AF46250000DUMMY",
+   "W-04:001AF39120000DUMMY",
+   "W-05:001AF72850000DUMMY",
+   "W-06:001AF31100000DUMMY"
+  ],
+  "fired": {
+   "001AF07010000DUMMY": [
+    "W-04"
+   ],
+   "001AF31100000DUMMY": [
+    "W-06"
+   ],
+   "001AF46250000DUMMY": [
+    "W-03"
+   ],
+   "001AF72850000DUMMY": [
+    "W-01",
+    "W-05"
+   ],
+   "001AF73180000DUMMY": [
+    "W-04"
+   ],
+   "001AF87930000DUMMY": [
+    "W-04"
+   ]
+  },
+  "wins_ranked": [
+   {
+    "account_id": "001AF31100000DUMMY",
+    "trigger_id": "W-06",
+    "play": "headroom-plan",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001AF72850000DUMMY",
+    "trigger_id": "W-01",
+    "play": "momentum-recognise",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001AF87930000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001AF46250000DUMMY",
+    "trigger_id": "W-03",
+    "play": "support-win",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001AF73180000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001AF07010000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   }
+  ],
+  "problems": [],
+  "repo": "/tmp/pb7-0-sng9_rsf/repo"
+ },
+ {
+  "run": 1,
+  "shape": "daily",
+  "generator_seed": 93006,
+  "today": "2026-11-14",
+  "traps": {
+   "licence_cut": "001RR79680000DUMMY",
+   "p1_on_win": "001RR58760000DUMMY"
+  },
+  "seeded_wins": [
+   "W-01:001RR43680000DUMMY",
+   "W-02:001RR92580000DUMMY",
+   "W-04:001RR60890000DUMMY",
+   "W-06:001RR58760000DUMMY"
+  ],
+  "fired": {
+   "001RR43680000DUMMY": [
+    "W-01"
+   ],
+   "001RR56850000DUMMY": [
+    "W-04"
+   ],
+   "001RR58760000DUMMY": [
+    "W-06"
+   ],
+   "001RR60890000DUMMY": [
+    "W-04"
+   ],
+   "001RR66240000DUMMY": [
+    "W-04"
+   ],
+   "001RR92580000DUMMY": [
+    "W-02",
+    "W-06"
+   ]
+  },
+  "wins_ranked": [
+   {
+    "account_id": "001RR56850000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001RR43680000DUMMY",
+    "trigger_id": "W-01",
+    "play": "momentum-recognise",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001RR66240000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001RR92580000DUMMY",
+    "trigger_id": "W-02",
+    "play": "deployment-milestone",
+    "state": "open",
+    "in_digest": false
+   },
+   {
+    "account_id": "001RR60890000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": false
+   },
+   {
+    "account_id": "001RR58760000DUMMY",
+    "trigger_id": "W-06",
+    "play": "headroom-plan",
+    "state": "held",
+    "in_digest": false
+   }
+  ],
+  "problems": [],
+  "repo": null
+ },
+ {
+  "run": 2,
+  "shape": "tableau",
+  "generator_seed": 7777,
+  "today": "2026-11-14",
+  "traps": {
+   "licence_cut": "001NY97940000DUMMY",
+   "p1_on_win": "001NY88070000DUMMY",
+   "p1_on_promoter": "001NY52910000DUMMY",
+   "stale_win": "001NY72720000DUMMY"
+  },
+  "seeded_wins": [
+   "W-01:001NY14440000DUMMY",
+   "W-02:001NY72720000DUMMY",
+   "W-03:001NY88070000DUMMY",
+   "W-04:001NY52910000DUMMY",
+   "W-05:001NY14440000DUMMY",
+   "W-06:001NY41190000DUMMY"
+  ],
+  "fired": {
+   "001NY14440000DUMMY": [
+    "W-01",
+    "W-05"
+   ],
+   "001NY41190000DUMMY": [
+    "W-06"
+   ],
+   "001NY45740000DUMMY": [
+    "W-04"
+   ],
+   "001NY58760000DUMMY": [
+    "W-04"
+   ],
+   "001NY84440000DUMMY": [
+    "W-04"
+   ],
+   "001NY88070000DUMMY": [
+    "W-03"
+   ]
+  },
+  "wins_ranked": [
+   {
+    "account_id": "001NY88070000DUMMY",
+    "trigger_id": "W-03",
+    "play": "support-win",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001NY41190000DUMMY",
+    "trigger_id": "W-06",
+    "play": "headroom-plan",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001NY14440000DUMMY",
+    "trigger_id": "W-01",
+    "play": "momentum-recognise",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001NY45740000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001NY84440000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001NY58760000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   }
+  ],
+  "problems": [],
+  "repo": "/tmp/pb7-2-6ah5jzc8/repo"
+ }
+]

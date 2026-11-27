@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Corvane Bookings blog</title>
+  <link>https://corvanebookings.example/blog/feed</link>
+  <description>Fictional demo feed</description>
+  <item>
+    <title>Corvane Bookings bundles online booking into Corvane ERP suite plans at no extra cost</title>
+    <link>https://corvanebookings.example/blog/booking-bundled</link>
+    <pubDate>Tue, 10 Nov 2026 09:00:00 +0000</pubDate>
+    <description>Every Corvane ERP suite plan now includes online booking for the customers of field teams.</description>
+  </item>
+</channel></rss>

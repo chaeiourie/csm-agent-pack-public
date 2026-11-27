@@ -1,0 +1,40 @@
+# Publish the site/ folder to GitHub Pages. Manual only.
+#
+# READ THIS BEFORE YOU RUN IT.
+#   - GitHub Pages can be restricted to people with repository access only on GitHub Enterprise Cloud. On other plans a
+#     Pages site is PUBLIC to anyone with the link, even when the repository is private. site/ holds the status board and
+#     the weekly brief pages. Check your plan and the Pages visibility setting (Settings > Pages) before running this.
+#   - Pages must first be enabled in the repository settings with source "GitHub Actions" (Settings > Pages > Build and
+#     deployment > Source). Until then the deploy step fails.
+#   - This workflow builds nothing. It uploads the site/ folder as it is committed and deploys it. It has no push trigger
+#     and no schedule: it runs only when someone starts it.
+name: Publish site to GitHub Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

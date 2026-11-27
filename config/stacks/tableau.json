@@ -1,0 +1,319 @@
+{
+ "name": "tableau",
+ "label": "Tableau view extracts only: accounts, daily adoption, feature usage, tickets, activities and tasks (situation S1)",
+ "about": "UNVERIFIED against a real Tableau extract. For a team whose one source is a set of Tableau view extracts (crosstab CSV) in tableau/, each with its own history and a daily refresh. The file names and headers are the design's assumption (docs/HISTORY.md section 9). Tableau carries no contacts, subscriptions, opportunities, success plans or calls, so those sources are absent and the use cases that need them are not assessed. Telemetry arrives as a dated series, so trends are assessable on the first run.",
+ "verified": false,
+ "verified_note": "Not checked against a real Tableau extract: UNVERIFIED. No extract has been seen by the builder. The file names and headers come from docs/HISTORY.md section 9, which is itself a design assumption. scripts/setup_stack.py on your own extracts remains the reliable path: run it, or run scripts/profile_data.py with this stack and fix every column it reports.",
+ "systems": {
+  "crm": "Tableau view (accounts)",
+  "cs_platform": "Tableau views (health score, tasks, activities)",
+  "support": "Tableau view (tickets)",
+  "calls": "none",
+  "usage": "Tableau view (daily adoption)"
+ },
+ "company_key": "account_id",
+ "sources": {
+  "account": {
+   "file": "tableau/accounts.csv",
+   "system": "Tableau view: accounts",
+   "patterns": [
+    "tableau/*account*.csv"
+   ],
+   "aliases": {
+    "id": [
+     "Account ID"
+    ],
+    "name": [
+     "Account Name"
+    ],
+    "arr": [
+     "ARR"
+    ],
+    "currency": [
+     "Currency"
+    ],
+    "renewal_date": [
+     "Renewal Date"
+    ],
+    "contract_start": [
+     "Contract Start Date"
+    ],
+    "segment": [
+     "Segment"
+    ],
+    "industry": [
+     "Industry"
+    ],
+    "country": [
+     "Country"
+    ],
+    "competitors": [
+     "Competitors"
+    ],
+    "ae_owner": [
+     "Account Owner"
+    ]
+   }
+  },
+  "gs_company": {
+   "file": "tableau/accounts.csv",
+   "system": "Tableau view: accounts (health, NPS, lifecycle; Account ID doubles as the company id)",
+   "aliases": {
+    "account_id": [
+     "Account ID"
+    ],
+    "gsid": [
+     "Account ID"
+    ],
+    "health_score": [
+     "Health Score"
+    ],
+    "nps": [
+     "NPS"
+    ],
+    "last_touch": [
+     "Last Touch Date"
+    ],
+    "lifecycle_stage": [
+     "Lifecycle Stage"
+    ]
+   }
+  },
+  "telemetry": {
+   "file": "tableau/adoption_daily.csv",
+   "system": "Tableau view: daily adoption",
+   "patterns": [
+    "tableau/*adoption*.csv"
+   ],
+   "aliases": {
+    "account_id": [
+     "Account ID"
+    ],
+    "snapshot_date": [
+     "Snapshot Date"
+    ],
+    "licensed": [
+     "Licensed Seats",
+     "Licensed Users",
+     "Licensed Seats"
+    ],
+    "activated": [
+     "Activated Seats",
+     "Activated Users",
+     "Activated Seats"
+    ],
+    "active_30d": [
+     "Active Seats (30d)",
+     "Active Users (30d)",
+     "Active Seats (30d)"
+    ]
+   }
+  },
+  "feature": {
+   "file": "tableau/feature_usage.csv",
+   "system": "Tableau view: feature usage",
+   "patterns": [
+    "tableau/*feature*.csv"
+   ],
+   "aliases": {
+    "account_id": [
+     "Account ID"
+    ],
+    "product": [
+     "Product"
+    ],
+    "feature": [
+     "Feature"
+    ],
+    "in_use": [
+     "In Use"
+    ],
+    "events_30d": [
+     "Events (30d)"
+    ]
+   }
+  },
+  "case": {
+   "file": "tableau/tickets.csv",
+   "system": "Tableau view: tickets",
+   "patterns": [
+    "tableau/*ticket*.csv"
+   ],
+   "aliases": {
+    "id": [
+     "Case Number"
+    ],
+    "account_id": [
+     "Account ID"
+    ],
+    "created": [
+     "Opened Date"
+    ],
+    "closed": [
+     "Closed Date"
+    ],
+    "priority": [
+     "Priority"
+    ],
+    "status": [
+     "Status"
+    ],
+    "subject": [
+     "Subject"
+    ],
+    "product": [
+     "Product"
+    ]
+   }
+  },
+  "gs_timeline": {
+   "file": "tableau/activities.csv",
+   "system": "Tableau view: activities",
+   "patterns": [
+    "tableau/*activit*.csv"
+   ],
+   "aliases": {
+    "id": [
+     "Activity ID"
+    ],
+    "company_gsid": [
+     "Account ID"
+    ],
+    "date": [
+     "Activity Date"
+    ],
+    "type": [
+     "Activity Type"
+    ],
+    "subject": [
+     "Subject"
+    ],
+    "notes": [
+     "Notes"
+    ]
+   }
+  },
+  "gs_cta": {
+   "file": "tableau/tasks.csv",
+   "system": "Tableau view: tasks",
+   "patterns": [
+    "tableau/*task*.csv"
+   ],
+   "aliases": {
+    "id": [
+     "Task ID"
+    ],
+    "company_gsid": [
+     "Account ID"
+    ],
+    "name": [
+     "Task Name"
+    ],
+    "type": [
+     "Task Type"
+    ],
+    "reason": [
+     "Reason"
+    ],
+    "priority": [
+     "Priority"
+    ],
+    "status": [
+     "Status"
+    ],
+    "created": [
+     "Created Date"
+    ],
+    "due_date": [
+     "Due Date"
+    ],
+    "closed": [
+     "Closed Date"
+    ]
+   }
+  },
+  "contact": {
+   "absent": true,
+   "why": "Tableau has no contact extract in this design; stakeholder use cases are not assessed unless a contacts view is added"
+  },
+  "subscription": {
+   "absent": true,
+   "why": "Tableau has no subscription or product-line extract in this design; products owned stay null"
+  },
+  "opportunity": {
+   "absent": true,
+   "why": "Tableau has no opportunity extract in this design; renewal-deal and expansion-deal use cases are not assessed"
+  },
+  "gs_plan": {
+   "absent": true,
+   "why": "Tableau has no success-plan object; A-07 and A-08 are not assessed"
+  },
+  "call": {
+   "absent": true,
+   "why": "Tableau carries no call recordings or transcripts"
+  }
+ },
+ "value_maps": {
+  "case.priority": {
+   "Urgent": "P1",
+   "Critical": "P1",
+   "Sev 1": "P1",
+   "P1": "P1",
+   "High": "P2",
+   "Sev 2": "P2",
+   "P2": "P2",
+   "Medium": "P3",
+   "Normal": "P3",
+   "Sev 3": "P3",
+   "P3": "P3",
+   "Low": "P4",
+   "Sev 4": "P4",
+   "P4": "P4"
+  },
+  "case.status": {
+   "Closed": "Closed",
+   "Solved": "Closed",
+   "Resolved": "Closed",
+   "Open": "Open",
+   "New": "Open",
+   "Pending": "Open",
+   "In Progress": "Open",
+   "Working": "Open",
+   "Escalated": "Open",
+   "On Hold": "Open"
+  },
+  "gs_cta.status": {
+   "Open": "Open",
+   "Not Started": "Open",
+   "In Progress": "Open",
+   "Waiting": "Open",
+   "Deferred": "Open",
+   "Closed": "Closed",
+   "Completed": "Closed",
+   "Complete": "Closed",
+   "Done": "Closed",
+   "Cancelled": "Closed"
+  }
+ },
+ "write_targets": {
+  "system": "none (Tableau is read-only here)",
+  "timeline": "",
+  "cta": "",
+  "ai_fields": ""
+ },
+ "connectors": {
+  "read": [
+   "tableau/*.csv view extracts dropped in the inbox",
+   "scripts/api_pull.py with config/api_sources/tableau_view.example.json (unverified example)"
+  ],
+  "write": [],
+  "guard": "No Tableau tool is in config/permissions.json tool_map. Tableau is read-only here: extracts are dropped in the inbox or pulled by scripts/api_pull.py (capability telemetry.read, already auto). Any connector tool whose name looks like a write is blocked by the guard; reads are allowed."
+ },
+ "owner_must_do": [
+  "Export the six Tableau views with exactly the headers in docs/HISTORY.md section 9, or run scripts/setup_stack.py on a real extract and compare",
+  "Confirm the priority, status and task-status value maps against your own values (the lists here are guesses)",
+  "Confirm the date format your extracts use (ISO yyyy-mm-dd is assumed; dd/mm and mm/dd are ambiguous)",
+  "Decide whether Account ID in Tableau is the CRM account id (it is used as the company id too)",
+  "If you want contacts, opportunities or subscriptions, add Tableau views for them or switch to the tableau-salesforce stack"
+ ]
+}

@@ -1,0 +1,414 @@
+{
+ "account_id": "001TR01080000DUMMY",
+ "account_name": "Kumquat Home Services",
+ "segment": "scale",
+ "date": "2026-11-14",
+ "web_profile": null,
+ "facts": [
+  {
+   "id": "F1",
+   "text": "Account name: Kumquat Home Services",
+   "kind": "account",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR01080000DUMMY.json name"
+  },
+  {
+   "id": "F2",
+   "text": "Sender: Sam Rivera, Customer Success, Tallyroot (csm@tallyroot.example)",
+   "kind": "sender",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/company.json csm"
+  },
+  {
+   "id": "F3",
+   "text": "Contact: Hemi Tipene, Service Manager (Champion), hemi.tipene@kumquathomeservices.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR01080000DUMMY.json contacts",
+   "email": "hemi.tipene@kumquathomeservices.example",
+   "first_name": "Hemi",
+   "title": "Service Manager"
+  },
+  {
+   "id": "F4",
+   "text": "Contact: Olive Tuilagi, Operations Director (Economic Buyer), olive.tuilagi@kumquathomeservices.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR01080000DUMMY.json contacts",
+   "email": "olive.tuilagi@kumquathomeservices.example",
+   "first_name": "Olive",
+   "title": "Operations Director"
+  },
+  {
+   "id": "F5",
+   "text": "Contact: Uma Chen, Health and Safety Lead (Admin), uma.chen@kumquathomeservices.example, status Active",
+   "kind": "contact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR01080000DUMMY.json contacts",
+   "email": "uma.chen@kumquathomeservices.example",
+   "first_name": "Uma",
+   "title": "Health and Safety Lead"
+  },
+  {
+   "id": "F6",
+   "text": "Owns Tallyroot Dispatch (200 seats)",
+   "kind": "product",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR01080000DUMMY.json products_owned",
+   "product": "Tallyroot Dispatch"
+  },
+  {
+   "id": "F7",
+   "text": "182 of 200 licensed seats are activated (91.0%), as of 13 November 2026",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001TR01080000DUMMY.json activation_pct"
+  },
+  {
+   "id": "F8",
+   "text": "169 of 182 activated seats were active in the last 30 days (92.9%)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001TR01080000DUMMY.json active_30d_pct"
+  },
+  {
+   "id": "F9",
+   "text": "The accounting-sync connection expires on 17 March 2027 (in 123 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR01080000DUMMY.json gainsight.accounting_sync_expiry",
+   "expiry_field": "accounting_sync_expiry"
+  },
+  {
+   "id": "F10",
+   "text": "The payroll-sync key expires on 26 June 2027 (in 224 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR01080000DUMMY.json gainsight.payroll_key_expiry",
+   "expiry_field": "payroll_key_expiry"
+  },
+  {
+   "id": "F11",
+   "text": "The mapping-service API key expires on 1 April 2027 (in 138 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR01080000DUMMY.json gainsight.maps_key_expiry",
+   "expiry_field": "maps_key_expiry"
+  },
+  {
+   "id": "F12",
+   "text": "Renewal date: 11 August 2027 (in 270 days)",
+   "kind": "renewal",
+   "customer_safe": false,
+   "not_safe_because": "renewal timing is a commercial topic: for the CSM's preparation, not for an automatic message",
+   "from_call": false,
+   "source": "data/accounts/001TR01080000DUMMY.json renewal"
+  },
+  {
+   "id": "F13",
+   "text": "Channel: partner_led, partner Aoba Systems Trading (fictional)",
+   "kind": "channel",
+   "customer_safe": false,
+   "not_safe_because": "internal routing information",
+   "from_call": false,
+   "source": "data/accounts/001TR01080000DUMMY.json channel_model"
+  },
+  {
+   "id": "F14",
+   "text": "Risk score 0, band green",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "state/risk/2026-11-14.json"
+  },
+  {
+   "id": "F15",
+   "text": "Account status: Green + expansion (expansion points 30.0 (threshold 30): E-02 30.0). Growth conversation: OPEN",
+   "kind": "status",
+   "customer_safe": false,
+   "not_safe_because": "internal status: never shown or hinted to a customer. It decides whether a growth conversation or a Grow deck is allowed",
+   "from_call": false,
+   "source": "state/health/2026-11-14.json",
+   "status": "green_expansion"
+  },
+  {
+   "id": "F16",
+   "text": "Health score 84",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "data/accounts/001TR01080000DUMMY.json gainsight.health_score"
+  },
+  {
+   "id": "F17",
+   "text": "[E-02, medium, 2026-11-14] Kumquat Home Services has raised 6 customer booking tickets in 90 days and has no Tallyroot Access; the channel is partner-led, so align with Aoba Systems Trading (fictional) first.",
+   "kind": "signal",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "signal:expansion-E-02-001TR01080000DUMMY-2026-11-14",
+   "trigger_id": "E-02",
+   "play": "access-pitch",
+   "evidence": [
+    {
+     "source": "tickets",
+     "record_id": "49024",
+     "date": "2026-08-29",
+     "quote": "Customers calling to move a booking after the confirmation email"
+    },
+    {
+     "source": "tickets",
+     "record_id": "49025",
+     "date": "2026-09-12",
+     "quote": "Customers asking for a way to change an appointment themselves"
+    },
+    {
+     "source": "tickets",
+     "record_id": "49026",
+     "date": "2026-09-25",
+     "quote": "Audit trail needed for customer booking changes"
+    },
+    {
+     "source": "tickets",
+     "record_id": "49027",
+     "date": "2026-10-09",
+     "quote": "Booking requests lost between email and the schedule"
+    }
+   ],
+   "severity": "medium",
+   "status": "confirmed",
+   "scores": null,
+   "context_class": null
+  },
+  {
+   "id": "F18",
+   "text": "Those tickets by month: August 1, September 2, October 2, November 1",
+   "kind": "count",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "signal:expansion-E-02-001TR01080000DUMMY-2026-11-14 cluster by month"
+  },
+  {
+   "id": "F19",
+   "text": "Their team raised 6 customer booking tickets in the last 90 days",
+   "kind": "count",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "signal:expansion-E-02-001TR01080000DUMMY-2026-11-14 cluster"
+  },
+  {
+   "id": "F20",
+   "text": "Estimated cost of the pattern: 10.1 hours a year, USD 454, assuming 25 minutes per ticket and USD 45 an hour (assumptions, please confirm)",
+   "kind": "roi",
+   "customer_safe": false,
+   "not_safe_because": "below the minimum-value rule: for the CSM only, never in customer copy",
+   "from_call": false,
+   "source": "signal:expansion-E-02-001TR01080000DUMMY-2026-11-14 roi"
+  },
+  {
+   "id": "F21",
+   "text": "[weekly brief, win line] Keypost ID: Introducing Keypost ID Journeys: a better way for customers to book repeat visits",
+   "kind": "brief",
+   "customer_safe": false,
+   "not_safe_because": "market context for the CSM's preparation: never repeat a brief's claim about a competitor to a customer",
+   "from_call": false,
+   "source": "brief:brief-2026-11-09-w1",
+   "vendor": "Keypost ID"
+  },
+  {
+   "id": "F22",
+   "text": "Resource res-accounting-sync-reconnect: Reconnecting the accounting-sync connection in Tallyroot Dispatch (guide, about 10 minutes): https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "topics": [
+    "accounting-sync-renewal"
+   ]
+  },
+  {
+   "id": "F23",
+   "text": "Resource res-payroll-key: Renewing the payroll-sync key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-payroll-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-payroll-key",
+   "topics": [
+    "payroll-key-renewal",
+    "provisioning-troubleshooting"
+   ]
+  },
+  {
+   "id": "F24",
+   "text": "Resource res-maps-key: Renewing the mapping-service API key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-maps-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-maps-key",
+   "topics": [
+    "maps-key-renewal"
+   ]
+  },
+  {
+   "id": "F25",
+   "text": "Resource res-activation-checklist: Activation checklist: invitations, the payroll sync and crew scope (guide, about 15 minutes): https://learn.tallyroot.example/guides/activation-checklist",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/activation-checklist",
+   "topics": [
+    "provisioning-troubleshooting",
+    "onboarding-stall",
+    "activation-plan"
+   ]
+  },
+  {
+   "id": "F26",
+   "text": "Resource res-crew-groups: Building crew groups (video, about 12 minutes): https://learn.tallyroot.example/videos/crew-groups",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/videos/crew-groups",
+   "topics": [
+    "education-pack",
+    "stale-units",
+    "feature-adoption",
+    "crew_groups"
+   ]
+  },
+  {
+   "id": "F27",
+   "text": "Resource res-timesheets: Publishing items in the Tallyroot Timesheets (guide, about 8 minutes): https://learn.tallyroot.example/guides/portal-items",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/portal-items",
+   "topics": [
+    "education-pack",
+    "feature-adoption",
+    "timesheets"
+   ]
+  },
+  {
+   "id": "F28",
+   "text": "Resource res-route-planning: Route planning basics (guide, about 20 minutes): https://learn.tallyroot.example/guides/route-planning",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/route-planning",
+   "topics": [
+    "feature-adoption",
+    "route_planning"
+   ]
+  },
+  {
+   "id": "F29",
+   "text": "Resource res-tallyroot-100: Introductory self-paced course (free) (course, about 240 minutes): https://learn.tallyroot.example/courses/introductory-course",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/courses/introductory-course",
+   "topics": [
+    "training-invite",
+    "education-pack"
+   ]
+  },
+  {
+   "id": "F30",
+   "text": "Resource res-built-in-booking: Built-in booking and Tallyroot Access: what each does (guide, about 10 minutes): https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "topics": [
+    "education-pack",
+    "platform_capability"
+   ]
+  },
+  {
+   "id": "F31",
+   "text": "Resource res-online-booking: Taking booking calls off the office phone (guide, about 10 minutes): https://learn.tallyroot.example/guides/online-booking",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/online-booking",
+   "topics": [
+    "access-pitch"
+   ]
+  },
+  {
+   "id": "F32",
+   "text": "Resource res-compliance-evidence: Producing compliance evidence for an audit (guide, about 15 minutes): https://learn.tallyroot.example/guides/compliance-evidence",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/compliance-evidence",
+   "topics": [
+    "assure-pitch",
+    "education-pack",
+    "safety_compliance"
+   ]
+  },
+  {
+   "id": "F33",
+   "text": "Resource res-activate-access: Getting started with Tallyroot Access (guide, about 20 minutes): https://learn.tallyroot.example/guides/access-getting-started",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/access-getting-started",
+   "topics": [
+    "activate-product"
+   ]
+  }
+ ]
+}

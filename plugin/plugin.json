@@ -1,0 +1,14 @@
+{
+  "name": "csm-agent-pack",
+  "displayName": "CSM agent team",
+  "version": "0.1.0",
+  "description": "A team of agents, skills and commands for one Customer Success Manager: adoption, risk and expansion review, drafts, verification and a send gatekeeper. Nothing is sent or written without the CSM. Your data, config and scripts stay in your own project folder.",
+  "author": {"name": "csm-agent-pack maintainers"},
+  "keywords": ["customer-success", "csm", "agents", "renewals", "adoption"],
+  "metadata": {
+    "format_checked_against": ["https://code.claude.com/docs/en/plugins", "https://code.claude.com/docs/en/plugins/manifest-reference.md", "https://code.claude.com/docs/en/plugins/components.md"],
+    "format_checked_on": "2026-11-16",
+    "layout": "standard layout, no component keys: skills/<name>/SKILL.md, agents/*.md, commands/*.md at the plugin root. In this repository the manifest is plugin/plugin.json; scripts/package_plugin.py writes it to .claude-plugin/plugin.json inside the package it builds in dist/",
+    "not_included": "data/, state/, reviews/, config/, scripts/ and the guard hooks. The agents run the project's scripts and read its config, so the project folder must hold them, and the guard stays in the project's .claude/settings.json."
+  }
+}

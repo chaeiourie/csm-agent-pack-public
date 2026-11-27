@@ -1,0 +1,16 @@
+Account ID,Account Name,Segment,Industry,Billing Country,Website,Annual Recurring Revenue,Currency,Contract Start,Contract End,Term Months,Account Owner
+001GL0001,Harbourvale Bank,Enterprise,Banking,Singapore,https://harbourvalebank.example,410000,USD,2025-03-01,2027-02-28,24,Priya Ramanathan
+001GL0002,Northgate Hospitals,Enterprise,Healthcare,Australia,https://northgatehospitals.example,365000,USD,2024-12-15,2027-01-31,36,Priya Ramanathan
+001GL0003,Tessellate Insurance,Enterprise,Insurance,Malaysia,https://tessellateinsurance.example,298000,USD,2025-06-01,2027-05-31,24,Priya Ramanathan
+001GL0004,Marlow and Pike Legal,Enterprise,Legal,United Kingdom,https://marlowandpikelegal.example,255000,USD,2025-01-10,2027-01-09,24,Priya Ramanathan
+001GL0005,Orrin Freight Group,Enterprise,Logistics,Singapore,https://orrinfreightgroup.example,230000,USD,2025-09-01,2026-12-31,12,Priya Ramanathan
+001GL0006,Kelpie Retail,Mid-market,Retail,New Zealand,https://kelpieretail.example,88000,USD,2025-02-01,2027-01-31,24,Priya Ramanathan
+001GL0007,Daybreak Dairy,Mid-market,Food,Australia,https://daybreakdairy.example,74000,USD,2025-04-01,2027-03-31,24,Priya Ramanathan
+001GL0008,Fenwick Logistics,Mid-market,Logistics,Singapore,https://fenwicklogistics.example,69000,USD,2025-07-01,2027-06-30,24,Priya Ramanathan
+001GL0009,Ostrava Labs,Mid-market,Biotech,Czechia,https://ostravalabs.example,81000,USD,2025-05-01,2027-04-30,24,Priya Ramanathan
+001GL0010,Pellam Schools,Mid-market,Education,Australia,https://pellamschools.example,62000,USD,2025-08-01,2027-07-31,24,Priya Ramanathan
+001GL0011,Birchwood Dental,SMB,Healthcare,Singapore,https://birchwooddental.example,14000,USD,2025-10-01,2026-09-30,12,Priya Ramanathan
+001GL0012,Copperline Plumbing,SMB,Trades,Australia,https://copperlineplumbing.example,9500,USD,2025-11-01,2027-10-31,24,Priya Ramanathan
+001GL0013,Juniper Studio,SMB,Media,New Zealand,https://juniperstudio.example,11000,USD,2026-01-15,2027-01-14,12,Priya Ramanathan
+001GL0014,Lantern Cafe Group,SMB,Hospitality,Malaysia,https://lanterncafegroup.example,8800,USD,2026-03-01,2027-02-28,12,Priya Ramanathan
+001GL0015,Quill and Co Accountants,SMB,Finance,Singapore,https://quillandcoaccountants.example,12500,USD,2025-12-01,2026-11-30,12,Priya Ramanathan

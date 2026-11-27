@@ -1,0 +1,15 @@
+{
+  "name": "intercom",
+  "label": "Salesforce CRM, Gainsight CS, Intercom conversations as support, a call recorder",
+  "verified": false,
+  "verified_note": "Not checked against a real export. The column names are the builder's best understanding of what a typical export from this tool calls each field; they have not been checked against a real one. scripts/setup_stack.py on your own export remains the reliable path: run it, or run scripts/profile_data.py with this stack and fix every column it reports.",
+  "about": "For a team whose support runs in Intercom. Conversations stand in for tickets, linked to the account by the company id set on each Intercom company (the CRM id). Intercom marks a conversation as priority or not, with no finer levels, so priority becomes P1 or P3 only; P1 counts and open-P1 checks still work, anything that needs P2 to P4 sees them all as P3.",
+  "systems": {"crm": "Salesforce (default export)", "cs_platform": "Gainsight (default export)", "support": "Intercom", "calls": "Gong, Zoom or similar", "usage": "the vendor's usage export"},
+  "sources": {
+    "case": {"file": "intercom/conversations.csv", "system": "Intercom conversation export", "patterns": ["intercom/*conversation*.csv"], "aliases": {"id": ["Conversation ID"], "account_id": ["Company ID"], "created": ["Created at"], "subject": ["Title"], "priority": ["Priority"], "status": ["State"], "closed": ["Last closed at"], "description": ["First message"], "contact_email": ["User email"]}}
+  },
+  "value_maps": {"case.priority": {"Priority": "P1", "Not priority": "P3"}, "case.status": {"closed": "Closed", "snoozed": "Open", "open": "Open"}},
+  "write_targets": {"system": "Gainsight", "timeline": "Timeline entry of type AI Signal", "cta": "CTA owned by the CSM", "ai_fields": "the AI_* fields on the Company object"},
+  "connectors": {"read": ["a Intercom connector's read tools (get, list, search)"], "write": [], "guard": "No Intercom tool is in config/permissions.json tool_map. Until the owner adds entries, every Intercom tool whose name looks like a write (create, update, send, delete, upsert) is blocked by the guard, and reads (get, list, search, query) are allowed. The agents never write to the support desk."},
+  "owner_must_do": ["Check every column name against your own Intercom export (this file is unverified)", "Set each Intercom company's company id to the CRM account id", "Decide whether 'priority' really means P1 in your team; if not, change the value map", "Give conversations a title, or map subject to the first message"]
+}

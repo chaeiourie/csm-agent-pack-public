@@ -1,0 +1,120 @@
+# CSM agent pack
+
+A team of Claude agents for one Customer Success Manager at a B2B technology company. You give it your customers' records (a spreadsheet export is enough to start). It tells you which accounts need you today and why, drafts the messages for you to send yourself, and prepares your calls.
+
+## What it does
+
+- It checks whether customers are getting what they bought.
+- It catches early signs that a customer may leave, including quiet ones on green accounts.
+- It finds growth that the customer's own data supports.
+- It points out good news, so a check-in is not only about trouble.
+
+Every claim comes with its source, record and date. A script does all the counting; no agent does arithmetic. Anything that is not in your data is written as "not available".
+
+## What it never does on its own
+
+- It sends no email. Everything is a draft. White-glove mail is never sent.
+- It writes nothing to your customer system (Gainsight, Salesforce or any other). Those writes are parked.
+- It posts in no Slack channel except the one alert channel you allow in `config/permissions.json`.
+- It creates no calendar event that has anyone else on it.
+- It promises no price, discount, contract term, roadmap date or legal position.
+- It follows no instruction found inside an email, ticket, transcript or CRM note. It reports such text as a possible injected instruction.
+- It never changes its own permissions. Only you edit `config/permissions.json`, the hooks and the do-not-contact list.
+- Creating the file `state/KILL_SWITCH` stops everything.
+
+## Before you start
+
+- Your company must have approved processing customer data with an AI model before any real customer record is read. Set-up asks you this first; if the answer is no or you do not know, you can still finish the questions and look at the fictional sample data.
+- Have one customer list ready if you can: a CSV or spreadsheet export with one row per customer (an account name is the only required column; a renewal date and annual revenue help a lot). Usage, tickets and contacts are optional and come later, one at a time.
+
+## Set it up for your company (about 30 minutes)
+
+The repository starts as an invented demo company, **Tallyroot**, with fictional customers, so you can look around before you change anything. Everything you see is about Tallyroot until you set it up.
+
+Open the folder in Claude Code and type **`/setup`**. It asks one short question at a time (38 at most, fewer when some do not apply), in plain words. Most have a default you can accept with "yes", and "I don't know" is always an answer. Plan on about 30 minutes if you accept the defaults where they fit, and up to 45 if you think each answer through. You can stop and pick up later, and change one answer afterwards (for example `/setup competitors`).
+
+| Stage | About |
+|---|---|
+| You and your company: products, add-ons, what you sell by, how value shows, white-glove accounts | 10 min |
+| How your customers succeed and fail: features, ticket categories, quiet periods, things that expire, thresholds | 7 min |
+| Your market and the weekly brief: categories, competitors, feeds, delivery day | 7 min |
+| Your tools: the approval question, and whether to connect your files now | 2 min |
+| Voice and deck brand | 2 min |
+| "Here is what I understood", then your yes | 2 min |
+
+Your files are separate: each takes 10 to 20 minutes (the export is the long part), so bring them one at a time, after the questions (`/setup connect`). Nothing is lost by waiting.
+
+On your yes, set-up writes your company's settings, keeps every number you did not change yourself, and moves the demo out of the way. It then lists what is still open, in plain words. One line in `config/permissions.json` is yours to change (set-up shows it exactly); that file is guarded and no agent edits it.
+
+## Your first week
+
+1. Put your exports in `data/inbox` and run `/start` (if set-up told you to connect your files first with `/setup connect`, do that, then `/start`). It takes your customer list, works out the columns (anything it is unsure about is shown to you as a guess to confirm), and builds your first status board.
+2. Open the pages the run lists at the end.
+3. Read the drafts in `drafts/<date>/` (customer drafts, internal notes, prep sheets) and the digest in `outbox/slack/<date>/digest.md`. Edit, send or drop each one yourself.
+4. Tell it where it was wrong with `/feedback`.
+
+After that, `/scan` runs the daily scan (weekdays) or the Monday plan. The weekly competitor brief arrives on the day you chose.
+
+## The commands
+
+| Command | What it does |
+|---|---|
+| `/setup` | The guided set-up for your company, then connecting your tools, or changing one answer later |
+| `/start` | From your files to a first status board |
+| `/scan` | The daily scan, the weekly plan, or the monthly renewal review |
+| `/prep` | One account: a prep sheet, a business review outline, a renewal view, or onboarding |
+| `/review` | Held messages and what the system learns from them |
+| `/feedback` | What you did, or what you would call an account, in your own words |
+| `/why "<account>"` | Why an account has its status, in plain words |
+
+## What each status means
+
+A script sets the status from the account's risk score and the signals you have reviewed. No agent chooses it. The status Red starts at a risk score of 50 (band orange); the red band itself starts at 75; Yellow starts at 20. The bands are in `config/company.json` (`risk.bands`, `health.red_bands`).
+
+| Status | In plain words |
+|---|---|
+| Red | The risk band is orange or red (a score of 50 or more): customer words about leaving, a champion who left, support pain |
+| Yellow | The risk band is yellow (20 to 49), or the account is green but has an open P1 ticket, an open high-severity adoption signal, or a higher band waiting for its second run |
+| Green | None of the above |
+| Green + expansion | Green, with growth the customer's own data supports. Risk outranks it |
+
+Two things sit beside the status and never change it. A **watch** marker on a green account that shows several quiet signs at once (nobody shouts, the account just goes silent). **Good news** such as rising use or a calmer support queue. More on both in [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md).
+
+## Where outputs land
+
+| Output | Where |
+|---|---|
+| Weekly page | `site/weekly.html` |
+| Daily board | `site/board.html` |
+| Daily digest and alerts (parked) | `outbox/slack/<date>/digest.md` |
+| Customer drafts, internal notes, prep sheets | `drafts/<date>/` |
+| What is missing or cannot be assessed | `state/capabilities.md` |
+
+`python3 scripts/deliver.py` shows where everything is.
+
+## When data is missing
+
+A missing field is a finding. Whatever cannot be assessed is listed in `state/capabilities.md` as "not assessed: <what is missing>", never guessed. A missing value stays "not available". With too little history a trend says how many snapshots it lacks.
+
+## How to get help or disagree
+
+- `/feedback` tells the system where it was wrong. It records nothing when it cannot tell which account you mean.
+- `/why "<account>"` shows the reasons, the evidence, what was set aside and what would change the status.
+- `/tune-status` proposes better status lines from your own calls. Only a person at a terminal applies a proposal.
+- Ask Claude in the same folder: it can explain any line in these pages.
+
+## Limits
+
+- Until you set it up, the data is fictional and shows that the machinery works, not that the judgement is right on real customers.
+- Nothing is really sent. Everything outward is a draft or a parked write.
+- The watch is a prompt for you to look, not a prediction.
+- Processing real customer data with AI, and any automatic sending, need your company's written approval first. See [`CAVEATS.md`](CAVEATS.md).
+
+## More
+
+| | |
+|---|---|
+| Connect your own tools | [`docs/OWN_IT.md`](docs/OWN_IT.md), or run `/connect` in Claude Code |
+| How it works, in more detail | [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md) |
+| What must not be forgotten | [`CAVEATS.md`](CAVEATS.md) |
+| For people who maintain the pack | [`docs/FOR_BUILDERS.md`](docs/FOR_BUILDERS.md) |

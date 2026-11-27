@@ -1,0 +1,142 @@
+{
+ "draft": "drafts/2026-11-14/001LR17300000DUMMY-activation-plan.md",
+ "account_id": "001LR17300000DUMMY",
+ "date": "2026-11-14",
+ "header": {
+  "to": "daniel.gupta@ochrecovecapital.example",
+  "cc": [],
+  "subject": "Your remaining Tallyroot Dispatch rollout",
+  "account_id": "001LR17300000DUMMY",
+  "action_ids": [
+   "act-001LR17300000DUMMY-A-03-2026-11-14"
+  ],
+  "segment": "white_glove",
+  "play": "activation-plan",
+  "message_class": "activation-plan/v1/en",
+  "deck": "decks/2026-11-14/001LR17300000DUMMY-activation-plan.deck.json",
+  "facts_used": [
+   "F1",
+   "F3",
+   "F7",
+   "F9",
+   "F12",
+   "F25",
+   "F36"
+  ],
+  "web_facts": [],
+  "assumptions": [
+   "Daniel, as the champion, is the right person to say whether a phased rollout is planned; the admin may hold the dates."
+  ],
+  "csm_must_check": [
+   "Confirm on the timeline and with the AE (Kenji Aldous) whether a phased rollout or hiring plan is already on record, and whether licences were bought ahead of need (playbook 'Check first').",
+   "Confirm what was said at the 10 November 2026 review about activation, so this does not repeat it.",
+   "Decide whether the payroll-sync key line stays in this email or goes to Nikhil Mori (Dispatch Administrator) separately.",
+   "Decide whether the short deck goes with the email or is kept for a call."
+  ]
+ },
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D22 no sentence copied from a matched battle card's talk track or counter-arguments (market context is for the CSM's preparation, never customer text)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 220 words for white_glove",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "31 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  }
+ ],
+ "draft_sha256": "7fdb04e72afe28ef8cb8b811a96a686e718cce761e46a2a2f62128739cfaa0a8",
+ "send_request_sha256": "bec6359349377a9d011a35e36e5f0537984c26236f8ea87989b96581364490ff",
+ "words": 82
+}

@@ -1,0 +1,352 @@
+{
+ "schema": "sentinel.week/1",
+ "week": "2026-11-09",
+ "label": "Week of 09 November 2026",
+ "built_at": "2026-11-14T01:14:40+00:00",
+ "headline": "Corvane and Brightmoor are pulling AI agent security into their platforms, testing Tallyroot Secure Cloud's place in consolidation talks [S1][S2]",
+ "summary": "The thing that moved this week is AI agent security: Corvane's November security update and Brightmoor's planned Lanternfish acquisition both put agent protection or observability inside platforms many Tallyroot customers already license [S1][S2]. For the installed base, this gives security teams a reason to ask whether one system can cover agents, least privilege and threat protection, and that question reaches Tallyroot Assure and Tallyroot Secure Cloud at renewal [S1][S2]. It lands hardest where ZorvikOps's renewal checklist is already prompting buyers to question AI governance and tool sprawl, so CSMs should arrive with an evidence-based answer before the customer asks [S3].",
+ "decision": "This week, decide which Tallyroot Secure Cloud and Tallyroot Assure accounts also run Corvane Shield or Brightmoor Moorwatch, and book renewal-readiness calls that ask the customer how they plan to govern AI agents and who owns each security setting on the seat [S1][S2].",
+ "summary_sources": {
+  "S1": "https://corvane.example/en-us/security/blog/2026/11/05/whats-new-in-corvane-security-november-2026/",
+  "S2": "https://brightmoor.example/en-us/blog/brightmoor-to-acquire-lanternfish/",
+  "S3": "https://zorvikops.example/articles/three-questions-to-answer-before-you-renew-fsm",
+  "S4": "https://developer.keypost.example/blog/2026/07/07/keypost-journeys-for-developers/",
+  "S5": "https://hopframe.example/blog/hopframe-pki-managed-client-certificates",
+  "S6": "https://hopframe.example/blog/automate-user-access-reviews-with-hopframe-access-certification",
+  "S7": "https://zorvikops.example/announcements/halvorsen-partner-summit-2026",
+  "S8": "https://learn.corvane.example/en-us/mem/wrenchly/fundamentals/whats-new"
+ },
+ "risks": [
+  {
+   "vendor": "Corvane Shield",
+   "title": "What’s new in Corvane Security: November 2026",
+   "link": "https://corvane.example/en-us/security/blog/2026/11/05/whats-new-in-corvane-security-november-2026/",
+   "modules": [],
+   "line": "Corvane's November security release adds AI agent security, least privilege, threat protection and exposure management, which touches Tallyroot Assure customers who also run Corvane Shield; ask them which console their security team treats as authoritative for inspection findings [S1].",
+   "line_source": "model"
+  },
+  {
+   "vendor": "Brightmoor",
+   "title": "Brightmoor to Acquire Lanternfish to Deliver Moorwatch Observe for AI Agent Observability",
+   "link": "https://brightmoor.example/en-us/blog/brightmoor-to-acquire-lanternfish/",
+   "modules": [],
+   "line": "Brightmoor plans to acquire Lanternfish to create Moorwatch Observe for AI agent observability, which touches Tallyroot Secure Cloud customers who also run Brightmoor Moorwatch; ask whether their AI governance roadmap assumes a single security vendor [S2].",
+   "line_source": "model"
+  },
+  {
+   "vendor": "ZorvikOps",
+   "title": "Three questions to answer before you renew your FSM",
+   "link": "https://zorvikops.example/articles/three-questions-to-answer-before-you-renew-fsm",
+   "modules": [
+    "Dispatch",
+    "Assure"
+   ],
+   "line": "ZorvikOps is giving buyers a renewal checklist on vulnerability prioritization, AI governance, tool sprawl and how bugs and features get tracked, which touches any Tallyroot customer within a renewal window; prepare answers to those questions before the renewal meeting [S3].",
+   "line_source": "model"
+  }
+ ],
+ "wins": [
+  {
+   "vendor": "Keypost ID",
+   "title": "Introducing Keypost ID Journeys: a better way for customers to book repeat visits",
+   "link": "https://developer.keypost.example/blog/2026/07/07/keypost-journeys-for-developers/",
+   "modules": [
+    "Access"
+   ],
+   "line": "Keypost ID Journeys is a small feature for repeat bookings, not a product change, so the opening is only a light booking check-in with Keypost ID-aligned customers about how their office and field teams share booking decisions [S4].",
+   "line_source": "model"
+  },
+  {
+   "vendor": "Hopframe",
+   "title": "Introducing Hopframe Pay: card payments at the customer's door",
+   "link": "https://hopframe.example/blog/hopframe-pki-managed-client-certificates",
+   "modules": [
+    "Dispatch",
+    "Access"
+   ],
+   "line": "Hopframe Pay takes card payments at the customer's door, which opens a conversation with Tallyroot customers using Hopframe about who delivers and renews certificates on their seats so a lapsed certificate does not become a helpdesk ticket [S5].",
+   "line_source": "model"
+  },
+  {
+   "vendor": "Hopframe",
+   "title": "Automate User Access Reviews With Hopframe Access Certification",
+   "link": "https://hopframe.example/blog/automate-user-access-reviews-with-hopframe-access-certification",
+   "modules": [
+    "Assure",
+    "Access"
+   ],
+   "line": "Hopframe Access Certification automates user access reviews for least privilege and compliance, which opens an audit-evidence conversation with Tallyroot customers using Hopframe about how seat state is included when access is certified [S6].",
+   "line_source": "model"
+  }
+ ],
+ "cards": [
+  {
+   "vendor": "Corvane Shield",
+   "title": "New investments to reduce on-premises security risk",
+   "link": "https://corvane.example/en-us/security/blog/feed/",
+   "pillars": "SECOPS",
+   "modules": [],
+   "tests": [
+    "reduce"
+   ],
+   "score": 90,
+   "priority": "critical",
+   "why_it_matters": "Corvane has announced an on-premises security initiative that combines guidance, migration and product investments, and the items give no detail on Arbolux seats or on any Tallyroot module [S1]. For a customer running Tallyroot, the practical change today is modest: more Corvane security guidance may reach their security team, so a CSM should confirm what is being proposed before assuming any overlap [S1].",
+   "talk_track": "I saw that Corvane Shield announced a new on-premises security initiative that brings together guidance, migration and product investments [S1]. From what has been published, it is about reducing on-premises risk, and it does not describe changes to how seats are activated or managed [S1]. I would like to understand which parts you plan to adopt, so we can confirm your field operations management in Tallyroot keeps working alongside that effort [S1]. Could we walk through your current seat controls together and mark anywhere the new work might touch them [S1]?",
+   "customer_question": "Corvane announced a new on-premises security initiative with guidance, migration and product investments, so which parts of it is your security team planning to act on, and do any of them touch how your seats are managed today [S1]?",
+   "counter_arguments": [
+    "If the customer says Corvane Security is broadening its November updates, the CSM can acknowledge that the updates cover AI agent security, least privilege, threat protection and exposure management [S4]. The CSM can then ask which of those areas the customer actually plans to adopt, so Tallyroot's role in managing the field team is described alongside them rather than assumed to overlap [S4]."
+   ],
+   "next_step": "This week, read the Corvane on-premises security initiative post and ask the customer's security lead whether any migration work from it is planned for their environment, then note any item that touches seats for follow-up [S1].",
+   "text_source": "model",
+   "sources": {
+    "S1": "https://techcommunity.corvane.example/blog/corvane-security-blog/new-investments-to-reduce-on-premises-security-risk/4570381",
+    "S2": "https://corvane.example/en-us/security/blog/2026/11/10/detecting-sleeper-agents-hiding-in-ai-model-neurons/",
+    "S3": "https://corvane.example/en-us/security/blog/2026/11/09/forge-lab-uses-agentic-tools-to-identify-memory-safety-issues-in-rust/",
+    "S4": "https://corvane.example/en-us/security/blog/2026/11/05/whats-new-in-corvane-security-november-2026/"
+   }
+  },
+  {
+   "vendor": "Tessaloom",
+   "title": "CVE Monitoring for Prebuilt Apps, Now in Tessaloom Intelligence Suite",
+   "link": "https://tessaloom.example/feed/",
+   "pillars": "FSM",
+   "modules": [
+    "Assure"
+   ],
+   "tests": [
+    "replace",
+    "grow"
+   ],
+   "score": 96,
+   "priority": "critical",
+   "why_it_matters": "Tessaloom now shows which seats are exposed, names the version that fixes each vulnerability, and tracks fixes seat by seat, so a customer comparing tools may see vulnerability reporting as something their monitoring platform already does. [S1] For a Tallyroot customer this is a prompt to check who owns the exposure record today and whether anyone can show, per seat, when a fix landed. [S1]",
+   "talk_track": "Tessaloom has added CVE monitoring to Prebuilt Apps, which checks app versions on your seats against published CVE data and tracks fixes seat by seat, and that is a real step for app visibility. [S1] Its coverage is described as 220+ marketplace apps, so the useful question is what falls outside that catalogue. [S2] I would like to map where your exposure data lives today and where your response is enforced on the seat. [S1] That shows whether Tallyroot Assure still carries work that a CVE list alone does not. [S1]",
+   "customer_question": "Tessaloom has added CVE monitoring to Prebuilt Apps so it can show which seats run a vulnerable app version and which version fixes it; when a CVE like that lands today, who in your team sees it first, and how do you prove which crews completed the safety checklist and when? [S1]",
+   "counter_arguments": [
+    "Seeing which app versions are exposed is useful, and the open question is whether that view sits with the same tool that enforces and evidences the response on the seat, which is where Tallyroot Assure fits the architecture. [S1]",
+    "Tessaloom describes its coverage as the Prebuilt Apps catalogue of 220+ marketplace apps, so it is fair to ask the customer how much of their exposure sits inside that list and how much sits in apps and settings outside it. [S2]"
+   ],
+   "next_step": "This week, pick one account that also uses or is evaluating Tessaloom and review how it records vulnerable app versions and fix completion per seat today, then bring that gap list to the customer alongside a Tallyroot Assure walkthrough. [S1]",
+   "text_source": "model",
+   "sources": {
+    "S1": "https://tessaloom.example/blog/cve-monitoring-prebuilt-apps-desk/",
+    "S2": "https://tessaloom.example/blog/arbolux-fsm-desk-route-planning/",
+    "S3": "https://tessaloom.example/blog/tessaloom-intelligence-suite-launch/",
+    "S4": "https://tessaloom.example/blog/whats-new-in-os-27/"
+   }
+  },
+  {
+   "vendor": "ZorvikOps",
+   "title": "Halvorsen Partner Summit: Zorvik brings full Halvorsen AI hardware suite under enterprise IT control",
+   "link": "https://zorvikops.example/rss/articles",
+   "pillars": "FSM",
+   "modules": [],
+   "tests": [
+    "replace",
+    "grow",
+    "conflict"
+   ],
+   "score": 85,
+   "priority": "critical",
+   "why_it_matters": "A customer running Tallyroot Field Suite may now hear that one Zorvik console can also cover Halvorsen AI workstations and Halvorsen workstation alongside web, desktop and mobile, which puts a single-tool argument in front of the person who owns the renewal [S1][S2]. If those machines land in Zorvik while seats stay in Tallyroot, two tools may control the same policies across both tools and someone has to reconcile them [S1].",
+   "talk_track": "",
+   "customer_question": "Zorvik announced support for Halvorsen Pro series workstations and Halvorsen workstation managed alongside web, desktop and mobile, so do you have or plan to buy Halvorsen AI hardware, and who manages those machines today [S1]?",
+   "counter_arguments": [
+    "If the customer says one system for everything is simpler, a CSM can say that the field team is where the daily work happens, and that Tallyroot manages it natively, so the question is what the team would maintain by hand on those seats if they moved [S1].",
+    "If the customer cites Zorvik's renewal questions on AI governance and tool sprawl, a CSM can say those are fair questions to ask of any vendor, and offer to walk through how the current Tallyroot setup answers each one for the customer's own crews [S2]."
+   ],
+   "next_step": "This week, review accounts with engineering or AI teams, ask whether Halvorsen workstations are in use or planned, and note which tool would manage them so any overlap with Tallyroot-managed seats is mapped before renewal [S1][S2].",
+   "text_source": "template",
+   "sources": {
+    "S1": "https://zorvikops.example/announcements/halvorsen-partner-summit-2026",
+    "S2": "https://zorvikops.example/articles/three-questions-to-answer-before-you-renew-fsm",
+    "S3": "https://zorvikops.example/articles/ai-assistants-wrong-about-unbundling-corvane",
+    "S4": "https://zorvikops.example/announcements/fleet-joins-anthropic-project-glasswing"
+   }
+  },
+  {
+   "vendor": "Quillvane",
+   "title": "Seat Audiences 2.0: build the cohort you meant",
+   "link": "https://quillvane.example/feed/",
+   "pillars": "FSM",
+   "modules": [
+    "Dispatch"
+   ],
+   "tests": [
+    "replace"
+   ],
+   "score": 40,
+   "priority": "high",
+   "why_it_matters": "Seat Audiences 2.0 lets an Quillvane admin build a cohort with nested AND/OR filters and exclusions and see a live preview before a rollout or policy is applied. [S1] A Tallyroot Dispatch customer who spends time maintaining crew groups or checking who a policy will reach may compare that effort against this preview step. [S1]",
+   "talk_track": "Quillvane announced Seat Audiences 2.0 with nested AND/OR filters, exclusions and live previews for FSM rollouts and policies, and that is a real improvement in how admins scope seats. [S1] The useful test is whether your current groups reach the right seats and whether you can see the result before you push a change. [S1] Let us walk through your Tallyroot Dispatch scoping together and check each rollout against that standard. [S1] If a gap shows up, we fix it in the platform you already run rather than start a migration. [S1]",
+   "customer_question": "When your team scopes a rollout or policy in Tallyroot Dispatch today, how do you confirm which seats it will reach before you push it, and where does that check take the most effort? [S1]",
+   "counter_arguments": [
+    "Quillvane also describes an AI layer that predicts what a change will do before you make it. [S2] Whether that outweighs the cost of re-platforming depends on what your team already does to check a change before it ships, and we can map that together. [S2]"
+   ],
+   "next_step": "This week, review the customer's most-used Tallyroot Dispatch crew groups and scoping exclusions for nesting complexity and any group nobody can explain, so you can show a clean cohort design before Quillvane's nested AND/OR filters and live previews come up. [S1]",
+   "text_source": "model",
+   "sources": {
+    "S1": "https://quillvane.example/blog/tech/seat-audiences-2-0-build-the-cohort-you-meant/",
+    "S2": "https://quillvane.example/blog/product-update/quillvane-intelligence-autonomous-endpoint-management/",
+    "S3": "https://quillvane.example/blog/guides/arbolux-october-2026-announcements/",
+    "S4": "https://quillvane.example/blog/news/arbolux-event-2026-for-businesses-what-mobile-27-and-the-phone-18-pro-change-for-it/"
+   }
+  },
+  {
+   "vendor": "Wrenchly",
+   "title": "Wrenchly service release 2610",
+   "link": "https://learn.corvane.example/en-us/mem/wrenchly/fundamentals/whats-new",
+   "pillars": "FSM",
+   "modules": [],
+   "tests": [],
+   "score": 0,
+   "priority": "low",
+   "why_it_matters": "Wrenchly service release 2610 is rolled out gradually, so some tenants might see changes before others, and a customer running Tallyroot alongside Wrenchly could see behaviour differ between tenants or between weeks. [S1] The page lists no specific features, so the practical effect for a Tallyroot customer is unconfirmed and should be checked against what their own tenant shows. [S1]",
+   "talk_track": "I understand that Wrenchly already covers that, and the service release 2610 notes are rolling out to tenants at different times, so what you see may differ from a colleague's. [S1] The public page we have does not list individual features, so I would rather confirm against your tenant than assume. [S1] Let us review what arrived in your release and check that no setting is now managed by two tools at once. [S1] That keeps your existing investment working as designed, with Tallyroot as the native layer for the seat and Arbolux seats it manages. [S1]",
+   "customer_question": "When Wrenchly service release 2610 reaches your tenant, who reviews what changed, and how would you know whether any of it affects the seats Tallyroot manages? [S1]",
+   "counter_arguments": [
+    "If the customer says the monthly Wrenchly release keeps adding capability, a CSM can say that the release page lists no specific changes this week, so the useful step is to check what actually landed in their tenant and whether it touches seats Tallyroot manages. [S1]",
+    "If the customer says the gradual rollout means they will get it all soon, a CSM can say that the rollout may be paused or delayed and that tenants see changes at different times, so a change window agreed with the Tallyroot admin avoids surprises. [S1]"
+   ],
+   "next_step": "This week, ask the customer's admin to share the Wrenchly service release 2610 notes visible in their tenant and to flag any setting that overlaps with a configuration Tallyroot already controls. [S1]",
+   "text_source": "model",
+   "sources": {
+    "S1": "https://learn.corvane.example/en-us/mem/wrenchly/fundamentals/whats-new",
+    "S2": "https://learn.corvane.example/en-us/autopilot/whats-new",
+    "S3": "https://learn.corvane.example/en-us/mem/wrenchly/fundamentals/whats-new",
+    "S4": "https://learn.corvane.example/en-us/mem/wrenchly/fundamentals/whats-new"
+   }
+  }
+ ],
+ "stats": {
+  "sources_registered": 65,
+  "feeds_polled": 65,
+  "feeds_ok": 60,
+  "feeds_dead": 0,
+  "sources_quiet": 5,
+  "items_scanned": 1838,
+  "keyword_hits": 442,
+  "by_pillar": {
+   "P2_FSM": 319,
+   "P3_SECOPS": 90,
+   "P1_IAM": 12,
+   "COMMUNITY": 21
+  },
+  "by_category": {
+   "product": 257,
+   "security": 138,
+   "sentiment": 43,
+   "corporate": 9,
+   "japac": 22,
+   "commercial": 21
+  },
+  "new_entrant_candidates": 5,
+  "stories": 442,
+  "by_role": {
+   "competitor": 255,
+   "platform": 31,
+   "publication": 99,
+   "regulator": 36,
+   "self": 16,
+   "reference": 5
+  },
+  "undated_hits": 15
+ },
+ "feeds": {
+  "configured": 65,
+  "live": 58,
+  "empty": [
+   "Deskwhistle",
+   "Orbitask",
+   "NVD CVE",
+   "Yantrel",
+   "Driftmere"
+  ],
+  "went_empty": [],
+  "pillars": {
+   "IAM": {
+    "feeds": 4,
+    "live": 4,
+    "status": "watched"
+   },
+   "FSM": {
+    "feeds": 25,
+    "live": 24,
+    "status": "watched"
+   },
+   "SecOps": {
+    "feeds": 10,
+    "live": 8,
+    "status": "watched"
+   },
+   "ITSM": {
+    "feeds": 2,
+    "live": 0,
+    "status": "not watched"
+   }
+  },
+  "compared_with": "2026-11-13T23:03:09.089834+08:00"
+ },
+ "model": {
+  "status": "ok",
+  "calls": 5,
+  "cache_hits": 10,
+  "cost_usd": 0.0417,
+  "by_model": {
+   "claude-sonnet-5-5": {
+    "calls": 5,
+    "input": 2549,
+    "output": 3303,
+    "cache_read": 4860,
+    "cache_write": 1215,
+    "cost_usd": 0.0417
+   }
+  },
+  "rejected_lines": 3,
+  "last_paid_run": {
+   "run_at": "2026-11-14T09:14:08.208973",
+   "week": "2026-11-09",
+   "prompt_version": "2026-11-13.2",
+   "calls": 5,
+   "cache_hits": 10,
+   "usage": {
+    "input": 2549,
+    "output": 3303,
+    "cache_read": 4860,
+    "cache_write": 1215
+   },
+   "by_model": {
+    "claude-sonnet-5-5": {
+     "calls": 5,
+     "input": 2549,
+     "output": 3303,
+     "cache_read": 4860,
+     "cache_write": 1215,
+     "cost_usd": 0.0417
+    }
+   },
+   "cost_usd": 0.0417
+  },
+  "market_steps": {
+   "reviews": {
+    "run_at": "2026-11-14T09:14:06.607941",
+    "calls": 4,
+    "web_searches": 0,
+    "cost_usd": 0.0427
+   },
+   "search": {
+    "run_at": "2026-11-13T18:35:52.276337",
+    "calls": 1,
+    "web_searches": 13,
+    "cost_usd": 0.4496
+   },
+   "triage": {
+    "run_at": "2026-11-13T18:36:36.173942",
+    "calls": 1,
+    "web_searches": 0,
+    "cost_usd": 0.001
+   }
+  }
+ }
+}

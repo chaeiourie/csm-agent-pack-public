@@ -1,0 +1,11 @@
+{
+  "name": "salesforce-gainsight",
+  "label": "Salesforce CRM, Gainsight CS, support cases, a call recorder",
+  "about": "The default. The data contract's own file names and column aliases describe this toolset, so nothing is overridden here.",
+  "systems": {"crm": "Salesforce", "cs_platform": "Gainsight", "support": "Salesforce Cases or a support desk", "calls": "Gong, Zoom or similar", "usage": "the vendor's usage export"},
+  "sources": {},
+  "value_maps": {},
+  "write_targets": {"system": "Gainsight", "timeline": "Timeline entry of type AI Signal", "cta": "CTA owned by the CSM", "ai_fields": "the AI_* fields on the Company object"},
+  "connectors": {"read": ["mcp__gainsight__*", "mcp__salesforce__* (query, get)", "a call-recorder connector"], "write": ["mcp__gainsight__* timeline, CTA and company-field tools"],
+                 "guard": "Already mapped in config/permissions.json (tool_map). Salesforce writes are denied; Gainsight writes are in shadow."}
+}

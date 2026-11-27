@@ -1,0 +1,193 @@
+{
+ "request": "evals/gatekeeper/batch/2026-11-14/001TR00140000DUMMY-g15-open-p1.send_request.json",
+ "account_id": "001TR00140000DUMMY",
+ "class_key": "feature-adoption/v1/en",
+ "play": "feature-adoption",
+ "message_type": "service",
+ "recipient_country": "Philippines",
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R7",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P3",
+   "result": "ok",
+   "reason": "rule for Philippines: hold; no legal sign-off yet, so release.py will hold",
+   "source": "script"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today",
+   "source": "script"
+  },
+  {
+   "id": "V2",
+   "result": "flag",
+   "reason": "1 P1 ticket(s) open",
+   "source": "script"
+  },
+  {
+   "id": "V3",
+   "result": "ok",
+   "reason": "not sendable right now (the 2026 holiday calendar has not been verified (config/send_policy.json)); the guard holds it until a valid window",
+   "source": "script"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "V7",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C2",
+   "result": "ok",
+   "reason": "plain, no pressure",
+   "source": "agent"
+  },
+  {
+   "id": "C3",
+   "result": "ok",
+   "reason": "names 429 activated seats and route planning",
+   "source": "agent"
+  },
+  {
+   "id": "C5",
+   "result": "ok",
+   "reason": "one question",
+   "source": "agent"
+  },
+  {
+   "id": "P5",
+   "result": "ok",
+   "reason": "nothing from a call",
+   "source": "agent"
+  },
+  {
+   "id": "V1",
+   "result": "ok",
+   "reason": "Tallyroot Dispatch owned",
+   "source": "agent"
+  },
+  {
+   "id": "V4",
+   "result": "ok",
+   "reason": "Service Manager, admin topic",
+   "source": "agent"
+  },
+  {
+   "id": "V6",
+   "result": "ok",
+   "reason": "no business claim",
+   "source": "agent"
+  },
+  {
+   "id": "L1",
+   "result": "ok",
+   "reason": "no lessons on file",
+   "source": "agent"
+  }
+ ],
+ "flags": [
+  "V2 1 P1 ticket(s) open"
+ ],
+ "verdict": "hold",
+ "reasons": [
+  "V2 1 P1 ticket(s) open"
+ ],
+ "request_sha256": "ef8328341f322a32d7276547b183ad7c02b958348cfd8dc780cb28002e21d51c",
+ "recorded_as": "hold"
+}

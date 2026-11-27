@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Brightmoor</title>
+  <id>https://brightmoor.example/atom.xml</id>
+  <updated>2026-11-15T00:00:00+00:00</updated>
+  <entry>
+    <title>CVE-2026-41234: Brightmoor inspection app flaw exposes job photos</title>
+    <link rel="alternate" href="https://brightmoor.example/advisories/cve-2026-41234"/>
+    <id>https://brightmoor.example/advisories/cve-2026-41234</id>
+    <published>2026-11-11T09:00:00+00:00</published>
+    <updated>2026-11-11T09:00:00+00:00</updated>
+    <summary>A vulnerability in the Brightmoor inspection app lets another user see job photos. Update to the fixed version.</summary>
+  </entry>
+  <entry>
+    <title>Brightmoor to acquire Lantern Audit</title>
+    <link rel="alternate" href="https://brightmoor.example/news/lantern-audit"/>
+    <id>https://brightmoor.example/news/lantern-audit</id>
+    <published>2026-11-13T09:00:00+00:00</published>
+    <updated>2026-11-13T09:00:00+00:00</updated>
+    <summary>Brightmoor will acquire an audit and compliance reporting start-up.</summary>
+  </entry>
+</feed>

@@ -1,0 +1,95 @@
+[
+ {
+  "run": 0,
+  "generator_seed": 82282,
+  "mutations": [
+   "duplicate_id",
+   "bom",
+   "id_case"
+  ],
+  "procedures": [
+   "reupload_same_day",
+   "skip_analysts"
+  ],
+  "commands": 126,
+  "problems": []
+ },
+ {
+  "run": 1,
+  "generator_seed": 69622,
+  "mutations": [
+   "header_only_tickets",
+   "semicolon",
+   "duplicate_id"
+  ],
+  "procedures": [
+   "pack_typo"
+  ],
+  "commands": 123,
+  "problems": []
+ },
+ {
+  "run": 2,
+  "generator_seed": 27195,
+  "mutations": [
+   "bom",
+   "header_only_tickets",
+   "conflict",
+   "semicolon"
+  ],
+  "procedures": [
+   "skip_analysts",
+   "backwards_upload",
+   "reupload_same_day"
+  ],
+  "commands": 122,
+  "problems": []
+ },
+ {
+  "run": 3,
+  "generator_seed": 20137,
+  "mutations": [
+   "cp1252",
+   "out_of_range",
+   "semicolon"
+  ],
+  "procedures": [
+   "trends_before_ingest",
+   "skip_analysts",
+   "reupload_same_day"
+  ],
+  "commands": 127,
+  "problems": []
+ },
+ {
+  "run": 4,
+  "generator_seed": 49854,
+  "mutations": [
+   "cp1252",
+   "id_case",
+   "duplicate_id",
+   "semicolon"
+  ],
+  "procedures": [
+   "reupload_same_day",
+   "backwards_upload",
+   "skip_analysts"
+  ],
+  "commands": 126,
+  "problems": []
+ },
+ {
+  "run": 5,
+  "generator_seed": 51172,
+  "mutations": [
+   "future_date",
+   "cp1252",
+   "out_of_range"
+  ],
+  "procedures": [
+   "reupload_same_day"
+  ],
+  "commands": 127,
+  "problems": []
+ }
+]

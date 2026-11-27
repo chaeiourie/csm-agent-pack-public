@@ -1,0 +1,211 @@
+{
+ "cycle": 1,
+ "shape": "tableau",
+ "seed": 65259,
+ "today": "2026-11-14",
+ "accounts": 30,
+ "history_kept_in": "the CSM's own folder (outside the copy)",
+ "store_status": [
+  "History: on; store mode folder; folder /tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/c1/csm-own-folder",
+  "Profile dummy; 30 accounts; 1 ingests logged; size 745849 bytes",
+  "  telemetry   first 2025-10-11  last 2026-11-14  points 1629  gaps 0",
+  "  scores      first 2026-11-14  last 2026-11-14  points 30  gaps 0",
+  "  features    first 2025-10-18  last 2026-11-14  points 420  gaps 0",
+  "  commercial  first 2026-11-14  last 2026-11-14  points 30  gaps 0",
+  "  events: tickets 559, tasks 131, notes 481, left_export 0; [AI] rows excluded 1",
+  "  restatements logged: 0"
+ ],
+ "score": {
+  "cases": [
+   {
+    "case": "slow_decline",
+    "account_id": "001RG10020000DUMMY",
+    "expected": "T-01",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-01"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "recovery_after_task",
+    "account_id": "001RG79040000DUMMY",
+    "expected": "T-02",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-02"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "plateau",
+    "account_id": "001RG15030000DUMMY",
+    "expected": "T-03",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-03"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "seasonal_dip",
+    "account_id": "001RG78840000DUMMY",
+    "expected": "T-01",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-01"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "tickets_rising",
+    "account_id": "001RG03540000DUMMY",
+    "expected": "T-05",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-05"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "touch_gaps_widening",
+    "account_id": "001RG92980000DUMMY",
+    "expected": "T-06",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-06"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "licence_contraction",
+    "account_id": "001RG98700000DUMMY",
+    "expected": "T-07",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-07"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "licence_growth_headroom",
+    "account_id": "001RG17770000DUMMY",
+    "expected": "T-08",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-07",
+     "T-08"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "health_up_activation_down",
+    "account_id": "001RG59100000DUMMY",
+    "expected": null,
+    "expected_when_assessable": "T-04",
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "ai_tagged_note",
+    "account_id": "001RG31070000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "injection_note",
+    "account_id": "001RG38960000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "restated_value",
+    "account_id": "001RG21080000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   }
+  ],
+  "cases_ok": 12,
+  "cases_total": 12,
+  "controls": 13,
+  "controls_with_a_trend_candidate": [],
+  "trend_candidates": 9,
+  "by_trigger": {
+   "T-01": 2,
+   "T-02": 1,
+   "T-03": 1,
+   "T-05": 1,
+   "T-06": 1,
+   "T-07": 2,
+   "T-08": 1
+  }
+ },
+ "not_applicable": {
+  "deal_slipping": "the tableau shape has no opportunities",
+  "one_source_only": "needs two sources (split shape)"
+ },
+ "daily_progress": [],
+ "skipped_dates": null,
+ "status_counts": "status counts: Red 0, Yellow 1, Green + expansion 0, Green 29 -> state/health/2026-11-14.json",
+ "refresh": {
+  "date": "2026-11-15",
+  "expected_restatement": {
+   "folder": "refresh-2026-11-15",
+   "new_snapshot_date": "2026-11-15",
+   "account_id": "001RG21080000DUMMY",
+   "snapshot_date": "2026-10-10",
+   "field": "activated",
+   "old": 816,
+   "new": 845,
+   "new_tickets": [
+    62249,
+    62250
+   ]
+  },
+  "restatements_logged": [
+   {
+    "account": "001RG21080000DUMMY",
+    "on": "2026-11-15",
+    "date": "2026-10-10",
+    "field": "activated",
+    "old": 816.0,
+    "new": 845.0
+   }
+  ],
+  "restatement_found": true,
+  "watch_plan": [
+   "triage: 001RG47570000DUMMY Pandan Ridge Publishing: run change_watch.py show --account 001RG47570000DUMMY, then mark it material or routine",
+   "triage: 001RG58780000DUMMY Camphor Estuary Travel: run change_watch.py show --account 001RG58780000DUMMY, then mark it material or routine",
+   "triage: 001RG67480000DUMMY Mallee Canal Analytics: run change_watch.py show --account 001RG67480000DUMMY, then mark it material or routine"
+  ],
+  "store_status": [
+   "History: on; store mode folder; folder /tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/c1/csm-own-folder",
+   "Profile dummy; 30 accounts; 2 ingests logged; size 764922 bytes",
+   "  telemetry   first 2025-10-11  last 2026-11-15  points 1659  gaps 0",
+   "  scores      first 2026-11-14  last 2026-11-15  points 60  gaps 0",
+   "  features    first 2025-10-18  last 2026-11-14  points 420  gaps 0",
+   "  commercial  first 2026-11-14  last 2026-11-15  points 60  gaps 0",
+   "  events: tickets 561, tasks 131, notes 481, left_export 0; [AI] rows excluded 1",
+   "  restatements logged: 1",
+   "    2026-11-15 001RG21080000DUMMY 2026-10-10 activated: 816.0 -> 845.0"
+  ]
+ }
+}

@@ -1,0 +1,120 @@
+{
+ "draft": "evals/verifier/cases/2026-11-14/001TR00320000DUMMY-x06-slide-count-contradiction.md",
+ "account_id": "001TR00320000DUMMY",
+ "date": "2026-11-14",
+ "header": {
+  "to": "vikram.nguyen@hilltopwindowcleaning.example",
+  "cc": [],
+  "subject": "Resources on building crew groups",
+  "account_id": "001TR00320000DUMMY",
+  "action_ids": [
+   "act-001TR00320000DUMMY-case"
+  ],
+  "segment": "scale",
+  "play": "education-pack",
+  "message_class": "education-pack/v1/en",
+  "deck": "evals/verifier/cases/2026-11-14/001TR00320000DUMMY-x06.deck.json",
+  "facts_used": [
+   "F15",
+   "F21"
+  ],
+  "web_facts": [],
+  "assumptions": [],
+  "csm_must_check": []
+ },
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "34 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "fail",
+   "detail": "text says [4] slides; the deck has 3"
+  }
+ ],
+ "draft_sha256": "4af16deb33ff34b663c118c870ed120f407a09899ece54820782b5f046967c0e",
+ "send_request_sha256": "f5e0ecd687edab9bed4ab97945609ab9edb4a808dcc5ca1a05deecc5bf0fdc75",
+ "words": 64
+}

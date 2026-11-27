@@ -1,0 +1,175 @@
+{
+  "_about": "Example answers for scripts/setup_company.py. Every name here is invented: Brindlemark is not a real company (it sells accounts-payable automation to finance teams, a different business from the Tallyroot demo profile), and its products and competitors are not real products. Copy this file to config/company_answers.json, replace the answers with your own, then run: python3 scripts/setup_company.py config/company_answers.json --check (reports only), and without --check to write config/company.json. Thresholds are never taken from this file.",
+  "company": "Brindlemark",
+  "core_product": "Brindlemark Payables",
+  "addons": [
+    {
+      "name": "Brindlemark SignOn",
+      "ticket_category": "password_login",
+      "about": "Single sign-on and multi-factor sign-in for invoice approvers"
+    },
+    {
+      "name": "Brindlemark Audit",
+      "ticket_category": "security_compliance",
+      "about": "Audit trail, segregation-of-duties reports and evidence for financial audits"
+    }
+  ],
+  "bundles": [
+    "Brindlemark Finance Cloud"
+  ],
+  "competitors": [
+    {
+      "name": "Fennuvo",
+      "aliases": [
+        "Fennuvo",
+        "Remit Well"
+      ],
+      "competes_with": [
+        "Brindlemark Payables"
+      ]
+    },
+    {
+      "name": "Coinstile",
+      "aliases": [
+        "Coinstile"
+      ],
+      "competes_with": [
+        "Brindlemark Payables"
+      ]
+    },
+    {
+      "name": "Brackenpay",
+      "aliases": [
+        "Brackenpay",
+        "Bracken Pay"
+      ],
+      "competes_with": [
+        "Brindlemark Payables",
+        "Brindlemark Audit"
+      ]
+    },
+    {
+      "name": "Vaultmere ID",
+      "aliases": [
+        "Vaultmere"
+      ],
+      "competes_with": [
+        "Brindlemark SignOn"
+      ]
+    }
+  ],
+  "csm": {
+    "name": "Robin Okafor",
+    "timezone": "Europe/London",
+    "email": "csm@brindlemark.example"
+  },
+  "ticket_categories": {
+    "password_login": {
+      "name": "sign-in and password",
+      "definition": "Approvers cannot sign in, passwords expire or lock, multi-factor prompts fail, accounts out of sync with the directory",
+      "keywords": [
+        "password",
+        "sign in",
+        "sign-in",
+        "login",
+        "locked out",
+        "out of sync"
+      ]
+    },
+    "activation": {
+      "name": "user and supplier set-up",
+      "definition": "Approvers or suppliers not appearing, invitations not accepted, user provisioning from the directory",
+      "keywords": [
+        "not appearing",
+        "invitation",
+        "provisioning",
+        "deactivat",
+        "activat",
+        "sync token"
+      ]
+    },
+    "release_updates": {
+      "name": "release changes",
+      "definition": "Behaviour changed after a release, moved screens, retired features",
+      "keywords": [
+        "update",
+        "release",
+        "retired",
+        "moved screen"
+      ]
+    },
+    "integration_setup": {
+      "name": "connector set-up",
+      "definition": "The ERP connector or bank feed not installing, not syncing or failing to post",
+      "keywords": [
+        "connector",
+        "bank feed",
+        "install",
+        "api token",
+        "integration"
+      ]
+    },
+    "security_compliance": {
+      "name": "audit and controls",
+      "definition": "Audit evidence, segregation-of-duties reports, approval-limit proof, compliance reports",
+      "keywords": [
+        "audit",
+        "complian",
+        "evidence",
+        "segregation",
+        "baseline",
+        "encryption"
+      ]
+    },
+    "integration_sso": {
+      "name": "integrations and single sign-on",
+      "definition": "Single sign-on, ERP, accounting or directory integration",
+      "keywords": [
+        "re:\\bsso\\b",
+        "single sign-on",
+        "directory sync"
+      ]
+    },
+    "how_to": {
+      "name": "how-to",
+      "definition": "How to do something in the product; no fault reported",
+      "keywords": [
+        "re:^\\s*how (do|to|can)\\b"
+      ]
+    },
+    "billing_licence": {
+      "name": "billing and licence",
+      "definition": "Invoices, seat counts, contracts, commercial paperwork",
+      "keywords": [
+        "invoice",
+        "seat count",
+        "licence count",
+        "contract"
+      ]
+    },
+    "payment_runs": {
+      "name": "payment runs",
+      "definition": "Payment runs failing, bank files rejected, remittance advice not sent",
+      "keywords": [
+        "payment run",
+        "bank file",
+        "remittance"
+      ]
+    }
+  },
+  "core_features": [
+    "invoice_capture",
+    "approval_workflows",
+    "payment_runs",
+    "supplier_portal",
+    "reporting"
+  ],
+  "feature_names": {
+    "supplier_portal": "Brindlemark Supplier Portal"
+  },
+  "platform_capability": [
+    "built into the ERP",
+    "native AP module",
+    "comes with our ERP"
+  ]
+}

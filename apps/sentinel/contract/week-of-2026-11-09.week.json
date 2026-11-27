@@ -1,0 +1,353 @@
+{
+ "schema": "sentinel.week/1",
+ "week": "2026-11-09",
+ "label": "Week of 9 November 2026",
+ "built_at": "2026-11-09T02:40:00+00:00",
+ "company": "Tallyroot",
+ "audience": "csm",
+ "headline": "3 vendors moved this week; the strongest move is Wardloop (critical priority): \"Wardloop compliance reporting update\".",
+ "summary": "Vendors that moved: Wardloop, Wrenchly and Tallyroot. Top risk: Wardloop. Top opening: Tallyroot.",
+ "decision": "This week, decide which customers who rely on Tallyroot Assure should hear from you about Wardloop's move first.",
+ "headline_source": "template",
+ "summary_sources": {
+  "S1": "https://wardloop.example/blog/compliance-reporting",
+  "S2": "https://wrenchly.example/blog/route-planning-ga",
+  "S3": "https://tallyroot.example/release-notes/crew-reporting-api"
+ },
+ "risks": [
+  {
+   "vendor": "Wardloop",
+   "title": "Wardloop compliance reporting update",
+   "link": "https://wardloop.example/blog/compliance-reporting",
+   "published": "2026-11-02T09:00:00+00:00",
+   "modules": [
+    "Assure"
+   ],
+   "line": "Wardloop: \"Wardloop compliance reporting update\" could take over work a customer relies on Tallyroot for (Tallyroot Assure).",
+   "line_source": "template",
+   "why_it_matters": "Wardloop's \"Wardloop compliance reporting update\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Assure. How much it matters depends on how much a customer has built on Wardloop or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Wardloop announced \"Wardloop compliance reporting update\". Rather than compare products, I would like to understand how your team handles Tallyroot Assure today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Assure today, and what would change for you if Wardloop's \"Wardloop compliance reporting update\" applied to your work?",
+   "next_step": "This week, read the Wardloop announcement, note which part of Tallyroot Assure it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template"
+  },
+  {
+   "vendor": "Wrenchly",
+   "title": "Wrenchly route planning is now generally available",
+   "link": "https://wrenchly.example/blog/route-planning-ga",
+   "published": "2026-11-03T09:00:00+00:00",
+   "modules": [
+    "Dispatch"
+   ],
+   "line": "Wrenchly: \"Wrenchly route planning is now generally available\" could take over work a customer relies on Tallyroot for (Tallyroot Dispatch).",
+   "line_source": "template",
+   "why_it_matters": "Wrenchly's \"Wrenchly route planning is now generally available\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Dispatch. How much it matters depends on how much a customer has built on Wrenchly or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Wrenchly announced \"Wrenchly route planning is now generally available\". Rather than compare products, I would like to understand how your team handles Tallyroot Dispatch today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Dispatch today, and what would change for you if Wrenchly's \"Wrenchly route planning is now generally available\" applied to your work?",
+   "next_step": "This week, read the Wrenchly announcement, note which part of Tallyroot Dispatch it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template"
+  },
+  {
+   "vendor": "Keypost ID",
+   "title": "Keypost ID online booking update",
+   "link": "https://keypostid.example/blog/booking-update",
+   "published": "2026-10-30T09:00:00+00:00",
+   "modules": [
+    "Access"
+   ],
+   "line": "Keypost ID: \"Keypost ID online booking update\" could take over work a customer relies on Tallyroot for (Tallyroot Access).",
+   "line_source": "template",
+   "why_it_matters": "Keypost ID's \"Keypost ID online booking update\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Access. How much it matters depends on how much a customer has built on Keypost ID or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Keypost ID announced \"Keypost ID online booking update\". Rather than compare products, I would like to understand how your team handles Tallyroot Access today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Access today, and what would change for you if Keypost ID's \"Keypost ID online booking update\" applied to your work?",
+   "next_step": "This week, read the Keypost ID announcement, note which part of Tallyroot Access it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template"
+  }
+ ],
+ "wins": [
+  {
+   "vendor": "Tallyroot",
+   "title": "Tallyroot Dispatch adds a crew reporting API",
+   "link": "https://tallyroot.example/release-notes/crew-reporting-api",
+   "published": "2026-11-04T09:00:00+00:00",
+   "modules": [
+    "Dispatch"
+   ],
+   "line": "Tallyroot: \"Tallyroot Dispatch adds a crew reporting API\" gives you a reason to call customers who use Tallyroot Dispatch.",
+   "line_source": "template",
+   "why_it_matters": "Tallyroot published \"Tallyroot Dispatch adds a crew reporting API\", in the area of Tallyroot Dispatch. Check whether customers who rely on Tallyroot Dispatch have heard about it from you first.",
+   "talk_track": "I wanted you to hear this from me: we published \"Tallyroot Dispatch adds a crew reporting API\". Before we look at what it means for you, how does your team use Tallyroot Dispatch today?",
+   "customer_question": "How does your team use Tallyroot Dispatch today, and would \"Tallyroot Dispatch adds a crew reporting API\" change anything for you?",
+   "next_step": "This week, read the note on \"Tallyroot Dispatch adds a crew reporting API\", list which of your customers use Tallyroot Dispatch, and tell one of them about it in your next call.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template"
+  }
+ ],
+ "cards": [
+  {
+   "vendor": "Wardloop",
+   "title": "Wardloop compliance reporting update",
+   "link": "https://wardloop.example/blog/compliance-reporting",
+   "published": "2026-11-02T09:00:00+00:00",
+   "role": "competitor",
+   "pillars": "assurance",
+   "modules": [
+    "Assure"
+   ],
+   "tests": [
+    "replace",
+    "grow"
+   ],
+   "score": 72,
+   "priority": "critical",
+   "why_it_matters": "Wardloop's \"Wardloop compliance reporting update\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Assure. How much it matters depends on how much a customer has built on Wardloop or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Wardloop announced \"Wardloop compliance reporting update\". Rather than compare products, I would like to understand how your team handles Tallyroot Assure today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Assure today, and what would change for you if Wardloop's \"Wardloop compliance reporting update\" applied to your work?",
+   "next_step": "This week, read the Wardloop announcement, note which part of Tallyroot Assure it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template",
+   "counter_arguments": [],
+   "sources": {
+    "S1": "https://wardloop.example/blog/compliance-reporting"
+   },
+   "reported_by": null,
+   "corroborated_by": 1
+  },
+  {
+   "vendor": "Wrenchly",
+   "title": "Wrenchly route planning is now generally available",
+   "link": "https://wrenchly.example/blog/route-planning-ga",
+   "published": "2026-11-03T09:00:00+00:00",
+   "role": "competitor",
+   "pillars": "field_ops",
+   "modules": [
+    "Dispatch"
+   ],
+   "tests": [
+    "replace"
+   ],
+   "score": 60,
+   "priority": "high",
+   "why_it_matters": "Wrenchly's \"Wrenchly route planning is now generally available\" could take over work a customer relies on Tallyroot for, in the area of Tallyroot Dispatch. How much it matters depends on how much a customer has built on Wrenchly or on Tallyroot there, so treat it as a prompt for a conversation and not as a finding about any one account.",
+   "talk_track": "I noticed that Wrenchly announced \"Wrenchly route planning is now generally available\". Rather than compare products, I would like to understand how your team handles Tallyroot Dispatch today and what would change if this applied to you. I will listen first, and then we can look together at where Tallyroot fits and where it does not.",
+   "customer_question": "How does your team handle Tallyroot Dispatch today, and what would change for you if Wrenchly's \"Wrenchly route planning is now generally available\" applied to your work?",
+   "next_step": "This week, read the Wrenchly announcement, note which part of Tallyroot Dispatch it touches, and raise the question with one customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template",
+   "counter_arguments": [],
+   "sources": {
+    "S1": "https://wrenchly.example/blog/route-planning-ga"
+   },
+   "reported_by": null,
+   "corroborated_by": 1
+  },
+  {
+   "vendor": "Tallyroot",
+   "title": "Tallyroot Dispatch adds a crew reporting API",
+   "link": "https://tallyroot.example/release-notes/crew-reporting-api",
+   "published": "2026-11-04T09:00:00+00:00",
+   "role": "self",
+   "pillars": "field_ops",
+   "modules": [
+    "Dispatch"
+   ],
+   "tests": [
+    "grow"
+   ],
+   "score": 30,
+   "priority": "medium",
+   "why_it_matters": "Tallyroot published \"Tallyroot Dispatch adds a crew reporting API\", in the area of Tallyroot Dispatch. Check whether customers who rely on Tallyroot Dispatch have heard about it from you first.",
+   "talk_track": "I wanted you to hear this from me: we published \"Tallyroot Dispatch adds a crew reporting API\". Before we look at what it means for you, how does your team use Tallyroot Dispatch today?",
+   "customer_question": "How does your team use Tallyroot Dispatch today, and would \"Tallyroot Dispatch adds a crew reporting API\" change anything for you?",
+   "next_step": "This week, read the note on \"Tallyroot Dispatch adds a crew reporting API\", list which of your customers use Tallyroot Dispatch, and tell one of them about it in your next call.",
+   "field_sources": {
+    "why_it_matters": "template",
+    "talk_track": "template",
+    "customer_question": "template",
+    "next_step": "template"
+   },
+   "text_source": "template",
+   "counter_arguments": [],
+   "sources": {
+    "S1": "https://tallyroot.example/release-notes/crew-reporting-api"
+   },
+   "reported_by": null,
+   "corroborated_by": 1
+  }
+ ],
+ "battlecards": [
+  {
+   "vendor": "Wardloop",
+   "products": [
+    "Tallyroot Assure"
+   ],
+   "answers": "Wardloop compliance reporting update",
+   "points": [
+    {
+     "text": "Tallyroot Assure turns every inspection into evidence: checklists, photos and signatures are kept in an audit trail you can export for compliance reviews.",
+     "source": "P1"
+    }
+   ],
+   "sources": {
+    "P1": "https://tallyroot.example/products/access-assure"
+   },
+   "source_titles": {
+    "P1": "Tallyroot Access and Assure"
+   },
+   "text_source": "template",
+   "lines": [
+    "Tallyroot Assure turns every inspection into evidence: checklists, photos and signatures are kept in an audit trail you can export for compliance reviews. [P1]"
+   ]
+  },
+  {
+   "vendor": "Wrenchly",
+   "products": [
+    "Tallyroot Dispatch"
+   ],
+   "answers": "Wrenchly route planning is now generally available",
+   "points": [
+    {
+     "text": "Tallyroot Dispatch schedules and dispatches work orders to the right technician, using skills, location and route.",
+     "source": "P1"
+    },
+    {
+     "text": "Tallyroot is built for crews who work where the signal is weak: the mobile app keeps every work order, checklist and signature on the device until it can sync.",
+     "source": "P2"
+    }
+   ],
+   "sources": {
+    "P1": "https://tallyroot.example/products/dispatch",
+    "P2": "https://tallyroot.example/why-tallyroot"
+   },
+   "source_titles": {
+    "P1": "Tallyroot Dispatch",
+    "P2": "Why Tallyroot"
+   },
+   "text_source": "template",
+   "lines": [
+    "Tallyroot Dispatch schedules and dispatches work orders to the right technician, using skills, location and route. [P1]",
+    "Tallyroot is built for crews who work where the signal is weak: the mobile app keeps every work order, checklist and signature on the device until it can sync. [P2]"
+   ]
+  }
+ ],
+ "battlecards_note": "",
+ "battlecards_status": "ok",
+ "week_over_week": {
+  "first_run": true,
+  "previous_week": null,
+  "new": [
+   "Tallyroot",
+   "Wardloop",
+   "Wrenchly"
+  ],
+  "quiet_again": [],
+  "this_week": [
+   "Tallyroot",
+   "Wardloop",
+   "Wrenchly"
+  ]
+ },
+ "stats": {
+  "sources_registered": 16,
+  "feeds_polled": 16,
+  "feeds_ok": 15,
+  "feeds_dead": 1,
+  "sources_quiet": 8,
+  "items_scanned": 28,
+  "keyword_hits": 8,
+  "undated_items": 0,
+  "future_dated_items": 19,
+  "by_pillar": {
+   "assurance": 1,
+   "field_ops": 4,
+   "bookings": 2,
+   "none": 1
+  },
+  "by_role": {
+   "competitor": 7,
+   "self": 1
+  }
+ },
+ "feeds": {
+  "configured": 16,
+  "live": 14,
+  "empty": [
+   "Deskwhistle",
+   "Yantrel"
+  ],
+  "went_empty": [],
+  "unreachable": [
+   "Deskwhistle"
+  ],
+  "pillars": {
+   "field_ops": {
+    "name": "Field work management",
+    "feeds": 6,
+    "live": 6,
+    "status": "watched"
+   },
+   "bookings": {
+    "name": "Customer booking and payments",
+    "feeds": 3,
+    "live": 3,
+    "status": "watched"
+   },
+   "assurance": {
+    "name": "Safety and compliance",
+    "feeds": 3,
+    "live": 3,
+    "status": "watched"
+   },
+   "service_desk": {
+    "name": "Service desk and asset tracking",
+    "feeds": 2,
+    "live": 0,
+    "status": "not watched"
+   }
+  },
+  "compared_with": null
+ },
+ "model": {
+  "status": "model step skipped: no model key in this environment",
+  "calls": 0,
+  "cost_usd": 0.0,
+  "by_model": {},
+  "rejected_lines": 0,
+  "spend_cap_usd": 5.0,
+  "month_spend_usd": 0.0
+ },
+ "sections_off": []
+}

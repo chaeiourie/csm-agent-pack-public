@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Record the evidence-verifier's verdict on one draft.
+
+Usage: python3 scripts/write_verdict.py <draft.md> '<judgement JSON>'
+  judgement: {"checks": [{"check": "J1", "result": "ok" | "fail", "detail": "..."}, ...]}
+  Required: J1 claims traced, J2 signal reading defensible, J3 competitor claims, J4 tone and one ask,
+  J5 nothing attributed to a call or internal source, plus one entry for every mechanical warning,
+  named by its code (D10, D13, D18 ...).
+
+The mechanical checks are rerun here. The verdict is "pass" only if no mechanical check fails,
+every required judgement is present and ok, and every warning was answered ok. The script, not
+the agent, decides and writes <draft>.verdict.json, with the hash of the draft and of the send
+request it covers, so a later edit is detectable. After two fails the draft is dropped.
+"""
+import json, sys
+from datetime import datetime, timezone
+from pathlib import Path
+import draft_checks, draft_lib
+
+NEED = {"J1": "every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+        "J2": "what the draft says about the account is a fair reading of the signals",
+        "J3": "no claim about a competitor without checked evidence, and no criticism of one",
+        "J4": "tone matches config/voice.md: no pressure, one ask that is easy to do",
+        "J5": "nothing is attributed to a call recording, an internal score or another customer"}
+
+NEED_INTERNAL = {"J1": "every claim in the note (what happened, the record id and date, the renewal timing, the ask) is true to the evidence on the fact sheet",
+                 "J2": "what the note says about the account is a fair reading of the signals, at the lower severity when in doubt",
+                 "J3": "no competitor is characterised: the note reports what the evidence says and nothing more",
+                 "J5": "no quote from a call beyond 40 words, nothing about another customer, no promise of price, discount, term or roadmap date"}
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3: sys.exit("usage: write_verdict.py <draft.md> '<judgement JSON>'")
+    p = Path(sys.argv[1]).resolve()
+    try: j = json.loads(sys.argv[2])
+    except ValueError as e: sys.exit(f"judgement is not JSON: {e}")
+    res = draft_checks.run(p); checks = [dict(c) for c in res["checks"]]; must = []
+    given = {str(c.get("check", ""))[:3].strip(): c for c in j.get("checks", [])}
+    for c in checks:
+        if c["result"] == "fail": must.append(f"{c['check']}: {c['detail']}")
+        if c["result"] == "warn":
+            code = c["check"][:3].strip(); ans = given.get(code)
+            if not ans: c["result"] = "fail"; must.append(f"{c['check']}: warning not answered by the verifier ({c['detail']})")
+            else:
+                c["result"] = "ok" if ans.get("result") == "ok" else "fail"; c["detail"] = f"{c['detail']} | verifier: {ans.get('detail', '')}"
+                if c["result"] == "fail": must.append(f"{c['check']}: {ans.get('detail', '')}")
+    for code, what in (NEED_INTERNAL if res.get("kind") == "internal_note" else NEED).items():
+        ans = given.get(code)
+        if not ans: checks.append({"check": f"{code} {what}", "result": "fail", "detail": "not judged"}); must.append(f"{code}: not judged")
+        else:
+            ok = ans.get("result") == "ok"; checks.append({"check": f"{code} {what}", "result": "ok" if ok else "fail", "detail": ans.get("detail", "")})
+            if not ok: must.append(f"{code}: {ans.get('detail', '')}")
+    out = Path(str(p)[:-3] + ".verdict.json")
+    prior = json.loads(out.read_text()) if out.is_file() else {}
+    fails_before = prior.get("fail_count", 0)
+    verdict = "pass" if not must else "fail"
+    data = {"verdict": verdict, "draft": res.get("draft"), "account_id": res.get("account_id"), "at": datetime.now(timezone.utc).isoformat(),
+            "checks": checks, "must_fix": must, "draft_sha256": res.get("draft_sha256"), "send_request_sha256": res.get("send_request_sha256"),
+            "fail_count": fails_before + (verdict == "fail"), "dropped": fails_before + (verdict == "fail") >= 2}
+    out.write_text(json.dumps(data, indent=1) + "\n")
+    print(json.dumps({"verdict": verdict, "must_fix": must}, indent=1))
+    if data["dropped"]: print("This draft has failed twice. It is dropped: the orchestrator tells the CSM and does not send it back again.")

@@ -1,0 +1,13 @@
+Account ID,As Of Date,Product,Feature,In Use,Events (30d)
+TBL-1001,2026-11-13,Tallyroot Dispatch,job_templates,true,400
+TBL-1001,2026-11-13,Tallyroot Dispatch,timesheets,false,0
+TBL-1002,2026-11-13,Tallyroot Dispatch,job_templates,true,410
+TBL-1002,2026-11-13,Tallyroot Dispatch,timesheets,false,0
+TBL-1003,2026-11-13,Tallyroot Dispatch,job_templates,true,420
+TBL-1003,2026-11-13,Tallyroot Dispatch,timesheets,false,0
+TBL-1004,2026-11-13,Tallyroot Dispatch,job_templates,true,430
+TBL-1004,2026-11-13,Tallyroot Dispatch,timesheets,false,0
+TBL-1005,2026-11-13,Tallyroot Dispatch,job_templates,true,440
+TBL-1005,2026-11-13,Tallyroot Dispatch,timesheets,false,0
+TBL-1006,2026-11-13,Tallyroot Dispatch,job_templates,true,450
+TBL-1006,2026-11-13,Tallyroot Dispatch,timesheets,false,0

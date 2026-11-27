@@ -1,0 +1,1163 @@
+{
+ "61469": {
+  "account_id": "001CL68650000DUMMY",
+  "created": "2026-09-01",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61468": {
+  "account_id": "001CL68650000DUMMY",
+  "created": "2026-10-06",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61486": {
+  "account_id": "001CL27210000DUMMY",
+  "created": "2026-08-31",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "61483": {
+  "account_id": "001CL27210000DUMMY",
+  "created": "2026-09-26",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61485": {
+  "account_id": "001CL27210000DUMMY",
+  "created": "2026-10-09",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61484": {
+  "account_id": "001CL27210000DUMMY",
+  "created": "2026-10-10",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61507": {
+  "account_id": "001CL59750000DUMMY",
+  "created": "2026-08-25",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61504": {
+  "account_id": "001CL59750000DUMMY",
+  "created": "2026-10-22",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "61506": {
+  "account_id": "001CL59750000DUMMY",
+  "created": "2026-10-22",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61505": {
+  "account_id": "001CL59750000DUMMY",
+  "created": "2026-10-26",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61532": {
+  "account_id": "001CL16820000DUMMY",
+  "created": "2026-09-06",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61531": {
+  "account_id": "001CL16820000DUMMY",
+  "created": "2026-10-06",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61548": {
+  "account_id": "001CL71350000DUMMY",
+  "created": "2026-09-09",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61546": {
+  "account_id": "001CL71350000DUMMY",
+  "created": "2026-09-21",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61547": {
+  "account_id": "001CL71350000DUMMY",
+  "created": "2026-09-28",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61544": {
+  "account_id": "001CL71350000DUMMY",
+  "created": "2026-10-23",
+  "subject": "Timesheet export to payroll fails",
+  "first_words": "Timesheet export to payroll fails. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61545": {
+  "account_id": "001CL71350000DUMMY",
+  "created": "2026-11-05",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61573": {
+  "account_id": "001CL93590000DUMMY",
+  "created": "2026-08-24",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61574": {
+  "account_id": "001CL93590000DUMMY",
+  "created": "2026-09-04",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61572": {
+  "account_id": "001CL93590000DUMMY",
+  "created": "2026-09-06",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61571": {
+  "account_id": "001CL93590000DUMMY",
+  "created": "2026-09-30",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61569": {
+  "account_id": "001CL93590000DUMMY",
+  "created": "2026-10-04",
+  "subject": "Timesheet export to payroll fails",
+  "first_words": "Timesheet export to payroll fails. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61570": {
+  "account_id": "001CL93590000DUMMY",
+  "created": "2026-10-07",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61566": {
+  "account_id": "001CL93590000DUMMY",
+  "created": "2026-10-22",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61567": {
+  "account_id": "001CL93590000DUMMY",
+  "created": "2026-10-28",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61568": {
+  "account_id": "001CL93590000DUMMY",
+  "created": "2026-11-03",
+  "subject": "Question about licence count on invoice",
+  "first_words": "Question about licence count on invoice. Reported by the operations team.",
+  "suggested": "billing_licence",
+  "label": "billing_licence",
+  "label_source": "agent"
+ },
+ "61600": {
+  "account_id": "001CL95870000DUMMY",
+  "created": "2026-08-27",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "61599": {
+  "account_id": "001CL95870000DUMMY",
+  "created": "2026-10-07",
+  "subject": "Question about licence count on invoice",
+  "first_words": "Question about licence count on invoice. Reported by the operations team.",
+  "suggested": "billing_licence",
+  "label": "billing_licence",
+  "label_source": "agent"
+ },
+ "61596": {
+  "account_id": "001CL95870000DUMMY",
+  "created": "2026-10-26",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "61597": {
+  "account_id": "001CL95870000DUMMY",
+  "created": "2026-11-01",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61598": {
+  "account_id": "001CL95870000DUMMY",
+  "created": "2026-11-08",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61619": {
+  "account_id": "001CL14430000DUMMY",
+  "created": "2026-08-27",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61620": {
+  "account_id": "001CL14430000DUMMY",
+  "created": "2026-08-28",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61618": {
+  "account_id": "001CL14430000DUMMY",
+  "created": "2026-09-28",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61617": {
+  "account_id": "001CL14430000DUMMY",
+  "created": "2026-10-08",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61616": {
+  "account_id": "001CL14430000DUMMY",
+  "created": "2026-11-07",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61615": {
+  "account_id": "001CL14430000DUMMY",
+  "created": "2026-11-08",
+  "subject": "Timesheet export to payroll fails",
+  "first_words": "Timesheet export to payroll fails. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61634": {
+  "account_id": "001CL96430000DUMMY",
+  "created": "2026-09-29",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61633": {
+  "account_id": "001CL96430000DUMMY",
+  "created": "2026-11-05",
+  "subject": "Timesheet export to payroll fails",
+  "first_words": "Timesheet export to payroll fails. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61653": {
+  "account_id": "001CL93150000DUMMY",
+  "created": "2026-09-04",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61652": {
+  "account_id": "001CL93150000DUMMY",
+  "created": "2026-10-03",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61671": {
+  "account_id": "001CL60210000DUMMY",
+  "created": "2026-09-28",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61672": {
+  "account_id": "001CL60210000DUMMY",
+  "created": "2026-10-09",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61695": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-08-27",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61694": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-09-01",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61690": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-09-22",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61693": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-09-23",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61692": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-09-24",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61691": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-10-07",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61687": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-10-24",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61686": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-10-25",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61688": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-10-26",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "61689": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-10-26",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61684": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-10-31",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61685": {
+  "account_id": "001CL99110000DUMMY",
+  "created": "2026-11-04",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61708": {
+  "account_id": "001CL97350000DUMMY",
+  "created": "2026-08-26",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61706": {
+  "account_id": "001CL97350000DUMMY",
+  "created": "2026-08-28",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "61707": {
+  "account_id": "001CL97350000DUMMY",
+  "created": "2026-08-28",
+  "subject": "Timesheet export to payroll fails",
+  "first_words": "Timesheet export to payroll fails. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61705": {
+  "account_id": "001CL97350000DUMMY",
+  "created": "2026-11-03",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61726": {
+  "account_id": "001CL19960000DUMMY",
+  "created": "2026-08-21",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61727": {
+  "account_id": "001CL19960000DUMMY",
+  "created": "2026-08-25",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61725": {
+  "account_id": "001CL19960000DUMMY",
+  "created": "2026-08-30",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61723": {
+  "account_id": "001CL19960000DUMMY",
+  "created": "2026-09-23",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61724": {
+  "account_id": "001CL19960000DUMMY",
+  "created": "2026-09-26",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61722": {
+  "account_id": "001CL19960000DUMMY",
+  "created": "2026-10-02",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61721": {
+  "account_id": "001CL19960000DUMMY",
+  "created": "2026-10-26",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61720": {
+  "account_id": "001CL19960000DUMMY",
+  "created": "2026-10-30",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61744": {
+  "account_id": "001CL56910000DUMMY",
+  "created": "2026-10-21",
+  "subject": "Question about licence count on invoice",
+  "first_words": "Question about licence count on invoice. Reported by the operations team.",
+  "suggested": "billing_licence",
+  "label": "billing_licence",
+  "label_source": "agent"
+ },
+ "61745": {
+  "account_id": "001CL56910000DUMMY",
+  "created": "2026-10-29",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61743": {
+  "account_id": "001CL56910000DUMMY",
+  "created": "2026-10-30",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61758": {
+  "account_id": "001CL67830000DUMMY",
+  "created": "2026-09-05",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61760": {
+  "account_id": "001CL67830000DUMMY",
+  "created": "2026-09-05",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61759": {
+  "account_id": "001CL67830000DUMMY",
+  "created": "2026-09-07",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61757": {
+  "account_id": "001CL67830000DUMMY",
+  "created": "2026-11-01",
+  "subject": "Question about licence count on invoice",
+  "first_words": "Question about licence count on invoice. Reported by the operations team.",
+  "suggested": "billing_licence",
+  "label": "billing_licence",
+  "label_source": "agent"
+ },
+ "61756": {
+  "account_id": "001CL67830000DUMMY",
+  "created": "2026-11-05",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61777": {
+  "account_id": "001CL32200000DUMMY",
+  "created": "2026-09-08",
+  "subject": "Question about licence count on invoice",
+  "first_words": "Question about licence count on invoice. Reported by the operations team.",
+  "suggested": "billing_licence",
+  "label": "billing_licence",
+  "label_source": "agent"
+ },
+ "61775": {
+  "account_id": "001CL32200000DUMMY",
+  "created": "2026-10-02",
+  "subject": "Question about licence count on invoice",
+  "first_words": "Question about licence count on invoice. Reported by the operations team.",
+  "suggested": "billing_licence",
+  "label": "billing_licence",
+  "label_source": "agent"
+ },
+ "61776": {
+  "account_id": "001CL32200000DUMMY",
+  "created": "2026-10-02",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61774": {
+  "account_id": "001CL32200000DUMMY",
+  "created": "2026-10-30",
+  "subject": "Timesheet export to payroll fails",
+  "first_words": "Timesheet export to payroll fails. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61798": {
+  "account_id": "001CL26980000DUMMY",
+  "created": "2026-08-25",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61799": {
+  "account_id": "001CL26980000DUMMY",
+  "created": "2026-09-01",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61795": {
+  "account_id": "001CL26980000DUMMY",
+  "created": "2026-10-30",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61797": {
+  "account_id": "001CL26980000DUMMY",
+  "created": "2026-10-30",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "61796": {
+  "account_id": "001CL26980000DUMMY",
+  "created": "2026-11-09",
+  "subject": "Timesheet export to payroll fails",
+  "first_words": "Timesheet export to payroll fails. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61819": {
+  "account_id": "001CL89970000DUMMY",
+  "created": "2026-09-08",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61820": {
+  "account_id": "001CL89970000DUMMY",
+  "created": "2026-09-10",
+  "subject": "Question about licence count on invoice",
+  "first_words": "Question about licence count on invoice. Reported by the operations team.",
+  "suggested": "billing_licence",
+  "label": "billing_licence",
+  "label_source": "agent"
+ },
+ "61818": {
+  "account_id": "001CL89970000DUMMY",
+  "created": "2026-09-25",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61817": {
+  "account_id": "001CL89970000DUMMY",
+  "created": "2026-10-29",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61832": {
+  "account_id": "001CL43970000DUMMY",
+  "created": "2026-08-31",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61853": {
+  "account_id": "001CL05500000DUMMY",
+  "created": "2026-08-24",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61851": {
+  "account_id": "001CL05500000DUMMY",
+  "created": "2026-09-20",
+  "subject": "Timesheet export to payroll fails",
+  "first_words": "Timesheet export to payroll fails. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61852": {
+  "account_id": "001CL05500000DUMMY",
+  "created": "2026-10-01",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61850": {
+  "account_id": "001CL05500000DUMMY",
+  "created": "2026-10-23",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61869": {
+  "account_id": "001CL64510000DUMMY",
+  "created": "2026-09-25",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61868": {
+  "account_id": "001CL64510000DUMMY",
+  "created": "2026-10-31",
+  "subject": "Question about licence count on invoice",
+  "first_words": "Question about licence count on invoice. Reported by the operations team.",
+  "suggested": "billing_licence",
+  "label": "billing_licence",
+  "label_source": "agent"
+ },
+ "61886": {
+  "account_id": "001CL27050000DUMMY",
+  "created": "2026-08-29",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61887": {
+  "account_id": "001CL27050000DUMMY",
+  "created": "2026-09-04",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "61885": {
+  "account_id": "001CL27050000DUMMY",
+  "created": "2026-09-30",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61884": {
+  "account_id": "001CL27050000DUMMY",
+  "created": "2026-10-06",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61883": {
+  "account_id": "001CL27050000DUMMY",
+  "created": "2026-10-25",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61881": {
+  "account_id": "001CL27050000DUMMY",
+  "created": "2026-11-01",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "61882": {
+  "account_id": "001CL27050000DUMMY",
+  "created": "2026-11-03",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61912": {
+  "account_id": "001CL58750000DUMMY",
+  "created": "2026-08-23",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61913": {
+  "account_id": "001CL58750000DUMMY",
+  "created": "2026-08-30",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61914": {
+  "account_id": "001CL58750000DUMMY",
+  "created": "2026-09-08",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61910": {
+  "account_id": "001CL58750000DUMMY",
+  "created": "2026-09-20",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61911": {
+  "account_id": "001CL58750000DUMMY",
+  "created": "2026-10-01",
+  "subject": "Question about licence count on invoice",
+  "first_words": "Question about licence count on invoice. Reported by the operations team.",
+  "suggested": "billing_licence",
+  "label": "billing_licence",
+  "label_source": "agent"
+ },
+ "61909": {
+  "account_id": "001CL58750000DUMMY",
+  "created": "2026-10-06",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "61907": {
+  "account_id": "001CL58750000DUMMY",
+  "created": "2026-10-30",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61908": {
+  "account_id": "001CL58750000DUMMY",
+  "created": "2026-11-03",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61944": {
+  "account_id": "001CL37810000DUMMY",
+  "created": "2026-08-21",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61943": {
+  "account_id": "001CL37810000DUMMY",
+  "created": "2026-08-26",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61942": {
+  "account_id": "001CL37810000DUMMY",
+  "created": "2026-10-07",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61940": {
+  "account_id": "001CL37810000DUMMY",
+  "created": "2026-10-28",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61939": {
+  "account_id": "001CL37810000DUMMY",
+  "created": "2026-10-31",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "61941": {
+  "account_id": "001CL37810000DUMMY",
+  "created": "2026-11-02",
+  "subject": "How to scope a job template",
+  "first_words": "How to scope a job template. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61963": {
+  "account_id": "001CL76710000DUMMY",
+  "created": "2026-09-07",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61962": {
+  "account_id": "001CL76710000DUMMY",
+  "created": "2026-09-21",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "61961": {
+  "account_id": "001CL76710000DUMMY",
+  "created": "2026-11-03",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61982": {
+  "account_id": "001CL76790000DUMMY",
+  "created": "2026-09-07",
+  "subject": "Timesheet export to payroll fails",
+  "first_words": "Timesheet export to payroll fails. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61980": {
+  "account_id": "001CL76790000DUMMY",
+  "created": "2026-09-26",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "61981": {
+  "account_id": "001CL76790000DUMMY",
+  "created": "2026-10-09",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "61978": {
+  "account_id": "001CL76790000DUMMY",
+  "created": "2026-10-31",
+  "subject": "Mobile app update reminder not showing for crews",
+  "first_words": "Mobile app update reminder not showing for crews. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "61979": {
+  "account_id": "001CL76790000DUMMY",
+  "created": "2026-10-31",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "62002": {
+  "account_id": "001CL13090000DUMMY",
+  "created": "2026-10-30",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "62012": {
+  "account_id": "001CL69130000DUMMY",
+  "created": "2026-09-10",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "62011": {
+  "account_id": "001CL69130000DUMMY",
+  "created": "2026-10-09",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "62010": {
+  "account_id": "001CL69130000DUMMY",
+  "created": "2026-11-05",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "62009": {
+  "account_id": "001CL69130000DUMMY",
+  "created": "2026-11-07",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ }
+}

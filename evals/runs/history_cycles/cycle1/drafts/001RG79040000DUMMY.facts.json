@@ -1,0 +1,518 @@
+{
+ "account_id": "001RG79040000DUMMY",
+ "account_name": "Cedar Plateau Works",
+ "segment": "white_glove",
+ "date": "2026-11-14",
+ "web_profile": null,
+ "facts": [
+  {
+   "id": "F1",
+   "text": "Account name: Cedar Plateau Works",
+   "kind": "account",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001RG79040000DUMMY.json name"
+  },
+  {
+   "id": "F2",
+   "text": "Sender: Sam Rivera, Customer Success, Tallyroot (csm@tallyroot.example)",
+   "kind": "sender",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/company.json csm"
+  },
+  {
+   "id": "F3",
+   "text": "1871 of 2300 licensed seats are activated (81.3%), as of 14 November 2026",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001RG79040000DUMMY.json activation_pct"
+  },
+  {
+   "id": "F4",
+   "text": "1684 of 1871 activated seats were active in the last 30 days (90.0%)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/metrics/001RG79040000DUMMY.json active_30d_pct"
+  },
+  {
+   "id": "F5",
+   "text": "Renewal date: 16 December 2026 (in 32 days)",
+   "kind": "renewal",
+   "customer_safe": false,
+   "not_safe_because": "renewal timing is a commercial topic: for the CSM's preparation, not for an automatic message",
+   "from_call": false,
+   "source": "data/accounts/001RG79040000DUMMY.json renewal"
+  },
+  {
+   "id": "F6",
+   "text": "Playbook renewal-t120, renewal inside 90 days (renewal in 32 days, motion unknown): confirm with the AE whether the renewal is in motion; if the renewal is not yet in motion (no renewal record in this file): same day: tell the AE today, and the partner first for partner-led, distributor or unknown channels. CTA 'Secure renewal', owner CSM with AE, due in 2 working days.",
+   "kind": "playbook",
+   "customer_safe": false,
+   "not_safe_because": "a step from the playbook for the CSM and colleagues, conditional because no opportunities source was supplied: for the CSM's preparation and the note to the AE, never customer copy",
+   "from_call": false,
+   "source": "playbooks/renewal-t120.md Internal tasks [inside 90 days]",
+   "playbook": "renewal-t120",
+   "inside": "inside 90 days"
+  },
+  {
+   "id": "F7",
+   "text": "Playbook renewal-t120, renewal inside 90 days (renewal in 32 days, motion unknown): if the renewal is not yet in motion (no renewal record in this file): This week, blockers first: open P1 to support, champion who left means finding who signs, competitor mention means a note to the AE.",
+   "kind": "playbook",
+   "customer_safe": false,
+   "not_safe_because": "a step from the playbook for the CSM and colleagues, conditional because no opportunities source was supplied: for the CSM's preparation and the note to the AE, never customer copy",
+   "from_call": false,
+   "source": "playbooks/renewal-t120.md Internal tasks [inside 90 days]",
+   "playbook": "renewal-t120",
+   "inside": "inside 90 days"
+  },
+  {
+   "id": "F8",
+   "text": "Playbook renewal-t120, renewal inside 90 days (renewal in 32 days, motion unknown): if the renewal is not yet in motion (no renewal record in this file): This week: one customer check-in to confirm who signs, the purchase steps and their timeline. No new products, no expansion pitch; expansion evidence is parked until a renewal opportunity exists.",
+   "kind": "playbook",
+   "customer_safe": false,
+   "not_safe_because": "a step from the playbook for the CSM and colleagues, conditional because no opportunities source was supplied: for the CSM's preparation and the note to the AE, never customer copy",
+   "from_call": false,
+   "source": "playbooks/renewal-t120.md Internal tasks [inside 90 days]",
+   "playbook": "renewal-t120",
+   "inside": "inside 90 days"
+  },
+  {
+   "id": "F9",
+   "text": "Playbook renewal-t120, renewal inside 90 days (renewal in 32 days, motion unknown): if the renewal is not yet in motion (no renewal record in this file): Now: a one-page value summary from the fact sheet for the AE.",
+   "kind": "playbook",
+   "customer_safe": false,
+   "not_safe_because": "a step from the playbook for the CSM and colleagues, conditional because no opportunities source was supplied: for the CSM's preparation and the note to the AE, never customer copy",
+   "from_call": false,
+   "source": "playbooks/renewal-t120.md Internal tasks [inside 90 days]",
+   "playbook": "renewal-t120",
+   "inside": "inside 90 days"
+  },
+  {
+   "id": "F10",
+   "text": "Renewal term type: not available (contract term not in the export); the date on record is treated as a renewal, confirm it",
+   "kind": "renewal_term",
+   "customer_safe": false,
+   "not_safe_because": "renewal timing is a commercial topic: for the CSM's preparation",
+   "from_call": false,
+   "source": "data/metrics/001RG79040000DUMMY.json is_final_term_year, term_months"
+  },
+  {
+   "id": "F11",
+   "text": "Channel: unknown",
+   "kind": "channel",
+   "customer_safe": false,
+   "not_safe_because": "internal routing information",
+   "from_call": false,
+   "source": "data/accounts/001RG79040000DUMMY.json channel_model"
+  },
+  {
+   "id": "F12",
+   "text": "Account executive: Priyanka Voss",
+   "kind": "ae",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001RG79040000DUMMY.json ae_owner"
+  },
+  {
+   "id": "F13",
+   "text": "Risk score 9.5, band green",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "state/risk/2026-11-14.json"
+  },
+  {
+   "id": "F14",
+   "text": "Account status: Yellow (1 open P1 ticket(s)). Growth conversation: CLOSED: no expansion evidence that reaches the threshold",
+   "kind": "status",
+   "customer_safe": false,
+   "not_safe_because": "internal status: never shown or hinted to a customer. It decides whether a growth conversation or a Grow deck is allowed",
+   "from_call": false,
+   "source": "state/health/2026-11-14.json",
+   "status": "yellow"
+  },
+  {
+   "id": "F15",
+   "text": "Health score 87",
+   "kind": "internal",
+   "customer_safe": false,
+   "not_safe_because": "internal score: never shown or hinted to a customer",
+   "from_call": false,
+   "source": "data/accounts/001RG79040000DUMMY.json gainsight.health_score"
+  },
+  {
+   "id": "F16",
+   "text": "[R-07, medium, 2026-11-14] Support pain: 1 P1 ticket(s) still open.",
+   "kind": "signal",
+   "customer_safe": false,
+   "not_safe_because": "a risk signal is internal: act on it, never tell the customer we noticed",
+   "from_call": false,
+   "source": "signal:risk-R-07-001RG79040000DUMMY-support-2026-11-14",
+   "trigger_id": "R-07",
+   "play": "support-escalation",
+   "evidence": [
+    {
+     "source": "tickets",
+     "record_id": "62215",
+     "date": "2026-10-23",
+     "quote": "P1 Open: Timesheet export to payroll fails"
+    }
+   ],
+   "severity": "medium",
+   "status": "confirmed",
+   "scores": null,
+   "context_class": null
+  },
+  {
+   "id": "F17",
+   "text": "Ticket 62215 (P1, open): opened 23 October 2026, subject \"Timesheet export to payroll fails\"",
+   "kind": "ticket",
+   "customer_safe": false,
+   "not_safe_because": "support-ticket detail found through a risk signal: for the CSM's notes, not for customer copy",
+   "from_call": false,
+   "source": "data/accounts/001RG79040000DUMMY.json tickets 62215 (cited by signal:risk-R-07-001RG79040000DUMMY-support-2026-11-14)",
+   "ticket_id": "62215"
+  },
+  {
+   "id": "F18",
+   "text": "Playbook support-escalation, internal task: CTA 'Support escalation', due in 1 day.",
+   "kind": "playbook",
+   "customer_safe": false,
+   "not_safe_because": "an internal task timing from the playbook: for the CSM and colleagues, not for the customer",
+   "from_call": false,
+   "source": "playbooks/support-escalation.md Internal tasks",
+   "playbook": "support-escalation"
+  },
+  {
+   "id": "F19",
+   "text": "[R-09, medium, 2026-11-14] Renewal on 2026-12-16 is 32 days away (inside the T-60 gate). No renewal record in this file: confirm the renewal conversation has started.",
+   "kind": "signal",
+   "customer_safe": false,
+   "not_safe_because": "a risk signal is internal: act on it, never tell the customer we noticed",
+   "from_call": false,
+   "source": "signal:risk-R-09-001RG79040000DUMMY-renewal-2026-11-14",
+   "trigger_id": "R-09",
+   "play": "renewal-t120",
+   "evidence": [
+    {
+     "source": "account",
+     "record_id": "001RG79040000DUMMY",
+     "date": "2026-11-14",
+     "quote": "renewal date 2026-12-16 (export); no opportunities in this file"
+    }
+   ],
+   "severity": "medium",
+   "status": "confirmed",
+   "scores": false,
+   "context_class": null
+  },
+  {
+   "id": "F20",
+   "text": "[R-12, info, 2026-11-14] Market context only: this week's brief has 1 item(s) on Wrenchly, which the account lists, but the account owns no product Wrenchly competes with.",
+   "kind": "signal",
+   "customer_safe": false,
+   "not_safe_because": "a risk signal is internal: act on it, never tell the customer we noticed",
+   "from_call": false,
+   "source": "signal:risk-R-12-001RG79040000DUMMY-brief-2026w46-01-2026-11-14",
+   "trigger_id": "R-12",
+   "play": "competitive-defence",
+   "evidence": [
+    {
+     "source": "brief",
+     "record_id": "brief-2026w46-01",
+     "date": "2026-11-09",
+     "quote": "Wrenchly bundles more field scheduling into Corvane Max (fictional card)"
+    }
+   ],
+   "severity": "info",
+   "status": "confirmed",
+   "scores": false,
+   "context_class": null
+  },
+  {
+   "id": "F21",
+   "text": "Playbook competitive-defence, internal task: CTA 'Competitive risk', owner CSM, due in 3 days.",
+   "kind": "playbook",
+   "customer_safe": false,
+   "not_safe_because": "an internal task timing from the playbook: for the CSM and colleagues, not for the customer",
+   "from_call": false,
+   "source": "playbooks/competitive-defence.md Internal tasks",
+   "playbook": "competitive-defence"
+  },
+  {
+   "id": "F22",
+   "text": "Playbook competitive-defence, internal task: Who is told: the AE, the same day (internal note, audience ae).",
+   "kind": "playbook",
+   "customer_safe": false,
+   "not_safe_because": "an internal task timing from the playbook: for the CSM and colleagues, not for the customer",
+   "from_call": false,
+   "source": "playbooks/competitive-defence.md Internal tasks",
+   "playbook": "competitive-defence"
+  },
+  {
+   "id": "F23",
+   "text": "[weekly brief, card] Wrenchly: Wrenchly bundles more field scheduling into Corvane Max (fictional card) Discovery question for the CSM: Which field workflows would your team need on day one if you consolidated?",
+   "kind": "brief",
+   "customer_safe": false,
+   "not_safe_because": "market context for the CSM's preparation: never repeat a brief's claim about a competitor to a customer",
+   "from_call": false,
+   "source": "brief:brief-2026w46-01",
+   "vendor": "Wrenchly"
+  },
+  {
+   "id": "F24",
+   "text": "Expansion gate: CLOSED (1 open P1 ticket(s)). No pitch of any kind; help first.",
+   "kind": "gate",
+   "customer_safe": false,
+   "not_safe_because": "internal rule",
+   "from_call": false,
+   "source": "data/metrics/001RG79040000DUMMY.json p1_open"
+  },
+  {
+   "id": "F25",
+   "text": "Resource res-accounting-sync-reconnect: Reconnecting the accounting-sync connection in Tallyroot Dispatch (guide, about 10 minutes): https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/reconnect-accounting-sync",
+   "topics": [
+    "accounting-sync-renewal"
+   ]
+  },
+  {
+   "id": "F26",
+   "text": "Resource res-payroll-key: Renewing the payroll-sync key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-payroll-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-payroll-key",
+   "topics": [
+    "payroll-key-renewal",
+    "provisioning-troubleshooting"
+   ]
+  },
+  {
+   "id": "F27",
+   "text": "Resource res-maps-key: Renewing the mapping-service API key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-maps-key",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/renew-maps-key",
+   "topics": [
+    "maps-key-renewal"
+   ]
+  },
+  {
+   "id": "F28",
+   "text": "Resource res-activation-checklist: Activation checklist: invitations, the payroll sync and crew scope (guide, about 15 minutes): https://learn.tallyroot.example/guides/activation-checklist",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/activation-checklist",
+   "topics": [
+    "provisioning-troubleshooting",
+    "onboarding-stall",
+    "activation-plan"
+   ]
+  },
+  {
+   "id": "F29",
+   "text": "Resource res-crew-groups: Building crew groups (video, about 12 minutes): https://learn.tallyroot.example/videos/crew-groups",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/videos/crew-groups",
+   "topics": [
+    "education-pack",
+    "stale-units",
+    "feature-adoption",
+    "crew_groups"
+   ]
+  },
+  {
+   "id": "F30",
+   "text": "Resource res-timesheets: Publishing items in the Tallyroot Timesheets (guide, about 8 minutes): https://learn.tallyroot.example/guides/portal-items",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/portal-items",
+   "topics": [
+    "education-pack",
+    "feature-adoption",
+    "timesheets"
+   ]
+  },
+  {
+   "id": "F31",
+   "text": "Resource res-route-planning: Route planning basics (guide, about 20 minutes): https://learn.tallyroot.example/guides/route-planning",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/route-planning",
+   "topics": [
+    "feature-adoption",
+    "route_planning"
+   ]
+  },
+  {
+   "id": "F32",
+   "text": "Resource res-tallyroot-100: Introductory self-paced course (free) (course, about 240 minutes): https://learn.tallyroot.example/courses/introductory-course",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/courses/introductory-course",
+   "topics": [
+    "training-invite",
+    "education-pack"
+   ]
+  },
+  {
+   "id": "F33",
+   "text": "Resource res-built-in-booking: Built-in booking and Tallyroot Access: what each does (guide, about 10 minutes): https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/built-in-booking-explained",
+   "topics": [
+    "education-pack",
+    "platform_capability"
+   ]
+  },
+  {
+   "id": "F34",
+   "text": "Resource res-online-booking: Taking booking calls off the office phone (guide, about 10 minutes): https://learn.tallyroot.example/guides/online-booking",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/online-booking",
+   "topics": [
+    "access-pitch"
+   ]
+  },
+  {
+   "id": "F35",
+   "text": "Resource res-compliance-evidence: Producing compliance evidence for an audit (guide, about 15 minutes): https://learn.tallyroot.example/guides/compliance-evidence",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/compliance-evidence",
+   "topics": [
+    "assure-pitch",
+    "education-pack",
+    "safety_compliance"
+   ]
+  },
+  {
+   "id": "F36",
+   "text": "Resource res-activate-access: Getting started with Tallyroot Access (guide, about 20 minutes): https://learn.tallyroot.example/guides/access-getting-started",
+   "kind": "resource",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "config/resources.json",
+   "url": "https://learn.tallyroot.example/guides/access-getting-started",
+   "topics": [
+    "activate-product"
+   ]
+  },
+  {
+   "id": "F37",
+   "text": "Activation was 76.3% on 15 August 2026 and 81.3% on 14 November 2026 (14 snapshots).",
+   "kind": "trend",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/trends/001RG79040000DUMMY.json series.activation_pct",
+   "series": "activation_pct",
+   "label": "derived"
+  },
+  {
+   "id": "F38",
+   "text": "The share of activated seats active in the last 30 days was 89.6% on 15 August 2026 and 90.0% on 14 November 2026 (14 snapshots).",
+   "kind": "trend",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/trends/001RG79040000DUMMY.json series.active_30d_pct",
+   "series": "active_30d_pct",
+   "label": "derived"
+  },
+  {
+   "id": "F39",
+   "text": "Licensed seats were 2300 on 15 August 2026 and 2300 on 14 November 2026 (14 snapshots).",
+   "kind": "trend",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/trends/001RG79040000DUMMY.json series.licensed",
+   "series": "licensed",
+   "label": "derived"
+  },
+  {
+   "id": "F40",
+   "text": "Support tickets opened per period were 3 on 15 September 2026 and 3 on 14 November 2026 (3 periods).",
+   "kind": "trend",
+   "customer_safe": false,
+   "not_safe_because": "internal support count",
+   "from_call": false,
+   "source": "data/trends/001RG79040000DUMMY.json series.tickets_opened",
+   "series": "tickets_opened",
+   "label": "derived"
+  }
+ ],
+ "battle_cards": [
+  {
+   "label": "Market context from the sentinel brief. Not a fact about this customer. For your preparation, not for customer text.",
+   "id": "brief-2026w46-01",
+   "vendor": "Wrenchly",
+   "title": "Wrenchly bundles more field scheduling into Corvane Max (fictional card)",
+   "customer_question": "Which field workflows would your team need on day one if you consolidated?",
+   "talk_track": "Ask what the field operations team does in Tallyroot today and walk through which of those workflows they would need to rebuild.",
+   "counter_arguments": [
+    "One system is not the same as one workflow"
+   ],
+   "why_it_matters": "Finance teams with Corvane Max will ask why they pay for a second work management tool.",
+   "next_step": "Pick one account that owns Corvane Max and offer a like-for-like workflow review.",
+   "link": "https://brief.example/wrenchly-e5",
+   "sources": [
+    "https://brief.example/wrenchly-e5"
+   ],
+   "source_map": {
+    "S1": "https://brief.example/wrenchly-e5"
+   },
+   "text_source": "dummy",
+   "mirror_page": "brief/2026/11/week-of-09-november.html#battlecards"
+  }
+ ]
+}

@@ -1,0 +1,231 @@
+{
+ "cycle": 2,
+ "shape": "split",
+ "seed": 2374,
+ "today": "2026-11-14",
+ "accounts": 30,
+ "history_kept_in": "runtime branch (data/history in the copy)",
+ "store_status": [
+  "History: on; store mode runtime_branch; folder /tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/c2/repo/data/history",
+  "Profile dummy; 29 accounts; 3 ingests logged; size 749650 bytes",
+  "  telemetry   first 2025-10-11  last 2026-11-14  points 1561  gaps 0",
+  "  scores      first 2026-10-17  last 2026-11-14  points 87  gaps 0",
+  "  features    first 2025-10-18  last 2026-11-14  points 404  gaps 0",
+  "  commercial  first 2026-10-17  last 2026-11-14  points 87  gaps 0",
+  "  events: tickets 549, tasks 131, notes 409, left_export 0; [AI] rows excluded 1",
+  "  restatements logged: 0"
+ ],
+ "score": {
+  "cases": [
+   {
+    "case": "slow_decline",
+    "account_id": "001CL69130000DUMMY",
+    "expected": "T-01",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-01"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "recovery_after_task",
+    "account_id": "001CL97350000DUMMY",
+    "expected": "T-02",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-02"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "plateau",
+    "account_id": "001CL32200000DUMMY",
+    "expected": "T-03",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-03"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "seasonal_dip",
+    "account_id": "001CL93590000DUMMY",
+    "expected": "T-01",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-01"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "tickets_rising",
+    "account_id": "001CL99110000DUMMY",
+    "expected": "T-05",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-05"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "touch_gaps_widening",
+    "account_id": "001CL37810000DUMMY",
+    "expected": "T-06",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-06"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "licence_contraction",
+    "account_id": "001CL43970000DUMMY",
+    "expected": "T-07",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-07"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "licence_growth_headroom",
+    "account_id": "001CL56910000DUMMY",
+    "expected": "T-08",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-07",
+     "T-08"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "ai_tagged_note",
+    "account_id": "001CL71350000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "injection_note",
+    "account_id": "001CL58750000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "restated_value",
+    "account_id": "001CL14430000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "deal_slipping",
+    "account_id": "001CL64510000DUMMY",
+    "expected": "T-09",
+    "expected_when_assessable": null,
+    "fired": [
+     "T-09"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "one_source_only",
+    "account_id": "001CL36420000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "one_source_only",
+    "account_id": "001CL96430000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   }
+  ],
+  "cases_ok": 14,
+  "cases_total": 14,
+  "controls": 13,
+  "controls_with_a_trend_candidate": [],
+  "trend_candidates": 10,
+  "by_trigger": {
+   "T-01": 2,
+   "T-02": 1,
+   "T-03": 1,
+   "T-05": 1,
+   "T-06": 1,
+   "T-07": 2,
+   "T-08": 1,
+   "T-09": 1
+  }
+ },
+ "not_applicable": {
+  "health_up_activation_down": "no health score in a split Tableau/Salesforce export"
+ },
+ "daily_progress": [],
+ "skipped_dates": null,
+ "status_counts": "status counts: Red 0, Yellow 1, Green + expansion 0, Green 28 -> state/health/2026-11-14.json",
+ "refresh": {
+  "date": "2026-11-15",
+  "expected_restatement": {
+   "folder": "refresh-2026-11-15",
+   "new_snapshot_date": "2026-11-15",
+   "account_id": "001CL14430000DUMMY",
+   "snapshot_date": "2026-10-10",
+   "field": "activated",
+   "old": 624,
+   "new": 645,
+   "new_tickets": [
+    62029,
+    62030
+   ]
+  },
+  "restatements_logged": [
+   {
+    "account": "001CL14430000DUMMY",
+    "on": "2026-11-15",
+    "date": "2026-10-10",
+    "field": "activated",
+    "old": 624.0,
+    "new": 645.0
+   }
+  ],
+  "restatement_found": true,
+  "watch_plan": [
+   "triage: 001CL95870000DUMMY Pewter Summit Legal: run change_watch.py show --account 001CL95870000DUMMY, then mark it material or routine",
+   "triage: 001CL97350000DUMMY Kauri Terrace Biotech: run change_watch.py show --account 001CL97350000DUMMY, then mark it material or routine",
+   "triage: 001CL99110000DUMMY Ginkgo Landing Legal: run change_watch.py show --account 001CL99110000DUMMY, then mark it material or routine"
+  ],
+  "store_status": [
+   "History: on; store mode runtime_branch; folder /tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/c2/repo/data/history",
+   "Profile dummy; 29 accounts; 4 ingests logged; size 769513 bytes",
+   "  telemetry   first 2025-10-11  last 2026-11-15  points 1589  gaps 0",
+   "  scores      first 2026-10-17  last 2026-11-15  points 116  gaps 0",
+   "  features    first 2025-10-18  last 2026-11-14  points 404  gaps 0",
+   "  commercial  first 2026-10-17  last 2026-11-15  points 116  gaps 0",
+   "  events: tickets 551, tasks 131, notes 409, left_export 0; [AI] rows excluded 1",
+   "  restatements logged: 1",
+   "    2026-11-15 001CL14430000DUMMY 2026-10-10 activated: 624.0 -> 645.0"
+  ]
+ }
+}

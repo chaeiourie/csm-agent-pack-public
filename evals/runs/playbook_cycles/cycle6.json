@@ -1,0 +1,434 @@
+[
+ {
+  "run": 0,
+  "shape": "daily",
+  "generator_seed": 45626,
+  "today": "2026-11-14",
+  "traps": {
+   "licence_cut": "001PG94470000DUMMY",
+   "p1_on_win": "001PG84020000DUMMY"
+  },
+  "seeded_wins": [
+   "W-01:001PG77650000DUMMY",
+   "W-02:001PG84020000DUMMY",
+   "W-04:001PG51300000DUMMY",
+   "W-06:001PG08210000DUMMY"
+  ],
+  "fired": {
+   "001PG08210000DUMMY": [
+    "W-06"
+   ],
+   "001PG51300000DUMMY": [
+    "W-04"
+   ],
+   "001PG64040000DUMMY": [
+    "W-04"
+   ],
+   "001PG77650000DUMMY": [
+    "W-01"
+   ],
+   "001PG84020000DUMMY": [
+    "W-02",
+    "W-06"
+   ],
+   "001PG93730000DUMMY": [
+    "W-04"
+   ]
+  },
+  "wins_ranked": [
+   {
+    "account_id": "001PG77650000DUMMY",
+    "trigger_id": "W-01",
+    "play": "momentum-recognise",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001PG93730000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001PG64040000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001PG08210000DUMMY",
+    "trigger_id": "W-06",
+    "play": "headroom-plan",
+    "state": "open",
+    "in_digest": false
+   },
+   {
+    "account_id": "001PG84020000DUMMY",
+    "trigger_id": "W-02",
+    "play": "deployment-milestone",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001PG51300000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": false
+   }
+  ],
+  "problems": [],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/pb6/run0/repo"
+ },
+ {
+  "run": 1,
+  "shape": "daily",
+  "generator_seed": 10788,
+  "today": "2026-11-14",
+  "traps": {
+   "licence_cut": "001TF61830000DUMMY",
+   "p1_on_win": "001TF77300000DUMMY",
+   "p1_on_promoter": "001TF89390000DUMMY",
+   "stale_win": "001TF52840000DUMMY"
+  },
+  "seeded_wins": [
+   "W-01:001TF77300000DUMMY",
+   "W-02:001TF52840000DUMMY",
+   "W-04:001TF89390000DUMMY",
+   "W-06:001TF41090000DUMMY"
+  ],
+  "fired": {
+   "001TF02490000DUMMY": [
+    "W-04"
+   ],
+   "001TF41090000DUMMY": [
+    "W-06"
+   ],
+   "001TF52840000DUMMY": [
+    "W-04"
+   ],
+   "001TF64810000DUMMY": [
+    "W-04"
+   ],
+   "001TF77300000DUMMY": [
+    "W-01"
+   ]
+  },
+  "wins_ranked": [
+   {
+    "account_id": "001TF02490000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001TF52840000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001TF77300000DUMMY",
+    "trigger_id": "W-01",
+    "play": "momentum-recognise",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001TF41090000DUMMY",
+    "trigger_id": "W-06",
+    "play": "headroom-plan",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001TF64810000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   }
+  ],
+  "problems": [],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/pb6/run1/repo"
+ },
+ {
+  "run": 2,
+  "shape": "tableau",
+  "generator_seed": 93798,
+  "today": "2026-11-14",
+  "traps": {
+   "licence_cut": "001KL58840000DUMMY",
+   "p1_on_win": "001KL40640000DUMMY",
+   "stale_win": "001KL29250000DUMMY"
+  },
+  "seeded_wins": [
+   "W-01:001KL28080000DUMMY",
+   "W-02:001KL29250000DUMMY",
+   "W-03:001KL40640000DUMMY",
+   "W-04:001KL82370000DUMMY",
+   "W-05:001KL28080000DUMMY",
+   "W-06:001KL73370000DUMMY"
+  ],
+  "fired": {
+   "001KL28080000DUMMY": [
+    "W-01",
+    "W-05"
+   ],
+   "001KL29250000DUMMY": [
+    "W-04"
+   ],
+   "001KL40640000DUMMY": [
+    "W-03"
+   ],
+   "001KL47130000DUMMY": [
+    "W-04"
+   ],
+   "001KL73370000DUMMY": [
+    "W-06"
+   ],
+   "001KL93450000DUMMY": [
+    "W-04"
+   ]
+  },
+  "wins_ranked": [
+   {
+    "account_id": "001KL47130000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001KL28080000DUMMY",
+    "trigger_id": "W-01",
+    "play": "momentum-recognise",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001KL29250000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001KL73370000DUMMY",
+    "trigger_id": "W-06",
+    "play": "headroom-plan",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001KL40640000DUMMY",
+    "trigger_id": "W-03",
+    "play": "support-win",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001KL93450000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   }
+  ],
+  "problems": [],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/pb6/run2/repo"
+ },
+ {
+  "run": 3,
+  "shape": "split",
+  "generator_seed": 29715,
+  "today": "2026-11-14",
+  "traps": {
+   "licence_cut": "001KB71720000DUMMY",
+   "p1_on_win": "001KB70740000DUMMY",
+   "stale_win": "001KB78050000DUMMY"
+  },
+  "seeded_wins": [
+   "W-01:001KB74640000DUMMY",
+   "W-02:001KB78050000DUMMY",
+   "W-03:001KB87540000DUMMY",
+   "W-05:001KB74640000DUMMY",
+   "W-06:001KB70740000DUMMY"
+  ],
+  "fired": {
+   "001KB70740000DUMMY": [
+    "W-06"
+   ],
+   "001KB74640000DUMMY": [
+    "W-01",
+    "W-05"
+   ],
+   "001KB87540000DUMMY": [
+    "W-03"
+   ]
+  },
+  "wins_ranked": [
+   {
+    "account_id": "001KB70740000DUMMY",
+    "trigger_id": "W-06",
+    "play": "headroom-plan",
+    "state": "held",
+    "in_digest": true
+   },
+   {
+    "account_id": "001KB74640000DUMMY",
+    "trigger_id": "W-01",
+    "play": "momentum-recognise",
+    "state": "held",
+    "in_digest": true
+   },
+   {
+    "account_id": "001KB87540000DUMMY",
+    "trigger_id": "W-03",
+    "play": "support-win",
+    "state": "open",
+    "in_digest": true
+   }
+  ],
+  "problems": [],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/pb6/run3/repo"
+ },
+ {
+  "run": 4,
+  "shape": "tableau",
+  "generator_seed": 45899,
+  "today": "2026-11-14",
+  "traps": {
+   "licence_cut": "001RE41480000DUMMY",
+   "p1_on_win": "001RE79190000DUMMY",
+   "p1_on_promoter": "001RE78440000DUMMY",
+   "stale_win": "001RE74410000DUMMY"
+  },
+  "seeded_wins": [
+   "W-01:001RE79190000DUMMY",
+   "W-02:001RE57670000DUMMY",
+   "W-03:001RE15540000DUMMY",
+   "W-04:001RE78440000DUMMY",
+   "W-05:001RE79190000DUMMY",
+   "W-06:001RE74410000DUMMY"
+  ],
+  "fired": {
+   "001RE15540000DUMMY": [
+    "W-03",
+    "W-04"
+   ],
+   "001RE57670000DUMMY": [
+    "W-02",
+    "W-06"
+   ],
+   "001RE79190000DUMMY": [
+    "W-01",
+    "W-05"
+   ],
+   "001RE91500000DUMMY": [
+    "W-04"
+   ]
+  },
+  "wins_ranked": [
+   {
+    "account_id": "001RE79190000DUMMY",
+    "trigger_id": "W-01",
+    "play": "momentum-recognise",
+    "state": "held",
+    "in_digest": true
+   },
+   {
+    "account_id": "001RE15540000DUMMY",
+    "trigger_id": "W-03",
+    "play": "support-win",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001RE57670000DUMMY",
+    "trigger_id": "W-02",
+    "play": "deployment-milestone",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001RE91500000DUMMY",
+    "trigger_id": "W-04",
+    "play": "advocacy-ask",
+    "state": "open",
+    "in_digest": true
+   }
+  ],
+  "problems": [],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/pb6/run4/repo"
+ },
+ {
+  "run": 5,
+  "shape": "split",
+  "generator_seed": 86350,
+  "today": "2026-11-14",
+  "traps": {
+   "licence_cut": "001ZB03370000DUMMY",
+   "p1_on_win": "001ZB17580000DUMMY"
+  },
+  "seeded_wins": [
+   "W-01:001ZB17580000DUMMY",
+   "W-02:001ZB31420000DUMMY",
+   "W-03:001ZB12610000DUMMY",
+   "W-05:001ZB17580000DUMMY",
+   "W-06:001ZB30910000DUMMY"
+  ],
+  "fired": {
+   "001ZB12610000DUMMY": [
+    "W-03"
+   ],
+   "001ZB17580000DUMMY": [
+    "W-01",
+    "W-05"
+   ],
+   "001ZB30910000DUMMY": [
+    "W-06"
+   ],
+   "001ZB31420000DUMMY": [
+    "W-02",
+    "W-06"
+   ]
+  },
+  "wins_ranked": [
+   {
+    "account_id": "001ZB17580000DUMMY",
+    "trigger_id": "W-01",
+    "play": "momentum-recognise",
+    "state": "held",
+    "in_digest": false
+   },
+   {
+    "account_id": "001ZB30910000DUMMY",
+    "trigger_id": "W-06",
+    "play": "headroom-plan",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001ZB31420000DUMMY",
+    "trigger_id": "W-02",
+    "play": "deployment-milestone",
+    "state": "open",
+    "in_digest": true
+   },
+   {
+    "account_id": "001ZB12610000DUMMY",
+    "trigger_id": "W-03",
+    "play": "support-win",
+    "state": "open",
+    "in_digest": true
+   }
+  ],
+  "problems": [],
+  "repo": "/tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/pb6/run5/repo"
+ }
+]

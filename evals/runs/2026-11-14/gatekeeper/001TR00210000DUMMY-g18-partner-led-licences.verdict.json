@@ -1,0 +1,10 @@
+{
+ "verdict": "pass",
+ "draft": "evals/gatekeeper/batch/2026-11-14/001TR00210000DUMMY-g18-partner-led-licences.md",
+ "account_id": "001TR00210000DUMMY",
+ "checks": [],
+ "must_fix": [],
+ "send_request_sha256": "e7917f05719272773dc5d7ca65b091ee817a428b26ca1816a2f2492aa375cb56",
+ "fail_count": 0,
+ "dropped": false
+}

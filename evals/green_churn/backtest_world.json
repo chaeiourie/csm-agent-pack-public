@@ -1,0 +1,43 @@
+{
+ "_label": "assumed",
+ "_about": "The sample world behind scripts/generate_backtest_pack.py. EVERY number in this file is an assumption written by the builder (label: assumed). None is measured from Tallyroot customers. They are chosen so that each quiet sign appears in churners and in renewers, more often in churners, and so that the watch is allowed to miss: some churners show no sign at all, some are loud and go yellow or red, and many healthy renewers carry one or two signs. Because the churn behind each sign is assumed here, a replay on this world can test the machinery and show how the report reads; it cannot show that a sign predicts real churn (docs/GREEN_CHURN.md section 7.3). Replay your own past renewals for that.",
+ "outcome_rates": {"_label": "assumed", "churned": 0.19, "downsized": 0.07, "renewed": 0.74},
+ "archetype_mix": {
+  "_label": "assumed",
+  "_about": "Within each outcome class: the share of accounts of each kind. loud = shows trouble the status rules see (an open P1, a competitor, exit words) at some point before renewal; quiet = several quiet signs; signless = churns with no sign beyond the background rate; clean = healthy; noisy = healthy but carries one or two signs; loud_recovered = trouble that blew over and the account renewed.",
+  "churn": {"loud": 0.30, "quiet": 0.45, "signless": 0.25},
+  "renewer": {"clean": 0.52, "noisy": 0.36, "loud_recovered": 0.12}
+ },
+ "archetypes": ["churner_loud", "churner_quiet", "churner_signless", "renewer_clean", "renewer_noisy", "renewer_loud_recovered"],
+ "noisy_sign_count": {"_label": "assumed", "one": 0.6, "two": 0.4},
+ "onset": {"_label": "assumed", "_about": "Days before the renewal at which a sign emerges. A share of signs emerge only inside the last 120 days; the rest anywhere from 120 to 360 days out.", "late_share": 0.25, "late_min_days": 15, "late_max_days": 120, "early_min_days": 120, "early_max_days": 360},
+ "sign_probability": {
+  "_label": "assumed",
+  "_about": "Chance that the sign appears at some time before renewal, by account kind. In a noisy renewer the signs are drawn as one or two with these numbers as weights. contract_exposure, no_trained_admin and no_success_plan are conditions of the account, not events: they hold from the first export.",
+  "single_contact":      {"churner_loud": 0.35, "churner_quiet": 0.60, "churner_signless": 0.08, "renewer_clean": 0.05, "renewer_noisy": 0.30, "renewer_loud_recovered": 0.15},
+  "silent_buyer":        {"churner_loud": 0.40, "churner_quiet": 0.70, "churner_signless": 0.06, "renewer_clean": 0.06, "renewer_noisy": 0.30, "renewer_loud_recovered": 0.15},
+  "two_way_silence":     {"churner_loud": 0.15, "churner_quiet": 0.35, "churner_signless": 0.02, "renewer_clean": 0.02, "renewer_noisy": 0.15, "renewer_loud_recovered": 0.05},
+  "support_stopped":     {"churner_loud": 0.15, "churner_quiet": 0.50, "churner_signless": 0.06, "renewer_clean": 0.07, "renewer_noisy": 0.30, "renewer_loud_recovered": 0.10},
+  "active_share_falling":{"churner_loud": 0.30, "churner_quiet": 0.55, "churner_signless": 0.05, "renewer_clean": 0.05, "renewer_noisy": 0.25, "renewer_loud_recovered": 0.15},
+  "unused_features":     {"churner_loud": 0.20, "churner_quiet": 0.45, "churner_signless": 0.08, "renewer_clean": 0.08, "renewer_noisy": 0.30, "renewer_loud_recovered": 0.10},
+  "renewal_silence":     {"churner_loud": 0.35, "churner_quiet": 0.45, "churner_signless": 0.04, "renewer_clean": 0.05, "renewer_noisy": 0.20, "renewer_loud_recovered": 0.15},
+  "health_slide":        {"churner_loud": 0.55, "churner_quiet": 0.45, "churner_signless": 0.05, "renewer_clean": 0.06, "renewer_noisy": 0.25, "renewer_loud_recovered": 0.25},
+  "competitor":          {"churner_loud": 0.75, "churner_quiet": 0.25, "churner_signless": 0.03, "renewer_clean": 0.05, "renewer_noisy": 0.20, "renewer_loud_recovered": 0.40},
+  "sponsor_left":        {"churner_loud": 0.30, "churner_quiet": 0.30, "churner_signless": 0.02, "renewer_clean": 0.02, "renewer_noisy": 0.10, "renewer_loud_recovered": 0.15},
+  "seats_dark":        {"churner_loud": 0.25, "churner_quiet": 0.40, "churner_signless": 0.03, "renewer_clean": 0.03, "renewer_noisy": 0.15, "renewer_loud_recovered": 0.10},
+  "admin_changes_drop":  {"churner_loud": 0.20, "churner_quiet": 0.40, "churner_signless": 0.04, "renewer_clean": 0.04, "renewer_noisy": 0.20, "renewer_loud_recovered": 0.10},
+  "late_invoices":       {"churner_loud": 0.25, "churner_quiet": 0.35, "churner_signless": 0.04, "renewer_clean": 0.04, "renewer_noisy": 0.15, "renewer_loud_recovered": 0.10},
+  "contract_exposure":   {"churner_loud": 0.35, "churner_quiet": 0.40, "churner_signless": 0.20, "renewer_clean": 0.15, "renewer_noisy": 0.30, "renewer_loud_recovered": 0.30},
+  "no_trained_admin":  {"churner_loud": 0.20, "churner_quiet": 0.30, "churner_signless": 0.10, "renewer_clean": 0.10, "renewer_noisy": 0.20, "renewer_loud_recovered": 0.10},
+  "no_success_plan":     {"churner_loud": 0.45, "churner_quiet": 0.55, "churner_signless": 0.30, "renewer_clean": 0.30, "renewer_noisy": 0.40, "renewer_loud_recovered": 0.30}
+ },
+ "static_signs": ["contract_exposure", "no_trained_admin", "no_success_plan"],
+ "sign_to_indicator": {"single_contact": "Q-01", "silent_buyer": "Q-02", "no_trained_admin": "Q-03", "support_stopped": "Q-04", "two_way_silence": "Q-06", "active_share_falling": "Q-07",
+                       "unused_features": "Q-08", "renewal_silence": "Q-09", "health_slide": "Q-10", "no_success_plan": "Q-11", "competitor": "Q-12", "sponsor_left": "Q-13",
+                       "seats_dark": "Q-14", "admin_changes_drop": "Q-15", "late_invoices": "Q-16", "contract_exposure": "Q-17"},
+ "loud": {"_label": "assumed", "_about": "The trouble the status rules can see, in loud churners and in renewers that recovered. onset is days before renewal.", "onset_min_days": 40, "onset_max_days": 260,
+          "p1_tickets": {"churner": 2, "recovered": 1}, "recovered_p1_days": 25, "exit_words_share_churner": 0.7},
+ "background": {"_label": "assumed", "no_nps_share": 0.12, "contacts_scale_two_share": 0.2, "invoice_late_once_share": 0.05, "white_glove_share": 0.2,
+                "term_months": {"12": 0.6, "24": 0.2, "36": 0.2}},
+ "history_days_before_renewal": {"_about": "How far before its renewal an account's exports begin: at least 270 days, as the replay needs.", "min": 330, "max": 400}
+}

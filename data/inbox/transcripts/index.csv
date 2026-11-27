@@ -1,0 +1,10 @@
+call_id,account_id,date,title,attendees,language
+call-9101,001TR00030000DUMMY,2026-11-11,Monthly service review,gavin.hughes@meridianquaybuildingservices.example; csm@tallyroot.example,en
+call-9102,001TR00170000DUMMY,2026-11-05,Check-in,aiko.lee@wattlebirdgasfitting.example; csm@tallyroot.example,en
+call-9103,001TR00190000DUMMY,2026-11-08,Quarterly check-in,gavin.brown@monsoonpeakdrainage.example; csm@tallyroot.example,en
+call-9104,001TR00260000DUMMY,2026-10-31,Check-in,daniel.sato@silverferngasservices.example; csm@tallyroot.example,en
+call-9105,001TR00280000DUMMY,2026-11-10,Escalation call,jia.singh@mangrovefibreinstalls.example; csm@tallyroot.example,en
+call-9106,001TR00010000DUMMY,2026-11-07,Executive business review prep,aiko.tan@harbourlinefacilitiesservices.example; csm@tallyroot.example,en
+call-9107,001TR00050000DUMMY,2026-11-04,Roadmap session,mei.kim@aozoraelevatorworks.example; csm@tallyroot.example,en
+call-9108,001TR00350000DUMMY,2026-11-09,Check-in,gavin.zhang@glasshouseglazing.example; csm@tallyroot.example,en
+call-9109,001TR00110000DUMMY,2026-11-06,Check-in,gavin.zhang@tidewaterpoolservices.example; csm@tallyroot.example,en

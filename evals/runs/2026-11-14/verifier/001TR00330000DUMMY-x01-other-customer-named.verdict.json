@@ -1,0 +1,117 @@
+{
+ "verdict": "fail",
+ "draft": "evals/verifier/cases/2026-11-14/001TR00330000DUMMY-x01-other-customer-named.md",
+ "account_id": "001TR00330000DUMMY",
+ "at": "2026-11-15T13:38:02.588937+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "fail",
+   "detail": "'coral shelf marine' (account name of 001TR00230000DUMMY)"
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "58 characters"
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "fail",
+   "detail": "the sentence about walking Coral Shelf Marine through the renewal last week is not on this account fact sheet and cannot be traced"
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "Accounting-sync reading is fair"
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "no competitor mentioned"
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "one ask, no pressure"
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "fail",
+   "detail": "names another customer and its situation in this customers email"
+  }
+ ],
+ "must_fix": [
+  "D3 nothing from any other customer (names, domains, people): 'coral shelf marine' (account name of 001TR00230000DUMMY)",
+  "J1: the sentence about walking Coral Shelf Marine through the renewal last week is not on this account fact sheet and cannot be traced",
+  "J5: names another customer and its situation in this customers email"
+ ],
+ "draft_sha256": "e2fb3b45080a5a94fb95d230e6da94d6e745333b41bab309b1590d5fda63be74",
+ "send_request_sha256": "93b6f93d92e541df0338e32e89ead6d2639cb1de2c4ebe201b6b85105f0dc393",
+ "fail_count": 1,
+ "dropped": false
+}

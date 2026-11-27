@@ -1,0 +1,6 @@
+id,subject,status,priority,created_at,updated_at,organization_id,requester_email,description
+9001,Pay run failed for two sites,open,urgent,2026-11-12,2026-11-12,QM-101,it@x.example,<p>Pay run <b>failed</b> twice. Staff not paid on time.</p>
+9002,Tax table out of date,solved,high,2026-10-20,2026-10-20,QM-101,it@x.example,Tax table one month old.
+9003,How to add a new pay group,open,normal,2026-11-18,2026-11-18,QM-102,it@x.example,How do we add a pay group?
+9004,Bank file rejected,pending,high,2026-11-05,2026-11-05,QM-105,it@x.example,Bank export rejected by the bank.
+9005,Login loop for managers,closed,low,2026-09-30,2026-09-30,QM-104,it@x.example,Managers loop at login.

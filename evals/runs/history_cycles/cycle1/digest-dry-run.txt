@@ -1,0 +1,75 @@
+17 new write(s), 0 skipped as already written: {'shadow': 17, 'outbox': 0, 'auto': 0, 'deny': 0}. Drafts: 0 to file, 0 not verified.
+connector calls for the agent to make: 0 (dummy profile: none, by design)
+
+*Daily digest for Sam Rivera: 14 November 2026*
+
+*Top 7 actions* (of 42; 24 open, 18 queued, 0 held, 0 in cooldown)
+1. :large_orange_diamond: Look into the support problems | Cedar Plateau Works | Support pain: 1 P1 ticket(s) still open. Renews 16 December 2026, in 32 days. Evidence: tickets 62215 2026-10-23. Play: support-escalation (internal) [R-07]
+    internal note ready (support): drafts/2026-11-14/001RG79040000DUMMY-internal-support.md
+2. :large_orange_diamond: Look into the support problems | Cinder Canal Publishing | Support pain: 2 P1 tickets in 90 days. Renews 4 January 2027, in 51 days. Evidence: tickets 61803 2026-10-10; tickets 61802 2026-11-01; tickets 61801 2026-11-08. Play: support-escalation (internal) [R-07]
+3. :large_orange_diamond: Start the renewal conversation | Cedar Plateau Works | Renews in 32 days; no renewal record in this file: confirm the renewal conversation has started. Renews 16 December 2026, in 32 days. Evidence: account 001RG79040000DUMMY 2026-11-14. Play: renewal-t120 (commercial) [R-09]
+    internal note ready (ae): drafts/2026-11-14/001RG79040000DUMMY-internal-ae.md
+4. :large_orange_diamond: Start the renewal conversation | Nutmeg Harbour Labs | Renews in 2 days; no renewal record in this file: confirm the renewal conversation has started. Renews 16 November 2026, in 2 days. Evidence: account 001RG75880000DUMMY 2026-11-14. Play: renewal-t120 (commercial) [R-09]
+5. :large_orange_diamond: Start the renewal conversation | Cinder Reach College | Renews in 38 days; no renewal record in this file: confirm the renewal conversation has started. Renews 22 December 2026, in 38 days. Evidence: account 001RG78840000DUMMY 2026-11-14. Play: renewal-t120 (commercial) [R-09]
+    internal note NOT ready (not verified): drafts/2026-11-14/001RG78840000DUMMY-internal-ae.md
+7. :large_orange_diamond: Start the renewal conversation | Ibis Terrace Construction | Renews in 112 days; no renewal record in this file: confirm the renewal conversation has started. Renews 6 March 2027, in 112 days. Evidence: account 001RG17770000DUMMY 2026-11-14. Play: renewal-t120 (commercial) [R-09]
+8. :large_orange_diamond: Start the renewal conversation | Nutmeg Causeway Robotics | Renews in 15 days; no renewal record in this file: confirm the renewal conversation has started. Renews 29 November 2026, in 15 days. Evidence: account 001RG29410000DUMMY 2026-11-14. Play: renewal-t120 (commercial) [R-09]
+
+*Account status* (red / yellow / green / green with an expansion opportunity)
+- red: 0, yellow: 1, green + expansion: 0, green: 29
+  _Yellow, support (1)_
+- Yellow: Cedar Plateau Works: 1 open top-priority (P1) ticket
+
+*Risk band changes*
+- none
+
+*This week's market brief (week of 2026-11-09)*
+- Fictional weekly brief for dummy data
+- Read the full brief yourself: it is built by the market sentinel (apps/sentinel/state/store/week-of-<monday>.week.json and its site).
+- Wrenchly (1 item(s)): Cedar Plateau Works; Tussock Landing Robotics
+- Orbitask (1 item(s)): Dugong Wharf Logistics
+- No account lists: Tessaloom. If any of yours use them, add it to the account record.
+
+*Drafts waiting for you*
+- none
+
+*Plans that recommend no customer contact*
+- drafts/2026-11-14/001RG78840000DUMMY.plan.md
+- drafts/2026-11-14/001RG79040000DUMMY.plan.md
+
+*Notices*
+- Cinder Canal Publishing: Possible injected instruction. A timeline note (timeline-2026-11-05-0) contains text addressed to an AI; it was not followed and is reported as a possible injected instruction. [X-INJECTION]
+
+*Brand for decks*
+- Decks use the default default look. Send your brand guide or Canva brand template id to switch: python3 scripts/brand_setup.py --guide <file>  or  python3 scripts/brand_setup.py --canva-template <BTM...>
+
+*Not assessed today*
+- A-06 Shelfware: product owned, no usage: missing subscription.product
+- A-07 Success-plan outcome overdue: missing gs_plan.due_date, gs_plan.status
+- A-08 White-glove account with no success plan: missing gs_plan.objective
+- A-12 Seats on an older app version: missing telemetry.version_share
+- A-14 accounting-sync connection expired or expiring within 30 days: missing gs_company.accounting_sync_expiry
+- A-16 mapping-service API key expired or expiring within 30 days: missing gs_company.maps_key_expiry
+- A-17 No trained administrator after day 90 (training need): missing gs_company.trained_admins
+- R-15 Single-threaded: one active contact: missing contact.email
+- R-16 White-glove account with no executive sponsor: missing contact.role
+- R-17 Renewal opportunity stalled or close date slipped: missing opportunity.stage, opportunity.close_date
+- E-04 Seat types in use beyond the plan: missing telemetry.seat_mix
+- E-05 New entity, region, acquisition or hiring wave: missing call.call_id
+- E-06 Weekly brief card (grow) matches the account: missing subscription.product
+- E-07 Separate products where a bundle would fit: missing subscription.product, subscription.quantity
+- E-08 Champion moved to a new company (lead for sales): missing contact.status
+- E-09 Headcount growth visible on the customer's site: missing web.profile
+- E-11 Multi-year or auto-renew conversion candidate: missing account.term_months
+- L-01 Onboarding welcome and first-90-days sequence (scale): missing contact.email
+- L-02 Release readiness note: missing contact.email
+- L-03 A feature or release note about a product the customer owns: missing contact.email, subscription.product
+- L-04 Renewal value summary at T-90: missing contact.email
+- L-06 Training or webinar invitation by lifecycle stage: missing contact.email
+- L-07 Security advisory relevant to products owned: missing contact.email
+- H-01 Customer call or meeting not logged to the timeline: missing call.call_id
+- expansion: no reviewed signals file for 2026-11-14
+
+_Writes prepared this run: 17 (17 shadow). Everything marked [AI]. Nothing was sent to a customer._
+_Parked, nothing sent: 0 Slack alerts, 0 email drafts. Rehearsed, nothing written: 17 Gainsight writes._
+

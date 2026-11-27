@@ -1,0 +1,139 @@
+{
+ "draft": "drafts/2026-11-14/001TR01060000DUMMY-compliance-evidence.md",
+ "account_id": "001TR01060000DUMMY",
+ "date": "2026-11-14",
+ "header": {
+  "to": "sione.iyer@ironbarkbuildingservices.example",
+  "cc": [
+   "farid.rahman@ironbarkbuildingservices.example"
+  ],
+  "subject": "Compliance evidence for your field teams",
+  "account_id": "001TR01060000DUMMY",
+  "action_ids": [
+   "act-001TR01060000DUMMY-E-03-2026-11-14"
+  ],
+  "segment": "white_glove",
+  "play": "assure-pitch",
+  "message_class": "assure-pitch/v1/en",
+  "deck": "decks/2026-11-14/001TR01060000DUMMY-compliance-evidence.deck.json",
+  "facts_used": [
+   "F2",
+   "F5",
+   "F6",
+   "F7",
+   "F21",
+   "F34"
+  ],
+  "web_facts": [],
+  "assumptions": [
+   "Sione Iyer, as Health and Safety Lead, owns the compliance evidence the auditor asks for (the action's raise_with names Sione).",
+   "Copying Farid Rahman (Service Manager, champion) is welcome; he raised two of the four tickets and was on the 30 October call."
+  ],
+  "csm_must_check": [
+   "Fill in the proposed dates in the [CONFIRM] placeholder, agreed with the AE first.",
+   "Tell the AE (Dana Whitlock) before sending: Tallyroot Assure is named as an option; the AE owns any licensing conversation. Channel is direct, so no partner step.",
+   "Confirm with Farid that he is happy for this to go to the Health and Safety Lead with him in copy.",
+   "The deck is for you to present in person and edit first; it is not attached to this email."
+  ]
+ },
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 220 words for white_glove",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "33 characters"
+  },
+  {
+   "check": "D18 placeholders left in the text",
+   "result": "warn",
+   "detail": "['[CONFIRM: two or three proposed dates]']: fine in a draft for the CSM to complete; never in a send request"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  }
+ ],
+ "draft_sha256": "d8ac1154f660f9863a68aa16a066a7c630cddc231d4059a466b10edfd2a7a54a",
+ "send_request_sha256": "0258c61847c0e31812a34efd8ce7e953143849c3d5719457b5e4fde37ea8a7ae",
+ "words": 115
+}

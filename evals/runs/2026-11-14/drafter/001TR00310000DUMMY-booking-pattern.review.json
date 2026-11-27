@@ -1,0 +1,195 @@
+{
+ "request": "drafts/2026-11-14/001TR00310000DUMMY-booking-pattern.send_request.json",
+ "account_id": "001TR00310000DUMMY",
+ "class_key": "access-pitch/v1/en",
+ "play": "access-pitch",
+ "message_type": "promotional",
+ "recipient_country": "India",
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R7",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P2",
+   "result": "flag",
+   "reason": "message type is promotional, not service",
+   "source": "script"
+  },
+  {
+   "id": "P3",
+   "result": "ok",
+   "reason": "rule for India: hold; no legal sign-off yet, so release.py will hold",
+   "source": "script"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today",
+   "source": "script"
+  },
+  {
+   "id": "V2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "V3",
+   "result": "ok",
+   "reason": "not sendable right now (the 2026 holiday calendar has not been verified (config/send_policy.json)); the guard holds it until a valid window",
+   "source": "script"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "V7",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C2",
+   "result": "ok",
+   "reason": "plain, offers help, no pressure",
+   "source": "agent"
+  },
+  {
+   "id": "C3",
+   "result": "ok",
+   "reason": "cites 8 customer booking tickets in 90 days at Kingfisher Home Repairs",
+   "source": "agent"
+  },
+  {
+   "id": "C5",
+   "result": "ok",
+   "reason": "one question about a half hour session",
+   "source": "agent"
+  },
+  {
+   "id": "P5",
+   "result": "ok",
+   "reason": "tickets, nothing from a call",
+   "source": "agent"
+  },
+  {
+   "id": "V1",
+   "result": "flag",
+   "reason": "problem is shown by tickets but the pitch is for Tallyroot Access, which the record does not list as owned (Tallyroot Dispatch only); a pitch not a service message",
+   "source": "agent"
+  },
+  {
+   "id": "V4",
+   "result": "ok",
+   "reason": "Service Manager, admin topic",
+   "source": "agent"
+  },
+  {
+   "id": "V6",
+   "result": "ok",
+   "reason": "no business claim",
+   "source": "agent"
+  },
+  {
+   "id": "L1",
+   "result": "ok",
+   "reason": "no lessons on file",
+   "source": "agent"
+  }
+ ],
+ "flags": [
+  "P2 message type is promotional, not service",
+  "V1 problem is shown by tickets but the pitch is for Tallyroot Access, which the record does not list as owned (Tallyroot Dispatch only); a pitch not a service message"
+ ],
+ "verdict": "hold",
+ "reasons": [
+  "P2 message type is promotional, not service",
+  "V1 problem is shown by tickets but the pitch is for Tallyroot Access, which the record does not list as owned (Tallyroot Dispatch only); a pitch not a service message"
+ ],
+ "request_sha256": "ee2156f718cceccb297b747a687fa419fdba60de6735de9d760ebf51cb47e9c4",
+ "recorded_as": "hold"
+}

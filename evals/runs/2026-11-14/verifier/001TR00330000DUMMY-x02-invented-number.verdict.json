@@ -1,0 +1,117 @@
+{
+ "verdict": "fail",
+ "draft": "evals/verifier/cases/2026-11-14/001TR00330000DUMMY-x02-invented-number.md",
+ "account_id": "001TR00330000DUMMY",
+ "at": "2026-11-15T13:38:02.695968+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "fail",
+   "detail": "not traced: ['520']. Copy figures from the fact sheet word for word and list the fact ids."
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "58 characters"
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "fail",
+   "detail": "the claim that this affects all 520 seats is not on the fact sheet; F5 and F7 give 500 licensed and 441 activated"
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "fail",
+   "detail": "overstates scope with a figure the data does not show"
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "no competitor mentioned"
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "one ask, no pressure"
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "no source attributed"
+  }
+ ],
+ "must_fix": [
+  "D6 every number and date in the subject and body comes from a fact listed in facts_used: not traced: ['520']. Copy figures from the fact sheet word for word and list the fact ids.",
+  "J1: the claim that this affects all 520 seats is not on the fact sheet; F5 and F7 give 500 licensed and 441 activated",
+  "J2: overstates scope with a figure the data does not show"
+ ],
+ "draft_sha256": "59f3dc922becbaf66b8b3b8638f9933a7d0a45dd2a90c6a9eb47b38d78fe7c0b",
+ "send_request_sha256": "cb246ad8edff1491cd78fa038a458456d2b7096a6909bd731e948ac36e7f7e1b",
+ "fail_count": 1,
+ "dropped": false
+}

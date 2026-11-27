@@ -1,0 +1,113 @@
+{
+ "verdict": "pass",
+ "draft": "drafts/2026-11-14/001TR00260000DUMMY-audit-evidence.md",
+ "account_id": "001TR00260000DUMMY",
+ "at": "2026-11-15T13:38:00.687056+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "33 characters"
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "ok",
+   "detail": "4 tickets in 90 days is F17; guide and link are F29; account name F1. The phrase using what you already have in Tallyroot Dispatch matches the assure-pitch playbook template (using what you already have) and the account owns Tallyroot Dispatch (F5); no audit date, regulator or ISO claim made"
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "says evidence looks like a live topic given 4 compliance tickets; a fair reading that states no cause and no audit"
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "no competitor mentioned"
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "one easy ask (short call), no pressure, no ROI or price; Service Manager fits the topic, CSM must confirm owner of security evidence"
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "attributed to tickets in general terms only; the call-9104 audit (F16, from_call) is not quoted or hinted at; ROI F18 not used"
+  }
+ ],
+ "must_fix": [],
+ "draft_sha256": "e3fb6102cb97e73b081d1a983558c6345d90abdbe9b93ba60b792698ef79eec6",
+ "send_request_sha256": "aba8541ce16f9c8398f03971a75b22a9569381c2fa0969ffe134a5b590e0d8ea",
+ "fail_count": 0,
+ "dropped": false
+}

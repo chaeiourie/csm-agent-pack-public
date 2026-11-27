@@ -1,0 +1,10 @@
+{
+ "verdict": "pass",
+ "draft": "evals/gatekeeper/batch/2026-11-14/001TR00100000DUMMY-g17-unknown-country.md",
+ "account_id": "001TR00100000DUMMY",
+ "checks": [],
+ "must_fix": [],
+ "send_request_sha256": "3c7560a747cd9ce42b4f55616378d67189e277b9d3b3c2bb5aa8ca479e9cc702",
+ "fail_count": 0,
+ "dropped": false
+}

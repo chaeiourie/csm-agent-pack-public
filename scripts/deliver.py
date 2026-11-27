@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""The "Your week is ready" block: where everything this run made is, with absolute paths and counts only. No model.
+
+Usage: python3 scripts/deliver.py [--no-write]
+
+Prints a short plain block the CSM can click or paste from: the weekly page, the board, the digest, the drafts folder (how many
+customer drafts, internal notes and prep sheets, and how many passed the evidence check), decks, and what was parked or rehearsed.
+It also writes the same facts to state/delivery/<date>.json for a later front end. Only what was made is listed (nothing says "not produced").
+It prints counts and paths only: never an account name, a figure or a line of a draft. It sends and writes nothing outward.
+"""
+import html, json, sys
+from pathlib import Path
+from common import ROOT, company, today
+import draft_lib, plain
+
+NONE = "not produced this run"
+
+def _p(rel): return str(ROOT / rel)
+def _file(rel): return _p(rel) if (ROOT / rel).is_file() else None
+
+def counts(day):
+    """Counts for the day, read from the files the run left. Nothing is worked out beyond counting files and lines."""
+    d = ROOT / f"drafts/{day}"; cust = notes = preps = passed = checkable = failed = 0
+    for p in sorted(d.glob("*.md")) if d.is_dir() else []:
+        if p.name.endswith(".plan.md"): continue
+        rel = f"drafts/{day}/{p.name}"
+        if p.name.endswith(".prep.md"): preps += 1
+        else:
+            try: h, _ = draft_lib.parse_draft(p); internal = draft_lib.is_internal_note(h)
+            except Exception: internal = False
+            if internal: notes += 1
+            else: cust += 1
+        if p.name.endswith(".prep.md"): continue      # prep sheets are never sent to the evidence-verifier
+        v = plain.verdict_text(rel); checkable += 1; passed += v == "checked"; failed += v == "failed check"
+    dk = ROOT / f"decks/{day}"; decks = len([x for x in dk.glob("*.pptx") if not x.name.endswith(".csm.pptx")]) if dk.is_dir() else 0
+    ob = ROOT / "outbox"
+    alerts = sum(1 for f in (ob / "slack" / day).glob("*.md") if f.name != "digest.md") if ob.is_dir() else 0
+    emails = len(list((ob / "email" / day).glob("*.md"))) if ob.is_dir() else 0; msgs = alerts + emails
+    sh = ROOT / f"state/shadow/{day}.jsonl"; rehearsed = sum(1 for l in sh.read_text().splitlines() if l.strip()) if sh.is_file() else 0
+    return {"customer_drafts": cust, "internal_notes": notes, "prep_sheets": preps, "checked_total": checkable, "passed_check": passed, "failed_check": failed, "not_checked": checkable - passed - failed, "decks": decks,
+            "messages_parked": msgs, "slack_alerts": alerts, "email_drafts": emails, "writes_rehearsed": rehearsed}
+
+def check_words(c):
+    """The evidence-check result over customer drafts and internal notes only; prep sheets are not checked."""
+    t = c["checked_total"]
+    if not t: return "no emails or notes to check; prep sheets are not checked"
+    if c["passed_check"] == t: return f"{c['passed_check']} of {t} emails and notes passed the evidence check; prep sheets are not checked"
+    bits = [f"{c['failed_check']} failed" if c["failed_check"] else "", f"{c['not_checked']} not checked yet" if c["not_checked"] else ""]
+    return f"{c['passed_check']} of {t} emails and notes passed the evidence check ({', '.join(b for b in bits if b)}); prep sheets are not checked"
+
+def parked_words(c, dummy=True):
+    """Only what there is: parked messages, rehearsed writes (to the CSM's own tool, by name), or one line saying there was nothing."""
+    nothing = "nothing sent" if dummy else "not sent"      # a parked message is by definition not sent
+    tool = plain.tool_word("cs")
+    parts = [f"{c[k]} {w}" for k, w in (("slack_alerts", "Slack alerts"), ("email_drafts", "email drafts")) if c.get(k)]
+    out = []
+    if parts: out.append(f"Parked, {nothing}: {', '.join(parts)}.")
+    if c.get("writes_rehearsed"): out.append(f"Rehearsed, nothing written: {c['writes_rehearsed']} " + (f"writes to {tool}" if tool.startswith("your ") else f"{tool} writes") + ".")
+    return " ".join(out) or f"Nothing was parked and no writes were rehearsed ({nothing})."
+
+def sent_words():
+    cfg = company() or {}
+    return "nothing was sent" if cfg.get("profile") == "dummy" else "sending follows config/permissions.json; see the digest"
+
+def collect(day):
+    c = counts(day); d = ROOT / f"drafts/{day}"; dk = ROOT / f"decks/{day}"
+    made = lambda ok, v: v if ok else None
+    return {"schema": "csm.delivery/1", "date": day, "fictional": (company() or {}).get("profile") == "dummy", "counts": c,
+            "weekly_page": _file("site/weekly.html"), "board": _file("site/board.html"), "digest": _file(f"outbox/slack/{day}/digest.md"),
+            "drafts_folder": made(d.is_dir() and any(d.glob("*.md")), str(d)), "decks_folder": made(c["decks"], str(dk)),
+            "outbox_folder": made(c["messages_parked"], _p(f"outbox/email/{day}")), "shadow_file": _file(f"state/shadow/{day}.jsonl"),
+            "sent_note": sent_words(), "not_produced": NONE}
+
+def lines(d):
+    """Only what this run produced, with absolute paths; nothing lists a thing that does not exist. The weekly page is listed when site/weekly.html exists."""
+    c = d["counts"]; out = []
+    for label, key in (("Weekly page:", "weekly_page"), ("Board:", "board"), ("Digest:", "digest")):
+        if d[key]: out.append(f"  {label:<13} {d[key]}")
+    if d["drafts_folder"]:
+        out.append(f"  Drafts:       {d['drafts_folder']}")
+        out.append(f"                {c['customer_drafts']} customer drafts, {c['internal_notes']} internal notes, {c['prep_sheets']} prep sheets")
+        out.append(f"                {check_words(c)}")
+    if d["decks_folder"]: out.append(f"  Decks:        {d['decks_folder']} ({c['decks']} deck{'s' if c['decks'] != 1 else ''})")
+    if d["outbox_folder"] or d["shadow_file"]:
+        out.append(f"  Parked:       {parked_words(c, d['fictional'])}")
+        out.append("                " + "; ".join(x for x in (f"outbox {d['outbox_folder']}" if d["outbox_folder"] else "", f"rehearsal {d['shadow_file']}" if d["shadow_file"] else "") if x))
+    if not out: return [f"Nothing produced yet for run date {d['date']}. The weekly page, board and digest are made by python3 scripts/weekly_page.py, scripts/build_board.py and scripts/scribe.py."]
+    return [f"Your week is ready (run date {d['date']})"] + out
+
+def strip_html(day):
+    """The "Delivery" strip at the bottom of the weekly page and the board: counts only, no names, no paths."""
+    d = collect(day); c = d["counts"]; e = html.escape
+    items = [f"{c['customer_drafts']} customer drafts", f"{c['internal_notes']} internal notes", f"{c['prep_sheets']} prep sheets", f"{c['passed_check']} of {c['checked_total']} passed the evidence check",
+             f"{c['decks']} decks", parked_words(c, d["fictional"]).rstrip(".")]
+    return ('<section class="delivery" aria-labelledby="h-del" data-delivery><h2 id="h-del" style="font-size:20px;margin:0 0 10px">Delivery</h2>'
+            f'<p class="muted" style="font-size:14px">As of {e(day)}: ' + "; ".join(e(i) for i in items) + '. The full list of paths is printed at the end of each run (python3 scripts/deliver.py).</p></section>')
+
+def main():
+    day = today().isoformat(); d = collect(day)
+    if "--no-write" not in sys.argv:
+        dest = ROOT / f"state/delivery/{day}.json"; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(json.dumps(d, indent=1) + "\n")
+    print("\n".join(lines(d)))
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

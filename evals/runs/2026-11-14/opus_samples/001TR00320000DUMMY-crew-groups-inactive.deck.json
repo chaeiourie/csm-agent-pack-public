@@ -1,0 +1,51 @@
+{
+  "account_id": "001TR00320000DUMMY",
+  "intent": "Give the operations team one shared walkthrough that answers the crew-group-for-inactive-crew-members question they keep asking, so they can work through it together.",
+  "shape": "Fix",
+  "why_this_shape": "A repeated how-to question is an education need, not a fault and not a buying moment; a low NPS response is also open, so help only and no pitch.",
+  "left_out": "Any product they do not own; the NPS response, health and risk scores (internal); renewal timing (commercial); who raised each ticket; the public profile (inconsistent, not used).",
+  "slides": [
+    {
+      "heading": "Your team has asked the same how-to question 5 times in 90 days",
+      "bullets": [
+        "The question each time: how to build a crew group for inactive crew members",
+        "It is a how-to question, not a fault in your setup",
+        "A shared walkthrough lets the whole team answer it without a ticket"
+      ],
+      "chart": null,
+      "notes": "Open with their situation. Do not name who raised the tickets.",
+      "evidence": [
+        "F15"
+      ]
+    },
+    {
+      "heading": "A working session would build the group with your team, on your own Tallyroot Dispatch",
+      "bullets": [
+        "Start from the two resources: the crew groups video and the route planning guide",
+        "Agree together which seats your team counts as out-of-date",
+        "Build the group together on your own Tallyroot Dispatch and check it lists the seats you expect"
+      ],
+      "chart": null,
+      "notes": "No product how-to on this slide by design; the specifics get built in the session on their own Tallyroot Dispatch.",
+      "evidence": [
+        "F15",
+        "F21",
+        "F23"
+      ]
+    },
+    {
+      "heading": "Two short resources and a working session cover the rest",
+      "bullets": [
+        "Building crew groups (video, about 12 minutes)",
+        "Route planning basics (guide, about 20 minutes)",
+        "Optional: a short working session to build the group together on your own Tallyroot Dispatch"
+      ],
+      "chart": null,
+      "notes": "One ask: the working session, if they want it.",
+      "evidence": [
+        "F21",
+        "F23"
+      ]
+    }
+  ]
+}

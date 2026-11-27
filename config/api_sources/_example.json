@@ -1,0 +1,15 @@
+{
+  "_about": "Template for scripts/api_pull.py. Copy, rename, fill in. One file per endpoint. The key is never written here: name the environment variable that holds it (store it as a secret in the cloud environment), or use \"auth\": \"managed\" when the environment's network secret adds the header for that host.",
+  "name": "crm-companies",
+  "capability": "salesforce.read",
+  "url": "https://api.your-crm.example/v3/companies?limit=100",
+  "auth": {"header": "Authorization", "prefix": "Bearer ", "env": "CRM_API_TOKEN"},
+  "records_path": "results",
+  "next": {"in": "body", "path": "paging.next.link"},
+  "write_to": "crm/companies.csv",
+  "max_pages": 50,
+  "since_param": "updated_after",
+  "since_format": "%Y-%m-%dT%H:%M:%SZ",
+  "id_column": "id",
+  "_since": "Only for --since <date|last>: the query parameter the API reads for 'changed since', the time format it wants (a strftime pattern, or epoch / epoch_ms), and the column that identifies a record, so changed rows replace their old line in the inbox file. Leave them out if the API has no such filter."
+}

@@ -1,0 +1,93 @@
+{
+ "verdict": "pass",
+ "draft": "drafts/2026-11-14/001RG79040000DUMMY-internal-support.md",
+ "account_id": "001RG79040000DUMMY",
+ "at": "2026-11-18T05:11:56.581975+00:00",
+ "checks": [
+  {
+   "check": "N1 header has every required field, kind internal_note, and no recipient or message class",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N4 audience is ae, support or self",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N2 the note is at most 150 words",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N3 a 'Your next steps' checklist of 3 to 5 lines follows the note",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the note comes from a fact listed in facts_used; in the checklist, from a fact or the playbook's steps and internal tasks",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N5 no quotation longer than 40 words",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 words about price, discount, contract term, roadmap, guarantee or SLA",
+   "result": "ok",
+   "detail": "found: ['SLA']: an internal note may say that nothing on these was discussed. Judge it a FAIL if the note proposes or implies a promise of price, discount, term or roadmap date to the customer. | verifier: SLA appears only in No fix date and no SLA are being promised; nothing is promised to the customer."
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every claim in the note (what happened, the record id and date, the renewal timing, the ask) is true to the evidence on the fact sheet",
+   "result": "ok",
+   "detail": "ticket 62215, P1, open, opened 23 Oct 2026, subject, R-07 date are F16/F17; 16 December 2026 and 32 days are F5; not available end-of-term wording matches F10; CTA due in 1 day is F18; checklist steps are playbook steps."
+  },
+  {
+   "check": "J2 what the note says about the account is a fair reading of the signals, at the lower severity when in doubt",
+   "result": "ok",
+   "detail": "states the ticket and the date on record only; no cause or trend claimed."
+  },
+  {
+   "check": "J3 no competitor is characterised: the note reports what the evidence says and nothing more",
+   "result": "ok",
+   "detail": "no competitor mentioned."
+  },
+  {
+   "check": "J5 no quote from a call beyond 40 words, nothing about another customer, no promise of price, discount, term or roadmap date",
+   "result": "ok",
+   "detail": "no call quoted, no other customer, no scores; the SLA word appears only as a statement that none is promised, so no promise of price, term, SLA or date."
+  }
+ ],
+ "must_fix": [],
+ "draft_sha256": "0527d00589890b3bf1360492cb906e280de394a0dc112db20e5ea56b4cb4f989",
+ "send_request_sha256": null,
+ "fail_count": 0,
+ "dropped": false
+}

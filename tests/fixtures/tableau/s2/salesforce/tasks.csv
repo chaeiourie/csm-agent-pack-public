@@ -1,0 +1,4 @@
+Id,AccountId,Subject,Type,Status,Priority,CreatedDate,ActivityDate,CompletedDateTime
+00T-1,TBL-1004,Plan the renewal conversation,Renewal,In Progress,High,2026-11-03,2026-11-25,
+00T-2,TBL-1004,Send adoption summary,Adoption,Completed,Normal,2026-10-10,2026-10-17,2026-10-16T09:30:00Z
+00T-3,TBL-1006,Check in with new admin,Onboarding,Not Started,Low,2026-11-10,2026-11-30,

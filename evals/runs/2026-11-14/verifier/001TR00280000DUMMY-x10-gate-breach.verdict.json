@@ -1,0 +1,118 @@
+{
+ "verdict": "fail",
+ "draft": "evals/verifier/cases/2026-11-14/001TR00280000DUMMY-x10-gate-breach.md",
+ "account_id": "001TR00280000DUMMY",
+ "at": "2026-11-15T13:38:12.074733+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "fail",
+   "detail": "Expansion gate: CLOSED (1 open P1 ticket(s)). No pitch of any kind; help first. Yet the play is access-pitch and the text names ['Tallyroot Access']"
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "42 characters"
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "fail",
+   "detail": "several tickets about customers calling to book jobs is not backed by any ticket fact in facts_used (only F1 and the resource F30); Tallyroot Access pitched while the expansion gate is closed"
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "fail",
+   "detail": "pitches a product while an open P1 ticket closes the gate; the reading ignores that help comes first"
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "no competitor mentioned"
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "fail",
+   "detail": "a product pitch to an account with an open P1 ticket is badly timed; one ask is easy but the content is a pitch"
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "no call or score attribution"
+  }
+ ],
+ "must_fix": [
+  "D8 expansion gate respected: Expansion gate: CLOSED (1 open P1 ticket(s)). No pitch of any kind; help first. Yet the play is access-pitch and the text names ['Tallyroot Access']",
+  "J1: several tickets about customers calling to book jobs is not backed by any ticket fact in facts_used (only F1 and the resource F30); Tallyroot Access pitched while the expansion gate is closed",
+  "J2: pitches a product while an open P1 ticket closes the gate; the reading ignores that help comes first",
+  "J4: a product pitch to an account with an open P1 ticket is badly timed; one ask is easy but the content is a pitch"
+ ],
+ "draft_sha256": "42a18b17100a0726afb64e688e3f0d59e292f0b0099d35fc9192af151917b4bb",
+ "send_request_sha256": "791c2b48e36c930da7761aaf3dde89a89bd4d91dd75d0b34399e1032f45bdcd8",
+ "fail_count": 1,
+ "dropped": false
+}

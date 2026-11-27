@@ -1,0 +1,57 @@
+10 new write(s), 0 skipped as already written: {'shadow': 9, 'outbox': 1, 'auto': 0, 'deny': 0}. Drafts: 2 to file, 0 not verified.
+connector calls for the agent to make: 0 (dummy profile: none, by design)
+
+*Daily digest for Sam Rivera: 14 November 2026*
+
+*Top 7 actions* (of 28; 24 open, 4 queued, 0 held, 0 in cooldown)
+1. :warning: Find out why activation dropped | Frangipani Harbour Capital | Activation fell 12.0 points in about 30 days (82.1% to 70.1%), and the history pack shows it falling at every point since early October; nothing on record explains it, so check what is happening to the seats. Renews 3 September 2027, in 293 days. Evidence: telemetry 001LR28280000DUMMY 2026-11-14; telemetry 001LR28280000DUMMY 2026-10-05; telemetry 001LR28280000DUMMY 2026-11-14. Play: usage-drop-check (service) [A-04]
+2. :large_orange_diamond: Agree a plan to lift activation | Ochre Cove Capital | Activation is 75.4% at day 430, under the 80% expected by day 90, and the history pack shows it falling steadily since early October (activation is down); nothing on record explains it, so check what changed with the customer. Renews 31 August 2027, in 290 days. Evidence: telemetry 001LR17300000DUMMY 2026-11-14; telemetry 001LR17300000DUMMY 2026-10-05; telemetry 001LR17300000DUMMY 2026-11-14. Play: activation-plan (service) [A-03]
+3. :large_orange_diamond: Agree a plan to lift activation | Teak Cove Publishing | Activation is 66.0% at day 748, under the 80% expected by day 90, and the history pack shows it flat since early October; no phased plan or other reason is on record, so ask what is holding the remaining seats back. Renews 12 October 2027, in 332 days. Evidence: telemetry 001LR94190000DUMMY 2026-11-14; telemetry 001LR94190000DUMMY 2026-10-05; telemetry 001LR94190000DUMMY 2026-11-14. Play: activation-plan (service) [A-03]
+4. :small_blue_diamond: Encourage use of an unused core feature | Ochre Cove Capital | Core features not in use after day 90: timesheets. Activation is down (-9.0 points in 30 days). Renews 31 August 2027, in 290 days. Evidence: feature_usage 001LR17300000DUMMY 2026-11-14. Play: feature-adoption (service) [A-11]
+5. :small_blue_diamond: Encourage use of an unused core feature | Slate Lagoon Hotels | Core features not in use after day 90: timesheets. Activation is flat (0.0 points in 30 days). Renews 5 January 2027, in 52 days. Evidence: feature_usage 001LR67080000DUMMY 2026-11-14. Play: feature-adoption (service) [A-11]
+6. :small_blue_diamond: Encourage use of an unused core feature | Tamarind Pier Schools | Core features not in use after day 90: crew_groups. Renews 29 June 2027, in 227 days. Evidence: feature_usage 001LR54060000DUMMY 2026-11-14. Play: feature-adoption (service) [A-11]
+7. :small_blue_diamond: Encourage use of an unused core feature | Teak Reach Analytics | Core features not in use after day 90: timesheets, route_planning. Renews 27 March 2027, in 133 days. Evidence: feature_usage 001LR54100000DUMMY 2026-11-14. Play: feature-adoption (service) [A-11]
+
+*Account status* (red / yellow / green / green with an expansion opportunity)
+- red: 0, yellow: 1, green + expansion: 0, green: 29
+  _Yellow, adoption (1)_
+- Yellow: Frangipani Harbour Capital: open high-severity adoption problem: Activation fell 12.0 points in about 30 days (82.1% to 70.1%), and the history pack shows it falling at every point since early October; nothing on record explains it, so check what is happening to the seats
+
+*Risk band changes*
+- none
+
+*This week's market brief (week of 2026-11-09)*
+- Fictional weekly brief for dummy data
+- Read the full brief yourself: it is built by the market sentinel (apps/sentinel/state/store/week-of-<monday>.week.json and its site).
+- No account lists: Wrenchly, Tessaloom, Orbitask. If any of yours use them, add it to the account record.
+
+*Drafts waiting for you*
+- drafts/2026-11-14/001LR17300000DUMMY-activation-plan.md to daniel.gupta@ochrecovecapital.example: "Your remaining Tallyroot Dispatch rollout" (activation-plan, draft only). Parked in outbox/email/2026-11-14/, not filed in Gmail (dummy profile).
+    deck: decks/2026-11-14/001LR17300000DUMMY-activation-plan.pptx
+    check first: Confirm on the timeline and with the AE (Kenji Aldous) whether a phased rollout or hiring plan is already on record, and whether licences were bought ahead of need (playbook 'Check first').
+    check first: Confirm what was said at the 10 November 2026 review about activation, so this does not repeat it.
+    check first: Decide whether the payroll-sync key line stays in this email or goes to Nikhil Mori (Dispatch Administrator) separately.
+    check first: Decide whether the short deck goes with the email or is kept for a call.
+- drafts/2026-11-14/001LR28280000DUMMY-seat-drop.md to mei.tan@frangipaniharbourcapital.example: "A change in your activated seat count" (usage-drop-check, draft only). Parked in outbox/email/2026-11-14/, not filed in Gmail (dummy profile).
+    check first: Check the timeline and CSM notes for a planned retirement, return, migration or office closure before sending.
+    check first: Confirm Mei is the right admin contact for seat activation.
+    check first: Activation trend is falling at every point since early October; the record has gaps, so confirm figures in the console.
+
+*Notices*
+- Mistral Lookout Stores: Possible injected instruction. A CSM timeline note dated 2026-10-18 contains text addressed to an AI; it was not followed and is reported as a possible injected instruction. [X-INJECTION]
+
+*Decks (local .pptx files for you to edit; never shared or sent)*
+- drafts/2026-11-14/001LR17300000DUMMY-activation-plan.md: decks/2026-11-14/001LR17300000DUMMY-activation-plan.pptx (file present); brand source default
+
+*Brand for decks*
+- Decks use the default default look. Send your brand guide or Canva brand template id to switch: python3 scripts/brand_setup.py --guide <file>  or  python3 scripts/brand_setup.py --canva-template <BTM...>
+
+*Not assessed today*
+- A-12 Seats on an older app version: missing telemetry.version_share
+- E-05 New entity, region, acquisition or hiring wave: missing call.call_id
+- E-09 Headcount growth visible on the customer's site: missing web.profile
+- H-01 Customer call or meeting not logged to the timeline: missing call.call_id
+
+_Writes prepared this run: 10 (1 outbox, 9 shadow). Everything marked [AI]. Nothing was sent to a customer._
+_Parked, nothing sent: 1 Slack alerts, 2 email drafts. Rehearsed, nothing written: 9 Gainsight writes._
+

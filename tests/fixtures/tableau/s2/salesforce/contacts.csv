@@ -1,0 +1,7 @@
+Id,AccountId,FirstName,LastName,Title,Email,Role__c,Status__c,LastActivityDate
+003-TBL-1001,TBL-1001,Alex,Fixture1,Service Manager,alex.fixture1@lantern.example,Champion,Active,2026-10-30
+003-TBL-1002,TBL-1002,Alex,Fixture2,Service Manager,alex.fixture2@fernhollow.example,Champion,Active,2026-10-30
+003-TBL-1003,TBL-1003,Alex,Fixture3,Service Manager,alex.fixture3@brindle.example,Champion,Active,2026-10-30
+003-TBL-1004,TBL-1004,Alex,Fixture4,Service Manager,alex.fixture4@tallow.example,Champion,Active,2026-10-30
+003-TBL-1005,TBL-1005,Alex,Fixture5,Service Manager,alex.fixture5@oakmere.example,Champion,Active,2026-10-30
+003-TBL-1006,TBL-1006,Alex,Fixture6,Service Manager,alex.fixture6@quillfeather.example,Champion,Active,2026-10-30

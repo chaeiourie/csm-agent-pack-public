@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Tessaloom news</title>
+  <link>https://tessaloom.example/news/rss</link>
+  <description>Fictional demo feed</description>
+  <item>
+    <title>Tessaloom summer release notes</title>
+    <link>https://tessaloom.example/news/summer-release</link>
+    <pubDate>Tue, 04 Aug 2026 09:00:00 +0000</pubDate>
+    <description>Scheduling improvements for crews.</description>
+  </item>
+</channel></rss>

@@ -1,0 +1,3 @@
+Date: 2026-11-05  Customer: Fenwick Logistics
+Rahul Desai (Customer): We got burned by a mis-sent invoice. How would encryption work for outbound?
+Priya Ramanathan (Guardlane): I can walk you through it next week.

@@ -1,0 +1,5 @@
+CSM (Tallyroot): Thanks for making time. How did the new scheduling rollout land?
+Gavin Hughes (Customer): Fine. Separate topic though. Our COO has asked us to consolidate vendors this year.
+Gavin Hughes (Customer): We already pay for the Corvane Max ERP suite, so we're looking at whether Wrenchly can just do the field crews too.
+CSM (Tallyroot): Understood. What would the decision turn on?
+Gavin Hughes (Customer): Cost mostly, and whether one system for finance and field work is realistic. We'd decide before the renewal in March.

@@ -1,0 +1,128 @@
+{
+ "70737": {
+  "account_id": "001LR57700000DUMMY",
+  "created": "2026-11-08",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "70762": {
+  "account_id": "001LR33230000DUMMY",
+  "created": "2026-11-06",
+  "subject": "Accounting integration stopped syncing invoicing",
+  "first_words": "Accounting integration stopped syncing invoicing. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "70763": {
+  "account_id": "001LR33230000DUMMY",
+  "created": "2026-11-07",
+  "subject": "New technicians not appearing in the schedule after invitation",
+  "first_words": "New technicians not appearing in the schedule after invitation. Reported by the operations team.",
+  "suggested": "activation",
+  "label": "activation",
+  "label_source": "agent"
+ },
+ "70764": {
+  "account_id": "001LR33230000DUMMY",
+  "created": "2026-11-08",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "70765": {
+  "account_id": "001LR33230000DUMMY",
+  "created": "2026-11-09",
+  "subject": "Offline job notes lost after the latest update",
+  "first_words": "Offline job notes lost after the latest update. Reported by the operations team.",
+  "suggested": "release_updates",
+  "label": "release_updates",
+  "label_source": "agent"
+ },
+ "70766": {
+  "account_id": "001LR33230000DUMMY",
+  "created": "2026-11-10",
+  "subject": "Timesheet export to payroll fails",
+  "first_words": "Timesheet export to payroll fails. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "70767": {
+  "account_id": "001LR33230000DUMMY",
+  "created": "2026-11-11",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "70768": {
+  "account_id": "001LR33230000DUMMY",
+  "created": "2026-11-13",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "70769": {
+  "account_id": "001LR33230000DUMMY",
+  "created": "2026-11-14",
+  "subject": "Question about licence count on invoice",
+  "first_words": "Question about licence count on invoice. Reported by the operations team.",
+  "suggested": "billing_licence",
+  "label": "billing_licence",
+  "label_source": "agent"
+ },
+ "70772": {
+  "account_id": "001LR86560000DUMMY",
+  "created": "2026-11-13",
+  "subject": "Schedule clash: two technicians sent to the same job",
+  "first_words": "Schedule clash: two technicians sent to the same job. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ },
+ "70784": {
+  "account_id": "001LR99120000DUMMY",
+  "created": "2026-11-07",
+  "subject": "Timesheet export to payroll fails",
+  "first_words": "Timesheet export to payroll fails. Reported by the operations team.",
+  "suggested": "integration_setup",
+  "label": "integration_setup",
+  "label_source": "agent"
+ },
+ "70785": {
+  "account_id": "001LR27090000DUMMY",
+  "created": "2026-11-11",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "70791": {
+  "account_id": "001LR06240000DUMMY",
+  "created": "2026-11-05",
+  "subject": "How do I build a crew group for one depot",
+  "first_words": "How do I build a crew group for one depot. Reported by the operations team.",
+  "suggested": "how_to",
+  "label": "how_to",
+  "label_source": "agent"
+ },
+ "70795": {
+  "account_id": "001LR54100000DUMMY",
+  "created": "2026-11-14",
+  "subject": "Jobs not syncing to crews after the update",
+  "first_words": "Jobs not syncing to crews after the update. Reported by the operations team.",
+  "suggested": "job_sync",
+  "label": "job_sync",
+  "label_source": "agent"
+ }
+}

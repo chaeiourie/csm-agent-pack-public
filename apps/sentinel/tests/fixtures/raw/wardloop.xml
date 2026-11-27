@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Wardloop</title>
+  <link>https://wardloop.example/feed</link>
+  <description>Fictional demo feed</description>
+  <item>
+    <title>Wardloop compliance reporting update</title>
+    <link>https://wardloop.example/blog/compliance-reporting</link>
+    <pubDate>Mon, 02 Nov 2026 09:00:00 +0000</pubDate>
+    <description>New compliance reports for safety audits.</description>
+  </item>
+</channel></rss>

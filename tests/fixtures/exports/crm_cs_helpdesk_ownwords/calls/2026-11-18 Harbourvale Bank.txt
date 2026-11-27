@@ -1,0 +1,6 @@
+Date: 2026-11-18  Customer: Harbourvale Bank
+Priya Ramanathan (Guardlane): Thanks for joining. I know the last incident was serious.
+Mei Ong (Customer): Three phishing emails reached our CFO. The board is asking questions.
+Mei Ong (Customer): Beacon demoed their remediation and honestly it looked good. We are considering switching before the renewal.
+Priya Ramanathan (Guardlane): Understood. What would you need to see?
+Mei Ong (Customer): A clear plan and no more incidents.

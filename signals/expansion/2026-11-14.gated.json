@@ -1,0 +1,26 @@
+[
+ {
+  "account_id": "001TR00160000DUMMY",
+  "account_name": "Kopi Lane Facilities",
+  "segment": "scale",
+  "reasons": [
+   "renewal inside 90 days, not yet in motion: renewal in 74 days with no renewal opportunity (play renewal-t120, inside 90 days)"
+  ],
+  "would_have_fired": [],
+  "instead": "resolve risk first",
+  "renewal_parked": true
+ },
+ {
+  "account_id": "001TR00280000DUMMY",
+  "account_name": "Mangrove Fibre Installs",
+  "segment": "scale",
+  "reasons": [
+   "1 open P1 ticket(s)"
+  ],
+  "would_have_fired": [
+   "E-02"
+  ],
+  "instead": "resolve risk first",
+  "renewal_parked": false
+ }
+]

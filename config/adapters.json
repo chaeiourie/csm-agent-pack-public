@@ -1,0 +1,24 @@
+{
+  "_about": "How each source is reached. tier: connector (an MCP server), api (a script in scripts/adapters/ calling a REST API with a key held in environment secrets), export (files dropped in data/inbox/). Switching tier changes only this file and the adapter; agents always read the normalised data.",
+  "inbox": "data/inbox",
+  "stack": "salesforce-gainsight",
+  "_stack": "Which toolset the exports and connectors come from: a file in config/stacks/. Change this one line (or put a _stack file in the inbox) to move to HubSpot, Gainsight with Zendesk, or your own.",
+  "sources": {
+    "account":      {"tier": "export", "later": "connector or api (Salesforce)"},
+    "contact":      {"tier": "export", "later": "connector or api (Salesforce)"},
+    "subscription": {"tier": "export", "later": "connector or api (Salesforce)"},
+    "opportunity":  {"tier": "export", "later": "connector or api (Salesforce)"},
+    "gs_company":   {"tier": "export", "later": "api (Gainsight REST) or report export on a schedule"},
+    "gs_cta":       {"tier": "export", "later": "api (Gainsight REST)"},
+    "gs_timeline":  {"tier": "export", "later": "api (Gainsight REST)"},
+    "gs_plan":      {"tier": "export", "later": "api (Gainsight REST)"},
+    "telemetry":    {"tier": "export", "later": "api: leave scripts/adapters/telemetry_api.py as the slot; same output columns as the export", "max_age_days": 8},
+    "feature":      {"tier": "export", "later": "api", "max_age_days": 8},
+    "case":         {"tier": "export", "later": "connector or api (support desk)", "max_age_days": 2},
+    "call":         {"tier": "export", "later": "connector or api (call recording tool)", "max_age_days": 2},
+    "web":          {"tier": "export", "later": "live fetch of the account's own website when web.fetch_public is allowed"},
+    "brief":        {"tier": "export", "local_dirs": ["apps/sentinel/state/store"], "state_branch": {"ref": "origin/sentinel-state", "fetch": "sentinel-state", "dir": "apps/sentinel/state/store", "registry": "apps/sentinel/state/vendor_registry.json"}, "file_pattern": "week-of-*.week.json", "schema": "sentinel.week/1", "max_age_days": 8,
+                     "later": "The brief is built by the market sentinel in apps/sentinel (weekly, see .github/workflows) into its store/ folder; scripts/fetch_brief.py copies the newest week file into <inbox>/brief/week.json. The engine is configured by config/market.json. Nothing flows the other way."}
+  },
+  "brief_page": {"source": "mirror", "mirror_from": "", "comment": "Which brief pages the CSM sees under site/brief/. mirror = the CSM-facing pages of a built brief site, copied by scripts/mirror_brief.py exactly as built (nothing for managers). mirror_from: the folder holding that site (dist/) and its week store, relative to this repository; empty = this repository's own sentinel output, apps/sentinel/state."}
+}

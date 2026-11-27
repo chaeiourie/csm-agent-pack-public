@@ -1,0 +1,91 @@
+{
+ "schema": "sentinel.week/1",
+ "week": "2026-11-09",
+ "label": "Week of 09 November 2026",
+ "built_at": "2026-11-09T07:00:00+08:00",
+ "headline": "Fictional weekly brief for dummy data",
+ "note": "Fictional. Vendor names are invented; every claim about them here is invented too and must never be repeated to a customer.",
+ "summary": "Invented for testing.",
+ "decision": "",
+ "summary_sources": {},
+ "risks": [],
+ "wins": [],
+ "cards": [
+  {
+   "id": "brief-2026w46-01",
+   "vendor": "Wrenchly",
+   "title": "Wrenchly bundles more field scheduling into Corvane Max (fictional card)",
+   "link": "https://brief.example/wrenchly-e5",
+   "pillars": "FSM",
+   "modules": [
+    "Dispatch"
+   ],
+   "tests": [
+    "replace"
+   ],
+   "score": 80,
+   "priority": "high",
+   "why_it_matters": "Finance teams with Corvane Max will ask why they pay for a second work management tool.",
+   "talk_track": "Ask what the field operations team does in Tallyroot today and walk through which of those workflows they would need to rebuild.",
+   "customer_question": "Which field workflows would your team need on day one if you consolidated?",
+   "counter_arguments": [
+    "One system is not the same as one workflow"
+   ],
+   "next_step": "Pick one account that owns Corvane Max and offer a like-for-like workflow review.",
+   "text_source": "dummy",
+   "sources": {
+    "S1": "https://brief.example/wrenchly-e5"
+   }
+  },
+  {
+   "id": "brief-2026w46-02",
+   "vendor": "Tessaloom",
+   "title": "Tessaloom price promotion for small field teams (fictional card)",
+   "link": "https://brief.example/tessaloom-promo",
+   "pillars": "FSM",
+   "modules": [
+    "Dispatch"
+   ],
+   "tests": [
+    "reduce"
+   ],
+   "score": 80,
+   "priority": "high",
+   "why_it_matters": "Small teams may be offered a lower per-seat price at renewal time.",
+   "talk_track": "Review the outcomes the customer has had this year before any price conversation; the AE owns pricing.",
+   "customer_question": "What would you want to be true of work management a year from now?",
+   "counter_arguments": [
+    "Price per seat is not cost of ownership"
+   ],
+   "next_step": "Pick one account that also uses or is evaluating Tessaloom and book a value review.",
+   "text_source": "dummy",
+   "sources": {
+    "S1": "https://brief.example/tessaloom-promo"
+   }
+  },
+  {
+   "id": "brief-2026w46-03",
+   "vendor": "Orbitask",
+   "title": "Orbitask drops a compliance feature from its entry plan (fictional card)",
+   "link": "https://brief.example/orbitask-plan",
+   "pillars": "SECOPS",
+   "modules": [
+    "Assure"
+   ],
+   "tests": [
+    "grow"
+   ],
+   "score": 80,
+   "priority": "high",
+   "why_it_matters": "Customers comparing compliance reporting may look again at dedicated tooling.",
+   "talk_track": "Ask how compliance evidence is produced today and how long it takes.",
+   "customer_question": "How do you evidence access controls to an auditor today?",
+   "counter_arguments": [],
+   "next_step": "Pick one account with audit questions on record.",
+   "text_source": "dummy",
+   "sources": {
+    "S1": "https://brief.example/orbitask-plan"
+   }
+  }
+ ]
+}

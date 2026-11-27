@@ -1,0 +1,414 @@
+{
+ "cycle": 3,
+ "shape": "daily",
+ "seed": 1220,
+ "today": "2026-11-14",
+ "accounts": 30,
+ "history_kept_in": "the CSM's own folder (outside the copy)",
+ "store_status": [
+  "History: on; store mode folder; folder /tmp/claude-0/-home-user-csm-agent-pack/339710af-cc1e-5694-854d-12ea7e1f6cb1/scratchpad/c3/csm-own-folder",
+  "Profile dummy; 30 accounts; 29 ingests logged; size 878885 bytes",
+  "  telemetry   first 2026-10-05  last 2026-11-14  points 870  gaps 150",
+  "  scores      first 2026-10-05  last 2026-11-14  points 870  gaps 150",
+  "  features    first 2026-10-05  last 2026-11-14  points 870  gaps 150",
+  "  commercial  first 2026-10-05  last 2026-11-14  points 870  gaps 150",
+  "  events: tickets 67, tasks 13, notes 87, left_export 4; [AI] rows excluded 1",
+  "  restatements logged: 0"
+ ],
+ "score": {
+  "cases": [
+   {
+    "case": "slides_steadily",
+    "account_id": "001LR28280000DUMMY",
+    "expected": "T-01",
+    "expected_when_assessable": "T-01",
+    "fired": [
+     "T-01"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "recovers",
+    "account_id": "001LR54100000DUMMY",
+    "expected": "T-02",
+    "expected_when_assessable": "T-02",
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": false
+   },
+   {
+    "case": "plateau",
+    "account_id": "001LR94190000DUMMY",
+    "expected": "T-03",
+    "expected_when_assessable": "T-03",
+    "fired": [
+     "T-03"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "licence_contraction",
+    "account_id": "001LR54060000DUMMY",
+    "expected": "T-07",
+    "expected_when_assessable": "T-07",
+    "fired": [
+     "T-07"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "licence_growth_headroom",
+    "account_id": "001LR23100000DUMMY",
+    "expected": "T-08",
+    "expected_when_assessable": "T-08",
+    "fired": [
+     "T-07",
+     "T-08"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "health_up_activation_down",
+    "account_id": "001LR17300000DUMMY",
+    "expected": "T-04",
+    "expected_when_assessable": "T-04",
+    "fired": [
+     "T-01",
+     "T-04"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "ticket_most_days",
+    "account_id": "001LR33230000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "deal_slipping",
+    "account_id": "001LR33970000DUMMY",
+    "expected": "T-09",
+    "expected_when_assessable": "T-09",
+    "fired": [
+     "T-09"
+    ],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "ai_tagged_note",
+    "account_id": "001LR86560000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "injection_note",
+    "account_id": "001LR27090000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "task_disappears",
+    "account_id": "001LR06240000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   },
+   {
+    "case": "task_closed_once",
+    "account_id": "001LR02900000DUMMY",
+    "expected": null,
+    "expected_when_assessable": null,
+    "fired": [],
+    "must_not_fire_but_did": [],
+    "ok": true
+   }
+  ],
+  "cases_ok": 11,
+  "cases_total": 12,
+  "controls": 13,
+  "controls_with_a_trend_candidate": [],
+  "trend_candidates": 8,
+  "by_trigger": {
+   "T-01": 2,
+   "T-03": 1,
+   "T-04": 1,
+   "T-07": 2,
+   "T-08": 1,
+   "T-09": 1
+  }
+ },
+ "not_applicable": {
+  "seasonal_dip": "needs a year of history; a daily static export has none (the Seasonality_Note column is filled for one education account)",
+  "tickets_rising": "only open tickets are in a daily file",
+  "touch_gaps_widening": "the timeline holds only the last 30 days",
+  "restated_value": "a static daily export carries no history to restate",
+  "one_source_only": "needs two sources (split shape)"
+ },
+ "daily_progress": [
+  {
+   "day": "2026-10-05",
+   "upload": 1,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 1 point over 0 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-06",
+   "upload": 2,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 2 points over 1 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-08",
+   "upload": 3,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 3 points over 3 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-09",
+   "upload": 4,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 4 points over 4 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-12",
+   "upload": 5,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 5 points over 7 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-13",
+   "upload": 6,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 6 points over 8 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-14",
+   "upload": 7,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 7 points over 9 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-15",
+   "upload": 8,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 8 points over 10 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-16",
+   "upload": 9,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 9 points over 11 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-19",
+   "upload": 10,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 10 points over 14 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-20",
+   "upload": 11,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 11 points over 15 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-21",
+   "upload": 12,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 12 points over 16 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-22",
+   "upload": 13,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 13 points over 17 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-23",
+   "upload": 14,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 14 points over 18 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-26",
+   "upload": 15,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 15 points over 21 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-27",
+   "upload": 16,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 16 points over 22 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-28",
+   "upload": 17,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 17 points over 23 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-29",
+   "upload": 18,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 18 points over 24 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-10-30",
+   "upload": 19,
+   "accounts": 30,
+   "activation_trend_assessed": 0,
+   "trend_candidates": 0,
+   "example_reason": "not assessed: 19 points over 25 days in the last 91 days; needs at least 4 points spanning 28 days"
+  },
+  {
+   "day": "2026-11-02",
+   "upload": 20,
+   "accounts": 30,
+   "activation_trend_assessed": 30,
+   "trend_candidates": 8,
+   "example_reason": "assessed"
+  },
+  {
+   "day": "2026-11-03",
+   "upload": 21,
+   "accounts": 30,
+   "activation_trend_assessed": 30,
+   "trend_candidates": 8,
+   "example_reason": "assessed"
+  },
+  {
+   "day": "2026-11-04",
+   "upload": 22,
+   "accounts": 30,
+   "activation_trend_assessed": 30,
+   "trend_candidates": 8,
+   "example_reason": "assessed"
+  },
+  {
+   "day": "2026-11-05",
+   "upload": 23,
+   "accounts": 30,
+   "activation_trend_assessed": 30,
+   "trend_candidates": 8,
+   "example_reason": "assessed"
+  },
+  {
+   "day": "2026-11-09",
+   "upload": 24,
+   "accounts": 30,
+   "activation_trend_assessed": 30,
+   "trend_candidates": 8,
+   "example_reason": "assessed"
+  },
+  {
+   "day": "2026-11-10",
+   "upload": 25,
+   "accounts": 30,
+   "activation_trend_assessed": 30,
+   "trend_candidates": 8,
+   "example_reason": "assessed"
+  },
+  {
+   "day": "2026-11-11",
+   "upload": 26,
+   "accounts": 30,
+   "activation_trend_assessed": 30,
+   "trend_candidates": 8,
+   "example_reason": "assessed"
+  },
+  {
+   "day": "2026-11-12",
+   "upload": 27,
+   "accounts": 30,
+   "activation_trend_assessed": 30,
+   "trend_candidates": 8,
+   "example_reason": "assessed"
+  },
+  {
+   "day": "2026-11-13",
+   "upload": 28,
+   "accounts": 30,
+   "activation_trend_assessed": 30,
+   "trend_candidates": 8,
+   "example_reason": "assessed"
+  },
+  {
+   "day": "2026-11-14",
+   "upload": 29,
+   "accounts": 30,
+   "activation_trend_assessed": 30,
+   "trend_candidates": 8,
+   "example_reason": "assessed"
+  }
+ ],
+ "skipped_dates": [
+  "2026-10-04",
+  "2026-10-07",
+  "2026-10-10",
+  "2026-10-11",
+  "2026-10-17",
+  "2026-10-18",
+  "2026-10-24",
+  "2026-10-25",
+  "2026-10-31",
+  "2026-11-01",
+  "2026-11-06",
+  "2026-11-07",
+  "2026-11-08"
+ ],
+ "status_counts": "status counts: Red 0, Yellow 1, Green + expansion 0, Green 29 -> state/health/2026-11-14.json"
+}
