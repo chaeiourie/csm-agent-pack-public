@@ -21,30 +21,35 @@ SPEC = {"account_id": AID, "intent": "Show the ticket pattern and the fix", "sha
         "slides": [{"heading": "Five tickets asked the same question", "bullets": ["The same crew group question came up 5 times"], "evidence": ["F1"], "notes": "n",
                     "chart": {"type": "bar", "title": "Tickets", "categories": ["Oct", "Nov"], "values": [2, 3]}},
                    {"heading": "One shared walkthrough answers it", "bullets": ["A short session for the operations team"], "evidence": ["F1"]}]}
-SHEET = {"facts": [{"id": "A1", "kind": "account", "text": "Account: Acme Test", "customer_safe": True},
+SHEET = {"account_name": "Acme Test", "facts": [{"id": "A1", "kind": "account", "text": "Account: Acme Test", "customer_safe": True},
                    {"id": "F1", "kind": "fact", "text": "5 tickets: 2 in Oct and 3 in Nov", "customer_safe": True}]}
 tmp = Path(tempfile.mkdtemp())
+OLDFOOT = SPEC["footer"]; LEGACY = SPEC; SPEC = {k: v for k, v in SPEC.items() if k != "footer"}      # the frozen renderer reads the old footer from the deck; the current one sets it by code (here handed the same text, so the look can be compared byte for byte)
+FOOT = R.footer_text(SPEC, SHEET)[0]
 
 shipped, note = R.load_theme()
 check("the shipped theme is the neutral default (brand_source default), with no note", shipped != R.DEFAULT_THEME and shipped["fonts"]["heading"] == "Arial" and note is None, str(note))
-R.render(SPEC, tmp / "a.pptx", theme=R.DEFAULT_THEME); R.render(SPEC, tmp / "b.pptx", theme=R.DEFAULT_THEME)
+R.render(SPEC, tmp / "a.pptx", theme=R.DEFAULT_THEME, footer=OLDFOOT); R.render(SPEC, tmp / "b.pptx", theme=R.DEFAULT_THEME, footer=OLDFOOT)
 check("the classic theme renders exactly as the built-in default", stable(tmp / "a.pptx") == stable(tmp / "b.pptx"))
 old = ROOT / "tests/fixtures/legacy_render_deck.py"      # the renderer as it was before kinds and the agent-written footer (frozen copy, tests only)
 if old.is_file():
     (tmp / "old").mkdir(); (tmp / "old/render_deck.py").write_text(old.read_text()); shutil.copy(ROOT / "scripts/common.py", tmp / "old/common.py")
-    r = subprocess.run([sys.executable, "-c", f"import json,render_deck as R; R.render(json.loads({json.dumps(json.dumps(SPEC))}), {str(tmp / 'c.pptx')!r}, 'Acme Test')"], cwd=tmp / "old", capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "-c", f"import json,render_deck as R; R.render(json.loads({json.dumps(json.dumps(LEGACY))}), {str(tmp / 'c.pptx')!r}, 'Acme Test')"], cwd=tmp / "old", capture_output=True, text=True)
     check("the default look is byte for byte the renderer before kinds (slides and charts), when the deck carries the old footer text itself", r.returncode == 0 and slides_xml(tmp / "a.pptx") == slides_xml(tmp / "c.pptx")
           and {k: v for k, v in parts(tmp / "a.pptx").items() if "embeddings" not in k} == {k: v for k, v in parts(tmp / "c.pptx").items() if "embeddings" not in k}, r.stderr[-300:])
 else: print("FAIL  the frozen legacy renderer is missing"); fails += 1
 x = slides_xml(tmp / "a.pptx")
-check("default: Fix accent and the footer the deck carries", b"B45309" in x and b"Acme Test  |  Draft for the CSM to review. Not sent automatically." in x)
+check("default: Fix accent and the footer handed to the renderer", b"B45309" in x and OLDFOOT.encode() in x)
+import common
+R.render(SPEC, tmp / "g.pptx", theme=R.DEFAULT_THEME, footer=FOOT)
+check("the footer the renderer prints is set by code: Prepared by the CSM for the customer", FOOT.startswith("Prepared by ") and FOOT.endswith(" for Acme Test") and common.company()["csm"]["name"] in FOOT and FOOT.encode() in slides_xml(tmp / "g.pptx"), FOOT)
 
 def theme_file(obj, name="t.json"):
     p = tmp / name; p.write_text(obj if isinstance(obj, str) else json.dumps(obj)); return p
 th, note = R.load_theme(theme_file({"accent": {"Fix": "123ABC"}, "colours": {"ink": "222222"}, "fonts": {"heading": "Georgia"}, "footer": "Prepared for {account} by Example CS"}))      # an old theme file may still carry a footer: it is ignored
-R.render(SPEC, tmp / "d.pptx", theme=th); y = slides_xml(tmp / "d.pptx"); chart = b"".join(v for k, v in parts(tmp / "d.pptx").items() if "charts/" in k)
-check("a theme with another accent changes the file's colours and fonts; a footer left in the theme is ignored and the deck's own footer prints", note is None and b"123ABC" in y and b"B45309" not in y and b"123ABC" in chart
-      and b"Prepared for" not in y and b"Draft for the CSM to review" in y and b"222222" in y and b'typeface="Georgia"' in y)
+R.render(SPEC, tmp / "d.pptx", theme=th, footer=OLDFOOT); y = slides_xml(tmp / "d.pptx"); chart = b"".join(v for k, v in parts(tmp / "d.pptx").items() if "charts/" in k)
+check("a theme with another accent changes the file's colours and fonts; a footer left in the theme is ignored and the footer handed to the renderer prints", note is None and b"123ABC" in y and b"B45309" not in y and b"123ABC" in chart
+      and b"Prepared for" not in y and OLDFOOT.encode() in y and b"222222" in y and b'typeface="Georgia"' in y)
 check("keys the theme leaves out keep the default", th["accent"]["Grow"] == "1F7A4D" and th["colours"]["mute"] == "64748B" and th["fonts"]["body"] == "Calibri")
 for name, obj in (("not JSON", "{oops"), ("a bad colour", {"accent": {"Fix": "orange"}}), ("a font that is empty", {"fonts": {"body": ""}})):
     th, note = R.load_theme(theme_file(obj, "bad.json"))
@@ -52,12 +57,12 @@ for name, obj in (("not JSON", "{oops"), ("a bad colour", {"accent": {"Fix": "or
 th, note = R.load_theme(tmp / "nope.json")
 check("a missing theme file falls back to the default and says so", th == R.DEFAULT_THEME and "not found" in note)
 th, note = R.load_theme(theme_file({"accent": {"Fix": "123ABC"}, "template": "config/no_such_template.pptx"}))
-R.render(SPEC, tmp / "e.pptx", theme=th)
+R.render(SPEC, tmp / "e.pptx", theme=th, footer=OLDFOOT)
 check("a missing template falls back to the default layout, keeps the rest of the theme and says so", th["template"] is None and "not found" in note and b"123ABC" in slides_xml(tmp / "e.pptx"))
 from pptx import Presentation
 t = Presentation(); t.slides.add_slide(t.slide_layouts[0]).shapes.title.text = "TEMPLATE SLIDE"; t.save(tmp / "tpl.pptx")
 th, note = R.load_theme(theme_file({"template": str(tmp / "tpl.pptx")}))
-R.render(SPEC, tmp / "f.pptx", theme=th); out = Presentation(tmp / "f.pptx")
+R.render(SPEC, tmp / "f.pptx", theme=th, footer=OLDFOOT); out = Presentation(tmp / "f.pptx")
 check("a template's first layout is used, its own slides are dropped, every heading is shown",
       note is None and len(out.slides) == 2 and all(s.slide_layout.name == t.slide_layouts[0].name for s in out.slides)
       and b"TEMPLATE SLIDE" not in slides_xml(tmp / "f.pptx") and [s.shapes.title.text for s in out.slides] == [s["heading"] for s in SPEC["slides"]], str(note))
@@ -71,7 +76,7 @@ def cli(spec, name):
     p = repo / f"decks/{DAY}/{AID}-{name}.deck.json"; p.write_text(json.dumps(spec))
     r = subprocess.run([sys.executable, "scripts/render_deck.py", str(p)], cwd=repo, capture_output=True, text=True); return r, p.with_name(p.name.replace(".deck.json", ".pptx"))
 r, f = cli(SPEC, "good")
-check("command line: a valid deck renders with the configured theme", r.returncode == 0 and b"Draft for the CSM to review" in slides_xml(f) and b"FF00FF" in slides_xml(f), r.stdout + r.stderr)
+check("command line: a valid deck renders with the configured theme", r.returncode == 0 and FOOT.encode() in slides_xml(f) and b"FF00FF" in slides_xml(f), r.stdout + r.stderr)
 bad = json.loads(json.dumps(SPEC)); bad["slides"][1]["bullets"] = ["Saves 40 hours a month"]
 r, f = cli(bad, "bad")
 check("command line: the fact checks still refuse a number with no fact behind it", r.returncode == 1 and "numbers ['40']" in r.stdout and not f.exists(), r.stdout)

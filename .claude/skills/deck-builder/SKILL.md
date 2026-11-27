@@ -12,7 +12,6 @@ A deck is two to four slides that let the customer see, weigh or show something 
   "account_id": "ACC-0003",
   "intent": "Help the team be audit-ready before the regulator's February visit, using what they already own.",
   "shape": "Prepare",
-  "footer": "Prepared by the customer success team for the facilities team",
   "why_this_shape": "They named a date and a need; nothing is being sold.",
   "left_out": "Any product they do not own. The ROI figure: below the minimum for customer copy.",
   "slides": [
@@ -29,7 +28,7 @@ A deck is two to four slides that let the customer see, weigh or show something 
 }
 ```
 2. Rules the renderer enforces (`python3 scripts/render_deck.py <deck.json> [--pdf]` refuses otherwise):
-   - **a `footer` you write**: one line of at most 20 words, for this deck, written for the customer who reads it: who prepared it and for whom (for example "Prepared by <company> for <customer>"). Never say it is a draft, for the CSM or for review: check K10 fails that on a customer file. It is printed on every slide; the renderer has no footer of its own and refuses a deck without one. No figure in it unless a fact the deck cites carries that figure; no status, risk, score, draft, CSM or renewal wording (K10);
+   - **no `footer`**: write none. The footer is layout, set by code on every slide: "Prepared by <the CSM's name from set-up> for <the customer's company name>". The renderer refuses a deck that carries a `footer` key, and refuses to render when no CSM name is on file (it says what to add: run /setup and answer csm_name, or set csm.name in config/company.json; it never substitutes the company's name). Check K10 fails a missing name and a stale footer with internal wording;
    - `kind` is `engagement` (the default when you leave it out) for the deck beside an email; the other kinds (`review`, `meeting`, `leave_behind`) have their own slide counts in `config/deck_kinds.json` and their own guidance, which arrives with their skills. For an engagement deck: two to four slides;
    - each heading is a sentence that states the slide's point; at most four bullets of at most 25 words;
    - every number in a heading, bullet or chart appears in a fact listed in that slide's `evidence`, and that fact is customer-safe;

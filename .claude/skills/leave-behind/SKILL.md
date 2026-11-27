@@ -14,7 +14,7 @@ The CSM asks for it (`/prep <account> leave-behind`). Nothing schedules one and 
 - Short sentences, product and unit words from `config/company.json` through the fact sheet, no jargon the customer has not used. The heading says the point; the body holds the figures and steps behind it.
 - Their numbers first, with the date the fact sheet gives each reading; a missing figure is the words "not available", never blank and never a guess. Two readings are two readings: no cause, no "because". A fact the sheet marks NOT customer-safe never shows a figure.
 - What happens next, in roles ("your admin", "our CSM"), not a person's name unless a fact gives the contact for this purpose; dates only from facts, otherwise "to agree". Where to get help: a link only from `config/resources.json` through the fact sheet; none on file means no link.
-- The footer is written for the customer: who prepared it and for whom ("Prepared by <company> for <customer>"). Never "draft", "for review" or "for the CSM" (check K10).
+- Write no `footer`: it is set by code, "Prepared by <CSM name> for <customer company name>", so the customer sees who prepared it and for whom (K10 refuses a deck that carries one).
 - No price, discount, contract term, renewal date, roadmap date or legal position; no status, health score or risk wording; no claim about a competitor; no quote of a call. A customer can forward this file, so write it as if the whole company will read it.
 
 ## A leave-behind does not invent a meeting

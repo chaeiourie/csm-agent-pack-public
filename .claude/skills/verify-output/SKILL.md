@@ -38,7 +38,7 @@ Input: one draft, `drafts/<day>/<account_id>-<slug>.md`, or an internal note, `d
 | K6 | Another customer's name, domain or person appears anywhere in the deck, speaker notes included |
 | K7 | A trend slide cites no series fact (kind `monthly` or `trend`) and does not say "not assessed: <n> snapshots", or its heading or chart title names a month or year its bars do not show |
 | K8 | The PDF has a different page count from the customer .pptx (WARN when no PDF is made yet: ok only if LibreOffice is truly absent here, say so) |
-| K10 | The footer is missing, is not one short line, states a figure no cited fact carries, or uses internal wording (draft, CSM, status, risk, score, "for review"): it is on a customer file |
+| K10 | The footer is set by code, "Prepared by <CSM name> for <customer>": K10 fails when no CSM name is on file or no customer name is known, when the deck carries a `footer` of its own, and names internal wording (draft, CSM, status, risk, score, "for review") in a stale one: it is on a customer file |
 | K9 (not per draft) | Run by `python3 scripts/deck_checks.py --published` and the tests: a published sample deck lacks the agent's plan, a verifier pass with J1, or a CSM copy is published |
 | D10, D13, D18 (WARN) | Needs your reading: a call may be quoted; a competitor is named; a placeholder is left |
 
@@ -50,7 +50,7 @@ A draft whose header names a deck (`"deck"`) is judged as one piece: the email, 
 - **J1 on every slide.** Each heading, bullet, table cell, KPI label, chart title, agenda line and speaker note must trace to a cited fact or to the playbook's product knowledge. A heading that says more than the figures under it (a verdict, a cause, "on track") fails.
 - **J2 on charts and trends.** The heading, the bars and the series fact must name the same dates: fail a chart whose heading says one start month and whose bars begin in another. Two readings are not a trend; fail "steadily rising" on two points.
 - **J5 on the notes.** Speaker notes are the CSM's, never the customer's, but they still may not name another customer, quote a call beyond 40 words or promise a price, discount, term or roadmap date.
-- **The footer.** Written for the customer who reads it: who prepared it and for whom. "A draft for the CSM to review", "not sent automatically" or any status wording is internal wording on a customer file: fail it (K10 catches the listed words; you catch the rest). Verifiers have rejected exactly this twice.
+- **The footer.** Code sets it ("Prepared by <CSM name> for <customer>"); the agent writes none. Read it on the customer copy: it must name the CSM from set-up (never the vendor company) and the customer, and say nothing else. A deck that carries its own `footer`, or a footer that reads "a draft for the CSM to review", "not sent automatically" or any status wording, fails (K10 catches the listed words; you catch the rest).
 - **Answer the warns** K2 (an agenda item no heading repeats), K4 and K8 (not rendered yet) by code, as with D10 and D13.
 
 ## Internal notes

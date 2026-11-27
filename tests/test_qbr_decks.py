@@ -53,12 +53,11 @@ live = by("monthly", "activation_pct")[0]; sup = by("support_summary")[0]
 check("the demo's live-share series is assessed and customer-safe, so a review has a real reading to show", live["assessed"] and live["customer_safe"] and sup["customer_safe"])
 over = next(f for f in st if not f["customer_safe"])
 today_ = sheet["date"]
-FOOT = "Prepared by Tallyroot for the Kestrel team"
 i1, i2, i3 = obj[0]["id"], obj[1]["id"], obj[2]["id"]
 def slide(**k): return {"notes": "n", "evidence": [], **k}
 def deck(**over_):
     d = {"account_id": KEST, "kind": "review", "intent": "Review the quarter together and agree what is next", "shape": "Prove", "why_this_shape": "A plan exists.", "left_out": "Owners, status wording.",
-         "footer": FOOT, "slides": [
+         "slides": [
         slide(type="title", heading="Quarterly review for the Kestrel crews", subtitle="Where your three outcomes stand"),
         slide(type="agenda", heading="Three things to settle today", items=["What you set out to achieve", "What your numbers show", "What comes next"]),
         slide(type="table", heading="Three outcomes, each with a measure and a date", table={"columns": ["Outcome", "Target", "Due"], "rows": [
@@ -85,8 +84,8 @@ d = deck(); d["slides"] = cust(d) + [slide(type="content", heading="Another poin
 check("review deck range: thirteen slides are refused", refused(d, "this has 13"))
 d = deck(); d["slides"] += [slide(type="appendix", heading="Another appendix slide here", bullets=["x"]) for _ in range(4)]
 check("a review deck may carry at most four appendix slides", refused(d, "at most 4 appendix slides"))
-d = deck(); del d["footer"]
-check("a review deck without the agent-written footer is refused", refused(d, "no footer"))
+d = deck(); d["footer"] = "Prepared for the Kestrel team"
+check("a review deck that carries a footer of its own is refused: code sets it", refused(d, "the footer is set by code"))
 d = deck(); d["slides"][3]["kpis"][0]["value"] = "99.9%"
 check("a figure no cited fact carries is refused on a KPI tile", refused(d, "numbers ['99.9%']") or refused(d, "99.9"))
 d = deck(); d["slides"][4]["chart"]["values"] = [96.6, 97.1, 97.2, 55.0]
@@ -149,7 +148,7 @@ try:
     # a scale account never gets a review deck
     SC = next(a for a in (load_json(f"data/accounts/{p_.stem}.json") for p_ in (ROOT / "data/accounts").glob("*.json")) if a.get("segment") == "scale")["account_id"]
     ssh = draft_lib.fact_sheet(SC)
-    sd = {"account_id": SC, "kind": "review", "intent": "x", "shape": "Prove", "footer": FOOT, "why_this_shape": "x", "left_out": "x", "slides": [slide(type="title", heading="Quarterly review for your team", subtitle="x")] + [slide(type="content", heading="This is a point stated as a sentence", bullets=["x"]) for _ in range(7)]}
+    sd = {"account_id": SC, "kind": "review", "intent": "x", "shape": "Prove", "why_this_shape": "x", "left_out": "x", "slides": [slide(type="title", heading="Quarterly review for your team", subtitle="x")] + [slide(type="content", heading="This is a point stated as a sentence", bullets=["x"]) for _ in range(7)]}
     r3 = draft_lib.check_draft(write_note(SC, "scale", sd, [], sh=ssh, name="s"))
     check("D19c: a review deck on a scale account is refused (only the CSM presents these decks)", res(r3, "D19c") == ["fail"], [c["detail"] for c in r3["checks"] if c["check"].startswith("D19c")])
     # no plan on file: the success-plan fact says not available / none, and a deck can still be valid for it
