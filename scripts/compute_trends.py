@@ -107,7 +107,14 @@ def thin(v, k=13):
 def ev(source, rid, p):
     return {"source": source, "record_id": rid, "date": p["date"].isoformat(), "quote": p["quote"]}
 
-def numeric(name, unit, pts, cfg, now, source, rid, min_points=None, gaps=True, flat=None, drop30=False, window=None, avg=False):
+def monthly_readings(win, every=False):
+    """The readings a review deck may chart, in date order: the latest reading in each calendar month of the window (every=True: each reading is its own period,
+    for a series that is already one count per period). Selection only, nothing is averaged or filled in; a month with no reading is absent."""
+    keep = {}
+    for p in win: keep[(p["date"].year, p["date"].month) if not every else p["date"]] = p
+    return [{"month": p["date"].strftime("%Y-%m"), "date": p["date"].isoformat(), "value": p["value"], "quote": p["quote"]} for _, p in sorted(keep.items())]
+
+def numeric(name, unit, pts, cfg, now, source, rid, min_points=None, gaps=True, flat=None, drop30=False, window=None, avg=False, every=False):
     """pts: dicts with date, value, quote, origin (any order). Returns the series entry; only the newest window_days are used."""
     w, mp, ms = window or cfg["window_days"], min_points or cfg["min_points"], cfg["min_span_days"]
     alld = sorted({p["date"] for p in pts if p["date"] <= now})
@@ -153,7 +160,7 @@ def numeric(name, unit, pts, cfg, now, source, rid, min_points=None, gaps=True, 
                **({"direction_basis": basis} if basis else {}),
                consecutive_falls=falls, consecutive_rises=rises, peak=pt(peak, True), trough=pt(trough, True),
                gaps=[{"from": win[i]["date"].isoformat(), "to": win[i + 1]["date"].isoformat(), "days": ivs[i]} for i in range(n - 1) if gaps and ivs[i] > 2 * med],
-               origin={"source": 0, "snapshot": 0, **Counter(p["origin"] for p in win)}, spark=thin(v), evidence=[ev(source, rid, win[0]), ev(source, rid, win[-1])],
+               origin={"source": 0, "snapshot": 0, **Counter(p["origin"] for p in win)}, spark=thin(v), monthly=monthly_readings(win, every), evidence=[ev(source, rid, win[0]), ev(source, rid, win[-1])],
                tail=[{"date": p["date"].isoformat(), "value": p["value"], "quote": p["quote"]} for p in win[-max(4, cfg["ticket_buckets"], cfg["touch_gaps"]):]])
     if peak["date"] > win[0]["date"] and lo == v[0] and hi - v[-1] > flat and chg > flat:
         # the series starts at its low and has since fallen from a higher peak: "rose from the low" is not the whole story (a holiday trough,
@@ -248,7 +255,7 @@ def ticket_series(raw, cfg, now, aid):
         c = sum(1 for t in tix if start <= t["created"] <= end)
         pts.append({"date": end, "value": c, "origin": "source", "quote": f"{plural(c, 'ticket')} created {start.isoformat()} to {end.isoformat()}"})
     # A move of one or two tickets between buckets is noise, not a direction: it must not tip the account's overall direction.
-    out = numeric("tickets_opened", "tickets", pts, cfg, now, "tickets", aid, min_points=mp, gaps=False, flat=cfg.get("ticket_flat_within", 2))
+    out = numeric("tickets_opened", "tickets", pts, cfg, now, "tickets", aid, min_points=mp, gaps=False, flat=cfg.get("ticket_flat_within", 2), every=True)
     out.update(bucket_days=b, coverage_starts=cover.isoformat(), coverage_basis=how)
     if out["status"] != "assessed":
         out["status"] += f" (coverage starts {cover.isoformat()}, {how}; only buckets fully inside it count)"

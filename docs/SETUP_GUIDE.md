@@ -249,6 +249,7 @@ Usual file: `gainsight/success_plans.csv`
 | `status` | Core | Status |
 | `metric` | Useful | Metric |
 | `target` | Useful | Target |
+| `owner` | Useful | Owner, Plan Owner, Objective Owner |
 
 ### telemetry: Tallyroot product usage export (dashboard, warehouse or Gainsight usage data; API later)
 
