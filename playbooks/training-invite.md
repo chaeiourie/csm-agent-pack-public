@@ -23,22 +23,10 @@ Point the admin to the free starting course.
 ## Internal tasks
 - Timeline entry.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: A free starting course for your {{core_product}} admins
-
-Hi {{first_name}},
-
-If anyone on your team is newer to {{core_product}}, the self-paced introductory course is a good place to start and costs nothing: {{resource_link}}
-
-Happy to suggest a path after that if useful.
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Offer the self-paced introductory course for anyone newer to {{core_product}}, with its resource link, only if it fits the account's situation. Offer to suggest a path afterwards.
 ## Do not
 - An invitation to a paid course or an event is promotional and is never sent automatically.
 

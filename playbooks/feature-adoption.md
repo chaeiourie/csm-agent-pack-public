@@ -24,20 +24,10 @@ Show one unused core feature that fits what they do.
 ## Internal tasks
 - Timeline entry.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: One {{core_product}} feature that may save your team time
-
-Hi {{first_name}},
-
-One thing I noticed for {{account_name}}: {{topic}} is not in use yet. Teams like yours usually find it saves routine work. A short guide: {{resource_link}}
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Point to one feature that is not yet in use, from the fact sheet, and share the guide with its resource link. Say what the feature is for only as the playbook or the resource title states it; do not promise time saved or an outcome.
 ## Do not
 - Do not list every unused feature.
 

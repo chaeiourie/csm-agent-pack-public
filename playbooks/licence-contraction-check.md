@@ -29,19 +29,10 @@ Establish whether the licensed count fell for a known reason and tell the AE.
 - Who is told: the AE; the partner first where the channel needs it (internal note, audience ae).
 - The CSM logs: the counts, the reason when known, the CTA.
 
-## Draft template
-An internal note, never sent to the customer. Use only facts from the fact sheet; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the note fresh, in your own words, from the fact sheet, after weighing this guidance against your own read of the account. Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Licensed count fell: {{account_name}}
-
-For the AE: the licensed count for {{account_name}} fell from {{licensed}} to the later reading on the fact sheet, dated {{date}}. {{topic}}
-
-Do you know the reason? I am not assuming one.
-
-{{csm_name}}
-```
-
+A note to the AE: the licensed count fell, with both dated readings from the fact sheet. Ask whether they know the reason and assume none.
 ## Do not
 - Do not assume the reason or tell the customer.
 - No price, quantity or discount.

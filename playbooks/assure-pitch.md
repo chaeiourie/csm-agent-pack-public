@@ -26,22 +26,10 @@ Help them be audit-ready; mention tooling only as one option.
 ## Internal tasks
 - Timeline entry.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Help with {{pattern}}
-
-Hi {{first_name}},
-
-Your team has asked several times recently about {{pattern}}. I have put together the steps and reports that usually help, using what you already have.
-
-Would it help to walk through them together?
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Acknowledge the repeated questions about {{pattern}} from the ticket facts. Offer the steps and reports that usually help, built from what the customer already has. Ask whether a walk-through would help. No product pitch unless the account status allows one.
 ## Do not
 - Promotional: never sent automatically.
 - No competitor comparison.

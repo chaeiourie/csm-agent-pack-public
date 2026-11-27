@@ -37,6 +37,7 @@ def problems(day):
             if miss: out.append(f"{rel}: internal note header is missing {miss}")
             if any(k in h for k in ("to", "cc", "message_class")): out.append(f"{rel}: an internal note must not carry a recipient or message class")
             if (ROOT / (rel[:-3] + ".send_request.json")).exists(): out.append(f"{rel}: an internal note must never have a send request")
+        if h.get("account_id") and not (p.parent / f"{h['account_id']}.plan.md").is_file(): out.append(f"{rel}: no plan file {h['account_id']}.plan.md: the drafter's weighing of the playbook against the account is missing")
         if v is None: out.append(f"{rel}: no verifier verdict")
         elif v.get("draft_sha256") != draft_lib.sha(p): out.append(f"{rel}: edited after its verdict; it must be verified again")
     for p in sorted(d.glob("*.send_request.json")) if d.is_dir() else []:

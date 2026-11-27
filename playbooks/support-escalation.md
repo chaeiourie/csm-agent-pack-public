@@ -27,9 +27,8 @@ Get the open problem owned and the customer kept informed.
 - What they need: the open ticket ids, priority and open-since date; who the customer has been told owns it. No fix date and no SLA promised.
 - The CSM logs: the timeline entry, who owns the escalation, the date the customer next hears from us, the CTA.
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - No pitch of any kind while a P1 is open.
 - Do not promise a fix date or an SLA.

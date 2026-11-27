@@ -27,19 +27,10 @@ Check the score inputs before trusting either the score or the usage.
 - Timeline entry.
 - The CSM logs: the inputs checked, which looks stale, the date.
 
-## Draft template
-An internal note, never sent to the customer. Use only facts from the fact sheet; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the note fresh, in your own words, from the fact sheet, after weighing this guidance against your own read of the account. Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Score and usage disagree: {{account_name}}
-
-For the CSM: the score on the fact sheet rose while usage fell, with dates {{date}}. {{topic}}
-
-Before trusting either, check the inputs and their dates. Doubt: the score may be stale or manually set. Nothing here changes a status.
-
-{{csm_name}}
-```
-
+A note to the CSM: the score rose while usage fell, with the dated readings. Say to check the inputs and their dates before trusting either, and record the doubt that the score may be stale or set by hand. Nothing here changes a status.
 ## Do not
 - Do not change a status or write a signal from this trend alone.
 - Never show the score to the customer.

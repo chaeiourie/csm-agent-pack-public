@@ -24,9 +24,8 @@ Explore bringing the other teams they run (office, contractors, other regions) o
 ## Internal tasks
 - Timeline entry.
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - Never sent automatically.
 

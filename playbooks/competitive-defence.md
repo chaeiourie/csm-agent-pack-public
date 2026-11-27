@@ -29,9 +29,8 @@ Understand what is driving the evaluation and prepare the CSM and AE.
 - What the AE needs: what was said, by whom and when (the evidence record and date); the renewal date; any open support pain; the discovery question. No characterisation of the competitor.
 - The CSM logs: the timeline entry, that the AE was told and when, the CTA.
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - Never run a competitor down, in writing or aloud.
 - Never repeat a brief card's claim to a customer as fact.

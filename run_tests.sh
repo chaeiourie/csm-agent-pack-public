@@ -76,6 +76,7 @@ python3 tests/test_green_churn_pack.py
 python3 tests/test_edge_data.py
 python3 tests/test_empty_exports.py
 python3 tests/test_playbooks_wins.py
+python3 tests/test_judgement.py          # drafts come from judgement, not a template: no ready-made wording, the plan weighs playbook against account, no copied runs
 python3 tests/test_generic_content.py
 python3 tests/test_wins.py
 python3 tests/test_wins_wiring.py
