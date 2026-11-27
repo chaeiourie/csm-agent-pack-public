@@ -194,6 +194,14 @@ for i, (name, industry, country, segment, emp) in enumerate(COMPANIES):
 
 A = {a["Name"]: a for a in accounts}
 
+# Review-deck demo data: varied success-plan objectives on one white-glove account, written without the random stream so no other
+# account's data moves. Kestrel has one objective that is complete, one on track and one At Risk (its date is still ahead: an overdue one would add a new adoption candidate to the stored runs).
+_k = A["Kestrel Grounds and Landscaping"]; _kg = f"1P02GS{accounts.index(_k) + 1:04d}"
+gs_plans.extend([
+    {"Plan_Id": "SP-K02", "Company_Gsid": _kg, "Objective": "Move all crew scheduling into the platform", "Metric": "Share of crews scheduled in the platform", "Baseline": "30%", "Target": "100%", "Due_Date": d(75), "Status": "Complete"},
+    {"Plan_Id": "SP-K03", "Company_Gsid": _kg, "Objective": "Cut missed visits through route planning", "Metric": "Share of visits completed on the planned day", "Baseline": "70%", "Target": "95%", "Due_Date": d(-30), "Status": "At Risk"},
+])
+
 # ---------- seeded scenarios ----------
 def set_start(a, days):
     a["Contract_Start_Date__c"] = d(days); a["Contract_Term_Months__c"] = 12

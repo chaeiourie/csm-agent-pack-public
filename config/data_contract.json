@@ -2668,7 +2668,8 @@
     "contract",
     "revenue",
     "mrr",
-    "income"
+    "income",
+    "yearly"
    ],
    [
     "renewal",
@@ -2688,7 +2689,9 @@
     "signed",
     "go-live",
     "golive",
-    "since"
+    "since",
+    "kickoff",
+    "kick-off"
    ],
    [
     "end",

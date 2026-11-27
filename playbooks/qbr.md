@@ -17,14 +17,14 @@ Run a review that proves value and agrees what is next.
 - Open risk and expansion signals.
 
 ## Steps for the CSM
-1. Use the outline in .claude/commands/qbr-prep.md.
+1. Present the review deck the engagement-drafter prepared (the qbr-builder skill; /qbr-prep builds one on demand). Edit it first: it is a draft held for you.
 2. Send the agenda a week ahead (a person sends it).
 
 ## Internal tasks
 - Timeline entry after the meeting.
 
 ## Drafting guidance
-None. This play is internal preparation; anything the customer receives is written by the CSM.
+None for an email. For a white-glove account the deliverable is a review deck (eight to twelve slides, customer copy plus the CSM's copy), written by the engagement-drafter in review mode and held for the CSM; it travels with an internal note. A scale account gets an internal note only. Anything the customer receives is sent by the CSM.
 ## Do not
 - No renewal pricing in a value review.
 

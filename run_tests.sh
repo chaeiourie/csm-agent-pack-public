@@ -29,6 +29,7 @@ python3 tests/test_expansion.py
 python3 tests/test_ranking.py
 python3 tests/test_drafts.py
 python3 tests/test_review_facts.py     # review-deck facts: success plan, monthly series, support summary
+python3 tests/test_qbr_decks.py        # review decks: qbr-builder, review mode, the checks on the note that carries the deck
 python3 tests/test_scribe.py
 python3 tests/test_stacks.py
 python3 tests/test_health.py
@@ -38,6 +39,7 @@ python3 tests/test_presettle.py
 python3 tests/test_presettle_audit.py
 python3 tests/test_flex_rules.py
 python3 tests/test_accept_data.py
+python3 tests/test_assumed_facts.py
 python3 tests/test_summary_rewrite.py
 python3 tests/test_run_cost.py
 python3 tests/test_fetch_brief_branch.py
@@ -129,4 +131,5 @@ python3 evals/check_gatekeeper_run.py
 python3 evals/check_scribe_run.py
 python3 evals/check_maintainer_run.py
 python3 evals/check_watcher_run.py
+python3 evals/check_mapper_run.py
 echo "run_tests.sh: every suite ran; all passed"
