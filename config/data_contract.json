@@ -987,6 +987,14 @@
      "aliases": [
       "Target"
      ]
+    },
+    "owner": {
+     "need": "useful",
+     "aliases": [
+      "Owner",
+      "Plan Owner",
+      "Objective Owner"
+     ]
     }
    }
   },

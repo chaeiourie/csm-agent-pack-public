@@ -44,8 +44,10 @@ check("the synthetic account fires Q-02, Q-04, Q-07 and Q-09", {"Q-02", "Q-04", 
 sheet = draft_lib.fact_sheet(aid, day); wf = [f for f in sheet["facts"] if f["kind"].startswith("watch")]
 kinds = {f["kind"] for f in wf}
 check("watch facts exist for each kind of evidence", {"watch", "watch_contact", "watch_support", "watch_usage", "watch_renewal"} <= kinds, kinds)
-check("watch facts come last: no earlier fact id changes", [f["id"] for f in sheet["facts"]][:len(sheet["facts"]) - len(wf)] == [f"F{i + 1}" for i in range(len(sheet["facts"]) - len(wf))]
-      and all(not f["kind"].startswith("watch") for f in sheet["facts"][:len(sheet["facts"]) - len(wf)]))
+REVIEW = ("success_plan", "success_objective", "success_status", "success_owner", "monthly", "support_summary", "review_error")      # review-deck facts follow even the watch facts (scripts/review_facts.py)
+body = [f for f in sheet["facts"] if f["kind"] not in REVIEW]; pre = body[:len(body) - len(wf)]
+check("watch facts come last (before the review facts): no earlier fact id changes", [f["id"] for f in pre] == [f"F{i + 1}" for i in range(len(pre))] and body[len(pre):] == wf
+      and all(not f["kind"].startswith("watch") for f in pre))
 txt = " | ".join(f["text"] for f in wf)
 check("Q-07 carries its figures and dates", "92.8% on" in txt and "79.7% on 14 November 2026" in txt and "fall of 13.1 points" in txt, txt)
 check("Q-02: the silent buyer with normalised role, date and a script-computed days figure", "Bea Buyer (Economic Buyer) was last in touch on 28 April 2026 (200 days before the run date)" in txt, txt)
