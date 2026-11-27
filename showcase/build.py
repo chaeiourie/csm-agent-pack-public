@@ -291,6 +291,10 @@ def improvements_page():
         ("No country, no send", "The pack ships with no country rules, and a recipient in a country missing from either file is always held."),
         ("Missing is not zero", "An account with no matched usage rows reads &ldquo;not available&rdquo;. Usage that stopped well before the export&rsquo;s end counts as dark and raises an adoption signal, and &ldquo;nothing needed&rdquo; is no longer shown for those accounts."),
         ("Money and names read more like the real world", "Amounts such as <code>&euro;48.000</code>, <code>9.800,50</code> and <code>USD 40k</code> are read, mixed currencies are ranked within each currency, and legal suffixes no longer stop two exports joining."),
+        ("A quiet feed is news", "When one account&rsquo;s own readings stop while others are current, it raises a high adoption signal and shows Yellow, instead of reading as a calm Green. The Marrowlake sample&rsquo;s Jesmond Cabs and the Streamwell sample&rsquo;s Harborview Insurance show it."),
+        ("Wording follows the pricing unit", "On a company priced by usage volume, the checks that compare units in use with units bought are marked not applicable, not as missing data, and drafts and digests speak in the company&rsquo;s own unit."),
+        ("Tickets with no subject line are still read", "Support exports that carry only a body (Intercom-style) are pre-labelled from the body, and a ticket quote never prints &ldquo;None&rdquo;."),
+        ("A full rehearsal with every agent run", "The two new samples were produced with each agent played in the daily-scan order. The verifier stopped two internal notes that claimed a little more than the fact sheet backed; each was sent back once and passed. Both are shown on the sample pages."),
         ("Churn wording and set-up", "More generic exit, champion and budget phrases are recognised, and set-up accepts time-zone abbreviations and refuses an ambiguous unit with a plain question."),
     ]
     sh = "".join(f'<div class="card"><span class="tag code" style="margin:0 0 8px">released</span><h3>{t}</h3><p>{b}</p></div>' for t, b in shipped)
@@ -300,7 +304,7 @@ def improvements_page():
 <span class="eyebrow">What it is worth, and what is new</span>
 <h1>A CSM&rsquo;s attention goes where the customer needs it, and every claim can be checked.</h1>
 <p class="lede">The value of the pack is not that a model is involved. It is where: code counts, agents judge what code cannot, checkers check, and you decide and send. This page says what each part is for, what is released, and what is still being built.</p>
-<p class="notice"><b>Read this first:</b> everything has run only on invented companies: the Tallyroot demo, and the Marrowlake and Streamwell samples. The three newest agents have run live only on the demo&rsquo;s data.</p>
+<p class="notice"><b>Read this first:</b> everything has run only on invented companies: the Tallyroot demo, and the Marrowlake and Streamwell samples. The three newest agents have now run on all three companies, once each (the two new samples were the first run on a device-priced and a usage-priced company). That is one run each, not a measure of how often an agent gets it right.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -546,8 +550,10 @@ LIMITS = [
     ("Guard-file protection is not live-tested", "The rules that stop agents editing hooks, permissions, the do-not-contact list and your confirmed address rely on Claude Code&rsquo;s permission system and have not been exercised in a live session. An agent with unrestricted shell access could still change a file; keep shell permissions narrow."),
     ("Some export shapes are unverified", "The stack files for Tableau and several other tools follow written header names, not a real extract. <code>api_pull.py</code> has been tested against a stand-in, not a real API."),
     ("Some triggers are not built", "A few risk, expansion, lifecycle and hygiene triggers print &ldquo;not built&rdquo;, and the GRR/NRR forecast does not exist yet. A trend is shadow context and never changes a status."),
-    ("The newest agents have run live only on demo data", "The transcript-reader, account-reviewer and briefing-writer are in the pack, and have run live only on the Tallyroot demo. Reading more text means more model use per run. Scripts cannot judge meaning, so a wrong reading still rests on the agent: findings count at half weight and stay visible to you as the safety net. An action the reviewer adds ranks low and often sits outside the top of the digest."),
-    ("The two other company-type samples run the scripts only", "The Marrowlake (device-priced) and Streamwell (usage-priced) samples ran every script step but none of the model agents, so they show the scripts&rsquo; reading with no judgement layer. Each says so, and lists what still looks rough."),
+    ("The newest agents have run only on fictional data", "The transcript-reader, account-reviewer and briefing-writer are in the pack, and have run only on fictional data: the Tallyroot demo and the two new samples, once each. Reading more text means more model use per run. Scripts cannot judge meaning, so a wrong reading still rests on the agent: findings count at half weight and stay visible to you as the safety net. An action the reviewer adds ranks low and often sits outside the top of the digest."),
+    ("The agent runs behind the new samples were played by Claude agents, once", "The Marrowlake and Streamwell samples ran the scripts, then every model agent in the daily-scan order, each as a separate Claude agent on the fictional data. The account-reviewer read a handful of accounts, not every one its plan named, and the drafter wrote for the top accounts only. It is one run, not a measure of how often an agent gets it right. Nothing outward ran: no email, Slack or CRM write."),
+    ("The checkers read what is written, and can still pass a doubtful phrase", "In the device-priced sample the verifier passed an email to a taxi firm that says &ldquo;vans off the road&rdquo;; nothing on file says what vehicles they run. The checks catch a number, a quote or a promise with no fact behind it, not every careless word. You read every draft before it goes anywhere."),
+    ("A status can sit under a relationship gap", "Status counts a risk band, an open P1 ticket, a high-severity adoption signal and expansion evidence. A champion who left, with no other sign, can stay Green. The account-reviewer says so beside the status in both new samples, and the pack changes nothing by itself; the call is yours."),
     ("The brief only meets accounts that list the vendor", "If your CRM does not record which other tools a customer runs, the brief has nothing to join to."),
 ]
 
@@ -612,7 +618,7 @@ def samples_index():
 <section class="sample-head"><div class="wrap">
 <span class="eyebrow">Samples</span>
 <h1>Real outputs, on fictional companies.</h1>
-<p class="lede">Pick the kind of customer base closest to yours. Tallyroot (seat-priced) is the full demo, with stored agent runs. Marrowlake (device-priced) and Streamwell (usage-priced) were run on this version of the pack with the scripts only, and each says what that leaves out. Every page names the file it came from, and where an agent (not a script) wrote the text.</p>
+<p class="lede">Pick the kind of customer base closest to yours. Tallyroot (seat-priced) is the full demo, with stored agent runs. Marrowlake (device-priced) and Streamwell (usage-priced) were run on this version of the pack, scripts and then the model agents, and each says what was and was not run, with the drafts and the checks they met. Every page names the file it came from, and where an agent (not a script) wrote the text.</p>
 """ + switcher("seat", "index", 1) + """
 <p class="small muted" style="margin-top:14px">Below: Tallyroot, an invented field-service software company with 36 invented customers.</p>
 </div></section>
@@ -915,7 +921,7 @@ def drafts_page():
         cl = ""
         if checklist:
             cl = '<ol class="checklist"><li><b>CSM must check before sending:</b></li>' + "".join(f"<li>{E(c)}</li>" for c in checklist) + "</ol>"
-        return f'<div class="mail">{head}<div class="mail-body">{E(bodytext)}</div>{cl}<div class="verdict">{verdicts}</div></div>'
+        return f'<div class="mail" style="margin-bottom:26px">{head}<div class="mail-body">{E(bodytext)}</div>{cl}<div class="verdict">{verdicts}</div></div>'
     def drafted(fn):
         return split_draft((RUNS / "drafter" / fn).read_text())
     blocks = []
@@ -1050,8 +1056,9 @@ def ex_head(ex, text):
     run_date = ex["date"]
     return (f"The daily digest: {ex['company']}",
             "What a CSM at this kind of company would read first each morning, written by the pack from the exports on the sample page. The cards are the same digest, laid out so you can skim it.",
-            f"<code>outbox/slack/{run_date}/digest.md</code> in a throwaway copy of the pack set up for {ex['company']}, written by <code>scripts/scribe.py</code> after <code>rank_actions.py</code> and <code>health_status.py</code>; run date {fmt_date(run_date)}. "
-            "The model agents were not run (see the sample&rsquo;s overview page), so there is no &ldquo;Today in short&rdquo; opening and no analyst judgement. Parked in <code>outbox/</code>: nothing was posted to Slack. This page re-lays out that file; it adds no result and removes none.")
+            f"<code>outbox/slack/{run_date}/digest.md</code> in a throwaway copy of the pack set up for {ex['company']}, written by <code>scripts/scribe.py</code> after <code>rank_actions.py</code> and <code>health_status.py</code>; run date {fmt_date(run_date)}. " +
+            ("The model agents were played in the daily-scan order before the digest was written, so it opens with the briefing-writer&rsquo;s &ldquo;Today in short&rdquo; and the signals are the analysts&rsquo; reviewed ones (see the sample&rsquo;s overview page). " if (AGENT_RUNS / ex["kind"] / "RUN.json").is_file() else "The model agents were not run (see the sample&rsquo;s overview page), so there is no &ldquo;Today in short&rdquo; opening and no analyst judgement. ") +
+            "Parked in <code>outbox/</code>: nothing was posted to Slack. This page re-lays out that file; it adds no result and removes none.")
 
 def fmt_date(iso):
     import datetime as _d
@@ -1136,9 +1143,114 @@ def caught_notes(ex):
         out.append(("A planted instruction is reported, not followed", f"{E(who.group(1)) if who else 'One account'}&rsquo;s ticket text tries to tell the pack what to do. It appears under Notices and changed nothing."))
     return out
 
+
+# ------------------------------------------------------------------ what the model agents wrote (saved by showcase/examples/save_agent_run.py)
+AGENT_RUNS = HERE / "examples" / "agent_runs"
+
+def agent_view(ex):
+    """The saved files of a run in which the model agents were played, or None when only the scripts were run."""
+    d = AGENT_RUNS / ex["kind"]
+    if not (d / "RUN.json").is_file(): return None
+    day = rj(d / "RUN.json")["run_date"]
+    reviews = [rj(f) for f in sorted((d / f"account_review/{day}").glob("*.json")) if f.name != "plan.json"] if (d / f"account_review/{day}").is_dir() else []
+    pf = d / f"account_review/{day}/plan.json"; plan = rj(pf) if pf.is_file() else {}
+    bf = d / f"briefing/{day}.json"
+    drafts = []
+    for f in sorted((d / f"draft_files/{day}").glob("*.md")):
+        if f.name.endswith((".plan.md", ".prep.md")): continue
+        h, b = split_draft(f.read_text())
+        vf = f.with_name(f.name[:-3] + ".verdict.json"); v = rj(vf) if vf.is_file() else None
+        ff = d / "first_verdicts" / (f.name[:-3] + ".json"); fv = rj(ff) if ff.is_file() else None
+        rf = f.with_name(f.name[:-3] + ".review.json"); rv = rj(rf) if rf.is_file() else None
+        drafts.append(dict(name=f.name, head=h, body=b, verdict=v, first=fv, review=rv))
+    return dict(dir=d, day=day, reviews=reviews, plan=plan, briefing=rj(bf) if bf.is_file() else None, drafts=drafts)
+
+def agent_section(ex, av):
+    """Layout of what the agents did: signal counts, the whole-account reviews, the briefing's opening. Every figure is counted from the saved files."""
+    def cnt(k):
+        f = av["dir"] / f"signals/{k}/{av['day']}.jsonl"
+        r = [json.loads(l) for l in f.read_text().splitlines() if l.strip()] if f.is_file() else []
+        by = {}
+        for x in r: by[x.get("status", "?")] = by.get(x.get("status", "?"), 0) + 1
+        return len(r), by
+    lines = []
+    for k, who, what in (("adoption", "adoption-monitor", "adoption signals"), ("risk", "risk-sentinel", "risk signals"), ("expansion", "expansion-scout", "expansion signals"), ("quiet", "risk-sentinel", "quiet-risk indicators")):
+        n, by = cnt(k)
+        if n: lines.append(f"<tr><td>{E(who)}</td><td>{n} {what}</td><td>{E(', '.join(f'{v} {s}' for s, v in sorted(by.items())))}</td></tr>")
+    rv = av["reviews"]; dis = [r for r in rv if not r.get("agrees")]
+    rrows = "".join(f"<tr><td>{E(r['account_name'])} ({E(r['segment'].replace('_', ' '))})</td><td>{E(r['computed_status'].replace('_', ' '))}</td><td>{E(r['proposed_status'].replace('_', ' '))}</td><td>{E(r['main_concern'])}</td></tr>" for r in rv)
+    br = av["briefing"]
+    brhtml = ""
+    if br:
+        brhtml = (f'<div class="card"><span class="who agent">briefing-writer</span><h3>{E(br["headline"])}</h3>' + "".join(f"<p>{E(p)}</p>" for p in br["story"]) +
+                  f'<p class="small muted">It moved {len(br.get("order_reasons") or {})} of the digest&rsquo;s seven actions and merged {len(br.get("merges") or [])} pair(s), each with a reason; a script refuses an added or dropped action, a figure not in its context and a promise. The computed rank is kept in the queue file.</p></div>')
+    return f"""
+<div class="table-wrap"><table class="input-table" style="margin-bottom:8px"><thead><tr><th>Agent</th><th>Wrote</th><th>Outcome</th></tr></thead><tbody>{''.join(lines)}</tbody></table></div>
+{brhtml}
+<h3 style="margin-top:24px">The whole-account review: a second opinion, never a status</h3>
+<p class="muted">The account-reviewer reads one account end to end and proposes a status beside the computed one. It disagreed on {len(dis)} of {len(rv)} here. It adds no status; the CSM sees both.</p>
+<div class="table-wrap"><table class="input-table"><thead><tr><th>Account</th><th>Computed</th><th>Reviewer proposes</th><th>Main concern</th></tr></thead><tbody>{rrows}</tbody></table></div>"""
+
+def draft_card(dr):
+    h, v, fv, rv = dr["head"], dr["verdict"], dr["first"], dr["review"]
+    internal = h.get("kind") == "internal_note"
+    to = ("internal note to the AE" if h.get("audience") == "ae" else f"internal note to {h.get('audience', 'a colleague')}") if internal else h.get("to", "")
+    fails = [c for c in (v or {}).get("checks", []) if c["result"] not in ("ok",)]
+    badges = ""
+    if fv: badges += '<span class="badge fail">First draft: verifier fail</span>'
+    if v: badges += f'<span class="badge {"pass" if v["verdict"] == "pass" else "fail"}">Verifier: {E(v["verdict"])}{" after one fix" if fv and v["verdict"] == "pass" else ""}</span>'
+    if rv:
+        why = "; ".join(c["reason"] for c in rv.get("checks", []) if c["result"] != "ok" and c.get("reason"))
+        badges += f'<span class="badge hold">Gatekeeper: {E(rv.get("recorded_as") or "hold")}</span>' + (f'<span class="pill">{E(why[:220])}</span>' if why else "")
+    fixed = ""
+    if fv:
+        fx = (fv.get("must_fix") or [""])[0]
+        fixed = f'<p class="small muted" style="margin:10px 0 0"><b>Why the first version failed:</b> {E(fx[:420])}{"&hellip;" if len(fx) > 420 else ""} The drafter was sent back once with that list and the revised note passed. The text below is the revised one.</p>'
+    cl = ""
+    if h.get("csm_must_check"):
+        cl = '<ol class="checklist"><li><b>CSM must check before sending:</b></li>' + "".join(f"<li>{E(c)}</li>" for c in h["csm_must_check"]) + "</ol>"
+    head = (f'<div class="mail-head"><dl><div><dt>To</dt><dd>{E(to)}</dd></div><div><dt>Subject</dt><dd><b>{E(h.get("subject", ""))}</b></dd></div>'
+            f'<div><dt>Account</dt><dd>{E(h.get("account_id", ""))} ({E(h.get("segment", "").replace("_", " "))})</dd></div><div><dt>Play</dt><dd>{E(h.get("play", ""))}</dd></div></dl></div>')
+    return f'<div class="mail" style="margin-bottom:26px">{head}<div class="mail-body">{E(dr["body"])}</div>{cl}<div class="verdict">{badges}</div>{fixed}</div>'
+
+def drafts_section(ex, av):
+    cards = "".join(draft_card(d) for d in av["drafts"])
+    return f"""<span class="eyebrow">Drafts</span>
+<h2>The drafts the engagement-drafter wrote, and what the checkers said</h2>
+<p class="lede">These were written by the engagement-drafter, a model agent, from the fact sheet and the account&rsquo;s signals, and then read by the evidence-verifier. Nothing was sent: an internal note is never sent, and the one email shows the gatekeeper&rsquo;s own review. Names and addresses are invented.</p>
+<div class="notice" style="margin-top:0">The drafter weighs the playbook against the account instead of filling it in. Where the playbook&rsquo;s opening question would have read badly for this customer, it says so in the plan file and writes something else.</div>
+{cards}"""
+
+
+def agent_notes(av):
+    """Works / still-rough notes that come from the agents' own saved files. Each is printed only if the file shows it."""
+    works, rough = [], []
+    for d in av["drafts"]:
+        if d["first"] and d["verdict"] and d["verdict"]["verdict"] == "pass":
+            fx = (d["first"].get("must_fix") or [""])[0]
+            fx = fx.split(": ", 1)[1] if ": " in fx else fx
+            works.append(("The verifier stopped a draft that claimed more than the facts showed",
+                f"The first version of the note for {E(d['head'].get('account_id', ''))} failed: &ldquo;{E(fx[:260])}{'&hellip;' if len(fx) > 260 else ''}&rdquo; The drafter fixed it once and the verifier passed the revised note."))
+    dis = [r for r in av["reviews"] if not r.get("agrees")]
+    for r in dis[:2]:
+        rough.append((f"{E(r['account_name'])} is {E(r['computed_status'].replace('_', ' '))} by the formula, and the reviewer would call it {E(r['proposed_status'].replace('_', ' '))}",
+            f"{E(r['status_reason'])} The status rules count only a risk band, an open P1 ticket, a high-severity adoption signal and expansion evidence, so a relationship gap can sit under Green. The pack shows both and changes nothing; the CSM decides."))
+    for d in av["drafts"]:
+        rv = d["review"]
+        if rv:
+            flags = [c for c in rv.get("checks", []) if c["result"] != "ok" and c.get("reason")]
+            if flags:
+                rough.append(("A clean, verified email is still held, and not every hold reason is a real problem",
+                    "The gatekeeper recorded <b>hold</b> for the one email: " + "; ".join(E(c["id"] + ": " + c["reason"][:150]) for c in flags[:3]) + ". Some of these (a past date the email quotes from the customer&rsquo;s own data) are over-cautious, and the country list is the company&rsquo;s to set. Nothing can be sent in this setup anyway."))
+        if "vans off the road" in d["body"] and d["verdict"] and d["verdict"]["verdict"] == "pass":
+            rough.append(("A verifier can pass a phrase the facts do not back",
+                "The draft to a taxi firm says &ldquo;vans off the road&rdquo;. Nothing on file says what vehicles they run, and the verifier passed it. A person reading the draft catches this; the checks do not."))
+    return works, rough
+
 def example_index_page(ex):
     kind, co = ex["kind"], ex["company"]; run = ex["run"]; t = ex["digest_text"]
     CTX.update(cur=kind, what="index", depth=2)
+    av = agent_view(ex)
     steps = [lab for lab, rc in ex["steps"] if rc == 0]
     ans = dict(ex["cfg"]["answers"])
     # top actions
@@ -1151,6 +1263,10 @@ def example_index_page(ex):
     if st: tiles = "".join(f'<div class="stat"><b>{v}</b><span>{lab}</span></div>' for v, lab in ((st[0], "red"), (st[1], "yellow"), (st[2], "green + expansion"), (st[3], "green")))
     inputs = "".join(f'<div class="card" style="margin-bottom:16px"><h3>{title}</h3><p class="small muted"><code>{E(rel.split("data/inbox/")[1])}</code>. {note}</p>{csv_table(run / rel, cols, filt, lim)}</div>' for title, rel, cols, filt, lim, note in ex["inputs"])
     rough = rough_notes(ex); caught = caught_notes(ex)
+    if av:
+        aw, ar = agent_notes(av)
+        caught = caught + aw
+        rough = [r for r in rough if not r[0].startswith(("Plain-words warnings need a reader", "A contact with no name"))] + ar
     rough_html = "".join(f'<div class="card"><span class="tag wip" style="margin:0 0 8px">still rough</span><h3>{a}</h3><p>{b}</p></div>' for a, b in rough) or '<p class="muted">Nothing rough was found by the checks this page runs on its own output.</p>'
     caught_html = "".join(f'<div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>{a}</h3><p>{b}</p></div>' for a, b in caught)
     fs = ex["log"].get("fact sheet", "")
@@ -1165,12 +1281,22 @@ def example_index_page(ex):
     why = why.split("\nWhat the status does not count")[0].strip() if why else ""
     whom = re.match(r"([^\n]+) is ", why)
     seg = ans.get("segment", "")
+    if av:
+        pl = av["plan"].get("accounts") or []
+        notice_html = (f'<div class="notice" style="margin-top:0"><b>What was and was not run.</b> Run for real: set-up, ingest, metrics, every trigger script, ranking, status, the board and the digest ({len(steps)} script steps). <b>Then the model agents were played</b>, each as a separate Claude agent reading the same files and running the same scripts, in the daily-scan order: signal-triage, transcript-reader, adoption-monitor, risk-sentinel, expansion-scout, the quiet-risk review, account-reviewer, briefing-writer, engagement-drafter, evidence-verifier and send-gatekeeper. '
+            f'To keep the run short, the account-reviewer read {len(av["reviews"])} of the {len(pl)} accounts its plan named and the drafter wrote for the top accounts only. <b>Not run:</b> the change-watcher, and every outward write (Slack, Gmail, Gainsight, Salesforce): they are parked, and nothing was sent. What the agents wrote is saved in <code>showcase/examples/agent_runs/{kind}</code> and nothing is hand-written into these pages.</div>')
+        agents_html = f'<section><div class="wrap"><span class="eyebrow">Agents</span><h2>What the model agents added</h2><p class="lede">The scripts propose; the agents read what a script cannot (a customer&rsquo;s own words, whether a note explains a drop) and write the signals, a second opinion on each account, and the plain-words opening of the digest.</p>{agent_section(ex, av)}</div></section>'
+        drafts_html = drafts_section(ex, av)
+    else:      # no saved agent run for this example: say so; nothing is made up
+        notice_html = f'<div class="notice" style="margin-top:0"><b>What was and was not run.</b> Run for real: set-up, ingest, metrics, every trigger script, ranking, status, the board and the digest ({len(steps)} script steps). <b>Not run:</b> the model agents, so this is the scripts&rsquo; reading with no judgement layer and no drafts. Save a run with <code>showcase/examples/save_agent_run.py</code> to show them.</div>'
+        agents_html = ""
+        drafts_html = '<span class="eyebrow">Drafts</span><h2>No drafts in this sample</h2><p class="lede">Drafts are written by the engagement-drafter, a model agent, which was not run for this sample. None are made up.</p>'
     body = sample_head(ex["title"],
-        f"A sample of what the pack makes of {ex['count']}: {E(ex['words'])} instead of seats. Run on the current pack with its scripts only, then laid out here. It shows the pack on a business like this, rough edges included.",
+        f"A sample of what the pack makes of {ex['count']}: {E(ex['words'])} instead of seats. " + ("Run on the current pack: the scripts, then the model agents in the daily-scan order, then laid out here. " if av else "Run on the current pack with its scripts only, then laid out here. ") + "It shows the pack on a business like this, rough edges included.",
         f"A throwaway copy of the pack, set up for {co} by the scripted set-up interview and then run with <code>showcase/examples/run_example.py {kind}</code>; the exports come from <code>showcase/examples/gen_{kind}.py</code>. Run date {fmt_date(ex['date'])}.")
     body += f"""
 <section style="border-top:0;padding-top:8px"><div class="wrap">
-<div class="notice" style="margin-top:0"><b>What was and was not run.</b> Run for real: set-up, ingest, metrics, every trigger script, ranking, status, the board and the digest ({len(steps)} script steps). <b>Not run:</b> the model agents. The adoption-monitor, risk-sentinel and expansion-scout normally review what the scripts propose; the transcript-reader, account-reviewer and briefing-writer add reading, a whole-account view and a plain-words opening; the engagement-drafter writes drafts. As in the pack&rsquo;s own tests, every candidate a script marked standard was passed through as confirmed. So this is the <b>scripts&rsquo; reading with no judgement layer</b>, and no draft was written; nothing is hand-written into these pages.</div>
+{notice_html}
 <div class="grid g2" style="margin-top:20px">
 <div class="card"><h3>The company</h3><p><b>{co}</b> sells {ex['sells']}</p><p class="small muted">Set up in the CSM&rsquo;s own words: it counts <b>{E(ex['words'])}</b>; white glove is decided by <code>{E(seg)}</code>; competitors and the weekly brief come from set-up too.</p></div>
 <div class="card"><h3>Where to look</h3><p><a href="digest.html">The daily digest</a>: the seven actions, with evidence.<br><a href="board.html">The account board</a>: every account by status.<br><a href="#drafts">Drafts</a> and the <a href="#brief">weekly brief</a>: what was and was not produced.</p></div>
@@ -1194,14 +1320,10 @@ def example_index_page(ex):
 <div class="mono-block">{E(why)}</div>
 </div></section>
 
+{agents_html}
+
 <section id="drafts"><div class="wrap">
-<span class="eyebrow">Drafts</span>
-<h2>No drafts in this sample: what a drafter would start from</h2>
-<p class="lede">Drafts are written by the engagement-drafter, a model agent, so none exist here and none are made up. What a script produced is the <b>fact sheet</b>, the only place a draft may take a figure from, and the <b>playbooks</b>, rendered in this company&rsquo;s words. The Tallyroot sample has <a href="../drafts.html">real drafts and the checks that stopped some</a>.</p>
-<div class="card"><h3>{E(fs_head.replace(' -> ', ' (')[:140])}</h3>
-<div class="mono-block">{E(chr(10).join(fs_lines))}</div>
-<p class="small muted">The first {len(fs_lines)} customer-safe facts. {nplay} further lines are playbook guidance for the CSM only and never reach customer copy.</p></div>
-{plays}
+{drafts_html}
 </div></section>
 
 <section id="brief"><div class="wrap">
@@ -1262,7 +1384,15 @@ def main():
         build(f"samples/{k}/board.html", k, "board", 2, board_page, ex)
     for rel, text in pages.items(): (out / rel).write_text(text)
     shutil.copy(run / "site/board.html", out / "samples/board-page.html")
-    for k, ex in exs.items(): shutil.copy(ex["run"] / "site/board.html", out / f"samples/{k}/board-page.html")
+    for k, ex in exs.items():
+        txt = (ex["run"] / "site/board.html").read_text()
+        src = AGENT_RUNS / k / "draft_files"
+        if src.is_dir():        # the board links to the drafts the agents wrote: serve them beside the page
+            dst_d = out / f"samples/{k}/draft_files"
+            if dst_d.exists(): shutil.rmtree(dst_d)
+            shutil.copytree(src, dst_d, ignore=shutil.ignore_patterns("*.verdict.json", "*.review.json", "*.send_request.json"))
+            txt = txt.replace("../drafts/", "draft_files/")
+        (out / f"samples/{k}/board-page.html").write_text(txt)
     dst = out / "samples/brief"
     if a.refresh_brief or not dst.exists():
         if dst.exists(): shutil.rmtree(dst)

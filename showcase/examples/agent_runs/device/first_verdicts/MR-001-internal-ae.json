@@ -1,0 +1,106 @@
+{
+ "verdict": "fail",
+ "draft": "drafts/2026-11-20/MR-001-internal-ae.md",
+ "account_id": "MR-001",
+ "at": "2026-11-27T13:52:14.963868+00:00",
+ "checks": [
+  {
+   "check": "N1 header has every required field, kind internal_note, and no recipient or message class",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N4 audience is ae, support, marketing or self",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N2 the note is at most 150 words",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N3 a 'Your next steps' checklist of 3 to 5 lines follows the note",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the note comes from a fact listed in facts_used; in the checklist, from a fact or the playbook's steps and internal tasks",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N5 no quotation longer than 40 words",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 words about price, discount, contract term, roadmap, guarantee or SLA",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D26 the plan weighs the playbook against the account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27 the wording is the drafter's own, not copied from the playbook or the skill's example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every claim in the note (what happened, the record id and date, the renewal timing, the ask) is true to the evidence on the fact sheet",
+   "result": "fail",
+   "detail": "Most claims trace: 73 days, 1 February 2027, 12-month term (F8, F13), direct (F14), no renewal record (F24), ticket 9007 P2 14 November 2026 and subject (F28), firmware and renewal-pause text (F20, matches ticket 9007 in cases.csv), enrolment 192 and 272 of 400 (F6, F22), Pat (F15). But the ask line Renew on current terms rests on no fact: F11 says only no new products and no expansion pitch; nothing on the sheet sets or records current terms as the position. Remove current terms or word it as a question for the AE."
+  },
+  {
+   "check": "J2 what the note says about the account is a fair reading of the signals, at the lower severity when in doubt",
+   "result": "ok",
+   "detail": "States the measured enrolment readings and what the open ticket says, with no cause asserted by us; Blocker on file is a fair reading of a ticket that itself says renewal talks may pause. Plan weighs the account own signals and departs from the play with reasons."
+  },
+  {
+   "check": "J3 no competitor is characterised: the note reports what the evidence says and nothing more",
+   "result": "ok",
+   "detail": "No competitor named or characterised."
+  },
+  {
+   "check": "J5 no quote from a call beyond 40 words, nothing about another customer, no promise of price, discount, term or roadmap date",
+   "result": "fail",
+   "detail": "Renew on current terms, in the Ask paragraph, proposes a contract-term position for the customer renewal; a note may not propose or imply a promise of price, discount or term. No call quoted, no other customer, ticket text is reported as the ticket, not a call."
+  }
+ ],
+ "must_fix": [
+  "J1: Most claims trace: 73 days, 1 February 2027, 12-month term (F8, F13), direct (F14), no renewal record (F24), ticket 9007 P2 14 November 2026 and subject (F28), firmware and renewal-pause text (F20, matches ticket 9007 in cases.csv), enrolment 192 and 272 of 400 (F6, F22), Pat (F15). But the ask line Renew on current terms rests on no fact: F11 says only no new products and no expansion pitch; nothing on the sheet sets or records current terms as the position. Remove current terms or word it as a question for the AE.",
+  "J5: Renew on current terms, in the Ask paragraph, proposes a contract-term position for the customer renewal; a note may not propose or imply a promise of price, discount or term. No call quoted, no other customer, ticket text is reported as the ticket, not a call."
+ ],
+ "draft_sha256": "97da0da0f7e4b6f0b396a42084893c27c2c6c4f2426d401149afafde1ee01511",
+ "send_request_sha256": null,
+ "fail_count": 1,
+ "dropped": false
+}

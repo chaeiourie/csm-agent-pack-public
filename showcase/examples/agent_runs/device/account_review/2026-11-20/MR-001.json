@@ -1,0 +1,30 @@
+{
+ "date": "2026-11-20",
+ "account_id": "MR-001",
+ "account_name": "Hollin Haulage",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "yellow",
+ "proposed_status": "yellow",
+ "agrees": true,
+ "story": "Hollin Haulage uses Marrowlake Tracker Cloud for live tracking, but enrolment has fallen steadily and a P2 ticket blames a firmware change for trackers going silent. The customer says renewal talks may pause. Signals agree on one story: a technical fault threatening a renewal with no opportunity on file. No CSM notes and no calls to read.",
+ "main_concern": "Open P2 ticket 9007 is driving the enrolment drop and the customer links it to renewal talks.",
+ "status_reason": "Agree with computed yellow. The drop looks fault-driven rather than a decision to leave, and the active share has held up better. Red is arguable given the renewal threat; I take the lower severity.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "tickets",
+   "record_id": "9007",
+   "date": "2026-11-14",
+   "quote": "We may have to pause renewal talks until this is fixed."
+  },
+  {
+   "source": "telemetry",
+   "record_id": "MR-001",
+   "date": "2026-11-19",
+   "quote": "enrolled 192 of 400 licensed (48.0%); 68.0% on 2026-10-22"
+  }
+ ],
+ "what_would_change_my_mind": "Red if ticket 9007 stays unresolved or the customer confirms renewal talks are paused. Green if the fix lands and enrolment recovers.",
+ "originated_action": null
+}

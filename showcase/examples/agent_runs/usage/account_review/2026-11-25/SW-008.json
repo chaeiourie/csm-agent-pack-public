@@ -1,0 +1,30 @@
+{
+ "date": "2026-11-25",
+ "account_id": "SW-008",
+ "account_name": "Harborview Insurance",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "yellow",
+ "proposed_status": "yellow",
+ "agrees": true,
+ "story": "Harborview's API calls have read nothing since 2026-10-31, after a ticket said their champion left, and the renewal on 2027-02-28 is inside the T-120 gate with no opportunity on file. Signals tell one story of drift, but no CSM note or call says whether usage stopped or the feed broke.",
+ "main_concern": "Usage stopped, champion gone and renewal close; cause of the silence is unknown.",
+ "status_reason": "Agrees with computed yellow. Red is possible, but no exit language exists and the usage stop may be a broken feed; lower severity chosen.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "signals",
+   "record_id": "adoption-A-04-SW-008-2026-11-25-usage",
+   "date": "2026-11-25",
+   "quote": "last API calls reading 2026-10-31; last non-zero 2026-10-31"
+  },
+  {
+   "source": "tickets",
+   "record_id": "c1007",
+   "date": "2026-09-15",
+   "quote": "Our champion Priya has left the company; please update contacts."
+  }
+ ],
+ "what_would_change_my_mind": "Customer confirming usage stopped or a lapse of the renewal would support red; a feed fix showing normal calls and a named new champion would support green.",
+ "originated_action": null
+}

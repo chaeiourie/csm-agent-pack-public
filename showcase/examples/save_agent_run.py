@@ -22,13 +22,12 @@ def keep(rel, to=None):
 for k in ("adoption", "risk", "expansion", "quiet", "wins"):
     keep(f"signals/{k}/{day}.jsonl")
 keep(f"signals/expansion/{day}.ticket_labels.json")
-keep(f"state/briefing/{day}.json")
+keep(f"state/briefing/{day}.json", f"briefing/{day}.json")
 for p in sorted((run / f"state/account_review/{day}").glob("*.json")):
-    if p.name != "plan.json": keep(f"state/account_review/{day}/{p.name}")
+    keep(f"state/account_review/{day}/{p.name}", f"account_review/{day}/{p.name}")
 for p in sorted((run / f"drafts/{day}").glob("*")):
-    if p.name.endswith((".md", ".verdict.json", ".send_request.json", ".review.json")) and ".plan" not in p.name and ".prep" not in p.name: keep(f"drafts/{day}/{p.name}")
-    if p.name.endswith((".plan.md", ".prep.md")): keep(f"drafts/{day}/{p.name}")
-for f in sorted((run / f"state/send_reviews").glob("*")) if (run / "state/send_reviews").is_dir() else []: keep(f"state/send_reviews/{f.name}")
+    if p.name.endswith((".md", ".verdict.json", ".send_request.json", ".review.json")) and ".plan" not in p.name and ".prep" not in p.name: keep(f"drafts/{day}/{p.name}", f"draft_files/{day}/{p.name}")
+    if p.name.endswith((".plan.md", ".prep.md")): keep(f"drafts/{day}/{p.name}", f"draft_files/{day}/{p.name}")
 for name, v in firsts.items():
     (dst / "first_verdicts").mkdir(exist_ok=True); shutil.copy(v, dst / "first_verdicts" / f"{name}.json")
 (dst / "RUN.json").write_text(json.dumps({"kind": kind, "run_date": day}) + "\n")
