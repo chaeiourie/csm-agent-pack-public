@@ -313,3 +313,15 @@ section[id$="-s"] { padding: 40px 0; }
 .fit.yes { border-top: 4px solid var(--green); } .fit.yes .mark { background: var(--green-soft); color: var(--green); }
 .fit.no { border-top: 4px solid var(--red); } .fit.no .mark { background: var(--red-soft); color: var(--red); }
 .half .who { align-self: flex-start; }
+
+/* fit grid: who the beta is for, by dimension */
+.fitgrid { display: grid; gap: 14px; margin-top: 8px; }
+.fitrow { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+.fitrow > h3 { margin: 0; font-size: 1.1rem; }
+.fitcell { border-radius: 10px; padding: 12px 14px; font-size: .93rem; color: var(--ink-2); min-width: 0; overflow-wrap: anywhere; border-left: 4px solid var(--green); background: var(--green-soft); }
+.fitcell.no { border-left-color: var(--red); background: var(--red-soft); }
+.fitcell p { margin: 0 0 6px; } .fitcell p:last-child { margin: 0; } .fitcell b { color: var(--ink); }
+.fitcell ul { margin: 0; padding-left: 1.2em; } .fitcell li { margin-bottom: 4px; }
+.tagline { display: block; font: 700 .72rem/1 var(--font); letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px; color: var(--green); }
+.fitcell.no .tagline { color: var(--red); }
+@media (min-width: 860px) { .fitrow { grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
