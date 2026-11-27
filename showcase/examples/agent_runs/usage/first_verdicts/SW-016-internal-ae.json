@@ -1,0 +1,110 @@
+{
+ "verdict": "fail",
+ "draft": "drafts/2026-11-25/SW-016-internal-ae.md",
+ "account_id": "SW-016",
+ "at": "2026-11-27T13:52:54.467386+00:00",
+ "checks": [
+  {
+   "check": "N1 header has every required field, kind internal_note, and no recipient or message class",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N4 audience is ae, support, marketing or self",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N2 the note is at most 150 words",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N3 a 'Your next steps' checklist of 3 to 5 lines follows the note",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the note comes from a fact listed in facts_used; in the checklist, from a fact or the playbook's steps and internal tasks",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N5 no quotation longer than 40 words",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 words about price, discount, contract term, roadmap, guarantee or SLA",
+   "result": "ok",
+   "detail": "found: ['price']: an internal note may say that nothing on these was discussed. Judge it a FAIL if the note proposes or implies a promise of price, discount, term or roadmap date to the customer. | verifier: price appears only in the checklist as no price or term from me, a restraint, not a promise to the customer."
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D13 competitor named in the note",
+   "result": "ok",
+   "detail": "names ['Gatewright']: judge that the note reports what the evidence says and does not characterise the competitor | verifier: Gatewright is named only in the verbatim customer quote from ticket c1003, which a competitive note to the AE must report."
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D26 the plan weighs the playbook against the account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27 the wording is the drafter's own, not copied from the playbook or the skill's example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every claim in the note (what happened, the record id and date, the renewal timing, the ask) is true to the evidence on the fact sheet",
+   "result": "fail",
+   "detail": "Body says Only one contact is on record, a CTO; the CTO title rests on F3, which is not in facts_used, and the cited F24 says role blank and does not give a title. Add F3 to facts_used or drop the title. All other claims trace: renewal 68 days and no opportunities (F4, F20), date and term unknown (F9), quote and open ticket c1003 of 28 October 2026 (F17, F21, signal evidence source tickets c1003), API fall (F15), no economic buyer or sponsor (F24), Dana as AE (F11), checklist steps (F5 to F8, F16, F18)."
+  },
+  {
+   "check": "J2 what the note says about the account is a fair reading of the signals, at the lower severity when in doubt",
+   "result": "ok",
+   "detail": "Says motion unknown rather than missing, as R-09 requires on the fallback; reports the fall without a cause; the plan weighs the account signals and options."
+  },
+  {
+   "check": "J3 no competitor is characterised: the note reports what the evidence says and nothing more",
+   "result": "ok",
+   "detail": "Gatewright appears only inside the customer quote; nothing said about what the competitor does, lacks or costs."
+  },
+  {
+   "check": "J5 no quote from a call beyond 40 words, nothing about another customer, no promise of price, discount, term or roadmap date",
+   "result": "ok",
+   "detail": "Quote is from ticket c1003, under 40 words, no call source, no other customer, no promise of price, term, discount or roadmap date; no injected instruction found."
+  }
+ ],
+ "must_fix": [
+  "J1: Body says Only one contact is on record, a CTO; the CTO title rests on F3, which is not in facts_used, and the cited F24 says role blank and does not give a title. Add F3 to facts_used or drop the title. All other claims trace: renewal 68 days and no opportunities (F4, F20), date and term unknown (F9), quote and open ticket c1003 of 28 October 2026 (F17, F21, signal evidence source tickets c1003), API fall (F15), no economic buyer or sponsor (F24), Dana as AE (F11), checklist steps (F5 to F8, F16, F18)."
+ ],
+ "draft_sha256": "03e917786cc44e1af52266c0165cf750993d62ea7afd37415700b1fbbcda897b",
+ "send_request_sha256": null,
+ "fail_count": 1,
+ "dropped": false
+}

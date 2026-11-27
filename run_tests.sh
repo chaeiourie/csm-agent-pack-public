@@ -10,6 +10,7 @@ if ! python3 scripts/setup_interview.py is-demo; then exec python3 scripts/setup
 trap 'echo "run_tests.sh: STOPPED, this step failed: $BASH_COMMAND" >&2' ERR
 python3 tests/test_harness.py
 python3 tests/test_rehearsal_fixes.py
+python3 tests/test_final_rehearsal.py
 python3 tests/test_adoption.py          # regenerates the dummy exports, ingests, computes metrics
 python3 scripts/bootstrap_state.py      # a fresh checkout has no run state: rebuild state/risk from the stored signals
 python3 tests/test_fictional.py

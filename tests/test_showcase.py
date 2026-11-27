@@ -22,9 +22,10 @@ check("every sample page exists", all(p.exists() for p in sample_pages), [str(p)
 check("every sample page carries the company-type switcher with all three types", all(p.exists() and p.read_text().count('class="ctype-t"') == 1 and all(w in p.read_text() for w in ("Seat-priced", "Device-priced", "Usage-priced")) for p in sample_pages))
 for k, co in (("device", "Marrowlake"), ("usage", "Streamwell")):
     t = (SC / "samples" / k / "index.html").read_text()
-    check(f"{k} example: says the model agents were not run and nothing is hand-written", "Not run:" in t and "no judgement layer" in t and "nothing is hand-written" in t)
+    check(f"{k} example: says which agents were played, what was not run, and that nothing is hand-written", "What was and was not run" in t and "Then the model agents were played" in t and "Not run:" in t and "nothing is hand-written" in t)
     check(f"{k} example: shows an input sample, outputs and a still-rough section", "What this CSM" in t and "What the pack made of it" in t and "Still rough" in t)
-    check(f"{k} example: no draft is shown as written (drafts are agent work)", "No drafts in this sample" in t)
+    check(f"{k} example: drafts shown are the agents' own, with the verifier's verdict (and a fail where one happened)", "The drafts the engagement-drafter wrote" in t and "Verifier:" in t and "First draft: verifier fail" in t)
+    check(f"{k} example: an agents section shows the reviews and the briefing", "What the model agents added" in t and "whole-account review" in t and "briefing-writer" in t)
     check(f"{k} example pages name only {co} as the company, never another sample company", all(o not in re.sub(r'<nav class="ctype".*?</nav>', "", (SC / "samples" / k / "digest.html").read_text(), flags=re.S) for o in ("Tallyroot", "Streamwell" if k == "device" else "Marrowlake")))
 
 # every relative link in the built site resolves

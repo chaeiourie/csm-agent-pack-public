@@ -1,0 +1,30 @@
+{
+ "date": "2026-11-20",
+ "account_id": "MR-005",
+ "account_name": "Fellside Buses",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "green",
+ "proposed_status": "yellow",
+ "agrees": false,
+ "story": "Fellside Buses uses live tracking steadily, but its champion has left, only one other contact is active, trip reports and driver scoring are unused, and the renewal is close with no renewal record. Usage is flat and calm; the relationship is thin. No CSM note, call or ticket text exists.",
+ "main_concern": "Champion left and renewal is near with no renewal conversation on record.",
+ "status_reason": "Usage is steady, but the champion has left, one contact remains active and no renewal record exists inside the T-90 gate. The formula scored the champion loss 0, so green hides the relationship gap.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "signals",
+   "record_id": "risk-R-04-MR-005-isla.keane-2026-11-20",
+   "date": "2026-11-20",
+   "quote": "Champion contact status: Left; last activity 2026-06-12"
+  },
+  {
+   "source": "signals",
+   "record_id": "risk-R-09-MR-005-renewal-2026-11-20",
+   "date": "2026-11-20",
+   "quote": "renewal date 2027-01-20 (export); no opportunities in this file"
+  }
+ ],
+ "what_would_change_my_mind": "A new named champion, or a confirmed renewal conversation with the remaining contact, would move me to green. A CSM note saying the left champion was replaced would too.",
+ "originated_action": null
+}

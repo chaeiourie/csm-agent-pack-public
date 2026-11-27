@@ -1,0 +1,44 @@
+{
+ "date": "2026-11-20",
+ "written_by": "briefing-writer",
+ "action_ids": [
+  "act-MR-001-A-04-2026-11-20",
+  "act-MR-003-A-14-2026-11-20",
+  "act-MR-015-R-07-2026-11-20",
+  "act-MR-001-R-09-2026-11-20",
+  "act-MR-006-E-01-2026-11-20",
+  "act-MR-010-R-09-2026-11-20",
+  "act-MR-005-R-04-2026-11-20"
+ ],
+ "headline": "Hollin Haulage comes first today: devices stopped reporting after a firmware change and renewal talks may pause.",
+ "story": [
+  "Hollin Haulage has an open P2 ticket 9007 and enrolment fell from 68.0% to 48.0%. The renewal check on the same account is part of the same story: if talks pause, the renewal is exposed. Check the ticket first.",
+  "Dunmore Cold Chain's telematics gateway certificate expires in 7 days, so it is the next thing that cannot wait.",
+  "Fellside Buses shows green, but the champion Isla Keane is marked Left and the account review proposes yellow. Treat it as a relationship gap, not routine. Kielder Coaches' renewal check is routine today."
+ ],
+ "order": [
+  "act-MR-001-A-04-2026-11-20",
+  "act-MR-003-A-14-2026-11-20",
+  "act-MR-005-R-04-2026-11-20",
+  "act-MR-015-R-07-2026-11-20",
+  "act-MR-001-R-09-2026-11-20",
+  "act-MR-006-E-01-2026-11-20",
+  "act-MR-010-R-09-2026-11-20"
+ ],
+ "order_reasons": {
+  "act-MR-005-R-04-2026-11-20": "High severity, champion has left and the review disagrees with the green colour; it should not sit behind medium items.",
+  "act-MR-015-R-07-2026-11-20": "Open P1 ticket stays important but moves below the high-severity items.",
+  "act-MR-001-R-09-2026-11-20": "Same account as the first action; read it after the ticket check.",
+  "act-MR-006-E-01-2026-11-20": "Over-licence is a true-up conversation, not urgent today.",
+  "act-MR-010-R-09-2026-11-20": "Routine renewal check with no trouble signals today."
+ },
+ "merges": [
+  {
+   "ids": [
+    "act-MR-001-A-04-2026-11-20",
+    "act-MR-001-R-09-2026-11-20"
+   ],
+   "why": "Both are about Hollin Haulage: the stopped devices and the renewal conversation."
+  }
+ ]
+}

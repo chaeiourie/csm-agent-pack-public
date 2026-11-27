@@ -1,0 +1,30 @@
+{
+ "date": "2026-11-20",
+ "account_id": "MR-009",
+ "account_name": "Jesmond Cabs",
+ "segment": "scale",
+ "written_by": "account-reviewer",
+ "computed_status": "yellow",
+ "proposed_status": "yellow",
+ "agrees": true,
+ "story": "Jesmond Cabs is a small taxi fleet whose champion and fleet controller were active in late October and early November, but device readings stopped on 2026-10-15 while other accounts report up to 2026-11-19. The 90.0% activation figure is stale, so we cannot tell whether enrolment stopped or the feed broke.",
+ "main_concern": "No device reading since 2026-10-15 and nothing explains it; adoption health cannot be assessed from stale data.",
+ "status_reason": "Agree with computed yellow. The feed gap is unexplained and may be a data fault, not churn; contacts are active and the risk band is green, so red is not supported.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "signals",
+   "record_id": "adoption-A-04-MR-009-2026-11-20-feed",
+   "date": "2026-11-20",
+   "quote": "last device reading 2026-10-15; other accounts report up to 2026-11-19"
+  },
+  {
+   "source": "telemetry",
+   "record_id": "MR-009",
+   "date": "2026-10-15",
+   "quote": "enrolled 54 of 60 licensed (90.0%)"
+  }
+ ],
+ "what_would_change_my_mind": "A fresh feed showing usage held would make it green; confirmed enrolment stopping or a contact leaving would make it red.",
+ "originated_action": null
+}

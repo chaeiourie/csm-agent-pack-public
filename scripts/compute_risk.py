@@ -184,6 +184,7 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
         if why:
             tix = [t for t in a.get("tickets") or [] if sw.is_p1(t.get("priority")) or (known and sw.ticket_is_open(t))]
             def tq(t):
+                t = {**t, "subject": t.get("subject") or f"ticket {t.get('id')}, no subject in the export"}   # body-only exports: say so, never print "None"
                 st = t.get("status") or ("open or closed: not available" if not known else "status not available")
                 if known: return first_words(f"{t.get('priority')} {t.get('status')}: {t.get('subject')}", 40)
                 return first_words(f"{t.get('priority') or 'priority not available'} ({st}): {t.get('subject')}", 40)

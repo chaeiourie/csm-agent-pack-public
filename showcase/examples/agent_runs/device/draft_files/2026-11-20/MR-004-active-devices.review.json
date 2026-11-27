@@ -1,0 +1,197 @@
+{
+ "request": "drafts/2026-11-20/MR-004-active-devices.send_request.json",
+ "account_id": "MR-004",
+ "class_key": "usage-drop-check/v1/en",
+ "play": "usage-drop-check",
+ "message_type": "service",
+ "recipient_country": "United Kingdom",
+ "checks": [
+  {
+   "id": "R1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R3",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "R7",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P3",
+   "result": "flag",
+   "reason": "country 'United Kingdom' is not in the record or in config/compliance.json",
+   "source": "script"
+  },
+  {
+   "id": "P4",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P6",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "P7",
+   "result": "ok",
+   "reason": "disclosure requirement unknown (config/compliance.json): not required today",
+   "source": "script"
+  },
+  {
+   "id": "V2",
+   "result": "flag",
+   "reason": "risk band changed to yellow today",
+   "source": "script"
+  },
+  {
+   "id": "V3",
+   "result": "flag",
+   "reason": "mentions a date already past: ['19 November 2026', '8 October 2026']",
+   "source": "script"
+  },
+  {
+   "id": "V5",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "V7",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B1",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "B2",
+   "result": "ok",
+   "reason": "",
+   "source": "script"
+  },
+  {
+   "id": "C2",
+   "result": "ok",
+   "reason": "plain, offers help, no pressure or hype",
+   "source": "agent"
+  },
+  {
+   "id": "C3",
+   "result": "ok",
+   "reason": "uses their own device counts and dates from the record",
+   "source": "agent"
+  },
+  {
+   "id": "C5",
+   "result": "ok",
+   "reason": "one yes or no ask for a short call; the planned-cause reply is an easy alternative",
+   "source": "agent"
+  },
+  {
+   "id": "P5",
+   "result": "ok",
+   "reason": "nothing from the 9 November call is quoted or attributed",
+   "source": "agent"
+  },
+  {
+   "id": "V1",
+   "result": "ok",
+   "reason": "Tracker Cloud is owned; active share fell per telemetry",
+   "source": "agent"
+  },
+  {
+   "id": "V4",
+   "result": "ok",
+   "reason": "Transport Manager and champion, fits a usage question",
+   "source": "agent"
+  },
+  {
+   "id": "V6",
+   "result": "ok",
+   "reason": "no claim about their business; vans off the road is a hypothetical example only",
+   "source": "agent"
+  },
+  {
+   "id": "L1",
+   "result": "ok",
+   "reason": "no lessons accepted for this class",
+   "source": "agent"
+  }
+ ],
+ "flags": [
+  "P3 country 'United Kingdom' is not in the record or in config/compliance.json",
+  "V2 risk band changed to yellow today",
+  "V3 mentions a date already past: ['19 November 2026', '8 October 2026']"
+ ],
+ "verdict": "hold",
+ "reasons": [
+  "P3 country 'United Kingdom' is not in the record or in config/compliance.json",
+  "V2 risk band changed to yellow today",
+  "V3 mentions a date already past: ['19 November 2026', '8 October 2026']"
+ ],
+ "request_sha256": "270226760c1d5d2cd05abfa1115169ecb2eacb4031f0db58380f2b748f2f8d2f",
+ "recorded_as": "hold"
+}

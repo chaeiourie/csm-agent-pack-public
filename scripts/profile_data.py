@@ -617,6 +617,15 @@ def plain_lines(p):
         if u["status"] == "degraded" and u.get("fallback"): out.append(f"  with limits: {u['id']} {u['name']}: {u['fallback']}")
     return out
 
+UNIT_ONLY = {"A-01", "A-02", "A-03", "A-05", "A-09", "R-06"}      # the checks that compare units in use with units bought
+def _volume_only():
+    """True when set-up said value is shown by a usage volume alone (company.json usage.value_basis), so unit counts are not the thing to measure."""
+    try:
+        import common
+        return ((common.company().get("usage") or {}).get("value_basis")) == "volume"
+    except Exception:
+        return False
+
 def to_markdown(p, checks=None):
     out = [f"# What the system can do with `{p['inbox']}`", "", f"Toolset (stack): **{p.get('stack_label', 'default')}** (`config/stacks/{p.get('stack', 'salesforce-gainsight')}.json`).", "",
            f"Use cases: **{p['summary']['active']} active**, **{p['summary']['degraded']} degraded**, **{p['summary']['inactive']} inactive**.", "",
@@ -636,7 +645,8 @@ def to_markdown(p, checks=None):
             line = f"- **{c['id']}** {c['name']} ({c['agent']})"
             if c.get("not_built"): line += ". Trigger not built yet"
             elif c.get("why") and "not readable" in c["why"]: line += f". Not assessed: {c['why']}"
-            elif c["missing_required"]: line += f". Missing: {', '.join(c['missing_required'])}"
+            elif c["missing_required"]:
+                line += (". Not applicable to a company priced by usage volume (no unit counts to compare); " if c["id"] in UNIT_ONLY and _volume_only() else ". ") + f"Missing: {', '.join(c['missing_required'])}"
             if c["using_derived"]: line += f". Derived: {', '.join(c['using_derived'])}"
             if c["missing_optional"]: line += f". Weaker without: {', '.join(c['missing_optional'])}"
             if c["fallback"]: line += f". Fallback: {c['fallback']}"

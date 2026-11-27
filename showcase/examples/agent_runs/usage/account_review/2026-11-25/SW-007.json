@@ -1,0 +1,30 @@
+{
+ "date": "2026-11-25",
+ "account_id": "SW-007",
+ "account_name": "Glasswing Labs",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "green_expansion",
+ "proposed_status": "green_expansion",
+ "agrees": true,
+ "story": "Glasswing Labs is a white-glove, usage-priced account whose API calls are over the monthly allowance, with a rising trend, and no CSM notes, contacts, calls or opportunities on file. Renewal is inside the T-180 gate with no recorded motion. Usage is strong, but nothing shows who the customer is talking to or how they feel.",
+ "main_concern": "Over-allowance usage and an unstarted renewal conversation, with no contacts, notes or opportunity on file, so expansion cannot be tied to a person.",
+ "status_reason": "Agree with computed status. Usage is over allowance and rising (derived), no risk signals scored. Doubt: no contacts, notes or calls, so sentiment is unknown.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "signals",
+   "record_id": "expansion-E-01-SW-007-2026-11-25-usage",
+   "date": "2026-11-25",
+   "quote": "API calls 7,633,510 in the latest window; allowance 5,000,000 (152.7%)"
+  },
+  {
+   "source": "signals",
+   "record_id": "risk-R-09-SW-007-renewal-2026-11-25",
+   "date": "2026-11-25",
+   "quote": "renewal date 2027-04-03 (export); no opportunities in this file"
+  }
+ ],
+ "what_would_change_my_mind": "A call or note showing the customer is unhappy about cost or evaluating alternatives, or the renewal conversation stalling, would move me to yellow.",
+ "originated_action": null
+}

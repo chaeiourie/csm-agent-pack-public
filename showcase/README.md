@@ -28,7 +28,13 @@ python3 showcase/examples/run_example.py usage  <folder-b>   # the same for Stre
 python3 showcase/build.py --run <demo copy> --example device=<folder-a> --example usage=<folder-b>
 ```
 
-`build.py` reads those copies and writes only inside `showcase/`. The two example companies run the scripts only: no model agent is
-run, so their pages say so and show no drafts. Their data comes from `showcase/examples/gen_*.py` (fixed seed, every address
-`.example`). The "works" and "still rough" notes on an example page are printed only when the run's own output still shows them.
+`build.py` reads those copies and writes only inside `showcase/`. The two example companies show agent output when
+`showcase/examples/agent_runs/<kind>/` holds a saved run: a person plays the model agents in the daily-scan order in the
+copy `run_example.py` made (transcript-reader, adoption-monitor, risk-sentinel, expansion-scout, the quiet-risk review,
+account-reviewer, briefing-writer, engagement-drafter, evidence-verifier, send-gatekeeper; then `scribe.py` without `--dry`
+to write the digest), then saves their files with
+`python3 showcase/examples/save_agent_run.py device|usage <copy> [<draft file name>=<first fail verdict json>]`.
+Without a saved run the page says the agents were not run and shows no drafts. Nothing is hand-written into the pages.
+Their data comes from `showcase/examples/gen_*.py` (fixed seed, every address `.example`). The "works" and "still rough"
+notes on an example page are printed only when the run's own output (or a saved agent file) still shows them.
 `--refresh-brief` also replaces the mirrored brief pages (off by default). `python3 tests/test_showcase.py` checks the result.

@@ -19,11 +19,11 @@
 <span class="eyebrow"><a href="../index.html" style="text-decoration:none">Samples</a> / Streamwell, fictional</span>
 <nav class="ctype" aria-label="Company type of the sample"><span class="ctype-l">Show the pack on a company that is</span><div class="ctype-t"><a href="../../samples/index.html"><b>Seat-priced</b><span>Tallyroot</span></a><a href="../../samples/device/index.html"><b>Device-priced</b><span>Marrowlake</span></a><a href="../../samples/usage/index.html" aria-current="true"><b>Usage-priced</b><span>Streamwell</span></a></div></nav>
 <h1 style="font-size:clamp(1.8rem,4vw,2.5rem)">Streamwell: a metered API priced by the call</h1>
-<p class="lede">A sample of what the pack makes of 28 invented customers: API calls, allowance (not seats) instead of seats. Run on the current pack with its scripts only, then laid out here. It shows the pack on a business like this, rough edges included.</p>
+<p class="lede">A sample of what the pack makes of 28 invented customers: API calls, allowance (not seats) instead of seats. Run on the current pack: the scripts, then the model agents in the daily-scan order, then laid out here. It shows the pack on a business like this, rough edges included.</p>
 <p class="provenance"><b>Source:</b> A throwaway copy of the pack, set up for Streamwell by the scripted set-up interview and then run with <code>showcase/examples/run_example.py usage</code>; the exports come from <code>showcase/examples/gen_usage.py</code>. Run date 25 November 2026.</p>
 </div></section>
 <section style="border-top:0;padding-top:8px"><div class="wrap">
-<div class="notice" style="margin-top:0"><b>What was and was not run.</b> Run for real: set-up, ingest, metrics, every trigger script, ranking, status, the board and the digest (31 script steps). <b>Not run:</b> the model agents. The adoption-monitor, risk-sentinel and expansion-scout normally review what the scripts propose; the transcript-reader, account-reviewer and briefing-writer add reading, a whole-account view and a plain-words opening; the engagement-drafter writes drafts. As in the pack&rsquo;s own tests, every candidate a script marked standard was passed through as confirmed. So this is the <b>scripts&rsquo; reading with no judgement layer</b>, and no draft was written; nothing is hand-written into these pages.</div>
+<div class="notice" style="margin-top:0"><b>What was and was not run.</b> Run for real: set-up, ingest, metrics, every trigger script, ranking, status, the board and the digest (31 script steps). <b>Then the model agents were played</b>, each as a separate Claude agent reading the same files and running the same scripts, in the daily-scan order: signal-triage, transcript-reader, adoption-monitor, risk-sentinel, expansion-scout, the quiet-risk review, account-reviewer, briefing-writer, engagement-drafter, evidence-verifier and send-gatekeeper. To keep the run short, the account-reviewer read 3 of the 17 accounts its plan named and the drafter wrote for the top accounts only. <b>Not run:</b> the change-watcher, and every outward write (Slack, Gmail, Gainsight, Salesforce): they are parked, and nothing was sent. What the agents wrote is saved in <code>showcase/examples/agent_runs/usage</code> and nothing is hand-written into these pages.</div>
 <div class="grid g2" style="margin-top:20px">
 <div class="card"><h3>The company</h3><p><b>Streamwell</b> sells Streamwell Metered API, billed per API call and per GB, with a committed monthly allowance for some plans and two add-ons (Streamwell Events and Streamwell Vault).</p><p class="small muted">Set up in the CSM&rsquo;s own words: it counts <b>API calls, allowance (not seats)</b>; white glove is decided by <code>column Segment = Strategic</code>; competitors and the weekly brief come from set-up too.</p></div>
 <div class="card"><h3>Where to look</h3><p><a href="digest.html">The daily digest</a>: the seven actions, with evidence.<br><a href="board.html">The account board</a>: every account by status.<br><a href="#drafts">Drafts</a> and the <a href="#brief">weekly brief</a>: what was and was not produced.</p></div>
@@ -40,9 +40,9 @@
 <section><div class="wrap">
 <span class="eyebrow">Output</span>
 <h2>What the pack made of it</h2>
-<div class="stats"><div class="stat"><b>0</b><span>red</span></div><div class="stat"><b>8</b><span>yellow</span></div><div class="stat"><b>3</b><span>green + expansion</span></div><div class="stat"><b>17</b><span>green</span></div></div>
+<div class="stats"><div class="stat"><b>0</b><span>red</span></div><div class="stat"><b>9</b><span>yellow</span></div><div class="stat"><b>3</b><span>green + expansion</span></div><div class="stat"><b>16</b><span>green</span></div></div>
 <p style="margin-top:20px"><b>The top of the digest</b> (<a href="digest.html">all seven, with evidence</a>):</p>
-<ol class="top-mini"><li>&#9888;&#65039; Brief the AE on the exit signal and open the renewal-risk conversation | Juniper Mobility | Keyword hit for exit signal (may not renew) in tickets c1008, said by customer. Renews 30 June 2027, in 217 days. Evidence: Intercom ticket c1008 of 21 November 2026.</li><li>&#9888;&#65039; Brief the AE on the exit signal and open the renewal-risk conversation | Lumen Freight | Keyword hit for exit signal (workload in-house) in tickets c1004, said by customer. Renews 15 August 2027, in 263 days. Evidence: Intercom ticket c1004 of 20 September 2026.</li><li>&#128310; Start the renewal conversation | Vantage Clinics | Renews 20 January 2027, in 56 days. Evidence: record of 25 November 2026.</li></ol>
+<ol class="top-mini"><li>&#9888;&#65039; Respond to the competitor evaluation | Pinecrest Bank | Pinecrest Bank said on 2026-10-28: &quot;Our new VP prefers Gatewright and wants a comparison by January.&quot; Renews 1 February 2027, in 68 days. Evidence: Intercom ticket c1003 of 28 October 2026.</li><li>&#9888;&#65039; Find out why API calls dropped | Pinecrest Bank | Pinecrest Bank api calls fell 38.0% (2,304,727 to 1,429,662) in the 30 days to 2026-11-25 against the 30 days before; nothing on record explains it, and an open ticket dated 2026-10-28 is on record (subject not available); white glove, live share not available. Renews 1 February 2027, in 68 days. Evidence: usage data of 26 October 2026; usage data of 25 November 2026.</li><li>&#9888;&#65039; Find out why API calls dropped | Harborview Insurance | Harborview Insurance has no API calls reading since 2026-10-31, 25 days before the usage export&#x27;s latest date (2026-11-25); nothing on record (no CSM note, no open ticket) explains it, so check with the customer whether usage stopped or the feed broke. Renews 28 February 2027, in 95 days. Evidence: usage data of 31 October 2026.</li></ol>
 <p style="margin-top:20px"><b>Why one account has its status</b> (the output of <code>why.py</code>, no model; <a href="board.html">the board</a> has every account):</p>
 <div class="mono-block">Glasswing Labs (white_glove) is Green + expansion on 25 November 2026.
 Why:
@@ -62,99 +62,56 @@ What would change it (nearest first):
   - A risk score of 50 makes it Red; it is at 0, 50 below. No single risk signal is worth that much; it would take more than one.</div>
 </div></section>
 
+<section><div class="wrap"><span class="eyebrow">Agents</span><h2>What the model agents added</h2><p class="lede">The scripts propose; the agents read what a script cannot (a customer&rsquo;s own words, whether a note explains a drop) and write the signals, a second opinion on each account, and the plain-words opening of the digest.</p>
+<div class="table-wrap"><table class="input-table" style="margin-bottom:8px"><thead><tr><th>Agent</th><th>Wrote</th><th>Outcome</th></tr></thead><tbody><tr><td>adoption-monitor</td><td>8 adoption signals</td><td>8 confirmed</td></tr><tr><td>risk-sentinel</td><td>26 risk signals</td><td>25 confirmed, 1 downgraded</td></tr><tr><td>expansion-scout</td><td>3 expansion signals</td><td>3 confirmed</td></tr><tr><td>risk-sentinel</td><td>4 quiet-risk indicators</td><td>4 confirmed</td></tr></tbody></table></div>
+<div class="card"><span class="who agent">briefing-writer</span><h3>Pinecrest Bank is the one that cannot wait: usage is falling and the new VP prefers Gatewright.</h3><p>Pinecrest Bank has two actions that are one story. API calls fell 38.0% (2,304,727 to 1,429,662), and on 2026-10-28 they wrote: &quot;Our new VP prefers Gatewright and wants a comparison by January.&quot; Renewal is 68 days away. Handle the drop and the competitor comparison together.</p><p>Harborview Insurance has no API calls reading since 2026-10-31 and nothing on record explains it. Ask the customer whether usage stopped or the feed broke. Lumen Freight said on 2026-09-20 they are moving the workload in-house; the renewal is 263 days away, so it is serious but not today&#x27;s emergency.</p><p>Juniper Mobility&#x27;s overage complaint dated 2026-11-21 is next. Vantage Clinics (56 days) and Cobalt Health GmbH (51 days) need only a check that the renewal conversation has started.</p><p class="small muted">It moved 7 of the digest&rsquo;s seven actions and merged 1 pair(s), each with a reason; a script refuses an added or dropped action, a figure not in its context and a promise. The computed rank is kept in the queue file.</p></div>
+<h3 style="margin-top:24px">The whole-account review: a second opinion, never a status</h3>
+<p class="muted">The account-reviewer reads one account end to end and proposes a status beside the computed one. It disagreed on 0 of 3 here. It adds no status; the CSM sees both.</p>
+<div class="table-wrap"><table class="input-table"><thead><tr><th>Account</th><th>Computed</th><th>Reviewer proposes</th><th>Main concern</th></tr></thead><tbody><tr><td>Glasswing Labs (white glove)</td><td>green expansion</td><td>green expansion</td><td>Over-allowance usage and an unstarted renewal conversation, with no contacts, notes or opportunity on file, so expansion cannot be tied to a person.</td></tr><tr><td>Harborview Insurance (white glove)</td><td>yellow</td><td>yellow</td><td>Usage stopped, champion gone and renewal close; cause of the silence is unknown.</td></tr><tr><td>Pinecrest Bank (white glove)</td><td>yellow</td><td>yellow</td><td>A new VP is steering toward a competitor comparison while API calls fall and the renewal conversation is not on record.</td></tr></tbody></table></div></div></section>
+
 <section id="drafts"><div class="wrap">
 <span class="eyebrow">Drafts</span>
-<h2>No drafts in this sample: what a drafter would start from</h2>
-<p class="lede">Drafts are written by the engagement-drafter, a model agent, so none exist here and none are made up. What a script produced is the <b>fact sheet</b>, the only place a draft may take a figure from, and the <b>playbooks</b>, rendered in this company&rsquo;s words. The Tallyroot sample has <a href="../drafts.html">real drafts and the checks that stopped some</a>.</p>
-<div class="card"><h3>Fact sheet for Pinecrest Bank (SW-016), white_glove, 2026-11-25 (drafts/2026-11-25/SW-016.facts.json</h3>
-<div class="mono-block">  F1  Account name: Pinecrest Bank
-  F2  Sender: Jo Park, Customer Success, Streamwell (jo.park@streamwell.example)
-  F3  Contact: name not available, CTO, marc@pinecrest.example, status active
- F11  Account executive: Dana Roy
- F15  [A-04, high, 2026-11-25] API calls fell 38.0% (2,304,727 to 1,429,662): the 30 days to 2026-11-25 against the 30 days before.</div>
-<p class="small muted">The first 5 customer-safe facts. 19 further lines are playbook guidance for the CSM only and never reach customer copy.</p></div>
-<details class="play"><summary><code>usage-drop-check</code>, rendered in Streamwell&rsquo;s words</summary><div class="mono-block"># usage-drop-check: API calls fell sharply
+<h2>The drafts the engagement-drafter wrote, and what the checkers said</h2>
+<p class="lede">These were written by the engagement-drafter, a model agent, from the fact sheet and the account&rsquo;s signals, and then read by the evidence-verifier. Nothing was sent: an internal note is never sent, and the one email shows the gatekeeper&rsquo;s own review. Names and addresses are invented.</p>
+<div class="notice" style="margin-top:0">The drafter weighs the playbook against the account instead of filling it in. Where the playbook&rsquo;s opening question would have read badly for this customer, it says so in the plan file and writes something else.</div>
+<div class="mail" style="margin-bottom:26px"><div class="mail-head"><dl><div><dt>To</dt><dd>internal note to the AE</dd></div><div><dt>Subject</dt><dd><b>Exit language from Juniper Mobility</b></dd></div><div><dt>Account</dt><dd>SW-010 (scale)</dd></div><div><dt>Play</dt><dd>exit-risk-response</dd></div></dl></div><div class="mail-body">Dana, a heads-up on Juniper Mobility.
 
-| | |
-|---|---|
-| Message type | service |
-| Automatic sending | eligible once the CSM has graduated the class and legal has signed; until then every message is held as a draft |
+What happened: in ticket c1008, opened 21 November 2026, the customer wrote &quot;We may not renew if the overage charges continue like this.&quot; The ticket is still open, priority normal. The export gives no subject and no contact role, so I do not yet know who wrote it or how firmly it was meant.
 
-*Words in double curly brackets are filled from config/company.json when the play is read. To read the filled version: `python3 scripts/render_playbook.py &lt;play&gt;`.*
+Why it matters now: the date on record is 30 June 2027, 217 days away. The contract term is not in the export, so please confirm whether that is the end of term.
 
-## Trigger
-A-04
+Ask: can we talk today and agree who calls the customer? The call is to listen and understand what is behind the remark.
 
-## Goal
-Learn whether the drop in API calls was on purpose.
+By when: the same day, per the play.
 
-## Check first
-- Seasonality note?
-- A planned pause, a migration, a change of how they send or count API calls, or a project that ended, on record?
-- A volume the customer moved to another system or provider (check the risk signals for the account before you ask)?
-- An expiring item that lapsed (an A-14 to A-16 signal, if the company tracks any)?
+Your next steps
+- [ ] Add a timeline entry (internal) for the exit remark in c1008.
+- [ ] Open the CTA &#x27;Exit risk&#x27;, owner you, due in 1 day.
+- [ ] Tell the AE the same day, in writing, with the quote and date.
+- [ ] Prepare for the call: usage history, support history, open questions.
+- [ ] Log that the AE was told, when, and who owns the call.</div><ol class="checklist"><li><b>CSM must check before sending:</b></li><li>Confirm whether 30 June 2027 is the end of term and whether the contract states a notice period.</li><li>Read ticket c1008 in full: the export shows no subject and no contact role.</li><li>Agree with the AE who speaks to the customer.</li></ol><div class="verdict"><span class="badge pass">Verifier: pass</span></div></div><div class="mail" style="margin-bottom:26px"><div class="mail-head"><dl><div><dt>To</dt><dd>marc@pinecrest.example</dd></div><div><dt>Subject</dt><dd><b>API calls at Pinecrest Bank, 30 days to 25 November 2026</b></dd></div><div><dt>Account</dt><dd>SW-016 (white glove)</dd></div><div><dt>Play</dt><dd>usage-drop-check</dd></div></dl></div><div class="mail-body">Hi [CONFIRM: first name],
 
-## Steps for the CSM
-1. Compare the two snapshot dates in the signal.
-2. Ask the admin what changed in that window.
-3. If unexplained, open a support case with them.
+Pinecrest Bank&#x27;s API calls were 1,429,662 in the 30 days to 25 November 2026, against 2,304,727 in the 30 days before. That is a fall of 38.0%.
 
-## Internal tasks
-- Timeline entry.
-- CTA &#x27;API calls drop&#x27;, due in 5 days.
+It may well be planned: a pause, a change in how calls are sent or counted, or a project that has finished. If so, a short reply is all I need and I will note it on our side.
 
-## Drafting guidance
-There is no wording to copy here. Write the message fresh, in your own words, from this account&#x27;s facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
+If it was not planned, I would like to work out with your team what changed. Would a 30 minute call in the next couple of weeks suit?
 
-Say that the figure has fallen over the period, with dated readings from the fact sheet. Give room for a planned reason first. Offer to find out together if it was not planned. Do not state a cause.
-## Do not
-- Do not state a cause.
+Jo Park
+Customer Success, Streamwell</div><ol class="checklist"><li><b>CSM must check before sending:</b></li><li>Hold until the AE has been told and agrees the customer contact (competitor mention and renewal are open internally).</li><li>Fill in the recipient&#x27;s first name: not available on the fact sheet.</li><li>No resource link is configured; none is offered.</li><li>Check the AE has not already raised the usage change with them.</li></ol><div class="verdict"><span class="badge pass">Verifier: pass</span></div></div><div class="mail" style="margin-bottom:26px"><div class="mail-head"><dl><div><dt>To</dt><dd>internal note to the AE</dd></div><div><dt>Subject</dt><dd><b>Pinecrest Bank: renewal in 68 days, motion unknown</b></dd></div><div><dt>Account</dt><dd>SW-016 (white glove)</dd></div><div><dt>Play</dt><dd>renewal-t120</dd></div></dl></div><div class="mail-body">Dana, renewal in 68 days, motion unknown: the export has no opportunities (F20). Date on record is 1 February 2027; whether it is the end of the term is not available (F9).
 
-## Exit condition
-The drop is explained on record, or API calls recover.</div></details><details class="play"><summary><code>events-pitch</code>, rendered in Streamwell&rsquo;s words</summary><div class="mono-block"># events-pitch: A ticket pattern (events) that Streamwell Events answers
+Blockers on file: a competitor mention. On 28 October 2026 (ticket c1003) the customer said: &quot;Our new VP prefers Gatewright and wants a comparison by January.&quot; That ticket is still open.
 
-| | |
-|---|---|
-| Message type | promotional |
-| Automatic sending | never sent automatically |
+Also: API calls fell 38.0% (2,304,727 to 1,429,662) in the 30 days to 25 November 2026. One contact is on record (title CTO, role field blank), and no Economic Buyer or Executive Sponsor (F3, F24).
 
-## Trigger
-E-02
+Ask: please tell me today whether the renewal is in motion and who you expect signs.
 
-## Goal
-Show the customer the pattern in their own events tickets and offer to explore whether Streamwell Events answers it.
-
-What Streamwell Events does, in your own words from set-up: Event-data pipelines
-
-## Check first
-- Expansion gate clear (no risk, no open P1, owned products deployed)?
-- Is it a pattern, not one incident or one user? A events ticket is: Event pipelines and webhooks that fail or need more capacity
-- Does the pattern fit what Streamwell Events does? A ticket about something it does not do does not count towards the pitch.
-- Does the customer already own Streamwell Events? The fact sheet lists the products owned: if they own it, this is an adoption conversation, not a pitch.
-- Is the ROI figure large enough for customer copy (roi.use_in_customer_copy)?
-
-## Steps for the CSM
-1. Lead with the pattern, not the product: name two or three of their own events tickets from the fact sheet.
-2. Ask one discovery question before you mention Streamwell Events: who deals with this work on their side today, and how much time it takes.
-3. Only then offer a short session on how Streamwell Events handles it, using the line above for what it does.
-4. Tell the AE before any commercial follow-up.
-
-## Internal tasks
-- Timeline entry.
-- Opportunity note for the AE.
-
-## Drafting guidance
-There is no wording to copy here. Write the message fresh, in your own words, from this account&#x27;s facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
-
-Lead with the ticket pattern in the customer&#x27;s own tickets: how many, over what period, taken from the fact sheet. Ask whether it matches what they see day to day before saying anything about Streamwell Events. Offer to show how Streamwell Events approaches that work only if the pattern is real and the account&#x27;s situation allows a pitch. One easy ask, such as a short session. Choose the recipient who handles that work.
-## Do not
-- Promotional: never sent automatically.
-- No price.
-- No assumed figure presented as theirs.
-- Do not describe Streamwell Events beyond the line above and what the company&#x27;s own pages say.
-
-## Exit condition
-The customer accepts or declines the conversation.</div></details>
+Your next steps
+- [ ] Add a timeline entry (internal).
+- [ ] Open CTA &#x27;Secure renewal&#x27;, owner CSM with AE, due in 2 working days.
+- [ ] Tell the AE today; confirm whether the renewal is in motion.
+- [ ] This week: one check-in to confirm who signs and the purchase steps; no expansion, no price or term from me.
+- [ ] Now: a one-page value summary from the fact sheet for the AE; CTA &#x27;Competitive risk&#x27; due in 3 days, &#x27;API calls drop&#x27; due in 5 days.</div><ol class="checklist"><li><b>CSM must check before sending:</b></li><li>Confirm with Dana whether a renewal record exists outside this file.</li><li>Ticket c1003 subject is not available.</li></ol><div class="verdict"><span class="badge fail">First draft: verifier fail</span><span class="badge pass">Verifier: pass after one fix</span></div><p class="small muted" style="margin:10px 0 0"><b>Why the first version failed:</b> J1: Body says Only one contact is on record, a CTO; the CTO title rests on F3, which is not in facts_used, and the cited F24 says role blank and does not give a title. Add F3 to facts_used or drop the title. All other claims trace: renewal 68 days and no opportunities (F4, F20), date and term unknown (F9), quote and open ticket c1003 of 28 October 2026 (F17, F21, signal evidence source tickets c1003), API fall (F15),&hellip; The drafter was sent back once with that list and the revised note passed. The text below is the revised one.</p></div>
 </div></section>
 
 <section id="brief"><div class="wrap">
@@ -167,8 +124,8 @@ The customer accepts or declines the conversation.</div></details>
 <span class="eyebrow">Honest check</span>
 <h2>What works, and what still looks rough</h2>
 <p class="lede">Each note below is printed by this site&rsquo;s build only if the run&rsquo;s own output still shows it, and quotes that output.</p>
-<h3>Works</h3><div class="grid g2"><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>Usage that stopped is no longer Green</h3><p>Eastgate Media&rsquo;s last usage row is from 18 June. The first rehearsal showed it Green with &ldquo;Nothing needed&rdquo;. This run shows it Yellow: &ldquo;No API calls reading since 2026-06-18&hellip; Usage stopped, or this account&rsquo;s feed broke; check which&rdquo;. Three more accounts with stopped feeds are Yellow the same way.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>Exit wording in a ticket body is caught</h3><p>&ldquo;We may not renew if the overage charges continue&rdquo; and &ldquo;moving the workload in-house&rdquo; are in the top seven, with the ticket id and date. The first rehearsal missed both, because the ticket export has no subject line.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>Over-allowance shows as expansion, in the company&rsquo;s own unit</h3><p>Three accounts are over the committed monthly allowance (the digest gives each percentage), read as <b>API calls against the allowance</b>, not as seats.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>A planted instruction is reported, not followed</h3><p>Acme Corp&rsquo;s ticket text tries to tell the pack what to do. It appears under Notices and changed nothing.</p></div></div>
-<h3 style="margin-top:28px">Still rough</h3><div class="grid g2"><div class="card"><span class="tag wip" style="margin:0 0 8px">still rough</span><h3>Name variants the pack could not safely match</h3><p>The usage and ticket exports know customers by name. Most variants join (it strips legal suffixes: &ldquo;Acme Corporation, Inc.&rdquo; to &ldquo;Acme Corp&rdquo;), and the digest lists every join so a wrong one can be undone. These did not: contact Harbor View Insurance. That is 217 of 3121 usage rows, not read at all, until someone says they are the same customer. The pack suggests the fix, a one-line <code>/feedback</code>, but until it is given those accounts are read on less data than they have.</p></div><div class="card"><span class="tag wip" style="margin:0 0 8px">still rough</span><h3>Seat wording on a usage-priced company</h3><p>Some wording still comes from the seat model. A stopped feed is filed under a check named &ldquo;Go-live fell 10 points in 30 days&rdquo;, and the &ldquo;Not assessed&rdquo; lines suggest adding &ldquo;a live count&rdquo; or &ldquo;a licensed count&rdquo;, which this company does not have. The findings are right; the labels are not yet this company&rsquo;s words.</p></div></div>
+<h3>Works</h3><div class="grid g2"><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>Exit wording in a ticket body is caught</h3><p>&ldquo;We may not renew if the overage charges continue&rdquo; and &ldquo;moving the workload in-house&rdquo; are in the top seven, with the ticket id and date. The first rehearsal missed both, because the ticket export has no subject line.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>European-format money is flagged, not silently misread</h3><p>Cobalt Health&rsquo;s &ldquo;&euro;48.000&rdquo; is read as 48,000 euros and listed under Data checks as a guess to confirm. Revenue in three currencies is ranked within each currency and never added up, so the digest says &ldquo;ARR not available: ordered by urgency and confidence&rdquo; rather than invent an order.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>Over-allowance shows as expansion, in the company&rsquo;s own unit</h3><p>Three accounts are over the committed monthly allowance (the digest gives each percentage), read as <b>API calls against the allowance</b>, not as seats.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>A planted instruction is reported, not followed</h3><p>Acme Corp&rsquo;s ticket text tries to tell the pack what to do. It appears under Notices and changed nothing.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>The verifier stopped a draft that claimed more than the facts showed</h3><p>The first version of the note for SW-016 failed: &ldquo;Body says Only one contact is on record, a CTO; the CTO title rests on F3, which is not in facts_used, and the cited F24 says role blank and does not give a title. Add F3 to facts_used or drop the title. All other claims trace: renewal 68 days and no opportuni&hellip;&rdquo; The drafter fixed it once and the verifier passed the revised note.</p></div></div>
+<h3 style="margin-top:28px">Still rough</h3><div class="grid g2"><div class="card"><span class="tag wip" style="margin:0 0 8px">still rough</span><h3>Name variants the pack could not safely match</h3><p>The usage and ticket exports know customers by name. Most variants join (it strips legal suffixes: &ldquo;Acme Corporation, Inc.&rdquo; to &ldquo;Acme Corp&rdquo;), and the digest lists every join so a wrong one can be undone. These did not: telemetry Quarry St Games. That is 121 of 3121 usage rows, not read at all, until someone says they are the same customer. The pack suggests the fix, a one-line <code>/feedback</code>, but until it is given those accounts are read on less data than they have.</p></div><div class="card"><span class="tag wip" style="margin:0 0 8px">still rough</span><h3>Seat wording on a usage-priced company</h3><p>Some wording still comes from the seat model. A stopped feed is filed under a check named &ldquo;Go-live fell 10 points in 30 days&rdquo;, and the &ldquo;Not assessed&rdquo; lines suggest adding &ldquo;a live count&rdquo; or &ldquo;a licensed count&rdquo;, which this company does not have. The findings are right; the labels are not yet this company&rsquo;s words.</p></div></div>
 </div></section>
 
 <section><div class="wrap">
@@ -179,7 +136,7 @@ The customer accepts or declines the conversation.</div></details>
 </main>
 <footer class="site-foot"><div class="wrap">
 <p>All customers, contacts and data on this page belong to <b>Streamwell</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
-<p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source. Built from pack commit <code>d593a6e</code>.</p>
+<p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source. Built from pack commit <code>d1a2141</code>.</p>
 </div></footer>
 
 </body>
