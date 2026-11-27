@@ -12,7 +12,7 @@ The CSM asks for it by naming the purpose (`/prep <account> meeting <purpose>`).
 - `"kind": "meeting"` and `"purpose"`, one of `kickoff`, `success_plan_review`, `renewal_prep`, `exec_reconnect`, `onboarding_check` (the five below; the CSM types them with hyphens) in the deck JSON. Five to eight slides, no appendix. A title slide first. An agenda is optional; a two-line agenda is better than none when more than one person attends.
 - Every slide answers a question the customer would ask in that room. The heading says the point as a sentence; the slide holds only what the point needs.
 - At least one slide is a question put to the customer, not a finding: what we would like to hear from them. The last content slide is what happens after the call and who does it, in roles ("your admin", "our CSM"), never a person's name.
-- Their situation and their words first, our product second. Use their numbers, with the dated readings the fact sheet gives (`monthly`, `trend`, enrolment or usage facts). Never say a number caused a change; two readings are two readings.
+- Their situation and their words first, our product second. Use their numbers, with the dated readings the fact sheet gives (`monthly`, `trend`, adoption or usage facts). Never say a number caused a change; two readings are two readings.
 - Find a fact by its `kind` (ids are positional and shift): `success_objective`, `success_status`, `monthly` (its `trend_key`), `support_summary`, `contact`, `entitlement`. A fact the sheet marks NOT customer-safe never shows a figure on a slide. A figure that is missing is the words "not available" in the cell or line, never a guess and never a blank.
 - The footer is written for the customer who reads it: who the deck is prepared for and by whom (for example "Prepared by <company> for <customer>"). Never write that it is a draft or that the CSM should review it: the verifier fails that on a customer file.
 - Notes are for the CSM: the talk track, the question behind a question, what not to raise. The customer copy has none.
@@ -28,11 +28,11 @@ Questions the deck answers: What did they buy this to achieve, in their words? (
 Facts to look for: `success_objective` (objective, measure, target, due date), contacts by role, what they own and how many units, first usage readings.
 Shape: Prepare. Typical slides: title; the goals as we understand them (table: goal, how we would measure it, when); who is involved by role; the first 90 days (table: step, who, when); the two things we need from them; the questions we want to leave with.
 
-Worked example (invented fleet-software customer, invented figures; yours come from the sheet):
+Worked example (invented logistics-software customer, invented figures; yours come from the sheet):
 1. Title: "Getting the first 90 days right at Northgate Haulage".
 2. "You told us three things would make this worth it" - table: goal / measure / by when, from the objective facts; one row says "not available" for the measure nobody has set yet.
-3. "Four roles need to be in this work" - bullets by role; the missing role is a question: who looks after the vehicle records day to day?
-4. "The first month is about getting every vehicle reporting" - the licensed count and the enrolled count today, nothing more.
+3. "Four roles need to be in this work" - bullets by role; the missing role is a question: who looks after the shipment records day to day?
+4. "The first month is about getting every depot sending data" - the licensed count and the live count today, nothing more.
 5. "These are the questions we would like to leave with" - three open questions.
 6. "What happens after today" - steps and roles, one date proposed.
 
@@ -52,12 +52,12 @@ Worked example (invented analytics customer):
 ### renewal-prep conversation (no commercial terms)
 Questions: How did the year look in their numbers? What worked, what did not, in their words? What will they need from the product over the next year, not what we would like to sell? Who else has a view on whether it is working, and what do they care about? What would make the next year easier?
 This deck never touches price, discount, contract, term, quote or the renewal date: the renewal timing facts are not customer-safe and the commercial conversation belongs to the account executive and the partner where the channel is not direct. Say that in the notes, with who joins that conversation. The renderer refuses these words in a renewal_prep deck. Do not announce "renewal" to the room unless the CSM would; "looking ahead to next year" carries the purpose. If the numbers show a drop or a gap, show it plainly, dated, and put the question under it; never soften it, never explain it.
-Facts: usage or enrolment readings and trends, the `monthly` series, what they own, adoption of features they have licensed, success objectives where on file.
+Facts: usage or adoption readings and trends, the `monthly` series, what they own, adoption of features they have licensed, success objectives where on file.
 Shape: Prove, Fix or Prepare, whichever the signals support. Typical slides: title; the year in their numbers; what has moved and what has not (two dated readings); what they have told us matters next year (a question slide); what would help in the next year; after the call.
 
-Worked example (invented device-priced customer, invented figures):
+Worked example (invented per-unit-priced customer, invented figures):
 1. Title: "Looking back at the year and ahead to next, with Larkfield Cabs".
-2. "Most of your licensed vehicles were reporting by midsummer" - the enrolled and licensed counts, dated.
+2. "Most of your licensed units were live by midsummer" - the live and licensed counts, dated.
 3. "Reporting fell between October and November" - two dated readings in a bar chart; the note says only the two readings.
 4. "What do you need the system to do for you next year?" - three open questions, no product named.
 5. "Who else should be part of the next conversation?" - a question about roles, not names.
@@ -78,7 +78,7 @@ Worked example (invented usage-priced customer):
 
 ### onboarding check
 Questions: Are they live: how much of what they licensed is in use, as of when? What is not yet working, and what is the smallest step to fix it? What is blocking them that we can see (tickets, only when every ticket has a set category)? What will the next 30 days look like and who does what? Where do they go for help?
-Facts: licensed against enrolled or active counts, `monthly` series, `support_summary` when safe, first features in use.
+Facts: licensed against live or active counts, `monthly` series, `support_summary` when safe, first features in use.
 Shape: Prepare or Fix. Typical slides: title; where you are against what you licensed; what is working; what is not yet working (table: item, status, next step; unknown statuses read "not available"); the next 30 days; where to get help (links only from config/resources.json; where none exists, no link).
 
 Worked example (invented licence-priced customer):
