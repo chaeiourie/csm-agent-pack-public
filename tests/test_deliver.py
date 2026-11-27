@@ -57,6 +57,10 @@ rc, out = run("scripts/build_board.py"); board = (tmp / "site/board.html").read_
 check("board: it builds, shows a Delivery strip with counts, and links the deck of an account that has one", rc == 0 and "data-delivery" in board and f"{alerts} Slack alerts, {emails} email drafts" in board and f'"deck": "decks/{day}/{first}-fixture.pptx"' in board.replace('\\/', '/'), out[-300:])
 bj = json.loads((tmp / f"state/board/{day}.json").read_text())
 check("board: accounts without a deck have none", sum(1 for a in bj["accounts"].values() if a["deck"]) == 1)
+dk_json = dk / f"{first}-fixture.deck.json"; dk_json.write_text(json.dumps({"kind": "review", "slides": [{"type": "content"}] * 9 + [{"type": "appendix"}]})); (dk / f"{first}-fixture.pdf").write_bytes(b"%PDF")
+run("scripts/build_board.py"); k = json.loads((tmp / f"state/board/{day}.json").read_text())["accounts"][first]["decks"]
+check("board: a review deck is listed with its kind, numbered slides and PDF, and is never called ready before the evidence check", len(k) == 1 and k[0]["kind"] == "review" and k[0]["slides"] == 9 and k[0]["pdf"] and k[0]["ready"] is False and k[0]["label"] == "Review deck: not checked yet", str(k))
+dk_json.unlink(); (dk / f"{first}-fixture.pdf").unlink()
 rc, out = run("scripts/weekly_page.py"); page = (tmp / "site/weekly.html").read_text() if (tmp / "site/weekly.html").is_file() else ""
 pj = json.loads((tmp / f"state/weekly/{day}.page.json").read_text()) if rc == 0 else {}
 check("weekly page: it builds and ends with a Delivery strip holding the counts", rc == 0 and "data-delivery" in page and f"{alerts} Slack alerts, {emails} email drafts" in page and page.index("data-delivery") > page.index('id="h-d"'), out[-300:])

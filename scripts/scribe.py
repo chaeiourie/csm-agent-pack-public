@@ -140,7 +140,7 @@ def decks_status(drafts, perms=None, dummy=None):
         if not s.get("file_it") or not s.get("deck"): continue
         spec = load_json(s["deck"]) or {}; src = (spec.get("brand") or {}).get("source") or brand_setup.choose_brand(t)[0]
         pptx = s["deck"].replace(".deck.json", ".pptx")
-        out.append({"draft": s["draft"], "deck": s["deck"], "pptx": pptx, "pptx_exists": (ROOT / pptx).is_file(), "brand_source": src, "route": brand_setup.deck_route(t),
+        out.append({"draft": s["draft"], "deck": s["deck"], "pptx": pptx, "pptx_exists": (ROOT / pptx).is_file(), "brand_source": src, "kind": spec.get("kind") or "engagement", "pdf_exists": (ROOT / pptx.replace(".pptx", ".pdf")).is_file(), "route": brand_setup.deck_route(t),
                     "canva_template_recorded": bool(t.get("canva_brand_template_id"))})
     return out
 
@@ -277,7 +277,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         except ValueError: continue
         if age > cfg["drafts"]["stale_after_days"]: old.append(f"{d.name} ({age} days old, {len(list(d.glob('*.md')))} files)")
     if old: L += ["", "*Drafts older than a week (yours to delete; agents never delete)*"] + [f"- drafts/{x}" for x in old]
-    if decks: L += ["", "*Decks (local .pptx files for you to edit; never shared or sent)*"] + [f"- {d['draft']}: {d['pptx']} ({'file present' if d['pptx_exists'] else 'file not found: run render_deck.py'}); brand source {d['brand_source']}" for d in decks] + ([f"- {brand_setup.OPEN_IN_CANVA}"] if any(d["canva_template_recorded"] for d in decks) else [])
+    if decks: L += ["", "*Decks (local .pptx files for you to edit; never shared or sent)*"] + [f"- {d['draft']}: {d['pptx']} ({'file present' if d['pptx_exists'] else 'file not found: run render_deck.py'}); {d['kind'].replace('_', '-')} deck, {'PDF beside it' if d['pdf_exists'] else 'no PDF'}; brand source {d['brand_source']}" for d in decks] + ([f"- {brand_setup.OPEN_IN_CANVA}"] if any(d["canva_template_recorded"] for d in decks) else [])
     ask = brand_setup.ask_line(brand_setup.theme(), day)
     ask_plain, _, ask_cmd = ask.partition(": python3 ")
     if ask: L += ["", "*Brand for decks*", f"- {ask_plain.rstrip(':')}."]

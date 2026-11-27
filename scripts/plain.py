@@ -155,6 +155,33 @@ def deck_for(day, account_id):
     hit = sorted(x for x in d.glob(f"{account_id}-*.pptx") if not x.name.endswith(".csm.pptx")) if d.is_dir() else []   # the customer copy; <name>.csm.pptx is the CSM's notes copy
     return f"decks/{day}/{hit[0].name}" if hit else None
 
+DECK_LABELS = {"engagement": "Deck", "review": "Review deck", "meeting": "Meeting deck", "leave_behind": "Leave-behind"}
+
+def _deck_verdict(day, deck_rel):
+    """The verifier's verdict on the draft or note that names this deck (its header's "deck" field): checked, failed check, or not checked yet."""
+    d = ROOT / f"drafts/{day}"
+    for p in sorted(d.glob("*.md")) if d.is_dir() else []:
+        if p.name.endswith((".plan.md", ".prep.md")): continue
+        try: h, _ = draft_lib.parse_draft(p)
+        except Exception: continue
+        if h.get("deck") == deck_rel: return verdict_text(f"drafts/{day}/{p.name}")
+    return "not checked yet"
+
+def decks_for(day, account_id):
+    """Every rendered deck for an account on a day, customer copy only (never <name>.csm.pptx), each with its kind (none in the spec means engagement), its numbered
+    slide count (appendix slides are the CSM's copy and are not counted), the PDF when one exists, and the verifier's verdict. Counting and reading only; no judgement.
+    ready is True only for a deck whose draft or note passed the evidence check unchanged: a deck that is not ready is shown as such, never as ready."""
+    d = ROOT / f"decks/{day}"; out = []
+    for x in sorted(d.glob(f"{account_id}-*.pptx")) if d.is_dir() else []:
+        if x.name.endswith(".csm.pptx"): continue
+        spec_rel = f"decks/{day}/{x.name[:-5]}.deck.json"; spec = load_json(spec_rel) or {}
+        kind = spec.get("kind") or "engagement"; verdict = _deck_verdict(day, spec_rel)
+        slides = len([s for s in spec.get("slides") or [] if s.get("type") != "appendix"]) if spec else None
+        pdf = x.with_suffix(".pdf"); label = DECK_LABELS.get(kind, "Deck")
+        out.append({"pptx": f"decks/{day}/{x.name}", "pdf": f"decks/{day}/{pdf.name}" if pdf.is_file() else None, "kind": kind, "slides": slides, "verdict": verdict,
+                    "ready": verdict == "checked", "label": f"{label} ready" if verdict == "checked" else f"{label}: {verdict}"})
+    return out
+
 AUDIENCE_WORDS = {"ae": "for the AE", "support": "for support", "self": "for you"}
 VERDICT_WORDS = {"pass": "checked", "fail": "failed check"}
 

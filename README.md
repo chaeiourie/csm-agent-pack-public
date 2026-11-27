@@ -53,6 +53,10 @@ A CSM can ask for a deck to put on the screen during a call: `/prep <account> me
 
 The evidence-verifier failed the first version: the chart's heading and bars used different dates, and the footer said the deck was a draft for the CSM to review, on a file the customer reads. The agent revised it once and the version above passed. The slides use the neutral default look. More on the site: [A meeting deck the agent drafts](showcase/samples/meeting-deck.html).
 
+## How a finished deck reaches you
+
+Decks are handed to the CSM, never sent. `python3 scripts/deliver.py` ("Your week is ready"), the board, the weekly page and the daily digest list each account's decks by kind (engagement, review, meeting) with the numbered slide count and the PDF beside the `.pptx`. A deck is called "ready" only when the evidence-verifier passed the draft or note it travels with and nothing changed since; otherwise the page says "not checked yet" or "failed check". Only the customer copy and its PDF are linked, never the CSM's copy with notes and the appendix. To bring a verified deck into your own Canva, run `/prep <account> deck` at the screen: up to 12 numbered slides are placed, and any slide the template has no page for is named by number and heading so you can add it by hand or import the `.pptx` ([Canva set-up](docs/CANVA_SETUP.md)).
+
 ## What it never does on its own
 
 - It sends no email. Everything is a draft. White-glove mail is never sent.
