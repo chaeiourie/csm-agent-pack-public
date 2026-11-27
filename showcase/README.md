@@ -18,5 +18,17 @@ If you use the Pages (not Workers) flow instead: framework none, build command e
 
 ## Refreshing the samples
 
-Run the demo steps in a throwaway copy of the pack, then `python3 showcase/build.py --run <copy>`
-(steps are listed at the top of `build.py`). It reads the pack and writes only inside `showcase/`.
+Three companies are shown: Tallyroot (the seat-priced demo), Marrowlake (device-priced) and Streamwell (usage-priced).
+Rebase on `main` first, then:
+
+```
+python3 showcase/examples/run_example.py device <folder-a>   # throwaway copy, set up for Marrowlake, script steps run
+python3 showcase/examples/run_example.py usage  <folder-b>   # the same for Streamwell
+# a throwaway copy of the pack for the demo: start.py, rank_actions.py, health_status.py, build_board.py, scribe.py
+python3 showcase/build.py --run <demo copy> --example device=<folder-a> --example usage=<folder-b>
+```
+
+`build.py` reads those copies and writes only inside `showcase/`. The two example companies run the scripts only: no model agent is
+run, so their pages say so and show no drafts. Their data comes from `showcase/examples/gen_*.py` (fixed seed, every address
+`.example`). The "works" and "still rough" notes on an example page are printed only when the run's own output still shows them.
+`--refresh-brief` also replaces the mirrored brief pages (off by default). `python3 tests/test_showcase.py` checks the result.

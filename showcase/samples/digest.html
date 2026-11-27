@@ -17,6 +17,7 @@
 <main>
 <section class="sample-head"><div class="wrap">
 <span class="eyebrow"><a href="index.html" style="text-decoration:none">Samples</a> / Tallyroot, fictional</span>
+<nav class="ctype" aria-label="Company type of the sample"><span class="ctype-l">Show the pack on a company that is</span><div class="ctype-t"><a href="../samples/digest.html" aria-current="true"><b>Seat-priced</b><span>Tallyroot</span></a><a href="../samples/device/digest.html"><b>Device-priced</b><span>Marrowlake</span></a><a href="../samples/usage/digest.html"><b>Usage-priced</b><span>Streamwell</span></a></div></nav>
 <h1 style="font-size:clamp(1.8rem,4vw,2.5rem)">The daily digest</h1>
 <p class="lede">What a CSM reads first each morning: the actions that matter, why, and the record behind each. The cards below are the same digest the pack wrote, laid out so you can skim it.</p>
 <p class="provenance"><b>Source:</b> <code>outbox/slack/2026-11-14/digest.md</code>, written by <code>scripts/scribe.py</code> after <code>rank_actions.py</code> and <code>health_status.py</code>, run date 14 November 2026. The run used the demo&rsquo;s stored reviewed signals; the digest itself says three win candidates were not yet reviewed by an analyst agent. The digest is parked in <code>outbox/</code>; nothing was posted to Slack. This page re-lays out that file; it adds no result and removes none.</p>
@@ -25,9 +26,7 @@
 <div class="dg-find"><label for="dg-q">Find an account</label><input id="dg-q" type="search" placeholder="Type part of an account name" autocomplete="off" hidden><span class="dg-count" aria-live="polite"></span></div>
 <nav class="dg-jump" aria-label="On this page"><a href="#actions">Actions</a><a href="#watch">On watch</a><a href="#status">Status</a><a href="#bands">Band changes</a><a href="#brief">Market brief</a><a href="#notices">Notices</a><a href="#gaps">Not assessed</a><a href="#log-s">Log</a></nav>
 <div class="grid g3 dg-read">
-<div class="card"><h3>Seven actions, not seventy</h3><p>Sixty-two were found. The digest keeps the top seven and says how many are queued behind them.</p></div>
-<div class="card"><h3>Every card names its record</h3><p>A ticket, call, Salesforce or Gainsight id and a date. Dates such as &ldquo;in 117 days&rdquo; are as of the run date, never the system clock.</p></div>
-<div class="card"><h3>Gaps are listed, not guessed</h3><p>&ldquo;Not assessed&rdquo; names what the demo export lacks. The planted instruction under Notices is a real demo ticket: reported, not followed.</p></div>
+<div class="card"><h3>Seven actions, not seventy</h3><p>Sixty-two were found. The digest keeps the top seven and says how many are queued behind them.</p></div><div class="card"><h3>Every card names its record</h3><p>A ticket, call, Salesforce or Gainsight id and a date. Dates such as &ldquo;in 117 days&rdquo; are as of the run date, never the system clock.</p></div><div class="card"><h3>Gaps are listed, not guessed</h3><p>&ldquo;Not assessed&rdquo; names what the demo export lacks. The planted instruction under Notices is a real demo ticket: reported, not followed.</p></div>
 </div>
 <p class="dg-key small muted">Priority marks are the scribe&rsquo;s own: a warning sign is a high-severity action and an orange diamond a medium one (<code>scripts/scribe.py</code>). The risk or adoption label comes from the trigger code in the log at the bottom.</p>
 </div></section>
@@ -35,8 +34,8 @@
 <section id="safety-s"><div class="wrap"><div class="dg-safe"><p>Parked, nothing sent: 11 Slack alerts. Rehearsed, nothing written: 37 Gainsight writes.</p><p>Every renewal date and every &quot;in N days&quot; below is as of 14 November 2026, the run date.</p><p>Everything the system writes is marked [AI]. Nothing was sent to a customer.</p></div></div></section>
 </main>
 <footer class="site-foot"><div class="wrap">
-<p>All customers, contacts and data shown here belong to <b>Tallyroot</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
-<p>Sample pages were produced by running the pack's own scripts on that demo data; each names its source. Built from pack commit <code>ccafbee</code>.</p>
+<p>All customers, contacts and data on this page belong to <b>Tallyroot</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
+<p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source. Built from pack commit <code>d593a6e</code>.</p>
 </div></footer>
 <script defer src="../assets/digest.js"></script>
 </body>
