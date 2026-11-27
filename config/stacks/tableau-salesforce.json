@@ -252,7 +252,7 @@
    "scripts/api_pull.py with config/api_sources/tableau_view.example.json (unverified example)"
   ],
   "write": [],
-  "guard": "No Tableau tool is in config/permissions.json tool_map. Tableau is read-only here: extracts are dropped in the inbox or pulled by scripts/api_pull.py (capability telemetry.read, already auto). Any connector tool whose name looks like a write is blocked by the guard; reads are allowed. Salesforce writes are denied in config/permissions.json."
+  "guard": "No Tableau tool is in config/permissions.json tool_map. Tableau is read-only here: extracts are dropped in the inbox or pulled by scripts/api_pull.py (capability telemetry.read, already auto). Any unmapped connector tool is blocked by the guard unless it matches read_allowlist. Salesforce writes are denied in config/permissions.json."
  },
  "owner_must_do": [
   "Confirm Salesforce Id and Tableau Account ID are the same value; run scripts/join_report.py on the first real inbox and read both lists",

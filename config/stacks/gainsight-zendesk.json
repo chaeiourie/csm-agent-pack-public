@@ -26,6 +26,6 @@
   "value_maps": {"case.priority": {"urgent": "P1", "high": "P2", "normal": "P3", "low": "P4"}, "case.status": {"solved": "Closed", "closed": "Closed", "open": "Open", "pending": "Open", "new": "Open", "hold": "Open"}},
   "write_targets": {"system": "Gainsight", "timeline": "Timeline entry of type AI Signal", "cta": "CTA owned by the CSM", "ai_fields": "the AI_* fields on the Company object"},
   "connectors": {"read": ["mcp__gainsight__*", "mcp__zendesk__* search and get", "mcp__gong__* calls and transcripts"], "write": ["mcp__gainsight__* timeline, CTA and company-field tools"],
-                 "guard": "Gainsight tools are already mapped. Zendesk tools are not: Zendesk reads are allowed, and any Zendesk tool whose name looks like a write (update, create, reply) is blocked until mapped. Gong matches the transcripts.read pattern."},
+                 "guard": "Gainsight tools are already mapped. Zendesk tools are not: every Zendesk tool is blocked (default deny) until the owner maps it in tool_map or adds its read tools to read_allowlist. Gong matches the transcripts.read pattern."},
   "owner_must_do": ["Schedule the five Gainsight reports and the Zendesk export", "Set each Zendesk organization's external id to the Gainsight company id", "Decide whether products owned can be added as a Gainsight field; until then expansion asks the CSM to confirm ownership"]
 }
