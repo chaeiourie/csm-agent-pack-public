@@ -37,7 +37,7 @@ for sid in ("S15", "S16", "S31"):
     if not ds: continue
     r = draft_lib.check_draft(ds[0]); results[sid] = (ds[0], r)
     # D26 (the plan's playbook-vs-account weighing) was added after this stored run was recorded; its plans predate the four sections.
-    # Re-record the run with the current engagement-drafter prompt, then remove the exemption.
+    # This stored run is the fixture many tests build on (verdicts, reviews), so it is kept as recorded; the run made with the current prompt, and D26/D27 on it, is scored by evals/check_judgement_run.py.
     bad = [f"{c['check'].split()[0]} {c['detail'][:80]}" for c in r["checks"] if c["result"] == "fail" and not c["check"].startswith("D26")]
     check(f"{sid}: the draft passes every mechanical check (facts traced, no leak, no banned wording, links listed)", not bad, str(bad))
 if "S31" in results:

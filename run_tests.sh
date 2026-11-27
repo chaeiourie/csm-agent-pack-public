@@ -97,6 +97,7 @@ python3 evals/check_adoption_run.py
 python3 evals/check_risk_run.py
 python3 evals/check_expansion_run.py
 python3 evals/check_drafter_run.py
+python3 evals/check_judgement_run.py      # the drafter's judgement: D26/D27 on a run recorded with the current prompt, plus three edge cases
 python3 evals/check_verifier_run.py
 python3 evals/check_gatekeeper_run.py
 python3 evals/check_scribe_run.py
