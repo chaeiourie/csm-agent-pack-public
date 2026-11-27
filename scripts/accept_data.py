@@ -42,7 +42,8 @@ def build_pack(prof, day=None):
         cid = col_id(it["file"], it["column"])
         if cid in done: continue
         own_id = re.sub(r"[^a-z0-9]", "", it["column"].lower()) in ("id", "recordid", "rowid", "guid", "uuid") and it["field"] is not None
-        if it["shape"] == "empty" or it.get("distinct", 2) <= 1 or own_id:
+        named = bool(it["candidates"])      # a constant column whose name resembles a field is not dropped (an owner column with one owner in every row)
+        if it["shape"] == "empty" or (it.get("distinct", 2) <= 1 and not named) or own_id:
             quiet.append({"id": cid, "file": it["file"], "column": it["column"], "why": "no values" if it["shape"] == "empty" else "the row's own id: it joins nothing" if own_id else "one value in every row: nothing to map"}); continue
         cols.append({"id": cid, "file": it["file"], "column": it["column"], "sources": it["sources"], "shape": it["shape"], "detail": it["detail"], "fill": it["fill"],
                      "distinct": it["distinct"], "samples": it.get("samples") or [], "candidates": it.get("candidates") or [], "why_not_automatic": it["why"]})

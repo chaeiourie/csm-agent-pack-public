@@ -20,3 +20,8 @@ Numbers and thresholds (`auto_min_score` 0.67, `auto_margin` 0.25, the shapes, t
 - For a mapping a rule made: `confirm <source.field>` keeps it (it stops being labelled assumed); `reject <source.field>` drops it (the column stays as extra and is never proposed again).
 - For columns that wait: run the data-mapper (in `/connect`), then `python3 scripts/accept_data.py check`, then `confirm <column id>` for each proposal you agree with. A confirmed map is written to the stack file's aliases, so it is read like any other column from the next ingest. An "ask the owner" proposal you confirm is recorded in `state/mapping/owner_questions.md`; "extra" records that the column is context. `reject <column id>` stops the column being proposed again.
 - Nothing is confirmed for you: each id is spelled out, a refused proposal cannot be confirmed, and every confirmation is logged in `state/mapping/log.jsonl`.
+
+## Facts, drafts and the eval
+
+- A fact on the draft fact sheet that rests on a column a rule mapped and you have not confirmed carries the label **assumed**, says so in its text and names the column. A draft that uses it must name the column in its own words (check **D28**), and it goes in `csm_must_check`. After you confirm, the label is gone.
+- `python3 scripts/generate_flex_export.py <dir> --seed <n>` builds a fictional "new data" export with fifteen columns of known truth; `python3 evals/check_mapper_run.py` scores the mapping (rules alone, then rules plus a stored data-mapper run, `evals/runs/2026-11-14/data_mapper/`). No model runs in the eval.
