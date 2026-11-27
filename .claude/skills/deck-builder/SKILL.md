@@ -12,6 +12,7 @@ A deck is two to four slides that let the customer see, weigh or show something 
   "account_id": "ACC-0003",
   "intent": "Help the team be audit-ready before the regulator's February visit, using what they already own.",
   "shape": "Prepare",
+  "footer": "Prepared for the facilities team at the customer, a draft for the CSM to review",
   "why_this_shape": "They named a date and a need; nothing is being sold.",
   "left_out": "Any product they do not own. The ROI figure: below the minimum for customer copy.",
   "slides": [
@@ -27,11 +28,14 @@ A deck is two to four slides that let the customer see, weigh or show something 
   ]
 }
 ```
-2. Rules the renderer enforces (`python3 scripts/render_deck.py <deck.json>` refuses otherwise):
-   - two to four slides; each heading is a sentence that states the slide's point; at most four bullets of at most 25 words;
+2. Rules the renderer enforces (`python3 scripts/render_deck.py <deck.json> [--pdf]` refuses otherwise):
+   - **a `footer` you write**: one line of at most 20 words, for this deck: who it is for and that it is a draft for the CSM to review. It is printed on every slide; the renderer has no footer of its own and refuses a deck without one. No figure in it unless a fact the deck cites carries that figure; no status, risk, score or renewal wording;
+   - `kind` is `engagement` (the default when you leave it out) for the deck beside an email; the other kinds (`review`, `meeting`, `leave_behind`) have their own slide counts in `config/deck_kinds.json` and their own guidance, which arrives with their skills. For an engagement deck: two to four slides;
+   - each heading is a sentence that states the slide's point; at most four bullets of at most 25 words;
    - every number in a heading, bullet or chart appears in a fact listed in that slide's `evidence`, and that fact is customer-safe;
    - `shape` is Grow, Fix, Prove, Prepare, Decide, Recover or Composed; Grow is refused unless the fact sheet's Account status line says "Growth conversation: OPEN";
-   - a chart is `{"type": "bar", "title": "...", "categories": ["Aug", "Sep"], "values": [3, 5], "unit": "tickets"}` with values copied from facts.
+   - a chart is `{"type": "bar" or "line", "title": "...", "categories": ["Aug", "Sep"], "values": [3, 5], "unit": "tickets"}` with values copied from facts. Its axis starts at zero. If you must start elsewhere, say so: add `"axis_min": 70` and an `"axis_note"` in your own words that the slide prints (for example that the axis does not start at zero); a drop drawn from a cut-off axis is a claim you have to make plainly;
+   - other slide types, for decks that have room for them: `"type": "title"` or `"section"` (heading, `subtitle`), `"agenda"` (`items`, 2 to 8, at most 12 words each), `"table"` (`{"columns": [...], "rows": [[...]]}`, 2 to 6 columns, up to 8 rows, cells of at most 15 words; a missing figure is the cell text "not available", never blank), `"kpi"` (`kpis`: up to four `{"label", "value", "note"}` tiles, each one fact), `"chart"` (a full-width chart), and `"appendix"` (the CSM's copy only, last, never in the customer file; it may cite facts that are not customer-safe, and every number still needs its fact). Every word in all of them is yours; the renderer adds only the page number.
 3. Shapes, as patterns to adapt:
    - **Grow**: what we understand about your business / what your data shows / next steps / how we would do it.
    - **Fix**: what we noticed, in their numbers / the steps that resolve it / the best two or three resources / an offer of a working session. Education; no pitch.

@@ -121,6 +121,10 @@ write the deck JSON and say which brand source applies; the CSM does the rest.
    (theme default in config/deck_theme.json, applied by render_deck.py).
 Do it with: python3 scripts/brand_setup.py --choose  (prints the source and why,
 no model). Add to the deck JSON: "brand": {"source": "<user_guide | canva_brand_template | default>", "why": "<the why it printed>"}.
+5. Footer: write `"footer"` in the deck JSON yourself, one line for this deck (who it
+   is for, and that it is a draft for the CSM to review). The renderer prints it on
+   every slide and refuses a deck without one; it writes no footer of its own. Put no
+   figure, status, risk or score wording in it.
 Then python3 scripts/render_deck.py as before. If python3 scripts/brand_setup.py --ask-line
 prints a line (the look is still the default and nobody has been asked), put that line
 at the end of the plan, once. Do not ask anything else about brand; you cannot ask

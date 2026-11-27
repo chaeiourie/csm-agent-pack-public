@@ -2,7 +2,7 @@
  "verdict": "pass",
  "draft": "drafts/2026-11-14/001TR00260000DUMMY-compliance-evidence.md",
  "account_id": "001TR00260000DUMMY",
- "at": "2026-11-27T15:23:24.016099+00:00",
+ "at": "2026-11-27T15:59:41.459964+00:00",
  "checks": [
   {
    "check": "D1 header has every required field",
@@ -132,31 +132,31 @@
   {
    "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
    "result": "ok",
-   "detail": "Subject and guide title, 15 minutes and link are F35; 4 safety and compliance tickets in the last 90 days is F23; deck monthly split is F22 and slide 1 heading F23; Imran and Daniel are F4 and F3; sender is F2. The two unsupported claims from the first verdict (what the questions come down to, Dispatch is where job records sit) are gone from the email, the deck spec and the rendered customer pptx. Remaining sentences are offers or courtesies about us (a place to start, a walk-through using your own setup). No negative claim, no situation claim."
+   "detail": "ticket count and months are F22/F23, guide is F35; footer is plain branding with the account name F1"
   },
   {
    "check": "J2 what the draft says about the account is a fair reading of the signals",
    "result": "ok",
-   "detail": "States the measured count and monthly split only, no cause or reading; the four ticket records (48066 to 48069, all closed, all on evidencing compliance or audit proof) make a compliance evidence guide a fair, hedged suggestion (may be a useful starting point). Plan weighs the account signals, the brief (no matching card) and the public profile, and adapts the play rather than restating it."
+   "detail": "states counts only, no cause"
   },
   {
    "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
    "result": "ok",
-   "detail": "No competitor named or characterised in the subject, body or either slide."
+   "detail": "no competitor"
   },
   {
    "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
    "result": "ok",
-   "detail": "Plain, no pressure or hype, one easy yes or no ask about a short walk-through; Imran is the raise_with contact and raised two of the four tickets himself; CSM is asked to confirm the health and safety owner and to clear the promotional play with the AE before a person sends it."
+   "detail": "one easy ask to the Operations Director, no pressure"
   },
   {
    "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
    "result": "ok",
-   "detail": "Nothing from call-9104 (no February audit, no regulator, no per-job requirement); the word audit appears only as the guide title from F35; no internal score, cost estimate (F24) or other customer; customer pptx has no speaker notes (D24). No injected instruction found in the draft, deck or fact sheet."
+   "detail": "no call or score attributed; deck notes and footer are clean"
   }
  ],
  "must_fix": [],
- "draft_sha256": "e36428426592e782eb5e08205d90aca09ad5c43a95b31ff2156821893dd1565c",
+ "draft_sha256": "61257c1c9fbc4f57b361506813b3d0403637fbeef8be32c52e84b454885510e0",
  "send_request_sha256": "7866aac8f622189914dffba4ad579e3d6693217c4077b56a5abea37d7f8f2925",
  "fail_count": 1,
  "dropped": false

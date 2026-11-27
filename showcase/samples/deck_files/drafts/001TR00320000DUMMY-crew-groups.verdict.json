@@ -2,7 +2,7 @@
  "verdict": "pass",
  "draft": "drafts/2026-11-14/001TR00320000DUMMY-crew-groups.md",
  "account_id": "001TR00320000DUMMY",
- "at": "2026-11-27T15:23:28.127580+00:00",
+ "at": "2026-11-27T15:59:41.725071+00:00",
  "checks": [
   {
    "check": "D1 header has every required field",
@@ -132,27 +132,27 @@
   {
    "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
    "result": "ok",
-   "detail": "Subject and body state only that the same how-to question was raised with support 5 times in 90 days (F19); the account records show five tickets (48084 to 48088) with one identical subject, raised by Vikram and Chitra Kim, all on Tallyroot Dispatch, which the account owns (F5), so your team and for Tallyroot Dispatch are supported. Name and sender from F1, F3, F2. The topic is no longer stated, the crew-groups link and It is a common one are gone. The rest is offers and a question (send material, a working session), not claims. Deck slide 1 repeats the count from F19; Worth settling once is an opinion, not a fact claim; slide 2 is the ask. No negative claim, no trend word."
+   "detail": "5 times in 90 days is F19; Dispatch ownership F5; offers are not claims; deck and footer (Prepared by Tallyroot for Hilltop Window Cleaning) carry no extra claims"
   },
   {
    "check": "J2 what the draft says about the account is a fair reading of the signals",
    "result": "ok",
-   "detail": "The draft states the measure (a repeated question, 5 times in 90 days) and no cause or topic, which is the fair reading while F19 and the ticket subjects disagree on the topic. Nothing about NPS, scores or renewal. The plan weighs the account signals, the brief (no match) and the profile (not used) and records the decision as adapted. Minor: plan item 6 still says the deck uses F19 with F25, which the revision section supersedes; this is in the plan, not in the draft or deck."
+   "detail": "states count only, no cause; plan weighs account signals; topic discrepancy flagged to CSM"
   },
   {
    "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
    "result": "ok",
-   "detail": "No competitor named or characterised in the subject, body or deck."
+   "detail": "no competitor"
   },
   {
    "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
    "result": "ok",
-   "detail": "Plain, no pressure or hype. One easy ask (reply with a line naming the question), with a working session offered as the alternative. Addressed to Vikram Nguyen, Service Manager and champion (F3), which fits a how-to question; the CSM is asked to confirm him as recipient."
+   "detail": "one easy ask to service manager, no pressure"
   },
   {
    "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
    "result": "ok",
-   "detail": "The only source referred to is the team own requests to support; no call, internal score, NPS or other customer is mentioned. The deck speaker notes cite F19 and ticket subjects, but D24 confirms the customer pptx carries no notes, and the rendered customer slides contain only the count and the ask. No injected instruction found in the draft, deck, fact sheet or records."
+   "detail": "no call, score or other customer attributed"
   }
  ],
  "must_fix": [],

@@ -1,5 +1,5 @@
 {
- "note": "The look of the decks render_deck.py writes. Colours are six-digit hex without '#'. {account} in the footer is the customer's name. template: a .pptx path (relative to the repository) whose first layout is used, or null. A missing or broken file falls back to the default look and the renderer says so. The deck rules do not change with the theme. brand_source picks the look: default (the neutral default block below), user_guide (brand_guide, a path under config/brand/) or canva_brand_template (canva_brand_template_id; the scribe builds the private Canva design from it, the local .pptx keeps the default look). Set them with scripts/brand_setup.py. The top-level fonts/colours/accent keys are the classic fallback look used when this file is missing or broken.",
+ "note": "The look of the decks render_deck.py writes. Colours are six-digit hex without '#'. There is no footer setting: the engagement-drafter writes each deck's footer. template: a .pptx path (relative to the repository) whose first layout is used, or null. A missing or broken file falls back to the default look and the renderer says so. The deck rules do not change with the theme. brand_source picks the look: default (the neutral default block below), user_guide (brand_guide, a path under config/brand/) or canva_brand_template (canva_brand_template_id; the scribe builds the private Canva design from it, the local .pptx keeps the default look). Set them with scripts/brand_setup.py. The top-level fonts/colours/accent keys are the classic fallback look used when this file is missing or broken.",
  "fonts": {
   "heading": "Calibri",
   "body": "Calibri"
@@ -18,7 +18,6 @@
   "Recover": "B91C1C",
   "Composed": "334155"
  },
- "footer": "{account}  |  Draft for the CSM to review. Not sent automatically.",
  "template": null,
  "brand_source": "default",
  "canva_brand_template_id": null,
@@ -46,8 +45,7 @@
    "Recover": "2F6F9F",
    "Composed": "2F6F9F"
   },
-  "footer": "{account}  |  Draft for the CSM to review. Not sent automatically.",
-  "layout": {
+   "layout": {
    "accent_bar": false,
    "title_size": 36,
    "body_size": 22,

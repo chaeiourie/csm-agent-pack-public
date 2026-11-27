@@ -2,6 +2,7 @@
   "account_id": "001TR00260000DUMMY",
   "intent": "Give the team one page showing the shape of their safety and compliance questions and a single place to start answering them.",
   "shape": "Fix",
+  "footer": "Prepared by Tallyroot for Silver Fern Gas Services",
   "why_this_shape": "The customer-safe facts show a repeated question pattern and one matching guide. They hold no stated date or purchase need, so this is education, not a pitch.",
   "left_out": "The audit date and anything from the call (not customer-safe). Any product the account does not own. The cost estimate (below the minimum for customer copy). Claims about what the guide's steps do beyond its title.",
   "brand": {"source": "default", "why": "no brand guide and no Canva brand template recorded"},
