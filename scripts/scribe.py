@@ -23,7 +23,7 @@ import json, re, sys
 from datetime import date, timedelta
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_jsonl, accounts
-import brand_setup, briefing, check_playbooks, draft_lib, plain
+import brand_setup, briefing, check_playbooks, draft_lib, plain, risk_register
 
 BANDS = ["green", "yellow", "orange", "red"]
 SEV = ["info", "low", "medium", "high"]
@@ -209,6 +209,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         for v in cw:
             w = v["champion_watch"]
             L.append(f"- {v['account_name']}: {v['label']} on its numbers, but the champion or sponsor has left" + (f"; {w['arr']:,.0f} {w['currency'] or ''} ARR, {w['share_pct']}% of the portfolio's ARR" if w.get("share_pct") is not None else "; ARR not available, so not weighed") + (f"; renewal in {w['days_to_renewal']} days" if w.get("days_to_renewal") is not None else ""))
+    reg, reg_note = risk_register.current(day); L += ["", "_" + risk_register.count_line(reg, reg_note) + "_"]      # the register is on the board; the digest carries only its stale count
     rvs = [json.loads(f.read_text()) for f in sorted((ROOT / f"state/account_review/{day}").glob("*.json")) if f.name != "plan.json"] if (ROOT / f"state/account_review/{day}").is_dir() else []
     if rvs:
         diff = [r for r in rvs if not r["agrees"] or r.get("originated_action")]

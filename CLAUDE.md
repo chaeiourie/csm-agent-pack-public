@@ -89,6 +89,8 @@ python3 scripts/feedback_text.py "<text>" [--about x]   the CSM's own words -> f
 python3 scripts/start.py <one.csv>         the weekly path: one CSV of customer information -> accounts, what can be assessed, brief cards relevant / not relevant
 python3 scripts/start.py [folder]          first day: stack, ingest, metrics, candidates, then the agent steps to run
 python3 scripts/build_board.py              today's status, movement and evidence -> site/board.html
+python3 scripts/risk_register.py [--md]      the renewal risk register: accounts that need a named recovery plan, stale rows flagged (docs/RISK_REGISTER.md); read only, never changes a status
+python3 scripts/risk_register.py update "<account>" [--owner] [--plan] [--due] [--note]   the CSM's own words -> reviews/risk_register.jsonl, only the fields given
 python3 scripts/change_watch.py plan | show | mark | carry   which accounts need review today (six reasons); carry the rest forward
 python3 scripts/presettle.py <kind> | merge <kind>   settle clear-cut candidates by rule, tier the rest small or standard
 python3 scripts/run_cost.py record ... | summary     tokens and minutes per agent (no money)

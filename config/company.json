@@ -67,6 +67,10 @@
   "_competitors_note": "aliases are the words searched for in calls and tickets, and the names matched against the weekly brief. competes_with says which of your products each one puts at risk. Extend this list when scripts/fetch_brief.py reports a vendor it does not know. exact_case_aliases are searched with their capital letters kept, for a vendor whose name is also an ordinary word ('Zorvik' the vendor, not 'zorvik the crew').",
   "risk": {
     "_about": "Points, decay and bands for scripts/compute_risk.py. Defaults chosen by a model; the CSM must confirm them.",
+    "register": {
+      "_about": "The renewal risk register (scripts/risk_register.py, docs/RISK_REGISTER.md). An account is enrolled when it is Red; or has a risk reason (enrol_reason_codes) with the renewal inside enrol_risk_within_days; or has a reviewed risk signal in enrol_triggers open at or above enrol_min_severity; or is Green on its numbers with the champion left and the renewal inside enrol_risk_within_days (enrol_green_churn). A row with no entry from the CSM in stale_days days is stale. Defaults chosen by a model; the CSM must confirm them.",
+      "enrol_risk_within_days": 180, "enrol_reason_codes": ["risk", "champion"], "enrol_triggers": ["R-01", "R-04", "R-10"], "enrol_min_severity": "medium", "enrol_green_churn": true, "stale_days": 14
+    },
     "triggers": {
       "R-01": {"points": 25, "decay_days": 90,  "play": "competitive-defence", "name": "Competitor in an evaluating or replacing context"},
       "R-02": {"points": 20, "decay_days": 90,  "play": "bundling-defence",    "name": "Bundling or consolidation pressure"},
