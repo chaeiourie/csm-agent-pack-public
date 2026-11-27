@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Run the pack's script steps on one invented example company, in a throwaway copy, and keep the copy.
+
+Usage: python3 showcase/examples/run_example.py device|usage <work folder>
+
+It never writes to the repository. It copies the pack, answers the set-up interview for the example company
+(the same scripted interview the pack's own tests use), generates the fictional exports, and runs the script
+pipeline: ingest, metrics, every trigger family, rank, status, board, digest (dry), why, fact sheet, every playbook.
+
+The analysts (adoption-monitor, risk-sentinel, expansion-scout) and the drafter are model agents. They are NOT run here.
+As in the pack's own tests, every candidate a script marked "standard" is carried through unchanged, so what comes out is the
+scripts' reading with no judgement layer. showcase/build.py says so on every example page.
+Then: python3 showcase/build.py --run <demo copy> --example device=<folder> --example usage=<folder>
+"""
+import json, os, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PACK = HERE.parents[1]
+kind = sys.argv[1]; work = Path(sys.argv[2]).resolve()
+SKIP = {".git", "__pycache__", "state", "dist", "worktrees", "demo", "actions", "drafts", "decks", "outbox", "showcase", "site"}
+SKIP_REL = {"data/accounts", "data/metrics", "data/history", "data/trends", "data/memory", "apps/sentinel/state", "data/inbox_brief_pack", "evals/runs"}
+def ignore(d, names):
+    rel = Path(d).relative_to(PACK)
+    return {n for n in names if n in SKIP or (rel / n).as_posix() in SKIP_REL}
+if work.exists(): shutil.rmtree(work)
+shutil.copytree(PACK, work, ignore=ignore)
+
+CFG = json.loads((HERE / f"{kind}.json").read_text())
+DAY = CFG["run_date"]
+fixture = work / "feeds.json"
+fixture.write_text(json.dumps(CFG.get("feeds_fixture", {})))
+env = {**os.environ, "SETUP_DISCOVER_FIXTURE": str(fixture), "CSM_TODAY": DAY}
+LOG = []
+def run(*a, script="scripts/setup_interview.py", log=None):
+    r = subprocess.run([sys.executable, script, *map(str, a)], cwd=work, capture_output=True, text=True, env=env)
+    out = r.stdout + r.stderr
+    if log: LOG.append((log, r.returncode, out))
+    return r.returncode, out
+
+stub = work / f"data/inbox_{kind}"; stub.mkdir(parents=True); (stub / "README.txt").write_text("exports go here\n")
+DEFAULTED = ("brief_tone", "brief_spend", "platform_phrases")
+for qid, raw in CFG["answers"]:
+    if qid not in DEFAULTED:
+        rc, out = run("next"); nxt = json.loads(out)
+        if nxt.get("id") != qid: sys.exit(f"interview asks {nxt.get('id')} next, not {qid}")
+    rc, out = run("answer", qid, raw if isinstance(raw, str) else json.dumps(raw))
+    if rc: sys.exit(f"answer {qid} refused: {out[-600:]}")
+rc, out = run("apply")
+if rc: sys.exit("apply failed: " + out[-800:])
+print("set-up applied")
+
+# the exports go into the copy's inbox, exactly as a CSM's own files would
+inbox = work / "data/inbox"
+for p in list(inbox.iterdir()):
+    shutil.rmtree(p) if p.is_dir() else p.unlink()
+gen = subprocess.run([sys.executable, str(HERE / f"gen_{kind}.py"), str(inbox)], capture_output=True, text=True)
+if gen.returncode: sys.exit(gen.stderr)
+for line in CFG.get("pre_ingest", []):          # e.g. a stack file for exports the default stack does not fit
+    rc, out = run(*line["args"], script=f"scripts/{line['script']}", log=line["script"])
+    if rc and not line.get("allow_fail"): sys.exit(f"{line['script']} failed: {out[-800:]}")
+
+def step(label, script, *args):
+    rc, out = run(*args, script=f"scripts/{script}", log=label)
+    print(("ok   " if rc == 0 else "FAIL ") + label)
+    if rc: print(out[-500:])
+    return rc, out
+for label, script, *args in CFG["steps_before"]: step(label, script, *args)
+for k in ("adoption", "risk", "expansion"): subprocess.run([sys.executable, "scripts/presettle.py", k], cwd=work, capture_output=True, text=True, env=env)
+for kd in ("adoption", "risk", "expansion"):
+    f = work / f"signals/{kd}/{DAY}.candidates.jsonl"
+    rows = [json.loads(l) for l in f.read_text().splitlines() if l.strip()] if f.exists() else []
+    keep = [{**{k: v for k, v in r.items() if k not in ("tier", "decision")}, "status": "confirmed"} for r in rows if r.get("tier") == "standard" and r["trigger_id"] != "X-NOTE"]
+    keep += [{**{k: v for k, v in r.items() if k not in ("tier", "decision")}, "status": "dismissed", "judgement_reason": "stand-in: no analyst agent was run"} for r in rows if r["trigger_id"] == "X-NOTE"]
+    (work / f"signals/{kd}/{DAY}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in keep))
+    subprocess.run([sys.executable, "scripts/presettle.py", "merge", kd], cwd=work, capture_output=True, text=True, env=env)
+for label, script, *args in CFG["steps_after"]: step(label, script, *args)
+shutil.copy(HERE / f"{kind}.json", work / "EXAMPLE_CONFIG.json")
+(work / "EXAMPLE_LOG.json").write_text(json.dumps(LOG, indent=1))
+print("done:", work)

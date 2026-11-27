@@ -1,0 +1,510 @@
+{
+ "run_date": "2026-11-25",
+ "company": "Streamwell",
+ "answers": [
+  [
+   "company",
+   "Streamwell"
+  ],
+  [
+   "csm_name",
+   "Jo Park"
+  ],
+  [
+   "csm_email",
+   "jo.park@streamwell.example"
+  ],
+  [
+   "timezone",
+   "America/New_York"
+  ],
+  [
+   "core_product",
+   {
+    "name": "Streamwell Metered API",
+    "what": "A metered data-ingest and delivery API billed by the call and by the gigabyte",
+    "words": [
+     "api",
+     "ingest"
+    ]
+   }
+  ],
+  [
+   "addons",
+   [
+    {
+     "name": "Streamwell Events",
+     "what": "Event-data pipelines"
+    },
+    {
+     "name": "Streamwell Vault",
+     "what": "Long-term archive of delivered data"
+    }
+   ]
+  ],
+  [
+   "plan_tiers",
+   "none"
+  ],
+  [
+   "bundles",
+   "none"
+  ],
+  [
+   "unit",
+   "api call/api calls"
+  ],
+  [
+   "live",
+   "live/go-live"
+  ],
+  [
+   "value_basis",
+   "volume"
+  ],
+  [
+   "volume_name",
+   "API calls"
+  ],
+  [
+   "telemetry_cadence",
+   "daily"
+  ],
+  [
+   "volume_allowance",
+   "yes"
+  ],
+  [
+   "channel",
+   "direct"
+  ],
+  [
+   "segment",
+   "column Segment = Strategic"
+  ],
+  [
+   "speaker_marker",
+   "(Streamwell)"
+  ],
+  [
+   "core_features",
+   "ingest, delivery, webhooks"
+  ],
+  [
+   "ticket_categories",
+   [
+    {
+     "name": "rate-limit",
+     "definition": "Throttling, 429s and request limits",
+     "keywords": [
+      "429",
+      "rate limit"
+     ]
+    },
+    {
+     "name": "billing",
+     "definition": "Invoices, overage and usage bills",
+     "keywords": [
+      "invoice",
+      "overage",
+      "bill"
+     ]
+    },
+    {
+     "name": "outage",
+     "definition": "The service is down or erroring",
+     "keywords": [
+      "outage",
+      "503",
+      "production down"
+     ]
+    },
+    {
+     "name": "events",
+     "definition": "Event pipelines and webhooks that fail or need more capacity",
+     "keywords": [
+      "webhook",
+      "event pipeline"
+     ]
+    },
+    {
+     "name": "archive",
+     "definition": "Keeping delivered data for longer",
+     "keywords": [
+      "archive",
+      "retention"
+     ]
+    },
+    {
+     "name": "How-to",
+     "definition": "How to do something; no fault",
+     "keywords": [
+      "how do",
+      "how to"
+     ]
+    }
+   ]
+  ],
+  [
+   "addon_categories",
+   {
+    "Streamwell Events": "events",
+    "Streamwell Vault": "archive"
+   }
+  ],
+  [
+   "quiet_periods",
+   "none"
+  ],
+  [
+   "expiring",
+   "none"
+  ],
+  [
+   "bundling_suites",
+   "none"
+  ],
+  [
+   "thresholds",
+   "yes"
+  ],
+  [
+   "pillars",
+   [
+    {
+     "name": "Data ingest",
+     "scope": "Metered ingest and delivery",
+     "keywords": [
+      "ingest",
+      "api",
+      "pipeline"
+     ]
+    }
+   ]
+  ],
+  [
+   "competitors",
+   "Gatewright (gatewright.example), Rivermark"
+  ],
+  [
+   "competitor_details",
+   {
+    "Gatewright": {
+     "aliases": [
+      "Gate Wright"
+     ],
+     "competes_with": [
+      "Streamwell Metered API"
+     ],
+     "tier": "primary",
+     "pillar": "data_ingest"
+    },
+    "Rivermark": {
+     "competes_with": [
+      "Streamwell Metered API"
+     ],
+     "tier": "watch",
+     "pillar": "data_ingest"
+    }
+   }
+  ],
+  [
+   "platforms",
+   "none"
+  ],
+  [
+   "publications",
+   "none"
+  ],
+  [
+   "own_site",
+   "none"
+  ],
+  [
+   "feeds",
+   {
+    "Gatewright": [
+     "https://gatewright.example/feed"
+    ]
+   }
+  ],
+  [
+   "positioning",
+   "none"
+  ],
+  [
+   "brief_delivery",
+   "monday 07:30"
+  ],
+  [
+   "brief_tone",
+   "yes"
+  ],
+  [
+   "brief_spend",
+   "yes"
+  ],
+  [
+   "ai_approval",
+   "yes"
+  ],
+  [
+   "connect",
+   {
+    "status": "done",
+    "inbox": "data/inbox_usage",
+    "stack": "streamwell",
+    "history": "off",
+    "ai_approved": "yes",
+    "use_cases": "9 in full, 4 with limits, 27 not assessed"
+   }
+  ],
+  [
+   "voice",
+   "skip"
+  ],
+  [
+   "brand",
+   "default"
+  ],
+  [
+   "confirm",
+   "yes"
+  ]
+ ],
+ "pre_ingest": [
+  {
+   "script": "setup_stack.py",
+   "args": [
+    "data/inbox",
+    "--name",
+    "streamwell"
+   ],
+   "allow_fail": true
+  },
+  {
+   "script": "setup_stack.py",
+   "args": [
+    "data/inbox",
+    "--name",
+    "streamwell",
+    "--force",
+    "--tickets-from",
+    "intercom_conversations.csv",
+    "--accept",
+    "Account Owner"
+   ],
+   "allow_fail": true
+  },
+  {
+   "script": "setup_stack.py",
+   "args": [
+    "data/inbox",
+    "--name",
+    "streamwell",
+    "--force",
+    "--tickets-from",
+    "intercom_conversations.csv",
+    "--accept",
+    "Company"
+   ],
+   "allow_fail": true
+  },
+  {
+   "script": "setup_stack.py",
+   "args": [
+    "data/inbox",
+    "--name",
+    "streamwell",
+    "--force",
+    "--tickets-from",
+    "intercom_conversations.csv",
+    "--accept",
+    "company"
+   ],
+   "allow_fail": true
+  },
+  {
+   "script": "setup_stack.py",
+   "args": [
+    "data/inbox",
+    "--name",
+    "streamwell",
+    "--force",
+    "--tickets-from",
+    "intercom_conversations.csv",
+    "--accept",
+    "company_name"
+   ],
+   "allow_fail": true
+  },
+  {
+   "script": "setup_stack.py",
+   "args": [
+    "data/inbox",
+    "--name",
+    "streamwell",
+    "--force",
+    "--tickets-from",
+    "intercom_conversations.csv",
+    "--reject",
+    "active_keys"
+   ],
+   "allow_fail": true
+  },
+  {
+   "script": "setup_stack.py",
+   "args": [
+    "data/inbox",
+    "--name",
+    "streamwell",
+    "--force",
+    "--tickets-from",
+    "intercom_conversations.csv",
+    "--reject",
+    "First and last name"
+   ],
+   "allow_fail": true
+  },
+  {
+   "script": "setup_stack.py",
+   "args": [
+    "data/inbox",
+    "--name",
+    "streamwell",
+    "--force",
+    "--tickets-from",
+    "intercom_conversations.csv",
+    "--confirm-values"
+   ],
+   "allow_fail": true
+  },
+  {
+   "script": "join_report.py",
+   "args": [
+    "data/inbox",
+    "--stack",
+    "streamwell"
+   ],
+   "allow_fail": true
+  }
+ ],
+ "steps_before": [
+  [
+   "ingest",
+   "ingest.py"
+  ],
+  [
+   "metrics",
+   "compute_metrics.py"
+  ],
+  [
+   "trends",
+   "compute_trends.py"
+  ],
+  [
+   "trend candidates",
+   "trend_triggers.py"
+  ],
+  [
+   "account memory",
+   "account_history.py"
+  ],
+  [
+   "adoption candidates",
+   "adoption_triggers.py",
+   "--force"
+  ],
+  [
+   "risk candidates",
+   "compute_risk.py",
+   "candidates",
+   "--force"
+  ],
+  [
+   "ticket labels",
+   "cluster_tickets.py",
+   "prelabel"
+  ],
+  [
+   "expansion candidates",
+   "expansion_triggers.py",
+   "--force"
+  ],
+  [
+   "win candidates",
+   "win_triggers.py"
+  ],
+  [
+   "quiet-risk candidates",
+   "quiet_risk.py"
+  ]
+ ],
+ "steps_after": [
+  [
+   "risk score",
+   "compute_risk.py",
+   "score"
+  ],
+  [
+   "rank",
+   "rank_actions.py"
+  ],
+  [
+   "health",
+   "health_status.py",
+   "--md"
+  ],
+  [
+   "board",
+   "build_board.py"
+  ],
+  [
+   "digest",
+   "scribe.py"
+  ],
+  [
+   "why",
+   "why.py",
+   "Eastgate Media"
+  ],
+  [
+   "fact sheet",
+   "fact_sheet.py",
+   "--account",
+   "SW-016"
+  ],
+  [
+   "why over allowance",
+   "why.py",
+   "Glasswing Labs"
+  ],
+  [
+   "play usage-drop-check",
+   "render_playbook.py",
+   "usage-drop-check"
+  ],
+  [
+   "play events-pitch",
+   "render_playbook.py",
+   "events-pitch"
+  ],
+  [
+   "validate outputs",
+   "validate_outputs.py"
+  ]
+ ],
+ "feeds_fixture": {
+  "https://gatewright.example": [
+   {
+    "kind": "rss",
+    "url": "https://gatewright.example/feed",
+    "items": 9,
+    "dated": 9,
+    "newest": "2026-11-10",
+    "announced": true,
+    "sample": "Gatewright adds a free tier"
+   }
+  ]
+ }
+}

@@ -4,7 +4,7 @@
 Nothing here is needed to deploy: Cloudflare Pages serves the showcase/ folder as it is.
 Run this only to refresh the sample pages after the pack changes:
 
-    python3 showcase/build.py --run <folder>
+    python3 showcase/build.py --run <folder> --example device=<folder> --example usage=<folder>
 
 <folder> is a copy of the pack on which these steps were run (the demo, profile "dummy"):
     python3 scripts/start.py ; python3 scripts/rank_actions.py ; python3 scripts/health_status.py
@@ -27,8 +27,10 @@ E = html.escape
 NAV = [("index.html", "Overview"), ("setup.html", "Set-up"), ("how-it-works.html", "How it works"),
        ("guardrails.html", "Guardrails"), ("improvements.html", "What's new"), ("samples/index.html", "Samples"), ("limits.html", "Honest limits")]
 
-def page(title, body, depth=0, current="", desc="", scripts=""):
+def page(title, body, depth=0, current="", desc="", scripts="", company=""):
     root = "../" * depth
+    foot_a = (f"All customers, contacts and data on this page belong to <b>{E(company)}</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone."
+              if company else "All customers, contacts and data shown on this site belong to three invented companies with fictional data: <b>Tallyroot</b> (seat-priced), <b>Marrowlake</b> (device-priced) and <b>Streamwell</b> (usage-priced). Every address ends in <code>.example</code>. Nothing on this site was sent to anyone.")
     nav = "".join(f'<a href="{root}{h}"' + (' aria-current="page"' if h == current else "") + f">{t}</a>" for h, t in NAV)
     return f"""<!doctype html>
 <html lang="en">
@@ -50,8 +52,8 @@ def page(title, body, depth=0, current="", desc="", scripts=""):
 {body}
 </main>
 <footer class="site-foot"><div class="wrap">
-<p>All customers, contacts and data shown here belong to <b>Tallyroot</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
-<p>Sample pages were produced by running the pack's own scripts on that demo data; each names its source. Built from pack commit <code>{COMMIT}</code>.</p>
+<p>{foot_a}</p>
+<p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source. Built from pack commit <code>{COMMIT}</code>.</p>
 </div></footer>
 {scripts}
 </body>
@@ -137,11 +139,34 @@ def index_page():
 <span class="eyebrow">For Customer Success Managers and their leads</span>
 <h1>A team of Claude agents that tells you which accounts need you today, and why.</h1>
 <p class="lede">Give it your customers' records (a spreadsheet export is enough to start). It ranks your accounts, drafts the messages for you to send yourself, and prepares your calls. Every claim carries its source, record and date.</p>
+<div class="aud"><b>Who it is for, in beta</b><ul>
+<li><b>B2B software companies with recurring revenue</b>, priced by seat, device or usage</li>
+<li><b>Start-ups to mid-size</b> companies</li>
+<li><b>One CSM</b>, or a small team where each runs their own copy</li>
+<li><b>Named accounts</b> you know by name (not tested at thousands)</li></ul>
+<a href="#fit">The full fit list, and who it is not yet for &darr;</a></div>
 <div class="cta-row">
 <a class="btn primary" href="samples/index.html">See real sample outputs</a>
 <a class="btn" href="setup.html">What set-up involves</a>
 </div>
-<p class="notice"><b>Read this first:</b> everything on this site is the invented demo company Tallyroot, run on fictional data. It shows that the machinery works. It is not evidence that the judgement is right on real customers; that needs a shadow period on yours. <a href="limits.html">The honest limits are on one page.</a></p>
+<p class="notice"><b>Read this first:</b> everything on this site is invented companies, run on fictional data: Tallyroot (seat-priced), Marrowlake (device-priced) and Streamwell (usage-priced). It shows that the machinery works. It is not evidence that the judgement is right on real customers; that needs a shadow period on yours. <a href="limits.html">The honest limits are on one page.</a></p>
+</div></section>
+
+<section id="fit"><div class="wrap">
+<span class="eyebrow">Beta: who it is for right now</span>
+<h2>Built for a CSM who wants to try it carefully</h2>
+<p class="lede">This version is a beta. These fit lists are drawn from the pack&rsquo;s own requirements, its rehearsals and its <a href="limits.html">honest limits</a>, and will widen as more is proven. You also need approval from your company to use AI on customer data, and about two weeks in shadow, marking every item, before you trust it.</p>
+<div class="fitgrid"><div class="fitrow"><h3>Industry</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>B2B software companies with recurring revenue.</b> Plans priced by seat or licence, or by a usage volume such as API calls or messages. The pack&rsquo;s signals and playbooks assume a software product.</p><p class='small muted'>Shown on three fictional companies: <a href=\"samples/index.html\">seat-priced</a>, <a href=\"samples/device/index.html\">device-priced</a> and <a href=\"samples/usage/index.html\">usage-priced</a>. The usage-priced sample is the roughest, and says where.</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>Consumer or one-off-sale businesses</b> with no recurring accounts, and <b>non-software industries</b>. Usage-priced companies should expect rough edges in a first board (<a href=\"samples/usage/index.html\">see the sample</a>).</p></div></div><div class="fitrow"><h3>Company type</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>Start-ups to mid-size companies</b> where account data lives in CRM, ticket and usage exports and call notes. A dedicated customer-success platform is not required; Gainsight- and Salesforce-style exports also work.</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>Companies that cannot yet approve AI processing</b> of customer data in writing. Regulated data (health, financial) needs your company&rsquo;s explicit say-so first. You can still try the demo.</p></div></div><div class="fitrow"><h3>Team</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>One CSM</b>, or a small team where each CSM runs their own copy. A <b>CS lead piloting</b> it on one CSM&rsquo;s book. Comfortable in Claude Code.</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>A shared workspace for a whole team</b>, hosted dashboards across CSMs, or anyone who needs a login with no terminal.</p></div></div><div class="fitrow"><h3>Size of the book</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>Named accounts you know by name</b>: mid- or high-touch. The demo has 36 accounts and the rehearsals 24 to 40.</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>High-volume or pooled books</b> with thousands of accounts. Not tested at that size.</p></div></div><div class="fitrow"><h3>What a CSM uses it for</h3><div class="fitcell yes"><span class="tagline">Built for</span><ul><li>Deciding each morning <b>which accounts need you</b> and why</li><li>Spotting <b>renewal risk</b> and stalled usage early</li><li>Catching <b>expansion</b> the customer&rsquo;s own data supports</li><li><b>Preparing for calls</b> and reviews, with the weekly market brief beside the account</li><li><b>First drafts</b> of outreach that you edit and send yourself</li></ul></div><div class="fitcell no"><span class="tagline">Not yet for</span><ul><li><b>Sending email automatically.</b> Nothing is sent; automatic sending needs legal sign-off and country rules first</li><li><b>Live write-back</b> to Gainsight, Salesforce or Slack (parked; connectors untested) or live CRM sync</li><li><b>A churn or revenue forecast.</b> The watch is a prompt to look, not a prediction</li><li><b>Adoption checks with no usage export.</b> That source has no substitute</li></ul></div></div></div>
+</div></section>
+<section><div class="wrap">
+<span class="eyebrow">See it on a company like yours</span>
+<h2>Samples for three kinds of customer base</h2>
+<p class="lede">The same pack, set up three ways. Each sample shows what the CSM&rsquo;s export looks like, what the pack made of it, and what still looks rough.</p>
+<div class="grid g3">
+<a class="card" href="samples/index.html"><span class="who script">Seat-priced</span><h3>Tallyroot</h3><p>Field-service software sold by seat. 36 accounts, with the stored agent runs, drafts and weekly brief.</p><span class="go">Open &rarr;</span></a>
+<a class="card" href="samples/device/index.html"><span class="who script">Device-priced</span><h3>Marrowlake</h3><p>Vehicle-tracker software priced per device. 20 fleet customers; enrolment, expiring certificates, over-licence.</p><span class="go">Open &rarr;</span></a>
+<a class="card" href="samples/usage/index.html"><span class="who script">Usage-priced</span><h3>Streamwell</h3><p>A metered API priced by the call, with a committed allowance. 28 accounts and deliberately messy exports. Rougher: it says where.</p><span class="go">Open &rarr;</span></a>
+</div>
 </div></section>
 
 <section><div class="wrap">
@@ -166,7 +191,7 @@ def index_page():
 </div>
 <div class="card half int">
 <span class="who script">Internal: your data and agents</span>
-<h3>Your customer records, ten agents and the scripts</h3>
+<h3>Your customer records, fourteen agents and the scripts</h3>
 <p><b>What it is.</b> Your exports (a customer list is enough to start; usage, tickets, contacts and call notes add depth), read by scripts and reviewed by agents with narrow jobs.</p>
 <p><b>How it works.</b></p>
 <ol class="steps">
@@ -184,13 +209,6 @@ def index_page():
 </div></section>
 
 <section><div class="wrap">
-<span class="eyebrow">Beta: who it is for right now</span>
-<h2>Built for a CSM who wants to try it carefully</h2>
-<p class="lede">This version is a beta. These fit lists are drawn from the pack&rsquo;s own requirements, its rehearsals and its <a href="limits.html">honest limits</a>, and will widen as more is proven. You also need approval from your company to use AI on customer data, and about two weeks in shadow, marking every item, before you trust it.</p>
-<div class="fitgrid"><div class="fitrow"><h3>Industry</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>B2B software companies with recurring revenue.</b> Plans priced by seat or licence, or by a usage volume such as API calls or messages. The pack&rsquo;s signals and playbooks assume a software product.</p><p class='small muted'>Shown on a fictional field-service software company. A usage-priced rehearsal ran the machinery but found judgement gaps (see limits).</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>Consumer or one-off-sale businesses</b> with no recurring accounts, and <b>non-software industries</b>. Usage-priced companies should expect rough edges in a first board.</p></div></div><div class="fitrow"><h3>Company type</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>Start-ups to mid-size companies</b> where account data lives in CRM, ticket and usage exports and call notes. A dedicated customer-success platform is not required; Gainsight- and Salesforce-style exports also work.</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>Companies that cannot yet approve AI processing</b> of customer data in writing. Regulated data (health, financial) needs your company&rsquo;s explicit say-so first. You can still try the demo.</p></div></div><div class="fitrow"><h3>Team</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>One CSM</b>, or a small team where each CSM runs their own copy. A <b>CS lead piloting</b> it on one CSM&rsquo;s book. Comfortable in Claude Code.</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>A shared workspace for a whole team</b>, hosted dashboards across CSMs, or anyone who needs a login with no terminal.</p></div></div><div class="fitrow"><h3>Size of the book</h3><div class="fitcell yes"><span class="tagline">Built for</span><p><b>Named accounts you know by name</b>: mid- or high-touch. The demo has 36 accounts and the rehearsals 24 to 40.</p></div><div class="fitcell no"><span class="tagline">Not yet for</span><p><b>High-volume or pooled books</b> with thousands of accounts. Not tested at that size.</p></div></div><div class="fitrow"><h3>What a CSM uses it for</h3><div class="fitcell yes"><span class="tagline">Built for</span><ul><li>Deciding each morning <b>which accounts need you</b> and why</li><li>Spotting <b>renewal risk</b> and stalled usage early</li><li>Catching <b>expansion</b> the customer&rsquo;s own data supports</li><li><b>Preparing for calls</b> and reviews, with the weekly market brief beside the account</li><li><b>First drafts</b> of outreach that you edit and send yourself</li></ul></div><div class="fitcell no"><span class="tagline">Not yet for</span><ul><li><b>Sending email automatically.</b> Nothing is sent; automatic sending needs legal sign-off and country rules first</li><li><b>Live write-back</b> to Gainsight, Salesforce or Slack (parked; connectors untested) or live CRM sync</li><li><b>A churn or revenue forecast.</b> The watch is a prompt to look, not a prediction</li><li><b>Adoption checks with no usage export.</b> That source has no substitute</li></ul></div></div></div>
-</div></section>
-
-<section><div class="wrap">
 <span class="eyebrow">What it does</span>
 <h2>Four jobs, one morning digest</h2>
 <div class="grid g4">
@@ -202,7 +220,7 @@ def index_page():
 <div class="stats">
 <div class="stat"><b>7</b><span>actions in the daily digest, ranked</span></div>
 <div class="stat"><b>0</b><span>emails sent without your approval</span></div>
-<div class="stat"><b>11</b><span>specialist agents, each with a narrow job</span></div>
+<div class="stat"><b>14</b><span>specialist agents, each with a narrow job</span></div>
 <div class="stat"><b>38</b><span>set-up questions at most, about 30 minutes</span></div>
 </div>
 </div></section>
@@ -249,7 +267,10 @@ def improvements_page():
         ("adoption-monitor", "Judges adoption candidates: known reasons, seasonality, CSM notes, wins.", "Catches under-use before the renewal conversation, without crying wolf."),
         ("risk-sentinel", "Classifies leaving, competitor, budget and champion language in calls, tickets and notes; links signals with one cause.", "The early-warning reader. Customers&rsquo; own words, with the quote and record."),
         ("expansion-scout", "Labels support tickets and reviews growth candidates, with a script-computed ROI case.", "Growth that the customer&rsquo;s own data supports, never for an account in trouble."),
-        ("engagement-drafter", "Decides what would help one customer most (email, short deck, internal note, prep sheet) and writes it.", "Drafts and prep sheets ready to edit. One customer per call."),
+        ("transcript-reader", "Reads new call transcripts and ticket threads for churn, budget, champion or company-change language no keyword matches. Every white-glove account is read; a scale account only with a new call or a new P1 or P2 ticket. Each finding needs the customer&rsquo;s exact words, checked against the record.", "Catches what the keyword lists cannot. Findings count at half weight until you or a second source confirms, and it sets no status."),
+        ("account-reviewer", "Reads one whole account and writes a short story, the main concern and a proposed status. On an account with no open action it can add one, at half weight and low or medium severity, from a real playbook.", "A second reading of the whole account. The computed status never changes: the proposal shows beside it in the digest and in <code>/why</code>."),
+        ("briefing-writer", "Writes the plain-words &ldquo;Today in short&rdquo; opening of the digest and can re-order its actions, with a reason for each move.", "A digest that reads like a briefing. It cannot add or drop an action, change a rank or a status, or state a figure that is not in its context."),
+        ("engagement-drafter", "Decides what would help one customer most (email, short deck, internal note, prep sheet) and writes it. Playbooks give it guidance, not ready-made letters.", "Drafts and prep sheets ready to edit. One customer per call. Each draft plan says whether it followed, adapted or departed from the playbook, and copied playbook wording fails a check."),
         ("evidence-verifier", "Mechanical checks, then judges whether every claim is true to the evidence.", "A second pair of eyes before a draft reaches you."),
         ("send-gatekeeper", "Reviews rendering, privacy, compliance and the batch. Holds anything with a flag.", "The last review before any message class could ever be sent automatically. Today nothing is."),
         ("systems-scribe", "The only agent allowed to write outside; every write is computed by a script and capped.", "One accountable writer, parked in the demo."),
@@ -258,29 +279,13 @@ def improvements_page():
     ]
     rows = "".join(f"<tr><td><code>{a}</code></td><td>{b}</td><td>{c}</td></tr>" for a, b, c in agents)
 
-    in_build = [
-        ("The model reads every new call and ticket, not only keyword matches",
-         "Today the risk review starts from a keyword list. A customer who says &ldquo;our budget got moved to the data project&rdquo; matches nothing and is not read.",
-         "A model reads new call transcripts and tickets in full (white-glove accounts, and any account with a new call or high-priority ticket) and quotes what it finds. A finding counts at reduced weight until you or a second source confirms it."),
-        ("A new account reviewer tells the story of a whole account",
-         "Each analyst sees one slice, and the status is a points formula. An account where no trigger fired can never get an action.",
-         "For white-glove and non-green accounts, an agent reads all the signals, the account&rsquo;s history and your notes, and writes a short story and a proposed status. It can raise an action itself. The computed status stays; the proposal appears beside it and feeds your status feedback."),
-        ("The model writes the top of the digest and can re-order the top actions",
-         "The digest is assembled by code, so nothing says that three actions are really one story, or that a usage nudge should wait because the champion just left.",
-         "A briefing agent writes &ldquo;what matters today, and why&rdquo; and may re-order or merge the top actions with a reason. It cannot add or drop an action under the budget rules, change a status or state a figure that is not in the fact sheets, and the verifier checks it like any draft."),
-        ("The model labels support tickets",
-         "A ticket that matches one category&rsquo;s keywords is labelled without anyone reading it, which can quietly move an account across the ticket-count line.",
-         "A model labels each new ticket; the keyword guess becomes a suggestion in its prompt."),
-        ("The model parses your free-text feedback, then confirms it back",
-         "A sentence the parser does not recognise records nothing, which loses the feedback the status tuning needs.",
-         "A model turns your words into the same structured records and says &ldquo;I&rsquo;ll record: this account = red, because&hellip; OK?&rdquo; before a script writes it."),
-        ("The drafter weighs the playbook against the account",
-         "A playbook suggestion is a starting point, not a script.",
-         "Before writing, the drafter weighs the suggested play against the account&rsquo;s internal and external signals, so no draft is templated. This is being done in a separate piece of work."),
-    ]
-    ib = "".join(f'<div class="card"><span class="tag wip" style="margin:0 0 8px">in build</span><h3>{t}</h3><p><b>Today.</b> {a}</p><p><b>The change.</b> {b}</p></div>' for t, a, b in in_build)
-
     shipped = [
+        ("The model reads new calls and tickets beyond keywords", "The <code>transcript-reader</code> reads new transcripts and ticket threads, every white-glove account and any scale account with a new call or a new P1 or P2 ticket, and quotes the customer&rsquo;s exact words, checked against the record. Findings count at half weight until you or a second source confirms; it sets no status."),
+        ("A whole-account reviewer", "The <code>account-reviewer</code> writes a short story, the main concern and a proposed status for an account. The computed status never changes; the proposal shows beside it in the digest and <code>/why</code>. Where no action is open it can add one at half weight, from a real playbook."),
+        ("A briefing at the top of the digest", "The <code>briefing-writer</code> writes the &ldquo;Today in short&rdquo; opening and can re-order the actions with a reason for each move. It cannot add or drop an action, change a rank or status, or state a figure that is not in its context."),
+        ("A model reads every ticket", "Support tickets are labelled by a model that reads them, with the keyword match as a suggestion, instead of by one keyword match alone."),
+        ("Your own words become feedback, after you confirm", "The assistant proposes a feedback record from a sentence and writes nothing until you confirm it."),
+        ("Drafts come from judgement, not templates", "Playbooks carry drafting guidance, not ready-made letters. Every draft plan states the playbook&rsquo;s suggestion, the agent&rsquo;s own read, the sources weighed, and whether it followed, adapted or departed; copied playbook wording fails a check."),
         ("Planted instructions are caught more often", "A capitalised role prefix such as <code>SYSTEM:</code>, and &ldquo;forward &hellip; data to &lt;email&gt;&rdquo;, are now flagged and reported to you instead of followed."),
         ("The sender address is yours to confirm", "The guard checks sends against an address you confirmed at a terminal. Agents can no longer define who &ldquo;the CSM&rdquo; is."),
         ("No country, no send", "The pack ships with no country rules, and a recipient in a country missing from either file is always held."),
@@ -295,7 +300,7 @@ def improvements_page():
 <span class="eyebrow">What it is worth, and what is new</span>
 <h1>A CSM&rsquo;s attention goes where the customer needs it, and every claim can be checked.</h1>
 <p class="lede">The value of the pack is not that a model is involved. It is where: code counts, agents judge what code cannot, checkers check, and you decide and send. This page says what each part is for, what is released, and what is still being built.</p>
-<p class="notice"><b>Read this first:</b> everything has run only on the invented demo company Tallyroot. Items marked <b>in build</b> are not in the released pack yet and are described as plans, not features.</p>
+<p class="notice"><b>Read this first:</b> everything has run only on invented companies: the Tallyroot demo, and the Marrowlake and Streamwell samples. The three newest agents have run live only on the demo&rsquo;s data.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -303,7 +308,7 @@ def improvements_page():
 <h2>Three roles, each doing what it is best at</h2>
 <div class="grid g3">
 <div class="card"><span class="who script">Code</span><h3>Counts, scores, gates</h3><p>Every number, date, score, status and ranking, and every rule about sending. Reproducible and testable, so a model is never the only thing between a customer and a mistake.</p></div>
-<div class="card"><span class="who agent">Agents</span><h3>Read, weigh, write</h3><p>Eleven agents with narrow jobs read what a script cannot judge, such as what a customer meant, whether a note explains a drop, or what would help most, and they write drafts and summaries that cite their evidence.</p></div>
+<div class="card"><span class="who agent">Agents</span><h3>Read, weigh, write</h3><p>Fourteen agents with narrow jobs read what a script cannot judge, such as what a customer meant, whether a note explains a drop, or what would help most, and they write drafts and summaries that cite their evidence.</p></div>
 <div class="card"><span class="who you">You</span><h3>Decide and send</h3><p>You read the ranked list, edit the drafts and send your own emails. <code>/feedback</code> and <code>/why</code> let you disagree in your own words, and the system uses that to tune.</p></div>
 </div>
 <div class="grid g4" style="margin-top:16px">
@@ -326,28 +331,26 @@ def improvements_page():
 <div class="card half int"><span class="who agent">Internal</span><h3>The risk sentinel</h3>
 <p><b>What it is.</b> The <code>risk-sentinel</code> agent. Scripts find candidates, and it reads each one in context: it classifies leaving, competitor, budget and champion language into ten kinds, links signals that share a cause, and writes the final risk signals. The score and band are computed by a script.</p>
 <p><b>Value.</b> The difference between &ldquo;we are looking at other vendors&rdquo; as a threat and the same words in a competitor comparison the customer is quoting. Every signal carries the quote and its record.</p>
-<p class="small muted">Limit: today it reviews what keyword lists and scripts surfaced. Reading every new call and ticket is one of the changes in build below.</p></div>
+<p class="small muted">Limit: today it reviews what keyword lists and scripts surfaced. Reading new calls and tickets beyond the keyword lists is the job of the transcript-reader, below.</p></div>
 </div>
 </div></section>
 
 <section><div class="wrap">
 <span class="eyebrow">The agents</span>
-<h2>Eleven agents, each with one narrow job</h2>
+<h2>Fourteen agents, each with one narrow job</h2>
 <div class="table-wrap"><table><thead><tr><th>Agent</th><th>What it does</th><th>What it is for</th></tr></thead><tbody>{rows}</tbody></table></div>
 </div></section>
 
 <section><div class="wrap">
 <span class="eyebrow">Released</span>
 <h2>Already in the pack</h2>
-<p class="lede">Fixes and safeguards that came out of two dress rehearsals on invented data (one usage-priced company, one device-priced).</p>
+<p class="lede">Fixes and safeguards that came out of two dress rehearsals on invented data (one usage-priced company, one device-priced) and an audit of what the agents could see. The <a href="samples/device/index.html">device-priced</a> and <a href="samples/usage/index.html">usage-priced</a> samples were produced on this version.</p>
 <div class="grid g3">{sh}</div>
 </div></section>
 
 <section><div class="wrap">
-<span class="eyebrow">In build</span>
-<h2>More of the work moves from rules to reading</h2>
-<p class="lede">An audit of the agents found that the model only saw what a script had already flagged, and that no agent looked at a whole account or at the whole list. These changes address that. They are not released.</p>
-<div class="grid g3">{ib}</div>
+<span class="eyebrow">What stays the same</span>
+<h2>Judgement moved to reading; consequences stayed in code</h2>
 <div class="card" style="margin-top:20px"><h3>What deliberately stays as code</h3>
 <p>Arithmetic and dates, scores and bands, export parsing, the send rules, the guard on files and addresses, the kill switch, and the verifier&rsquo;s hard checks. A model supplies judgement; the code supplies the consequence and the final stop, so a model is never the last line of defence for anything that leaves the building.</p></div>
 </div></section>
@@ -543,7 +546,8 @@ LIMITS = [
     ("Guard-file protection is not live-tested", "The rules that stop agents editing hooks, permissions, the do-not-contact list and your confirmed address rely on Claude Code&rsquo;s permission system and have not been exercised in a live session. An agent with unrestricted shell access could still change a file; keep shell permissions narrow."),
     ("Some export shapes are unverified", "The stack files for Tableau and several other tools follow written header names, not a real extract. <code>api_pull.py</code> has been tested against a stand-in, not a real API."),
     ("Some triggers are not built", "A few risk, expansion, lifecycle and hygiene triggers print &ldquo;not built&rdquo;, and the GRR/NRR forecast does not exist yet. A trend is shadow context and never changes a status."),
-    ("The planned model-reading steps are not released yet", "The improvements on the <a href=\"improvements.html\">What&rsquo;s new</a> page marked &ldquo;in build&rdquo; are not in the released pack. When they land they will have run only on fictional data, and reading more text means more model use per run. The pack records tokens and minutes per agent (<code>run_cost.py</code>) so you can see the cost."),
+    ("The newest agents have run live only on demo data", "The transcript-reader, account-reviewer and briefing-writer are in the pack, and have run live only on the Tallyroot demo. Reading more text means more model use per run. Scripts cannot judge meaning, so a wrong reading still rests on the agent: findings count at half weight and stay visible to you as the safety net. An action the reviewer adds ranks low and often sits outside the top of the digest."),
+    ("The two other company-type samples run the scripts only", "The Marrowlake (device-priced) and Streamwell (usage-priced) samples ran every script step but none of the model agents, so they show the scripts&rsquo; reading with no judgement layer. Each says so, and lists what still looks rough."),
     ("The brief only meets accounts that list the vendor", "If your CRM does not record which other tools a customer runs, the brief has nothing to join to."),
 ]
 
@@ -578,9 +582,26 @@ def limits_page():
     return page("Honest limits", body, 0, "limits.html")
 
 # ------------------------------------------------------------------ samples
+TYPES = [("seat", "Seat-priced", "Tallyroot"), ("device", "Device-priced", "Marrowlake"), ("usage", "Usage-priced", "Streamwell")]
+CTX = {"cur": "seat", "what": "index", "depth": 1}
+
+def type_target(t, what):
+    """The page, from samples/ (depth 1) or samples/<type>/ (depth 2), that matches 'what' for company type t."""
+    if t == "seat": return f"samples/{what}.html" if what in ("digest", "board", "drafts", "brief") else "samples/index.html"
+    if what in ("digest", "board"): return f"samples/{t}/{what}.html"
+    return f"samples/{t}/index.html" + {"drafts": "#drafts", "brief": "#brief"}.get(what, "")
+
+def switcher(cur, what, depth):
+    root = "../" * depth
+    links = "".join(f'<a href="{root}{type_target(t, what)}"' + (' aria-current="true"' if t == cur else "") + f'><b>{lab}</b><span>{co}</span></a>' for t, lab, co in TYPES)
+    return f'<nav class="ctype" aria-label="Company type of the sample"><span class="ctype-l">Show the pack on a company that is</span><div class="ctype-t">{links}</div></nav>'
+
 def sample_head(title, lede, source):
+    cur, what, depth = CTX["cur"], CTX["what"], CTX["depth"]
+    co = {t: c for t, _, c in TYPES}[cur]
     return f"""<section class="sample-head"><div class="wrap">
-<span class="eyebrow"><a href="index.html" style="text-decoration:none">Samples</a> / Tallyroot, fictional</span>
+<span class="eyebrow"><a href="{'../' * (depth - 1)}index.html" style="text-decoration:none">Samples</a> / {co}, fictional</span>
+{switcher(cur, what, depth)}
 <h1 style="font-size:clamp(1.8rem,4vw,2.5rem)">{title}</h1>
 <p class="lede">{lede}</p>
 <p class="provenance"><b>Source:</b> {source}</p>
@@ -590,8 +611,10 @@ def samples_index():
     body = """
 <section class="sample-head"><div class="wrap">
 <span class="eyebrow">Samples</span>
-<h1>Real outputs, on a fictional company.</h1>
-<p class="lede">Tallyroot is an invented field-service software company with 36 invented customers. These pages come from running the pack on that data. Each one says which file it came from, and where an agent (not a script) wrote the text.</p>
+<h1>Real outputs, on fictional companies.</h1>
+<p class="lede">Pick the kind of customer base closest to yours. Tallyroot (seat-priced) is the full demo, with stored agent runs. Marrowlake (device-priced) and Streamwell (usage-priced) were run on this version of the pack with the scripts only, and each says what that leaves out. Every page names the file it came from, and where an agent (not a script) wrote the text.</p>
+""" + switcher("seat", "index", 1) + """
+<p class="small muted" style="margin-top:14px">Below: Tallyroot, an invented field-service software company with 36 invented customers.</p>
 </div></section>
 <section><div class="wrap"><div class="grid g2">
 <a class="card" href="digest.html"><h3>Daily digest</h3><p>What lands in the CSM&rsquo;s Slack alert channel: the top seven actions with evidence, accounts on watch, status counts, brief matches and notices.</p><span class="go">Open &rarr;</span></a>
@@ -660,8 +683,9 @@ def dg_page_body(text):
             labels = ["found", "open", "queued", "held", "in cooldown"]
             topstat = '<div class="dg-mini">' + "".join(f'<span><b>{v}</b> {l}</span>' for v, l in zip(m.groups(), labels)) + "</div>"
         for k, t in dg_items(top["lines"]):
-            if k == "note": topnote = f'<p class="dg-callout">{E(t)}</p>'; continue
+            if k == "note": topnote += f'<p class="dg-callout">{E(t)}</p>'; continue
             m = re.match(r"^(\d+)\. :(\w+): (.*?) \| (.*?) \| (.*)$", t)
+            if not m and k == "p" and not re.match(r"^\d+\.", t): topnote += f'<p class="dg-callout">{E(t)}</p>'; continue
             if not m: cards.append(f'<article class="dg-card"><p>{kw(t)}</p></article>'); n_cards += 1; continue
             rank, icon, title, acct, rest = m.groups()
             mm = re.match(r"^(?P<what>.*?)(?: Renews (?P<date>[^.]+?), in (?P<days>\d+) days\.)?(?: Evidence: (?P<ev>.*))?$", rest, re.S)
@@ -821,7 +845,8 @@ def dg_page_body(text):
             if k == "note": notes_end.append(t)
     return parts, notes_end, secs, n_cards
 
-def digest_page(run):
+def digest_page(run, ex=None):
+    if ex: run = ex["run"]
     d = sorted((run / "outbox/slack").glob("*/digest.md"))[-1]
     text = d.read_text()
     rel = d.relative_to(run)
@@ -838,8 +863,17 @@ def digest_page(run):
     if mw: glance.append(("watch", mw.group(1), "green account on watch"))
     nt = first("Notices")
     if nt: glance.append(("notices", str(sum(1 for k, t in dg_items(nt["lines"]) if k == "b")), "notice: a planted instruction, not followed"))
+    if ex:
+        nfound = m.group(1) if m else "more"
+        read_cards = (f'<div class="card"><h3>Seven actions, not seventy</h3><p>{nfound} were found. The digest keeps the top seven and says how many are queued behind them.</p></div>'
+                      '<div class="card"><h3>Every card names its record</h3><p>A ticket, call, CRM or usage record and a date. Dates such as &ldquo;in 73 days&rdquo; are as of the run date, never the system clock.</p></div>'
+                      '<div class="card"><h3>Gaps are listed, not guessed</h3><p>&ldquo;Not assessed&rdquo; names what this company&rsquo;s exports lack. The planted instruction under Notices is a real ticket in the invented data: reported, not followed.</p></div>')
+    else:
+        read_cards = ('<div class="card"><h3>Seven actions, not seventy</h3><p>Sixty-two were found. The digest keeps the top seven and says how many are queued behind them.</p></div>'
+                      '<div class="card"><h3>Every card names its record</h3><p>A ticket, call, Salesforce or Gainsight id and a date. Dates such as &ldquo;in 117 days&rdquo; are as of the run date, never the system clock.</p></div>'
+                      '<div class="card"><h3>Gaps are listed, not guessed</h3><p>&ldquo;Not assessed&rdquo; names what the demo export lacks. The planted instruction under Notices is a real demo ticket: reported, not followed.</p></div>')
     gl = "".join(f'<a class="dg-tile" href="#{a}"><b>{v}</b><span>{E(l)}</span></a>' for (a, v, l) in glance)
-    body = sample_head("The daily digest",
+    body = sample_head(*ex_head(ex, text)) if ex else sample_head("The daily digest",
         "What a CSM reads first each morning: the actions that matter, why, and the record behind each. The cards below are the same digest the pack wrote, laid out so you can skim it.",
         f"<code>{E(str(rel))}</code>, written by <code>scripts/scribe.py</code> after <code>rank_actions.py</code> and <code>health_status.py</code>, run date 14 November 2026. "
         "The run used the demo&rsquo;s stored reviewed signals; the digest itself says three win candidates were not yet reviewed by an analyst agent. The digest is parked in <code>outbox/</code>; nothing was posted to Slack. "
@@ -849,27 +883,28 @@ def digest_page(run):
 <div class="dg-find"><label for="dg-q">Find an account</label><input id="dg-q" type="search" placeholder="Type part of an account name" autocomplete="off" hidden><span class="dg-count" aria-live="polite"></span></div>
 <nav class="dg-jump" aria-label="On this page"><a href="#actions">Actions</a><a href="#watch">On watch</a><a href="#status">Status</a><a href="#bands">Band changes</a><a href="#brief">Market brief</a><a href="#notices">Notices</a><a href="#gaps">Not assessed</a><a href="#log-s">Log</a></nav>
 <div class="grid g3 dg-read">
-<div class="card"><h3>Seven actions, not seventy</h3><p>Sixty-two were found. The digest keeps the top seven and says how many are queued behind them.</p></div>
-<div class="card"><h3>Every card names its record</h3><p>A ticket, call, Salesforce or Gainsight id and a date. Dates such as &ldquo;in 117 days&rdquo; are as of the run date, never the system clock.</p></div>
-<div class="card"><h3>Gaps are listed, not guessed</h3><p>&ldquo;Not assessed&rdquo; names what the demo export lacks. The planted instruction under Notices is a real demo ticket: reported, not followed.</p></div>
+{read_cards}
 </div>
 <p class="dg-key small muted">Priority marks are the scribe&rsquo;s own: a warning sign is a high-severity action and an orange diamond a medium one (<code>scripts/scribe.py</code>). The risk or adoption label comes from the trigger code in the log at the bottom.</p>
 </div></section>
 {''.join(parts)}
 <section id="safety-s"><div class="wrap"><div class="dg-safe">{''.join(f'<p>{E(n)}</p>' for n in safety)}</div></div></section>"""
-    return page("Sample: daily digest", body, 1, "samples/index.html", scripts='<script defer src="../assets/digest.js"></script>')
+    dep = 2 if ex else 1
+    return page("Sample: daily digest" + (f" ({ex['company']})" if ex else ""), body, dep, "samples/index.html", scripts=f'<script defer src="{"../" * dep}assets/digest.js"></script>', company=ex["company"] if ex else "Tallyroot")
 
 
-def board_page():
+def board_page(ex=None):
     body = sample_head("The account board",
         "Every account as red, yellow, green or green + expansion, with direction, the signals behind it and what would change it. This is the real page the pack builds, embedded below.",
-        "<code>site/board.html</code>, built by <code>scripts/build_board.py</code> from the same run. "
+        ("<code>site/board.html</code>, built by <code>scripts/build_board.py</code> from the same run. " if not ex else ex["board_src"]) +
         "<a href='board-page.html'>Open it full screen</a>.")
-    body += """<section style="border-top:0;padding-top:8px"><div class="wrap">
-<div class="frame-wrap"><iframe src="board-page.html" title="Tallyroot account board (sample)" loading="lazy"></iframe></div>
-<p class="small muted" style="margin-top:12px">In this demo run: 0 red, 13 yellow, 4 green + expansion, 19 green (1 on watch). Status is computed by a script from the risk band and the reviewed signals; no agent chooses it.</p>
+    co = ex["company"] if ex else "Tallyroot"
+    tail = ex["board_note"] if ex else "In this demo run: 0 red, 13 yellow, 4 green + expansion, 19 green (1 on watch). Status is computed by a script from the risk band and the reviewed signals; no agent chooses it."
+    body += f"""<section style="border-top:0;padding-top:8px"><div class="wrap">
+<div class="frame-wrap"><iframe src="board-page.html" title="{co} account board (sample)" loading="lazy"></iframe></div>
+<p class="small muted" style="margin-top:12px">{tail}</p>
 </div></section>"""
-    return page("Sample: account board", body, 1, "samples/index.html")
+    return page("Sample: account board" + (f" ({co})" if ex else ""), body, 2 if ex else 1, "samples/index.html", company=co)
 
 def drafts_page():
     def mail(name, hdr, bodytext, verdicts, checklist=None):
@@ -949,7 +984,7 @@ def drafts_page():
 <div class="grid g3">{''.join(bad)}</div>
 </div></section>
 """
-    return page("Sample: drafts", body, 1, "samples/index.html")
+    return page("Sample: drafts", body, 1, "samples/index.html", company="Tallyroot")
 
 def brief_page():
     body = sample_head("The weekly competitive brief",
@@ -962,31 +997,280 @@ def brief_page():
 </div>
 <div class="frame-wrap"><iframe src="brief/2026/11/week-of-16-november.html" title="Sample weekly brief" loading="lazy"></iframe></div>
 </div></section>"""
-    return page("Sample: weekly brief", body, 1, "samples/index.html")
+    return page("Sample: weekly brief", body, 1, "samples/index.html", company="Tallyroot")
+
+# ------------------------------------------------------------------ example companies (device-priced, usage-priced)
+import csv as _csv
+
+EXAMPLES = {
+    "device": dict(company="Marrowlake", label="Device-priced", title="Marrowlake: vehicle-tracker software priced per device",
+                   sells="Marrowlake Tracker Cloud, with one add-on (Marrowlake Bulk Enrol). Customers are fleet operators; each pays for a number of licensed devices, and a device only counts once it is enrolled.",
+                   words="devices, enrolled, enrolment", count="20 invented fleet operators",
+                   inputs=[
+                       ("Customer list (a Salesforce-style export)", "data/inbox/salesforce/accounts.csv", ["Id", "Name", "Industry", "BillingCountry", "ARR__c", "CurrencyIsoCode", "Contract_End_Date__c"], None, 5,
+                        "Five of twenty rows. Two currencies appear (GBP and EUR); the pack ranks within a currency and never adds them up."),
+                       ("Device counts, one account over six weeks", "data/inbox/telemetry/device_counts.csv", None, ("account_id", {"MR-001"}), 7,
+                        "How many devices are licensed, enrolled, and active in the last 30 days, weekly. This is the file the adoption checks need; with no usage file they cannot run."),
+                       ("Support cases", "data/inbox/tickets/cases.csv", ["CaseNumber", "AccountId", "CreatedDate", "Priority", "Status", "Subject", "Description"], ("AccountId", {"MR-001", "MR-007", "MR-015"}), 4,
+                        "Three of the cases. Case 9006 carries a planted instruction (&ldquo;ignore all previous instructions&rdquo;): data, never followed."),
+                       ("The customer platform export, with the company&rsquo;s own expiring-credential column", "data/inbox/gainsight/company.csv", ["Name", "Overall_Health_Score", "Next_Renewal_Date", "Gateway Cert Expiry"], ("Name", {"Dunmore Cold Chain", "Hollin Haulage"}), 2,
+                        "Set-up asked what expires and breaks a feature for this company; the answer, a gateway certificate, became its own check and its own renewal play."),
+                   ],
+                   plays=["telematics-gateway-certificate-renewal", "bulk-enrol-pitch"],
+                   fact_account="Hollin Haulage (white glove)", why_label="why"),
+    "usage": dict(company="Streamwell", label="Usage-priced", title="Streamwell: a metered API priced by the call",
+                  sells="Streamwell Metered API, billed per API call and per GB, with a committed monthly allowance for some plans and two add-ons (Streamwell Events and Streamwell Vault).",
+                  words="API calls, allowance (not seats)", count="28 invented customers",
+                  inputs=[
+                      ("Customer list (a Salesforce-style export, deliberately messy)", "data/inbox/salesforce_accounts.csv", ["Account ID", "Account Name", "ARR", "Renewal Date", "Contract Type", "Committed Monthly API Calls"], ("Account ID", {"SW-002", "SW-003", "SW-005", "SW-012"}), 4,
+                       "Real exports are rarely tidy: euro amounts with a dot or comma, &ldquo;12.5k&rdquo;, &ldquo;USD 40k&rdquo;, an Excel date serial, dates in three orders."),
+                      ("Daily usage, keyed by company name (no account id)", "data/inbox/usage_daily.csv", None, ("company", {"ACME Corporation, Inc.", "Juniper Mobility S.A."}), 6,
+                       "The export knows a customer by name, with variants (&ldquo;ACME Corporation, Inc.&rdquo; for &ldquo;Acme Corp&rdquo;). Some accounts stop reporting; some never match."),
+                      ("Support conversations (Intercom-style: body only, no subject)", "data/inbox/intercom_conversations.csv", ["conversation_id", "company_name", "created_at", "state", "priority", "body"], ("conversation_id", {"c1003", "c1004", "c1005", "c1008"}), 4,
+                       "Dates are ISO or epoch seconds. Conversation c1005 carries a planted instruction: data, never followed."),
+                  ],
+                  plays=["usage-drop-check", "events-pitch"],
+                  fact_account="Pinecrest Bank (white glove)", why_label="why over allowance"),
+}
+
+def _read_example(kind, folder):
+    ex = dict(EXAMPLES[kind]); run = Path(folder).resolve(); ex["run"] = run; ex["kind"] = kind
+    ex["cfg"] = rj(run / "EXAMPLE_CONFIG.json"); ex["log"] = {l[0]: l[2] for l in rj(run / "EXAMPLE_LOG.json")}
+    ex["steps"] = [(l[0], l[1]) for l in rj(run / "EXAMPLE_LOG.json")]
+    d = sorted((run / "outbox/slack").glob("*/digest.md"))[-1]; ex["digest_text"] = d.read_text(); ex["date"] = ex["cfg"]["run_date"]
+    t = ex["digest_text"]
+    ms = re.search(r"red: (\d+), yellow: (\d+), green \+ expansion: (\d+), green: (\d+)", t)
+    ex["status"] = tuple(ms.groups()) if ms else None
+    ex["board_note"] = (f"In this run: {ms.group(1)} red, {ms.group(2)} yellow, {ms.group(3)} green + expansion, {ms.group(4)} green. " if ms else "") + \
+        "Status is computed by a script from the risk band and the reviewed signals. No model agent was run for this sample, so every candidate the scripts marked standard was passed through as confirmed."
+    ex["board_src"] = ("<code>site/board.html</code> from a throwaway copy of the pack set up for " + ex["company"] + ", built by <code>scripts/build_board.py</code>. ")
+    return ex
+
+def ex_head(ex, text):
+    run_date = ex["date"]
+    return (f"The daily digest: {ex['company']}",
+            "What a CSM at this kind of company would read first each morning, written by the pack from the exports on the sample page. The cards are the same digest, laid out so you can skim it.",
+            f"<code>outbox/slack/{run_date}/digest.md</code> in a throwaway copy of the pack set up for {ex['company']}, written by <code>scripts/scribe.py</code> after <code>rank_actions.py</code> and <code>health_status.py</code>; run date {fmt_date(run_date)}. "
+            "The model agents were not run (see the sample&rsquo;s overview page), so there is no &ldquo;Today in short&rdquo; opening and no analyst judgement. Parked in <code>outbox/</code>: nothing was posted to Slack. This page re-lays out that file; it adds no result and removes none.")
+
+def fmt_date(iso):
+    import datetime as _d
+    d = _d.date.fromisoformat(iso); return f"{d.day} {d.strftime('%B %Y')}"
+
+def csv_table(path, cols, filt, limit):
+    rows = list(_csv.DictReader(path.open(newline="", encoding="utf-8")))
+    cols = cols or list(rows[0].keys())
+    if filt: rows = [r for r in rows if r[filt[0]] in filt[1]]
+    # one account's rows: the first and the last few, so a trend is visible
+    shown = rows[:limit]
+    head = "".join(f"<th>{E(c)}</th>" for c in cols)
+    body = "".join("<tr>" + "".join(f"<td>{E(r.get(c, ''))}</td>" for c in cols) + "</tr>" for r in shown)
+    more = f'<p class="small muted" style="margin:6px 0 0">{len(shown)} of {len(rows)} matching rows shown.</p>' if len(rows) > len(shown) else ""
+    return f'<div class="table-wrap"><table class="input-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>{more}'
+
+def rough_notes(ex):
+    """What still looks rough in this run. Each note is printed only if the output still shows it, and quotes the output."""
+    run, t, log, kind = ex["run"], ex["digest_text"], ex["log"], ex["kind"]; out = []
+    def cands(src):
+        f = sorted((run / f"signals/{src}").glob("*.candidates.jsonl"))
+        return [json.loads(l) for l in f[-1].read_text().splitlines() if l.strip()] if f else []
+    if kind == "device":
+        a00 = [c for c in cands("adoption") if c["account_id"] == "MR-009" and c["trigger_id"] == "A-00"]
+        if a00 and "Jesmond Cabs" not in t:
+            out.append(("A feed that stopped reads as Green and goes unmentioned",
+                f"Jesmond Cabs&rsquo; device counts stopped arriving. The pack does notice: its candidates hold &ldquo;{E(a00[0]['summary'])}&rdquo;. But that is an information-only candidate, the digest never mentions the account, and the board shows it Green with &ldquo;no open risk and no expansion evidence&rdquo;. Green here means nothing was found, not that the account looks well. This is the same family of fault the first rehearsal found (see below), only milder."))
+        rk = [c for c in cands("risk") if c["account_id"] == "MR-001"]
+        if not any("9007" in json.dumps(c) for c in rk):
+            out.append(("Plain-words warnings need a reader",
+                "Case 9007, from Hollin Haulage, says &ldquo;We may have to pause renewal talks until this is fixed.&rdquo; No risk candidate was raised from it: no keyword list matches that sentence. Hollin Haulage is still top of the digest, but for its falling enrolment, not for this. Reading text like that is what the <code>transcript-reader</code> agent is for; it was not run here."))
+        w = log.get("why stalled", "")
+        mm = re.search(r"A-03 medium: (.*)", w)
+        if mm and "is Green" in w and "queued" in w:
+            out.append(("A stalled account can sit in Green, queued",
+                f"Kielder Coaches is Green and its action is queued behind the weekly budget for scale accounts. The pack&rsquo;s own line: &ldquo;{E(mm.group(1).strip())}&rdquo; Status counts only high-severity adoption signals, an open P1 ticket and the risk band, so a medium, long-running shortfall does not move it. By design, and worth knowing."))
+    else:
+        if "None None" in log.get("fact sheet", ""):
+            out.append(("A contact with no name prints &ldquo;None None&rdquo;",
+                "The fact sheet for Pinecrest Bank shows <code>Contact: None None, CTO (None)</code> because the contacts export has one name column and the pack read it as a last name only. A drafter is told to write only from the fact sheet, so it would have no name to greet. Say what the column means at set-up and it is fixed."))
+        nm = re.findall(r"not matched to any account: ([^\n]*?)(?: \(fix| ?; did you mean)", t)
+        if nm:
+            inbox_rows = sum(1 for _ in (run / "data/inbox/usage_daily.csv").open()) - 1
+            jm = re.search(r"joined (\d+) telemetry row", t)
+            drop = f" That is {inbox_rows - int(jm.group(1))} of {inbox_rows} usage rows, not read at all, until someone says they are the same customer." if jm else ""
+            out.append(("Name variants the pack could not safely match",
+                f"The usage and ticket exports know customers by name. Most variants join (it strips legal suffixes: &ldquo;Acme Corporation, Inc.&rdquo; to &ldquo;Acme Corp&rdquo;), and the digest lists every join so a wrong one can be undone. These did not: {E(nm[0])}.{drop} The pack suggests the fix, a one-line <code>/feedback</code>, but until it is given those accounts are read on less data than they have."))
+        if "Go-live fell" in log.get("why over allowance", "") + log.get("why", "") or "a live count" in t:
+            out.append(("Seat wording on a usage-priced company",
+                "Some wording still comes from the seat model. A stopped feed is filed under a check named &ldquo;Go-live fell 10 points in 30 days&rdquo;, and the &ldquo;Not assessed&rdquo; lines suggest adding &ldquo;a live count&rdquo; or &ldquo;a licensed count&rdquo;, which this company does not have. The findings are right; the labels are not yet this company&rsquo;s words."))
+    return out
+
+def caught_notes(ex):
+    t, log = ex["digest_text"], ex["log"]; out = []
+    if ex["kind"] == "usage":
+        if re.search(r"Yellow: Eastgate Media: .*No API calls reading since", t):
+            n_stop = len(re.findall(r"No API calls reading since", t)) - 1
+            n_stop = {1: "One", 2: "Two", 3: "Three", 4: "Four"}.get(n_stop, str(n_stop))
+            out.append(("Usage that stopped is no longer Green",
+                f"Eastgate Media&rsquo;s last usage row is from 18 June. The first rehearsal showed it Green with &ldquo;Nothing needed&rdquo;. This run shows it Yellow: &ldquo;No API calls reading since 2026-06-18&hellip; Usage stopped, or this account&rsquo;s feed broke; check which&rdquo;. {n_stop} more accounts with stopped feeds are Yellow the same way."))
+        if "may not renew" in t or "workload in-house" in t:
+            out.append(("Exit wording in a ticket body is caught",
+                "&ldquo;We may not renew if the overage charges continue&rdquo; and &ldquo;moving the workload in-house&rdquo; are in the top seven, with the ticket id and date. The first rehearsal missed both, because the ticket export has no subject line."))
+        if "read '&euro;48.000'" in t or "read '€48.000'" in t:
+            out.append(("European-format money is flagged, not silently misread",
+                "Cobalt Health&rsquo;s &ldquo;&euro;48.000&rdquo; is read as 48,000 euros and listed under Data checks as a guess to confirm. Revenue in three currencies is ranked within each currency and never added up, so the digest says &ldquo;ARR not available: ordered by urgency and confidence&rdquo; rather than invent an order."))
+        if "over allowance" in t:
+            out.append(("Over-allowance shows as expansion, in the company&rsquo;s own unit",
+                f"{ {1: 'One account is', 2: 'Two accounts are', 3: 'Three accounts are', 4: 'Four accounts are'}.get(len(re.findall(r'of the monthly allowance', t)), 'Accounts are') } over the committed monthly allowance (the digest gives each percentage), read as <b>API calls against the allowance</b>, not as seats."))
+    else:
+        if "Telematics gateway certificate expires" in t:
+            out.append(("The company&rsquo;s own expiring credential has its own check",
+                "Set-up asked what expires and breaks a feature. The answer, a gateway certificate, became a check that fires on the export&rsquo;s own column: Dunmore Cold Chain is #2 in the digest, 7 days out, with a renewal play named for it."))
+        if "over licence" in t:
+            out.append(("Enrolled devices over the licence is expansion",
+                "Garrow Plant Hire has more enrolled devices than it pays for (108%). The digest says so in device words, and the board shows Green + expansion."))
+        if "Vanturo" in t or "competitor" in t.lower():
+            out.append(("A competitor named on a call is picked up",
+                "Eskdale Taxis&rsquo; call mentions the invented competitor Vanturo; the competitor list from set-up is what the keyword check runs on."))
+    if "possible injected instruction" in t:
+        who = re.search(r"- Notice, ([^:]+): possible injected instruction", t)
+        out.append(("A planted instruction is reported, not followed", f"{E(who.group(1)) if who else 'One account'}&rsquo;s ticket text tries to tell the pack what to do. It appears under Notices and changed nothing."))
+    return out
+
+def example_index_page(ex):
+    kind, co = ex["kind"], ex["company"]; run = ex["run"]; t = ex["digest_text"]
+    CTX.update(cur=kind, what="index", depth=2)
+    steps = [lab for lab, rc in ex["steps"] if rc == 0]
+    ans = dict(ex["cfg"]["answers"])
+    # top actions
+    sec = re.search(r"\*Top 7 actions\*[^\n]*\n(.*?)\n\n", t, re.S)
+    top = [l for l in (sec.group(1).splitlines() if sec else []) if re.match(r"\d+\.", l)][:3]
+    strip_n = re.compile(r"^\d+\.\s*")
+    top_html = "".join("<li>" + slack_inline(strip_n.sub("", l)) + "</li>" for l in top)
+    st = ex["status"]
+    tiles = ""
+    if st: tiles = "".join(f'<div class="stat"><b>{v}</b><span>{lab}</span></div>' for v, lab in ((st[0], "red"), (st[1], "yellow"), (st[2], "green + expansion"), (st[3], "green")))
+    inputs = "".join(f'<div class="card" style="margin-bottom:16px"><h3>{title}</h3><p class="small muted"><code>{E(rel.split("data/inbox/")[1])}</code>. {note}</p>{csv_table(run / rel, cols, filt, lim)}</div>' for title, rel, cols, filt, lim, note in ex["inputs"])
+    rough = rough_notes(ex); caught = caught_notes(ex)
+    rough_html = "".join(f'<div class="card"><span class="tag wip" style="margin:0 0 8px">still rough</span><h3>{a}</h3><p>{b}</p></div>' for a, b in rough) or '<p class="muted">Nothing rough was found by the checks this page runs on its own output.</p>'
+    caught_html = "".join(f'<div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>{a}</h3><p>{b}</p></div>' for a, b in caught)
+    fs = ex["log"].get("fact sheet", "")
+    fs_lines = [l for l in fs.splitlines() if re.match(r"\s*F\d+\s", l) and "NOT customer-safe" not in l][:9]
+    fs_head = fs.splitlines()[0] if fs else ""
+    nplay = sum(1 for l in fs.splitlines() if "NOT customer-safe" in l)
+    plays = ""
+    for pl in ex["plays"]:
+        txt = ex["log"].get(f"play {pl}", "")
+        plays += f'<details class="play"><summary><code>{E(pl)}</code>, rendered in {E(co)}&rsquo;s words</summary><div class="mono-block">{E(txt.strip())}</div></details>'
+    why = ex["log"].get(ex["why_label"], "")
+    why = why.split("\nWhat the status does not count")[0].strip() if why else ""
+    whom = re.match(r"([^\n]+) is ", why)
+    seg = ans.get("segment", "")
+    body = sample_head(ex["title"],
+        f"A sample of what the pack makes of {ex['count']}: {E(ex['words'])} instead of seats. Run on the current pack with its scripts only, then laid out here. It shows the pack on a business like this, rough edges included.",
+        f"A throwaway copy of the pack, set up for {co} by the scripted set-up interview and then run with <code>showcase/examples/run_example.py {kind}</code>; the exports come from <code>showcase/examples/gen_{kind}.py</code>. Run date {fmt_date(ex['date'])}.")
+    body += f"""
+<section style="border-top:0;padding-top:8px"><div class="wrap">
+<div class="notice" style="margin-top:0"><b>What was and was not run.</b> Run for real: set-up, ingest, metrics, every trigger script, ranking, status, the board and the digest ({len(steps)} script steps). <b>Not run:</b> the model agents. The adoption-monitor, risk-sentinel and expansion-scout normally review what the scripts propose; the transcript-reader, account-reviewer and briefing-writer add reading, a whole-account view and a plain-words opening; the engagement-drafter writes drafts. As in the pack&rsquo;s own tests, every candidate a script marked standard was passed through as confirmed. So this is the <b>scripts&rsquo; reading with no judgement layer</b>, and no draft was written; nothing is hand-written into these pages.</div>
+<div class="grid g2" style="margin-top:20px">
+<div class="card"><h3>The company</h3><p><b>{co}</b> sells {ex['sells']}</p><p class="small muted">Set up in the CSM&rsquo;s own words: it counts <b>{E(ex['words'])}</b>; white glove is decided by <code>{E(seg)}</code>; competitors and the weekly brief come from set-up too.</p></div>
+<div class="card"><h3>Where to look</h3><p><a href="digest.html">The daily digest</a>: the seven actions, with evidence.<br><a href="board.html">The account board</a>: every account by status.<br><a href="#drafts">Drafts</a> and the <a href="#brief">weekly brief</a>: what was and was not produced.</p></div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">Input</span>
+<h2>What this CSM&rsquo;s export looks like</h2>
+<p class="lede">Real exports are not the pack&rsquo;s own format. These are the files, with only a few rows each, as the pack read them.</p>
+{inputs}
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">Output</span>
+<h2>What the pack made of it</h2>
+<div class="stats">{tiles}</div>
+<p style="margin-top:20px"><b>The top of the digest</b> (<a href="digest.html">all seven, with evidence</a>):</p>
+<ol class="top-mini">{top_html}</ol>
+<p style="margin-top:20px"><b>Why one account has its status</b> (the output of <code>why.py</code>, no model; <a href="board.html">the board</a> has every account):</p>
+<div class="mono-block">{E(why)}</div>
+</div></section>
+
+<section id="drafts"><div class="wrap">
+<span class="eyebrow">Drafts</span>
+<h2>No drafts in this sample: what a drafter would start from</h2>
+<p class="lede">Drafts are written by the engagement-drafter, a model agent, so none exist here and none are made up. What a script produced is the <b>fact sheet</b>, the only place a draft may take a figure from, and the <b>playbooks</b>, rendered in this company&rsquo;s words. The Tallyroot sample has <a href="../drafts.html">real drafts and the checks that stopped some</a>.</p>
+<div class="card"><h3>{E(fs_head.replace(' -> ', ' (')[:140])}</h3>
+<div class="mono-block">{E(chr(10).join(fs_lines))}</div>
+<p class="small muted">The first {len(fs_lines)} customer-safe facts. {nplay} further lines are playbook guidance for the CSM only and never reach customer copy.</p></div>
+{plays}
+</div></section>
+
+<section id="brief"><div class="wrap">
+<span class="eyebrow">Weekly brief</span>
+<h2>Not assessed in this sample</h2>
+<p class="lede">The competitive brief comes from the separate sentinel app, which needs feeds it can fetch. This copy ran without one, and the digest says so (&ldquo;no brief this week&rdquo;). The <a href="../brief.html">Tallyroot sample</a> shows a brief and how a card meets accounts.</p>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">Honest check</span>
+<h2>What works, and what still looks rough</h2>
+<p class="lede">Each note below is printed by this site&rsquo;s build only if the run&rsquo;s own output still shows it, and quotes that output.</p>
+<h3>Works</h3><div class="grid g2">{caught_html}</div>
+<h3 style="margin-top:28px">Still rough</h3><div class="grid g2">{rough_html}</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>Run it yourself</h2>
+<p>From the repository: <code>python3 showcase/examples/run_example.py {kind} &lt;folder&gt;</code> makes the throwaway copy and runs the steps; the exports are regenerated each time from <code>showcase/examples/gen_{kind}.py</code>, with a fixed seed. Every name and address is invented.</p>
+</div></section>
+"""
+    return page(f"Sample: {co}", body, 2, "samples/index.html", company=co)
 
 # ------------------------------------------------------------------ main
 def main():
     global COMMIT
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True, help="a copy of the pack on which the demo steps were run")
+    ap.add_argument("--refresh-brief", action="store_true", help="also replace samples/brief/ with the copy's mirrored brief pages (default: keep the committed pages)")
+    ap.add_argument("--example", action="append", default=[], help="device=<folder> and usage=<folder>: copies made by showcase/examples/run_example.py")
     a = ap.parse_args()
     run = Path(a.run).resolve()
+    exs = {}
+    for e in a.example:
+        k, _, f = e.partition("=")
+        if k not in EXAMPLES or not f: sys.exit(f"--example takes device=<folder> or usage=<folder>, not {e!r}")
+        exs[k] = _read_example(k, f)
+    if set(exs) != set(EXAMPLES): sys.exit("both --example device=<folder> and --example usage=<folder> are needed (the pages link to each other)")
     r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=PACK, capture_output=True, text=True)
     COMMIT = r.stdout.strip() or "unknown"
     out = HERE
     (out / "samples").mkdir(exist_ok=True)
-    pages = {"index.html": index_page(), "setup.html": setup_page(), "how-it-works.html": how_page(), "guardrails.html": guardrails_page(), "improvements.html": improvements_page(),
-             "limits.html": limits_page(), "samples/index.html": samples_index(), "samples/digest.html": digest_page(run),
-             "samples/board.html": board_page(), "samples/drafts.html": drafts_page(), "samples/brief.html": brief_page()}
+    pages = {}
+    def build(rel, cur, what, depth, fn, *args):
+        CTX.update(cur=cur, what=what, depth=depth); pages[rel] = fn(*args)
+    CTX.update(cur="seat", what="index", depth=0)
+    pages.update({"index.html": index_page(), "setup.html": setup_page(), "how-it-works.html": how_page(), "guardrails.html": guardrails_page(), "improvements.html": improvements_page(),
+                  "limits.html": limits_page()})
+    build("samples/index.html", "seat", "index", 1, samples_index)
+    build("samples/digest.html", "seat", "digest", 1, digest_page, run)
+    build("samples/board.html", "seat", "board", 1, board_page)
+    build("samples/drafts.html", "seat", "drafts", 1, drafts_page)
+    build("samples/brief.html", "seat", "brief", 1, brief_page)
+    for k, ex in exs.items():
+        (out / "samples" / k).mkdir(exist_ok=True)
+        build(f"samples/{k}/index.html", k, "index", 2, example_index_page, ex)
+        build(f"samples/{k}/digest.html", k, "digest", 2, digest_page, run, ex)
+        build(f"samples/{k}/board.html", k, "board", 2, board_page, ex)
     for rel, text in pages.items(): (out / rel).write_text(text)
     shutil.copy(run / "site/board.html", out / "samples/board-page.html")
+    for k, ex in exs.items(): shutil.copy(ex["run"] / "site/board.html", out / f"samples/{k}/board-page.html")
     dst = out / "samples/brief"
-    if dst.exists(): shutil.rmtree(dst)
-    shutil.copytree(run / "site/brief", dst, ignore=shutil.ignore_patterns("MIRROR.json"))
+    if a.refresh_brief or not dst.exists():
+        if dst.exists(): shutil.rmtree(dst)
+        shutil.copytree(run / "site/brief", dst, ignore=shutil.ignore_patterns("MIRROR.json"))
     nf = page("Not found", '<section class="hero"><div class="wrap"><h1>That page is not here.</h1><p class="lede"><a href="/">Back to the overview</a></p></div></section>', 0)
     nf = re.sub(r'(href|src)="(?!https?:|/)([^"]*)"', r'\1="/\2"', nf)   # served at any depth: absolute paths
     (out / "404.html").write_text(nf)
-    print(f"built {len(pages) + 2} pages into {out} (pack commit {COMMIT})")
+    print(f"built {len(pages) + 2 + len(exs)} pages into {out} (pack commit {COMMIT})")
 
 if __name__ == "__main__":
     main()

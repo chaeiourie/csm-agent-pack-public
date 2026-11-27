@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""The showcase site: audience near the top of the home page, a company-type switcher on every sample page, example data that is
+fictional and repeatable, honest labels on the two example companies, and no broken internal link.
+Run: python3 tests/test_showcase.py   (reads showcase/; writes nothing in the repository)
+"""
+import csv, hashlib, re, subprocess, sys, tempfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]; SC = ROOT / "showcase"
+fails = []
+def check(name, ok, detail=""):
+    print(("PASS  " if ok else "FAIL  ") + name + (f"  [{str(detail)[:400]}]" if detail and not ok else ""))
+    if not ok: fails.append(name)
+
+home = (SC / "index.html").read_text()
+check("home page: who it is for appears in the hero, before the two-halves section", 0 < home.index("Who it is for, in beta") < home.index("The system in two halves"))
+check("home page: the full fit list comes right after the hero, before the two-halves section", home.index('id="fit"') < home.index("The system in two halves"))
+check("home page: the three company types link to their samples", all(x in home for x in ("samples/index.html", "samples/device/index.html", "samples/usage/index.html")))
+
+pages = ["index", "digest", "board", "drafts", "brief"]
+sample_pages = [SC / "samples" / f"{p}.html" for p in pages] + [SC / "samples" / k / f"{p}.html" for k in ("device", "usage") for p in ("index", "digest", "board")]
+check("every sample page exists", all(p.exists() for p in sample_pages), [str(p) for p in sample_pages if not p.exists()])
+check("every sample page carries the company-type switcher with all three types", all(p.exists() and p.read_text().count('class="ctype-t"') == 1 and all(w in p.read_text() for w in ("Seat-priced", "Device-priced", "Usage-priced")) for p in sample_pages))
+for k, co in (("device", "Marrowlake"), ("usage", "Streamwell")):
+    t = (SC / "samples" / k / "index.html").read_text()
+    check(f"{k} example: says the model agents were not run and nothing is hand-written", "Not run:" in t and "no judgement layer" in t and "nothing is hand-written" in t)
+    check(f"{k} example: shows an input sample, outputs and a still-rough section", "What this CSM" in t and "What the pack made of it" in t and "Still rough" in t)
+    check(f"{k} example: no draft is shown as written (drafts are agent work)", "No drafts in this sample" in t)
+    check(f"{k} example pages name only {co} as the company, never another sample company", all(o not in re.sub(r'<nav class="ctype".*?</nav>', "", (SC / "samples" / k / "digest.html").read_text(), flags=re.S) for o in ("Tallyroot", "Streamwell" if k == "device" else "Marrowlake")))
+
+# every relative link in the built site resolves
+bad = []
+for f in SC.rglob("*.html"):
+    for m in re.finditer(r'(?:href|src)="([^"#?]+)', f.read_text()):
+        u = m.group(1)
+        if re.match(r"(https?:|mailto:|/|data:)", u) or "${" in u: continue      # the board page builds some links in script
+        if not (f.parent / u).exists(): bad.append((str(f.relative_to(SC)), u))
+check("every relative link and file in showcase/ exists", not bad, bad[:5])
+
+# the example data: fictional, repeatable
+DENY = ["SoftBank", "Telstra", "Samsung", "Sony", "Atlassian", "Fujitsu", "Salesforce Inc", "Acme Inc"]
+for k in ("device", "usage"):
+    outs = []
+    for _ in range(2):
+        d = Path(tempfile.mkdtemp()); r = subprocess.run([sys.executable, str(SC / "examples" / f"gen_{k}.py"), str(d)], capture_output=True, text=True)
+        check(f"gen_{k}.py runs", r.returncode == 0, r.stderr[-300:])
+        files = sorted(p for p in d.rglob("*") if p.is_file())
+        outs.append({str(p.relative_to(d)): hashlib.sha256(p.read_bytes()).hexdigest() for p in files})
+        text = "".join(p.read_text() for p in files)
+        addrs = set(re.findall(r"[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", text))
+        check(f"gen_{k}: every address is on a .example domain", all(a.endswith(".example") for a in addrs), sorted(addrs)[:3])
+        check(f"gen_{k}: no real company on the deny list", not any(re.search(r"(?<![A-Za-z])" + re.escape(x) + r"(?![A-Za-z])", text) for x in DENY))
+    check(f"gen_{k}: the same files every run", outs[0] == outs[1])
+print(f"\n{len(fails)} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)
