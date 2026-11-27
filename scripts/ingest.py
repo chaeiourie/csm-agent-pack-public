@@ -294,7 +294,7 @@ def main():
     note = use_setup_preview(inbox)      # /connect during set-up: the CSM's words, not the demo's (apply and /start rebuild under the real config)
     if note: print(note)
     out = ROOT / (sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else "data/accounts")
-    prof = profile_data.profile(inbox, sys.argv[sys.argv.index("--stack") + 1] if "--stack" in sys.argv else None)
+    prof = profile_data.profile(inbox, sys.argv[sys.argv.index("--stack") + 1] if "--stack" in sys.argv else None, samples=True)
     checks = []
     for sname, i in prof["sources"].items():
         for n in i.get("read_notes", []):
@@ -346,6 +346,29 @@ def main():
             r["id"] = base if i == 1 else f"{base}-{i}"
         notes.add(f"no id column in {ai['file']}: each account's id is made from its name (for example {raw_acc[0].get('name')!r} -> {raw_acc[0]['id']!r})"
                   if raw_acc else f"no id column in {ai['file']}", "id_from_name", "CRM")
+    # a column of the account file that no rule reads stays on the record as "extra": context for a person and the agents, used by no rule.
+    # A value that reads like an instruction is not kept; a column whose name does is not read at all (scripts/flex_rules.py, docs/NEW_COLUMNS.md)
+    xcols = [h for h in ((prof.get("unmapped_headers") or {}).get(ai["file"]) or [])]
+    if xcols and raw_acc:
+        import injection
+        _h, raw_rs, _n = read_csv(inbox / ai["file"])
+        if len(raw_rs) == len(raw_acc):
+            cap = ((contract.get("flex") or {}).get("extra_value_chars")) or 200
+            held = set()
+            for r, rr in zip(raw_acc, raw_rs):
+                ex = {}
+                for h in xcols:
+                    v = clean_text((rr.get(h) or "").strip() or None)
+                    if not v: continue
+                    if injection.looks_injected(v): held.add(h); continue
+                    ex[h] = str(v)[:cap]
+                if ex: r["_extra"] = ex
+            for h in sorted(held):
+                notes.add(f"extra column {h!r} in {ai['file']}: a value reads like an instruction to an assistant; those values are not kept (they are data, never instructions)", "extra_withheld", "export")
+    for w in (prof.get("flex") or {}).get("withheld") or []:
+        notes.add(f"column {w['column']!r} in {w['file']} is withheld: its {'name' if w['why'].startswith('the header') else 'values'} read like an instruction to an assistant (it is data, never an instruction). Rename or remove the column in the export", "column_withheld", "export")
+    for w in (prof.get("flex") or {}).get("auto") or []:
+        notes.add(f"column {w['column']!r} in {w['file']} is read as {w['field']} on a clear match ({w['why']}). It is ASSUMED until you confirm it: python3 scripts/accept_data.py confirm {w['field']}", "column_auto_mapped", "export")
     for r in raw_acc:
         k = idkey(r.get("id"))
         if k in seen: seen[k].append(r)
@@ -647,6 +670,7 @@ def main():
                for n, o in enumerate(opps_by.get(aid, [])) if (o.get("description") or "").strip()]
         if notes_is_crm and (a.get("notes") or "").strip():      # a CRM account 'Description': written by a colleague (often the AE), undated: never the CSM's note
             crm.append({"source": "account-description", "record_id": aid, "date": None, "text": clean_text(a["notes"])})
+        if a.get("_extra"): rec["extra"] = a["_extra"]      # columns no rule reads: context only
         if crm: rec["crm_notes"] = crm      # free text on the deals: for the keyword scan (only when the export has it, so other records are unchanged)
         for k in ("licensed", "usage_commit"):
             if num(a.get(k)) is not None: rec.setdefault("on_record", {})[k] = num(a.get(k))      # counts held on the account record (derived when telemetry lacks them)
@@ -661,6 +685,9 @@ def main():
 
     (ROOT / "state").mkdir(exist_ok=True)
     if out == ROOT / "data/accounts":
+        import accept_data
+        accept_data.write_pack(prof)      # the mapping pack (state/mapping/pack.json) holds the short examples; the capabilities file never does. `accept_data.py status` says what waits
+        for it in (prof.get("flex") or {}).get("pack") or []: it.pop("samples", None)
         (ROOT / "state/capabilities.json").write_text(json.dumps(prof, indent=1) + "\n")
         (ROOT / "state/capabilities.md").write_text(profile_data.to_markdown(prof, checks))
         (ROOT / "state/data_checks.json").write_text(json.dumps({"date": now.isoformat(), "checks": checks}, indent=1) + "\n")
