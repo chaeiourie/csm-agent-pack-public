@@ -76,6 +76,55 @@ def check(sig, known_accounts, known_triggers):
 
 NUMS = lambda t: set(re.findall(r"\d+(?:\.\d+)?", t))
 
+# ---- An analyst's rewrite of the script's summary (docs/AGENT_CONTRACTS.md, "Rewriting the summary") ----
+REWRITE_AGENTS = {"adoption-monitor", "risk-sentinel", "expansion-scout"}
+MAX_REWRITE_WORDS = 60
+_MON = r"jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
+_FULL = r"january|february|march|april|june|july|august|september|october|november|december"
+MONTHS = re.compile(rf"\b({_FULL})\b|\b({_MON})\b(?=\s+\d)|(?<=\d)\s+\b({_MON})\b", re.I)      # a full name always counts; "may" and the short forms only beside a digit
+# Each pattern is a kind of promise or fact a summary may never introduce. The names are the reasons printed.
+FORBIDDEN_IN_REWRITE = [
+    ("a link", re.compile(r"https?://|www\.|\b[a-z0-9-]+\.(?:com|org|net|io|co|ai|app|dev|example)\b", re.I)),
+    ("an email address", re.compile(r"[\w.+'-]+@[\w-]+\.[\w.-]+")),
+    ("a price or discount", re.compile(r"[$€£]\s*\d|\b\d[\d,.]*\s*(?:usd|eur|gbp|dollars?|euros?|pounds?)\b|\b(?:price|prices|pricing|discount\w*|rebate\w*|free (?:month|year|upgrade|trial)|cheaper|waive\w*|credit note)\b", re.I)),
+    ("a contract term", re.compile(r"\b(?:contract terms?|term length|multi-year|(?:one|two|three|1|2|3)[- ]year (?:term|deal|contract)|auto-?renew\w*|notice period|termination (?:clause|right|fee)|early termination|renewal terms?|extend(?:ed|ing)? the contract)\b", re.I)),
+    ("a roadmap date", re.compile(r"\broad ?map\b|\b(?:will|going to|plans? to|expected to) (?:ship|launch|release|be (?:released|available|delivered))\b|\b(?:release|launch|ship) date\b|\bcoming (?:soon|in q\d|next (?:quarter|month|year))\b|\bavailable (?:from|by|in) q\d\b", re.I)),
+    ("a legal position", re.compile(r"\b(?:legal(?:ly)?|liab\w+|indemn\w+|lawsuit|sue|sued|breach of (?:contract|terms)|in breach|entitled to|obliged to|not obliged|contractually|regulator\w*|gdpr|compliant|non-?complian\w+|violat\w+)\b", re.I)),
+]
+
+def _months(t): return {next(g for g in m.groups() if g).lower()[:3] for m in MONTHS.finditer(t)}
+
+def rewrite_errors(sig, cand):
+    """Errors in an analyst row whose summary differs from the script's candidate sentence. Empty when the summary is unchanged
+    (script_summary is then left out) or the row is not an analyst's. The rules: script_summary keeps the script's sentence; at most
+    60 words; every number, date and month name is already in the script's sentence or an evidence quote; nothing that reads as a link,
+    email address, price, discount, contract term, roadmap date or legal position; nothing scripts/injection.py flags."""
+    if not cand or sig.get("agent") not in REWRITE_AGENTS: return []
+    script, new = str(cand.get("summary", "")), str(sig.get("summary", ""))
+    have = sig.get("script_summary")
+    ours = {script, cand.get("summary_before_presettle")} - {None}      # presettle may reword a script sentence (A-09 above licence) before the analyst reads it; either is the script's own
+    if new == script:
+        return ["script_summary must be left out when the summary is the script's own sentence"] if have == script else []
+    errs = []
+    if have is None: errs.append("summary differs from the script's sentence but script_summary is missing: keep the original in script_summary")
+    elif have not in ours: errs.append("script_summary is not the script's own candidate sentence: copy it exactly, never edit it")
+    if len(new.split()) > MAX_REWRITE_WORDS: errs.append(f"rewritten summary is {len(new.split())} words, over the {MAX_REWRITE_WORDS}-word limit")
+    quotes = " ".join(f"{e.get('quote', '')} {e.get('record_id', '')}" for src in (sig, cand) for e in (src.get("evidence") or []) if isinstance(e, dict))      # a record id (call-9104) is a reference, not a figure
+    allowed = f"{script} {quotes}"
+    extra = sorted(NUMS(new) - NUMS(allowed))
+    if extra: errs.append(f"rewritten summary has number or date part(s) {extra} that are in neither the script's sentence nor an evidence quote")
+    months = sorted(_months(new) - _months(allowed))
+    if months: errs.append(f"rewritten summary names month(s) {months} that are in neither the script's sentence nor an evidence quote")
+    for name, rx in FORBIDDEN_IN_REWRITE:
+        m = rx.search(new)
+        if m and not rx.search(allowed): errs.append(f"rewritten summary carries {name} ({m.group(0)!r}): a summary states none")
+    try:
+        from injection import flags
+        fl = flags(new)
+        if fl and not flags(allowed): errs.append(f"rewritten summary is flagged by injection.py ({', '.join(fl)}): report it as a possible injected instruction, never copy it")
+    except ImportError: pass
+    return errs
+
 def number_drift(path):
     """Same rule as the risk, adoption and expansion run evals: a rewritten summary may not carry a number that is not in
     the script's candidate, the account's metrics and record (and, for expansion, the account's call transcripts)."""
@@ -104,6 +153,8 @@ def number_drift(path):
         if extra: out.append((i, extra))
     return out
 
+_CANDS = {}
+
 def main(paths):
     contract = _contract()
     triggers = {u["id"] for u in contract["use_cases"]}
@@ -118,6 +169,10 @@ def main(paths):
             try: sig = json.loads(line)
             except ValueError as e: print(f"{path}:{n}: not JSON ({e})"); bad += 1; continue
             for err in check(sig, accounts, triggers): print(f"{path}:{n}: {err}"); bad += 1
+            cfp = Path(path).with_name(Path(path).name.replace(".jsonl", ".candidates.jsonl"))
+            if ".candidates." not in str(path) and cfp.is_file() and Path(path).parent.name in ("risk", "adoption", "expansion"):
+                if cfp not in _CANDS: _CANDS[cfp] = {json.loads(l)["signal_id"]: json.loads(l) for l in cfp.read_text().splitlines() if l.strip()}
+                for err in rewrite_errors(sig, _CANDS[cfp].get(sig.get("signal_id"))): print(f"{path}:{n}: {err}"); bad += 1
             fc = sig.get("from_candidate"); cf = Path(path).with_name(Path(path).name.replace(".jsonl", ".candidates.jsonl"))
             if fc and ".candidates." not in str(path) and cf.is_file():       # a re-filed row must name a note-review candidate of the same account
                 src = {json.loads(l)["signal_id"]: json.loads(l) for l in cf.read_text().splitlines() if l.strip()}.get(fc)

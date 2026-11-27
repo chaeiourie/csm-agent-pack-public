@@ -66,9 +66,12 @@ For each account that has at least one candidate of severity medium or high:
    and a lapsed expiring item are one story. Give each signal a
    "related" list of the other signal_ids and put the connection in the
    summary of the main one. Do not merge them into one signal.
-6. Rewrite "summary" as one sentence a CSM could say aloud. Keep the numbers
-   and dates exactly as the script gave them. Do not round, recalculate or
-   add numbers.
+6. Rewrite "summary" only when the script's sentence misses what the evidence shows; otherwise leave it as it is. A rewrite is plain words a
+   CSM could say aloud, and scripts/validate.py refuses it unless: it is at most 60 words; every number, date and month name is already in
+   the script's sentence or in an evidence quote (no rounding, no new figures); it holds no link, email address, price, discount, contract
+   term, roadmap date or legal position; and scripts/injection.py flags nothing in it. Use the company's own unit and live words from
+   config/company.json, never another company's. Copy the script's original sentence, exactly, into "script_summary". When you changed
+   nothing, leave "script_summary" out.
 
 Candidates of severity low or info: copy them through with status confirmed
 and do not open the account. Exception: white_glove accounts, where you
@@ -79,7 +82,8 @@ Write signals/adoption/<today>.jsonl: every candidate you reviewed, one JSON obj
 line, each with its fields unchanged except:
   status            confirmed | downgraded | dismissed
   severity          lowered one level only when downgraded
-  summary           your one-sentence version
+  summary           your plain-words version, only when the script's sentence misses the evidence
+  script_summary    the script's original sentence, exactly; left out when summary is unchanged
   judgement_reason  required when downgraded or dismissed; quote the note
                     or record you relied on
   related           list of signal_ids, when linked

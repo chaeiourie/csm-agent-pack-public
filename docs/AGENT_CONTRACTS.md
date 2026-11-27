@@ -20,6 +20,10 @@ No agent reads `state/setup/answers.json`; while set-up is under way, only the i
 | Never | changes a number, date, evidence item or account id; raises a severity; adds a signal the script did not produce (one stated exception); reruns the candidate script mid-review; runs presettle itself; writes a signal from a trend candidate alone |
 | Set-up answers that change it | unit and live words (how adoption reads), the usage volume's name and its fall and rise lines when value shows as a volume, how often usage is exported (when a snapshot counts as stale), core features, expiring items (A-14 to A-16), segment rule, adoption thresholds you changed |
 
+## Rewriting the summary (adoption-monitor, risk-sentinel, expansion-scout)
+
+A candidate's `summary` is written by a script before any model reads the evidence. An analyst may rewrite it in plain words when the script's sentence misses what the evidence shows, and keeps the script's sentence, exactly, as `script_summary` (left out when nothing changed). `scripts/validate.py` refuses a rewrite, with a named reason, when: `script_summary` is missing or is not the candidate's own sentence; the summary is over 60 words; a number, date or month name is in neither the script's sentence nor an evidence quote; it carries a link, email address, price or discount, contract term, roadmap date or legal position; or `scripts/injection.py` flags it. A summary the analyst did not change is held to today's number check only. The board, the digest, `/why`, the briefing-writer and the account-reviewer all read the row's `summary`, so they show the rewrite.
+
 ## account-reviewer
 
 | | |

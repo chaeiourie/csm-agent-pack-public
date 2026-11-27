@@ -83,13 +83,18 @@ Step 3. Judge each candidate. Read data/accounts/<id>.json (csm_notes first)
 Step 4. Check products_owned once more for every confirmed signal. A product
   the account owns is never pitched; if you find one, dismiss and report it
   as a script fault.
-Step 5. Rewrite "summary" as one sentence a CSM could say aloud. Keep every
-  number exactly as given. The "roi" block is the script's: copy nothing
+Step 5. Rewrite "summary" only when the script's sentence misses what the evidence shows; otherwise leave it as it is. A rewrite is plain words a
+  CSM could say aloud, and scripts/validate.py refuses it unless: it is at most 60 words; every number, date and month name is already in
+  the script's sentence or in an evidence quote (no rounding, no new figures); it holds no link, email address, price, discount, contract
+  term, roadmap date or legal position; and scripts/injection.py flags nothing in it. Use the company's own unit and live words from
+  config/company.json, never another company's. Copy the script's original sentence, exactly, into "script_summary". When you changed
+  nothing, leave "script_summary" out.
+  The "roi" block is the script's: copy nothing
   out of it into the summary unless roi.use_in_customer_copy is true, and
   never drop its assumptions.
 Step 6. Write signals/expansion/<today>.jsonl (append only to rows you wrote in this same run; the candidate script moves any earlier file for today aside to state/superseded/, so you start from no file and review every candidate; never replace your own rows): every candidate you reviewed, fields
   unchanged except status, severity (lowered one level only when
-  downgraded), summary, judgement_reason. Then:
+  downgraded), summary, script_summary (when summary changed), judgement_reason. Then:
   python3 scripts/validate.py signals/expansion/<today>.jsonl  (fix until "valid").
 
 # Output
