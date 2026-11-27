@@ -17,6 +17,8 @@ python3 tests/test_adoption.py          # regenerates the dummy exports, ingests
 python3 scripts/bootstrap_state.py      # a fresh checkout has no run state: rebuild state/risk from the stored signals
 python3 tests/test_fictional.py
 python3 tests/test_paths.py
+python3 tests/test_guard_default_deny.py
+python3 tests/test_path_guard.py
 python3 tests/test_showcase.py
 python3 tests/test_risk.py
 python3 tests/test_expansion.py

@@ -1,18 +1,18 @@
 {
- "account_id": "001TR00040000DUMMY",
- "account_name": "Tanjong Air Conditioning Group",
+ "account_id": "001TR00020000DUMMY",
+ "account_name": "Kestrel Grounds and Landscaping",
  "segment": "white_glove",
  "date": "2026-11-14",
- "web_profile": "data/inbox/web/001TR00040000DUMMY.md",
+ "web_profile": "data/inbox/web/001TR00020000DUMMY.md",
  "facts": [
   {
    "id": "F1",
-   "text": "Account name: Tanjong Air Conditioning Group",
+   "text": "Account name: Kestrel Grounds and Landscaping",
    "kind": "account",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json name"
+   "source": "data/accounts/001TR00020000DUMMY.json name"
   },
   {
    "id": "F2",
@@ -25,153 +25,175 @@
   },
   {
    "id": "F3",
-   "text": "Contact: Jia Singh, Service Manager (Champion), jia.singh@tanjongairconditioninggroup.example, status Active",
+   "text": "Contact: Daniel Sato, Service Manager (Champion), daniel.sato@kestrelgroundslandscaping.example, status Active",
    "kind": "contact",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json contacts",
-   "email": "jia.singh@tanjongairconditioninggroup.example",
-   "first_name": "Jia",
-   "last_name": "Singh",
+   "source": "data/accounts/001TR00020000DUMMY.json contacts",
+   "email": "daniel.sato@kestrelgroundslandscaping.example",
+   "first_name": "Daniel",
+   "last_name": "Sato",
    "title": "Service Manager"
   },
   {
    "id": "F4",
-   "text": "Contact: Olivia Tan, Operations Director (Economic Buyer), olivia.tan@tanjongairconditioninggroup.example, status Active",
+   "text": "Contact: Imran Parata, Operations Director (Economic Buyer), imran.parata@kestrelgroundslandscaping.example, status Active",
    "kind": "contact",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json contacts",
-   "email": "olivia.tan@tanjongairconditioninggroup.example",
-   "first_name": "Olivia",
-   "last_name": "Tan",
+   "source": "data/accounts/001TR00020000DUMMY.json contacts",
+   "email": "imran.parata@kestrelgroundslandscaping.example",
+   "first_name": "Imran",
+   "last_name": "Parata",
    "title": "Operations Director"
   },
   {
    "id": "F5",
-   "text": "Contact: Tom Walker, Dispatch Administrator (Admin), tom.walker@tanjongairconditioninggroup.example, status Active",
+   "text": "Contact: Nikhil Rao, Dispatch Administrator (Admin), nikhil.rao@kestrelgroundslandscaping.example, status Active",
    "kind": "contact",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json contacts",
-   "email": "tom.walker@tanjongairconditioninggroup.example",
-   "first_name": "Tom",
-   "last_name": "Walker",
+   "source": "data/accounts/001TR00020000DUMMY.json contacts",
+   "email": "nikhil.rao@kestrelgroundslandscaping.example",
+   "first_name": "Nikhil",
+   "last_name": "Rao",
    "title": "Dispatch Administrator"
   },
   {
    "id": "F6",
-   "text": "Contact: Aiko Brown, Managing Director (Executive Sponsor), aiko.brown@tanjongairconditioninggroup.example, status Active",
+   "text": "Contact: Siti Lee, Managing Director (Executive Sponsor), siti.lee@kestrelgroundslandscaping.example, status Active",
    "kind": "contact",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json contacts",
-   "email": "aiko.brown@tanjongairconditioninggroup.example",
-   "first_name": "Aiko",
-   "last_name": "Brown",
+   "source": "data/accounts/001TR00020000DUMMY.json contacts",
+   "email": "siti.lee@kestrelgroundslandscaping.example",
+   "first_name": "Siti",
+   "last_name": "Lee",
    "title": "Managing Director"
   },
   {
    "id": "F7",
-   "text": "Owns Tallyroot Dispatch (4050 seats)",
+   "text": "Owns Tallyroot Dispatch (1650 seats)",
    "kind": "product",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json products_owned",
+   "source": "data/accounts/001TR00020000DUMMY.json products_owned",
    "product": "Tallyroot Dispatch"
   },
   {
    "id": "F8",
-   "text": "3139 of 4050 licensed seats are activated (77.5%), as of 13 November 2026",
-   "kind": "fact",
+   "text": "Owns Tallyroot Assure (1485 seats)",
+   "kind": "product",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/metrics/001TR00040000DUMMY.json activation_pct"
+   "source": "data/accounts/001TR00020000DUMMY.json products_owned",
+   "product": "Tallyroot Assure"
   },
   {
    "id": "F9",
-   "text": "2958 of 3139 activated seats were active in the last 30 days (94.2%)",
+   "text": "1587 of 1650 licensed seats are activated (96.2%), as of 13 November 2026",
    "kind": "fact",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/metrics/001TR00040000DUMMY.json active_30d_pct"
+   "source": "data/metrics/001TR00020000DUMMY.json activation_pct"
   },
   {
    "id": "F10",
-   "text": "The accounting-sync connection expires on 5 April 2027 (in 142 days)",
+   "text": "984 of 1587 activated seats were active in the last 30 days (62.0%)",
    "kind": "fact",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json gainsight.accounting_sync_expiry",
-   "expiry_field": "accounting_sync_expiry"
+   "source": "data/metrics/001TR00020000DUMMY.json active_30d_pct"
   },
   {
    "id": "F11",
-   "text": "The payroll-sync key expires on 7 August 2027 (in 266 days)",
+   "text": "The accounting-sync connection expires on 31 July 2027 (in 259 days)",
    "kind": "fact",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json gainsight.payroll_key_expiry",
-   "expiry_field": "payroll_key_expiry"
+   "source": "data/accounts/001TR00020000DUMMY.json gainsight.accounting_sync_expiry",
+   "expiry_field": "accounting_sync_expiry"
   },
   {
    "id": "F12",
-   "text": "The mapping-service API key expires on 3 August 2027 (in 262 days)",
+   "text": "The payroll-sync key expires on 11 March 2027 (in 117 days)",
    "kind": "fact",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json gainsight.maps_key_expiry",
-   "expiry_field": "maps_key_expiry"
+   "source": "data/accounts/001TR00020000DUMMY.json gainsight.payroll_key_expiry",
+   "expiry_field": "payroll_key_expiry"
   },
   {
    "id": "F13",
-   "text": "Renewal date: 8 January 2027 (in 55 days)",
+   "text": "The mapping-service API key expires on 4 February 2027 (in 82 days)",
+   "kind": "fact",
+   "customer_safe": true,
+   "not_safe_because": "",
+   "from_call": false,
+   "source": "data/accounts/001TR00020000DUMMY.json gainsight.maps_key_expiry",
+   "expiry_field": "maps_key_expiry"
+  },
+  {
+   "id": "F14",
+   "text": "Renewal date: 27 June 2027 (in 225 days)",
    "kind": "renewal",
    "customer_safe": false,
    "not_safe_because": "renewal timing is a commercial topic: for the CSM's preparation, not for an automatic message",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json renewal"
+   "source": "data/accounts/001TR00020000DUMMY.json renewal"
   },
   {
-   "id": "F14",
-   "text": "Renewal term type: final year of a 12-month term; the date on record is the end of the term",
+   "id": "F15",
+   "text": "Renewal term type: final year of a 36-month term; the date on record is the end of the term",
    "kind": "renewal_term",
    "customer_safe": false,
    "not_safe_because": "renewal timing is a commercial topic: for the CSM's preparation",
    "from_call": false,
-   "source": "data/metrics/001TR00040000DUMMY.json is_final_term_year, term_months"
+   "source": "data/metrics/001TR00020000DUMMY.json is_final_term_year, term_months"
   },
   {
-   "id": "F15",
-   "text": "Channel: direct, partner Authorised Installer Partner (fictional)",
+   "id": "F16",
+   "text": "Channel: direct",
    "kind": "channel",
    "customer_safe": false,
    "not_safe_because": "internal routing information",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json channel_model"
+   "source": "data/accounts/001TR00020000DUMMY.json channel_model"
   },
   {
-   "id": "F16",
+   "id": "F17",
    "text": "Account executive: Dana Whitlock",
    "kind": "ae",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json ae_owner"
+   "source": "data/accounts/001TR00020000DUMMY.json ae_owner"
   },
   {
-   "id": "F17",
-   "text": "Risk score 15.0, band green",
+   "id": "F18",
+   "text": "CSM's note, 14 November 2026 (record csm-notes): Kestrel's ops lead told me by phone that she held back the timesheet rollout because she was unhappy with how a support case was handled. The low score and the timesheet gap are the same issue.",
+   "kind": "csm_note",
+   "customer_safe": false,
+   "not_safe_because": "the CSM's own report about the customer: cite it as 'reported in the CSM's note'; never attribute it to the customer",
+   "from_call": false,
+   "source": "csm_note",
+   "record_id": "csm-notes",
+   "date": "2026-11-14",
+   "note_text": "Kestrel's ops lead told me by phone that she held back the timesheet rollout because she was unhappy with how a support case was handled. The low score and the timesheet gap are the same issue."
+  },
+  {
+   "id": "F19",
+   "text": "Risk score 10.0, band green",
    "kind": "internal",
    "customer_safe": false,
    "not_safe_because": "internal score: never shown or hinted to a customer",
@@ -179,92 +201,73 @@
    "source": "state/risk/2026-11-14.json"
   },
   {
-   "id": "F18",
-   "text": "Account status: Yellow (open high-severity adoption signal(s) A-04). Growth conversation: CLOSED: no expansion evidence that reaches the threshold",
+   "id": "F20",
+   "text": "Account status: Green (risk band green (score 10.0); open risk signal(s): R-08 low (10.0 points); the band is below the yellow line; no expansion evidence). Growth conversation: CLOSED: no expansion evidence that reaches the threshold",
    "kind": "status",
    "customer_safe": false,
    "not_safe_because": "internal status: never shown or hinted to a customer. It decides whether a growth conversation or a Grow deck is allowed",
    "from_call": false,
    "source": "state/health/2026-11-14.json",
-   "status": "yellow"
+   "status": "green"
   },
   {
-   "id": "F19",
-   "text": "Health score 66",
+   "id": "F21",
+   "text": "Health score 77",
    "kind": "internal",
    "customer_safe": false,
    "not_safe_because": "internal score: never shown or hinted to a customer",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json gainsight.health_score"
+   "source": "data/accounts/001TR00020000DUMMY.json gainsight.health_score"
   },
   {
-   "id": "F20",
+   "id": "F22",
    "text": "NPS comment: not available (the export has no comment field)",
    "kind": "internal",
    "customer_safe": false,
    "not_safe_because": "the customer's survey comment is internal here: quote it only after the customer has agreed, and only in its recorded words",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json gainsight",
+   "source": "data/accounts/001TR00020000DUMMY.json gainsight",
    "nps_comment": "not_available"
   },
   {
-   "id": "F21",
-   "text": "[A-04, high, 2026-11-14] Activation fell 13.0 points in about 30 days (90.5% to 77.5%), and no seasonality note, CSM note, timeline note or open ticket on record explains it.",
-   "kind": "signal",
-   "customer_safe": true,
-   "not_safe_because": "",
-   "from_call": false,
-   "source": "signal:adoption-A-04-001TR00040000DUMMY-2026-11-14",
-   "trigger_id": "A-04",
-   "play": "usage-drop-check",
-   "evidence": [
-    {
-     "source": "telemetry",
-     "record_id": "001TR00040000DUMMY",
-     "date": "2026-11-13",
-     "quote": "activated 3139 of 4050 licensed (77.5%); 90.5% on 2026-10-16"
-    }
-   ],
-   "severity": "high",
-   "status": "confirmed",
-   "scores": null,
-   "context_class": null
-  },
-  {
-   "id": "F22",
-   "text": "Playbook usage-drop-check, internal task: CTA 'Activation drop', due in 5 days.",
-   "kind": "playbook",
-   "customer_safe": false,
-   "not_safe_because": "an internal task timing from the playbook: for the CSM and colleagues, not for the customer",
-   "from_call": false,
-   "source": "playbooks/usage-drop-check.md Internal tasks",
-   "playbook": "usage-drop-check"
-  },
-  {
    "id": "F23",
-   "text": "Activation compared: 3666 of 4050 licensed seats activated on 16 October 2026 (90.5%), against 3139 of 4050 on 13 November 2026 (77.5%)",
-   "kind": "count",
-   "customer_safe": true,
-   "not_safe_because": "",
-   "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json telemetry history (2026-10-16 and 2026-11-13), signal:adoption-A-04-001TR00040000DUMMY-2026-11-14"
-  },
-  {
-   "id": "F24",
-   "text": "[A-11, low, 2026-11-14] Core features not in use after day 90: crew_groups.",
+   "text": "[A-11, low, 2026-11-14] Core features not in use after day 90: timesheets. Activation change over 30 days is down 0.7 points, so activation is flat.",
    "kind": "signal",
    "customer_safe": true,
    "not_safe_because": "",
    "from_call": false,
-   "source": "signal:adoption-A-11-001TR00040000DUMMY-2026-11-14",
+   "source": "signal:adoption-A-11-001TR00020000DUMMY-2026-11-14",
    "trigger_id": "A-11",
    "play": "feature-adoption",
    "evidence": [
     {
      "source": "feature_usage",
-     "record_id": "001TR00040000DUMMY",
+     "record_id": "001TR00020000DUMMY",
      "date": "2026-11-14",
-     "quote": "not in use: crew_groups"
+     "quote": "not in use: timesheets"
+    }
+   ],
+   "severity": "low",
+   "status": "confirmed",
+   "scores": null,
+   "context_class": null
+  },
+  {
+   "id": "F24",
+   "text": "[R-08, low, 2026-11-14] Kestrel Grounds and Landscaping' latest NPS response is 6 (detractor range).",
+   "kind": "signal",
+   "customer_safe": false,
+   "not_safe_because": "a risk signal is internal: act on it, never tell the customer we noticed",
+   "from_call": false,
+   "source": "signal:risk-R-08-001TR00020000DUMMY-nps-2026-11-14",
+   "trigger_id": "R-08",
+   "play": "re-engage",
+   "evidence": [
+    {
+     "source": "gainsight",
+     "record_id": "1P02GS0002",
+     "date": "2026-11-14",
+     "quote": "NPS 6"
     }
    ],
    "severity": "low",
@@ -479,7 +482,7 @@
    "customer_safe": false,
    "not_safe_because": "support-ticket detail: for the CSM's judgement of how a message will read, never customer copy",
    "from_call": false,
-   "source": "data/accounts/001TR00040000DUMMY.json tickets",
+   "source": "data/accounts/001TR00020000DUMMY.json tickets",
    "open": false
   }
  ],

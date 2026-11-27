@@ -93,7 +93,7 @@ check("gainsight write shadowed", "shadow" in guard("mcp__gainsight__create_time
 check("salesforce write blocked", guard("mcp__salesforce__update_record", {"x": 1})[0] == 2)
 check("salesforce read allowed", guard("mcp__salesforce__query", {"q": "x"})[0] == 0)
 check("unknown write-like tool blocked", guard("mcp__newthing__publish_post", {})[0] == 2)
-check("unknown read tool allowed", guard("mcp__newthing__lookup", {})[0] == 0)
+check("unknown tool not on the read allowlist is blocked (default deny; see test_guard_default_deny.py)", guard("mcp__newthing__lookup", {})[0] == 2)
 check("local tools ignored by guard", guard("Read", {"file_path": "x"})[0] == 0)
 check("garbage input blocks", subprocess.run([sys.executable, str(ROOT / ".claude/hooks/guard.py")], input="not json", capture_output=True, text=True).returncode == 2)
 

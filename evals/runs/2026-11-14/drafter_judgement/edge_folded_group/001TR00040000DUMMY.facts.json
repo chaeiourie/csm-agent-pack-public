@@ -171,6 +171,18 @@
   },
   {
    "id": "F17",
+   "text": "CSM's note, 14 November 2026 (record csm-notes): Tom Walker told me the supervisors were confused by crew groups, never finished setting them up and then stopped logging in. He thinks that is why fewer seats are active.",
+   "kind": "csm_note",
+   "customer_safe": false,
+   "not_safe_because": "the CSM's own report about the customer: cite it as 'reported in the CSM's note'; never attribute it to the customer",
+   "from_call": false,
+   "source": "csm_note",
+   "record_id": "csm-notes",
+   "date": "2026-11-14",
+   "note_text": "Tom Walker told me the supervisors were confused by crew groups, never finished setting them up and then stopped logging in. He thinks that is why fewer seats are active."
+  },
+  {
+   "id": "F18",
    "text": "Risk score 15.0, band green",
    "kind": "internal",
    "customer_safe": false,
@@ -179,7 +191,7 @@
    "source": "state/risk/2026-11-14.json"
   },
   {
-   "id": "F18",
+   "id": "F19",
    "text": "Account status: Yellow (open high-severity adoption signal(s) A-04). Growth conversation: CLOSED: no expansion evidence that reaches the threshold",
    "kind": "status",
    "customer_safe": false,
@@ -189,7 +201,7 @@
    "status": "yellow"
   },
   {
-   "id": "F19",
+   "id": "F20",
    "text": "Health score 66",
    "kind": "internal",
    "customer_safe": false,
@@ -198,7 +210,7 @@
    "source": "data/accounts/001TR00040000DUMMY.json gainsight.health_score"
   },
   {
-   "id": "F20",
+   "id": "F21",
    "text": "NPS comment: not available (the export has no comment field)",
    "kind": "internal",
    "customer_safe": false,
@@ -208,7 +220,7 @@
    "nps_comment": "not_available"
   },
   {
-   "id": "F21",
+   "id": "F22",
    "text": "[A-04, high, 2026-11-14] Activation fell 13.0 points in about 30 days (90.5% to 77.5%), and no seasonality note, CSM note, timeline note or open ticket on record explains it.",
    "kind": "signal",
    "customer_safe": true,
@@ -231,7 +243,7 @@
    "context_class": null
   },
   {
-   "id": "F22",
+   "id": "F23",
    "text": "Playbook usage-drop-check, internal task: CTA 'Activation drop', due in 5 days.",
    "kind": "playbook",
    "customer_safe": false,
@@ -241,7 +253,7 @@
    "playbook": "usage-drop-check"
   },
   {
-   "id": "F23",
+   "id": "F24",
    "text": "Activation compared: 3666 of 4050 licensed seats activated on 16 October 2026 (90.5%), against 3139 of 4050 on 13 November 2026 (77.5%)",
    "kind": "count",
    "customer_safe": true,
@@ -250,7 +262,7 @@
    "source": "data/accounts/001TR00040000DUMMY.json telemetry history (2026-10-16 and 2026-11-13), signal:adoption-A-04-001TR00040000DUMMY-2026-11-14"
   },
   {
-   "id": "F24",
+   "id": "F25",
    "text": "[A-11, low, 2026-11-14] Core features not in use after day 90: crew_groups.",
    "kind": "signal",
    "customer_safe": true,
@@ -273,7 +285,7 @@
    "context_class": null
   },
   {
-   "id": "F25",
+   "id": "F26",
    "text": "Resource res-accounting-sync-reconnect: Reconnecting the accounting-sync connection in Tallyroot Dispatch (guide, about 10 minutes): https://learn.tallyroot.example/guides/reconnect-accounting-sync",
    "kind": "resource",
    "customer_safe": true,
@@ -286,7 +298,7 @@
    ]
   },
   {
-   "id": "F26",
+   "id": "F27",
    "text": "Resource res-payroll-key: Renewing the payroll-sync key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-payroll-key",
    "kind": "resource",
    "customer_safe": true,
@@ -300,7 +312,7 @@
    ]
   },
   {
-   "id": "F27",
+   "id": "F28",
    "text": "Resource res-maps-key: Renewing the mapping-service API key (guide, about 10 minutes): https://learn.tallyroot.example/guides/renew-maps-key",
    "kind": "resource",
    "customer_safe": true,
@@ -313,7 +325,7 @@
    ]
   },
   {
-   "id": "F28",
+   "id": "F29",
    "text": "Resource res-activation-checklist: Activation checklist: invitations, the payroll sync and crew scope (guide, about 15 minutes): https://learn.tallyroot.example/guides/activation-checklist",
    "kind": "resource",
    "customer_safe": true,
@@ -328,7 +340,7 @@
    ]
   },
   {
-   "id": "F29",
+   "id": "F30",
    "text": "Resource res-crew-groups: Building crew groups (video, about 12 minutes): https://learn.tallyroot.example/videos/crew-groups",
    "kind": "resource",
    "customer_safe": true,
@@ -345,7 +357,7 @@
    ]
   },
   {
-   "id": "F30",
+   "id": "F31",
    "text": "Resource res-timesheets: Sending timesheets to payroll (guide, about 8 minutes): https://learn.tallyroot.example/guides/portal-items",
    "kind": "resource",
    "customer_safe": true,
@@ -361,7 +373,7 @@
    ]
   },
   {
-   "id": "F31",
+   "id": "F32",
    "text": "Resource res-route-planning: Route planning basics (guide, about 20 minutes): https://learn.tallyroot.example/guides/route-planning",
    "kind": "resource",
    "customer_safe": true,
@@ -376,7 +388,7 @@
    ]
   },
   {
-   "id": "F32",
+   "id": "F33",
    "text": "Resource res-tallyroot-100: Introductory self-paced course (free) (course, about 240 minutes): https://learn.tallyroot.example/courses/introductory-course",
    "kind": "resource",
    "customer_safe": true,
@@ -390,7 +402,7 @@
    ]
   },
   {
-   "id": "F33",
+   "id": "F34",
    "text": "Resource res-built-in-booking: Built-in booking and Tallyroot Access: what each does (guide, about 10 minutes): https://learn.tallyroot.example/guides/built-in-booking-explained",
    "kind": "resource",
    "customer_safe": true,
@@ -404,7 +416,7 @@
    ]
   },
   {
-   "id": "F34",
+   "id": "F35",
    "text": "Resource res-online-booking: Taking booking calls off the office phone (guide, about 10 minutes): https://learn.tallyroot.example/guides/online-booking",
    "kind": "resource",
    "customer_safe": true,
@@ -417,7 +429,7 @@
    ]
   },
   {
-   "id": "F35",
+   "id": "F36",
    "text": "Resource res-compliance-evidence: Producing compliance evidence for an audit (guide, about 15 minutes): https://learn.tallyroot.example/guides/compliance-evidence",
    "kind": "resource",
    "customer_safe": true,
@@ -432,7 +444,7 @@
    ]
   },
   {
-   "id": "F36",
+   "id": "F37",
    "text": "Resource res-activate-access: Getting started with Tallyroot Access (guide, about 20 minutes): https://learn.tallyroot.example/guides/access-getting-started",
    "kind": "resource",
    "customer_safe": true,
@@ -445,7 +457,7 @@
    ]
   },
   {
-   "id": "F37",
+   "id": "F38",
    "text": "Resource res-job-templates: Job templates: building and scoping them (guide, about 15 minutes): https://learn.tallyroot.example/guides/job-templates",
    "kind": "resource",
    "customer_safe": true,
@@ -459,7 +471,7 @@
    ]
   },
   {
-   "id": "F38",
+   "id": "F39",
    "text": "Resource res-automation-rules: Automation rules: taking routine dispatch work off the team (guide, about 15 minutes): https://learn.tallyroot.example/guides/automation-rules",
    "kind": "resource",
    "customer_safe": true,
@@ -473,7 +485,7 @@
    ]
   },
   {
-   "id": "F39",
+   "id": "F40",
    "text": "Open tickets: none on record (as of 14 November 2026)",
    "kind": "ticket",
    "customer_safe": false,
