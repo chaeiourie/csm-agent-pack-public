@@ -1,0 +1,47 @@
+{
+ "date": "2026-11-14",
+ "account_id": "001TR00010000DUMMY",
+ "account_name": "Harbourline Facilities Services",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "green",
+ "proposed_status": "green",
+ "agrees": true,
+ "story": "Harbourline is growing: its own contact said on call-9106 they closed an acquisition in Vietnam with about 600 staff and no scheduling tool. The R-11 risk signal was downgraded because the customer is the acquirer. Timesheets are still not in use after day 90, a small adoption gap.",
+ "main_concern": "Timesheets not in use after day 90, while a real expansion opening (the acquired business) needs an owner for integration.",
+ "status_reason": "Agree with computed green. No exit language; the only risk signal is a downgraded acquirer reading. Expansion is real but single-source, and points are below the threshold, so I stay at the lower severity and note the doubt.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "transcript",
+   "record_id": "call-9106",
+   "date": "2026-11-07",
+   "quote": "We closed the acquisition of a building maintenance contractor in Vietnam last month."
+  },
+  {
+   "source": "feature_usage",
+   "record_id": "001TR00010000DUMMY",
+   "date": "2026-11-14",
+   "quote": "not in use: timesheets"
+  }
+ ],
+ "what_would_change_my_mind": "A second source confirming the acquired business will use Tallyroot would make it green_expansion. Any exit language or a drop in activation would move it lower.",
+ "originated_action": null,
+ "lead": {
+  "action_id": "act-001TR00010000DUMMY-E-05-2026-11-14",
+  "script_play": "new-entity",
+  "script_rank": 14,
+  "play": "new-entity",
+  "play_changed": false,
+  "fold": [],
+  "why": "The acquisition is the customer's own news and the live opening; the script's new-entity play fits, so keep it. The adoption and champion actions have different causes and message types, so they stay separate.",
+  "evidence": [
+   {
+    "source": "transcript",
+    "record_id": "call-9106",
+    "date": "2026-11-07",
+    "quote": "We closed the acquisition of a building maintenance contractor in Vietnam last month."
+   }
+  ]
+ }
+}
