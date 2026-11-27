@@ -118,3 +118,5 @@ A missing field is a finding. Whatever cannot be assessed is listed in `state/ca
 | How it works, in more detail | [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md) |
 | What must not be forgotten | [`CAVEATS.md`](CAVEATS.md) |
 | For people who maintain the pack | [`docs/FOR_BUILDERS.md`](docs/FOR_BUILDERS.md) |
+
+Tests run on every pull request and on every push to `main` (`.github/workflows/tests.yml` runs `./run_tests.sh`).
