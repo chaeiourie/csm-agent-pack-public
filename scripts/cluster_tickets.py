@@ -57,7 +57,11 @@ def fallback_label(cfg=None):
 
 def guess(subject, cfg=None):
     s = (subject or "").lower(); cfg = cfg or company()
-    return next((cat for cat, pat in guess_rules(cfg) if re.search(pat, s)), fallback_label(cfg))
+    best, top = None, 0          # the category with the most keyword hits wins; a tie goes to the category listed first (the company's own order)
+    for cat, pat in guess_rules(cfg):
+        n = len({m.group(0) for m in re.finditer(pat, s)})
+        if n > top: best, top = cat, n
+    return best or fallback_label(cfg)
 
 def recent_cases(now):
     out = []
