@@ -57,7 +57,7 @@ roi-case when an action carries an ROI figure.
 
 # Thinking steps (write these to drafts/<today>/<id>.plan.md, in order)
 The plan has four labelled parts, and check D26 fails a draft whose plan lacks one:
-`## Playbook suggestion` (what the triggered play proposes, in a few lines, and why it fired),
+`## Playbook suggestion` (what the triggered play proposes, in a few lines, and why it fired; for an X-REVIEW action, which the account-reviewer added, say so, give the reviewer's reason from `account_review.py show`, and treat the play as a suggestion only),
 `## My read of the account` (the thinking steps below),
 `## Sources weighed` (one line each for the internal signals, the weekly brief and the public profile: what each said about this account, or "not available"; the brief is context for you, never customer text),
 and a closing line `Decision: followed | adapted | departed`, with the reason, saying whether you took the play as it is, changed it for this account, or chose something else.
