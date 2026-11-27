@@ -101,6 +101,7 @@ python3 tests/test_llm_read.py
 python3 tests/test_account_review.py
 python3 tests/test_review_lead.py     # the review may change the play of an open action and fold same-story actions into the lead
 python3 tests/test_briefing.py
+python3 tests/test_risk_register.py
 python3 tests/test_feedback_interpret.py
 python3 tests/test_ci_workflow.py      # the CI workflow runs ./run_tests.sh on pull requests and main, with no secrets
 python3 tests/test_personal_config.py   # the CSM's own settings in a git-ignored file; never a second way to set the guard's address

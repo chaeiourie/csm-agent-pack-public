@@ -123,6 +123,7 @@ Each is enforced by code, not by a prompt, unless marked otherwise.
 - **Tickets are no longer labelled on one keyword.** By default every ticket is read by a model (signal-triage confirms the keyword guess or escalates it to the expansion-scout). `expansion.auto_label_single_keyword: true` brings the old unread rule back, cheaper and less careful.
 - **Feedback in the CSM's own sentence** can now be read by the assistant (`feedback_text.py --interpret`), but it only proposes: nothing is recorded until the CSM confirms, and an instruction-like sentence is refused.
 - Learning is proposal-only. The gatekeeper and the maintainer suggest; the CSM accepts. No lesson may relax a privacy check, a ban or the any-flag-holds rule.
+- **The renewal risk register** (`scripts/risk_register.py`, `docs/RISK_REGISTER.md`) is a script, not an agent: it enrols accounts by fixed rules from `risk.register` in `config/company.json` (the window of 180 days, the trigger list and the 14-day stale line are defaults chosen by a model; the CSM must confirm them) and never changes a status or sends. Owner, plan, due date and note are only what the CSM typed with `update`, kept in `reviews/risk_register.jsonl` (customer-specific text, so it belongs on the `runtime` branch with other run output); no agent writes them, and the digest and the briefing see only a count of stale rows. It has been tested on fictional data only.
 
 ## 7. Security caveats
 

@@ -58,6 +58,8 @@ def context_text():
         L += ["Account status counts: " + ", ".join(f"{k} {v}" for k, v in (hl.get("counts") or {}).items())]
         for v in (hl.get("accounts") or {}).values():
             if v.get("status") in ("red",) or v.get("direction") == "worsening": L.append(f"- {v.get('account_name')}: {v.get('status')}, direction {v.get('direction') or 'not assessed'}")
+    import risk_register      # its one count line is the only register text the writer may state (never an owner, plan or note: those are the CSM's own words)
+    reg, reg_note = risk_register.current(day()); L.append(risk_register.count_line(reg, reg_note))
     rv = [r for r in reviews() if r.get("proposed_status") and r["proposed_status"] != r.get("computed_status")]
     if reviews(): L += ["", f"Account reviews today: {len(reviews())}; {len(rv)} propose a different status than the computed one:"]
     for r in rv: L.append(f"- {r['account_name']}: computed {r['computed_status']}, review proposes {r['proposed_status']}: {r.get('status_reason')}")

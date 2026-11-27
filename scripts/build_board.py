@@ -24,7 +24,7 @@ import html, json, re, sys
 from datetime import date, timedelta
 from common import red_sentence, ROOT, company, today, load_json, read_jsonl, final_signals, flag, vocab
 import health_status as H
-import plain, battlecard, deliver, brief_match, draft_lib, injection
+import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register
 
 REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "champion": "Champion left", "expansion": "Expansion"}
 YELLOW_BY = ["risk", "risk-pending", "support", "adoption", "champion"]
@@ -189,6 +189,7 @@ def build(out=None):
             "movement": {"previous_run": prev, "since": since, "week": week},
             "accounts": {aid: acct(aid, v) for aid, v in accs.items()}}
     if dchecks: data["data_checks"] = dchecks
+    reg, reg_note = risk_register.current(day); data["risk_register"] = reg or {"date": day, "rows": [], "counts": None, "note": reg_note}
 
     def item(aid, v):
         rs = " ".join(v["reasons"])
@@ -232,6 +233,18 @@ def build(out=None):
                 f'<div class="t-why">{e(t["reason"])}</div>{more}'
                 f'<div class="t-meta small muted"><span>{ren}</span><span class="t-files">{" · ".join(links) if links else "no draft yet"}</span><span class="tag" title="trigger code">{e(t["tag"])}</span></div></li>')
     top_html = (f'<p class="muted">{e(data["order_note"])}.</p>' if data["order_note"] else "") + (f'<ol class="top5">{"".join(top_li(t) for t in top5)}</ol>' if top5 else f'<p class="empty">{e(data["top5_note"] or "Nothing open in the digest today.")}</p>')
+    def reg_li(r):
+        mr = r["main_risk"]; due = (r["due"] or "not set") + (" (date has passed)" if r["due_passed"] else "")
+        return (f'<li data-register="{e(r["account_id"])}" data-stale="{"true" if r["stale"] else "false"}"><div class="t-main"><button class="link" type="button" data-open="{e(r["account_id"])}">{e(r["account_name"])}</button>'
+                f' {badge(r["status"], labels)}' + (f' <span class="winmark held">stale: {e(r["stale_reason"])}</span>' if r["stale"] else "") + '</div>'
+                f'<div class="t-why">{"Main risk: " + e(mr["trigger_id"]) + " " + e(mr["severity"]) + ": " + e(mr["summary"]) if mr else "Main risk: not available (no open risk signal on record)"}'
+                + (f' <span class="muted small">Evidence: {e("; ".join(mr["evidence"]) or "not available")}</span>' if mr else "") + '</div>'
+                f'<div class="t-meta small muted"><span>Risk band {e(r["risk_band"] or "not available")}</span><span>ARR {e(r["arr"]["text"])}</span><span>{e(r["renewal_text"])}</span><span>CRM forecast: {e(r["forecast_category"])}</span></div>'
+                f'<div class="t-meta small muted"><span>Owner: {e(r["owner"] or "not set")}</span><span>Plan: {e(r["plan"] or "not set")}</span><span>Due: {e(due)}</span>'
+                f'<span>Last update: {e(r["last_update"] or "none")}</span></div></li>')
+    reg_html = (f'<section class="stack" aria-labelledby="h-reg"><h2 id="h-reg">Renewal risk register</h2><p class="muted small">Accounts that need a named recovery plan. Owner, plan and due date are your own entries (python3 scripts/risk_register.py update). It never changes a state and sends nothing.</p>'
+                f'<p class="small"><b>{e(risk_register.count_line(reg))}</b></p>' + (f'<ul class="top5">{"".join(reg_li(r) for r in reg["rows"])}</ul>' if reg and reg["rows"] else "") + '</section>') if reg else \
+               f'<section class="stack" aria-labelledby="h-reg"><h2 id="h-reg">Renewal risk register</h2><p class="empty">{e(risk_register.count_line(None, reg_note))}</p></section>'
     draft_html = lambda w: ('<a href="../' + e(w["draft"]) + '">' + e(w["draft"]) + '</a>') if w["draft"] else "none yet"
     good_li = lambda w: (f'<li data-win="{e(w["account_id"])}" data-win-state="{e(w["state"])}"><div class="t-main"><b>{e(w["account_name"])}</b>: {e(w["headline"])}'
                          + (' <span class="winmark held">held</span>' if w["state"] == "held" else "") + '</div>'
@@ -266,7 +279,7 @@ def build(out=None):
                 (f'<p class="empty">{e(nb)}</p>' if nb else
                  ('<p class="empty">Nothing in this week\'s brief falls outside your accounts.</p>' if fyi_rep and fyi_rep.get("date") == day else
                   '<p class="empty">brief: not assessed (no brief match for today: ask me to match the brief to your accounts)</p>')))
-    page = (PAGE.replace("__TOPN__", str(data["top_n"])).replace("__TOP5__", top_html).replace("__GOOD__", good_html + inj_html).replace("__GLOSS__", gloss).replace("__DELIVERY__", delivery_strip(day)).replace("__DIRS__", dirs).replace("__DAY__", e(day)).replace("__ASOF__", e(draft_lib.fmt_date(day))).replace("__N__", str(len(accs))).replace("__COUNTS__", counts).replace("__BYREASON__", by_reason)
+    page = (PAGE.replace("__TOPN__", str(data["top_n"])).replace("__TOP5__", top_html).replace("__REGISTER__", reg_html).replace("__GOOD__", good_html + inj_html).replace("__GLOSS__", gloss).replace("__DELIVERY__", delivery_strip(day)).replace("__DIRS__", dirs).replace("__DAY__", e(day)).replace("__ASOF__", e(draft_lib.fmt_date(day))).replace("__N__", str(len(accs))).replace("__COUNTS__", counts).replace("__BYREASON__", by_reason)
             .replace("__FYITITLE__", e(battlecard.FYI_TITLE)).replace("__FYILABEL__", e(battlecard.FYI_LABEL)).replace("__FYI__", fyi_html).replace("__PREV__", e(prev or "none")).replace("__SINCE__", since_html).replace("__WEEK__", week_html).replace("__GROUPS__", "".join(groups))
             .replace("__OPTS__", opts).replace("__ROPTS__", ropts).replace("__NOTES__", (f'<ul class="notes">{notes}</ul>' if notes else "") + dc_html)
             .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if fictional else "")
@@ -377,6 +390,7 @@ pre{font-family:var(--mono);font-size:12.5px;background:var(--sunk);padding:12px
     __NOTES__
   </header>
   <section class="stack" aria-labelledby="h-top"><h2 id="h-top">Today's top __TOPN__</h2>__TOP5__</section>
+  __REGISTER__
   __GOOD__
   <section class="stack" aria-labelledby="h-states"><h2 id="h-states">Today</h2><div class="tiles">__COUNTS__</div>
     <div class="row"><span class="small muted">Yellow by reason:</span><div class="tabs">__BYREASON__</div></div>
