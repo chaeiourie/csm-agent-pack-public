@@ -126,9 +126,14 @@ write the deck JSON and say which brand source applies; the CSM does the rest.
 Do it with: python3 scripts/brand_setup.py --choose  (prints the source and why,
 no model). Add to the deck JSON: "brand": {"source": "<user_guide | canva_brand_template | default>", "why": "<the why it printed>"}.
 5. Footer: write `"footer"` in the deck JSON yourself, one line for this deck (who it
-   is for, and that it is a draft for the CSM to review). The renderer prints it on
+   is for and by whom, as the customer reads it; never that it is a draft or for the CSM to review: K10). The renderer prints it on
    every slide and refuses a deck without one; it writes no footer of its own. Put no
-   figure, status, risk or score wording in it.
+   figure, status, risk, score, draft or CSM wording in it (K10).
+6. Checks K1 to K10 (scripts/deck_checks.py) run on every deck, so write to them: the kind's slide count (K1); an agenda whose items each
+   show up in a later heading (K2); every number from a customer-safe fact the slide cites (K3); nothing in the customer copy but what a customer
+   reads, no notes, no fact ids, no appendix (K4); no price, discount, contract term, roadmap date or legal wording (K5); no other customer's
+   name anywhere, notes included (K6); a trend slide that cites a series fact or says "not assessed: <n> snapshots", with the same dates in the
+   heading and the bars (K7); a PDF as long as the customer deck (K8); a footer with no internal wording (K10). A script writes none of your words.
 Then python3 scripts/render_deck.py as before. If python3 scripts/brand_setup.py --ask-line
 prints a line (the look is still the default and nobody has been asked), put that line
 at the end of the plan, once. Do not ask anything else about brand; you cannot ask

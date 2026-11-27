@@ -302,6 +302,54 @@ def _(repo):
 def _(repo):
     pipeline(repo); return sh(repo, "scripts/history_pack.py", "--account", "001TR00030000DUMMY", "--for", "adoption")
 
+
+# ---------------------------------------------------------------- deck checks K1 to K10 (docs/samples; scripts/deck_checks.py)
+DECK_SHEET = {"facts": [{"id": "F1", "kind": "fact", "text": "8 tickets in 90 days; 77.5% of seats active", "customer_safe": True},
+                        {"id": "F2", "kind": "monthly", "text": "Seats active, latest reading in each month: not assessed: 1 snapshots", "customer_safe": True, "assessed": False},
+                        {"id": "F3", "kind": "status", "text": "Account status: yellow", "customer_safe": False, "status": "yellow"}]}
+def _deck(repo, slides, shape="Prepare", aid="001TR00020000DUMMY", sheet=DECK_SHEET):
+    """A fixture deck (standing in for the agent's JSON) and fact sheet, then the renderer and the K checks on it."""
+    (repo / "drafts/2026-11-14").mkdir(parents=True, exist_ok=True); (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
+    (repo / f"drafts/2026-11-14/{aid}.facts.json").write_text(json.dumps(sheet))
+    spec = {"account_id": aid, "intent": "Agree what comes next", "shape": shape, "why_this_shape": "x", "left_out": "y", "footer": "Prepared by Tallyroot for the Kestrel team", "slides": slides}
+    f = repo / f"decks/2026-11-14/{aid}-k.deck.json"; f.write_text(json.dumps(spec))
+    rc1, o1 = sh(repo, "scripts/render_deck.py", f); rc2, o2 = sh(repo, "scripts/deck_checks.py", f, "--facts", repo / f"drafts/2026-11-14/{aid}.facts.json")
+    return (rc1 or rc2), o1 + "\n" + o2
+_s = lambda **k: {"heading": "We should agree one outcome together", "bullets": ["A short session settles it"], "notes": "n", "evidence": [], **k}
+
+@case("K01", "deck", "A review of an account with no success plan: the deck says 'not available' and still passes K1 to K10", expect=["K3", "K10"], rc=0, forbid=("Traceback", "FAIL"))
+def _(repo):
+    return _deck(repo, [_s(heading="No success plan is on file, so we should agree one", bullets=["Objectives: not available"]), _s()])
+
+@case("K02", "deck", "One snapshot only: a trend slide that says 'not assessed: 1 snapshots' passes K7", expect=["K7"], rc=0, forbid=("Traceback", "FAIL"))
+def _(repo):
+    return _deck(repo, [_s(heading="Seats each month: not assessed: 1 snapshots", evidence=["F2"]), _s()])
+
+@case("K03", "deck", "One snapshot only: a trend slide that claims a rise and cites the unassessed series fails K7", expect=["FAIL  K7", "not assessed"], rc=1)
+def _(repo):
+    return _deck(repo, [_s(heading="Seats have been rising over the last three months", evidence=["F2"]), _s()])
+
+@case("K04", "deck", "An open risk with a Grow slide: the renderer refuses it", expect=["growth conversation is closed"], rc=1)
+def _(repo):
+    return _deck(repo, [_s(), _s()], shape="Grow")
+
+@case("K05", "deck", "Another customer's name in the speaker notes fails K6", expect=["FAIL  K6"], rc=1)
+def _(repo):
+    pipeline(repo)
+    names = [json.loads(p.read_text()).get("name") for p in sorted((repo / "data/accounts").glob("*.json")) if "00040000" in p.name]
+    return _deck(repo, [_s(notes=f"Same pattern as {names[0] if names else 'Tanjong Air Conditioning Group'}"), _s()])
+
+@case("K06", "deck", "A table number with no fact fails K3", expect=["FAIL  K3", "numbers"], rc=1)
+def _(repo):
+    return _deck(repo, [_s(type="table", heading="Each objective has a measure and a date", bullets=[], table={"columns": ["Objective", "Target"], "rows": [["Cut tickets", "40%"]]}), _s()])
+
+@case("K07", "deck", "A footer that says the deck is a draft for the CSM fails K10", expect=["FAIL  K10", "internal wording"], rc=1)
+def _(repo):
+    (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
+    rc, out = _deck(repo, [_s(), _s()])
+    f = repo / "decks/2026-11-14/001TR00020000DUMMY-k.deck.json"; sp = json.loads(f.read_text()); sp["footer"] = "Prepared for your team, a draft for the CSM to review"; f.write_text(json.dumps(sp))
+    return sh(repo, "scripts/deck_checks.py", f, "--facts", repo / "drafts/2026-11-14/001TR00020000DUMMY.facts.json")
+
 def run(c):
     repo = TMP / c["id"]; shutil.copytree(BASE, repo)
     snap = {u: (repo / u).read_bytes() if (repo / u).is_file() else None for u in c["unchanged"]}

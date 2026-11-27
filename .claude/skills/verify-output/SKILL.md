@@ -28,12 +28,31 @@ Input: one draft, `drafts/<day>/<account_id>-<slug>.md`, or an internal note, `d
 | D26 | The plan beside the draft lacks 'Playbook suggestion', 'My read of the account', 'Sources weighed' or a 'Decision: followed, adapted or departed' line |
 | D27 | A run of eight or more words is copied from the playbook's guidance or the draft-email skill's example: the wording must be the drafter's own |
 | D28 | A fact marked `assumed` (it rests on a column a rule mapped and the CSM has not confirmed) is used but the text never names the column |
-| D19, D19b, D20 | The deck breaks its rules; the deck leaks; the slide count stated differs from the deck |
+| D19, D19b, D19c, D19d, D20, N10b | The deck breaks its rules; the deck leaks; the slide count stated differs from the deck |
 | D21 | A person is named that is on no fact on the sheet (a person whose fact is on the sheet but not listed in `facts_used` is a WARN) |
 | D22 | A customer draft copies a sentence (eight words or more) from a matched battle card's talk track or counter-arguments: the card is market context for the CSM's preparation, never customer text (mechanical FAIL) |
+| K1 | The deck's kind is unknown or its slide count is outside that kind's range (`config/deck_kinds.json`) |
+| K2 | FAIL: the agenda lists more items than there are slides after it. WARN you answer: an item shares no word with any later heading; ok if a slide takes it up under other words, fail if nothing in the deck covers it |
+| K3 | A number on a slide (heading, bullet, table cell, KPI tile, chart value) is not in a fact that slide cites, or is from a fact that is not customer-safe |
+| K4 | The customer copy (`<name>.pptx`, and `<name>.pdf` when there is one) carries speaker notes, an evidence id (F12) or an appendix slide (WARN when not rendered yet) |
+| K5 | A customer slide or the footer carries price, discount, contract, quote, roadmap date or legal wording (a renewal-prep meeting keeps its own stricter rule) |
+| K6 | Another customer's name, domain or person appears anywhere in the deck, speaker notes included |
+| K7 | A trend slide cites no series fact (kind `monthly` or `trend`) and does not say "not assessed: <n> snapshots", or its heading or chart title names a month or year its bars do not show |
+| K8 | The PDF has a different page count from the customer .pptx (WARN when no PDF is made yet: ok only if LibreOffice is truly absent here, say so) |
+| K10 | The footer is missing, is not one short line, states a figure no cited fact carries, or uses internal wording (draft, CSM, status, risk, score, "for review"): it is on a customer file |
+| K9 (not per draft) | Run by `python3 scripts/deck_checks.py --published` and the tests: a published sample deck lacks the agent's plan, a verifier pass with J1, or a CSM copy is published |
 | D10, D13, D18 (WARN) | Needs your reading: a call may be quoted; a competitor is named; a placeholder is left |
 
 A FAIL is final. A WARN is yours to answer.
+
+## Decks
+
+A draft whose header names a deck (`"deck"`) is judged as one piece: the email, the slides and the speaker notes. The K rows above are the mechanical part; K1, K3 and K6 give the renderer's and the leak check's rules a code and cannot disagree with D19 and D19b, K4 adds to D24, K10 adds to the footer rule. Judge, by reading:
+- **J1 on every slide.** Each heading, bullet, table cell, KPI label, chart title, agenda line and speaker note must trace to a cited fact or to the playbook's product knowledge. A heading that says more than the figures under it (a verdict, a cause, "on track") fails.
+- **J2 on charts and trends.** The heading, the bars and the series fact must name the same dates: fail a chart whose heading says one start month and whose bars begin in another. Two readings are not a trend; fail "steadily rising" on two points.
+- **J5 on the notes.** Speaker notes are the CSM's, never the customer's, but they still may not name another customer, quote a call beyond 40 words or promise a price, discount, term or roadmap date.
+- **The footer.** Written for the customer who reads it: who prepared it and for whom. "A draft for the CSM to review", "not sent automatically" or any status wording is internal wording on a customer file: fail it (K10 catches the listed words; you catch the rest). Verifiers have rejected exactly this twice.
+- **Answer the warns** K2 (an agenda item no heading repeats), K4 and K8 (not rendered yet) by code, as with D10 and D13.
 
 ## Internal notes
 

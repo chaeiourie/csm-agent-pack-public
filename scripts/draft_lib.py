@@ -120,7 +120,7 @@ QUOTE = re.compile(r"\"([^\"]+)\"|\u201c([^\u201d]+)\u201d")
 FACT_REF = re.compile(r"\bF\d+\b")
 INTERNAL_SKIPPED = ["D2 recipient (an internal note has no recipient)", "D4b not-customer-safe figures (an internal note may use internal facts, each with its id)",
                     "D7/D7b/D8 pitch and ownership rules for customer copy", "D12 pressure wording", "D15 named individuals (the reader is a colleague)",
-                    "D16/D17 customer email length and subject limits (replaced by N2, N3)", "D19/D20/D24 deck rules", "greeting, sign-off and unsubscribe rules"]
+                    "D16/D17 customer email length and subject limits (replaced by N2, N3)", "D19/D20/D24 and K1 to K10 deck rules", "greeting, sign-off and unsubscribe rules"]
 
 def is_internal_note(h):
     return isinstance(h, dict) and h.get("kind") == "internal_note"
@@ -722,6 +722,9 @@ def deck_checks(h, aid, sheet, segment, rec):
     cp = dp.with_name(dp.name.replace(".deck.json", ".pptx")) if dp.name.endswith(".deck.json") else None
     st, why = deck_notes_check(cp)
     rec("D24 the customer deck carries no speaker notes", st, why)
+    import deck_checks      # K1 to K8 and K10: named views of the rules above plus the checks only they make (scripts/deck_checks.py says which is which)
+    for code, res, detail in deck_checks.run(spec, sheet, cp, cp.with_suffix(".pdf") if cp else None, lambda t: leak_check(t, aid)):
+        rec(deck_checks.NAMES[code], res, detail)
     return deck_n
 
 WATCH_CUSTOMER_PLAYS = ("green-check-in",)      # docs/GREEN_CHURN.md rule 6: customer copy of a watch play
