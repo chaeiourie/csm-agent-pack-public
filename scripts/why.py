@@ -22,7 +22,7 @@ from common import licence_words, red_sentence, ROOT, company, today, load_json,
 import health_status as H, tune_status, plain, injection
 
 CAUSE = {"risk": "the risk score has reached the yellow line or more",      # replaced by cause_text() with the account's real band "risk-pending": "a higher risk band is waiting for a second run to confirm it",
-         "support": "a P1 (urgent) support ticket is open", "adoption": "a high-severity adoption signal is open",
+         "support": "a P1 (urgent) support ticket is open", "adoption": "a high-severity adoption signal is open", "champion": "the champion or sponsor has left (an open R-04): a departure is a fact on the contact record, so it is never left under Green",
          "expansion": "the expansion evidence reaches the opportunity line"}
 
 def cause_text(code, v, cfg):

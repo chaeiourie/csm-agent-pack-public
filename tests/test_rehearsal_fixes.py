@@ -207,5 +207,21 @@ check("names: accents and a split compound join ('Café Noir'='Cafe Noir', 'Stre
 _scr = (ROOT / "scripts/scribe.py").read_text()
 check("digest: rows waiting on a name confirmation get their own heading ahead of the data checks and are never cut by the eight-line limit", "Waiting on a name confirmation" in _scr and "id_unmatched" in _scr and _scr.index("Waiting on a name confirmation") < _scr.index("*Data checks*"))
 
+import health_status as _hs
+_r04 = lambda st: [{"trigger_id": "R-04", "status": st, "severity": "medium", "signal_id": "s1"}]
+_rk = {"A": {"band": "green", "score": 12.5, "contributions": [{"signals": ["s1"], "points": 12.5}]}}
+_g = lambda rows, dtr=43, cfg=_cfg2: _hs.status_for("A", _rk, {"days_to_renewal": dtr}, [], [], None, cfg, risk_rows=rows)
+_off = json.loads(json.dumps(_cfg2)); _off["health"]["yellow_also"]["champion_left"] = False
+check("status: a champion who left (open R-04) with the renewal 43 days away is Red whatever the score; at 100 days, dismissed, or switched off it stays on its numbers",
+      _g(_r04("downgraded"))["status"] == "red" and "champion" in _g(_r04("confirmed"))["reasons"] and _g(_r04("confirmed"), 100)["status"] == "green" and _g(_r04("dismissed"))["status"] == "green" and _g(_r04("confirmed"), 43, _off)["status"] == "green" and _g([])["status"] == "green", _g(_r04("downgraded")))
+_out = {"A": {**_g(_r04("confirmed"), 100)}, "B": {**_g(_r04("confirmed"), 100)}, "C": {**_g([], 100)}}
+_accs = {"A": {"arr": {"amount": 300, "currency": "USD"}}, "B": {"arr": {"amount": 100, "currency": "USD"}}, "C": {"arr": {"amount": 600, "currency": "USD"}}}
+_oa, _ol = _hs.accounts, _hs.load_json
+_hs.accounts = lambda: _accs; _hs.load_json = lambda p, d=None: {"days_to_renewal": 100}
+try: _hs.annotate_champion_watch(_out)
+finally: _hs.accounts, _hs.load_json = _oa, _ol
+check("green churn: a champion who left on a Green account is flagged with its ARR, its share of the portfolio's ARR (30% and 10% of 1000) and a rank by that share; accounts without the flag get none",
+      _out["A"]["champion_watch"]["share_pct"] == 30.0 and _out["A"]["champion_watch"]["rank"] == 1 and _out["B"]["champion_watch"]["share_pct"] == 10.0 and _out["B"]["champion_watch"]["rank"] == 2 and _out["C"]["champion_watch"] is None, _out["A"].get("champion_watch"))
+
 print(f"\n{len(fails)} failed" if fails else "\nall rehearsal-fix checks passed")
 sys.exit(1 if fails else 0)
