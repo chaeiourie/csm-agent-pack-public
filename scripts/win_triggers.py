@@ -85,7 +85,7 @@ def headline_of(tid, summary, evidence=None):
     try:
         if tid in ("W-01", "W-02", "W-06"):
             m = re.findall(r"(\d+(?:\.\d+)?)% on (\d{1,2} [A-Za-z]+ \d{4})", summary)
-            if len(m) >= 2: return f"{V.live_noun} {m[0][0]}% to {m[1][0]}% ({span_short(m[0][1], m[1][1])})"
+            if len(m) >= 2: return f"{V.live_share} {m[0][0]}% to {m[1][0]}% ({span_short(m[0][1], m[1][1])})"
         elif tid == "W-03":
             m = re.findall(r"(\d+) \(to (\d{1,2} [A-Za-z]+ \d{4})\)", summary); d = re.search(r"(\d+)-day", summary)
             if m: return f"tickets {', '.join(v for v, _ in m)} " + ("a month" if d and d.group(1) == "30" else f"per {d.group(1)} days" if d else "per period") + f" to {shortdate(m[-1][1])}"
@@ -93,8 +93,8 @@ def headline_of(tid, summary, evidence=None):
             n = re.search(r"NPS (?:is )?(\d+)", summary)
             if n: return f"NPS {n.group(1)} (" + ("undated" if NO_RESPONSE_DATE in summary or not evidence else shortdate(evidence[-1]["date"])) + ")"
         elif tid == "W-05":
-            m = re.search(r'Task "(.+?)" \(.+?\) closed on (\d{1,2} [A-Za-z]+ \d{4})\. ' + re.escape(V.Live_noun) + r' was (\d+(?:\.\d+)?)% on .+? and (\d+(?:\.\d+)?)% on ', summary)
-            if m: return f"task '{m.group(1)}' closed {shortdate(m.group(2))}; {V.live_noun} {m.group(3)}% then {m.group(4)}%"
+            m = re.search(r'Task "(.+?)" \(.+?\) closed on (\d{1,2} [A-Za-z]+ \d{4})\. ' + re.escape(V.Live_share) + r' was (\d+(?:\.\d+)?)% on .+? and (\d+(?:\.\d+)?)% on ', summary)
+            if m: return f"task '{m.group(1)}' closed {shortdate(m.group(2))}; {V.live_share} {m.group(3)}% then {m.group(4)}%"
     except (ValueError, TypeError, KeyError, AttributeError): pass
     return first
 
@@ -133,7 +133,7 @@ def evaluate(t, a, m, mem, risk_rows, cfg, ad, wc, nps_max, now, caps=None, tel=
                     list(trend_sigs["T-02"]["evidence"]) + [e for e in enr["evidence"] if e["date"] not in have])
         # W-02: first reading below full, last at or above (but not over 100%: that is an over-licence matter, E-01)
         if f["value"] < ad["full_pct"] <= l["value"] <= 100 and grew:
-            add("W-02", f"{V.Live_noun} went from {pt(f)} to {pt(l)}, crossing the {ad['full_pct']}% mark inside the window.{cnt}", list(enr["evidence"]))
+            add("W-02", f"{V.Live_share} went from {pt(f)} to {pt(l)}, crossing the {ad['full_pct']}% mark inside the window.{cnt}", list(enr["evidence"]))
         # W-06: T-08 and the activated count rose
         if "T-08" in trend_sigs and grew:
             add("W-06", trend_sigs["T-08"]["summary"] + cnt, list(enr["evidence"]))
@@ -183,10 +183,10 @@ def evaluate(t, a, m, mem, risk_rows, cfg, ad, wc, nps_max, now, caps=None, tel=
         bd, cd = r["at_close"].get("snapshot_date"), r["after"].get("snapshot_date")
         k0, k1 = (tel or {}).get(str(bd)), (tel or {}).get(str(cd))      # the store's counts at both readings: a licence cut lifts the percentage with no seat activated
         if diff >= cfg["recovery_min_points"] and k0 and k1 and k1[0] > k0[0] and k1[1] >= k0[1]:
-            add("W-05", f"Task \"{r['name']}\" ({r['id']}) closed on {longdate(r['closed'])}. {V.Live_noun} was {b}% on {longdate(bd)} and {c}% on {longdate(cd)}, up {diff} points. Two readings, not a cause.",
+            add("W-05", f"Task \"{r['name']}\" ({r['id']}) closed on {longdate(r['closed'])}. {V.Live_share} was {b}% on {longdate(bd)} and {c}% on {longdate(cd)}, up {diff} points. Two readings, not a cause.",
                 [{"source": "task", "record_id": r["id"], "date": r["closed"], "quote": f"task {r['name']} closed {r['closed']}"},
-                 {"source": "telemetry", "record_id": aid, "date": bd, "quote": f"{V.live_noun} {b}% at the task close reading"},
-                 {"source": "telemetry", "record_id": aid, "date": cd, "quote": f"{V.live_noun} {c}% at the later reading"}], key=str(r["id"]))
+                 {"source": "telemetry", "record_id": aid, "date": bd, "quote": f"{V.live_share} {b}% at the task close reading"},
+                 {"source": "telemetry", "record_id": aid, "date": cd, "quote": f"{V.live_share} {c}% at the later reading"}], key=str(r["id"]))
             break
     usage_wins(add, a, m, ad, now)
     if m.get("telemetry_stale"):

@@ -56,6 +56,12 @@ def evaluate(a, m, status, cfg, now):
                     "summary": summary, "evidence": evidence, "confidence": confidence, "uncertainty": " ".join(notes),
                     "needs_judgement": judgement or [], "data_freshness_ok": not m.get("telemetry_stale", False), "recommended_play": play, "status": "candidate"})
 
+    if m.get("seat_feed_dark") and usable("A-04"):      # this account's own readings stopped while the rest of the export carries newer ones
+        add("A-04", "high", f"No {V.unit} reading since {m['seat_feed_dark_since']}: {m['seat_feed_dark_days']} days before the export's newest reading ({m['seat_feed_peer_date']}). "
+            f"{V.Live_share} may have stopped, or this account's feed broke; check which.",
+            [{"source": "telemetry", "record_id": a["account_id"], "date": m["seat_feed_dark_since"], "quote": f"last {V.unit} reading {m['seat_feed_dark_since']}; other accounts report up to {m['seat_feed_peer_date']}"}],
+            "usage-drop-check", ["known_reason_check", "feed_gap_check"], key="feed")
+        out[-1]["data_freshness_ok"] = False
     if m.get("telemetry_stale"):
         lim = m.get("telemetry_max_age_days") or ad["telemetry_max_age_days"]
         add("A-00", "info", f"Telemetry is {m['telemetry_age_days']} days old (as of {m['telemetry_as_of']}), older than {lim} days; {V.unit} triggers not assessed."
@@ -72,13 +78,13 @@ def evaluate(a, m, status, cfg, now):
             pass      # the latest reading is inside a quiet period that covers this account: a low level then is expected, not news (A-02, A-03 not read)
         elif pct is not None and day is not None and not (m.get("activated") == 0 and was_live):
             if usable("A-02") and day >= 60 and onboarding and pct < ad["day60_min_pct"]:
-                add("A-02", "high", f"{dayword}: {V.live_noun} is {pct}%, under the {ad['day60_min_pct']}% expected by day 60.", [tel_ev()], "provisioning-troubleshooting", ["known_reason_check"])
+                add("A-02", "high", f"{dayword}: {V.live_share} is {pct}%, under the {ad['day60_min_pct']}% expected by day 60.", [tel_ev()], "provisioning-troubleshooting", ["known_reason_check"])
             elif usable("A-03") and day >= 90 and pct < ad["day90_min_pct"] and not dropped:   # a recent drop is reported as A-04, not twice
-                add("A-03", "medium", f"{dayword}: {V.live_noun} is {pct}%, under the {ad['day90_min_pct']}% expected " + ("by day 90." if onboarding else "from day 90 on."),
+                add("A-03", "medium", f"{dayword}: {V.live_share} is {pct}%, under the {ad['day90_min_pct']}% expected " + ("by day 90." if onboarding else "from day 90 on."),
                     [tel_ev()], "activation-plan", ["known_reason_check"])
         ch = m.get("activation_change_points_30d")
         if usable("A-04") and ch is not None and ch <= -ad["drop_points_30d"] and real_fall(ch):
-            add("A-04", "high", f"{V.Live_noun} fell {abs(ch)} points in about 30 days ({m['activation_pct_30d_ago']}% to {pct}%).",
+            add("A-04", "high", f"{V.Live_share} fell {abs(ch)} points in about 30 days ({m['activation_pct_30d_ago']}% to {pct}%).",
                 [tel_ev(f"; {m['activation_pct_30d_ago']}% on {m['compared_with_snapshot']}")], "usage-drop-check",
                 ["known_reason_check"] + (["seasonality_note_present"] if m.get("seasonality_note") else []))
         ach = m.get("active_change_points_30d")
@@ -114,7 +120,7 @@ def evaluate(a, m, status, cfg, now):
                 out[-1]["data_freshness_ok"] = False; out[-1]["severity"] = "medium"
                 out[-1]["uncertainty"] = (out[-1]["uncertainty"] + " " if out[-1]["uncertainty"] else "") + f"The latest window has {m['usage_window_missing_days']} day(s) with no reading at its end; part of the fall may be a gap in the feed."
         if usable("A-09") and pct is not None and pct >= ad["full_pct"] and not (m.get("usage_change_pct_30d") is not None and US["drop_pct"] is not None and m["usage_change_pct_30d"] <= -US["drop_pct"]):
-            add("A-09", "info", f"{V.Live_noun} is {pct}% of licensed: fully deployed. Passed to expansion-scout.", [tel_ev()], None)
+            add("A-09", "info", f"{V.Live_share} is {pct}% of licensed: fully deployed. Passed to expansion-scout.", [tel_ev()], None)
 
     if usable("A-06") and m.get("products_owned_not_used") and (day is None or day >= 90):
         for p in m["products_owned_not_used"]:

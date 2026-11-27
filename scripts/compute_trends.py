@@ -186,7 +186,7 @@ def year_ago(pts, cfg, now):
     verb = "fell" if ch <= -cfg["flat_within"] else "rose" if ch >= cfg["flat_within"] else "held"
     return {"status": "available", "label": "derived", "points": len(win), "first": {"date": f["date"].isoformat(), "value": f["value"]},
             "last": {"date": l["date"].isoformat(), "value": l["value"]}, "low": {"date": low["date"].isoformat(), "value": low["value"]}, "change": ch,
-            "sentence": f"Same window a year earlier ({span}): {V.live_noun} {verb} {abs(ch)} points, from {f['value']}% on {longdate(f['date'])} to {l['value']}% on {longdate(l['date'])}, "
+            "sentence": f"Same window a year earlier ({span}): {V.live_share} {verb} {abs(ch)} points, from {f['value']}% on {longdate(f['date'])} to {l['value']}% on {longdate(l['date'])}, "
                         f"low {low['value']}% on {longdate(low['date'])} ({plural(len(win), 'snapshot')})."}
 
 def seat_series(raw, cfg, now, aid):
@@ -317,7 +317,7 @@ def overall(series, cfg):
         if k == "tickets_opened":
             why.append(f"tickets opened per {s['bucket_days']} days {'rose' if d == 'rising' else 'fell' if d == 'falling' else 'held'} from {f['value']} to {l['value']} between {longdate(f['date'])} and {longdate(l['date'])} {span}")
         else:
-            nm = V.live_noun if k == "activation_pct" else "active share"
+            nm = V.live_share if k == "activation_pct" else "active share"
             verb = {"falling": f"fell {abs(s['change'])} points", "rising": f"rose {abs(s['change'])} points", "flat": f"moved {abs(s['change'])} points (within {cfg['flat_within']})"}[d]
             why.append(f"{nm} {verb} from {f['value']}% on {longdate(f['date'])} to {l['value']}% on {longdate(l['date'])} {span}")
     if not votes:

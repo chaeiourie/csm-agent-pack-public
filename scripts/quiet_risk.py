@@ -287,8 +287,8 @@ def q07(a, m, raw, now, c):
     if fall < c["active_fall_points"] or move >= c["flat_within"]: return "no", None, None
     _detail["Q-07"] = {"first": {"date": f["date"].isoformat(), "share": share(f), "active": int(f["active"]), "activated": int(f["activated"])},
                        "last": {"date": l["date"].isoformat(), "share": share(l), "active": int(l["active"]), "activated": int(l["activated"])}, "fall_points": fall, "activation_moved_points": move}
-    return "fire", f"Active share of {V.live_word} {V.units} fell {fall} points ({share(f)}% on {longdate(f['date'])} to {share(l)}% on {longdate(l['date'])}) while {V.live_noun} moved {move} points.", \
-        [ev("telemetry", a["account_id"], r["date"], f"active {int(r['active'])} of {int(r['activated'])} {V.live_word} ({share(r)}%), {V.live_noun} {enr(r)}%") for r in (f, l)]
+    return "fire", f"Active share of {V.live_word} {V.units} fell {fall} points ({share(f)}% on {longdate(f['date'])} to {share(l)}% on {longdate(l['date'])}) while {V.live_share} moved {move} points.", \
+        [ev("telemetry", a["account_id"], r["date"], f"active {int(r['active'])} of {int(r['activated'])} {V.live_word} ({share(r)}%), {V.live_share} {enr(r)}%") for r in (f, l)]
 
 def q08(a, m, raw, now, c):
     nu, core = m.get("products_owned_not_used"), m.get("core_features_not_in_use")
