@@ -639,6 +639,7 @@ def samples_index():
 <a class="card" href="board.html"><h3>Risk board</h3><p>All 36 accounts by status, with direction, reasons and evidence. Open the real page.</p><span class="go">Open &rarr;</span></a>
 <a class="card" href="drafts.html"><h3>Drafted emails and a prep sheet</h3><p>Three drafts that passed, a white-glove draft that was dropped, a prep sheet, and seeded bad drafts the verifier stopped.</p><span class="go">Open &rarr;</span></a>
 <a class="card" href="decks.html"><h3>Decks the agents draft</h3><p>Short customer decks the engagement-drafter wrote on the demo, with slide previews, the .pptx and PDF to download, the agent&rsquo;s plan and the verifier&rsquo;s verdict.</p><span class="go">Open &rarr;</span></a>
+<a class="card" href="meeting-deck.html"><h3>A meeting deck the agent drafts</h3><p>A five-to-eight-slide deck for a customer call, written by the engagement-drafter on the device-priced example company: slide previews, the .pptx and PDF, the plan and the verdict.</p><span class="go">Open &rarr;</span></a>
 <a class="card" href="brief.html"><h3>Weekly competitive brief</h3><p>The sentinel&rsquo;s brief pages for two weeks in November, built from fictional feeds, and how a card is matched to accounts.</p><span class="go">Open &rarr;</span></a>
 </div></div></section>
 """
@@ -1048,6 +1049,7 @@ def decks_page():
     body += f"""<section style="border-top:0;padding-top:0"><div class="wrap">
 <div class="notice" style="margin-top:0"><b>How these were made, plainly.</b> Left to decide, the drafter chose email only for all {len(eng) + len(meta['declined'])} demo accounts it was given: its rule is that a short email is the default. {names} got a deck here because a person asked for one the way a CSM would with <code>/prep &lt;account&gt; deck</code>, as a demonstration. The agent still chose the shape and wrote every word, and said in each plan that a deck was requested and how little it adds. {('The verifier failed the first version of ' + str(n_first) + ' of them; the versions shown are the revised ones it passed.') if n_first else ''} The slides use the pack&rsquo;s neutral default look; the footer on each is a line the drafter wrote. The customer and everyone in it are invented; this page shows only the customer copy, never the CSM&rsquo;s copy with notes and evidence.</div>
 {('<div class="notice"><b>The review deck, plainly.</b> ' + ', '.join(E(x['name']) for x in rev) + ' is a business review deck (eight to twelve slides) written by the same agent in <i>review mode</i> from the <code>qbr-builder</code> skill. The demo fires no business-review action today, so, like the others, it was requested the way a CSM would with <code>/prep &lt;account&gt; qbr</code>; the daily scan would draft one by itself when the qbr play fires for a white-glove account, and hold it for the CSM. It travels with an internal note to the CSM, not a customer email. The verifier failed the first version for one claim no fact supported, in the speaker notes (the CSM copy); the agent reworded it once and the second check passed. The customer copy states the three outcomes, their targets and dates, and the readings; the status of the outcome that is behind stays in the CSM-only appendix, which is not shown here. The demo&rsquo;s data is thin (a few outcomes, flat readings), so the deck is short on evidence by design: it says what the facts support and no more.</div>') if rev else ''}
+{'<p class="small">Also on the site: <a href="meeting-deck.html">a meeting deck the agent drafts</a>, for a customer call, on the device-priced example company.</p>' if (MEETING_RUN / 'RUN.json').is_file() else ''}
 {''.join(cards)}
 </div></section>
 <section><div class="wrap">
@@ -1412,6 +1414,45 @@ def example_index_page(ex):
 """
     return page(f"Sample: {co}", body, 2, "samples/index.html", company=co)
 
+# ---- sample meeting deck: a meeting deck (kind meeting) the engagement-drafter wrote on an example company, from a stored agent run
+# (showcase/examples/agent_runs/meeting_decks). Same rule as the decks page: the build lays out what the agent and the scripts wrote.
+MEETING_RUN = HERE / "examples" / "agent_runs" / "meeting_decks"
+PURPOSE_WORDS = {"kickoff": "kickoff", "success_plan_review": "success-plan review", "renewal_prep": "renewal-prep conversation (no commercial terms)",
+                 "exec_reconnect": "exec reconnect", "onboarding_check": "onboarding check"}
+
+def meeting_decks_page():
+    meta = rj(MEETING_RUN / "RUN.json"); cards = []
+    for d in meta["decks"]:
+        spec = rj(MEETING_RUN / "decks" / f"{d['stem']}.deck.json")
+        vd = rj(MEETING_RUN / "drafts" / (Path(d["draft"]).stem + ".verdict.json"))
+        ff = MEETING_RUN / "drafts" / (Path(d["draft"]).stem + ".first-fail.verdict.json")
+        n = len(spec["slides"])
+        shots = "".join(f'<a href="meeting_deck_files/decks/{E(d["stem"])}-{i}.png"><img src="meeting_deck_files/decks/{E(d["stem"])}-{i}.png" alt="Slide {i} of {n}: {E(s["heading"])}" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block"></a>' for i, s in enumerate(spec["slides"], 1))
+        fail_note = ""
+        if d["first_fail"] and ff.is_file():
+            mf = rj(ff).get("must_fix", [])
+            fail_note = ('<p class="small muted"><span class="badge fail">First check: fail</span> The verifier stopped the first version: <i>' + E((mf[0] if mf else "")[:300]) +
+                         f'&hellip;</i> The drafter revised it once and the verifier then passed the version shown. <a href="meeting_deck_files/drafts/{E(Path(d["draft"]).stem)}.first-fail.verdict.json">The first verdict</a>.</p>')
+        links = " &middot; ".join(f'<a href="meeting_deck_files/{h}">{t}</a>' for h, t in (
+            (f"decks/{d['stem']}.pptx", "Download .pptx (customer copy)"), (f"decks/{d['stem']}.pdf", "Download PDF"), (f"decks/{d['stem']}.deck.json", "Deck spec (what the agent wrote)"),
+            (f"drafts/{d['draft']}", "The cover note it goes with"), (f"plans/{d['account_id']}.plan.md", "The agent&rsquo;s plan"), (f"drafts/{Path(d['draft']).stem}.verdict.json", "Verifier verdict")))
+        cards.append(f"""<div class="draft-block"><h2>{E(d['name'])} ({E(d['company'])}): {n} slides, {E(PURPOSE_WORDS.get(d['purpose'], d['purpose']))}</h2>
+<p><span class="badge pass">Verifier: {E(vd['verdict'])}</span> <span class="badge info">Held for the CSM: never sent</span></p>
+<p><b>What it is for.</b> {E(spec['intent'])}</p>
+<p class="muted"><b>Why this shape.</b> {E(spec['why_this_shape'])} <b>Left out on purpose:</b> {E(spec['left_out'])}</p>
+{fail_note}
+<div class="grid g3" style="margin:14px 0">{shots}</div>
+<p class="small">{links}</p>
+<p class="provenance small"><b>Source:</b> <code>decks/{E(d['stem'])}.deck.json</code> written by the engagement-drafter; laid out by <code>scripts/render_deck.py</code>; previews by <code>scripts/deck_previews.py</code>; verdict recorded by the evidence-verifier.</p></div>""")
+    body = sample_head("A meeting deck the agent drafts",
+        "A meeting deck is what the CSM puts on the screen during a call: five to eight slides for one purpose, asking the customer more than it tells them. Every word is the engagement-drafter&rsquo;s; the pack&rsquo;s scripts only compute the figures, check the deck and lay it out. Nothing here was sent.",
+        "<code>showcase/examples/agent_runs/meeting_decks</code> in the pack: the deck spec, the plan, the cover note and the verdicts, as the agents and scripts made them.")
+    body += f"""<section style="border-top:0;padding-top:0"><div class="wrap">
+<div class="notice" style="margin-top:0"><b>How this was made, plainly.</b> A person asked for it the way a CSM would with <code>/prep &lt;account&gt; meeting renewal</code>, as a demonstration: nothing schedules a meeting deck. The CSM names one of five purposes (kickoff, success-plan review, renewal-prep conversation, exec reconnect, onboarding check), and the drafter weighs the request like any deck: it may decline when the facts cannot support the purpose. This one is on the invented Marrowlake data (a company that prices per device), so the example is not only the seat-priced demo. The agent chose the slides and wrote every word; the evidence-verifier checked it. The renewal-prep purpose carries no price, discount, contract, term or renewal date, and the renderer refuses those words. The slides use the pack&rsquo;s neutral default look. The customer and everyone in it are invented; this page shows only the customer copy, never the CSM&rsquo;s copy with notes and evidence. More decks: <a href="decks.html">Decks the agents draft</a>.</div>
+{''.join(cards)}
+</div></section>"""
+    return page("Sample meeting deck", body, 1, "samples/index.html", desc="A customer-meeting deck written by the engagement-drafter on a fictional device-priced company, checked by the evidence-verifier.")
+
 # ------------------------------------------------------------------ main
 def decks_only():
     """Refresh only what shows the stored deck run: the decks page and its files, and the pages that link to it."""
@@ -1420,8 +1461,13 @@ def decks_only():
     COMMIT = r.stdout.strip() or "unknown"
     if not (DECK_RUN / "RUN.json").is_file(): sys.exit(f"no stored deck run in {DECK_RUN}")
     for rel, cur, what, depth, fn in (("index.html", "seat", "index", 0, index_page), ("samples/index.html", "seat", "index", 1, samples_index),
-                                      ("samples/drafts.html", "seat", "drafts", 1, drafts_page), ("samples/decks.html", "seat", "decks", 1, decks_page)):
+                                      ("samples/drafts.html", "seat", "drafts", 1, drafts_page), ("samples/decks.html", "seat", "decks", 1, decks_page)) + (
+            (("samples/meeting-deck.html", "device", "meeting-deck", 1, meeting_decks_page),) if (MEETING_RUN / "RUN.json").is_file() else ()):
         CTX.update(cur=cur, what=what, depth=depth); (HERE / rel).write_text(fn())
+    if (MEETING_RUN / "RUN.json").is_file():
+        md = HERE / "samples/meeting_deck_files"
+        if md.exists(): shutil.rmtree(md)
+        shutil.copytree(MEETING_RUN, md, ignore=shutil.ignore_patterns("RUN.json", "*.csm.pptx"))
     dd = HERE / "samples/deck_files"
     if dd.exists(): shutil.rmtree(dd)
     shutil.copytree(DECK_RUN, dd, ignore=shutil.ignore_patterns("RUN.json", "*.csm.pptx"))
@@ -1460,6 +1506,7 @@ def main():
     build("samples/drafts.html", "seat", "drafts", 1, drafts_page)
     build("samples/brief.html", "seat", "brief", 1, brief_page)
     if (DECK_RUN / "RUN.json").is_file(): build("samples/decks.html", "seat", "decks", 1, decks_page)
+    if (MEETING_RUN / "RUN.json").is_file(): build("samples/meeting-deck.html", "device", "meeting-deck", 1, meeting_decks_page)
     for k, ex in exs.items():
         (out / "samples" / k).mkdir(exist_ok=True)
         build(f"samples/{k}/index.html", k, "index", 2, example_index_page, ex)
@@ -1480,6 +1527,10 @@ def main():
         dd = out / "samples/deck_files"
         if dd.exists(): shutil.rmtree(dd)
         shutil.copytree(DECK_RUN, dd, ignore=shutil.ignore_patterns("RUN.json", "*.csm.pptx"))
+    if (MEETING_RUN / "RUN.json").is_file():   # the meeting-deck page's files: customer copies and the agent's files, never the CSM copy
+        md = out / "samples/meeting_deck_files"
+        if md.exists(): shutil.rmtree(md)
+        shutil.copytree(MEETING_RUN, md, ignore=shutil.ignore_patterns("RUN.json", "*.csm.pptx"))
     dst = out / "samples/brief"
     if a.refresh_brief or not dst.exists():
         if dst.exists(): shutil.rmtree(dst)

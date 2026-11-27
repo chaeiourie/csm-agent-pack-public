@@ -3,6 +3,7 @@
 
 Usage: python3 scripts/render_deck.py decks/<day>/<account_id>-<slug>.deck.json [--pdf]
 Spec: {"account_id", "kind": engagement|review|meeting|leave_behind (none = engagement), "intent",
+       "purpose": (meeting decks) kickoff|success_plan_review|renewal_prep|exec_reconnect|onboarding_check,
        "shape": Grow|Fix|Prove|Prepare|Decide|Recover|Composed, "why_this_shape", "left_out",
        "footer": one line the engagement-drafter writes for this deck (who it is for, that it is a draft for the CSM to review),
        "slides": [{"type": content (default)|title|agenda|table|kpi|chart|section|appendix, "heading",
@@ -72,6 +73,21 @@ def load_kinds(path=None):
 
 def kind_of(spec): return spec.get("kind") or "engagement"
 
+# ---- meeting decks: the purpose the meeting serves (skill meeting-deck). Optional in the file, validated when present.
+PURPOSES = ("kickoff", "success_plan_review", "renewal_prep", "exec_reconnect", "onboarding_check")
+# A renewal-prep meeting carries no commercial terms (CLAUDE.md Never 5): no price, discount, contract or term wording, no renewal date, no currency.
+COMMERCIAL = re.compile(r"price|pricing|priced|discount|% off|\bquote\b|invoice|contract|\bterms?\b|uplift|\bfees?\b|rebate|renewal (date|fee|amount|cost|terms?)|[£$€]", re.I)
+
+def purpose_problems(spec):
+    p = spec.get("purpose")
+    if p is None: return []
+    if kind_of(spec) != "meeting": return ["purpose is for a meeting deck (kind meeting)"]
+    if p not in PURPOSES: return [f"purpose must be one of {list(PURPOSES)}"]
+    if p != "renewal_prep": return []
+    texts = [t for s in spec.get("slides") or [] for t in slide_texts(s)] + [str(spec.get("footer") or "")]
+    hits = sorted({m.group(0).lower() for t in texts for m in COMMERCIAL.finditer(t)})
+    return [f"a renewal-prep meeting deck carries no commercial terms, price, discount, contract or renewal date; found {hits}"] if hits else []
+
 def slide_texts(s):
     """Every string a customer reads on one slide (never notes or evidence). The renderer must show all of these and nothing else
     except the page number; the checks read numbers from them."""
@@ -114,7 +130,7 @@ def problems(spec, sheet=None, has_open_risk=False, kinds=None):
     out = []; slides = spec.get("slides") or []; kinds = kinds or load_kinds()[0]; kind = kind_of(spec)
     if not spec.get("intent"): out.append("no intent line")
     if spec.get("shape") not in SHAPES: out.append(f"shape must be one of {sorted(SHAPES)}")
-    out += footer_problems(spec, sheet)
+    out += footer_problems(spec, sheet) + purpose_problems(spec)
     if kind not in kinds: out.append(f"kind must be one of {sorted(kinds)}")
     else:
         lo, hi = kinds[kind]["slides"]; body = [s for s in slides if s.get("type") != "appendix"]; app = len(slides) - len(body)

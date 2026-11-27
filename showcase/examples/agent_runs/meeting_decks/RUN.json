@@ -1,0 +1,17 @@
+{
+ "run_date": "2026-11-27",
+ "decks": [
+  {
+   "stem": "MR-001-meeting-renewal-prep",
+   "account_id": "MR-001",
+   "draft": "MR-001-meeting-renewal-prep.md",
+   "name": "Hollin Haulage",
+   "requested": true,
+   "first_fail": true,
+   "kind": "meeting",
+   "purpose": "renewal_prep",
+   "company": "Marrowlake"
+  }
+ ],
+ "declined": []
+}

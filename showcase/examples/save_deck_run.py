@@ -2,6 +2,10 @@
 """Keep the sample decks the engagement-drafter wrote, with what stands behind them, so the README and the site can show them.
 
 Usage: python3 save_deck_run.py <run date> --requested <account id> ... --declined <account id> ... [--first-fail <draft stem>=<verdict json> ...]
+       [--from <folder>] [--name <set>]
+--from reads drafts/, decks/ and data/accounts/ of another copy of the pack (a throwaway set up for an example company) instead of this
+one; --name keeps the set under agent_runs/<set>/ and docs/samples/<set with hyphens>/ (default "decks"), so a second set (the meeting
+deck, built on an example company) is stored beside the first without replacing it. Each kept deck records its kind, purpose and company.
 
 Run from the pack root after the daily-scan steps on the demo (profile "dummy"): the engagement-drafter wrote
 drafts/<date>/ and decks/<date>/, scripts/render_deck.py laid the decks out, the evidence-verifier passed them.
@@ -18,15 +22,20 @@ ROOT = Path(__file__).resolve().parents[2]
 ap = argparse.ArgumentParser()
 ap.add_argument("date"); ap.add_argument("--requested", nargs="*", default=[]); ap.add_argument("--declined", nargs="*", default=[])
 ap.add_argument("--first-fail", nargs="*", default=[], help="<draft stem>=<verdict json of the first, failed check>")
+ap.add_argument("--from", dest="src", default=None, help="another copy of the pack to read from (default: this one)")
+ap.add_argument("--name", default="decks", help="the set's name (default: decks)")
 a = ap.parse_args()
-drafts, decks = ROOT / "drafts" / a.date, ROOT / "decks" / a.date
+SRC = Path(a.src).resolve() if a.src else ROOT
+drafts, decks = SRC / "drafts" / a.date, SRC / "decks" / a.date
 firsts = dict(x.split("=", 1) for x in a.first_fail)
-dests = [ROOT / "showcase/examples/agent_runs/decks", ROOT / "docs/samples/decks"]
+dests = [ROOT / "showcase/examples/agent_runs" / a.name, ROOT / "docs/samples" / a.name.replace("_", "-")]
+company = json.loads((SRC / "config/company.json").read_text()).get("company")
+company = company.get("name") if isinstance(company, dict) else company
 for d in dests:
     if d.exists(): shutil.rmtree(d)
     for sub in ("decks", "drafts", "plans"): (d / sub).mkdir(parents=True)
 kept = []
-name = lambda acc: json.loads((ROOT / "data/accounts" / f"{acc}.json").read_text())["name"]
+name = lambda acc: json.loads((SRC / "data/accounts" / f"{acc}.json").read_text())["name"]
 for deck in sorted(decks.glob("*.deck.json")):
     stem = deck.name[:-len(".deck.json")]
     draft = None
@@ -38,7 +47,7 @@ for deck in sorted(decks.glob("*.deck.json")):
     verdict = drafts / (draft.stem + ".verdict.json")
     v = json.loads(verdict.read_text()) if verdict.is_file() else {}
     if v.get("verdict") != "pass": sys.exit(f"{draft.name}: no pass verdict (found {v.get('verdict')!r}); a deck is published only when the verifier passed it")
-    acc = json.loads(deck.read_text())["account_id"]
+    spec = json.loads(deck.read_text()); acc = spec["account_id"]
     for d in dests:
         shutil.copy(deck, d / "decks" / deck.name)
         shutil.copy(decks / (stem + ".pptx"), d / "decks" / (stem + ".pptx"))
@@ -49,7 +58,8 @@ for deck in sorted(decks.glob("*.deck.json")):
     subprocess.run([sys.executable, str(ROOT / "scripts/deck_previews.py"), str(decks / (stem + ".pptx")), str(dests[0] / "decks")], check=True)
     for f in dests[0].joinpath("decks").glob(stem + ".pdf"): shutil.copy(f, dests[1] / "decks" / f.name)
     for f in dests[0].joinpath("decks").glob(stem + "-*.png"): shutil.copy(f, dests[1] / "decks" / f.name)
-    kept.append({"stem": stem, "account_id": acc, "draft": draft.name, "name": name(acc), "requested": acc in a.requested, "first_fail": draft.stem in firsts})
+    kept.append({"stem": stem, "account_id": acc, "draft": draft.name, "name": name(acc), "requested": acc in a.requested, "first_fail": draft.stem in firsts,
+                 "kind": spec.get("kind") or "engagement", "purpose": spec.get("purpose"), "company": company})
 for acc in a.declined:
     for d in dests: shutil.copy(drafts / f"{acc}.plan.md", d / "plans" / f"{acc}.plan.md")
 meta = {"run_date": a.date, "decks": kept, "declined": [{"account_id": x, "name": name(x)} for x in a.declined]}

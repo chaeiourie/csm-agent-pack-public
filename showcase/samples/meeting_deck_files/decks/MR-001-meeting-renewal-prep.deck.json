@@ -1,0 +1,120 @@
+{
+ "account_id": "MR-001",
+ "kind": "meeting",
+ "purpose": "renewal_prep",
+ "shape": "Composed",
+ "intent": "Run a looking-ahead conversation with Hollin Haulage: show their enrolment readings plainly, then ask what next year needs to look like.",
+ "why_this_shape": "The enrolment readings fell while the active share held up better; the honest use of a meeting is to show both dated readings and ask, not to explain or pitch.",
+ "left_out": "Renewal timing, the open ticket, health score, status, the expansion gate, any product pitch; the success plan (no export).",
+ "footer": "Prepared for Hollin Haulage by Jo Whitcombe, Customer Success, Marrowlake",
+ "brand": {
+  "source": "default",
+  "why": "no brand guide and no Canva brand template recorded"
+ },
+ "slides": [
+  {
+   "type": "title",
+   "heading": "Looking back at this year and ahead to next, with Hollin Haulage",
+   "subtitle": "A working conversation about your fleet and Tracker Cloud",
+   "notes": "Frame it as looking ahead. Do not announce the commercial side; that sits with the account executive, who joins any commercial conversation. Channel is direct.",
+   "evidence": [
+    "F5"
+   ]
+  },
+  {
+   "type": "kpi",
+   "heading": "Your fleet has 400 licensed devices and 192 of them are enrolled",
+   "kpis": [
+    {
+     "label": "Licensed devices",
+     "value": "400",
+     "note": "Tracker Cloud"
+    },
+    {
+     "label": "Enrolled devices",
+     "value": "192",
+     "note": "as of 19 November 2026"
+    },
+    {
+     "label": "Enrolled and active in the last 30 days",
+     "value": "152",
+     "note": "of the 192 enrolled"
+    }
+   ],
+   "notes": "State the figures and stop. Do not read meaning into the active count.",
+   "evidence": [
+    "F5",
+    "F6",
+    "F7"
+   ]
+  },
+  {
+   "type": "chart",
+   "heading": "Enrolment moved from 68.0% on 22 October to 48.0% on 19 November",
+   "chart": {
+    "type": "bar",
+    "title": "Devices enrolled, of 400 licensed",
+    "categories": [
+     "22 October 2026",
+     "19 November 2026"
+    ],
+    "values": [
+     272,
+     192
+    ],
+    "unit": "devices"
+   },
+   "notes": "The bars show the counts behind the percentages in the heading (272 and 192 of 400 licensed). Show it plainly, dated. Two readings are not a cause; do not offer one. Pause and let them speak. Open support ticket 9007 (P2, opened 14 November 2026) is on file: know it, do not raise it unless they do.",
+   "evidence": [
+    "F21",
+    "F6"
+   ]
+  },
+  {
+   "heading": "Among enrolled devices, the active share moved less: 84.6% to 79.2%",
+   "bullets": [
+    "8 October 2026: 84.6% of enrolled devices active in the last 30 days",
+    "19 November 2026: 79.2% of enrolled devices active in the last 30 days",
+    "Licensed devices stayed at 400 across both dates"
+   ],
+   "notes": "Three readings, no interpretation.",
+   "evidence": [
+    "F25",
+    "F26"
+   ]
+  },
+  {
+   "heading": "What changed in your fleet between October and November?",
+   "bullets": [
+    "Was any part of the change planned, such as devices returned or moved?",
+    "Which devices should be reporting that are not?",
+    "Driver scoring and trip reports show no use so far: do you need them next year?"
+   ],
+   "notes": "Ask, listen, write down. Do not state a cause. If unexplained, offer to look into it together and open a support case (usage-drop-check step 3). Nothing here is a product pitch.",
+   "evidence": [
+    "F21",
+    "F22"
+   ]
+  },
+  {
+   "heading": "What do you need from the system next year, and who else has a view?",
+   "bullets": [
+    "What would make next year easier for your drivers and dispatchers?",
+    "Which reports or alerts matter most to you?",
+    "Who else should be part of the next conversation, by role?"
+   ],
+   "notes": "Open questions, no product named. The commercial conversation, including who signs and the purchase steps, belongs to the account executive (Pat Ng); channel is direct. Ask only for roles here.",
+   "evidence": []
+  },
+  {
+   "heading": "After today: one working session from you, one follow-up from us",
+   "bullets": [
+    "Your fleet controller and our CSM compare the enrolled list with your device list",
+    "Our CSM sends a short written summary of what we heard",
+    "Your transport manager names who else should join the next conversation"
+   ],
+   "notes": "Roles only. Propose a date in the room; none is on the fact sheet. Tell the AE the outcome afterwards.",
+   "evidence": []
+  }
+ ]
+}
