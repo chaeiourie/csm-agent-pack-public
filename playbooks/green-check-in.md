@@ -29,22 +29,10 @@ Ask the champion (else the admin) what is planned for next year, with an offer o
 - If the recipient names a new contact, add the contact to the record (the reply may name one; the note does not ask).
 - The CSM logs: who was asked, the date, what came back.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Planning next year with {{account_name}}
-
-Hi {{first_name}},
-
-I was thinking about {{topic}} and wanted to ask how the plans for next year are shaping up on your side.
-
-I would be glad to talk it through on a short call if that is useful.
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Open a conversation about the year ahead with a customer whose account looks healthy. Pick one specific, evidenced thing from the watch facts to raise. The customer never hears about risk, churn, silence, a score or the watch. One open question, and an offer of a short call. Address it to the check-in contact in the watch facts.
 ## Do not
 - Do not mention risk, churn, silence, quiet, a score or that the account is on a watch list. The customer hears a value check-in, nothing else.
 - Do not state a figure that is not on the fact sheet, and no price, discount or term.

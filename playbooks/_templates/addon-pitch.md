@@ -30,22 +30,10 @@ What {{addon}} does, in your own words from set-up: [[about]]
 - Timeline entry.
 - Opportunity note for the AE.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: A pattern in your {{pattern}} tickets
-
-Hi {{first_name}},
-
-Your team raised {{count}} tickets about {{pattern}} over the last three months. Who looks after that work on your side today, and does it take a lot of time?
-
-If it does, I can show you how {{addon}} approaches it. Would a short session be useful?
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Lead with the ticket pattern in the customer's own tickets: how many, over what period, taken from the fact sheet. Ask whether it matches what they see day to day before saying anything about {{addon}}. Offer to show how {{addon}} approaches that work only if the pattern is real and the account's situation allows a pitch. One easy ask, such as a short session. Choose the recipient who handles that work.
 ## Do not
 - Promotional: never sent automatically.
 - No price.

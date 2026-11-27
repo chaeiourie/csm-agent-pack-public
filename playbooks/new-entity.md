@@ -24,9 +24,8 @@ Offer help integrating the new business; introduce the AE at the right moment.
 - Timeline entry.
 - Note for the AE.
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - Never sent automatically.
 - Do not cite a call recording as the source; cite what they told you or their public site.

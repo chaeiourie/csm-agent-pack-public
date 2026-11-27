@@ -42,9 +42,8 @@ Open the renewal conversation with the AE, and the partner where there is one.
 - [inside 30 days] Escalate to the CSM's manager and the AE's manager; the account stays at the top of the weekly page until a renewal opportunity exists.
 - The CSM logs: the timeline entry, that the AE (and partner) were told and when, the CTA.
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - Never sent automatically, for any account.
 - No price, term or discount from the CSM.

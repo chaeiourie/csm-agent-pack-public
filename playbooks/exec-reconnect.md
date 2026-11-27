@@ -29,19 +29,10 @@ Give the CSM a short plan for a meeting with the sponsor: who, what to bring, wh
 - Calendar: a hold for the CSM only; an event with any other attendee is never created by the system.
 - The CSM logs: the meeting asked for, the date, the outcome.
 
-## Draft template
-An internal note to the CSM, never sent to the customer. Use only facts from the fact sheet; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the note fresh, in your own words, from the fact sheet, after weighing this guidance against your own read of the account. Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Sponsor meeting plan: {{account_name}}
-
-Plan for the CSM: {{topic}}
-
-Who to meet, what to bring from the success plan, and the one question to ask are for you to fill in from the fact sheet. Agree the route with the AE first.
-
-{{csm_name}}
-```
-
+A note to the CSM: a plan for meeting the sponsor. Say who to meet, what from the success plan to bring, and the one question to ask, each only from the fact sheet. Agree the route with the AE first.
 ## Do not
 - Never promise a price, discount, contract term or roadmap date.
 - Never create a calendar event with an attendee other than the CSM.

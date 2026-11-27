@@ -28,24 +28,10 @@ Get the key renewed so new starters from payroll are picked up automatically.
 - Timeline entry.
 - CTA due before expiry.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Your payroll-sync key needs renewing
-
-Hi {{first_name}},
-
-The payroll-sync key that links your payroll system to {{account_name}}'s {{core_product}} needs renewing ({{date}}). Until it is renewed, new starters added in payroll will not appear in {{core_product}}, and timesheets will not reach payroll.
-
-The steps are here: {{resource_link}}
-
-Would you like a hand with it?
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Say that the key linking the customer's payroll system to {{core_product}} needs renewing, with the date from the fact sheet and the effect the playbook describes. Give the resource link and offer help. Write to the person who holds the key.
 ## Do not
 - Do not send to an executive.
 

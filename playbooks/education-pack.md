@@ -25,22 +25,10 @@ Answer the question behind the tickets with the best two or three resources.
 ## Internal tasks
 - Timeline entry.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Resources on {{topic}}
-
-Hi {{first_name}},
-
-Your team has asked about {{topic}} a few times recently, so I pulled together the most useful material: {{resource_link}}
-
-If it would be quicker to go through it live, I am happy to set up a short session.
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Say that the team has asked about the topic, from the ticket facts, and share the most useful material with its resource link. Offer a live session as an alternative. Match the depth of the offer to how often and how recently they asked.
 ## Do not
 - Education contains no pitch.
 - Links only from config/resources.json.

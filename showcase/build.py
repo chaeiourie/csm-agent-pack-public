@@ -25,7 +25,7 @@ E = html.escape
 
 # ------------------------------------------------------------------ page chrome
 NAV = [("index.html", "Overview"), ("setup.html", "Set-up"), ("how-it-works.html", "How it works"),
-       ("guardrails.html", "Guardrails"), ("samples/index.html", "Samples"), ("limits.html", "Honest limits")]
+       ("guardrails.html", "Guardrails"), ("improvements.html", "What's new"), ("samples/index.html", "Samples"), ("limits.html", "Honest limits")]
 
 def page(title, body, depth=0, current="", desc="", scripts=""):
     root = "../" * depth
@@ -208,6 +208,17 @@ def index_page():
 </div></section>
 
 <section><div class="wrap">
+<span class="eyebrow">What it is worth, and what is changing</span>
+<h2>Less reading, earlier warning, and nothing leaves without you</h2>
+<div class="grid g3">
+<div class="card"><h3>Focus</h3><p>A CSM cannot read every ticket, call and usage line for every account each day. The pack turns that into a short ranked list with the reason and the record behind each item.</p></div>
+<div class="card"><h3>Early warning</h3><p>Two sentinels watch for what is easy to miss: the market sentinel collects competitor moves once a week, and the risk sentinel reads customers&rsquo; own words for signs of leaving.</p></div>
+<div class="card"><h3>Judgement where it counts</h3><p>The next release widens what the model reads (every new call and ticket, whole accounts, the top of the digest) while counts, scores, send rules and the checkers stay as code.</p></div>
+</div>
+<p style="margin-top:20px"><a class="btn primary" href="improvements.html">The value, the agents, the sentinels and what is new &rarr;</a></p>
+</div></section>
+
+<section><div class="wrap">
 <span class="eyebrow">Why it can be trusted with customer data</span>
 <h2>Scripts count. Agents judge. Checkers check.</h2>
 <div class="grid g3">
@@ -230,6 +241,118 @@ def index_page():
 </div></section>
 """
     return page("CSM agent pack", body, 0, "index.html")
+
+def improvements_page():
+    agents = [
+        ("change-watcher", "Decides which accounts get a review today and whether a text change matters.", "Effort goes to accounts that moved, not to all of them every day."),
+        ("signal-triage", "Confirms or escalates the small, clear-cut candidates. Never dismisses or downgrades.", "Cheap checks stay cheap; anything doubtful goes to a full analyst."),
+        ("adoption-monitor", "Judges adoption candidates: known reasons, seasonality, CSM notes, wins.", "Catches under-use before the renewal conversation, without crying wolf."),
+        ("risk-sentinel", "Classifies leaving, competitor, budget and champion language in calls, tickets and notes; links signals with one cause.", "The early-warning reader. Customers&rsquo; own words, with the quote and record."),
+        ("expansion-scout", "Labels support tickets and reviews growth candidates, with a script-computed ROI case.", "Growth that the customer&rsquo;s own data supports, never for an account in trouble."),
+        ("engagement-drafter", "Decides what would help one customer most (email, short deck, internal note, prep sheet) and writes it.", "Drafts and prep sheets ready to edit. One customer per call."),
+        ("evidence-verifier", "Mechanical checks, then judges whether every claim is true to the evidence.", "A second pair of eyes before a draft reaches you."),
+        ("send-gatekeeper", "Reviews rendering, privacy, compliance and the batch. Holds anything with a flag.", "The last review before any message class could ever be sent automatically. Today nothing is."),
+        ("systems-scribe", "The only agent allowed to write outside; every write is computed by a script and capped.", "One accountable writer, parked in the demo."),
+        ("market-sentinel", "Weekly: checks the brief arrived, is fresh and well formed. Monthly: checks the competitor list.", "You are told when the market side is stale or broken, not left to guess."),
+        ("system-maintainer", "Daily health check of the pack itself: runs tests and evals, fixes plain code bugs on a branch, proposes the rest.", "The system looks after its own drift. It never touches guardrails or merges its own work."),
+    ]
+    rows = "".join(f"<tr><td><code>{a}</code></td><td>{b}</td><td>{c}</td></tr>" for a, b, c in agents)
+
+    in_build = [
+        ("The model reads every new call and ticket, not only keyword matches",
+         "Today the risk review starts from a keyword list. A customer who says &ldquo;our budget got moved to the data project&rdquo; matches nothing and is not read.",
+         "A model reads new call transcripts and tickets in full (white-glove accounts, and any account with a new call or high-priority ticket) and quotes what it finds. A finding counts at reduced weight until you or a second source confirms it."),
+        ("A new account reviewer tells the story of a whole account",
+         "Each analyst sees one slice, and the status is a points formula. An account where no trigger fired can never get an action.",
+         "For white-glove and non-green accounts, an agent reads all the signals, the account&rsquo;s history and your notes, and writes a short story and a proposed status. It can raise an action itself. The computed status stays; the proposal appears beside it and feeds your status feedback."),
+        ("The model writes the top of the digest and can re-order the top actions",
+         "The digest is assembled by code, so nothing says that three actions are really one story, or that a usage nudge should wait because the champion just left.",
+         "A briefing agent writes &ldquo;what matters today, and why&rdquo; and may re-order or merge the top actions with a reason. It cannot add or drop an action under the budget rules, change a status or state a figure that is not in the fact sheets, and the verifier checks it like any draft."),
+        ("The model labels support tickets",
+         "A ticket that matches one category&rsquo;s keywords is labelled without anyone reading it, which can quietly move an account across the ticket-count line.",
+         "A model labels each new ticket; the keyword guess becomes a suggestion in its prompt."),
+        ("The model parses your free-text feedback, then confirms it back",
+         "A sentence the parser does not recognise records nothing, which loses the feedback the status tuning needs.",
+         "A model turns your words into the same structured records and says &ldquo;I&rsquo;ll record: this account = red, because&hellip; OK?&rdquo; before a script writes it."),
+        ("The drafter weighs the playbook against the account",
+         "A playbook suggestion is a starting point, not a script.",
+         "Before writing, the drafter weighs the suggested play against the account&rsquo;s internal and external signals, so no draft is templated. This is being done in a separate piece of work."),
+    ]
+    ib = "".join(f'<div class="card"><span class="tag wip" style="margin:0 0 8px">in build</span><h3>{t}</h3><p><b>Today.</b> {a}</p><p><b>The change.</b> {b}</p></div>' for t, a, b in in_build)
+
+    shipped = [
+        ("Planted instructions are caught more often", "A capitalised role prefix such as <code>SYSTEM:</code>, and &ldquo;forward &hellip; data to &lt;email&gt;&rdquo;, are now flagged and reported to you instead of followed."),
+        ("The sender address is yours to confirm", "The guard checks sends against an address you confirmed at a terminal. Agents can no longer define who &ldquo;the CSM&rdquo; is."),
+        ("No country, no send", "The pack ships with no country rules, and a recipient in a country missing from either file is always held."),
+        ("Missing is not zero", "An account with no matched usage rows reads &ldquo;not available&rdquo;. Usage that stopped well before the export&rsquo;s end counts as dark and raises an adoption signal, and &ldquo;nothing needed&rdquo; is no longer shown for those accounts."),
+        ("Money and names read more like the real world", "Amounts such as <code>&euro;48.000</code>, <code>9.800,50</code> and <code>USD 40k</code> are read, mixed currencies are ranked within each currency, and legal suffixes no longer stop two exports joining."),
+        ("Churn wording and set-up", "More generic exit, champion and budget phrases are recognised, and set-up accepts time-zone abbreviations and refuses an ambiguous unit with a plain question."),
+    ]
+    sh = "".join(f'<div class="card"><span class="tag code" style="margin:0 0 8px">released</span><h3>{t}</h3><p>{b}</p></div>' for t, b in shipped)
+
+    body = f"""
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow">What it is worth, and what is new</span>
+<h1>A CSM&rsquo;s attention goes where the customer needs it, and every claim can be checked.</h1>
+<p class="lede">The value of the pack is not that a model is involved. It is where: code counts, agents judge what code cannot, checkers check, and you decide and send. This page says what each part is for, what is released, and what is still being built.</p>
+<p class="notice"><b>Read this first:</b> everything has run only on the invented demo company Tallyroot. Items marked <b>in build</b> are not in the released pack yet and are described as plans, not features.</p>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">The system as a whole</span>
+<h2>Three roles, each doing what it is best at</h2>
+<div class="grid g3">
+<div class="card"><span class="who script">Code</span><h3>Counts, scores, gates</h3><p>Every number, date, score, status and ranking, and every rule about sending. Reproducible and testable, so a model is never the only thing between a customer and a mistake.</p></div>
+<div class="card"><span class="who agent">Agents</span><h3>Read, weigh, write</h3><p>Eleven agents with narrow jobs read what a script cannot judge, such as what a customer meant, whether a note explains a drop, or what would help most, and they write drafts and summaries that cite their evidence.</p></div>
+<div class="card"><span class="who you">You</span><h3>Decide and send</h3><p>You read the ranked list, edit the drafts and send your own emails. <code>/feedback</code> and <code>/why</code> let you disagree in your own words, and the system uses that to tune.</p></div>
+</div>
+<div class="grid g4" style="margin-top:16px">
+<div class="card"><h3>Focus</h3><p>A short ranked list, with the reason and the record behind each item, instead of every ticket, call and usage line.</p></div>
+<div class="card"><h3>Early warning</h3><p>Quiet problems, such as a champion who left or a green account going silent, and market moves matched to the accounts they touch.</p></div>
+<div class="card"><h3>Trust</h3><p>Source, record id, date and quote on each claim; &ldquo;not available&rdquo; and &ldquo;not assessed&rdquo; where data is missing.</p></div>
+<div class="card"><h3>Control</h3><p>Drafts only. Nothing is sent, and any future automatic sending has to be earned message class by message class.</p></div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">The sentinels</span>
+<h2>Two watchers, one for the market and one for your customers</h2>
+<p class="lede">The pack uses the word twice. Both are about early warning, from opposite sides.</p>
+<div class="grid g2 halves">
+<div class="card half ext"><span class="who agent">External</span><h3>The market sentinel</h3>
+<p><b>What it is.</b> A separate app in the repository (<code>apps/sentinel</code>) that builds the weekly competitive brief, plus a small checking agent, <code>market-sentinel</code>, that confirms the brief arrived, is fresh and is well formed. It knows nothing about your customers.</p>
+<p><b>Value.</b> Competitor moves spread across many vendor sites arrive in one place, with sources, once a week. Each card names the accounts that run that vendor, so you walk into a call knowing what changed in their market. Monthly, it also tells you when your competitor list and the market file disagree.</p>
+<p class="small muted">Limit: a model writes card text only if you give it a key and a monthly spend cap; otherwise a plain template line stays. A brief card is never evidence about a customer.</p></div>
+<div class="card half int"><span class="who agent">Internal</span><h3>The risk sentinel</h3>
+<p><b>What it is.</b> The <code>risk-sentinel</code> agent. Scripts find candidates, and it reads each one in context: it classifies leaving, competitor, budget and champion language into ten kinds, links signals that share a cause, and writes the final risk signals. The score and band are computed by a script.</p>
+<p><b>Value.</b> The difference between &ldquo;we are looking at other vendors&rdquo; as a threat and the same words in a competitor comparison the customer is quoting. Every signal carries the quote and its record.</p>
+<p class="small muted">Limit: today it reviews what keyword lists and scripts surfaced. Reading every new call and ticket is one of the changes in build below.</p></div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">The agents</span>
+<h2>Eleven agents, each with one narrow job</h2>
+<div class="table-wrap"><table><thead><tr><th>Agent</th><th>What it does</th><th>What it is for</th></tr></thead><tbody>{rows}</tbody></table></div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">Released</span>
+<h2>Already in the pack</h2>
+<p class="lede">Fixes and safeguards that came out of two dress rehearsals on invented data (one usage-priced company, one device-priced).</p>
+<div class="grid g3">{sh}</div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">In build</span>
+<h2>More of the work moves from rules to reading</h2>
+<p class="lede">An audit of the agents found that the model only saw what a script had already flagged, and that no agent looked at a whole account or at the whole list. These changes address that. They are not released.</p>
+<div class="grid g3">{ib}</div>
+<div class="card" style="margin-top:20px"><h3>What deliberately stays as code</h3>
+<p>Arithmetic and dates, scores and bands, export parsing, the send rules, the guard on files and addresses, the kill switch, and the verifier&rsquo;s hard checks. A model supplies judgement; the code supplies the consequence and the final stop, so a model is never the last line of defence for anything that leaves the building.</p></div>
+</div></section>
+"""
+    return page("What's new", body, 0, "improvements.html", "What the CSM agent pack is worth, the two sentinels, the agents, and what is released versus still being built.")
 
 def setup_page():
     from setup_interview import QUESTIONS, STAGES
@@ -420,6 +543,7 @@ LIMITS = [
     ("Guard-file protection is not live-tested", "The rules that stop agents editing hooks, permissions, the do-not-contact list and your confirmed address rely on Claude Code&rsquo;s permission system and have not been exercised in a live session. An agent with unrestricted shell access could still change a file; keep shell permissions narrow."),
     ("Some export shapes are unverified", "The stack files for Tableau and several other tools follow written header names, not a real extract. <code>api_pull.py</code> has been tested against a stand-in, not a real API."),
     ("Some triggers are not built", "A few risk, expansion, lifecycle and hygiene triggers print &ldquo;not built&rdquo;, and the GRR/NRR forecast does not exist yet. A trend is shadow context and never changes a status."),
+    ("The planned model-reading steps are not released yet", "The improvements on the <a href=\"improvements.html\">What&rsquo;s new</a> page marked &ldquo;in build&rdquo; are not in the released pack. When they land they will have run only on fictional data, and reading more text means more model use per run. The pack records tokens and minutes per agent (<code>run_cost.py</code>) so you can see the cost."),
     ("The brief only meets accounts that list the vendor", "If your CRM does not record which other tools a customer runs, the brief has nothing to join to."),
 ]
 
@@ -851,7 +975,7 @@ def main():
     COMMIT = r.stdout.strip() or "unknown"
     out = HERE
     (out / "samples").mkdir(exist_ok=True)
-    pages = {"index.html": index_page(), "setup.html": setup_page(), "how-it-works.html": how_page(), "guardrails.html": guardrails_page(),
+    pages = {"index.html": index_page(), "setup.html": setup_page(), "how-it-works.html": how_page(), "guardrails.html": guardrails_page(), "improvements.html": improvements_page(),
              "limits.html": limits_page(), "samples/index.html": samples_index(), "samples/digest.html": digest_page(run),
              "samples/board.html": board_page(), "samples/drafts.html": drafts_page(), "samples/brief.html": brief_page()}
     for rel, text in pages.items(): (out / rel).write_text(text)

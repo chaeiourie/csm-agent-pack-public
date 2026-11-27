@@ -21,9 +21,8 @@ Bring the success plan up to date with the customer.
 ## Internal tasks
 - Update the success plan after the call (a person does this).
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - Do not mark an outcome achieved without the customer's confirmation.
 

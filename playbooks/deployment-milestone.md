@@ -48,29 +48,10 @@ Mark that {{live_noun}} has reached the milestone and suggest the one next step 
 - CTA 'Next step after the milestone' only if the admin agrees to one.
 - The CSM logs: the readings used, the next step suggested, the date.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-{{#volume}}
-Subject: Your {{volume_unit}} have reached {{pct}} of what you committed to
-{{/volume}}
-{{^volume}}
-Subject: {{Live_noun}} in {{core_product}} has reached {{pct}}
-{{/volume}}
-
-Hi {{first_name}},
-
-{{topic}} It is good to see.
-
-A step that often fits next is {{product}}. A short guide: {{resource_link}}
-
-Would a short call help to look at it together?
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Recognise the milestone by stating the dated reading from the fact sheet and nothing about who or what produced it. Offer a sensible next step from the playbook and resources, and ask something easy such as a short call. Choose whether a next step belongs at all; recognition alone is a valid message.
 ## Do not
 {{#volume}}
 - Do not call the commitment "used up" or "full"; state the reading. Do not claim what drove the volume, and do not thank anyone for the change.

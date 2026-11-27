@@ -150,8 +150,8 @@ sys.path.insert(0, str(tmp / "scripts")); import check_playbooks  # noqa: E402  
 pbs = {n: check_playbooks.load(n) for n in ("green-check-in", "multi-thread", "exec-reconnect")}
 check("the three playbooks exist; green-check-in is service, the other two internal and never sent automatically", all(pbs.values()) and pbs["green-check-in"]["message_type"] == "service" and pbs["multi-thread"]["message_type"] == pbs["exec-reconnect"]["message_type"] == "internal"
       and pbs["multi-thread"]["auto"].startswith("never") and pbs["exec-reconnect"]["auto"].startswith("never"))
-tpl = pbs["green-check-in"]["template"]
-check("the green-check-in template has none of risk, churn, silent, silence, quiet, score and no free figure", not re.search(r"\b(risk|churn|silent|silence|quiet|scores?)\b", tpl, re.I) and not check_playbooks.template_figures(tpl), tpl)
+gd = pbs["green-check-in"]["guidance"]
+check("the green-check-in guidance tells the drafter the customer never hears risk, churn, silence, a score or the watch, and holds no ready-made wording", "never hears about risk, churn, silence, a score or the watch" in gd and not check_playbooks.wording_problems(gd), gd)
 
 
 # ---- display fixes: one name, plain words, dated signs, one next step, no emails, counts

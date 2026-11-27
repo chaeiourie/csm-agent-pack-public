@@ -21,9 +21,8 @@ Agree what success means, in the customer's words.
 ## Internal tasks
 - CTA 'Build success plan', due in 30 days.
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - Do not write outcomes the customer has not said.
 

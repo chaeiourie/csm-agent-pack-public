@@ -27,22 +27,10 @@ Ask the customer one question about what changed, when tickets are rising.
 - Timeline entry.
 - The CSM logs: the counts used, the answer, the date.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: A question about recent {{core_product}} tickets
-
-Hi {{first_name}},
-
-{{topic}} I would like to make sure your team is not stuck on anything.
-
-Has anything changed on your side recently, such as a new rollout or a change to settings? A line or two is plenty.
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Say that you have noticed the recent run of tickets, with the dated count from the fact sheet, and that you want to be sure the team is not stuck. Ask an open question about what has changed on their side. Never imply blame or a prediction.
 ## Do not
 - Do not write a signal or change a status from the trend alone.
 - Do not guess a cause or blame a release.

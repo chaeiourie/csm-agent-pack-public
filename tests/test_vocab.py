@@ -104,7 +104,7 @@ plays = sorted(p.stem for p in (tmp / "playbooks").glob("*.md"))
 for pl in plays: step(f"render {pl}", "render_playbook.py", pl)
 pitch = outputs["render shield-pitch"]
 check("the pitch play is the one the config names, filled with the add-on and the ticket category in words", "Brightwell Shield" in pitch and "customer booking" in pitch and "{{addon" not in pitch, pitch[:300])
-check("a rendered play keeps the per-account merge fields for the drafter", "{{first_name}}" in pitch and "{{csm_name}}" in pitch)
+check("a rendered play carries no per-account fill-in slots: the drafter writes its own words", "{{first_name}}" not in pitch and "{{csm_name}}" not in pitch and "Subject:" not in pitch)
 check("a play that counts units says devices and enrolled", "devices" in outputs["render stale-units"] and "enrolled" in outputs["render stale-units"])
 check("a play that was never configured is not asked for", run("render_playbook.py", "no-such-play")[0] != 0)
 

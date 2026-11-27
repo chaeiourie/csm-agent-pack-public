@@ -24,9 +24,8 @@ Help the champion answer 'why pay twice' with their own workflows.
 - Timeline entry (internal).
 - CTA due in 5 days.
 
-## Draft template
+## Drafting guidance
 None. This play is internal preparation; anything the customer receives is written by the CSM.
-
 ## Do not
 - No competitor criticism.
 - No pricing.
