@@ -154,5 +154,10 @@ try: _txt = " | ".join(f["text"] for f in draft_lib.fact_sheet(_aid)["facts"] if
 finally: draft_lib.load_json = _real
 check("fact sheet: a contact with blank fields never prints None or empty brackets", "None" not in _txt and "()" not in _txt and "name not available" in _txt, _txt)
 
+import cluster_tickets as _ct
+_cfg = {"ticket_categories": {"a": "alpha thing", "b": "beta thing"}, "ticket_category_names": {"a": "A", "b": "B"}, "ticket_category_keywords": {"a": ["login"], "b": ["invoice", "billing", "refund"]}}
+check("tickets: the keyword pre-label picks the category with the most hits, ties go to the first-listed, no hit is unlabelled",
+      [_ct.guess(x, _cfg) for x in ("login page shows wrong invoice and billing refund", "login only", "login invoice", "nothing")] == ["b", "a", "a", _ct.UNLABELLED])
+
 print(f"\n{len(fails)} failed" if fails else "\nall rehearsal-fix checks passed")
 sys.exit(1 if fails else 0)
