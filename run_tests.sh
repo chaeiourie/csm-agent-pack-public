@@ -97,6 +97,7 @@ python3 tests/test_llm_read.py
 python3 tests/test_account_review.py
 python3 tests/test_briefing.py
 python3 tests/test_feedback_interpret.py
+python3 tests/test_py311_syntax.py      # nothing that only Python 3.12 accepts: the pack runs on 3.11
 python3 tests/test_ci_workflow.py      # the CI workflow runs ./run_tests.sh on pull requests and main, with no secrets
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.

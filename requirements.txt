@@ -1,4 +1,4 @@
-# Python packages the project needs. Python 3.10 or later; tested on 3.13.
+# Python packages the project needs. Python 3.11 or later; the suite runs on 3.11 and 3.12 in CI and on 3.13 locally.
 cryptography>=42      # Ed25519 signing of gatekeeper releases (guard hook, release.py, tests)
 python-pptx>=1.0      # building the leadership deck and, later, customer decks
 # Optional, not pip-installable: LibreOffice (soffice) to render decks to PDF for a visual check.

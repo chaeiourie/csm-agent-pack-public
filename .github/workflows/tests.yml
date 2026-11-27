@@ -1,5 +1,5 @@
-# Runs every automated check (./run_tests.sh) on each pull request and on each push to main, on Python 3.12: the code uses
-# f-string syntax that 3.11 rejects (scripts/build_board.py, draft_lib.py, setup_interview.py, weekly_page.py, showcase/build.py).
+# Runs every automated check (./run_tests.sh) on each pull request and on each push to main, on Python 3.11 (the oldest
+# the pack supports) and 3.12. tests/test_py311_syntax.py fails when syntax that only 3.12 accepts comes back.
 # No secrets and no network beyond the checkout and the pip install of requirements.txt (setup, not the tests
 # themselves). Read-only token. The suite takes roughly 20 minutes, so the timeout is generous.
 name: Tests
@@ -18,14 +18,19 @@ concurrency:
 
 jobs:
   tests:
+    name: tests (Python ${{ matrix.python }})
     runs-on: ubuntu-22.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           cache: pip
 
       - name: Install requirements

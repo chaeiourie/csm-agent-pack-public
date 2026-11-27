@@ -62,7 +62,7 @@ Once a week the market brief arrives from the market sentinel in `apps/sentinel`
 
 You do not need the tools the demo data was shaped after, and you do not need to rename anything. Three things are enough to start: a customer list, some measure of product usage, and support tickets.
 
-**1. Get your own copy.** Python 3.10 or later.
+**1. Get your own copy.** Python 3.11 or later (tests run on 3.11 and 3.12 on every pull request).
 
 ```bash
 git clone <your private copy of this repository> csm-agent-pack

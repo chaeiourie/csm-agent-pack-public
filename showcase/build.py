@@ -794,9 +794,12 @@ def dg_page_body(text):
             m = re.match(r"^(.+?) \((\w+)\): owns (.+?), runs (.+)$", t)
             if k in ("sub", "ind") and m: match.append(m.groups()); continue
             if k == "b" and not t.startswith("The list that"): notes.append(t)
+        def chip(a):
+            owns = re.sub(r"^.*\(owns ", "owns ", a).rstrip(")")
+            return f'<li><b>{E(a.split(" (owns")[0])}</b><span>{E(owns)}</span></li>'
         vc = ""
         for v, nitems, accts in vend:
-            ch = "".join(f'<li><b>{E(a.split(" (owns")[0])}</b><span>{E(re.sub(r"^.*\(owns ", "owns ", a).rstrip(")"))}</span></li>' for a in accts.split("; "))
+            ch = "".join(chip(a) for a in accts.split("; "))
             vc += f'<article class="dg-card"><h3>{E(v)}</h3><p class="dg-sub"><b>{nitems}</b> brief item{"s" if nitems != "1" else ""} this week</p><ul class="dg-chips">{ch}</ul></article>'
         mt = "".join(f'<tr><td><b>{E(a)}</b></td><td><span class="dg-seg {s}">{"White-glove" if s == "white_glove" else "Scale" if s == "scale" else E(s)}</span></td><td>{E(o)}</td><td>{E(r)}</td></tr>' for a, s, o, r in match)
         nt = "".join(f"<li>{E(n)}</li>" for n in notes)
