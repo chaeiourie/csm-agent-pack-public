@@ -1020,8 +1020,9 @@ def decks_page():
         spec = rj(DECK_RUN / "decks" / f"{d['stem']}.deck.json")
         vd = rj(DECK_RUN / "drafts" / (Path(d["draft"]).stem + ".verdict.json"))
         ff = DECK_RUN / "drafts" / (Path(d["draft"]).stem + ".first-fail.verdict.json")
-        n = len(spec["slides"]); n_first += bool(d["first_fail"])
-        shots = "".join(f'<a href="deck_files/decks/{E(d["stem"])}-{i}.png"><img src="deck_files/decks/{E(d["stem"])}-{i}.png" alt="Slide {i} of {n}: {E(s["heading"])}" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block"></a>' for i, s in enumerate(spec["slides"], 1))
+        csl = [x for x in spec["slides"] if x.get("type") != "appendix"]; n = len(csl); n_app = len(spec["slides"]) - n; n_first += bool(d["first_fail"])
+        review = d.get("kind") == "review"
+        shots = "".join(f'<a href="deck_files/decks/{E(d["stem"])}-{i}.png"><img src="deck_files/decks/{E(d["stem"])}-{i}.png" alt="Slide {i} of {n}: {E(s["heading"])}" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block"></a>' for i, s in enumerate(csl, 1))
         fail_note = ""
         if d["first_fail"] and ff.is_file():
             mf = rj(ff).get("must_fix", [])
@@ -1029,8 +1030,8 @@ def decks_page():
                          f'&hellip;</i> The drafter revised it once, and the verifier then passed the version shown here. <a href="deck_files/drafts/{E(Path(d["draft"]).stem)}.first-fail.verdict.json">The first verdict</a>.</p>')
         links = " &middot; ".join(f'<a href="deck_files/{h}">{t}</a>' for h, t in (
             (f"decks/{d['stem']}.pptx", "Download .pptx (customer copy)"), (f"decks/{d['stem']}.pdf", "Download PDF"), (f"decks/{d['stem']}.deck.json", "Deck spec (what the agent wrote)"),
-            (f"drafts/{d['draft']}", "The email it goes with"), (f"plans/{d['account_id']}.plan.md", "The agent's plan"), (f"drafts/{Path(d['draft']).stem}.verdict.json", "Verifier verdict")))
-        cards.append(f"""<div class="draft-block"><h2>{E(d['name'])}: {n} slides, {E(spec['shape'])} deck</h2>
+            (f"drafts/{d['draft']}", "The note to the CSM it goes with" if review else "The email it goes with"), (f"plans/{d['account_id']}.plan.md", "The agent's plan"), (f"drafts/{Path(d['draft']).stem}.verdict.json", "Verifier verdict")))
+        cards.append(f"""<div class="draft-block"><h2>{E(d['name'])}: {('review deck, ' + str(n) + ' slides' + (f', plus {n_app} for the CSM only' if n_app else '')) if review else (str(n) + ' slides, ' + E(spec['shape']) + ' deck')}</h2>
 <p><span class="badge pass">Verifier: {E(vd['verdict'])}</span> <span class="badge info">Held for the CSM: never sent</span></p>
 <p><b>What it is for.</b> {E(spec['intent'])}</p>
 <p class="muted"><b>Why this shape.</b> {E(spec['why_this_shape'])} <b>Left out on purpose:</b> {E(spec['left_out'])}</p>
@@ -1038,13 +1039,15 @@ def decks_page():
 <div class="grid g3" style="margin:14px 0">{shots}</div>
 <p class="small">{links}</p>
 <p class="provenance small"><b>Source:</b> <code>decks/{E(d['stem'])}.deck.json</code> written by the engagement-drafter; laid out by <code>scripts/render_deck.py</code>; previews by <code>scripts/deck_previews.py</code>; verdict recorded by the evidence-verifier.</p></div>""")
-    nm = [E(x["name"]) for x in meta["decks"]]; names = ", ".join(nm[:-1]) + (" and " if len(nm) > 1 else "") + nm[-1]
+    eng = [x for x in meta["decks"] if x.get("kind") != "review"]; rev = [x for x in meta["decks"] if x.get("kind") == "review"]
+    nm = [E(x["name"]) for x in eng]; names = ", ".join(nm[:-1]) + (" and " if len(nm) > 1 else "") + nm[-1]
     declined = "".join(f'<li><a href="deck_files/plans/{E(x["account_id"])}.plan.md">{E(x["name"])}</a></li>' for x in meta["declined"])
     body = sample_head("Decks the agents draft",
         "The engagement-drafter writes a short deck only when there is something an email cannot carry. These are its decks on the Tallyroot demo, checked by the evidence-verifier. Every word on a slide is the agent&rsquo;s; the pack&rsquo;s scripts only lay it out. Nothing here was sent.",
         "<code>showcase/examples/agent_runs/decks</code> in the pack: the deck specs, the plans, the drafts and the verdicts, as the agents and scripts made them.")
     body += f"""<section style="border-top:0;padding-top:0"><div class="wrap">
-<div class="notice" style="margin-top:0"><b>How these were made, plainly.</b> Left to decide, the drafter chose email only for all {len(meta['decks']) + len(meta['declined'])} demo accounts it was given: its rule is that a short email is the default. {names} got a deck here because a person asked for one the way a CSM would with <code>/prep &lt;account&gt; deck</code>, as a demonstration. The agent still chose the shape and wrote every word, and said in each plan that a deck was requested and how little it adds. {('The verifier failed the first version of ' + str(n_first) + ' of them; the versions shown are the revised ones it passed.') if n_first else ''} The slides use the pack&rsquo;s neutral default look and its current fixed footer line. The customer and everyone in it are invented; this page shows only the customer copy, never the CSM&rsquo;s copy with notes and evidence.</div>
+<div class="notice" style="margin-top:0"><b>How these were made, plainly.</b> Left to decide, the drafter chose email only for all {len(eng) + len(meta['declined'])} demo accounts it was given: its rule is that a short email is the default. {names} got a deck here because a person asked for one the way a CSM would with <code>/prep &lt;account&gt; deck</code>, as a demonstration. The agent still chose the shape and wrote every word, and said in each plan that a deck was requested and how little it adds. {('The verifier failed the first version of ' + str(n_first) + ' of them; the versions shown are the revised ones it passed.') if n_first else ''} The slides use the pack&rsquo;s neutral default look; the footer on each is a line the drafter wrote. The customer and everyone in it are invented; this page shows only the customer copy, never the CSM&rsquo;s copy with notes and evidence.</div>
+{('<div class="notice"><b>The review deck, plainly.</b> ' + ', '.join(E(x['name']) for x in rev) + ' is a business review deck (eight to twelve slides) written by the same agent in <i>review mode</i> from the <code>qbr-builder</code> skill. The demo fires no business-review action today, so, like the others, it was requested the way a CSM would with <code>/prep &lt;account&gt; qbr</code>; the daily scan would draft one by itself when the qbr play fires for a white-glove account, and hold it for the CSM. It travels with an internal note to the CSM, not a customer email. The verifier failed the first version for one claim no fact supported, in the speaker notes (the CSM copy); the agent reworded it once and the second check passed. The customer copy states the three outcomes, their targets and dates, and the readings; the status of the outcome that is behind stays in the CSM-only appendix, which is not shown here. The demo&rsquo;s data is thin (a few outcomes, flat readings), so the deck is short on evidence by design: it says what the facts support and no more.</div>') if rev else ''}
 {''.join(cards)}
 </div></section>
 <section><div class="wrap">

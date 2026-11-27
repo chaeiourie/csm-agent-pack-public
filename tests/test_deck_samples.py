@@ -45,7 +45,7 @@ for label, d in SETS.items():
         check(f"{label}: {stem} has a pass verdict beside it", vd.get("verdict") == "pass", vd.get("verdict"))
         check(f"{label}: {stem} has the agent's plan, its draft, the deck spec, the .pptx, the PDF and a PNG per slide",
               all((d / p).is_file() for p in (f"plans/{k['account_id']}.plan.md", f"drafts/{k['draft']}", f"decks/{stem}.deck.json", f"decks/{stem}.pptx", f"decks/{stem}.pdf")))
-        n = len(json.loads((d / f"decks/{stem}.deck.json").read_text())["slides"])
+        n = len([x for x in json.loads((d / f"decks/{stem}.deck.json").read_text())["slides"] if x.get("type") != "appendix"])      # the customer copy has no appendix
         check(f"{label}: {stem} has a preview for each of its {n} slides", all((d / f"decks/{stem}-{i}.png").is_file() for i in range(1, n + 1)))
         prs = Presentation(d / f"decks/{stem}.pptx")
         check(f"{label}: {stem}.pptx has {n} slides and no speaker notes", len(prs.slides) == n and not any(s.has_notes_slide and s.notes_slide.notes_text_frame.text.strip() for s in prs.slides))
