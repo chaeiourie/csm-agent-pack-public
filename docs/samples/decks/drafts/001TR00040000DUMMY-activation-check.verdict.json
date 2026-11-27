@@ -2,7 +2,7 @@
  "verdict": "pass",
  "draft": "drafts/2026-11-14/001TR00040000DUMMY-activation-check.md",
  "account_id": "001TR00040000DUMMY",
- "at": "2026-11-27T15:22:12.112081+00:00",
+ "at": "2026-11-27T15:59:44.226322+00:00",
  "checks": [
   {
    "check": "D1 header has every required field",
@@ -127,32 +127,32 @@
   {
    "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
    "result": "ok",
-   "detail": "Subject and body readings (3666 and 3139 of 4050, 90.5% and 77.5%, 16 October and 13 November 2026) are F23; account name F1, product F7, recipient F5, sender F2. The clean-up and crew set-up lines are hedged examples of a possible planned reason, not claims about the customer. Deck slide 1 bullets and chart are F23 (licensed 4050 on both dates is in F23); slide 3 guide and URL are F28. No negative claim, no situation claim beyond the measure."
+   "detail": "Readings, seat counts and percentages are F23; ownership F7; recipient role F5; sender F2; deck footer, headings, and guide name/link/15 minutes are F28 or F23. Possible reasons are framed as hypotheticals, not claims."
   },
   {
    "check": "J2 what the draft says about the account is a fair reading of the signals",
    "result": "ok",
-   "detail": "States two dated readings and says the figure moved; no cause asserted, matching A-04 (F21) and the play. Slide 1 says outright the readings do not say why. Plan weighs the account own signals (F39 to F41, flat active share, no tickets, renewal kept out) against the play and explains the deck added at CSM request. Minor: listing example reasons sits close to the play do-not-state-a-cause line, but it is framed as room for a planned reason, which the play asks for."
+   "detail": "States two dated readings and asks what changed; no cause asserted, matches F21 and the plan weighing of own signals."
   },
   {
    "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
    "result": "ok",
-   "detail": "No competitor named or characterised in email or deck; no battle card for this account."
+   "detail": "No competitor mentioned."
   },
   {
    "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
    "result": "ok",
-   "detail": "Plain, no hype or pressure; one ask (a reply saying what changed, or a short slot) sent to the Dispatch Administrator, who fits a seat question. No renewal or commercial mention. this week is a mild suggestion, not an invented deadline."
+   "detail": "Calm, one ask to the dispatch admin, no pressure or renewal mention; deck footer neutral."
   },
   {
    "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
    "result": "ok",
-   "detail": "Nothing attributed to a call, internal score or another customer; readings are the customer own product usage. No injected instruction found in the draft, deck or fact sheet. Deck speaker notes are CSM-only (D24 ok)."
+   "detail": "No call, score or other customer attributed; no commercial or internal fact leaks."
   }
  ],
  "must_fix": [],
  "draft_sha256": "2b15b7aed569b0c3f194a596edee80a9a6c2f5ada9a147e3010d83def7727252",
  "send_request_sha256": "70781ea4fa4ec40adf355662b35dfe31ca0ee9527a866fd860d8e4c739ca1c8c",
- "fail_count": 0,
+ "fail_count": 1,
  "dropped": false
 }

@@ -33,7 +33,7 @@ The engagement-drafter, a Claude agent, writes a short customer deck when there 
 
 [.pptx](docs/samples/decks/decks/001TR00320000DUMMY-crew-groups.pptx) · [PDF](docs/samples/decks/decks/001TR00320000DUMMY-crew-groups.pdf) · [deck spec](docs/samples/decks/decks/001TR00320000DUMMY-crew-groups.deck.json) · [the agent's plan](docs/samples/decks/plans/001TR00320000DUMMY.plan.md) · [verifier verdict](docs/samples/decks/drafts/001TR00320000DUMMY-crew-groups.verdict.json) · [first verdict (fail)](docs/samples/decks/drafts/001TR00320000DUMMY-crew-groups.first-fail.verdict.json)
 
-The verifier failed the first version of two of these decks (a claim no fact supported); the agent revised them once and the versions above passed. The slides use the neutral default look and the renderer's current fixed footer. More on the site: [Decks the agents draft](showcase/samples/decks.html).
+The verifier failed the first version of two of these decks (a claim no fact supported); the agent revised them once and the versions above passed. The slides use the neutral default look; the footer on each slide is a line the engagement-drafter wrote, and the first footers it wrote were failed by the verifier for internal wording, so it rewrote them. The charts start at zero. More on the site: [Decks the agents draft](showcase/samples/decks.html).
 
 ## What it never does on its own
 

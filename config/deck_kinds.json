@@ -1,0 +1,33 @@
+{
+ "note": "Slide counts per deck kind, read by scripts/render_deck.py. Counts only: slides is [min, max] for the numbered (customer) slides; appendix_max is how many CSM-only appendix slides a deck may add after them (0 = none; the customer copy never carries an appendix). A file that adds any other key, an unknown kind or a missing kind is refused whole and the built-in counts are used, so the evidence, customer-safe, Grow, footer and bullet rules cannot be lifted from here. engagement: today's two-to-four slide deck beside one email. review: a business review (QBR, EBR, annual value review). meeting: a customer meeting with a purpose. leave_behind: a send-out readable without a presenter (phase 3; the CSM sends it).",
+ "kinds": {
+  "engagement": {
+   "slides": [
+    2,
+    4
+   ],
+   "appendix_max": 0
+  },
+  "review": {
+   "slides": [
+    8,
+    12
+   ],
+   "appendix_max": 4
+  },
+  "meeting": {
+   "slides": [
+    5,
+    8
+   ],
+   "appendix_max": 0
+  },
+  "leave_behind": {
+   "slides": [
+    3,
+    6
+   ],
+   "appendix_max": 0
+  }
+ }
+}

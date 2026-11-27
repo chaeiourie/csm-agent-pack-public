@@ -280,6 +280,8 @@ def _(repo):
     (repo / "drafts/2026-11-14").mkdir(parents=True, exist_ok=True); (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
     shutil.copy(src / "drafts/001LR17300000DUMMY.facts.json", repo / "drafts/2026-11-14/")
     spec = repo / "decks/2026-11-14/001LR17300000DUMMY-activation-plan.deck.json"; shutil.copy(src / "decks" / spec.name, spec)
+    sp = json.loads(spec.read_text()); sp["footer"] = "Prepared for the account team, a draft for the CSM to review"   # the stored deck predates the agent-written footer: a fixture footer in this throwaway copy only
+    spec.write_text(json.dumps(sp))
     for old in spec.parent.glob("*.pptx"): old.unlink()
     rc, o = sh(repo, "scripts/render_deck.py", spec)
     from pptx import Presentation

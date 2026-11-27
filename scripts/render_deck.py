@@ -1,48 +1,172 @@
 #!/usr/bin/env python3
-"""Turn a deck spec written by the engagement-drafter into a .pptx file.
+"""Turn a deck spec written by the engagement-drafter into a .pptx file (and, with --pdf, a PDF of the customer copy).
 
-Usage: python3 scripts/render_deck.py decks/<day>/<account_id>-<slug>.deck.json
-Spec: {"account_id", "intent", "shape": Grow|Fix|Prove|Prepare|Decide|Recover|Composed, "why_this_shape", "left_out",
-       "slides": [{"heading", "bullets": [up to 4], "chart": {"type": "bar", "title", "categories": [...], "values": [...], "unit"} (optional),
-                   "notes", "evidence": ["F3", ...]}]}
-Refuses a spec that breaks the deck rules: two to four slides; one idea per slide stated in its heading; at most four
-short bullets; every number on a slide present in a fact listed in that slide's evidence; no Grow deck while a risk
-signal is open. The renderer is an adapter: .pptx today; Google Slides or HTML are slots for later.
-Two files are written: <name>.pptx is the customer copy (empty notes pane, no evidence ids) and <name>.csm.pptx is the CSM's copy
-(speaker notes and an Evidence line, never attached to anything). A draft's header points to the deck spec; the customer copy is <name>.pptx.
+Usage: python3 scripts/render_deck.py decks/<day>/<account_id>-<slug>.deck.json [--pdf]
+Spec: {"account_id", "kind": engagement|review|meeting|leave_behind (none = engagement), "intent",
+       "shape": Grow|Fix|Prove|Prepare|Decide|Recover|Composed, "why_this_shape", "left_out",
+       "footer": one line the engagement-drafter writes for this deck (who it is for, that it is a draft for the CSM to review),
+       "slides": [{"type": content (default)|title|agenda|table|kpi|chart|section|appendix, "heading",
+                   content: "bullets" (up to 4) and an optional "chart"; title/section: "subtitle"; agenda: "items";
+                   table: "table": {"columns": [...], "rows": [[...]]}; kpi: "kpis": [{"label", "value", "note"}] (up to 4);
+                   chart: "chart": {"type": bar|line, "title", "categories", "values", "unit", "axis_min", "axis_note"};
+                   appendix: CSM copy only (bullets);
+                   every slide: "notes", "evidence": ["F3", ...]}]}
+Every word on a slide is the agent's: the renderer writes no sentence of its own. Its only addition is the page number ("n / total").
+Slide counts per kind come from config/deck_kinds.json (counts only; a file that tries to change any other rule is refused and the
+built-in counts are used, with a note). Everything else is a rule in this file and the theme never changes it: one idea per slide
+stated in its heading; at most four short bullets; every number on a slide present in a fact listed in that slide's evidence and
+that fact customer-safe (an appendix is the CSM's own copy, so only the evidence is required there); no Grow deck while a risk
+signal is open; a footer written by the agent; a chart axis that starts at zero unless the agent says otherwise on the slide.
+The renderer is an adapter: .pptx today; Google Slides or HTML are slots for later.
+Two files are written: <name>.pptx is the customer copy (empty notes pane, no evidence ids, no appendix) and <name>.csm.pptx is the
+CSM's copy (speaker notes, an Evidence line, the appendix; never attached to anything). --pdf also writes <name>.pdf from the
+customer copy with LibreOffice headless; without LibreOffice it says so and keeps the .pptx. A draft's header points to the deck spec.
 A deck is never sent automatically; any message that carries one is held for the CSM.
-The look (fonts, ink and accent colours, footer text, an optional .pptx template) comes from config/deck_theme.json;
-a missing or broken theme falls back to the default look and says so. The theme never changes the rules above.
+The look (fonts, ink and accent colours, an optional .pptx template) comes from config/deck_theme.json; a missing or broken theme falls
+back to the default look and says so. The theme never changes the rules above. Checks K1 to K10 (WP6) read slide_texts() and problems().
 """
-import json, re, sys
+import json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from common import ROOT
 
 SHAPES = {"Grow", "Fix", "Prove", "Prepare", "Decide", "Recover", "Composed"}
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
 nums = lambda t: {n.replace(",", "").rstrip(".") for n in NUM.findall(re.sub(r"https?://\S+", " ", str(t)))}
+words = lambda t: len(str(t).split())
 
-def problems(spec, sheet=None, has_open_risk=False):
-    out = []; slides = spec.get("slides") or []
+# ---- deck kinds: counts live in config/deck_kinds.json, every other rule is in this file
+KINDS_FILE = "config/deck_kinds.json"
+BUILTIN_KINDS = {"engagement": {"slides": [2, 4], "appendix_max": 0}, "review": {"slides": [8, 12], "appendix_max": 4},
+                 "meeting": {"slides": [5, 8], "appendix_max": 0}, "leave_behind": {"slides": [3, 6], "appendix_max": 0}}
+CONTENT_TYPES = ("content", "table", "kpi", "chart")                       # slides that state a point: the heading is a sentence
+ALL_TYPES = {"content", "title", "agenda", "table", "kpi", "chart", "section", "appendix"}
+KIND_TYPES = {"engagement": {"content", "table", "kpi", "chart"},          # two to four slides leave no room for a title, agenda or section
+              "review": ALL_TYPES, "meeting": ALL_TYPES, "leave_behind": ALL_TYPES - {"appendix"}}   # a leave-behind goes to the customer: no CSM-only slide
+LIMITS = {"bullets": 4, "bullet_words": 25, "appendix_bullets": 6, "agenda_items": (2, 8), "agenda_words": 12, "table_cols": (2, 6), "table_rows": (1, 8),
+          "cell_words": 15, "kpis": 4, "kpi_label_words": 12, "kpi_value_words": 6, "kpi_note_words": 15, "footer_words": 20, "footer_chars": 140}
+
+def load_kinds(path=None):
+    """The per-kind slide counts. Returns (kinds, note). The file may change counts and nothing else: any other key, an unknown kind or a
+    count that is not a sensible whole number makes the whole file refused, and the built-in counts are used with a note saying so."""
+    p = Path(path) if path else ROOT / KINDS_FILE
+    if not p.is_file(): return BUILTIN_KINDS, f"{p.name} not found: using the built-in slide counts"
+    try: raw = json.loads(p.read_text())
+    except ValueError as e: return BUILTIN_KINDS, f"{p.name} is not valid JSON ({e}): using the built-in slide counts"
+    bad = []
+    if not isinstance(raw, dict): bad.append("the file is not an object")
+    else:
+        bad += [f"top-level key {k!r}" for k in raw if k not in ("note", "kinds") and not k.startswith("_")]
+        ks = raw.get("kinds")
+        if not isinstance(ks, dict): bad.append("no 'kinds' object")
+        else:
+            bad += [f"unknown kind {k!r}" for k in ks if k not in BUILTIN_KINDS] + [f"kind {k!r} is missing" for k in BUILTIN_KINDS if k not in ks]
+            for k, v in ks.items():
+                if k not in BUILTIN_KINDS: continue
+                if not isinstance(v, dict): bad.append(f"{k}: not an object"); continue
+                bad += [f"{k}.{x} is not a count" for x in v if x not in ("slides", "appendix_max")]
+                sl = v.get("slides"); am = v.get("appendix_max", 0)
+                if not (isinstance(sl, list) and len(sl) == 2 and all(isinstance(n, int) and not isinstance(n, bool) for n in sl) and 1 <= sl[0] <= sl[1] <= 40): bad.append(f"{k}.slides must be [min, max] whole numbers from 1 to 40")
+                if not (isinstance(am, int) and not isinstance(am, bool) and 0 <= am <= 10): bad.append(f"{k}.appendix_max must be a whole number from 0 to 10")
+    if bad: return BUILTIN_KINDS, f"{p.name} is refused ({'; '.join(bad)}): it may change slide counts only; using the built-in slide counts"
+    return {k: {"slides": list(v["slides"]), "appendix_max": v.get("appendix_max", 0)} for k, v in raw["kinds"].items()}, None
+
+def kind_of(spec): return spec.get("kind") or "engagement"
+
+def slide_texts(s):
+    """Every string a customer reads on one slide (never notes or evidence). The renderer must show all of these and nothing else
+    except the page number; the checks read numbers from them."""
+    t = [s.get("heading"), s.get("subtitle")] + list(s.get("bullets") or []) + list(s.get("items") or [])
+    tb = s.get("table") or {}
+    t += list(tb.get("columns") or []) + [c for r in (tb.get("rows") or []) for c in r]
+    for k in s.get("kpis") or []: t += [k.get("label"), k.get("value"), k.get("note")]
+    ch = s.get("chart") or {}
+    t += [ch.get("title"), ch.get("unit"), ch.get("axis_note")] + list(ch.get("categories") or [])
+    return [str(x) for x in t if x not in (None, "")]
+
+def _num_text(v): return str(v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v)
+
+def _chart_problems(n, ch):
+    out = []; cats, vals = ch.get("categories"), ch.get("values")
+    if ch.get("type") not in ("bar", "line"): out.append(f"slide {n}: a chart is a bar or a line chart")
+    if not isinstance(cats, list) or not isinstance(vals, list) or len(cats) != len(vals) or not vals: out.append(f"slide {n}: chart must have matching categories and values"); return out
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in vals): out.append(f"slide {n}: chart values must be numbers"); return out
+    if ch.get("type") == "line" and len(vals) < 2: out.append(f"slide {n}: a line chart needs at least two points")
+    am = ch.get("axis_min", 0)
+    if not isinstance(am, (int, float)) or isinstance(am, bool): out.append(f"slide {n}: axis_min must be a number"); return out
+    if am != 0 and not str(ch.get("axis_note") or "").strip(): out.append(f"slide {n}: a chart axis that does not start at zero must say so on the slide: add axis_note, in your words")
+    if am > min(vals): out.append(f"slide {n}: axis_min {am} is above the smallest value, which the chart would cut off")
+    if min(vals) < 0 and am == 0: out.append(f"slide {n}: a chart with a negative value needs an explicit axis_min (below the smallest value) and an axis_note")
+    return out
+
+def footer_problems(spec, sheet=None):
+    """The agent-written footer. Hook for check K10 (no internal wording); here: present, one short line, and no figure outside the facts the deck cites."""
+    f = spec.get("footer")
+    if not isinstance(f, str) or not f.strip(): return ["no footer: the engagement-drafter writes one line for every deck (who it is for, that it is a draft for the CSM to review); the renderer adds none"]
+    out = []
+    if "\n" in f or words(f) > LIMITS["footer_words"] or len(f) > LIMITS["footer_chars"]: out.append(f"the footer is one line of at most {LIMITS['footer_words']} words")
+    if sheet is not None and nums(f):
+        facts = {x["id"]: x for x in sheet.get("facts", [])}
+        cited = set().union(set(), *[nums(facts[i]["text"]) for sl in spec.get("slides") or [] for i in sl.get("evidence", []) if i in facts])
+        if nums(f) - cited: out.append(f"the footer states numbers {sorted(nums(f) - cited)} that are not in a fact the deck cites")
+    return out
+
+def problems(spec, sheet=None, has_open_risk=False, kinds=None):
+    out = []; slides = spec.get("slides") or []; kinds = kinds or load_kinds()[0]; kind = kind_of(spec)
     if not spec.get("intent"): out.append("no intent line")
     if spec.get("shape") not in SHAPES: out.append(f"shape must be one of {sorted(SHAPES)}")
-    if not 2 <= len(slides) <= 4: out.append(f"a deck has two to four slides; this has {len(slides)}")
+    out += footer_problems(spec, sheet)
+    if kind not in kinds: out.append(f"kind must be one of {sorted(kinds)}")
+    else:
+        lo, hi = kinds[kind]["slides"]; body = [s for s in slides if s.get("type") != "appendix"]; app = len(slides) - len(body)
+        if not lo <= len(body) <= hi: out.append(f"a {kind} deck has {lo} to {hi} slides; this has {len(body)}")
+        if app > kinds[kind]["appendix_max"]: out.append(f"a {kind} deck may carry at most {kinds[kind]['appendix_max']} appendix slides (CSM copy only); this has {app}")
+        if any(s.get("type") == "appendix" for s in slides[:len(body)]) and app: out.append("appendix slides come last")
     if spec.get("shape") == "Grow" and has_open_risk: out.append("the growth conversation is closed for this account (see the fact sheet's Account status line): the deck may be Fix, Prove, Prepare or Recover, not Grow")
     facts = {f["id"]: f for f in (sheet or {}).get("facts", [])}
+    titles = [n for n, s in enumerate(slides, 1) if s.get("type") == "title"]
+    if titles and (titles != [1]): out.append("a title slide is the first slide, and there is only one")
     for n, s in enumerate(slides, 1):
-        if not s.get("heading") or len(s["heading"].split()) < 3: out.append(f"slide {n}: the heading must state the slide's point in a sentence")
-        b = s.get("bullets") or []
-        if len(b) > 4: out.append(f"slide {n}: at most four bullets, found {len(b)}")
-        if any(len(x.split()) > 25 for x in b): out.append(f"slide {n}: a bullet is over 25 words")
+        ty = s.get("type") or "content"
+        if ty not in ALL_TYPES: out.append(f"slide {n}: type must be one of {sorted(ALL_TYPES)}"); continue
+        if kind in kinds and ty not in KIND_TYPES[kind]: out.append(f"slide {n}: a {kind} deck has no {ty} slide")
+        if ty in CONTENT_TYPES:
+            if not s.get("heading") or len(s["heading"].split()) < 3: out.append(f"slide {n}: the heading must state the slide's point in a sentence")
+        elif not str(s.get("heading") or "").strip(): out.append(f"slide {n}: a {ty} slide needs a heading")
+        b = s.get("bullets") or []; cap = LIMITS["appendix_bullets"] if ty == "appendix" else LIMITS["bullets"]
+        if ty in ("title", "section", "agenda", "table", "kpi", "chart") and b: out.append(f"slide {n}: a {ty} slide carries no bullets")
+        if len(b) > cap: out.append(f"slide {n}: at most {'six' if ty == 'appendix' else 'four'} bullets, found {len(b)}")
+        if any(words(x) > LIMITS["bullet_words"] for x in b): out.append(f"slide {n}: a bullet is over 25 words")
+        for key, allowed in (("items", ("agenda",)), ("table", ("table",)), ("kpis", ("kpi",)), ("subtitle", ("title", "section"))):
+            if s.get(key) and ty not in allowed: out.append(f"slide {n}: only a {' or '.join(allowed)} slide has {key}")
+        if ty == "agenda":
+            it = s.get("items") or []; lo_i, hi_i = LIMITS["agenda_items"]
+            if not lo_i <= len(it) <= hi_i: out.append(f"slide {n}: an agenda has {lo_i} to {hi_i} items; this has {len(it)}")
+            if any(words(x) > LIMITS["agenda_words"] for x in it): out.append(f"slide {n}: an agenda item is over {LIMITS['agenda_words']} words")
+        if ty == "table":
+            tb = s.get("table") or {}; cols, rows = tb.get("columns") or [], tb.get("rows") or []
+            if not LIMITS["table_cols"][0] <= len(cols) <= LIMITS["table_cols"][1]: out.append(f"slide {n}: a table has {LIMITS['table_cols'][0]} to {LIMITS['table_cols'][1]} columns; this has {len(cols)}")
+            if not LIMITS["table_rows"][0] <= len(rows) <= LIMITS["table_rows"][1]: out.append(f"slide {n}: a table has {LIMITS['table_rows'][0]} to {LIMITS['table_rows'][1]} rows; this has {len(rows)}")
+            if any(not isinstance(r, list) or len(r) != len(cols) for r in rows): out.append(f"slide {n}: every table row must have one cell per column")
+            cells = list(cols) + [c for r in rows if isinstance(r, list) for c in r]
+            if any(not str(c).strip() for c in cells): out.append(f"slide {n}: a table cell is empty: say 'not available' when a figure is missing")
+            if any(words(c) > LIMITS["cell_words"] for c in cells): out.append(f"slide {n}: a table cell is over {LIMITS['cell_words']} words")
+        if ty == "kpi":
+            kp = s.get("kpis") or []
+            if not 1 <= len(kp) <= LIMITS["kpis"]: out.append(f"slide {n}: a KPI slide has one to four tiles; this has {len(kp)}")
+            if any(not str(k.get("label") or "").strip() or not str(k.get("value") or "").strip() for k in kp): out.append(f"slide {n}: every KPI tile has a label and a value")
+            if any(words(k.get("label")) > LIMITS["kpi_label_words"] or words(k.get("value")) > LIMITS["kpi_value_words"] or words(k.get("note")) > LIMITS["kpi_note_words"] for k in kp): out.append(f"slide {n}: a KPI tile is too long")
         ch = s.get("chart")
-        if ch and (ch.get("type") != "bar" or len(ch.get("categories", [])) != len(ch.get("values", [])) or not ch.get("values")): out.append(f"slide {n}: chart must be a bar chart with matching categories and values")
-        shown = nums(" ".join([s.get("heading", "")] + b)) | ({str(v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v) for v in (ch or {}).get("values", [])})
+        if ty == "chart" and not ch: out.append(f"slide {n}: a chart slide needs a chart")
+        if ch and ty not in ("content", "chart"): out.append(f"slide {n}: only a content or chart slide has a chart")
+        if ch: out += _chart_problems(n, ch)
+        shown = nums(" ".join(slide_texts(s))) | {_num_text(v) for v in (ch or {}).get("values", []) if isinstance(v, (int, float))}
         if sheet is not None:
             unknown = [i for i in s.get("evidence", []) if i not in facts]
             if unknown: out.append(f"slide {n}: evidence ids {unknown} are not on the fact sheet")
-            unsafe = [i for i in s.get("evidence", []) if i in facts and not facts[i]["customer_safe"] and nums(facts[i]["text"]) & shown]
+            unsafe = [] if ty == "appendix" else [i for i in s.get("evidence", []) if i in facts and not facts[i]["customer_safe"] and nums(facts[i]["text"]) & shown]
             if unsafe: out.append(f"slide {n}: uses figures from facts that are not customer-safe: {unsafe}")
             allowed = set().union(*[nums(facts[i]["text"]) for i in s.get("evidence", []) if i in facts]) if s.get("evidence") else set()
+            if ch and ch.get("axis_min"): allowed |= {_num_text(ch["axis_min"])}      # the baseline the agent states is layout, not a claim
             stray = sorted(shown - allowed)
             if stray: out.append(f"slide {n}: numbers {stray} are not in the facts listed as this slide's evidence")
     return out
@@ -65,7 +189,7 @@ ACCENT = {"Grow": "1F7A4D", "Fix": "B45309", "Prove": "1D4ED8", "Prepare": "0F76
 THEME = "config/deck_theme.json"
 LAYOUT = {"accent_bar": True, "title_size": 30, "body_size": 20, "title_bold": True, "title_top": 0.55, "body_top": 2.3, "margin": 0.8}   # the classic layout
 DEFAULT_THEME = {"fonts": {"heading": "Calibri", "body": "Calibri"}, "colours": {"ink": "0F172A", "mute": "64748B", "accent_default": "334155"},
-                 "accent": ACCENT, "footer": "{account}  |  Draft for the CSM to review. Not sent automatically.", "template": None, "layout": LAYOUT}
+                 "accent": ACCENT, "template": None, "layout": LAYOUT}
 HEX = re.compile(r"^[0-9A-Fa-f]{6}$")
 BRAND_SOURCES = ("default", "user_guide", "canva_brand_template")
 
@@ -87,13 +211,14 @@ def _brand_overlay(t, p):
 
 def load_theme(path=None):
     """The deck look from config/deck_theme.json. Returns (theme, note); a missing or broken theme gives the default look and a note saying so.
-    The theme may change fonts, colours, the footer ({account} is the customer's name) and a .pptx template whose first layout is used; nothing else."""
+    The theme may change fonts, colours, layout and a .pptx template whose first layout is used; nothing else. It carries no footer: the footer is
+    written by the agent in each deck (a "footer" key left in an older theme file is ignored)."""
     p = Path(path) if path else ROOT / THEME
     if not p.is_file(): return DEFAULT_THEME, f"deck theme {p.name} not found: using the default look"
     try:
         t = json.loads(p.read_text()); ov, bnote = _brand_overlay(t, p); t = {**t, **{k: v for k, v in ov.items() if not k.startswith("_") and k != "values_status"}}; th = {k: ({**DEFAULT_THEME[k], **(t.get(k) or {})} if isinstance(DEFAULT_THEME[k], dict) else t.get(k, DEFAULT_THEME[k])) for k in DEFAULT_THEME}
         bad = [f"fonts.{k}" for k, v in th["fonts"].items() if not isinstance(v, str) or not v.strip()] + [f"colours.{k}" for k, v in th["colours"].items() if not HEX.match(str(v))] \
-            + [f"accent.{k}" for k, v in th["accent"].items() if not HEX.match(str(v))] + (["footer"] if not isinstance(th["footer"], str) else []) \
+            + [f"accent.{k}" for k, v in th["accent"].items() if not HEX.match(str(v))] \
             + (["template"] if th["template"] is not None and not isinstance(th["template"], str) else [])
         bad += [f"layout.{k}" for k, v in th["layout"].items() if k not in LAYOUT or isinstance(v, bool) != isinstance(LAYOUT[k], bool) or not isinstance(v, (int, float, bool))]
         if bad: return DEFAULT_THEME, f"deck theme {p.name} is broken ({', '.join(bad)}): using the default look"
@@ -102,71 +227,135 @@ def load_theme(path=None):
         return {**th, "template": None}, f"deck template {th['template']} not found: using the default slide layout"
     return th, bnote
 
-def render(spec, dest, account_name=None, theme=None, notes=True):
-    """notes=False is the customer copy: the notes pane stays empty. notes=True is the CSM copy: speaker notes and an Evidence line."""
+def _chart(sl, ch, x, y, w, h, accent, Inches, Pt, CategoryChartData, XL_CHART_TYPE):
+    data = CategoryChartData(); data.categories = ch["categories"]; data.add_series(ch.get("unit") or ch.get("title") or "", ch["values"])
+    line = ch.get("type") == "line"
+    gf = sl.shapes.add_chart(XL_CHART_TYPE.LINE_MARKERS if line else XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(x), Inches(y), Inches(w), Inches(h), data)
+    c = gf.chart; c.has_title = True; c.chart_title.text_frame.text = ch.get("title", ""); c.has_legend = False
+    c.chart_title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
+    pl = c.plots[0]; pl.has_data_labels = True
+    if not line: pl.gap_width = 80
+    am = ch.get("axis_min", 0)
+    c.value_axis.minimum_scale = am                                       # zero unless the agent states another baseline (and says so on the slide)
+    if all(float(v).is_integer() for v in ch["values"]) and max(ch["values"]) <= 10:
+        c.value_axis.major_unit = 1; c.value_axis.has_major_gridlines = False
+    if line:
+        sr = pl.series[0]; sr.smooth = False; sr.format.line.color.rgb = accent; sr.format.line.width = Pt(3)
+        sr.marker.format.fill.solid(); sr.marker.format.fill.fore_color.rgb = accent; sr.marker.format.line.color.rgb = accent
+    else: pl.series[0].format.fill.solid(); pl.series[0].format.fill.fore_color.rgb = accent
+
+def render(spec, dest, theme=None, notes=True):
+    """notes=False is the customer copy: the notes pane stays empty and appendix slides are left out. notes=True is the CSM copy: speaker notes,
+    an Evidence line and the appendix. Every word comes from the spec; the only text added is the page number."""
     from pptx import Presentation
     from pptx.chart.data import CategoryChartData
     from pptx.dml.color import RGBColor
     from pptx.enum.chart import XL_CHART_TYPE
     from pptx.enum.shapes import MSO_SHAPE
     from pptx.util import Inches, Pt
+    footer = spec.get("footer")
+    if not isinstance(footer, str) or not footer.strip(): raise ValueError("deck has no footer: the engagement-drafter writes it; the renderer adds none")
     th = theme or load_theme()[0]; lay = {**LAYOUT, **(th.get("layout") or {})}; M = lay["margin"]; hf, bf, tpl = th["fonts"]["heading"], th["fonts"]["body"], th.get("template")
     ink, mute, accent = RGBColor.from_string(th["colours"]["ink"]), RGBColor.from_string(th["colours"]["mute"]), RGBColor.from_string(th["accent"].get(spec.get("shape"), th["colours"]["accent_default"]))
     if tpl:
         prs = Presentation(str(ROOT / tpl if (ROOT / tpl).is_file() else tpl)); layout = prs.slide_layouts[0]
         for sid in list(prs.slides._sldIdLst): prs.part.drop_rel(sid.rId); prs.slides._sldIdLst.remove(sid)     # keep the template's look, not its slides
     else: prs = Presentation(); layout = prs.slide_layouts[5]
-    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5); total = len(spec["slides"])
+    prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+    slides = [s for s in spec["slides"] if notes or s.get("type") != "appendix"]; total = len(slides); CW = round(12.4 - M, 3)
     def box(sl, x, y, w, h, text, size, color, bold=False, font=bf):
         tf = sl.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h)).text_frame; tf.word_wrap = True
         r = tf.paragraphs[0].add_run(); r.text = text; r.font.size = Pt(size); r.font.color.rgb = color; r.font.bold = bold; r.font.name = font
         return tf
-    for n, s in enumerate(spec["slides"], 1):
+    def rect(sl, x, y, w, h, rgb):
+        sh = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h)); sh.fill.solid(); sh.fill.fore_color.rgb = rgb; sh.line.fill.background(); return sh
+    for n, s in enumerate(slides, 1):
+        ty = s.get("type") or "content"
         sl = prs.slides.add_slide(layout)
         if tpl:                                                                     # a template layout may carry placeholders the deck does not fill
             for ph in [p for p in sl.placeholders if p.placeholder_format.type not in (1, 3)]: ph._element.getparent().remove(ph._element)
+        ttop = {"title": 2.3, "section": 2.9}.get(ty, lay["title_top"]); tsize = lay["title_size"] + (8 if ty in ("title", "section") else 0)
         if lay["accent_bar"]: bar = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(0.28), prs.slide_height); bar.fill.solid(); bar.fill.fore_color.rgb = accent; bar.line.fill.background()
         else:                                                                  # a short accent rule above the heading instead of a full-height bar: one restrained use of colour
-            bar = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(M), Inches(lay["title_top"] - 0.25), Inches(0.9), Inches(0.06)); bar.fill.solid(); bar.fill.fore_color.rgb = accent; bar.line.fill.background()
+            bar = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(M), Inches(ttop - 0.25), Inches(0.9), Inches(0.06)); bar.fill.solid(); bar.fill.fore_color.rgb = accent; bar.line.fill.background()
         t = sl.shapes.title
         if t is None: t = sl.shapes.add_textbox(0, 0, 1, 1); t.text_frame.word_wrap = True                  # a template layout with no title placeholder
-        t.left, t.top, t.width, t.height = Inches(M), Inches(lay["title_top"]), Inches(round(12.6 - M, 3)), Inches(1.5)
-        t.text_frame.text = s["heading"]; pt = t.text_frame.paragraphs[0]; pt.alignment = 1; pt.font.size = Pt(lay["title_size"]); pt.font.bold = lay["title_bold"]; pt.font.color.rgb = ink; pt.font.name = hf
-        ch = s.get("chart"); width = 5.6 if ch else round(12.4 - M, 3)
-        tf = sl.shapes.add_textbox(Inches(M), Inches(lay["body_top"]), Inches(width), Inches(4.1)).text_frame; tf.word_wrap = True
-        for i, b in enumerate(s.get("bullets") or []):
-            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
-            p.text = "• " + b; p.font.size = Pt(lay["body_size"]); p.font.color.rgb = ink; p.font.name = bf; p.space_after = Pt(14 if lay["body_size"] <= 20 else 20)
-        if ch:
-            data = CategoryChartData(); data.categories = ch["categories"]; data.add_series(ch.get("unit") or ch.get("title") or "", ch["values"])
-            gf = sl.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(6.9), Inches(2.2), Inches(5.8), Inches(4.3), data)
-            c = gf.chart; c.has_title = True; c.chart_title.text_frame.text = ch.get("title", ""); c.has_legend = False
-            c.chart_title.text_frame.paragraphs[0].runs[0].font.size = Pt(14)
-            pl = c.plots[0]; pl.has_data_labels = True; pl.gap_width = 80
-            if all(float(v).is_integer() for v in ch["values"]) and max(ch["values"]) <= 10:
-                c.value_axis.major_unit = 1; c.value_axis.minimum_scale = 0; c.value_axis.has_major_gridlines = False
-            pl.series[0].format.fill.solid(); pl.series[0].format.fill.fore_color.rgb = accent
-        box(sl, M, 6.85, 9.5, 0.4, th["footer"].replace("{account}", account_name or spec.get("account_id", "")), 11, mute)
+        t.left, t.top, t.width, t.height = Inches(M), Inches(ttop), Inches(round(12.6 - M, 3)), Inches(1.5)
+        t.text_frame.text = s["heading"]; pt = t.text_frame.paragraphs[0]; pt.alignment = 1; pt.font.size = Pt(tsize); pt.font.bold = lay["title_bold"]; pt.font.color.rgb = ink; pt.font.name = hf
+        ch = s.get("chart"); width = 5.6 if (ch and ty != "chart") else CW
+        if ty in ("title", "section"):
+            if s.get("subtitle"): box(sl, M, ttop + 1.9, CW, 1.0, s["subtitle"], lay["body_size"], mute)
+        elif ty == "agenda":
+            tf = sl.shapes.add_textbox(Inches(M), Inches(lay["body_top"]), Inches(CW), Inches(4.1)).text_frame; tf.word_wrap = True
+            for i, b in enumerate(s.get("items") or []):
+                p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+                p.text = "• " + b; p.font.size = Pt(lay["body_size"]); p.font.color.rgb = ink; p.font.name = bf; p.space_after = Pt(10)
+        elif ty == "table":
+            tb = s["table"]; cols, rows = tb["columns"], tb["rows"]; fs = min(lay["body_size"] - 6, 16)
+            gf = sl.shapes.add_table(len(rows) + 1, len(cols), Inches(M), Inches(lay["body_top"] - 0.1), Inches(CW), Inches(0.5 * (len(rows) + 1))); tbl = gf.table
+            for r_i, row in enumerate([cols] + rows):
+                for c_i, text in enumerate(row):
+                    cell = tbl.cell(r_i, c_i); cell.text = str(text); cell.fill.solid()
+                    cell.fill.fore_color.rgb = accent if r_i == 0 else RGBColor.from_string("FFFFFF" if r_i % 2 else "F1F5F9")
+                    f = cell.text_frame.paragraphs[0].font; f.size = Pt(fs); f.name = bf; f.bold = r_i == 0; f.color.rgb = RGBColor.from_string("FFFFFF") if r_i == 0 else ink
+        elif ty == "kpi":
+            kp = s["kpis"]; gap = 0.3; tw = round((CW - gap * (len(kp) - 1)) / len(kp), 3)
+            for i, k in enumerate(kp):
+                x = M + i * (tw + gap); rect(sl, x, lay["body_top"], tw, 0.05, accent)
+                box(sl, x, lay["body_top"] + 0.2, tw, 1.0, str(k["value"]), 40, accent, bold=True, font=hf)
+                box(sl, x, lay["body_top"] + 1.4, tw, 0.9, str(k["label"]), 16, ink)
+                if k.get("note"): box(sl, x, lay["body_top"] + 2.3, tw, 0.9, str(k["note"]), 12, mute)
+        elif ty == "chart":
+            _chart(sl, ch, M, 2.2, CW, 4.2, accent, Inches, Pt, CategoryChartData, XL_CHART_TYPE)
+            if ch.get("axis_note"): box(sl, M, 6.45, CW, 0.35, ch["axis_note"], 11, mute)
+        else:                                                                       # content and appendix: bullets, with an optional chart beside them
+            tf = sl.shapes.add_textbox(Inches(M), Inches(lay["body_top"]), Inches(width), Inches(4.1)).text_frame; tf.word_wrap = True
+            for i, b in enumerate(s.get("bullets") or []):
+                p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+                p.text = "• " + b; p.font.size = Pt(lay["body_size"]); p.font.color.rgb = ink; p.font.name = bf; p.space_after = Pt(14 if lay["body_size"] <= 20 else 20)
+            if ch:
+                _chart(sl, ch, 6.9, 2.2, 5.8, 4.3, accent, Inches, Pt, CategoryChartData, XL_CHART_TYPE)
+                if ch.get("axis_note"): box(sl, 6.9, 6.5, 5.8, 0.35, ch["axis_note"], 11, mute)
+        box(sl, M, 6.85, 9.5, 0.4, footer, 11, mute)
         box(sl, 11.6, 6.85, 1.2, 0.4, f"{n} / {total}", 11, mute)
         if notes and s.get("notes"): sl.notes_slide.notes_text_frame.text = s["notes"] + "\n\nEvidence: " + ", ".join(s.get("evidence", []))
     prs.save(dest)
 
+def to_pdf(pptx):
+    """The customer copy as a PDF (LibreOffice headless). Returns (pdf path or None, message). Never refuses a deck and never fakes a PDF:
+    without LibreOffice it says so and the .pptx stays the deliverable."""
+    pptx = Path(pptx)
+    if pptx.name.endswith(".csm.pptx"): return None, "refused: a PDF is made from the customer copy only, never the CSM copy"
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice: return None, "LibreOffice (soffice) is not installed: no PDF written; the .pptx is the deliverable"
+    try:
+        with tempfile.TemporaryDirectory() as t:
+            subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", t, str(pptx)], check=True, capture_output=True, timeout=180)
+            src = Path(t) / (pptx.stem + ".pdf"); out = pptx.with_suffix(".pdf"); shutil.copy(src, out)
+    except (subprocess.SubprocessError, OSError) as e: return None, f"the PDF could not be made ({type(e).__name__}): no PDF written; the .pptx is the deliverable"
+    return out, f"wrote {out}"
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2: sys.exit("usage: render_deck.py <deck.json>")
-    src = Path(sys.argv[1]).resolve(); spec = json.loads(src.read_text())
+    args = [a for a in sys.argv[1:] if a != "--pdf"]; want_pdf = "--pdf" in sys.argv[1:]
+    if len(args) != 1: sys.exit("usage: render_deck.py <deck.json> [--pdf]")
+    src = Path(args[0]).resolve(); spec = json.loads(src.read_text())
     day = re.search(r"\d{4}-\d{2}-\d{2}", str(src)); aid = spec.get("account_id")
     sheet_path = ROOT / f"drafts/{day.group(0) if day else ''}/{aid}.facts.json"
     sheet = json.loads(sheet_path.read_text()) if sheet_path.is_file() else None
     if sheet is None: sys.exit(f"STOP: fact sheet {sheet_path.relative_to(ROOT)} not found; run scripts/fact_sheet.py --account {aid} first")
     risk = growth_closed(sheet)
-    bad = problems(spec, sheet, risk)
+    kinds, knote = load_kinds()
+    if knote: print(f"note: {knote}")
+    bad = problems(spec, sheet, risk, kinds)
     if bad:
         for b in bad: print(f"deck problem: {b}")
         sys.exit(1)
     theme, note = load_theme()
     if note: print(f"note: {note}")
-    aname = next((f["text"].split(": ", 1)[1] for f in sheet["facts"] if f["kind"] == "account"), None)
     dest = src.with_name(src.name.replace(".deck.json", ".pptx")); csm = dest.with_name(dest.stem + ".csm.pptx")
-    render(spec, dest, theme=theme, account_name=aname, notes=False); render(spec, csm, theme=theme, account_name=aname, notes=True)
-    print(f"rendered {len(spec['slides'])} slides -> {dest.relative_to(ROOT)} (customer copy, no notes: the only one that may go to the customer)")
-    print(f"                          -> {csm.relative_to(ROOT)} (CSM copy with speaker notes and evidence: internal, never attach it). A deck is never sent automatically.")
+    render(spec, dest, theme=theme, notes=False); render(spec, csm, theme=theme, notes=True)
+    cust_n = len([s for s in spec["slides"] if s.get("type") != "appendix"]); app_n = len(spec["slides"]) - cust_n
+    print(f"rendered {cust_n} slides ({kind_of(spec)} deck) -> {dest.relative_to(ROOT)} (customer copy, no notes, no appendix: the only one that may go to the customer)")
+    print(f"                          -> {csm.relative_to(ROOT)} (CSM copy with speaker notes, evidence" + (f" and {app_n} appendix slide(s)" if app_n else "") + ": internal, never attach it). A deck is never sent automatically.")
+    if want_pdf:
+        pdf, msg = to_pdf(dest); print(f"pdf: {msg}")

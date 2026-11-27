@@ -2,6 +2,7 @@
   "account_id": "001TR00320000DUMMY",
   "intent": "Name a repeated how-to question and agree the quickest way to settle it with the Dispatch team.",
   "shape": "Fix",
+  "footer": "Prepared by Tallyroot for Hilltop Window Cleaning",
   "why_this_shape": "A repeated how-to question is a training need, not a fault; education only, nothing is being sold.",
   "left_out": "The topic and any resource: the facts disagree on the topic, so none is stated. Growth or product talk. Scores, NPS, renewal timing, channel. Any claim on how a feature behaves.",
   "brand": {"source": "default", "why": "no brand guide and no Canva brand template recorded"},

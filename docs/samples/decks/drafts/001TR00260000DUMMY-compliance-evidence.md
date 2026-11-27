@@ -9,7 +9,7 @@
   "play": "assure-pitch",
   "message_class": "assure-pitch/v1/en",
   "deck": "decks/2026-11-14/001TR00260000DUMMY-compliance-evidence.deck.json",
-  "facts_used": ["F1", "F3", "F4", "F23", "F35"],
+  "facts_used": ["F1", "F3", "F4", "F22", "F23", "F35"],
   "web_facts": [],
   "assumptions": [],
   "csm_must_check": ["Confirm Imran, rather than Daniel Sato, is the right person for health and safety questions.", "A deck was requested by the CSM: review it before attaching; only the customer .pptx may be attached.", "Promotional play: a person sends it, never automatic. Confirm with the AE (Dana Whitlock) first."]

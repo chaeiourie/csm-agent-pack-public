@@ -2,6 +2,7 @@
   "account_id": "001TR00040000DUMMY",
   "intent": "Put two dated seat readings on screen with the admin and agree how to find out together whether the change was planned.",
   "shape": "Fix",
+  "footer": "Prepared by Tallyroot for Tanjong Air Conditioning Group",
   "why_this_shape": "A figure moved and the reason is unknown; the useful thing is to look at it together. Education and a question, no pitch.",
   "left_out": "Any cause, renewal timing, scores, status, the unused crew_groups feature, and any readings beyond the two (the sheet has no customer-safe weekly series to chart).",
   "brand": {"source": "default", "why": "no brand guide and no Canva brand template recorded"},

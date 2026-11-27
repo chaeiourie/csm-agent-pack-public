@@ -66,7 +66,7 @@ check("D2: a white-glove draft to someone who is not a contact still fails", d2_
 sheet = {"facts": [{"id": "F1", "text": "Their team raised 8 booking tickets in the last 90 days", "customer_safe": True, "kind": "count"},
                    {"id": "F2", "text": "Risk score 40.0, band yellow", "customer_safe": False, "kind": "internal"}]}
 slide = lambda **k: {"heading": "Your team raised 8 booking tickets", "bullets": ["8 tickets in 90 days"], "evidence": ["F1"], **k}
-deck = lambda n=3, **k: {"intent": "x", "shape": "Fix", "slides": [slide() for _ in range(n)], **k}
+deck = lambda n=3, **k: {"intent": "x", "shape": "Fix", "footer": "Prepared for your team, a draft for the CSM to review", "slides": [slide() for _ in range(n)], **k}
 check("deck: a valid three-slide deck has no problems", render_deck.problems(deck(), sheet) == [])
 check("deck: one slide or five slides is refused", render_deck.problems(deck(1), sheet) and render_deck.problems(deck(5), sheet))
 check("deck: a number with no fact behind it is refused", any("not in the facts" in x for x in render_deck.problems({**deck(), "slides": [slide(bullets=["12 tickets"]), slide()]}, sheet)))
