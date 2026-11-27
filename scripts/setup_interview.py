@@ -1921,23 +1921,12 @@ def demo_account_ids():
 def guarded_report(A, base):
     """The guarded files' lines that still describe the demo, said once and plainly: what only the CSM may change, with the exact text."""
     L = []
-    perms = (ROOT / "config/permissions.json").read_text() if (ROOT / "config/permissions.json").is_file() else ""
-    em = re.findall(r"[\w.]+@" + re.escape(slug(base.get("company"), "")) + r"\.example", perms)
     comp = (ROOT / "config/compliance.json").read_text() if (ROOT / "config/compliance.json").is_file() else ""
     cpat = re.compile("|".join(re.escape(n) for n in demo_names() + DEMO_WORLD_WORDS if n.casefold() not in json.dumps(A, ensure_ascii=False).casefold()), re.I)
     clines = [i for i, l in enumerate(comp.splitlines(), 1) if cpat.pattern and cpat.search(l)]
-    if em or clines:
+    if clines:
         L.append("\nOne line only you may change (these files are guarded: no agent edits them, and set-up did not):")
-        if em:
-            ln, line = next((i, l) for i, l in enumerate(perms.splitlines(), 1) if em[0] in l)
-            addr = A.get("csm_email")
-            L.append(f"  - config/permissions.json, line {ln}: {line.strip()}")
-            if addr:
-                L.append(f"    Your address is saved in config/company.json (csm.email), so drafts and the digest use it. This guarded line still holds the demo address; it matters only when you switch sending on. Then change that one line to:\n      {re.sub(re.escape(em[0]), addr, line.strip())}")
-            else:
-                L.append(f"    You skipped the email question, so no address is saved. If you want one on drafts, answer it with /setup csm_email; the line above is the one to change when you switch sending on.")
-        if clines:
-            L.append(f"  - config/compliance.json describes the demo in its notes (line(s) {', '.join(map(str, clines[:8]))}): read them and write your own before you switch any automatic sending on.")
+        L.append(f"  - config/compliance.json describes the demo in its notes (line(s) {', '.join(map(str, clines[:8]))}): read them and write your own before you switch any automatic sending on.")
     return L
 
 def main():

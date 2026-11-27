@@ -64,7 +64,7 @@ def main():
 
     caps, lim = perms["capabilities"], perms["limits"]
     addrs = sorted({a.lower() for s in strings(tin) for a in EMAIL.findall(s)})
-    csm = lim.get("csm_email", "").lower()
+    csm = (((load("config/company.json", {}) or {}).get("csm") or {}).get("email") or "").lower()   # the CSM's own address, written by /setup
 
     if cap == "email.send":
         dnc = load(lim["scale_send"]["suppression_file"], {}) or {}

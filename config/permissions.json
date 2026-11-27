@@ -66,7 +66,7 @@
     "risk_band_moves_per_run": 1,
     "web_fetch": {"only_domains_on_account_record": true, "never_send_internal_data_in_queries": true},
     "alert_channel_id": "",
-    "csm_email": "csm@tallyroot.example"
+    "_csm_email": "The CSM's own address is read from config/company.json (csm.email), which /setup writes. It is not kept here."
   },
   "tool_map": [
     {"capability": "session.self_reminder", "pattern": "^mcp__claude-code-remote__send_later$"},

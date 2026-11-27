@@ -20,6 +20,10 @@ MONTHS = "January|February|March|April|May|June|July|August|September|October|No
 DATE_TEXT = re.compile(rf"\b(\d{{1,2}}) ({MONTHS}) (\d{{4}})\b")
 JUDGEMENT = ["C2", "C3", "C5", "P5", "V1", "V4", "V6", "L1"]
 
+def compliance():
+    """The per-country rules. An eval on the demo world swaps this for its own fixture (evals/gatekeeper/fixture_compliance.json)."""
+    return load_json("config/compliance.json")
+
 def now_utc():
     t = os.environ.get("CSM_TEST_NOW")
     if t: return datetime.fromisoformat(t)
@@ -79,7 +83,7 @@ def check(req_path):
     blocked = h.get("play") in load_json("config/permissions.json")["limits"]["scale_send"]["blocked_plays"]
     p2 = ([f"message type is {mtype}, not service"] if mtype != "service" else []) + ([f"play {h.get('play')} is never sent automatically"] if blocked else [])
     rec("P2", "flag" if p2 else "ok", "; ".join(p2))
-    comp = load_json("config/compliance.json"); country = a.get("country")
+    comp = compliance(); country = a.get("country")
     rule = (comp["countries"].get(country) or {}).get("service") if country else None
     rec("P3", "flag" if not country or country not in comp["countries"] or country.startswith("_") else "ok",
         (f"country '{country}' is not in the record or in config/compliance.json" if not country or country not in comp["countries"] else f"rule for {country}: {rule}" + ("" if comp.get("legal_signoff") else "; no legal sign-off yet, so release.py will hold")))

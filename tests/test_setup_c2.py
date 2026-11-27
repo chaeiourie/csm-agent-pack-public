@@ -144,7 +144,7 @@ for _ in range(60):
     if not ok: check(f"interview: {q['id']} takes an answer", False, out); break
 rc, ap = run2("apply")
 check("apply runs", rc == 0 and "WRITE" in ap, ap[-500:])
-check("apply says once and plainly that one line is only the CSM's to change, with the exact text", ap.count("One line only you may change") == 1 and re.search(r'config/permissions.json, line \d+: "csm_email"', ap) and "csm@tallyroot.example" in ap, ap[-900:])
+check("apply asks for no hand edit of permissions.json for an email (the address lives in company.json), and says any guarded line at most once", "config/permissions.json, line" not in ap and "csm@tallyroot.example" not in ap and ap.count("One line only you may change") <= 1, ap[-900:])
 check("apply names the competitors without a website and how to give one in plain words", "Still open: I have no website for Tandemly, Quillpay" in ap and "/setup competitors" in ap, ap[-1500:])
 check("apply writes the quiet periods to the config", json.loads((t2 / "config/company.json").read_text())["adoption"]["quiet_periods"] == [{"name": "Year end", "from": "12-24", "to": "01-02"}])
 check("apply git-ignores reviews/ (account names and the CSM's words)", "/reviews/" in (t2 / ".gitignore").read_text().split("\n"))

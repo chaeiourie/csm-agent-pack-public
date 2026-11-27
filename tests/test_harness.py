@@ -29,6 +29,13 @@ def ticket_for(tool_input, verdict="release", key=KEY, sign=True):
 def sent(hours_ago, to="other@x.example", now=WED):
     return {"at": (datetime.fromisoformat(now) - timedelta(hours=hours_ago)).isoformat(), "capability": "email.send", "recipients": [to]}
 
+# The pack ships with no countries (a person adds their own), so the tests bring their own fixture calendars and rules.
+FIXTURE_CALENDARS = {
+    "Singapore": {"tz": "Asia/Singapore", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","05-01","08-09","12-25"], "quiet_periods": [["12-24","01-02"]]},
+    "Australia": {"tz": "Australia/Sydney", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","01-26","04-25","12-25","12-26"], "quiet_periods": [["12-20","01-12"]]},
+    "Japan":     {"tz": "Asia/Tokyo", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","01-02","01-03","11-03","11-23"], "quiet_periods": [["12-28","01-04"]]}}
+FIXTURE_COMPLIANCE = {c: {"service": "hold", "laws_to_review": ["fixture"]} for c in FIXTURE_CALENDARS}
+
 def sandbox(perm_edit=None, allow=None, kill=False, tickets=None, policy_edit=None, sends=None, pause=False, dnc=None, live_policy=True):
     """A throwaway copy of the hooks, config and scripts, so tests never touch real state."""
     tmp = Path(tempfile.mkdtemp())
@@ -40,6 +47,7 @@ def sandbox(perm_edit=None, allow=None, kill=False, tickets=None, policy_edit=No
     (tmp / "config/permissions.json").write_text(json.dumps(perms))
     pol = json.loads((tmp / "config/send_policy.json").read_text())
     if live_policy: pol["auto_send_started"] = "2026-10-01"; pol["calendar_verified_for_years"] = [2026]
+    pol["countries"] = {**FIXTURE_CALENDARS, **pol.get("countries", {})}
     if policy_edit: policy_edit(pol)
     (tmp / "config/send_policy.json").write_text(json.dumps(pol))
     (tmp / "config/gatekeeper_public_key.pem").write_bytes(PUB)
@@ -113,6 +121,9 @@ check("blocked: Japan year-end quiet period", "quiet period" in send("it@tokyo.e
 check("blocked: Australia summer shutdown", "quiet period" in send("it@sydney.example", now="2026-12-22T23:30:00+00:00")[1])
 check("allowed: Sydney at 10:30 local on a working day", send("it@sydney.example", now="2026-11-17T23:30:00+00:00")[0] == 0, send("it@sydney.example", now="2026-11-17T23:30:00+00:00")[1])
 check("blocked: country with no calendar", "no send calendar" in send("it@nowhere.example")[1])
+check("shipped send policy and compliance list no countries (a person adds their own)", json.loads((ROOT / "config/send_policy.json").read_text())["countries"] == {} and not [c for c in json.loads((ROOT / "config/compliance.json").read_text())["countries"] if not c.startswith("_")])
+check("blocked: with the shipped country list, even a listed-looking country has no calendar", "no send calendar" in send(policy_edit=lambda p: p.update(countries={}))[1])
+check("blocked: an unverified year is reported before a missing country", "not been verified" in send("it@nowhere.example", policy_edit=lambda p: p.update(calendar_verified_for_years=[]))[1])
 check("blocked: small account written to 10 days ago (one per 28 days)", "cadence" in send(sends=[sent(240, "it@pebble.example")])[1])
 check("allowed: large account written to 10 days ago (one per 7 days)", send("ops@big.example", sends=[sent(240, "ops@big.example")])[0] == 0)
 check("blocked: large account written to 3 days ago", send("ops@big.example", sends=[sent(72, "ops@big.example")])[0] == 2)
@@ -147,6 +158,7 @@ check("capacity: the weekly ceiling comfortably exceeds the most the cadence cou
 def release(review, signoff=True, key=True, graduated=True, verdict="release"):
     tmp = sandbox(perm_edit=lambda p: p["limits"]["scale_send"].update(audit_hold_rate=0))
     comp = json.loads((tmp / "config/compliance.json").read_text())
+    comp["countries"] = {**{c: dict(r) for c, r in FIXTURE_COMPLIANCE.items()}, **comp.get("countries", {})}
     if signoff: comp["legal_signoff"] = {"by": "test"}; comp["countries"]["Singapore"]["service"] = "allow"
     (tmp / "config/compliance.json").write_text(json.dumps(comp))
     if graduated: (tmp / "state/graduated_classes.json").write_text(json.dumps({"classes": {"token-renewal/v1/en": {}}}))
@@ -178,6 +190,7 @@ check("slack to other channel blocked", guard("mcp__slack__post_message", {"chan
 def hold(p): p["capabilities"]["calendar.hold_self"] = "auto"
 check("calendar hold for CSM only allowed when on", guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example"]}, perm_edit=hold)[0] == 0)
 check("calendar invite still blocked when hold is on", guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example", "it@pebble.example"]}, perm_edit=hold)[0] == 2)
+check("the CSM's own address comes from config/company.json (csm.email), not permissions.json", "csm_email" not in json.loads((ROOT / "config/permissions.json").read_text())["limits"] and guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example"]}, perm_edit=hold)[0] == 0)
 check("kill switch stops even reads", guard("mcp__Gmail__search_threads", {}, kill=True)[0] == 2)
 
 # --- profiler

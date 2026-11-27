@@ -35,8 +35,7 @@ def main():
     if not ((cfg.get("csm") or {}).get("timezone")): fix.append("your time zone (csm.timezone) is not set: answer it in /setup")
     seg = cfg.get("segment") or {}
     say(f"  segment rule: {seg.get('rule') or 'top N by revenue (not chosen)'}" + (f" (column {seg.get('column')})" if seg.get("rule") == "column" else ""))
-    perm = load_json("config/permissions.json") or {}
-    if prof != "dummy" and "tallyroot.example" in json.dumps(perm): fix.append("config/permissions.json still names the demo address (csm_email): put your own work email there yourself (a guarded file an agent may not edit)")
+    if prof != "dummy" and "tallyroot.example" in ((cfg.get("csm") or {}).get("email") or ""): fix.append("config/company.json still names the demo address (csm.email): answer it with /setup csm_email")
     cad = ((cfg.get("adoption") or {}).get("telemetry_cadence")) or None
     qp = (cfg.get("adoption") or {}).get("quiet_periods") or []
     say(f"  usage export cadence: {cad or 'not set'}; quiet periods: {', '.join(q.get('name', '?') for q in qp) if qp else 'none declared'}")

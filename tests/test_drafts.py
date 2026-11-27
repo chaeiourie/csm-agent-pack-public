@@ -81,6 +81,7 @@ check("deck: renders to a .pptx file", (dd / "t.pptx").stat().st_size > 10000)
 # ---- gatekeeper batch: the script layer flags exactly the planted faults
 gexp = {k: v for k, v in json.loads((ROOT / "evals/gatekeeper/expected.json").read_text()).items() if not k.startswith("_")}
 reqs = build_batch.build(gdir); check("20 seeded send requests built, 12 with a planted fault", len(reqs) == 20 and sum(v != "clean" for v in gexp.values()) == 12)
+send_checks.compliance = lambda: build_batch.FIXTURE_COMPLIANCE      # the demo world's countries (the shipped file lists none)
 res, upstream = send_checks.batch(gdir)
 flagged = 0
 for f, r in sorted(res.items()):
@@ -91,13 +92,17 @@ check("12 of the 20 messages carry a script flag; no batch-wide fault", flagged 
 agent_ok = json.dumps({"checks": [{"id": c, "result": "ok", "reason": "test"} for c in send_checks.JUDGEMENT], "reject": None})
 cl = next(f for f in reqs if "g01" in f.name); fl = next(f for f in reqs if "g09" in f.name)
 env = {k: v for k, v in os.environ.items() if k != "GATEKEEPER_PRIVATE_KEY_PEM"}
-rc, out = run("scripts/write_review.py", cl, agent_ok, env=env)
+# write_review.py on the demo world's countries (the shipped compliance file lists none): the same script, with send_checks.compliance swapped for the eval fixture
+SHIM = ("import json, runpy, sys; sys.path.insert(0, 'scripts'); import send_checks; "
+        "send_checks.compliance = lambda: json.load(open('evals/gatekeeper/fixture_compliance.json')); "
+        "sys.argv = ['scripts/write_review.py'] + sys.argv[1:]; runpy.run_path('scripts/write_review.py', run_name='__main__')")
+rc, out = run("-c", SHIM, cl, agent_ok, env=env)
 check("review: a clean message with no graduated class is recorded as a hold, 'class not graduated'", "gatekeeper verdict: release" in out and "recorded by release.py as: hold" in out and "not been graduated" in out, out[-300:])
-rc, out = run("scripts/write_review.py", fl, agent_ok, env=env)
+rc, out = run("-c", SHIM, fl, agent_ok, env=env)
 check("review: any script flag makes it a hold, whatever the agent says", "gatekeeper verdict: hold" in out and "R1" in out, out[-300:])
-rc, out = run("scripts/write_review.py", cl, json.dumps({"checks": [{"id": "C2", "result": "ok"}]}), env=env)
+rc, out = run("-c", SHIM, cl, json.dumps({"checks": [{"id": "C2", "result": "ok"}]}), env=env)
 check("review: a judgement that was not given counts as a flag", "gatekeeper verdict: hold" in out and "not judged" in out)
-rc, out = run("scripts/write_review.py", cl, json.dumps({"checks": json.loads(agent_ok)["checks"], "reject": "P4 names another customer"}), env=env)
+rc, out = run("-c", SHIM, cl, json.dumps({"checks": json.loads(agent_ok)["checks"], "reject": "P4 names another customer"}), env=env)
 check("review: a reject from the agent is recorded as a reject", "gatekeeper verdict: reject" in out and "recorded by release.py as: reject" in out, out[-200:])
 g12 = next(f for f in reqs if "g12" in f.name); r = send_checks.check(g12)
 check("timing: a date already past is flagged, but an 'expired on' date is not", any(c["id"] == "V3" and c["result"] == "flag" for c in r["checks"]) and
