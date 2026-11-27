@@ -130,5 +130,29 @@ check("setup: a hybrid unit (seats and devices, seat/device, seats + devices) is
       all(_unit(x).startswith("BAD") and "price" in _unit(x) for x in ("seats and devices", "seat/device", "seats + devices", "seats, devices")))
 check("setup: a unit and its plural, irregular or not, still reads as one thing", _unit("person, people") == {"singular": "person", "plural": "people"} and _unit("seat/seats") == {"singular": "seat", "plural": "seats"} and _unit("agent seats")["singular"] == "agent seat")
 
+_junk = [[None], [1, 2], [[1], [2]], [{"a": 1}], [{"name": None}], {"x": [1]}, [True], 5, 3.5]
+def _raises_other(q, v):
+    try: q["parse"](v, {}); return False
+    except _si.Bad: return False
+    except Exception: return True
+_escaped = sorted({q["id"] for q in _si.QUESTIONS for v in _junk if _raises_other(q, v)})
+check("setup: a malformed list (numbers, blanks, nested, wrong-shaped dicts) is a plain question back for every question, never a traceback", not _escaped, _escaped)
+check("setup: a competitor short form that is an ordinary word ('Beacon' for Beacon Hill Systems) is matched with its capital letter only; ordinary_word false keeps it ordinary",
+      _si.p_comp_details({"Beacon Hill Systems": {"aliases": ["Beacon", "BHS"], "competes_with": ["X"], "tier": "primary", "pillar": "p1"}}, {"competitors": [{"name": "Beacon Hill Systems"}], "core_product": {"name": "X"}, "pillars": [{"id": "p1", "name": "Cat"}]})["Beacon Hill Systems"].get("exact_case_aliases") == ["Beacon"])
+check("dates: an Excel serial day number reads as a date (45000 is 2023-03-15, 46338.5 is 2026-11-12) and a short number is not a date",
+      str(common.parse_date("45000")) == "2023-03-15" and str(common.parse_date("46338.5")) == "2026-11-12" and common.parse_date("1234") is None and common.parse_date("99999") is None)
+import draft_lib
+_aid = next(iter(draft_lib.accounts()))
+_real = draft_lib.load_json
+def _blank_load(path, *a, **k):
+    d = _real(path, *a, **k)
+    if str(path) == f"data/accounts/{_aid}.json" and d:
+        d = {**d, "contacts": [{"first_name": "", "last_name": "", "title": "", "role": "", "email": "", "status": ""}]}
+    return d
+draft_lib.load_json = _blank_load
+try: _txt = " | ".join(f["text"] for f in draft_lib.fact_sheet(_aid)["facts"] if f["kind"] == "contact")
+finally: draft_lib.load_json = _real
+check("fact sheet: a contact with blank fields never prints None or empty brackets", "None" not in _txt and "()" not in _txt and "name not available" in _txt, _txt)
+
 print(f"\n{len(fails)} failed" if fails else "\nall rehearsal-fix checks passed")
 sys.exit(1 if fails else 0)
