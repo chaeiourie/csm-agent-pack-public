@@ -223,5 +223,16 @@ finally: _hs.accounts, _hs.load_json = _oa, _ol
 check("green churn: a champion who left on a Green account is flagged with its ARR, its share of the portfolio's ARR (30% and 10% of 1000) and a rank by that share; accounts without the flag get none",
       _out["A"]["champion_watch"]["share_pct"] == 30.0 and _out["A"]["champion_watch"]["rank"] == 1 and _out["B"]["champion_watch"]["share_pct"] == 10.0 and _out["B"]["champion_watch"]["rank"] == 2 and _out["C"]["champion_watch"] is None, _out["A"].get("champion_watch"))
 
+import draft_lib as _dl
+_res = []
+_rec = lambda name, result, detail="": _res.append((name, result, detail))
+_f = [{"text": "No device reading since 2026-09-30: 45 days", "evidence": [{"quote": "last device reading 2026-09-30"}]}]
+_dl.situation_claim_check("Your vans are off the road because the feed stopped.", _f, _rec)
+_dl.situation_claim_check("There has been no device reading since 2026-09-30.", _f, _rec)
+_dl.situation_claim_check("Your vans are off the road.", [{"text": "Dispatcher said vans are off the road since the storm", "evidence": []}], _rec)
+check("verifier N10: 'vans off the road' with nothing on file fails; a plain statement of the reading passes; the same words recorded in a listed fact pass",
+      [r[1] for r in _res] == ["fail", "ok", "ok"], _res)
+check("verify-output skill and agent carry the situation-claim rule", "Situation claims" in (ROOT / ".claude/skills/verify-output/SKILL.md").read_text() and "never about this customer" in (ROOT / ".claude/agents/evidence-verifier.md").read_text())
+
 print(f"\n{len(fails)} failed" if fails else "\nall rehearsal-fix checks passed")
 sys.exit(1 if fails else 0)
