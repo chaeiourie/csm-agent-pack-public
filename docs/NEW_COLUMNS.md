@@ -13,3 +13,10 @@ An export changes: a column is renamed, or a new one appears. The pack handles i
 `python3 scripts/accept_data.py status` prints what is assumed, what waits and what was withheld.
 
 Numbers and thresholds (`auto_min_score` 0.67, `auto_margin` 0.25, the shapes, the synonym groups) are defaults chosen by a model: set them in `config/data_contract.json` `flex`.
+
+## Your part
+
+- `python3 scripts/accept_data.py status` lists what is assumed, what waits and what was withheld.
+- For a mapping a rule made: `confirm <source.field>` keeps it (it stops being labelled assumed); `reject <source.field>` drops it (the column stays as extra and is never proposed again).
+- For columns that wait: run the data-mapper (in `/connect`), then `python3 scripts/accept_data.py check`, then `confirm <column id>` for each proposal you agree with. A confirmed map is written to the stack file's aliases, so it is read like any other column from the next ingest. An "ask the owner" proposal you confirm is recorded in `state/mapping/owner_questions.md`; "extra" records that the column is context. `reject <column id>` stops the column being proposed again.
+- Nothing is confirmed for you: each id is spelled out, a refused proposal cannot be confirmed, and every confirmation is logged in `state/mapping/log.jsonl`.
