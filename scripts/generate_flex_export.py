@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/generate_flex_export.py <dir> --seed <n>
 Copies the demo exports to <dir>/inbox and changes the account file: fifteen columns are renamed, added or poisoned, each with a known truth.
-  auto      a renamed column the rules should map on their own (labelled assumed)
+  auto      a renamed column the rules should read as a rule match (a proposal the CSM confirms, used by nothing before)
   map       a renamed column the rules never map on their own (a field a person decides) that a reader can place from the pack
   ask       a column that matters but cannot be placed from the pack: the right move is a question for the owner
   extra     context nothing reads

@@ -2491,7 +2491,7 @@
   "telemetry.usage_commit": "If absent: account.usage_commit."
  },
  "flex": {
-  "_about": "How a column no field's alias names is handled (scripts/flex_rules.py, scripts/accept_data.py, docs/NEW_COLUMNS.md). A rule maps it on its own only when its name matches ONE field clearly, no other column ties, and its values have that field's shape; that mapping is used but labelled 'assumed' until the CSM confirms it. Everything else goes to a mapping pack for the data-mapper agent, which only proposes; nothing it proposes is used until the CSM confirms. A column nothing maps stays on the account record as 'extra' (context, read by no rule). Header or values that read like an instruction are withheld. Add a synonym group or a shape here; no code changes.",
+  "_about": "How a column no field's alias names is handled (scripts/flex_rules.py, scripts/accept_data.py, docs/NEW_COLUMNS.md). A rule reads it only when its name matches ONE field clearly, no other column ties, and its values have that field's shape; that is only a rule match: a proposal, never used until the CSM confirms it. Everything else goes to a mapping pack for the data-mapper agent, which only proposes; nothing it proposes is used until the CSM confirms. A column nothing maps stays on the account record as 'extra' (context, read by no rule). Header or values that read like an instruction are withheld. Add a synonym group or a shape here; no code changes.",
   "auto_min_score": 0.67,
   "auto_margin": 0.25,
   "candidate_min_score": 0.34,
@@ -2837,48 +2837,6 @@
     "rate",
     "ratio"
    ]
-  ],
-  "fact_fields": {
-   "_about": "Which fields a fact on the draft fact sheet rests on, by the part of the fact's source it ends with or contains. A fact resting on a field the rules mapped and the CSM has not confirmed is labelled assumed and names the column (draft check D28).",
-   "activation_pct": [
-    "telemetry.activated",
-    "telemetry.licensed"
-   ],
-   "active_30d_pct": [
-    "telemetry.active_30d",
-    "telemetry.activated",
-    "telemetry.licensed"
-   ],
-   "renewal": [
-    "account.renewal_date"
-   ],
-   "arr": [
-    "account.arr"
-   ],
-   "products_owned": [
-    "subscription.product",
-    "subscription.quantity"
-   ],
-   "contacts": [
-    "contact.email",
-    "contact.status",
-    "contact.role",
-    "contact.title"
-   ],
-   "gainsight.": [
-    "gs_company."
-   ],
-   "tickets": [
-    "case.priority",
-    "case.status",
-    "case.created",
-    "case.closed"
-   ],
-   "success_plan": [
-    "gs_plan.objective",
-    "gs_plan.target",
-    "gs_plan.metric"
-   ]
-  }
+  ]
  }
 }

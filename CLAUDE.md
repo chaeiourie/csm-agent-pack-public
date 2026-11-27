@@ -62,7 +62,7 @@ python3 apps/sentinel/run.py --check-only [--offline | --live] [--force-refresh]
 python3 scripts/setup_stack.py <folder> --name <n>   work out a stack file from any exports
 python3 scripts/api_pull.py config/api_sources/<n>.json [--since <date|last>]   any REST API -> inbox CSV; --since merges only what changed
 python3 scripts/ingest.py [inbox]          exports -> data/accounts/, state/capabilities.*
-python3 scripts/accept_data.py pack | status   new or renamed columns: what a rule mapped (labelled assumed), what waits for the data-mapper, what was withheld (docs/NEW_COLUMNS.md)
+python3 scripts/accept_data.py pack | status | check | confirm <id> | reject <id>   new or renamed columns: conflicts to decide, rule matches (proposals, NOT used until the CSM confirms), what waits for the data-mapper, what was withheld (docs/NEW_COLUMNS.md)
 python3 scripts/history.py status | choose folder <path> | choose runtime_branch | export   where the history is kept (the CSM chooses once; own folder recommended for company data)
 python3 scripts/history.py prune | forget --account <id> | replace --date <d>   a person's, at a terminal; never an agent's
 python3 scripts/compute_trends.py ; python3 scripts/trend_triggers.py   -> data/trends/, signals/trend/<date>.candidates.jsonl (shadow: context only, never a status change)
