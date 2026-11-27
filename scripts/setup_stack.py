@@ -543,6 +543,18 @@ def main():
             hint = likely_meaning(h, src)
             if hint: print(f"        \"{h}\" {hint}")
     if prof["blockers"]: print(f"\nBLOCKED until fixed: required columns missing: {', '.join(prof['blockers'])}. Add the right header under \"aliases\" in the stack file.")
+    try:
+        import connector_lines
+        perms = json.loads((ROOT / "config/permissions.json").read_text())
+        todo = [x for x in connector_lines.servers_in(stack["connectors"].get("read") or []) if connector_lines.status(f"mcp__{x}__get_x", perms) == "blocked"]
+        if todo:
+            lines, _ = connector_lines.lines_for(todo, perms)
+            print("\nConnectors: the guard is default deny, so reading through a connector needs a line in config/permissions.json first. "
+                  "Agents cannot edit that file; you or your admin add these under \"read_allowlist\", then re-run (exports and API pulls need nothing):")
+            for l in lines: print("  " + l.replace("\n", "\n  "))
+            print("  Writing back to your system needs each write tool mapped in tool_map instead: python3 scripts/connector_lines.py explains.")
+    except Exception as e:
+        print(f"\n(connector lines not printed: {e}. Run python3 scripts/connector_lines.py <server> for them.)")
     print(f"\nNext: read the guesses above, edit config/stacks/{name}.json if needed, then run  python3 scripts/ingest.py {args[0]}")
 
 if __name__ == "__main__":
