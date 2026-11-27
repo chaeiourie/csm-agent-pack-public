@@ -93,6 +93,8 @@ python3 scripts/change_watch.py plan | show | mark | carry   which accounts need
 python3 scripts/presettle.py <kind> | merge <kind>   settle clear-cut candidates by rule, tier the rest small or standard
 python3 scripts/run_cost.py record ... | summary     tokens and minutes per agent (no money)
 python3 scripts/setup_interview.py greet | choose | status | next | answer <id> <value> | reopen <id|stage> | summary | apply [--check] | reset   the /setup interview (resumable; state/setup/answers.json; reopen changes one answer later, then apply again)
+python3 scripts/optional_fields.py [inbox] [--md|--json]   optional data fields your exports lack: where each could come from, which checks it would switch on (read-only, never required)
+python3 scripts/setup_guide.py [--check]   docs/SETUP_GUIDE.md, generated from the interview, the data contract and the settings code
 python3 scripts/confirm_csm_email.py [address]   the CSM's own address for the guard; a person's, at a terminal (agents cannot write config/csm_identity.json)
 python3 scripts/allowlist.py propose | confirm   who automatic sends may go to: a script proposes (read-only), a person confirms at a terminal; agents cannot write state/send_allowlist.json
 python3 scripts/setup_interview.py is-demo ; sandbox -- <cmd>   is this the demo profile; run the checks on the demo in a throwaway copy

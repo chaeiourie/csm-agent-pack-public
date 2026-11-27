@@ -115,6 +115,10 @@ for git in (True, False):
           "1 file(s)" in left_.splitlines()[0], left_[:1500])
     check(f"[{label}] apply saves the CSM's address in company.json (csm.email) for the guard to read, asks for no hand edit of permissions.json, and never edits it",
           json.loads((tmp / "config/company.json").read_text())["csm"]["email"] == "ada.brook@pellmoor.example" and '"csm_email"' not in out and (tmp / "config/permissions.json").read_bytes() == (ROOT / "config/permissions.json").read_bytes(), out[-1200:])
+    pj = tmp / "config/personal.local.json"; pd = json.loads(pj.read_text()) if pj.is_file() else {}
+    check(f"[{label}] apply saves the CSM's own name, address, time zone and exports folder in the git-ignored config/personal.local.json, and leaves the guard's csm_identity.json as shipped",
+          pd.get("csm") == {"name": "Ada Brook", "email": "ada.brook@pellmoor.example", "timezone": "Europe/Berlin"} and pd.get("inbox") and "personal.local.json" in out
+          and (tmp / "config/csm_identity.json").read_bytes() == (ROOT / "config/csm_identity.json").read_bytes() and "personal.local.json" in (tmp / ".gitignore").read_text(), out[-900:])
     if git:
         gi = (tmp / ".gitignore").read_text()
         st = subprocess.run(["git", "ls-files", "--", "data/inbox", "signals"], cwd=tmp, capture_output=True, text=True).stdout
