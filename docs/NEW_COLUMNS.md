@@ -1,0 +1,15 @@
+# New or renamed columns
+
+An export changes: a column is renamed, or a new one appears. The pack handles it in three steps, and the first two use no model.
+
+1. **Rules** (`scripts/flex_rules.py`, run inside `profile_data.py` on every ingest). For each column no field's alias names, the rules compare its words with every known name of every field (word overlap after the synonym groups in `config/data_contract.json` `flex`) and check its values against the field's shape: a date, a number, a percentage, an email, an id that joins the account list, or a small set.
+   - A column that names **one** field clearly, with no tie from another field or another column of the same file, and with values of that field's shape, is **mapped and used**, and labelled **assumed** until you confirm it. Ingest says so in its data checks.
+   - A field a person decides is never mapped by a rule (`flex.never_auto`: ids, the name, the segment, the AE owner, the channel, status and priority words, free text).
+   - A column whose **name or values read like an instruction** (`scripts/injection.py`) is **withheld**: not mapped, not kept, never shown to an agent, and its text is not copied into the profile or the pack (the file and the column's position say which one it is).
+   - A column no rule maps stays on the account record as `extra`: context for you and the agents, read by **no** rule.
+2. **The mapping pack** (`state/mapping/pack.json`, rebuilt on every ingest, `python3 scripts/accept_data.py pack`). Every column the rules could not place, with its header, how many rows have a value, what the values look like, up to three short examples (never an email address), and the fields its name might mean. Empty columns, constant columns and a row's own id are left out. A withheld column is listed by id only.
+3. **The data-mapper agent** reads only the pack and `config/data_contract.json`, never the exports, and proposes one of: map it to a field, ask the owner of the export, or leave it as extra. It proposes only; a script checks each proposal mechanically, and nothing it proposes is used by a rule until you confirm it.
+
+`python3 scripts/accept_data.py status` prints what is assumed, what waits and what was withheld.
+
+Numbers and thresholds (`auto_min_score` 0.67, `auto_margin` 0.25, the shapes, the synonym groups) are defaults chosen by a model: set them in `config/data_contract.json` `flex`.

@@ -265,12 +265,13 @@ def resolve(inbox, spec):
         if hits: return str(hits[-1].relative_to(inbox))
     return spec["file"]
 
-def profile(inbox, stack=None):
+def profile(inbox, stack=None, samples=False):
     contract = _contract(root=ROOT)
     stack_name, st = stack_for(inbox, stack)
     prepared = prepare(inbox)
     shared_ok = {norm(h) for h in st.get("shared_columns_ok") or []}      # a column the CSM confirmed may feed two measures
     have, sources, unmapped, unreadable, shared, one_active = {}, {}, {}, {}, [], []
+    filedata, file_sources, spec_fields = {}, {}, {}      # what the new-column rules (flex_rules) need: each file's rows, the sources reading it, their merged fields
     pending_why = {}
     for sname, spec in contract["sources"].items():
         over = st.get("sources", {}).get(sname, {})
@@ -299,6 +300,7 @@ def profile(inbox, stack=None):
                 info["fields"][f] = {"present": ok, "need": spec["fields"][f]["need"]}; have[f"{sname}.{f}"] = ok
         elif path.is_file():
             headers, rows, rnotes = read_csv(path)
+            filedata[spec['file']] = (headers, rows); file_sources.setdefault(spec['file'], []).append(sname); spec_fields[sname] = spec['fields']
             if not headers:           # 0 bytes or no header line: nothing to map, so the source is not assessed (never a crash)
                 for f, fs in spec["fields"].items():
                     info["fields"][f] = {"present": False, "need": fs["need"]}; have[f"{sname}.{f}"] = False
@@ -371,6 +373,8 @@ def profile(inbox, stack=None):
     derived_from = {x.split(":")[0] for x in prepared}
     unmapped = {f: [h for h in v if not (f in derived_from and (WIDE_LICENCE.match(h.strip()) or WIDE_EVENTS.match(h.strip())))]
                 for f, v in unmapped.items() if not f.startswith(DERIVED + "/")}
+    unmapped = {f: v for f, v in unmapped.items() if v}
+    flex = _flex_pass(contract, st, sources, have, unmapped, filedata, file_sources, spec_fields, samples)
     unmapped = {f: v for f, v in unmapped.items() if v}
     derived = {}
     # a source whose required date cannot be read is not assessed (said in the capabilities and the ingest report), rather than read as empty
@@ -449,13 +453,60 @@ def profile(inbox, stack=None):
     cad = cadence(inbox, sources.get("telemetry") or {})
     return {"inbox": str(inbox.relative_to(ROOT)) if inbox.is_relative_to(ROOT) else str(inbox), "sources": sources, "derived": derived,
             "stack": stack_name, "stack_label": st.get("label", stack_name), "value_maps": st.get("value_maps", {}),
-            "use_cases": cases, "blockers": blockers, "unmapped_headers": unmapped, "unreadable_dates": unreadable, "shared_columns": shared, "one_active_count": one_active,
+            "use_cases": cases, "blockers": blockers, "unmapped_headers": unmapped, "flex": flex, "unreadable_dates": unreadable, "shared_columns": shared, "one_active_count": one_active,
             **({"ticket_state": ("not assessed until you confirm how the status values map to open and closed (value_maps_to_confirm; setup_stack.py --force --confirm-values)"
                                  if "case.status" in pending_why else "not available: the ticket export has no status or closed column, so open or closed is not known (R-07 and the status say so)")}
                if (sources.get("case") or {}).get("present") and not have.get("case.status") and not have.get("case.closed") else {}),
             **({"values_to_confirm": sorted(pending_why)} if pending_why else {}),
             "prepared": prepared, "telemetry_cadence": cad, "joins": joins, **({"join_keys": st["join_keys"]} if st.get("join_keys") else {}),
             "summary": {s: sum(1 for c in cases if c["status"] == s) for s in ("active", "degraded", "inactive")}}
+
+def _flex_pass(contract, st, sources, have, unmapped, filedata, file_sources, spec_fields, samples=False):
+    """The new-column rules (scripts/flex_rules.py) on every unmapped column: a clear match with the right values is used and labelled assumed
+    (it is not 'unmapped' any more); a column that reads like an instruction is withheld; the rest waits for the data-mapper and the CSM.
+    A column the stack lists as a guess to confirm, or that the CSM rejected, is left to that flow. Changes info, have and unmapped in place."""
+    import flex_rules
+    cfg = flex_rules.flex_cfg(contract)
+    out = {"auto": [], "pack": [], "withheld": [], "extra": [], "skipped": []}
+    if not cfg or not unmapped: return out
+    acc = sources.get("account") or {}
+    id_col = ((acc.get("fields") or {}).get("id") or {}).get("column")
+    join_ids = set()
+    if acc.get("present") and id_col and acc.get("file") in filedata:
+        join_ids = {re.sub(r"\s+", "", (r.get(id_col) or "")).upper() for r in filedata[acc["file"]][1] if (r.get(id_col) or "").strip()}
+    for file, heads in list(unmapped.items()):
+        if file not in filedata: continue
+        headers, rows = filedata[file]
+        srcs = [s for s in file_sources.get(file, []) if sources[s].get("present")]
+        sf = {s: {f: {"aliases": [f] + list(v.get("aliases") or []), "need": v["need"]} for f, v in spec_fields[s].items()} for s in srcs}
+        skip = set()
+        for s in srcs:
+            skip |= {h for h in heads if norm(h) in {norm(x) for x in ((st.get("to_confirm") or {}).get(s) or {})}}
+            skip |= {h for h in heads if norm(h) in {norm(x) for x in ((st.get("rejected") or {}).get(s) or [])}}
+        ctx = {"cfg": cfg, "join_ids": join_ids, "open_by_source": {s: {f: not have.get(f"{s}.{f}") for f in sf[s]} for s in srcs}}
+        decided = flex_rules.scan_file(sf, heads, rows, ctx, skip=skip)
+        for h in heads:
+            if h in skip: out["skipped"].append({"file": file, "column": h, "why": "already a guess to confirm, or rejected, in the stack file"}); continue
+            d = decided.get(h)
+            if not d: continue
+            base = {"file": file, "column": h, "decision": d["decision"], "field": d["field"], "score": d["score"], "shape": d["shape"], "why": d["why"]}
+            vals = [r.get(h, "") for r in rows]
+            if d["decision"] == "withheld":
+                # the column's own text is the thing that reads like an instruction: it is not copied into the profile; the file and its position say which column
+                out["withheld"].append({**base, "flags": d.get("flags") or [], "column": f"column {headers.index(h) + 1} of the file"})
+                unmapped[file] = [x for x in unmapped[file] if x != h]; continue
+            if d["decision"] == "auto":
+                s, f = d["field"].split(".", 1)
+                fill = round(sum(1 for v in vals if (v or "").strip()) / len(rows), 2) if rows else 0.0
+                sources[s]["fields"][f] = {"present": True, "column": h, "fill": fill, "need": spec_fields[s][f]["need"], "flex": "assumed"}
+                have[d["field"]] = True
+                unmapped[file] = [x for x in unmapped[file] if x != h]
+                out["auto"].append(base); continue
+            sh = flex_rules.shape_of(vals, cfg, join_ids)
+            item = {**base, "sources": srcs, "fill": sh["fill"], "distinct": sh["distinct"], "detail": sh["detail"], "candidates": d.get("candidates") or []}
+            if samples: item["samples"] = flex_rules.sample_values(vals, cfg, sh["shape"])
+            out["pack"].append(item)
+    return out
 
 def _p(x): return plain_name(x)
 
