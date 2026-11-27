@@ -1705,6 +1705,17 @@ def record_inbox(con):
     return [f"your exports folder is recorded as {where} (config/adapters.json inbox): every script reads it when no folder is given"
             + (f", with the stack you confirmed ({stack})" if ad.get("stack") == stack and stack else "")]
 
+def write_personal(A):
+    """Save the person's own settings (name, address, time zone, exports folder) to config/personal.local.json, which git ignores, so an upstream
+    update of this pack merges without touching them. The scripts read it over config/company.json (common.personal). The address is for drafts
+    and the digest: it does NOT become the guard's trusted address, which only scripts/confirm_csm_email.py writes (config/csm_identity.json).
+    Returns lines."""
+    inbox = str((rj(ROOT / "config/adapters.json", {}) or {}).get("inbox") or "data/inbox")
+    csm = {k: v for k, v in (("name", A.get("csm_name")), ("email", A.get("csm_email")), ("timezone", A.get("timezone"))) if isinstance(v, str) and v.strip()}
+    wj(ROOT / "config/personal.local.json", {"_about": "Your own settings. Git ignores this file, so updates to the pack never overwrite it and it is never committed. Read over config/company.json by scripts/common.py. The email is shown in drafts and the digest; the safety guard trusts only the address you confirm with scripts/confirm_csm_email.py. Safe to edit by hand; delete a line to fall back to config/company.json.",
+                                              "csm": csm, "inbox": inbox})
+    return [f"your own settings (name, time zone, address, exports folder) are saved in config/personal.local.json: git ignores it, so pack updates never overwrite it. The safety guard does not read it"]
+
 def restore_demo(root):
     """In a throwaway copy: put the demo back exactly as shipped (config, .gitignore, data, signals, pages)."""
     demo = root / "demo"; man = rj(demo / "MANIFEST.json", {}) or {}
@@ -1720,7 +1731,7 @@ def restore_demo(root):
         (shutil.copytree if src.is_dir() else shutil.copy)(src, dst)
     shutil.rmtree(demo, ignore_errors=True)
 
-SANDBOX_SKIP = {".git", "dist", "worktrees", "state", "actions", "drafts", "decks", "outbox", "reviews", "signals", "site/weekly.html", "site/board.html", "site/brief",
+SANDBOX_SKIP = {".git", "config/personal.local.json", "dist", "worktrees", "state", "actions", "drafts", "decks", "outbox", "reviews", "signals", "site/weekly.html", "site/board.html", "site/brief",
                 "data/accounts", "data/metrics", "data/history", "data/trends", "data/memory", "apps/sentinel/state", "demo/_runtime"}
 
 def cmd_sandbox(args):
@@ -1827,6 +1838,7 @@ def cmd_apply(args):
     print(f"  deck brand: {(r.stdout or r.stderr).strip().splitlines()[0] if (r.stdout or r.stderr).strip() else 'recorded'}")
     for l in archive_demo(A.get("connect") or {}): print(f"  {l}")
     for l in record_inbox(A.get("connect") or {}): print(f"  {l}")
+    for l in write_personal(A): print(f"  {l}")
     st = rj(STATUS, {}) or {}; st.update({"choice": "setup", "applied_at": now(), "company": A["company"]}); st.pop("dirty", None); wj(STATUS, st)
     # report
     for l in brief_report(A): print(l)

@@ -390,6 +390,11 @@ def setup_page():
             items.append(f'<li class="q"><p class="ask">{E(ask)}</p><p class="why"><b>Why it asks:</b> {E(why)}</p><div class="meta">{"".join(pills)}</div></li>')
         stages_html.append(f'<div class="stage"><div class="stage-head"><h2>{nice[sid]}: {E(title.split(":")[0])}</h2><span class="mins">about {mins} min</span></div><p class="muted">{blurb[sid]}</p><ul class="qlist">{"".join(items)}</ul></div>')
     total = sum(m for _, _, m in STAGES)
+    from setup_guide import sources_rows, NEEDS      # the same function writes the field tables of docs/SETUP_GUIDE.md: the site and the guide cannot disagree
+    fields_html = []
+    for sname, file, system, fields in sources_rows():
+        trs = "".join(f'<tr><td><code>{E(f)}</code></td><td>{E(dict(NEEDS)[need])}</td><td>{E(", ".join(al) or "not available")}</td></tr>' for f, need, al, note in fields)
+        fields_html.append(f'<h3>{E(sname)}: {E(system)}</h3><p class="small muted">Usual file: <code>{E(file)}</code></p><div class="table-wrap"><table><thead><tr><th>Field</th><th>Need</th><th>Usually called</th></tr></thead><tbody>{trs}</tbody></table></div>')
     body = f"""
 <section class="sample-head"><div class="wrap">
 <span class="eyebrow">Set-up</span>
@@ -425,6 +430,12 @@ def setup_page():
 <div class="card"><h3>Optional: the weekly market brief</h3><p>Built by this repository&rsquo;s own sentinel app from news feeds you choose, behind a wall from customer data. Nothing from your customers goes into it.</p></div>
 </div>
 <p class="small muted" style="margin-top:14px">Not every export format is verified: the pack ships stand-in stacks for common tools, and your first real ingest will usually need a few fixes. See <a href="limits.html">limits</a>.</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>Every field the pack reads</h2>
+<p class="lede">Only the customer list&rsquo;s id and name are required. A missing field is never guessed: the checks that need it say &ldquo;not assessed&rdquo;. This table is generated from the pack&rsquo;s data contract, and the same table is in <code>docs/SETUP_GUIDE.md</code> in the repository. Once you have exports, <code>python3 scripts/optional_fields.py</code> lists the optional fields yours lack, where each could come from and which checks it would switch on.</p>
+{"".join(fields_html)}
 </div></section>
 
 <section><div class="wrap">

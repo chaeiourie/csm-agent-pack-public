@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
 .mcp.json
+# The person's own settings (scripts/setup_interview.py apply writes it): never committed, never overwritten by a pack update
+config/personal.local.json
 state/writes.jsonl
 state/outbox.jsonl
 outbox/
