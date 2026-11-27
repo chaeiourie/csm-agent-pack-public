@@ -31,8 +31,8 @@ URL = re.compile(r"https?://[^\s<>\"')\]]+")
 EMAIL = re.compile(r"[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
 MONEY_WORDS = re.compile(r"\b(licen[cs]e|licen[cs]es|renewal|renew your contract|invoice|true-up|subscription|contract|quote|purchase)\b", re.I)
-SLIDES = re.compile(r"\b(\d|two|three|four|five|six)[- ]slide", re.I)
-WORDNUM = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+SLIDES = re.compile(r"\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[- ]slide", re.I)
+WORDNUM = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
 
 def ticket_subject_text(t):
     return ('subject "' + t['subject'] + '"') if t.get('subject') else 'subject not available (the export has no subject column)'
@@ -72,10 +72,10 @@ NEG_CLAIM = re.compile(r"\bno\s+(?:price|pricing|discount|term)s?\b[^.\n]{0,60}?
 # A claim about what is happening in the customer's business or fleet that no record says ("vans off the road", "teams standing idle", "losing jobs"): a quiet feed or a low
 # share is a measure, not that consequence. The phrase must appear in a fact on the sheet that the draft lists, else the draft states a consequence nobody recorded.
 SITUATION = re.compile(r"\b(off the road|out of service|standing idle|sitting idle|grounded|laid off|losing (?:jobs|customers|money|business)|out of business|shutting down|shut down|behind schedule|struggling|in trouble|falling apart|can't operate|cannot operate|unable to work)\b", re.I)
-def situation_claim_check(text, used, rec):
+def situation_claim_check(text, used, rec, name="N10 no claim about the customer's situation that no listed fact says"):
     heard = " ".join(f"{f['text']} {json.dumps(f.get('evidence') or [])}" for f in used).lower()
     bad = sorted({m.group(1).lower() for m in SITUATION.finditer(text) if m.group(1).lower() not in heard})
-    rec("N10 no claim about the customer's situation that no listed fact says", "fail" if bad else "ok",
+    rec(name, "fail" if bad else "ok",
         f"states {bad} but no fact in facts_used says it: say what is measured (the reading, the date) and leave the consequence out, or list the fact that records it" if bad else "")
 
 def neg_claim_check(text, rec):
@@ -219,6 +219,13 @@ def check_internal_note(path, h, body, rec):
     elif left: rec("D18 placeholders left in the text", "warn", f"{left}: fine for the CSM to complete before pasting")
     if re.search(r"no date given|no date available|date not given", text, re.I):
         rec("N6 no 'no date given' line", "warn", "the note prints 'no date given': when no date is available, leave the 'By when' line out instead")
+    if h.get("deck"):      # a review deck travels with an internal note to the CSM (audience self): the deck rules apply to it as to any deck
+        sp = Path(path).parent / f"{aid}.facts.json"; sheet = json.loads(sp.read_text()) if sp.is_file() else None
+        deck_n = deck_checks(h, aid, sheet, a["segment"], rec)
+        plan = Path(path).parent / f"{aid}.plan.md"
+        said = [WORDNUM.get(x.lower(), int(x) if x.isdigit() else None) for x in SLIDES.findall(body + ("\n" + plan.read_text() if plan.is_file() else ""))]
+        wrong = sorted({n for n in said if n is not None and n not in (deck_n or {0})})
+        if said: rec("D20 the slide count stated in the plan and the note matches the deck", "fail" if wrong else "ok", f"text says {wrong} slides; the deck has {sorted(deck_n) if deck_n else 'no deck file'}" if wrong else "")
 
 def send_request(header, body):
     return {"to": [header["to"]], "subject": header["subject"], "body": body}
@@ -640,6 +647,49 @@ def deck_notes_check(cp):
     except Exception as e: return "fail", f"D24 the customer deck could not be read ({e}): re-render it with scripts/render_deck.py"
     return ("fail", "D24 the customer deck carries speaker notes: re-render it with scripts/render_deck.py") if has else ("ok", "")
 
+STATUS_WORDS = re.compile(r"\b(at risk|behind|overdue|past due|late|slipped|slipping|missed|off track|red|struggling|failed|failing)\b", re.I)
+
+def deck_status_wording_check(spec, sheet):
+    """A customer slide uses no status or lateness wording that no customer-safe fact it cites carries. The plan's status wording and a missed date are the
+    CSM's read of the plan (review_facts marks them not customer-safe); a slide may state the objective and its due date and leave the verdict to the meeting.
+    Returns the offending (slide number, words); appendix slides are the CSM's copy and are not checked."""
+    import render_deck
+    facts = {f["id"]: f for f in sheet.get("facts", [])}; bad = []
+    for n, sl in enumerate(spec.get("slides") or [], 1):
+        if sl.get("type") == "appendix": continue
+        safe_text = " ".join(facts[i]["text"] for i in sl.get("evidence", []) if i in facts and facts[i]["customer_safe"]).lower()
+        hits = sorted({m.group(1).lower() for t in render_deck.slide_texts(sl) for m in STATUS_WORDS.finditer(t)} - {w for w in {m.group(1).lower() for m in STATUS_WORDS.finditer(safe_text)}})
+        if hits: bad.append((n, hits))
+    return bad
+
+def deck_checks(h, aid, sheet, segment, rec):
+    """The deck named in a draft or internal note header: D19 (valid for its kind), D19b (no other customer), D19c (a review, meeting or leave-behind deck is for a
+    white-glove account), D19d (no status wording the cited safe facts do not carry), N10 on the slide text, D24 (no notes in the customer copy). Returns the set of slide counts the text may state (the CSM copy, and the customer copy without its appendix), or None."""
+    if not h.get("deck"): return None
+    import render_deck
+    dp = ROOT / h["deck"]
+    if not dp.is_file(): rec("D19 the deck named in the header exists", "fail", f"{h['deck']} not found"); return None
+    spec = json.loads(dp.read_text()); kind = render_deck.kind_of(spec)
+    probs = render_deck.problems(spec, sheet, has_open_risk=render_deck.growth_closed(sheet) if sheet else False)
+    deck_n = {len(spec.get("slides", [])), len([x for x in spec.get("slides", []) if x.get("type") != "appendix"])}      # a count stated for the customer copy or for the CSM's copy is true
+    rec("D19 the deck is valid: two to four slides, evidenced numbers, shape allowed", "fail" if probs else "ok", "; ".join(probs))
+    dl = leak_check(json.dumps(spec), aid)
+    rec("D19b nothing from another customer in the deck", "fail" if dl else "ok", "; ".join(dl))
+    if kind != "engagement":
+        rec("D19c a review, meeting or leave-behind deck is for a white-glove account", "fail" if segment != "white_glove" else "ok", f"the account is {segment}: only the CSM presents these decks" if segment != "white_glove" else "")
+    if sheet is not None:
+        bad = deck_status_wording_check(spec, sheet)
+        rec("D19d no slide uses status or lateness wording that a customer-safe fact it cites does not carry", "fail" if bad else "ok",
+            "; ".join(f"slide {n} says {w}" for n, w in bad) + ": the plan's status and a missed date are the CSM's read of the plan; state the objective and its due date, and leave the verdict to the meeting" if bad else "")
+        facts = {f["id"]: f for f in sheet.get("facts", [])}
+        cited = [facts[i] for sl in spec.get("slides") or [] if sl.get("type") != "appendix" for i in sl.get("evidence", []) if i in facts] + [facts[i] for i in h.get("facts_used", []) if i in facts]
+        situation_claim_check("\n".join(t for sl in spec.get("slides") or [] if sl.get("type") != "appendix" for t in render_deck.slide_texts(sl)), cited, rec,
+                              "N10b no claim about the customer's situation on a slide that no cited fact says")
+    cp = dp.with_name(dp.name.replace(".deck.json", ".pptx")) if dp.name.endswith(".deck.json") else None
+    st, why = deck_notes_check(cp)
+    rec("D24 the customer deck carries no speaker notes", st, why)
+    return deck_n
+
 WATCH_CUSTOMER_PLAYS = ("green-check-in",)      # docs/GREEN_CHURN.md rule 6: customer copy of a watch play
 WATCH_WORDS_RE = re.compile(r"\b(risk|risks|churn|churning|churned|silent|silence|quiet|scores?)\b", re.I)
 
@@ -668,6 +718,18 @@ def judgement_checks(path, h, body, rec):
     if ex: src += " " + ex.group(1)
     shared = sorted(_runs(_words(split_internal(body)[0] if is_internal_note(h) else body)) & _runs(_words(src)))
     rec("D27 the wording is the drafter's own, not copied from the playbook or the skill's example", "fail" if shared else "ok", f"{len(shared)} run(s) of {COPY_WORDS} or more words copied, e.g. '{shared[0]}'" if shared else "")
+    if h.get("deck") and (ROOT / h["deck"]).is_file():      # the deck's own words: not a run copied from a deck skill's worked example
+        import render_deck
+        spec = json.loads((ROOT / h["deck"]).read_text()); dwords = []
+        for sl in spec.get("slides") or []:
+            for t in render_deck.slide_texts(sl): dwords += _words(t) + ["|"]
+        dwords += _words(spec.get("footer"))
+        ex_src = ""; pat = re.compile(r'"(?:heading|bullets|label|note|value|title|subtitle|items|footer)"\s*:\s*(\[[^\]]*\]|"[^"]*")')
+        for sk in ("deck-builder", "qbr-builder", "meeting-deck"):
+            f = ROOT / ".claude/skills" / sk / "SKILL.md"
+            if f.is_file(): ex_src += " ".join(pat.findall(f.read_text())) + " "
+        dshared = sorted(r for r in _runs(dwords) & _runs(_words(ex_src)) if "|" not in r)
+        rec("D27b the deck's wording is the drafter's own, not copied from a deck skill's worked example", "fail" if dshared else "ok", f"{len(dshared)} run(s) of {COPY_WORDS} or more words copied, e.g. '{dshared[0]}'" if dshared else "")
 
 def check_draft(path):
     """Every mechanical check on one draft. Returns {"checks": [{check, result: ok|fail|warn, detail}], ...}."""
@@ -678,8 +740,9 @@ def check_draft(path):
         return {"draft": str(path), "checks": [{"check": "D1 header and body parse", "result": "fail", "detail": str(e)}], "header": None}
     if is_internal_note(h):
         check_internal_note(path, h, body, rec); judgement_checks(path, h, body, rec)
+        skipped = INTERNAL_SKIPPED if not h.get("deck") else [x for x in INTERNAL_SKIPPED if not x.startswith("D19/D20/D24")]
         return {"draft": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path), "account_id": h.get("account_id"), "date": day, "header": h, "checks": out, "kind": "internal_note",
-                "skipped": INTERNAL_SKIPPED, "draft_sha256": sha(path), "send_request_sha256": None, "words": len(split_internal(body)[0].split())}
+                "skipped": skipped, "draft_sha256": sha(path), "send_request_sha256": None, "words": len(split_internal(body)[0].split())}
     miss = [k for k in REQUIRED if k not in h]
     rec("D1 header has every required field", "fail" if miss else "ok", f"missing: {miss}" if miss else "")
     aid = h.get("account_id"); a = load_json(f"data/accounts/{aid}.json") if aid else None
@@ -773,24 +836,11 @@ def check_draft(path):
     if unresolved: rec("D18 placeholders left in the text", "fail", f"{unresolved}: a vocabulary placeholder was not resolved; read the play through scripts/render_playbook.py")
     elif left: rec("D18 placeholders left in the text", "warn", f"{left}: fine in a draft for the CSM to complete; never in a send request")
     # deck
-    deck_n = None
-    if h.get("deck"):
-        import render_deck
-        dp = ROOT / h["deck"]
-        if not dp.is_file(): rec("D19 the deck named in the header exists", "fail", f"{h['deck']} not found")
-        else:
-            spec = json.loads(dp.read_text()); probs = render_deck.problems(spec, sheet, has_open_risk=render_deck.growth_closed(sheet) if sheet else False)
-            deck_n = len(spec.get("slides", []))
-            rec("D19 the deck is valid: two to four slides, evidenced numbers, shape allowed", "fail" if probs else "ok", "; ".join(probs))
-            dl = leak_check(json.dumps(spec), aid)
-            rec("D19b nothing from another customer in the deck", "fail" if dl else "ok", "; ".join(dl))
-            cp = dp.with_name(dp.name.replace(".deck.json", ".pptx")) if dp.name.endswith(".deck.json") else None
-            st, why = deck_notes_check(cp)
-            rec("D24 the customer deck carries no speaker notes", st, why)
+    deck_n = deck_checks(h, aid, sheet, a["segment"], rec)
     plan = path.parent / f"{aid}.plan.md"
     said = [WORDNUM.get(x.lower(), int(x) if x.isdigit() else None) for x in SLIDES.findall(body + ("\n" + plan.read_text() if plan.is_file() else ""))]
-    wrong = sorted({n for n in said if n is not None and n != (deck_n or 0)})    # "no deck (0 slides)" is true when there is no deck
-    if said: rec("D20 the slide count stated in the plan and the email matches the deck", "fail" if wrong else "ok", f"text says {wrong} slides; the deck has {deck_n if deck_n is not None else 'no deck file'}" if wrong else "")
+    wrong = sorted({n for n in said if n is not None and n not in (deck_n or {0})})    # "no deck (0 slides)" is true when there is no deck
+    if said: rec("D20 the slide count stated in the plan and the email matches the deck", "fail" if wrong else "ok", f"text says {wrong} slides; the deck has {sorted(deck_n) if deck_n else 'no deck file'}" if wrong else "")
     judgement_checks(path, h, body, rec)
     return {"draft": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path), "account_id": aid, "date": day, "header": h, "checks": out,
             "draft_sha256": sha(path), "send_request_sha256": request_digest(send_request(h, body)) if not miss else None, "words": words}
