@@ -5,7 +5,7 @@ Nothing here writes a word of a deck. Each check reads the agent's deck spec (de
 (<name>.pptx and <name>.pdf beside the spec), and answers ok, fail or warn (warn: something the check needs is not there yet, such as the rendered file).
 
 Which K is new and which gives an existing rule its code (a K never re-implements a rule another check owns, so the two cannot disagree):
-  K1  named view of render_deck.kind_problems (the rule the renderer refuses on; D19 includes it)
+  K1  named view of render_deck.kind_problems (the rule the renderer refuses on; D19 includes it), plus leave_behind_problems for a leave-behind (readable with no presenter)
   K2  new: the agent's agenda matches the headings of the slides that follow
   K3  named view of render_deck.number_problems (numbers in a cited, customer-safe fact; D19 includes it)
   K4  extends D24: the customer copy (.pptx, and .pdf when there is one) has no notes, no evidence ids, no appendix text
@@ -153,7 +153,7 @@ def run(spec, sheet=None, cp=None, pdf=None, leak=None, has_open_risk=False):
     res = []
     def add(code, probs, note_warn=""):      # a fail wins; a warn (note_warn) is for the verifier to answer
         res.append((code, FAIL if probs else (WARN if note_warn else OK), "; ".join(probs) or note_warn))
-    add("K1", R.kind_problems(spec))
+    add("K1", R.kind_problems(spec) + R.leave_behind_problems(spec))
     af, aw = agenda_problems(spec); add("K2", af, "; ".join(aw))
     add("K3", R.number_problems(spec, sheet) if sheet is not None else [], "" if sheet is not None else "not checked: no fact sheet for this deck")
     probs, note = customer_copy_problems(spec, cp, pdf); add("K4", probs, note)

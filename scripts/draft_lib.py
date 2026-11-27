@@ -762,7 +762,7 @@ def judgement_checks(path, h, body, rec):
             for t in render_deck.slide_texts(sl): dwords += _words(t) + ["|"]
         dwords += _words(spec.get("footer"))
         ex_src = ""; pat = re.compile(r'"(?:heading|bullets|label|note|value|title|subtitle|items|footer)"\s*:\s*(\[[^\]]*\]|"[^"]*")')
-        for sk in ("deck-builder", "qbr-builder", "meeting-deck"):
+        for sk in ("deck-builder", "qbr-builder", "meeting-deck", "leave-behind"):
             f = ROOT / ".claude/skills" / sk / "SKILL.md"
             if f.is_file(): ex_src += " ".join(pat.findall(f.read_text())) + " "
         dshared = sorted(r for r in _runs(dwords) & _runs(_words(ex_src)) if "|" not in r)

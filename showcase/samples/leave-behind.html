@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample leave-behind</title>
+<meta name="description" content="A customer leave-behind PDF written by the engagement-drafter on a fictional usage-priced company, checked by the evidence-verifier.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+<a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true">&#10003;</span>CSM agent pack</a>
+<nav class="nav" aria-label="Main"><a href="../index.html">Overview</a><a href="../setup.html">Set-up</a><a href="../how-it-works.html">How it works</a><a href="../guardrails.html">Guardrails</a><a href="../improvements.html">What's new</a><a href="../samples/index.html" aria-current="page">Samples</a><a href="../limits.html">Honest limits</a></nav>
+</div></header>
+<main>
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow"><a href="index.html" style="text-decoration:none">Samples</a> / Streamwell, fictional</span>
+<nav class="ctype" aria-label="Company type of the sample"><span class="ctype-l">Show the pack on a company that is</span><div class="ctype-t"><a href="../samples/index.html"><b>Seat-priced</b><span>Tallyroot</span></a><a href="../samples/device/index.html"><b>Device-priced</b><span>Marrowlake</span></a><a href="../samples/usage/index.html" aria-current="true"><b>Usage-priced</b><span>Streamwell</span></a></div></nav>
+<h1 style="font-size:clamp(1.8rem,4vw,2.5rem)">A leave-behind the agent drafts</h1>
+<p class="lede">A leave-behind is what a customer keeps and reads alone: three to six slides that make sense with nobody presenting, delivered as a PDF the CSM sends. Every word is the engagement-drafter&rsquo;s; the pack&rsquo;s scripts only compute the figures, check the deck and lay it out. Nothing here was sent.</p>
+<p class="provenance"><b>Source:</b> <code>showcase/examples/agent_runs/leave_behind</code> in the pack: the deck spec, the plan, the cover note and the verdicts, as the agents and scripts made them.</p>
+</div></section><section style="border-top:0;padding-top:0"><div class="wrap">
+<div class="notice" style="margin-top:0"><b>How this was made, plainly.</b> A person asked for it the way a CSM would with <code>/prep &lt;account&gt; leave-behind</code>, as a demonstration: nothing schedules a leave-behind. The drafter weighs the request like any deck and may decline when there is nothing worth leaving. The pack holds no record of meetings, so a leave-behind retells one only when the CSM says what it covered; here no meeting was given, so none is retold. This one is on the invented Streamwell data (a company that prices on usage volume). The agent chose the slides and wrote every word; the evidence-verifier checked it. The renderer refuses a slide that is only a heading, wording that points at a presenter or notes, and commercial wording. The slides use the pack&rsquo;s neutral default look. The customer and everyone in it are invented; this page shows only the customer copy, never the CSM&rsquo;s copy with notes and evidence. More decks: <a href="decks.html">Decks the agents draft</a> and <a href="meeting-deck.html">a meeting deck</a>.</div>
+<div class="draft-block"><h2>Kestrel Payments (Streamwell): 3 slides</h2>
+<p><span class="badge pass">Verifier: pass</span> <span class="badge info">Held for the CSM: never sent</span></p>
+<p><b>What it is for.</b> Leave Kestrel Payments one dated page of their API call volume, with one question about what else they would like to see.</p>
+<p class="muted"><b>Why this shape.</b> Where you stand, cut to the one measure the fact sheet can show: four dated monthly readings. No meeting, success plan or open ticket is on record. <b>Left out on purpose:</b> Renewal timing, status and risk wording, support detail, any product or growth topic, any cause or direction for the readings, the contact&#x27;s name (not available).</p>
+<p class="small muted"><span class="badge fail">First check: fail</span> The verifier stopped the first version: <i>J1: Slide 3 bullet Month-end readings can sit above or below the days around them is a general statement about the data that no cited fact supports (F19 holds only four readings, no daily series), and it is also wrong for the 25 November reading, which is not a month-end. Slide 4 and the email refer&hellip;</i> The revision was stopped too (<a href="leave_behind_files/drafts/SW-011-leave-behind.second-fail.verdict.json">second verdict</a>), and the pack drops a draft after two fails, so the drafter wrote a fresh one from the facts: the version shown, which the verifier passed. <a href="leave_behind_files/drafts/SW-011-leave-behind.first-fail.verdict.json">The first verdict</a>.</p>
+<div class="grid g3" style="margin:14px 0"><a href="leave_behind_files/decks/SW-011-leave-behind-1.png"><img src="leave_behind_files/decks/SW-011-leave-behind-1.png" alt="Slide 1 of 3: API call volume at Kestrel Payments, August to November 2026" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block"></a><a href="leave_behind_files/decks/SW-011-leave-behind-2.png"><img src="leave_behind_files/decks/SW-011-leave-behind-2.png" alt="Slide 2 of 3: Four readings of API calls, the latest in each month, the last one from 25 November 2026" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block"></a><a href="leave_behind_files/decks/SW-011-leave-behind-3.png"><img src="leave_behind_files/decks/SW-011-leave-behind-3.png" alt="Slide 3 of 3: Tell us what else you would like this page to show" loading="lazy" style="width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block"></a></div>
+<p class="small"><a href="leave_behind_files/decks/SW-011-leave-behind.pdf">Download PDF (the file the CSM sends)</a> &middot; <a href="leave_behind_files/decks/SW-011-leave-behind.pptx">Download .pptx (customer copy)</a> &middot; <a href="leave_behind_files/decks/SW-011-leave-behind.deck.json">Deck spec (what the agent wrote)</a> &middot; <a href="leave_behind_files/drafts/SW-011-leave-behind.md">The cover note it goes with</a> &middot; <a href="leave_behind_files/plans/SW-011.plan.md">The agent&rsquo;s plan</a> &middot; <a href="leave_behind_files/drafts/SW-011-leave-behind.verdict.json">Verifier verdict</a></p>
+<p class="provenance small"><b>Source:</b> <code>decks/SW-011-leave-behind.deck.json</code> written by the engagement-drafter; laid out by <code>scripts/render_deck.py</code>; previews by <code>scripts/deck_previews.py</code>; verdict recorded by the evidence-verifier.</p></div>
+</div></section>
+</main>
+<footer class="site-foot"><div class="wrap">
+<p>All customers, contacts and data shown on this site belong to three invented companies with fictional data: <b>Tallyroot</b> (seat-priced), <b>Marrowlake</b> (device-priced) and <b>Streamwell</b> (usage-priced). Every address ends in <code>.example</code>. Nothing on this site was sent to anyone.</p>
+<p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source. Built from pack commit <code>4d9cf52</code>.</p>
+</div></footer>
+
+</body>
+</html>
