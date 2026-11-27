@@ -81,9 +81,9 @@ Questions: Are they live: how much of what they licensed is in use, as of when? 
 Facts: licensed against enrolled or active counts, `monthly` series, `support_summary` when safe, first features in use.
 Shape: Prepare or Fix. Typical slides: title; where you are against what you licensed; what is working; what is not yet working (table: item, status, next step; unknown statuses read "not available"); the next 30 days; where to get help (links only from config/resources.json; where none exists, no link).
 
-Worked example (invented seat-priced customer):
+Worked example (invented licence-priced customer):
 1. Title.
-2. "Fifty-two of your eighty seats are in use after eight weeks" - kpi tile with the dated reading.
+2. "Fifty-two of your eighty licences are in use after eight weeks" - kpi tile with the dated reading.
 3. "Two features are live and two are not yet" - table with "not available" where no reading exists.
 4. "Setting up the shared reports is the smallest step to the next gain" - three bullets of steps.
 5. "The next 30 days" - steps by role.
