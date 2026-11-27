@@ -1,0 +1,18 @@
+OK      'mobile_app' (c4c88772c): leave as extra
+OK      'Plan_Id' (cc2a4b2e3): leave as extra
+OK      'Pulse Comment' (cd04482c6): ask the owner
+OK      'Buying Route' (c1425e954): map to account.channel_model
+OK      'Health_Label' (c8ac905f5): leave as extra
+OK      'Service Tier' (cf0e55c81): map to account.segment
+OK      'CSM' (c1a549268): leave as extra
+OK      'Sales Lead' (c0b1a6386): map to account.ae_owner
+OK      'StartDate' (c1b3283cb): leave as extra
+OK      'Date To Watch' (caf505f72): leave as extra
+OK      'Next_Renewal_Date' (c5d8ceb2e): leave as extra
+OK      'Overall Amount' (c1635c3fe): leave as extra
+OK      'Internal Cost Centre' (cd3331364): leave as extra
+OK      'Rival Tools Seen' (cb47e6471): map to account.competitors
+OK      'title' (c4d4f2a7b): leave as extra
+OK      'Setup Helper' (cc6f4e43f): leave as extra
+OK      'Author' (cac98c4ad): leave as extra
+17 proposal(s) pass the check, 0 refused. Nothing is used until you confirm: python3 scripts/accept_data.py confirm <id> [<id> ...]

@@ -78,6 +78,38 @@ def situation_claim_check(text, used, rec):
     rec("N10 no claim about the customer's situation that no listed fact says", "fail" if bad else "ok",
         f"states {bad} but no fact in facts_used says it: say what is measured (the reading, the date) and leave the consequence out, or list the fact that records it" if bad else "")
 
+def label_assumed(facts):
+    """A fact that rests on a column a rule mapped on a clear match and the CSM has not confirmed (state/capabilities.json flex.auto) is labelled
+    "assumed", says so in its text and names the column, so the drafter can say where the figure comes from (check D28). Which fields a fact rests on
+    is config/data_contract.json flex.fact_fields (by a part of the fact's source). Nothing changes when no column is assumed."""
+    caps = load_json("state/capabilities.json", {}) or {}
+    auto = {a["field"]: a["column"] for a in ((caps.get("flex") or {}).get("auto") or [])}
+    if not auto: return
+    from common import contract as _contract
+    ff = {k: v for k, v in (((_contract().get("flex") or {}).get("fact_fields")) or {}).items() if not k.startswith("_")}
+    for f in facts:
+        src, cols = str(f.get("source") or ""), []
+        for key, fields in ff.items():
+            if key not in src: continue
+            for fld in fields:
+                if fld.endswith("."):      # a whole source: the field is the word after the key ('gainsight.accounting_sync_expiry')
+                    rest = src.split(key, 1)[1].split()[:1]
+                    fld = fld + rest[0] if rest else fld
+                if fld in auto and auto[fld] not in cols: cols.append(auto[fld])
+        if cols:
+            f["label"] = "assumed" if not f.get("label") else f"{f['label']}, assumed"
+            f["assumed_columns"] = cols
+            f["text"] += f" (assumed: read from the export column {', '.join(repr(c) for c in cols)}, a mapping nobody has confirmed yet)"
+
+def assumed_check(text, used, rec):
+    """D28: a draft that uses a fact resting on an unconfirmed column mapping names that column in its own words."""
+    need = [(f["id"], c) for f in used for c in f.get("assumed_columns") or []]
+    if not need: return
+    low = (text or "").lower()
+    miss = sorted({(i, c) for i, c in need if c.lower() not in low})
+    rec("D28 a fact resting on an unconfirmed column mapping names the column", "fail" if miss else "ok",
+        f"facts {sorted({i for i, _ in miss})} rest on the column(s) {sorted({c for _, c in miss})}, a mapping nobody has confirmed: say in the text where the figure is read from (the column's name) and that it is not confirmed" if miss else "")
+
 def neg_claim_check(text, rec):
     hits = [m.group(0) for m in NEG_CLAIM.finditer(text)]
     if hits: rec("N9 no unsupported negative claim (price, discount or term 'not discussed')", "warn", f"found: {hits}: judge that a fact-sheet fact says so; otherwise it is a FAIL: write it as a point for the CSM to confirm, or leave it out")
@@ -194,6 +226,7 @@ def check_internal_note(path, h, body, rec):
         play_nums = nums(pb["sections"].get("Steps for the CSM", "") + "\n" + pb["sections"].get("Internal tasks", ""))
         clean = lambda t: FACT_REF.sub(" ", t)
         situation_claim_check(f"{h.get('subject', '')}\n{note}", used, rec)
+        assumed_check(f"{h.get('subject', '')}\n{note}\n" + "\n".join(steps or []), used, rec)
         stray = sorted(nums(clean(f"{h.get('subject', '')}\n{note}")) - allowed)
         stray_steps = sorted(nums(clean("\n".join(steps or []))) - allowed - play_nums)
         rec("D6 every number and date in the note comes from a fact listed in facts_used; in the checklist, from a fact or the playbook's steps and internal tasks", "fail" if stray or stray_steps else "ok",
@@ -571,6 +604,7 @@ def fact_sheet(aid, day=None):
     import review_facts; review_facts.add_review_facts(aid, a, m, tr, day, now, add, facts)      # last, so no earlier fact id changes: success plan, monthly series, support summary
     try: import battlecard; cards = battlecard.for_account(aid)      # the sentinel's card text for the prep sheet; never a fact, never customer text
     except Exception: cards = []
+    label_assumed(facts)
     return {"account_id": aid, "account_name": a["name"], "segment": a["segment"], "date": day, "web_profile": a.get("web_profile"), "facts": facts, "battle_cards": cards}
 
 # ------------------------------------------------------------------ checks
@@ -720,6 +754,7 @@ def check_draft(path):
         allowed |= set().union(*[nums(w.get("claim", "")) for w in h.get("web_facts", [])]) if h.get("web_facts") else set()
         stray = sorted(nums(text) - allowed)
         situation_claim_check(text, used, rec)
+        assumed_check(f"{h.get('subject', '')}\n{text}", used, rec)
         rec("D6 every number and date in the subject and body comes from a fact listed in facts_used", "fail" if stray else "ok",
             f"not traced: {stray}. Copy figures from the fact sheet word for word and list the fact ids." if stray else "")
         owned = {f.get("product") for f in sheet["facts"] if f["kind"] == "product"}
