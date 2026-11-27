@@ -2,8 +2,8 @@
   "permissions": {
     "deny": [
       "Bash(git push --force*)", "Bash(rm -rf*)", "Bash(curl*)", "Bash(wget*)",
-      "Edit(config/send_policy.json)", "Edit(config/gatekeeper_public_key.pem)", "Edit(state/graduated_classes.json)", "Edit(state/release_tickets.json)",
-      "Write(config/send_policy.json)", "Write(config/gatekeeper_public_key.pem)", "Write(state/graduated_classes.json)", "Write(state/release_tickets.json)"
+      "Edit(config/send_policy.json)", "Edit(config/csm_identity.json)", "Edit(config/gatekeeper_public_key.pem)", "Edit(state/graduated_classes.json)", "Edit(state/release_tickets.json)",
+      "Write(config/send_policy.json)", "Write(config/csm_identity.json)", "Write(config/gatekeeper_public_key.pem)", "Write(state/graduated_classes.json)", "Write(state/release_tickets.json)"
     ],
     "ask": [
       "Edit(.claude/hooks/**)", "Edit(.claude/settings.json)", "Edit(config/permissions.json)", "Edit(config/do_not_contact.json)", "Edit(config/compliance.json)",

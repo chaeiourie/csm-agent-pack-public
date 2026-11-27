@@ -954,7 +954,7 @@ def Q(id_, stage, ask, why, parse, default=None, shape="text", optional=False, p
 QUESTIONS = [
     Q("company", "a", "What is your company called?", "It replaces the demo name everywhere: drafts, the brief and the status board.", p_company),
     Q("csm_name", "a", "What is your name?", "It signs your drafts (you send them yourself) and heads the digest.", p_name),
-    Q("csm_email", "a", "What is your work email? (Used only on drafts and the digest; nothing is sent.) Say skip to leave it out.", "Drafts show it as the sender for you to check.", p_email, optional=True, default=lambda A: ""),
+    Q("csm_email", "a", "What is your work email? (Shown on drafts and the digest; nothing is sent. The safety guard trusts it only after you confirm it once at a terminal.) Say skip to leave it out.", "Drafts show it as the sender for you to check.", p_email, optional=True, default=lambda A: ""),
     Q("timezone", "a", "Which time zone do you work in? A city is fine.", "The daily scan, the digest and every 'today' follow it.", p_tz, default=d_tz),
     Q("core_product", "a", "What is your main product called, and in one line, what does it do?", "Agents name it in drafts; the brief matches market news to it.",
       p_core, shape='{"name", "what", "words" (optional: words customers use for it)} or "Name: one line"', propose="the words customers use for it, from the one line (show them)"),
@@ -1847,7 +1847,7 @@ def leftover_paths():
                       and "_other_company" not in p.parts and "setup" not in p.relative_to(ROOT).parts[:2]]
     return paths
 
-GUARDED = {"permissions.json", "do_not_contact.json", "compliance.json"}
+GUARDED = {"permissions.json", "do_not_contact.json", "compliance.json", "csm_identity.json"}
 
 def leftovers(A=None):
     """Demo names (company, products, competitors, vendors, account ids) and demo-world words in everything a CSM or an agent
@@ -1928,7 +1928,19 @@ def guarded_report(A, base):
     if clines:
         L.append("\nOne line only you may change (these files are guarded: no agent edits them, and set-up did not):")
         L.append(f"  - config/compliance.json describes the demo in its notes (line(s) {', '.join(map(str, clines[:8]))}): read them and write your own before you switch any automatic sending on.")
+    L.extend(identity_report(A))
     return L
+
+def identity_report(A):
+    """The safety guard trusts only the address the CSM confirmed at a terminal (config/csm_identity.json); set-up cannot write it."""
+    mine = str(A.get("csm_email") or "").strip().lower()
+    p = ROOT / "config/csm_identity.json"
+    try: confirmed = str((json.loads(p.read_text()) if p.is_file() else {}).get("email") or "").strip().lower()
+    except ValueError: confirmed = ""
+    if not mine or mine == confirmed: return []
+    return ["\nOne step only you can take: confirm your address for the safety guard, once, in a terminal (no agent can do it for you):",
+            "  python3 scripts/confirm_csm_email.py",
+            "  Until then, calendar holds for yourself are refused and your address is treated like anyone else's." + (" (The guard still trusts the address confirmed before set-up, not yours.)" if confirmed else "")]
 
 def main():
     a = sys.argv[1:]

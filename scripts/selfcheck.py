@@ -36,6 +36,10 @@ def main():
     seg = cfg.get("segment") or {}
     say(f"  segment rule: {seg.get('rule') or 'top N by revenue (not chosen)'}" + (f" (column {seg.get('column')})" if seg.get("rule") == "column" else ""))
     if prof != "dummy" and "tallyroot.example" in ((cfg.get("csm") or {}).get("email") or ""): fix.append("config/company.json still names the demo address (csm.email): answer it with /setup csm_email")
+    try: _ident = str((json.loads((ROOT / "config/csm_identity.json").read_text()) or {}).get("email") or "").strip().lower()
+    except (OSError, ValueError): _ident = ""
+    _mine = str(((cfg.get("csm") or {}).get("email")) or "").strip().lower()
+    if _mine and _mine != _ident: fix.append("the safety guard does not yet trust your address (config/csm_identity.json): run python3 scripts/confirm_csm_email.py yourself in a terminal, once")
     cad = ((cfg.get("adoption") or {}).get("telemetry_cadence")) or None
     qp = (cfg.get("adoption") or {}).get("quiet_periods") or []
     say(f"  usage export cadence: {cad or 'not set'}; quiet periods: {', '.join(q.get('name', '?') for q in qp) if qp else 'none declared'}")

@@ -1,0 +1,6 @@
+{
+ "_about": "The CSM's own address as the safety guard trusts it: a calendar event whose only attendee is this address is the CSM's own hold, and this address is never counted as a customer recipient. Written only by python3 scripts/confirm_csm_email.py, which a person runs at a terminal; no agent or script may change it (.claude/settings.json denies edits). config/company.json csm.email is what drafts and the digest show; it is not trusted here.",
+ "email": "csm@tallyroot.example",
+ "confirmed_by": "the demo (fictional)",
+ "confirmed_at": null
+}

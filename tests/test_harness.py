@@ -36,7 +36,7 @@ FIXTURE_CALENDARS = {
     "Japan":     {"tz": "Asia/Tokyo", "workdays": [0,1,2,3,4], "fixed_holidays": ["01-01","01-02","01-03","11-03","11-23"], "quiet_periods": [["12-28","01-04"]]}}
 FIXTURE_COMPLIANCE = {c: {"service": "hold", "laws_to_review": ["fixture"]} for c in FIXTURE_CALENDARS}
 
-def sandbox(perm_edit=None, allow=None, kill=False, tickets=None, policy_edit=None, sends=None, pause=False, dnc=None, live_policy=True):
+def sandbox(perm_edit=None, allow=None, kill=False, tickets=None, policy_edit=None, sends=None, pause=False, dnc=None, live_policy=True, files=None):
     """A throwaway copy of the hooks, config and scripts, so tests never touch real state."""
     tmp = Path(tempfile.mkdtemp())
     for d in (".claude", "config", "scripts"): shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -57,6 +57,9 @@ def sandbox(perm_edit=None, allow=None, kill=False, tickets=None, policy_edit=No
     if dnc: (tmp / "config/do_not_contact.json").write_text(json.dumps(dnc))
     if pause: (tmp / "state/SEND_PAUSE").write_text("paused")
     if kill: (tmp / "state/KILL_SWITCH").write_text("stop")
+    for rel, body in (files or {}).items():
+        if body is None: (tmp / rel).unlink(missing_ok=True)
+        else: (tmp / rel).write_text(body)
     return tmp
 
 def guard(tool, tool_input, **kw):
@@ -190,7 +193,15 @@ check("slack to other channel blocked", guard("mcp__slack__post_message", {"chan
 def hold(p): p["capabilities"]["calendar.hold_self"] = "auto"
 check("calendar hold for CSM only allowed when on", guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example"]}, perm_edit=hold)[0] == 0)
 check("calendar invite still blocked when hold is on", guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example", "it@pebble.example"]}, perm_edit=hold)[0] == 2)
-check("the CSM's own address comes from config/company.json (csm.email), not permissions.json", "csm_email" not in json.loads((ROOT / "config/permissions.json").read_text())["limits"] and guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example"]}, perm_edit=hold)[0] == 0)
+check("the guard's CSM address comes from config/csm_identity.json (confirmed at a terminal), not permissions.json", "csm_email" not in json.loads((ROOT / "config/permissions.json").read_text())["limits"] and json.loads((ROOT / "config/csm_identity.json").read_text())["email"] == "csm@tallyroot.example" and guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example"]}, perm_edit=hold)[0] == 0)
+_co = json.loads((ROOT / "config/company.json").read_text()); _co.setdefault("csm", {})["email"] = "it@pebble.example"
+check("a customer's address written into company.json csm.email does not pass as the CSM's own hold", guard("mcp__Google_Calendar__create_event", {"attendees": ["it@pebble.example"]}, perm_edit=hold, files={"config/company.json": json.dumps(_co)})[0] == 2)
+_rc, _out = guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example"]}, perm_edit=hold, files={"config/csm_identity.json": None})
+check("with no confirmed address, even the CSM's own hold is refused and the message names the terminal step", _rc == 2 and "confirm_csm_email.py" in _out, _out)
+_r = subprocess.run([sys.executable, str(ROOT / "scripts/confirm_csm_email.py"), "x@y.example"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+check("confirm_csm_email.py refuses without a terminal (no agent can confirm the address)", _r.returncode != 0 and "REFUSED" in (_r.stderr + _r.stdout) and json.loads((ROOT / "config/csm_identity.json").read_text())["email"] == "csm@tallyroot.example", _r.stderr)
+_deny = json.loads((ROOT / ".claude/settings.json").read_text())["permissions"]["deny"]
+check("settings.json denies agent Edit and Write of config/csm_identity.json", "Edit(config/csm_identity.json)" in _deny and "Write(config/csm_identity.json)" in _deny)
 check("kill switch stops even reads", guard("mcp__Gmail__search_threads", {}, kill=True)[0] == 2)
 
 # --- profiler

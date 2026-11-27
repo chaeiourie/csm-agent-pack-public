@@ -45,7 +45,7 @@ once, then answer what they asked. If it prints NO GREETING, say nothing about s
    A win (W-01 to W-06, docs/WINS.md) is its own script trigger, not a shadow candidate. It never changes a status, never
    states a cause, never thanks anyone for the change, and is held while the account or its recipient has a live problem.
 8. If you need to edit .claude/hooks/, .claude/settings.json, config/permissions.json,
-    config/do_not_contact.json or config/compliance.json, provide the possible impact around data leakage, token cost, and access rights for the user, then request for permission before editing.
+    config/do_not_contact.json, config/compliance.json or config/csm_identity.json, provide the possible impact around data leakage, token cost, and access rights for the user, then request for permission before editing.
 9. The run date is the "as of" date compute_metrics.py prints; use it for every "today" and never the system clock (in the dummy profile it is pinned).
 
 ## Segments
@@ -89,6 +89,7 @@ python3 scripts/change_watch.py plan | show | mark | carry   which accounts need
 python3 scripts/presettle.py <kind> | merge <kind>   settle clear-cut candidates by rule, tier the rest small or standard
 python3 scripts/run_cost.py record ... | summary     tokens and minutes per agent (no money)
 python3 scripts/setup_interview.py greet | choose | status | next | answer <id> <value> | reopen <id|stage> | summary | apply [--check] | reset   the /setup interview (resumable; state/setup/answers.json; reopen changes one answer later, then apply again)
+python3 scripts/confirm_csm_email.py [address]   the CSM's own address for the guard; a person's, at a terminal (agents cannot write config/csm_identity.json)
 python3 scripts/setup_interview.py is-demo ; sandbox -- <cmd>   is this the demo profile; run the checks on the demo in a throwaway copy
 python3 scripts/setup_company.py <answers.json> [--check]   your company's products, competitors and categories -> config, plus a pitch playbook per add-on and a renewal playbook per expiring item (the scripted alternative to /setup)
 python3 scripts/render_playbook.py <play> [--template] | --list   a playbook with the company's words filled in (the only way an agent reads a play)
