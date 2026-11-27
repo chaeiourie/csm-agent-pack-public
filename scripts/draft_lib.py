@@ -568,6 +568,7 @@ def fact_sheet(aid, day=None):
             f"data/accounts/{aid}.json tickets {t_.get('id')}", safe=False, why="support-ticket detail: for the CSM's judgement of how a message will read, never customer copy", kind="ticket", ticket_id=t_.get("id"), open=True)
     try: watch_facts(aid, day, add, facts)
     except Exception: pass      # a missing or odd quiet file adds no watch fact; it never breaks the sheet
+    import review_facts; review_facts.add_review_facts(aid, a, m, tr, day, now, add, facts)      # last, so no earlier fact id changes: success plan, monthly series, support summary
     try: import battlecard; cards = battlecard.for_account(aid)      # the sentinel's card text for the prep sheet; never a fact, never customer text
     except Exception: cards = []
     return {"account_id": aid, "account_name": a["name"], "segment": a["segment"], "date": day, "web_profile": a.get("web_profile"), "facts": facts, "battle_cards": cards}
