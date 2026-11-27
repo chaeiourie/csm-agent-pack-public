@@ -234,5 +234,26 @@ check("verifier N10: 'vans off the road' with nothing on file fails; a plain sta
       [r[1] for r in _res] == ["fail", "ok", "ok"], _res)
 check("verify-output skill and agent carry the situation-claim rule", "Situation claims" in (ROOT / ".claude/skills/verify-output/SKILL.md").read_text() and "never about this customer" in (ROOT / ".claude/agents/evidence-verifier.md").read_text())
 
+import send_checks as _sc
+_rec_txt = "No device reading since 14 September 2026: 45 days."
+check("send check V3: a past date copied from the customer's own recorded fact is not a stale date; the same date as a deadline, or one no fact carries, still is",
+      _sc.date_from_record("14 September 2026", "Your device readings stopped on 14 September 2026.", _rec_txt)
+      and not _sc.date_from_record("14 September 2026", "Please act by 14 September 2026.", _rec_txt)
+      and not _sc.date_from_record("3 March 2026", "The review was on 3 March 2026.", _rec_txt))
+
+_mk = lambda name, ctry, reason: {"account_name": name, "account_id": name, "recipient_country": ctry, "checks": [{"id": "P3", "result": "flag", "reason": reason}]}
+_need = _sc.needs_from_you({"a": _mk("Acme", "Norway", "country 'Norway' is not in the record or in config/compliance.json"), "b": _mk("Beta", "Norway", "country 'Norway' is not in the record or in config/compliance.json"),
+                            "c": _mk("Gamma", None, "country '' is not in the record or in config/compliance.json"), "d": _mk("Delta", "Spain", "rule for Spain: hold")})
+check("send checks: a missing country is said plainly, grouped, with the two files to edit and who it affects; no country on the record has its own line; a country with a rule says nothing",
+      len(_need) == 2 and _need[0][0].startswith("Norway") and "config/compliance.json" in _need[0][1] and "config/send_policy.json" in _need[0][1] and _need[0][2] == ["Acme", "Beta"] and "no country" in _need[1][0] and _need[1][2] == ["Gamma"], _need)
+
+import allowlist as _al
+_rec2, _left2 = _al.propose(); _accs2 = common.accounts()
+_r = subprocess.run([sys.executable, str(ROOT / "scripts/allowlist.py"), "confirm"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+_deny2 = json.loads((ROOT / ".claude/settings.json").read_text())["permissions"]["deny"]
+check("allowlist: the proposal holds only active contacts at scale accounts with a country, each with its account, country and cadence; confirm refuses without a terminal; agents cannot write the confirmed file",
+      _rec2 and all(v["segment"] == "scale" and v["country"] and v["min_days_between_sends"] and _accs2[v["account_id"]]["segment"] == "scale" for v in _rec2.values())
+      and _r.returncode != 0 and "REFUSED" in (_r.stderr + _r.stdout) and "Edit(state/send_allowlist.json)" in _deny2 and "Write(state/send_allowlist.json)" in _deny2, (_r.stderr[-200:], len(_rec2)))
+
 print(f"\n{len(fails)} failed" if fails else "\nall rehearsal-fix checks passed")
 sys.exit(1 if fails else 0)
