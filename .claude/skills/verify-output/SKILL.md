@@ -39,6 +39,8 @@ Input: one draft, `drafts/<day>/<account_id>-<slug>.md`, or an internal note, `d
 | K7 | A trend slide cites no series fact (kind `monthly` or `trend`) and does not say "not assessed: <n> snapshots", or its heading or chart title names a month or year its bars do not show |
 | K8 | The PDF has a different page count from the customer .pptx (WARN when no PDF is made yet: ok only if LibreOffice is truly absent here, say so) |
 | K10 | The footer is set by code, "Prepared by <CSM name> for <customer>": K10 fails when no CSM name is on file or no customer name is known, when the deck carries a `footer` of its own, and names internal wording (draft, CSM, status, risk, score, "for review") in a stale one: it is on a customer file |
+| K11 | A customer slide names one of our products that this customer does not own, and the deck is not a Grow deck with the growth conversation open (no fact sheet: not checked) |
+| K12 | A leave-behind only: placeholder wording on a slide, no PDF beside the deck (warning until LibreOffice makes it), or a closing slide that does not clearly say what happens next (warning: judge whether it says so in other words) |
 | K9 (not per draft) | Run by `python3 scripts/deck_checks.py --published` and the tests: a published sample deck lacks the agent's plan, a verifier pass with J1, or a CSM copy is published |
 | D10, D13, D18 (WARN) | Needs your reading: a call may be quoted; a competitor is named; a placeholder is left |
 
