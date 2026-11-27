@@ -1,0 +1,25 @@
+{
+  "account_id": "001TR00040000DUMMY",
+  "intent": "Put two dated seat readings on screen with the admin and agree how to find out together whether the change was planned.",
+  "shape": "Fix",
+  "why_this_shape": "A figure moved and the reason is unknown; the useful thing is to look at it together. Education and a question, no pitch.",
+  "left_out": "Any cause, renewal timing, scores, status, the unused crew_groups feature, and any readings beyond the two (the sheet has no customer-safe weekly series to chart).",
+  "brand": {"source": "default", "why": "no brand guide and no Canva brand template recorded"},
+  "slides": [
+    {"heading": "Activated seats were 3666 on 16 October 2026 and 3139 on 13 November 2026",
+     "bullets": ["Licensed seats: 4050 on both dates", "Activated share: 90.5% on 16 October 2026, 77.5% on 13 November 2026", "These are two readings; they do not say why the figure moved"],
+     "chart": {"type": "bar", "title": "Share of licensed seats activated", "categories": ["16 October 2026", "13 November 2026"], "values": [90.5, 77.5], "unit": "%"},
+     "notes": "Show the readings and stop. Do not offer a reason. Let the admin speak first.",
+     "evidence": ["F23"]},
+    {"heading": "Your team can tell us whether the change was planned",
+     "bullets": ["Was anything changed on purpose between those two dates?", "If yes, a short note is all we need", "If not, we look at it together"],
+     "chart": null,
+     "notes": "The question for the admin. Playbook: ask what changed in that window. If unexplained, open a support case with them. Do not suggest causes.",
+     "evidence": []},
+    {"heading": "If it was not planned, we go through it together in a short session",
+     "bullets": ["Guide to have to hand: Activation checklist: invitations, the payroll sync and crew scope (about 15 minutes)", "https://learn.tallyroot.example/guides/activation-checklist"],
+     "chart": null,
+     "notes": "One ask: agree a time for a working session if the change was not planned. No commercial topics; the renewal is not for this meeting.",
+     "evidence": ["F28"]}
+  ]
+}

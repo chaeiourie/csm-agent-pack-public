@@ -1,0 +1,20 @@
+{
+  "account_id": "001TR00260000DUMMY",
+  "intent": "Give the team one page showing the shape of their safety and compliance questions and a single place to start answering them.",
+  "shape": "Fix",
+  "why_this_shape": "The customer-safe facts show a repeated question pattern and one matching guide. They hold no stated date or purchase need, so this is education, not a pitch.",
+  "left_out": "The audit date and anything from the call (not customer-safe). Any product the account does not own. The cost estimate (below the minimum for customer copy). Claims about what the guide's steps do beyond its title.",
+  "brand": {"source": "default", "why": "no brand guide and no Canva brand template recorded"},
+  "slides": [
+    {"heading": "Your team has raised 4 safety and compliance tickets in 90 days",
+     "bullets": ["1 in September, 2 in October, 1 in November"],
+     "chart": {"type": "bar", "title": "Safety and compliance tickets by month", "categories": ["September", "October", "November"], "values": [1, 2, 1], "unit": "tickets"},
+     "notes": "Open with their own count. Do not add a reading to the numbers. Do not mention the call or any date from it.",
+     "evidence": ["F22", "F23"]},
+    {"heading": "One guide is the place to start, and a short session can follow it",
+     "bullets": ["Guide: Producing compliance evidence for an audit, about 15 minutes", "https://learn.tallyroot.example/guides/compliance-evidence", "Optional walk-through on a short call, using your own setup"],
+     "chart": null,
+     "notes": "One ask: would a walk-through help. No product pitch; if they raise audit tooling, hand to the AE.",
+     "evidence": ["F35"]}
+  ]
+}

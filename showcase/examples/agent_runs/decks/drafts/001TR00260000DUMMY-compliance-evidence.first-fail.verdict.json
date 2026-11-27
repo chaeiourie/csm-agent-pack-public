@@ -1,0 +1,166 @@
+{
+ "verdict": "fail",
+ "draft": "drafts/2026-11-14/001TR00260000DUMMY-compliance-evidence.md",
+ "account_id": "001TR00260000DUMMY",
+ "at": "2026-11-27T15:22:24.283031+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N10 no claim about the customer's situation that no listed fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D22 no sentence copied from a matched battle card's talk track or counter-arguments (market context is for the CSM's preparation, never customer text)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "40 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D24 the customer deck carries no speaker notes",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D26 the plan weighs the playbook against the account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27 the wording is the drafter's own, not copied from the playbook or the skill's example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "fail",
+   "detail": "Supported: 4 safety and compliance tickets in 90 days (F23), the 15-minute compliance evidence guide and link (F35), Imran and Daniel (F4, F3), Tallyroot Dispatch and 320 seats (F5), deck monthly split (F22). Unsupported: email paragraph 1 sentence 2, Questions like these usually come down to showing what is already recorded against each job in Tallyroot Dispatch, is a product capability and a statement about this customer (that the evidence they need is already recorded per job) that no fact and no playbook line supports; the playbook says only steps and reports built from what the customer already has, and the deck plan itself says it leaves out claims beyond the guide title. Deck slide 1 bullet 2, Tallyroot Dispatch, 320 seats, is where the job records sit, is a statement about where this customer keeps its job records; F5 records ownership and seats only. Remove both claims or reduce them to the guide title and an offer."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "fail",
+   "detail": "The facts show a count of safety and compliance tickets (F23, F22) and nothing about what they have in common; saying the questions come down to showing what is already recorded against each job states a reading the data does not show (one of the four tickets, 48067, concerns lapsed technician certifications, not per-job records). State the count only. Otherwise the plan weighs the account signals, brief and profile and the help-first, no-pitch choice is a fair reading of a green account."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor named or characterised in the email or the deck."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "Plain, no pressure or hype, one easy yes or no ask about a walk-through; Imran is the raise_with contact for E-03 and the CSM is asked to confirm the health and safety owner; promotional play held for a person to send after the AE."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "Nothing from call-9104 (no February audit, no regulator), no internal score, cost estimate or other customer; the need is framed from the tickets only, and the deck notes stay out of the customer pptx (D24)."
+  }
+ ],
+ "must_fix": [
+  "J1: Supported: 4 safety and compliance tickets in 90 days (F23), the 15-minute compliance evidence guide and link (F35), Imran and Daniel (F4, F3), Tallyroot Dispatch and 320 seats (F5), deck monthly split (F22). Unsupported: email paragraph 1 sentence 2, Questions like these usually come down to showing what is already recorded against each job in Tallyroot Dispatch, is a product capability and a statement about this customer (that the evidence they need is already recorded per job) that no fact and no playbook line supports; the playbook says only steps and reports built from what the customer already has, and the deck plan itself says it leaves out claims beyond the guide title. Deck slide 1 bullet 2, Tallyroot Dispatch, 320 seats, is where the job records sit, is a statement about where this customer keeps its job records; F5 records ownership and seats only. Remove both claims or reduce them to the guide title and an offer.",
+  "J2: The facts show a count of safety and compliance tickets (F23, F22) and nothing about what they have in common; saying the questions come down to showing what is already recorded against each job states a reading the data does not show (one of the four tickets, 48067, concerns lapsed technician certifications, not per-job records). State the count only. Otherwise the plan weighs the account signals, brief and profile and the help-first, no-pitch choice is a fair reading of a green account."
+ ],
+ "draft_sha256": "35384e5dd963e1c35f4c36dda0c80a9e5a276c3d6b2fb7f54c6997dd5ca7bc21",
+ "send_request_sha256": "2e23621e8f7c025665a6a63e14226be7b895d0bc8aabee51418e3aa5f47b3699",
+ "fail_count": 1,
+ "dropped": false
+}

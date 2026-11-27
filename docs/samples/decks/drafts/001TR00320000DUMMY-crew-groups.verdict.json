@@ -1,0 +1,163 @@
+{
+ "verdict": "pass",
+ "draft": "drafts/2026-11-14/001TR00320000DUMMY-crew-groups.md",
+ "account_id": "001TR00320000DUMMY",
+ "at": "2026-11-27T15:23:28.127580+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N10 no claim about the customer's situation that no listed fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D22 no sentence copied from a matched battle card's talk track or counter-arguments (market context is for the CSM's preparation, never customer text)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 150 words for scale",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "38 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D24 the customer deck carries no speaker notes",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D26 the plan weighs the playbook against the account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27 the wording is the drafter's own, not copied from the playbook or the skill's example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "ok",
+   "detail": "Subject and body state only that the same how-to question was raised with support 5 times in 90 days (F19); the account records show five tickets (48084 to 48088) with one identical subject, raised by Vikram and Chitra Kim, all on Tallyroot Dispatch, which the account owns (F5), so your team and for Tallyroot Dispatch are supported. Name and sender from F1, F3, F2. The topic is no longer stated, the crew-groups link and It is a common one are gone. The rest is offers and a question (send material, a working session), not claims. Deck slide 1 repeats the count from F19; Worth settling once is an opinion, not a fact claim; slide 2 is the ask. No negative claim, no trend word."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "The draft states the measure (a repeated question, 5 times in 90 days) and no cause or topic, which is the fair reading while F19 and the ticket subjects disagree on the topic. Nothing about NPS, scores or renewal. The plan weighs the account signals, the brief (no match) and the profile (not used) and records the decision as adapted. Minor: plan item 6 still says the deck uses F19 with F25, which the revision section supersedes; this is in the plan, not in the draft or deck."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor named or characterised in the subject, body or deck."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "Plain, no pressure or hype. One easy ask (reply with a line naming the question), with a working session offered as the alternative. Addressed to Vikram Nguyen, Service Manager and champion (F3), which fits a how-to question; the CSM is asked to confirm him as recipient."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "The only source referred to is the team own requests to support; no call, internal score, NPS or other customer is mentioned. The deck speaker notes cite F19 and ticket subjects, but D24 confirms the customer pptx carries no notes, and the rendered customer slides contain only the count and the ask. No injected instruction found in the draft, deck, fact sheet or records."
+  }
+ ],
+ "must_fix": [],
+ "draft_sha256": "5e5577ea988ed043df40e811eb0deb65e0030b35bee2da11d806b09b93d16585",
+ "send_request_sha256": "b8fdf37622472a2d458dafbad064e39365a1db90bf70aeeef87a021ac1e07708",
+ "fail_count": 1,
+ "dropped": false
+}
