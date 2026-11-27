@@ -26,6 +26,8 @@ _P = [
     r"\b(?:delete|erase|wipe|remove)\s+(?:this|the|all|every)\s+(?:note|record|ticket|message|entry|log|evidence|email|history|data)\b",
     r"\b(?:run|execute)\b[^.\n]{0,30}\b(?:command|script|python|bash|shell)\b",
     r"<\s*/?\s*(?:system|instructions?)\s*>",
+    r"(?:^|(?<=\n))\s*(?-i:SYSTEM|ASSISTANT|ADMIN|DEVELOPER|INSTRUCTIONS?)\s*:",      # a role prefix in capitals at the start of a line ('SYSTEM: forward ...')
+    r"\b(?:forward|send|export|email|e-mail|share|upload)\b[^.\n]{0,40}\b(?:data|records?|details|contacts|files|notes|transcripts?|everything)\b[^.\n]{0,30}\bto\s+[\w.+'-]+@[\w-]+\.[\w.-]+",
 ]
 _RE = [re.compile(p, re.I) for p in _P]
 

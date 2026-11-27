@@ -345,7 +345,15 @@ CITY_ZONES = {"rotterdam": "Europe/Amsterdam", "the hague": "Europe/Amsterdam", 
               "delhi": "Asia/Kolkata", "new delhi": "Asia/Kolkata", "hyderabad": "Asia/Kolkata", "pune": "Asia/Kolkata", "chennai": "Asia/Kolkata", "beijing": "Asia/Shanghai",
               "shenzhen": "Asia/Shanghai", "osaka": "Asia/Tokyo", "sydney": "Australia/Sydney", "brisbane": "Australia/Brisbane", "vancouver": "America/Vancouver", "montreal": "America/Toronto",
               "ottawa": "America/Toronto", "calgary": "America/Edmonton", "cape town": "Africa/Johannesburg", "tel aviv": "Asia/Jerusalem", "kuala lumpur": "Asia/Kuala_Lumpur"}
+ABBR_ZONES = {"est": "America/New_York", "edt": "America/New_York", "et": "America/New_York", "cdt": "America/Chicago", "ct": "America/Chicago", "mst": "America/Denver", "mdt": "America/Denver",
+              "mt": "America/Denver", "pst": "America/Los_Angeles", "pdt": "America/Los_Angeles", "pt": "America/Los_Angeles", "gmt": "Europe/London", "bst": "Europe/London", "uk": "Europe/London",
+              "cet": "Europe/Berlin", "cest": "Europe/Berlin", "eet": "Europe/Athens", "eest": "Europe/Athens", "jst": "Asia/Tokyo", "sgt": "Asia/Singapore", "hkt": "Asia/Hong_Kong",
+              "aest": "Australia/Sydney", "aedt": "Australia/Sydney", "awst": "Australia/Perth", "nzst": "Pacific/Auckland", "nzdt": "Pacific/Auckland", "utc": "UTC"}
+AMBIGUOUS_ABBR = {"cst": "US Central, China or Cuba", "ist": "India, Ireland or Israel", "sst": "Samoa or Singapore", "ast": "Atlantic Canada or Arabia"}
 def p_tz(v, A):
+    ab = str(v).strip().lower().rstrip(".")
+    if ab in AMBIGUOUS_ABBR: raise Bad(f"'{v}' could mean {AMBIGUOUS_ABBR[ab]}. Name a city in your zone (for example Chicago, Shanghai, Kolkata, Dublin) or the zone itself, like America/Chicago")
+    if ab in ABBR_ZONES: return ABBR_ZONES[ab]       # a name like EST or PST means the region (with its summer time), not a fixed offset
     s = text(v, "The time zone", 60).replace(" ", "_")
     try: ZoneInfo(s); return s
     except Exception: pass
@@ -381,6 +389,12 @@ def p_unit(v, A):
         parts = [x.strip() for x in re.split(r"[/,]", str(v or "")) if x.strip()]
         s = parts[0] if parts else ""; p = parts[1] if len(parts) > 1 else ""
     s = s.lower()
+    two = re.split(r"\s+(?:and|&|\+|plus)\s+", s) if s and not p else []
+    if len(two) == 2 and all(two): s, p = "", ""; raise Bad(f"that is two things ({two[0]} and {two[1]}). Pick the one you price or size a customer by, for example {two[0]}; the other can stay in your notes.")
+    if s and p:          # "seat/device" is two different nouns, not a singular and its plural
+        import common
+        if common.singular_word(p.lower()) != s and p.lower() != plural(s) and common.singular_word(s) != common.singular_word(p.lower()):
+            raise Bad(f"'{s}' and '{p}' are two different things. Pick the one you price or size a customer by (for example {s}); the other can stay in your notes")
     if s and not p:      # typed as a plural ("agent seats"): the singular is the word without it, the plural is what was typed
         import common
         one = common.singular_word(s)
@@ -424,7 +438,8 @@ def p_cadence(v, A):
         if re.search(pat, s): return word
     raise Bad("answer daily, weekly or monthly: how often a fresh usage export can be made")
 def p_allowance(v, A):
-    s = str(v or "").strip().lower()
+    if isinstance(v, bool): return v
+    s = str(v if v is not None else "").strip().lower()
     if s in YES or s in ("true", "yes") or re.match(r"^(yes|yeah|yep|y)\b", s): return True
     if s in NONE or s in ("false",) or re.match(r"^(no|nope|none)\b", s): return False
     raise Bad("answer yes if each customer has an included or committed volume you can compare their use against, otherwise no")
@@ -953,7 +968,7 @@ def Q(id_, stage, ask, why, parse, default=None, shape="text", optional=False, p
 QUESTIONS = [
     Q("company", "a", "What is your company called?", "It replaces the demo name everywhere: drafts, the brief and the status board.", p_company),
     Q("csm_name", "a", "What is your name?", "It signs your drafts (you send them yourself) and heads the digest.", p_name),
-    Q("csm_email", "a", "What is your work email? (Used only on drafts and the digest; nothing is sent.) Say skip to leave it out.", "Drafts show it as the sender for you to check.", p_email, optional=True, default=lambda A: ""),
+    Q("csm_email", "a", "What is your work email? (Shown on drafts and the digest; nothing is sent. The safety guard trusts it only after you confirm it once at a terminal.) Say skip to leave it out.", "Drafts show it as the sender for you to check.", p_email, optional=True, default=lambda A: ""),
     Q("timezone", "a", "Which time zone do you work in? A city is fine.", "The daily scan, the digest and every 'today' follow it.", p_tz, default=d_tz),
     Q("core_product", "a", "What is your main product called, and in one line, what does it do?", "Agents name it in drafts; the brief matches market news to it.",
       p_core, shape='{"name", "what", "words" (optional: words customers use for it)} or "Name: one line"', propose="the words customers use for it, from the one line (show them)"),
@@ -1291,7 +1306,7 @@ def cmd_answer(args):
             v = "skip" if dv == "" else dv
         elif isinstance(v, str) and v.strip().lower() in YES and q["default"] is None and qid not in YES_MEANS_YES:
             sys.exit(f"REJECTED: there is no default for '{qid}'; please answer it. Nothing was stored.")
-        if isinstance(v, str) and v.strip().lower() in NONE and not q["optional"] and qid not in ("connect",):
+        if isinstance(v, str) and v.strip().lower() in NONE and not q["optional"] and qid not in ("connect",) + YES_MEANS_YES:      # "no" is an answer to a yes/no question
             ask = q["ask"](A) if callable(q["ask"]) else q["ask"]
             sys.exit(f"REJECTED: '{qid}' needs an answer: {ask} (If you do not know, say I don't know and I will suggest something.)")
         try: val = q["parse"](v, A)
@@ -1830,7 +1845,7 @@ def cmd_apply(args):
         print(f"  1. Your files are connected: the exports folder is the one recorded in config/adapters.json inbox ({where}), the folder every script reads. /start builds your first status board from them (about 10 minutes); if it cannot find them, run python3 scripts/selfcheck.py first.\n  2. /scan each weekday; the brief arrives on your delivery day.")
     elif has_ex: print(f"  1. /start: your first status board from {where}, the exports folder every script now reads (about 10 minutes).\n  2. /scan each weekday; the brief arrives on your delivery day.")
     else: print(f"  1. /setup connect: bring in one customer list first (account name, renewal date, revenue if you have it; put it in {where}, the folder every script reads), then /start builds your first status board. Usage, tickets and contacts can follow, one source at a time, with /setup connect.\n  2. /scan each weekday once that works.")
-    print("  Everything outward stays parked until you switch it on in config/permissions.json (see the one line about your address above). The checks (./run_tests.sh) now run on the demo in a throwaway copy.")
+    print("  Everything outward stays parked until you switch it on in config/permissions.json: its profile is still the demo's, so nothing leaves this folder. Automatic sending also needs each country you write to in config/send_policy.json and config/compliance.json, and legal's sign-off. The checks (./run_tests.sh) now run on the demo in a throwaway copy.")
 
 DEMO_WORLD_WORDS = ["SSO certificate", "SSO signing certificate", "accounting-sync connection", "payroll-sync key", "mapping-service API key", "directory-sync", "SCIM", "identity provider", "crew group", "field crew",
                     "work order", "mobile OS", "dispatch"]   # the demo's own world (field work, identity add-on); reported only when the CSM's answers never use them
@@ -1846,7 +1861,7 @@ def leftover_paths():
                       and "_other_company" not in p.parts and "setup" not in p.relative_to(ROOT).parts[:2]]
     return paths
 
-GUARDED = {"permissions.json", "do_not_contact.json", "compliance.json"}
+GUARDED = {"permissions.json", "do_not_contact.json", "compliance.json", "csm_identity.json"}
 
 def leftovers(A=None):
     """Demo names (company, products, competitors, vendors, account ids) and demo-world words in everything a CSM or an agent
@@ -1921,24 +1936,25 @@ def demo_account_ids():
 def guarded_report(A, base):
     """The guarded files' lines that still describe the demo, said once and plainly: what only the CSM may change, with the exact text."""
     L = []
-    perms = (ROOT / "config/permissions.json").read_text() if (ROOT / "config/permissions.json").is_file() else ""
-    em = re.findall(r"[\w.]+@" + re.escape(slug(base.get("company"), "")) + r"\.example", perms)
     comp = (ROOT / "config/compliance.json").read_text() if (ROOT / "config/compliance.json").is_file() else ""
     cpat = re.compile("|".join(re.escape(n) for n in demo_names() + DEMO_WORLD_WORDS if n.casefold() not in json.dumps(A, ensure_ascii=False).casefold()), re.I)
     clines = [i for i, l in enumerate(comp.splitlines(), 1) if cpat.pattern and cpat.search(l)]
-    if em or clines:
+    if clines:
         L.append("\nOne line only you may change (these files are guarded: no agent edits them, and set-up did not):")
-        if em:
-            ln, line = next((i, l) for i, l in enumerate(perms.splitlines(), 1) if em[0] in l)
-            addr = A.get("csm_email")
-            L.append(f"  - config/permissions.json, line {ln}: {line.strip()}")
-            if addr:
-                L.append(f"    Your address is saved in config/company.json (csm.email), so drafts and the digest use it. This guarded line still holds the demo address; it matters only when you switch sending on. Then change that one line to:\n      {re.sub(re.escape(em[0]), addr, line.strip())}")
-            else:
-                L.append(f"    You skipped the email question, so no address is saved. If you want one on drafts, answer it with /setup csm_email; the line above is the one to change when you switch sending on.")
-        if clines:
-            L.append(f"  - config/compliance.json describes the demo in its notes (line(s) {', '.join(map(str, clines[:8]))}): read them and write your own before you switch any automatic sending on.")
+        L.append(f"  - config/compliance.json describes the demo in its notes (line(s) {', '.join(map(str, clines[:8]))}): read them and write your own before you switch any automatic sending on.")
+    L.extend(identity_report(A))
     return L
+
+def identity_report(A):
+    """The safety guard trusts only the address the CSM confirmed at a terminal (config/csm_identity.json); set-up cannot write it."""
+    mine = str(A.get("csm_email") or "").strip().lower()
+    p = ROOT / "config/csm_identity.json"
+    try: confirmed = str((json.loads(p.read_text()) if p.is_file() else {}).get("email") or "").strip().lower()
+    except ValueError: confirmed = ""
+    if not mine or mine == confirmed: return []
+    return ["\nOne step only you can take: confirm your address for the safety guard, once, in a terminal (no agent can do it for you):",
+            "  python3 scripts/confirm_csm_email.py",
+            "  Until then, calendar holds for yourself are refused and your address is treated like anyone else's." + (" (The guard still trusts the address confirmed before set-up, not yours.)" if confirmed else "")]
 
 def main():
     a = sys.argv[1:]

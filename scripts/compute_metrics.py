@@ -42,14 +42,25 @@ def usage_metrics(a, cfg, now, export_end, m, na):
     end = export_end or (pts[-1][0] if pts else None)
     if end is None or not pts:      # the export carries usage, but not for this account: nothing used in any window
         max_age, _ = max_age_for(cfg)
-        m.update(usage_30d=0, usage_prev_30d=None, usage_change_pct_30d=None, usage_ever=False, usage_as_of=end.isoformat() if end else None,
-                 usage_window="no reading for this account in the usage export", usage_stale=bool(end and (now - end).days > max_age),
-                 usage_vs_commit_pct=0.0 if commit else None)
-        na["usage_change_pct_30d"] = "no usage reading for this account"; return
+        # never a fresh zero: no row matched this account (often a name the usage export spells differently), so usage is not available, not nothing
+        # never a fresh zero: no row matched this account. It may never have been used, or the usage export spells its name differently, so the
+        # volume and the share of the commit are not available (a 0 would hide an over-commit); usage_ever stays False for the onboarding check
+        m.update(usage_30d=None, usage_prev_30d=None, usage_change_pct_30d=None, usage_ever=False, usage_as_of=end.isoformat() if end else None,
+                 usage_window="no reading for this account in the usage export", usage_stale=bool(end and (now - end).days > max_age), usage_unmatched=True,
+                 usage_vs_commit_pct=None)
+        why = "not available: no usage rows for this account (never used, or the usage export spells its name differently)"
+        for k in ("usage_30d", "usage_change_pct_30d", "usage_vs_commit_pct"): na[k] = why
+        return
     dates = sorted({d for d, _ in pts}); cad = cadence_of([(b - c).days for c, b in zip(dates, dates[1:])]) or "daily"
     max_age, _ = max_age_for(cfg)
-    m.update(usage_as_of=end.isoformat(), usage_last_date=dates[-1].isoformat(), usage_cadence=cad, usage_ever=any((v or 0) > 0 for _, v in pts),
-             usage_stale=(now - end).days > max_age)
+    ever = any((v or 0) > 0 for _, v in pts); last_used = max((d for d, v in pts if (v or 0) > 0), default=None)
+    m.update(usage_as_of=end.isoformat(), usage_last_date=dates[-1].isoformat(), usage_cadence=cad, usage_ever=ever,
+             usage_stale=(now - end).days > max_age)      # the feed as a whole; one account's own readings stopping is usage_dark_since below
+    gap = (end - dates[-1]).days
+    if ever and gap > max_age:      # readings stopped well before the export's end: usage stopped, or this account's feed broke; never a fresh zero or a 100% fall
+        m.update(usage_dark_since=dates[-1].isoformat(), usage_dark_days=gap, usage_last_used=last_used.isoformat() if last_used else None)
+    elif cad == "daily" and gap > 0:
+        m["usage_window_missing_days"] = gap      # the latest window has days with no reading at its end
     if cad == "daily" or len(dates) == 1:
         cur = sum(v or 0 for d, v in pts if 0 <= (end - d).days < 30); prev = sum(v or 0 for d, v in pts if 30 <= (end - d).days < 60)
         has_prev = any((end - d).days >= 30 for d in dates) if len(dates) > 1 else False
@@ -91,6 +102,9 @@ def usage_metrics(a, cfg, now, export_end, m, na):
     elif not prev: na["usage_change_pct_30d"] = "no usage in the earlier window"
     m["usage_vs_commit_pct"] = round(100 * cur / commit, 1) if commit else None
     m["usage_prev_vs_commit_pct"] = round(100 * prev / commit, 1) if commit and has_prev else None
+    if m.get("usage_dark_since"):
+        m["usage_change_pct_30d"] = None; m["usage_window"] = f"no reading since {m['usage_dark_since']} ({m['usage_dark_days']} days before the export's latest date, {end.isoformat()})"
+        na["usage_change_pct_30d"] = f"not compared: no reading since {m['usage_dark_since']}; usage stopped or this account's feed broke"
 
 def metrics_for(a, cfg, now, export_end=None):
     ad, m, na = cfg["adoption"], {"account_id": a["account_id"], "as_of": now.isoformat()}, {}

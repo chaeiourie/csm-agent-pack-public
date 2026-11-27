@@ -44,7 +44,7 @@ Open the folder in Claude Code and type **`/setup`**. It asks one short question
 
 Your files are separate: each takes 10 to 20 minutes (the export is the long part), so bring them one at a time, after the questions (`/setup connect`). Nothing is lost by waiting.
 
-On your yes, set-up writes your company's settings, keeps every number you did not change yourself, and moves the demo out of the way. It then lists what is still open, in plain words. One line in `config/permissions.json` is yours to change (set-up shows it exactly); that file is guarded and no agent edits it.
+On your yes, set-up writes your company's settings, keeps every number you did not change yourself, and moves the demo out of the way. It then lists what is still open, in plain words. `config/permissions.json` (what the agents may do outside this folder) stays on the demo's safe profile until you change it; that file is guarded and no agent edits it. Set-up also asks you to confirm your own email address once, yourself, in a terminal (`python3 scripts/confirm_csm_email.py`): the safety guard trusts only that confirmed address as yours, so a customer's address can never pass as your own calendar hold. Automatic sending also stays off until your company adds each country you write to in `config/send_policy.json` and `config/compliance.json` and legal signs off.
 
 ## Your first week
 

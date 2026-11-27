@@ -17,8 +17,10 @@ from common import accounts, load_json
 OUT = ROOT / "evals/gatekeeper/batch/2026-11-14"
 FEATURE = {"timesheets": ("Tallyroot Timesheets", "res-timesheets"), "route_planning": ("route planning", "res-route-planning"), "crew_groups": ("crew groups", "res-crew-groups")}
 
+FIXTURE_COMPLIANCE = load_json("evals/gatekeeper/fixture_compliance.json")   # the demo world's countries; the shipped compliance file lists none
+
 def clean_pool(strict=True):
-    comp = load_json("config/compliance.json")["countries"]; risk = (load_json("state/risk/2026-11-14.json") or {}).get("accounts", {})
+    comp = FIXTURE_COMPLIANCE["countries"]; risk = (load_json("state/risk/2026-11-14.json") or {}).get("accounts", {})
     busy = {x["account_id"] for x in (load_json("actions/queue.json") or {}).get("actions", []) if x["severity"] == "high"}
     special = {by_name(n)["account_id"] for n in ("Kingfisher Home Repairs", "Orchid Bay Pest Control", "Saffron Street Cleaning", "Paper Crane Security Systems")}   # used for planted faults
     busy |= special

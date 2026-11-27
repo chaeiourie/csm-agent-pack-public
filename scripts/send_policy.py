@@ -61,10 +61,11 @@ def _in_period(md, start, end):
 
 def local_ok(country, now_utc, policy):
     c = policy["countries"].get(country or "")
-    if not c: return False, f"no send calendar for country '{country}'"
-    local = now_utc.astimezone(ZoneInfo(c["tz"]))
-    if policy.get("require_verified_calendar") and local.year not in policy.get("calendar_verified_for_years", []):
+    local = now_utc.astimezone(ZoneInfo(c["tz"] if c else "UTC"))
+    if policy.get("require_verified_calendar") and local.year not in policy.get("calendar_verified_for_years", []):   # checked first: it holds every country, listed or not
         return False, f"the {local.year} holiday calendar has not been verified (config/send_policy.json)"
+    if not c: return False, (f"no send calendar for country '{country}': add '{country}' (spelled as on the account record) to countries in BOTH config/send_policy.json "
+                             "(its calendar) and config/compliance.json (its rule)" if country else "no country on the account record, so no send calendar applies")
     md, iso = local.strftime("%m-%d"), local.date().isoformat()
     if local.weekday() not in c["workdays"]: return False, f"not a working day in {country}"
     if md in c["fixed_holidays"] or iso in policy.get("dated_holidays", {}).get(country, []): return False, f"public holiday in {country}"

@@ -1,0 +1,44 @@
+{
+ "_about": "Fixture for the gatekeeper eval only: the demo company's customer countries, every rule 'hold', no legal sign-off. The shipped config/compliance.json lists no countries; a company adds its own.",
+ "countries": {
+  "Singapore": {
+   "service": "hold"
+  },
+  "Australia": {
+   "service": "hold"
+  },
+  "New Zealand": {
+   "service": "hold"
+  },
+  "Japan": {
+   "service": "hold"
+  },
+  "India": {
+   "service": "hold"
+  },
+  "Malaysia": {
+   "service": "hold"
+  },
+  "Indonesia": {
+   "service": "hold"
+  },
+  "Philippines": {
+   "service": "hold"
+  },
+  "Thailand": {
+   "service": "hold"
+  },
+  "Vietnam": {
+   "service": "hold"
+  },
+  "Hong Kong": {
+   "service": "hold"
+  },
+  "South Korea": {
+   "service": "hold"
+  },
+  "Sri Lanka": {
+   "service": "hold"
+  }
+ }
+}

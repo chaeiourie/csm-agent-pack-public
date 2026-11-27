@@ -35,8 +35,11 @@ def main():
     if not ((cfg.get("csm") or {}).get("timezone")): fix.append("your time zone (csm.timezone) is not set: answer it in /setup")
     seg = cfg.get("segment") or {}
     say(f"  segment rule: {seg.get('rule') or 'top N by revenue (not chosen)'}" + (f" (column {seg.get('column')})" if seg.get("rule") == "column" else ""))
-    perm = load_json("config/permissions.json") or {}
-    if prof != "dummy" and "tallyroot.example" in json.dumps(perm): fix.append("config/permissions.json still names the demo address (csm_email): put your own work email there yourself (a guarded file an agent may not edit)")
+    if prof != "dummy" and "tallyroot.example" in ((cfg.get("csm") or {}).get("email") or ""): fix.append("config/company.json still names the demo address (csm.email): answer it with /setup csm_email")
+    try: _ident = str((json.loads((ROOT / "config/csm_identity.json").read_text()) or {}).get("email") or "").strip().lower()
+    except (OSError, ValueError): _ident = ""
+    _mine = str(((cfg.get("csm") or {}).get("email")) or "").strip().lower()
+    if _mine and _mine != _ident: fix.append("the safety guard does not yet trust your address (config/csm_identity.json): run python3 scripts/confirm_csm_email.py yourself in a terminal, once")
     cad = ((cfg.get("adoption") or {}).get("telemetry_cadence")) or None
     qp = (cfg.get("adoption") or {}).get("quiet_periods") or []
     say(f"  usage export cadence: {cad or 'not set'}; quiet periods: {', '.join(q.get('name', '?') for q in qp) if qp else 'none declared'}")
@@ -86,7 +89,12 @@ def main():
         if not p["sources"]["account"]["present"]: fix.append("no account list was found: export your accounts or companies (an id or a name per row)")
         if p["blockers"]: fix.append(f"required columns missing: {', '.join(p['blockers'])}: map them in config/stacks/{stack}.json (/connect step 5)")
         st = load_json(f"config/stacks/{stack}.json") or {}
-        for k, m in (st.get("value_maps_to_confirm") or {}).items(): fix.append(f"values waiting for you: {k} -> {m} is not used (that field is not assessed) until you confirm it (setup_stack.py --force --confirm-values, /connect step 5)")
+        COST = {"priority": "an urgent or P1 ticket counts for nothing (support pain and the open-P1 status rule are off)",
+                "status": "every ticket's open or closed state is unknown, so open-ticket checks are off", "channel_model": "every account's channel is read as unknown (partner-led)"}
+        for k, m in (st.get("value_maps_to_confirm") or {}).items():
+            cost = next((v for f, v in COST.items() if f in str(k).lower()), "")
+            fix.append(f"values waiting for you: {k} -> {m} is not used (that field is not assessed) until you confirm it (setup_stack.py --force --confirm-values, /connect step 5)"
+                       + (f". Until then {cost}" if cost else ""))
         for src, g in (st.get("to_confirm") or {}).items():
             for h, f in g.items(): fix.append(f"column guess waiting for you: \"{h}\" may be {src}.{f} (confirm or reject it in config/stacks/{stack}.json, /connect step 5)")
         # ---- joins: every mapped source must reach the accounts; a source that joins only by a fallback or by a hand edit is said

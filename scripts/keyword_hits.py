@@ -34,16 +34,39 @@ BUDGET_VERBS = ("cut", "cut our", "cut back", "cut back on", "reduce", "reduce o
 SPEND_REVIEW = ("reviewing all software spend", "reviewing software spend", "reviewing our software spend", "reviewing all spend", "reviewing all our software spend",
                 "review of all software spend", "review of software spend", "software spend review")
 
+# Phrasing any company's customers use, whatever its product: merged into the configured groups at match time, so a set-up that never listed them
+# (or a ticket export with a body and no subject) still surfaces the line for the reader. Words only: the reader still classes every hit.
+GENERIC = {
+    "exit": ["may not renew", "might not renew", "will not renew", "not renewing", "not going to renew", "evaluating other vendors", "evaluating vendors",
+             "evaluating other providers", "evaluating alternatives", "looking at alternatives", "looking at other vendors", "other vendors", "switch providers",
+             "switching providers", "switch vendors", "switching vendors", "change providers", "moving in-house", "move in-house", "bring it in-house",
+             "bringing it in-house", "build it in-house", "building it in-house", "workload in-house", "in-house instead", "instructions to cancel", "how to cancel",
+             "want to cancel", "like to cancel", "cancel the subscription", "cancel our subscription", "cancel our contract", "cancel the contract"],
+    "champion_change": ["has left the business", "left the business", "leaving the business", "leaving the company", "is leaving us", "her last day", "his last day",
+                        "their last day", "last day is", "last day was", "has moved on", "moved on to", "handed over to", "taking over from"],
+    "budget": ["budget cuts", "cost cutting", "cut spend", "cut our spend", "cut the spend", "spend cuts", "reduce costs", "cut the budget", "cut our budget",
+               "lower our spend", "trim spend", "spend down"],
+}
+
 def budget_words(cfg):
     """Budget phrasing built from the company's own unit word at match time ('cut host seats', 'reduce our host seats', 'fewer seats'), plus spend-review
     phrasing ('reviewing all software spend'). Words only: no threshold, no point value; the hit is still classed by the reader."""
     units = [w for w in common.unit_words(cfg)[0] if w and w.endswith("s")]
+    vol = str(((cfg or {}).get("usage") or {}).get("volume_unit") or "").strip().lower()      # a usage-priced company: 'cut API calls', 'cut API spend'
+    if vol:
+        vs = [vol, vol if vol.endswith("s") else vol + "s"]; head = vol.split()[0] if " " in vol else ""
+        units += vs + ([f"{head} spend", f"{head} usage", f"{head} volume"] if head else [f"{vol} spend"])
     last = [w.split()[-1] for w in units if " " in w]
     nouns = list(dict.fromkeys(units + [w for w in last if len(w) >= 4]))
     return [f"{v} {n}" for v in BUDGET_VERBS for n in nouns] + list(SPEND_REVIEW)
 
 def patterns(cfg):
-    groups = dict(cfg["risk"]["keywords"])
+    groups = {g: list(w) for g, w in cfg["risk"]["keywords"].items()}
+    for g, extra in GENERIC.items(): groups[g] = list(dict.fromkeys(groups.get(g, []) + extra))
+    groups["budget"] = list(dict.fromkeys(groups.get("budget", []) + [f"{v} {n}" for v in ("cut", "cut our", "reduce", "reduce our") for n in ("spend", "costs", "budget")]))
+    pr = cfg.get("products") or {}
+    prods = [str(x).strip() for x in [pr.get("core")] + list(pr.get("addons") or []) + list(pr.get("bundles") or []) + [cfg.get("core_product")] if isinstance(x, str)] if isinstance(pr, dict) else [str(cfg.get("core_product") or "")]
+    groups["exit"] = list(dict.fromkeys(groups["exit"] + [f"cancel {n}" for n in prods if n and len(n) >= 3]))      # 'cancel Fleet Care'
     if "budget" in groups: groups["budget"] = list(dict.fromkeys(list(groups["budget"]) + budget_words(cfg)))
     # a name listed in exact_case_aliases is matched with its capitals only, even when it is also in aliases ("Junction" the vendor, not "a junction table")
     groups["competitor"] = [a for c in cfg["competitors"] for a in c["aliases"] if a not in c.get("exact_case_aliases", [])]
@@ -51,6 +74,9 @@ def patterns(cfg):
     if groups.get("new_entity"):      # 'new office manager' is a person, not a new office: a role word straight after the phrase is not a hit
         roles = r"manager|administrator|admin|assistant|coordinator|lead|head|director|staff|hours|chair|furniture|move|party"
         pats["new_entity"] = re.compile(kw_regex(groups["new_entity"]).pattern + rf"(?!\s+(?:{roles})\b)", re.I)
+    # 'cut API spend', 'reduce our cloud costs', 'cut host seats': a budget verb, up to two words, then a spend word or the company's unit
+    nouns = "spend|spending|costs?|budget" + "".join("|" + re.escape(w) for w in common.unit_words(cfg)[0] if w)
+    pats["budget"] = (pats["budget"], re.compile(rf"(?<![A-Za-z0-9])((?:cut|cutting|reduce|reducing|lower|lowering|trim|trimming|slash|slashing)\s+(?:back\s+(?:on\s+)?)?(?:our\s+|the\s+)?(?:[A-Za-z][\w-]*\s+){{0,2}}(?:{nouns}))(?![A-Za-z0-9])", re.I))
     pats["injection"] = tuple(injection.compiled())      # one shared definition: instructions aimed at an assistant, in any text source
     exact = [a for c in cfg["competitors"] for a in c.get("exact_case_aliases", [])]      # "Zorvik" the vendor, not "zorvik the crew"
     if exact and not groups["competitor"]: pats["competitor"] = (re.compile(r"(?<![A-Za-z0-9])(" + "|".join(re.escape(a) for a in exact) + r")(?![A-Za-z0-9])"),)

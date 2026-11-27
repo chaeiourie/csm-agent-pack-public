@@ -64,7 +64,9 @@ def main():
 
     caps, lim = perms["capabilities"], perms["limits"]
     addrs = sorted({a.lower() for s in strings(tin) for a in EMAIL.findall(s)})
-    csm = lim.get("csm_email", "").lower()
+    # The CSM's own address: only the one a person confirmed at a terminal (scripts/confirm_csm_email.py -> config/csm_identity.json, which agents
+    # cannot edit). Never config/company.json csm.email: set-up and agents can rewrite that file, and a customer's address there would pass as a self-hold.
+    csm = str(((load("config/csm_identity.json", {}) or {}).get("email")) or "").strip().lower()
 
     if cap == "email.send":
         dnc = load(lim["scale_send"]["suppression_file"], {}) or {}
@@ -102,6 +104,9 @@ def main():
     if cap == "calendar.write":
         others = [a for a in addrs if a != csm]
         cap = "calendar.invite_others" if others else "calendar.hold_self"
+        if others and not csm and caps.get("calendar.hold_self") == "auto":
+            block("calendar.invite_others is not allowed, and your own address is not confirmed, so no attendee can count as you.",
+                  "the CSM confirms their address once by running python3 scripts/confirm_csm_email.py at a terminal.")
     if cap == "slack.post":
         chan = lim.get("alert_channel_id") or ""
         target = str(tin.get("channel") or tin.get("channel_id") or tin.get("conversation_id") or "")

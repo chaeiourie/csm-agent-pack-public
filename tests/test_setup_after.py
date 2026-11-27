@@ -113,8 +113,8 @@ for git in (True, False):
     left_ = out[out.find("What still names"):out.find("Yours to change")]
     check(f"[{label}] and it lists nothing else: after set-up no shipped config, playbook, skill, agent or command names the demo (only the planted line)",
           "1 file(s)" in left_.splitlines()[0], left_[:1500])
-    check(f"[{label}] apply says in plain words what to change by hand in permissions.json (csm_email), and never edits it",
-          "csm_email" in out and "ada.brook@pellmoor.example" in out and (tmp / "config/permissions.json").read_bytes() == (ROOT / "config/permissions.json").read_bytes(), out[-1200:])
+    check(f"[{label}] apply saves the CSM's address in company.json (csm.email) for the guard to read, asks for no hand edit of permissions.json, and never edits it",
+          json.loads((tmp / "config/company.json").read_text())["csm"]["email"] == "ada.brook@pellmoor.example" and '"csm_email"' not in out and (tmp / "config/permissions.json").read_bytes() == (ROOT / "config/permissions.json").read_bytes(), out[-1200:])
     if git:
         gi = (tmp / ".gitignore").read_text()
         st = subprocess.run(["git", "ls-files", "--", "data/inbox", "signals"], cwd=tmp, capture_output=True, text=True).stdout

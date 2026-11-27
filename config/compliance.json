@@ -7,20 +7,8 @@
     "promotional": "Anything that advertises: a product they do not own, an event, a webinar, an upgrade. Never auto-sent from a personal mailbox, in any country, regardless of sign-off: it belongs on the marketing platform that records consent and handles unsubscribes."
   },
   "ai_disclosure": {"required": null, "line": "", "_note": "Unknown. Ask whether your company's policy or any customer contract requires telling recipients that a message was AI-assisted."},
+  "_countries_format": "One entry per country your customers are in, added by a person: {\"<country as it appears on the account record>\": {\"service\": \"hold\", \"laws_to_review\": [\"...\"]}}. A recipient whose country has no entry is always held. The pack ships with none, so nothing is sent automatically until you add your own and legal signs off.",
   "countries": {
-    "Singapore":   {"service": "hold", "laws_to_review": ["Personal Data Protection Act 2012", "Spam Control Act 2007"]},
-    "Australia":   {"service": "hold", "laws_to_review": ["Spam Act 2003", "Privacy Act 1988 (Australian Privacy Principles)"]},
-    "New Zealand": {"service": "hold", "laws_to_review": ["Unsolicited Electronic Messages Act 2007", "Privacy Act 2020"]},
-    "Japan":       {"service": "hold", "laws_to_review": ["Act on Regulation of Transmission of Specified Electronic Mail", "Act on the Protection of Personal Information (APPI)"]},
-    "India":       {"service": "hold", "laws_to_review": ["Digital Personal Data Protection Act 2023", "Information Technology Act 2000"]},
-    "Malaysia":    {"service": "hold", "laws_to_review": ["Personal Data Protection Act 2010"]},
-    "Indonesia":   {"service": "hold", "laws_to_review": ["Personal Data Protection Law (Law No. 27 of 2022)"]},
-    "Philippines": {"service": "hold", "laws_to_review": ["Data Privacy Act of 2012"]},
-    "Thailand":    {"service": "hold", "laws_to_review": ["Personal Data Protection Act B.E. 2562 (2019)"]},
-    "Vietnam":     {"service": "hold", "laws_to_review": ["Personal data protection decree and law (confirm the current instrument)"]},
-    "Hong Kong":   {"service": "hold", "laws_to_review": ["Personal Data (Privacy) Ordinance", "Unsolicited Electronic Messages Ordinance"]},
-    "South Korea": {"service": "hold", "laws_to_review": ["Personal Information Protection Act", "Act on Promotion of Information and Communications Network Utilization (consent rules for commercial messages)"]},
-    "Sri Lanka":   {"service": "hold", "laws_to_review": ["Personal Data Protection Act No. 9 of 2022"]},
     "_other_regions": {"service": "hold", "laws_to_review": ["EU and UK: GDPR, ePrivacy Directive, PECR", "US: CAN-SPAM Act", "Canada: CASL"]}
   },
   "questions_for_legal": [

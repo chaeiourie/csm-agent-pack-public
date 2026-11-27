@@ -187,8 +187,10 @@ check("no 'Tallyroot' (or a demo vendor) is left in company.json, market.json, v
       not any(n in t for t in txt.values() for n in ("Tallyroot", "tallyroot", "Wrenchly", "Corvane", "Ombrix")), [p for p, t in txt.items() if "allyroot" in t or "Corvane" in t])
 check("voice.md keeps the house rules (the sign-off names the company from config) and holds their email as an example",
       "Plain and direct" in txt["config/voice.md"] and "Customer Success, <company>" in txt["config/voice.md"] and "Your payment run for November is ready to approve." in txt["config/voice.md"])
-check("apply names the guarded-file change the CSM makes themselves (the demo address in permissions.json), and never edits it",
-      "One line only you may change" in apply_out and apply_out.count("csm@tallyroot.example") == 1 and '"csm_email": "robin.okafor@brindlemark.example"' in apply_out and "config/company.json (csm.email)" in apply_out and "nothing found" in apply_out and apply_out.index("nothing found") < apply_out.index("One line only you may change") and (tmp / "config/permissions.json").read_text() == (ROOT / "config/permissions.json").read_text(), apply_out[-600:])
+check("the CSM's address lands in company.json (csm.email); apply asks for no hand edit of permissions.json for it, and never edits that file",
+      json.loads(txt["config/company.json"])["csm"]["email"] == "robin.okafor@brindlemark.example" and "csm@tallyroot.example" not in apply_out and '"csm_email"' not in apply_out and "nothing found" in apply_out and (tmp / "config/permissions.json").read_text() == (ROOT / "config/permissions.json").read_text(), apply_out[-600:])
+check("apply tells the CSM to confirm their address for the guard at a terminal, and never writes config/csm_identity.json itself",
+      "python3 scripts/confirm_csm_email.py" in apply_out and (tmp / "config/csm_identity.json").read_text() == (ROOT / "config/csm_identity.json").read_text(), apply_out[-900:])
 st = json.loads((tmp / "state/setup/status.json").read_text())
 rc, gout = run("greet"); rc2, _ = run("is-demo")
 check("after apply: no greeting, not the demo, status says applied", gout.startswith("NO GREETING") and rc2 != 0 and st.get("applied_at"))

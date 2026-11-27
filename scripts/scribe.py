@@ -327,11 +327,6 @@ def main():
     cap = min(cfg["writes"]["max_per_run"], perms["limits"]["writes_per_run"])
     records = [x for x in writes if is_record(x)]      # the limit is on system-of-record writes
     if "--plan" in sys.argv: return plan_report(cfg, now, perms, writes, skipped, cap)
-    if len(records) > cap:
-        print(f"FLOOD: {len(records)} system-of-record writes intended ({kinds(records)}), limit {cap}: {limit_source(cfg, perms)}. Nothing written.\n"
-              "  On a first run every account gets its first band and timeline entry, so a count above the limit can be expected; on a later run it\n"
-              "  means something upstream is wrong. Run python3 scripts/scribe.py --plan for the smallest limit a first run needs and the sentence\n"
-              "  to give the owner. Only the owner changes the limit; report this, do not look for another route."); return 2
     drafts = drafts_status(day, cfg); internal = internal_notes_status(day); calls, parked, denied = [], [], []
     shadow_lines = []
     for x in writes:
@@ -353,6 +348,18 @@ def main():
                                ([{"capability": "email.draft", "kind": "gmail_draft", "label": "AI/Needs-review", "draft": s["draft"], "to": s["to"], "subject": s["subject"]} for s in drafts if s["file_it"]] if email_mode in ("auto", "draft") else []) +
                                ([{"capability": "slack.post_alert_channel", "kind": "slack_digest", "file": f"outbox/slack/{day}/digest.md"}] if not dummy and perms["capabilities"].get("slack.post_alert_channel") == "auto" else []),
             "denied": [{"capability": x["capability"], "key": x["key"]} for x in denied], "notes": notes, "drafts": drafts, "internal_notes": internal, "decks": decks}
+    if len(records) > cap:
+        print(f"FLOOD: {len(records)} system-of-record writes intended ({kinds(records)}), limit {cap}: {limit_source(cfg, perms)}. Nothing written.\n"
+              "  On a first run every account gets its first band and timeline entry, so a count above the limit can be expected; on a later run it\n"
+              "  means something upstream is wrong. Run python3 scripts/scribe.py --plan for the smallest limit a first run needs and the sentence\n"
+              "  to give the owner. Only the owner changes the limit; report this, do not look for another route.")
+        if not dry and not any(x["effective_mode"] == "auto" for x in records):      # every write would stay in this repository: the CSM still gets today's digest
+            sl = ROOT / f"outbox/slack/{day}"; sl.mkdir(parents=True, exist_ok=True)
+            head = (f"_Nothing was written to your systems today: this run intends {len(records)} record writes, above the limit of {cap}. On a first run that is expected "
+                    f"(every account gets its first entry). The list below is still today's; the owner can raise the limit for one run (python3 scripts/scribe.py --plan)._\n\n")
+            (sl / "digest.md").write_text(head + make_digest((0, 0, 0, dummy)))
+            print(f"digest only -> outbox/slack/{day}/digest.md (no write was parked or made)")
+        return 2
     def run_lines():      # for the agent and the log: printed after the digest in a dry run, never above its title
         out = [f"{len(writes)} new write(s), {skipped} skipped as already written: {plan['by_effective_mode']}. Drafts: {sum(s['file_it'] for s in drafts)} to file, {sum(not s['file_it'] for s in drafts)} not verified."]
         out += [f"note: {n}" for n in notes] + [f"not allowed (mode deny): {x['capability']} {x['key']}" for x in denied]

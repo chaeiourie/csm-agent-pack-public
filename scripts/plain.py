@@ -247,6 +247,8 @@ def nothing_needed(aid):
     lim = ((company() or {}).get("risk") or {}).get("no_contact_days_white_glove"); touch = m.get("days_since_last_touch")
     if h.get("segment") == "scale" and isinstance(touch, (int, float)) and isinstance(lim, (int, float)) and touch >= lim:
         return f"No contact for {days(touch)}; silence is not a trigger for scale accounts, so look at it yourself if it matters"
+    if m.get("usage_unmatched"): return "Usage not assessed: no usage rows for this account (never used, or the usage export spells its name differently)"
+    if m.get("usage_dark_since"): return f"No usage reading since {m['usage_dark_since']}: check whether usage stopped or the feed broke"
     return "Nothing needed"
 
 def source_tool(src):

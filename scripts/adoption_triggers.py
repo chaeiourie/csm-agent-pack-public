@@ -61,7 +61,8 @@ def evaluate(a, m, status, cfg, now):
             add("A-01", "high", f"{dayword} since contract start and no {V.unit} is {V.live_word}.", [tel_ev()], "onboarding-stall")
         elif usable("A-01") and day is not None and day >= 30 and onboarding and m.get("activated") is None and m.get("usage_ever") is False and m.get("usage_as_of"):
             add("A-01", "high", f"{dayword} since contract start and no {US['unit']} recorded.", [{"source": "telemetry", "record_id": a["account_id"], "date": m["usage_as_of"],
-                "quote": f"{US['unit']} in {m.get('usage_window')}: 0"}], "onboarding-stall", key="usage")
+                "quote": f"{US['unit']} in {m.get('usage_window')}: 0"}], "onboarding-stall", ["name_match_check"] if m.get("usage_unmatched") else None, key="usage")
+            if m.get("usage_unmatched"): out[-1]["uncertainty"] = "No usage row for this account at all: it may never have been used, or the usage export spells its name differently. Check the name first."
         elif m.get("latest_in_quiet"):
             pass      # the latest reading is inside a quiet period that covers this account: a low level then is expected, not news (A-02, A-03 not read)
         elif pct is not None and day is not None and not (m.get("activated") == 0 and was_live):
@@ -93,12 +94,20 @@ def evaluate(a, m, status, cfg, now):
                 "stale-units", ["seasonality_note_present"] if m.get("seasonality_note") else [])
             if of_lic: out[-1]["uncertainty"] = (out[-1]["uncertainty"] + " " if out[-1]["uncertainty"] else "") + m["active_30d_basis"] + "."
         ucp = m.get("usage_change_pct_30d")
-        if usable("A-04") and ucp is not None and US["drop_pct"] is not None and ucp <= -US["drop_pct"]:
+        if usable("A-04") and m.get("usage_dark_since"):      # usage went dark: there were readings, then none for longer than the stale limit
+            add("A-04", "high", f"No {US['unit']} reading since {m['usage_dark_since']}: {m['usage_dark_days']} days before the usage export's latest date. Usage stopped, or this account's feed broke; check which.",
+                [{"source": "telemetry", "record_id": a["account_id"], "date": m["usage_dark_since"], "quote": f"last {US['unit']} reading {m['usage_dark_since']}" + (f"; last non-zero {m['usage_last_used']}" if m.get("usage_last_used") else "")}],
+                "usage-drop-check", ["known_reason_check", "feed_gap_check"], key="usage")
+            out[-1]["data_freshness_ok"] = False
+        elif usable("A-04") and ucp is not None and US["drop_pct"] is not None and ucp <= -US["drop_pct"]:
             add("A-04", "high", f"{US['unit'][:1].upper() + US['unit'][1:]} fell {abs(ucp)}% ({fmt_n(m['usage_prev_30d'])} to {fmt_n(m['usage_30d'])}): {m['usage_window']}.",
                 [{"source": "telemetry", "record_id": a["account_id"], "date": m.get("usage_prev_as_of"), "quote": f"{US['unit']} {fmt_n(m['usage_prev_30d'])} in the earlier window"},
                  {"source": "telemetry", "record_id": a["account_id"], "date": m.get("usage_as_of"), "quote": f"{US['unit']} {fmt_n(m['usage_30d'])} in the latest window"}],
                 "usage-drop-check", ["known_reason_check"] + (["seasonality_note_present"] if m.get("seasonality_note") else []), key="usage")
             out[-1]["threshold"] = f"{US['drop_pct']}% fall ({US['drop_source']})"
+            if m.get("usage_window_missing_days"):      # the latest window ends in days with no reading: part of the fall may be a gap in the feed
+                out[-1]["data_freshness_ok"] = False; out[-1]["severity"] = "medium"
+                out[-1]["uncertainty"] = (out[-1]["uncertainty"] + " " if out[-1]["uncertainty"] else "") + f"The latest window has {m['usage_window_missing_days']} day(s) with no reading at its end; part of the fall may be a gap in the feed."
         if usable("A-09") and pct is not None and pct >= ad["full_pct"] and not (m.get("usage_change_pct_30d") is not None and US["drop_pct"] is not None and m["usage_change_pct_30d"] <= -US["drop_pct"]):
             add("A-09", "info", f"{V.Live_noun} is {pct}% of licensed: fully deployed. Passed to expansion-scout.", [tel_ev()], None)
 
