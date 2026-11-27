@@ -1,0 +1,282 @@
+{
+ "kind": "review",
+ "account_id": "001TR00020000DUMMY",
+ "intent": "Walk the Kestrel team through the three outcomes they set, show their own seat readings, and agree what the next stretch should work on.",
+ "shape": "Prove",
+ "footer": "Prepared by Tallyroot Customer Success for the Kestrel Grounds and Landscaping team",
+ "brand": {
+  "source": "default",
+  "why": "no brand guide and no Canva brand template recorded"
+ },
+ "why_this_shape": "A three-objective success plan exists, one objective is complete, and a dated activation series has real points. Nothing is being sold.",
+ "left_out": "Renewal, price and term; the at-risk status wording and owners (not customer-safe); ticket counts by period (not assessed); the NPS response; active share as a chart (four identical readings); any product beyond what they own.",
+ "slides": [
+  {
+   "type": "title",
+   "heading": "Your review with Tallyroot: three outcomes, your own readings, what comes next",
+   "subtitle": "Kestrel Grounds and Landscaping",
+   "notes": "Open warmly. Say the aim is to leave with one or two agreed actions, not a long report.",
+   "evidence": []
+  },
+  {
+   "type": "agenda",
+   "heading": "Five things we would like to settle together today",
+   "items": [
+    "The three outcomes you chose",
+    "Where your seats stand today",
+    "How support has gone",
+    "What is still open",
+    "What we do next, and what we ask of each other"
+   ],
+   "notes": "Offer to drop any item they do not need. Ask who should hear each item.",
+   "evidence": []
+  },
+  {
+   "type": "table",
+   "heading": "You set three outcomes, each with a measure, a target and a date",
+   "table": {
+    "columns": [
+     "Outcome",
+     "Measure",
+     "Target",
+     "Due"
+    ],
+    "rows": [
+     [
+      "Move all crew scheduling into the platform",
+      "Share of crews scheduled in the platform",
+      "100%",
+      "31 August 2026"
+     ],
+     [
+      "Cut missed visits through route planning",
+      "Share of visits completed on the planned day",
+      "95%",
+      "14 December 2026"
+     ],
+     [
+      "Self-serve onboarding for every new starter",
+      "Share of new field users activated in their first week",
+      "90%",
+      "22 December 2026"
+     ]
+    ]
+   },
+   "notes": "Read the three rows in due-date order. The status of the middle row is the CSM's read, see appendix; do not announce it.",
+   "evidence": [
+    "F42",
+    "F45",
+    "F48"
+   ]
+  },
+  {
+   "type": "content",
+   "heading": "Moving crew scheduling into the platform is marked complete",
+   "bullets": [
+    "Target 100% of crews, due 31 August 2026",
+    "The plan records this outcome as complete",
+    "We would like to hear what made it work for your crews"
+   ],
+   "notes": "Say what the plan records and stop. Do not claim what caused it. Ask the team to tell the story.",
+   "evidence": [
+    "F45",
+    "F46"
+   ]
+  },
+  {
+   "type": "kpi",
+   "heading": "Your seat readings as of 13 November 2026",
+   "kpis": [
+    {
+     "label": "Dispatch seats licensed",
+     "value": "1650",
+     "note": "Tallyroot Dispatch"
+    },
+    {
+     "label": "Seats activated",
+     "value": "1587",
+     "note": "96.2% of licensed seats"
+    },
+    {
+     "label": "Active in the last 30 days",
+     "value": "984",
+     "note": "62.0% of activated seats"
+    }
+   ],
+   "notes": "State what each number measures and stop. Ask how crews' working patterns through the year shape the active figure; the account record holds a seasonality note, but let them explain it.",
+   "evidence": [
+    "F7",
+    "F9",
+    "F10"
+   ]
+  },
+  {
+   "type": "chart",
+   "heading": "Activation has stayed close to the same level in each month since August",
+   "chart": {
+    "type": "bar",
+    "title": "Share of licensed seats activated, latest reading each month",
+    "categories": [
+     "Aug 2026",
+     "Sep 2026",
+     "Oct 2026",
+     "Nov 2026"
+    ],
+    "values": [
+     96.6,
+     97.1,
+     97.2,
+     96.2
+    ],
+    "unit": "%"
+   },
+   "notes": "Thirteen readings over 84 days. Axis starts at zero. Two readings are not a cause; do not explain the November figure for them. The share active in the last 30 days read 62.0% in every month (F52).",
+   "evidence": [
+    "F51"
+   ]
+  },
+  {
+   "type": "content",
+   "heading": "Support has had two how-to questions from your team in 90 days",
+   "bullets": [
+    "Both were how-to tickets, as of 14 November 2026",
+    "A short guide on sending timesheets to payroll takes about 8 minutes",
+    "A guide on route planning basics takes about 20 minutes"
+   ],
+   "notes": "Do not guess the topics of the two tickets; ask. The guides are offered, not implied to answer those tickets. Confirm with the CSM whether any ticket is open: the fact sheet says none, the October timeline note mentions a mobile sync issue with support.",
+   "evidence": [
+    "F54",
+    "F29",
+    "F30"
+   ]
+  },
+  {
+   "type": "content",
+   "heading": "Two outcomes fall due in December, and we should plan for both",
+   "bullets": [
+    "Cutting missed visits: target 95%, due 14 December 2026",
+    "Self-serve onboarding: target 90%, due 22 December 2026",
+    "Where are the biggest obstacles for each, in your view?"
+   ],
+   "notes": "The route-planning objective is At Risk in the export (appendix, F49). Ask, listen, and offer a working session. Do not use the words behind, late or at risk. The onboarding objective is On Track in the export (F43) and may be said so.",
+   "evidence": [
+    "F48",
+    "F42",
+    "F43"
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Three connection and key dates are worth putting in your diary",
+   "table": {
+    "columns": [
+     "Item",
+     "Expires",
+     "Guide"
+    ],
+    "rows": [
+     [
+      "Mapping-service API key",
+      "4 February 2027",
+      "Renewing the mapping-service API key"
+     ],
+     [
+      "Payroll-sync key",
+      "11 March 2027",
+      "Renewing the payroll-sync key"
+     ],
+     [
+      "Accounting-sync connection",
+      "31 July 2027",
+      "Reconnecting the accounting-sync connection"
+     ]
+    ]
+   },
+   "notes": "Each guide is about 10 minutes. Ask who on their side looks after these keys and the connection; confirm before naming anyone. These are credential expiries, not contract dates; do not discuss renewal.",
+   "evidence": [
+    "F13",
+    "F12",
+    "F11",
+    "F24",
+    "F25",
+    "F26"
+   ]
+  },
+  {
+   "type": "content",
+   "heading": "We propose two working items for the coming months",
+   "bullets": [
+    "A working session on route planning, tied to the missed-visits outcome",
+    "A look at timesheets together, with the 8-minute guide as the starting point",
+    "Each item gets an owner on your side and a date we agree today"
+   ],
+   "notes": "Timesheets is listed in the signals as a core feature not yet in use (F22). Present it as an offer. One to two items is enough; let them choose.",
+   "evidence": [
+    "F48",
+    "F30",
+    "F22",
+    "F29"
+   ]
+  },
+  {
+   "type": "content",
+   "heading": "Which of these would you like us to take on first?",
+   "bullets": [
+    "From you: a name for each December outcome and a time for a working session",
+    "From us: the guides above, and a session led by your Customer Success Manager",
+    "Is there an outcome you would change or add for the next stretch?"
+   ],
+   "notes": "Close on the question; do not thank-and-leave. Ask the success-plan owner question here, because the export has no owner column (F44, F47, F50).",
+   "evidence": []
+  },
+  {
+   "type": "appendix",
+   "heading": "Appendix for the CSM: how the export words the plan, and owners",
+   "bullets": [
+    "Route-planning objective is At Risk in the export, due 14 December 2026",
+    "Owners of all three objectives: not available, no owner column",
+    "Confirm owners with the customer before naming anyone"
+   ],
+   "notes": "Not for the customer.",
+   "evidence": [
+    "F49",
+    "F44",
+    "F47",
+    "F50",
+    "F48"
+   ]
+  },
+  {
+   "type": "appendix",
+   "heading": "For the CSM: signals the review does not show",
+   "bullets": [
+    "Latest NPS response is 6, detractor range; no comment field in the export",
+    "Core feature not in use after day 90: timesheets",
+    "Status is Green and growth conversation is CLOSED"
+   ],
+   "notes": "Not for the customer. Do not hint at the NPS response; ask open questions about experience instead.",
+   "evidence": [
+    "F23",
+    "F21",
+    "F22",
+    "F19"
+   ]
+  },
+  {
+   "type": "appendix",
+   "heading": "For the CSM: commercial facts to keep out of the room",
+   "bullets": [
+    "Renewal date 27 June 2027, the end of a 36-month term",
+    "No renewal pricing in a value review",
+    "No open tickets on record; the account executive is Dana Whitlock"
+   ],
+   "notes": "Not for the customer. Tell Dana Whitlock afterwards what was agreed.",
+   "evidence": [
+    "F14",
+    "F15",
+    "F41",
+    "F17"
+   ]
+  }
+ ]
+}

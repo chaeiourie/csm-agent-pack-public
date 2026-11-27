@@ -1,11 +1,14 @@
 ---
-description: Business review outline for one account with evidence for each success-plan outcome. On demand.
+description: Review deck for one white-glove account, written by the engagement-drafter, checked and held for the CSM. On demand; the daily scan also drafts one when a qbr action is open.
 argument-hint: <account id or name>
 ---
 Account: $ARGUMENTS
 
-1. If state/KILL_SWITCH exists, stop and say so. Find the account id as in /account-prep.
-2. `python3 scripts/fact_sheet.py --account <id>`. Run `python3 scripts/render_playbook.py qbr` and read the account's success_plan.
-3. Write drafts/<today>/<id>.qbr.md: outcomes agreed (from success_plan); the evidence for each, or "not available"; adoption trend (live share and active figures from the fact sheet); support summary (ticket counts from data/metrics/<id>.json); what is next; asks on both sides. Every figure carries its fact id. No renewal pricing.
-4. If the account has no success plan on file, say so at the top: the review's first job is to agree one (play build-success-plan).
-Internal document for the CSM. Create no customer draft.
+A review deck is the CSM's slides for a business review. The engagement-drafter writes every word; scripts only compute the facts, check the deck and lay it out. Nothing is sent and nothing goes to the customer: the deck is held for the CSM.
+
+1. If state/KILL_SWITCH exists, stop and say so. Find the account id as in /account-prep. If the account is a scale account, say a review deck is for white-glove accounts and stop (the account's open actions still get their usual drafts).
+2. `python3 scripts/fact_sheet.py --account <id>` and `python3 scripts/render_playbook.py qbr`, so the sheet and the play are current. Read state/capabilities.md; anything not assessed goes in the summary.
+3. Call the **engagement-drafter** agent for this one account in **review mode** (tell it so: "review mode, account <id>, today <today>"). It reads the skills qbr-builder and deck-builder and writes drafts/<today>/<id>.plan.md, decks/<today>/<id>-review.deck.json (the deck, with `"kind": "review"`) and drafts/<today>/<id>-internal-self.md (the note to the CSM that names the deck). It then renders `<id>-review.pptx` (customer copy), `<id>-review.csm.pptx` (the CSM's copy with notes and an appendix) and the PDF. If it decides the facts are too thin for a deck, it writes the plan and the note only; report that as the result.
+4. Check: `python3 scripts/draft_checks.py drafts/<today>/<id>-internal-self.md`. Any FAIL goes back to the drafter once with the output.
+5. Call the **evidence-verifier** agent with drafts/<today>/<id>-internal-self.md (it reads the deck beside it). On a fail, send its must_fix list back to the drafter once and verify again. After two fails, leave the files, say the deck is not verified and list what failed.
+6. Tell the CSM: the paths of the customer .pptx and PDF and the CSM copy, how many slides, what the plan left out and why, and every item the note asks them to confirm. Say the deck is a draft held for the CSM and was not sent. Internal output: no customer draft is created, nobody is contacted.
