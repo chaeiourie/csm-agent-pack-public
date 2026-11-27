@@ -1,0 +1,55 @@
+{
+ "date": "2026-11-14",
+ "account_id": "001TR00030000DUMMY",
+ "account_name": "Meridian Quay Building Services",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "yellow",
+ "proposed_status": "yellow",
+ "agrees": true,
+ "story": "The CSM's note, relayed from the champion, says the COO's push is about the bundle's cost and no competitor is in the running for field crews. The 2026-11-11 call is more open: Gavin Hughes named Wrenchly for the field crews and said cost mostly decides, before the March renewal. Support is quiet; route_planning is unused.",
+ "main_concern": "Bundle cost at renewal under a COO vendor-consolidation push; the champion's reassurance and the call's mention of Wrenchly do not fully match.",
+ "status_reason": "Agree with yellow. The CSM note lowers the competitor threat, but a consolidation push with a pre-renewal decision remains. Doubt toward green is the champion's word being second-hand; the call still named Wrenchly.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "csm_note",
+   "record_id": "csm-notes",
+   "date": "not available",
+   "quote": "no competitor is in the running for field crews."
+  },
+  {
+   "source": "transcript",
+   "record_id": "call-9101",
+   "date": "2026-11-11",
+   "quote": "Cost mostly, and whether one system for finance and field work is realistic. We'd decide before the renewal in March."
+  }
+ ],
+ "what_would_change_my_mind": "Green if the COO confirms the consolidation question is closed. Red if the customer names Wrenchly as a real option or states an intent to leave.",
+ "originated_action": null,
+ "lead": {
+  "action_id": "act-001TR00030000DUMMY-R-01-2026-11-14",
+  "script_play": "competitive-defence",
+  "script_rank": 6,
+  "play": "bundling-defence",
+  "play_changed": true,
+  "fold": [
+   "act-001TR00030000DUMMY-R-02-2026-11-14"
+  ],
+  "why": "The CSM note says the issue is the bundle, not a competitor, so a competitive-defence play misses; bundling-defence fits the consolidation push. R-02 is the same conversation and message type, lower severity.",
+  "evidence": [
+   {
+    "source": "csm_note",
+    "record_id": "csm-notes",
+    "date": "not available",
+    "quote": "no competitor is in the running for field crews."
+   },
+   {
+    "source": "transcript",
+    "record_id": "call-9101",
+    "date": "2026-11-11",
+    "quote": "Our COO has asked us to consolidate vendors this year."
+   }
+  ]
+ }
+}

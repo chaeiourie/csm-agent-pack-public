@@ -1,0 +1,55 @@
+{
+ "date": "2026-11-14",
+ "account_id": "001TR00020000DUMMY",
+ "account_name": "Kestrel Grounds and Landscaping",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "green",
+ "proposed_status": "green",
+ "agrees": true,
+ "story": "Kestrel is fully deployed and the seat dip is seasonal, but the CSM's phone note ties the NPS of 6 and the unused timesheets to one cause: the ops lead is unhappy with a support case and held the rollout back. Two low actions describe one conversation.",
+ "main_concern": "An unhappy support case is holding back the timesheet rollout and shows as a detractor NPS; the CSM note is by phone, with no ticket text naming the case.",
+ "status_reason": "Agree with green, doubting yellow: the note explains the low score and timesheet gap, but there is no exit language, usage is flat and deployment is full. Lower severity chosen.",
+ "confidence": "low",
+ "evidence": [
+  {
+   "source": "csm_note",
+   "record_id": "csm-notes",
+   "date": "not available",
+   "quote": "The low score and the timesheet gap are the same issue."
+  },
+  {
+   "source": "signals",
+   "record_id": "risk-R-08-001TR00020000DUMMY-nps-2026-11-14",
+   "date": "2026-11-14",
+   "quote": "NPS 6"
+  },
+  {
+   "source": "signals",
+   "record_id": "adoption-A-09-001TR00020000DUMMY-2026-11-14",
+   "date": "2026-11-14",
+   "quote": "activated 1587 of 1650 licensed (96.2%)"
+  }
+ ],
+ "what_would_change_my_mind": "Yellow if the support case stays unresolved, a second detractor or exit language appears, or the rollout stays held; green firmly if the case is resolved and timesheets start.",
+ "originated_action": null,
+ "lead": {
+  "action_id": "act-001TR00020000DUMMY-R-08-2026-11-14",
+  "script_play": "re-engage",
+  "script_rank": 42,
+  "play": "re-engage",
+  "play_changed": false,
+  "fold": [
+   "act-001TR00020000DUMMY-A-11-2026-11-14"
+  ],
+  "why": "The CSM note says the low NPS and the timesheet gap share one cause, an unhappy support case. Both are low and service type, so one conversation about the case should lead, not a feature pitch.",
+  "evidence": [
+   {
+    "source": "csm_note",
+    "record_id": "csm-notes",
+    "date": "not available",
+    "quote": "The low score and the timesheet gap are the same issue."
+   }
+  ]
+ }
+}
