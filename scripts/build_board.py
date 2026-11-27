@@ -26,8 +26,8 @@ from common import red_sentence, ROOT, company, today, load_json, read_jsonl, fi
 import health_status as H
 import plain, battlecard, deliver, brief_match, draft_lib, injection
 
-REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "expansion": "Expansion"}
-YELLOW_BY = ["risk", "risk-pending", "support", "adoption"]
+REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "champion": "Champion left", "expansion": "Expansion"}
+YELLOW_BY = ["risk", "risk-pending", "support", "adoption", "champion"]
 TONE = {"red": "bad", "yellow": "warn", "green_expansion": "exp", "green": "ok", None: "none"}
 e = lambda s: html.escape(str(s if s is not None else ""), quote=True)
 
@@ -89,6 +89,10 @@ def dir_marker(d): return f'<span class="dir {DIR_TONE.get(d, "none")}"><span ar
 def trend_line(d, svg): return '<span class="trend">' + dir_marker(d) + (svg or ('<span class="muted small">no trend yet</span>' if d == "not assessed" else '')) + '</span>'
 
 WINMARK = '<span class="winmark" title="Good news today">win</span>'
+def champion_line(w):
+    """Green churn: the account is fine on its numbers but the champion or sponsor has left; the weight is the ARR at stake and its share of the portfolio's ARR."""
+    return ("Green churn watch: the champion or sponsor has left" + (f"; {w['arr']:,.0f} {w['currency'] or ''} ARR, {w['share_pct']}% of the portfolio's ARR (number {w['rank']} of the champion-left accounts)" if w.get("share_pct") is not None else "; ARR not available, so not weighed")
+            + (f"; renewal in {w['days_to_renewal']} days" if w.get("days_to_renewal") is not None else ""))
 WATCHMARK = '<span class="winmark watch" title="Green by the status rules, but several quiet signs from different areas of the relationship">Green, on watch</span>'
 INJMARK = '<span class="injmark" title="Text in this account\'s records reads like an instruction to an AI. It was not followed and changed no status.">instruction in the data, not followed</span>'
 HELDMARK = '<span class="winmark held" title="Good news, held until the problem on this account is resolved">win, held</span>'
@@ -168,7 +172,7 @@ def build(out=None):
     for n_ in inj_all: inj_by.setdefault(n_["account_id"], []).append(n_)
     def acct(aid, v):
         sg = sigs.get(aid, []); ren = plain.renewal(aid)
-        return {"name": v["account_name"], "segment": v["segment"], "status": v["status"], "reasons": v["reasons"], "why": [plain.why(w, sg) for w in v["why"]], "risk_band": v.get("risk_band"),
+        return {"name": v["account_name"], "segment": v["segment"], "status": v["status"], "reasons": v["reasons"], "why": [plain.why(w, sg) for w in v["why"]] + ([champion_line(v["champion_watch"])] if v.get("champion_watch") else []), "risk_band": v.get("risk_band"),
                 "risk_score": v.get("risk_score"), "expansion_points": v.get("expansion_points"), "expansion_parts": v.get("expansion_parts") or [],
                 "expansion_word": "enough evidence" if v["status"] == "green_expansion" else ("some, not enough yet" if v.get("expansion_points") else "none"),
                 "parked": ({**v["parked_expansion"], "note": plain.summary(v["parked_expansion"].get("note"))} if v.get("parked_expansion") else None),

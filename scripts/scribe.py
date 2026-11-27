@@ -27,8 +27,8 @@ import brand_setup, briefing, check_playbooks, draft_lib, plain
 
 BANDS = ["green", "yellow", "orange", "red"]
 SEV = ["info", "low", "medium", "high"]
-YELLOW_GROUPS = ["risk", "risk-pending", "support", "adoption"]
-YELLOW_GROUPS_NAME = {"risk": "risk", "risk-pending": "risk pending a second run", "support": "support", "adoption": "adoption"}
+YELLOW_GROUPS = ["risk", "risk-pending", "support", "adoption", "champion"]
+YELLOW_GROUPS_NAME = {"risk": "risk", "risk-pending": "risk pending a second run", "support": "support", "adoption": "adoption", "champion": "a champion or sponsor has left"}
 ICON = {"high": ":warning:", "medium": ":large_orange_diamond:", "low": ":small_blue_diamond:"}
 
 NOTE_GUIDE = ("- Who is told", "- What they need", "- What the AE needs", "- The CSM logs")      # playbook lines that guide the internal note; they are not CTA tasks
@@ -201,6 +201,12 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
             for code in YELLOW_GROUPS + [None]:          # each yellow account once, under its first reason code; the others shown as "also"
                 g = [v for v in vs if (v.get("reasons") or [None])[0] == code or (code is None and (v.get("reasons") or [None])[0] not in YELLOW_GROUPS)]
                 if g: L += [f"  _{vs[0]['label']}, {YELLOW_GROUPS_NAME.get(code, 'other')} ({len(g)})_"] + [line(v, f" (also: {', '.join(v['reasons'][1:])})" if len(v.get("reasons") or []) > 1 else "") for v in g]
+    cw = sorted(({**v, "account_id": k} for k, v in (hl or {}).get("accounts", {}).items() if v.get("champion_watch")), key=lambda v: v["champion_watch"]["rank"])
+    if cw:      # green churn: Green on the numbers, but the champion has left; ordered by the account's share of the portfolio's ARR (worked out by health_status.py)
+        L += ["", f"*Green churn: champion left* ({len(cw)} account(s) that look fine on their numbers; ordered by share of the portfolio's ARR)"]
+        for v in cw:
+            w = v["champion_watch"]
+            L.append(f"- {v['account_name']}: {v['label']} on its numbers, but the champion or sponsor has left" + (f"; {w['arr']:,.0f} {w['currency'] or ''} ARR, {w['share_pct']}% of the portfolio's ARR" if w.get("share_pct") is not None else "; ARR not available, so not weighed") + (f"; renewal in {w['days_to_renewal']} days" if w.get("days_to_renewal") is not None else ""))
     rvs = [json.loads(f.read_text()) for f in sorted((ROOT / f"state/account_review/{day}").glob("*.json")) if f.name != "plan.json"] if (ROOT / f"state/account_review/{day}").is_dir() else []
     if rvs:
         diff = [r for r in rvs if not r["agrees"] or r.get("originated_action")]

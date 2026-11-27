@@ -9,6 +9,8 @@ It reads what the run already produced and adds no judgement of its own:
   red                 the risk band is orange or red
   yellow              the risk band is yellow; or it is green but a higher band is pending a second run,
                       a P1 ticket is open, or a high-severity adoption signal is open
+  (also red: an open R-04, a champion or sponsor who has left, with the renewal inside health.champion_red_days (default 60), whatever the score. Outside that
+  window the account keeps its status on its numbers and carries a green-churn flag: champion_watch, the ARR at stake and its share of the portfolio's ARR)
   green + expansion   green with none of the above, and the reviewed expansion signals reach the
                       expansion threshold, at least one of them resting on something the customer did
                       or said (over licence, a ticket pattern, a growth remark); a brief item alone never does
@@ -55,7 +57,7 @@ def labels(cfg):
 
 def decide(f, yellow_min, red_min, exp_min, count_adoption=True, count_p1=True, needs_customer=True):
     """The state from one account's stored features and a set of lines. The same rule status_for applies; used to try other lines."""
-    if f["risk_score"] is not None and f["risk_score"] >= red_min: return "red"
+    if f.get("champion_red") or (f["risk_score"] is not None and f["risk_score"] >= red_min): return "red"
     if (f["risk_score"] is not None and f["risk_score"] >= yellow_min) or f.get("pending") or (count_p1 and f.get("p1_open")) or (count_adoption and f.get("high_adoption")): return "yellow"
     if f["expansion_points"] >= exp_min and (f.get("customer_evidence") or not needs_customer): return "green_expansion"
     return "green"
@@ -100,7 +102,10 @@ def status_for(aid, risk, m, adoption, exp, gated, cfg, risk_rows=None):
     pts, parts, cust, opener = expansion_points(exp, hx)
     band = r["band"] if r else None
     high = []
+    dtr = m.get("days_to_renewal"); red_days = h.get("champion_red_days", 60)
+    champ_red = bool(h["yellow_also"].get("champion_left", True) and red_days and dtr is not None and 0 <= dtr <= red_days and any(x["trigger_id"] == "R-04" for x in op))
     if band in h["red_bands"]: state = "red"; why.append(f"risk band {band} (score {r['score']})"); codes.append("risk")
+    elif champ_red: state = "red"; why.append(f"the champion or sponsor has left (R-04 open) and the renewal is {dtr} days away (inside {red_days}): red whatever the score"); codes.append("champion")
     else:
         if band in h["yellow_bands"]: why.append(f"risk band {band} (score {r['score']})"); codes.append("risk")
         if r and h["yellow_also"]["pending_band"] and r.get("pending_band") and r["pending_band"] != band: why.append(f"band {r['pending_band']} pending a second run (score {r['score']})"); codes.append("risk-pending")
@@ -124,9 +129,29 @@ def status_for(aid, risk, m, adoption, exp, gated, cfg, risk_rows=None):
         parked = {"points": pts, "triggers": sorted({p["trigger_id"] for p in parts} | set(gated.get("would_have_fired", []))), "note": "expansion evidence parked: renewal inside 90 days, not yet in motion"}
     if state == "green_expansion": codes.append("expansion")
     feats = {"risk_score": r["score"] if r else None, "pending": bool(r and r.get("pending_band") and r["pending_band"] != band), "p1_open": bool(m.get("p1_open")),
-             "high_adoption": bool(high) if band not in h["red_bands"] else False, "expansion_points": pts, "customer_evidence": cust}
+             "high_adoption": bool(high) if band not in h["red_bands"] else False, "champion_red": champ_red, "expansion_points": pts, "customer_evidence": cust}
     return {"status": state, "label": labels(cfg)[state], "reasons": codes, "features": feats, "why": why, "risk_band": band, "risk_score": r["score"] if r else None,
             "expansion_points": pts, "expansion_parts": parts, "brief_opener": opener, "parked_expansion": parked, "open_risk": op}
+
+def annotate_champion_watch(out):
+    """Green churn from a departed champion: an account that stays Green or Green + expansion on its numbers but has an open R-04 and a renewal outside the red window.
+    Each gets champion_watch = {arr, currency, share_pct, days_to_renewal, rank}: the ARR at stake, that ARR as a percent of the portfolio's ARR in the same currency
+    (worked out here, never by hand), and its place in the list ordered by that share. An account with no ARR on record is listed last with 'not available'."""
+    accs = accounts(); tot = {}
+    for aid in out:
+        amt = ((accs.get(aid) or {}).get("arr") or {}).get("amount"); ccy = ((accs.get(aid) or {}).get("arr") or {}).get("currency")
+        if amt is not None: tot[ccy] = tot.get(ccy, 0) + amt
+    rows = []
+    for aid, v in out.items():
+        if v["status"] in ("green", "green_expansion") and any(x["trigger_id"] == "R-04" for x in v.get("open_risk") or []):
+            ar = (accs.get(aid) or {}).get("arr") or {}; amt, ccy = ar.get("amount"), ar.get("currency")
+            m = load_json(f"data/metrics/{aid}.json", {})
+            share = round(100.0 * amt / tot[ccy], 1) if amt is not None and tot.get(ccy) else None
+            rows.append((aid, {"arr": amt, "currency": ccy, "share_pct": share, "days_to_renewal": m.get("days_to_renewal"),
+                               "note": "arr, share and renewal days are from the record; share is of the portfolio's ARR in the same currency" if share is not None else "ARR not available for this account: not weighed"}))
+    rows.sort(key=lambda x: (-(x[1]["share_pct"] if x[1]["share_pct"] is not None else -1), x[0]))
+    for i, (aid, w) in enumerate(rows, 1): out[aid]["champion_watch"] = {**w, "rank": i}
+    for aid, v in out.items(): v.setdefault("champion_watch", None)
 
 DIRECTIONS = ["worsening", "improving", "steady", "mixed", "not assessed"]
 
@@ -223,6 +248,7 @@ def run():
         d, dw = trend_info(aid)
         out[aid] = {"account_name": a["name"], "segment": a["segment"], **s, "direction": d, "direction_why": dw, "wins": sorted(wins.get(aid, [])),
                    "watch": watch_for(aid, s["status"], qrows, qrev, qc)}
+    annotate_champion_watch(out)
     annotate_watch(out, day)
     notes = ([] if risk is not None else ["risk band not computed today: the risk-sentinel has not reviewed today's candidates (run /scan); red cannot show until it does"]) + ([] if p.is_file() else ["expansion signals not reviewed today: no account can show an expansion opportunity"])
     return day, out, notes
@@ -253,6 +279,8 @@ def main():
             extra = f" [{v['parked_expansion']['note']}: {', '.join(v['parked_expansion']['triggers'])}]" if v["parked_expansion"] else ""
             print(f"| {v['label']} | {v['account_name']} | {v['segment']} | {v['direction']} | {'; '.join(v['why'])}{extra} |" if md else f"{v['label']:<18} {v['account_name']} ({v['segment']}): {'; '.join(v['why'])}{extra}")
     LABEL.update(labels(company()))
+    cw = sorted((v for v in out.values() if v.get("champion_watch")), key=lambda v: v["champion_watch"]["rank"])
+    if cw: print("green churn, champion left (stays on its numbers; ordered by share of portfolio ARR): " + "; ".join(f"{v['account_name']}" + (f" {v['champion_watch']['share_pct']}%" if v["champion_watch"]["share_pct"] is not None else " (ARR not available)") for v in cw))
     wl = [v for v in out.values() if v.get("watch")]
     if wl: print(f"green, on watch (beside the state, never changing it): {len(wl)} account(s): " + ", ".join(v["account_name"] for v in sorted(wl, key=lambda v: v["account_name"])))
     dc = {k: sum(1 for v in out.values() if v["direction"] == k) for k in DIRECTIONS}
