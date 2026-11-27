@@ -27,7 +27,7 @@ E = html.escape
 NAV = [("index.html", "Overview"), ("setup.html", "Set-up"), ("how-it-works.html", "How it works"),
        ("guardrails.html", "Guardrails"), ("samples/index.html", "Samples"), ("limits.html", "Honest limits")]
 
-def page(title, body, depth=0, current="", desc=""):
+def page(title, body, depth=0, current="", desc="", scripts=""):
     root = "../" * depth
     nav = "".join(f'<a href="{root}{h}"' + (' aria-current="page"' if h == current else "") + f">{t}</a>" for h, t in NAV)
     return f"""<!doctype html>
@@ -53,6 +53,7 @@ def page(title, body, depth=0, current="", desc=""):
 <p>All customers, contacts and data shown here belong to <b>Tallyroot</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
 <p>Sample pages were produced by running the pack's own scripts on that demo data; each names its source. Built from pack commit <code>{COMMIT}</code>.</p>
 </div></footer>
+{scripts}
 </body>
 </html>
 """
@@ -141,6 +142,70 @@ def index_page():
 <a class="btn" href="setup.html">What set-up involves</a>
 </div>
 <p class="notice"><b>Read this first:</b> everything on this site is the invented demo company Tallyroot, run on fictional data. It shows that the machinery works. It is not evidence that the judgement is right on real customers; that needs a shadow period on yours. <a href="limits.html">The honest limits are on one page.</a></p>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">The system in two halves</span>
+<h2>One half watches the market. The other half knows your customers.</h2>
+<p class="lede">They are built apart on purpose, and they meet in one place: a market move is shown next to the accounts it touches, as context for you to judge.</p>
+<div class="grid g2 halves">
+<div class="card half ext">
+<span class="who agent">External: the market brief</span>
+<h3>The weekly competitive brief</h3>
+<p><b>What it is.</b> A separate app in the repository, the market sentinel. It knows nothing about your customers.</p>
+<p><b>How it works.</b></p>
+<ol class="steps">
+<li><b>Sweeps</b> the public feeds of the competitors, platform vendors and news sites you name at set-up.</li>
+<li><b>Scores</b> each item with fixed tests (does it replace, reduce, conflict with or grow one of your products), then writes one card per vendor that moved.</li>
+<li><b>Checks its own text.</b> A model writes card text only if you give it a key and a monthly spend cap. Every line must cite its sources and promise nothing, or a plain template line stays.</li>
+<li><b>Publishes</b> the brief on the day you choose. A checking agent confirms it arrived, is fresh and is well formed.</li>
+</ol>
+<p><b>Why it matters.</b> Competitor moves are easy to miss when they are spread across many vendor sites. The brief collects them in one place, with sources, once a week.</p>
+<p><b>Value to a CSM team.</b> Each card names the accounts it touches and carries a question and talk track for your preparation. No one has to read vendor feeds by hand, and a vendor cannot be matched by guesswork: the match is by the vendor name on the account record.</p>
+<p class="small muted">Limit: only accounts whose record lists the vendor can be matched. A brief card is never evidence about a customer.</p>
+</div>
+<div class="card half int">
+<span class="who script">Internal: your data and agents</span>
+<h3>Your customer records, ten agents and the scripts</h3>
+<p><b>What it is.</b> Your exports (a customer list is enough to start; usage, tickets, contacts and call notes add depth), read by scripts and reviewed by agents with narrow jobs.</p>
+<p><b>How it works.</b></p>
+<ol class="steps">
+<li><b>Scripts count.</b> Activation, usage trends, ticket counts, risk scores and statuses are computed in code. No agent does arithmetic.</li>
+<li><b>Three analysts judge</b> what a script cannot: adoption, risk and expansion. They confirm, downgrade or dismiss, and each signal carries its source, record and date.</li>
+<li><b>A drafter writes</b> one account at a time. A verifier and a send-gatekeeper check it. Nothing is sent: you edit and send.</li>
+<li><b>A scribe</b> writes the daily digest and board. Writes to outside systems are parked.</li>
+</ol>
+<p><b>Why it matters.</b> A CSM cannot read every ticket, call and usage line for every account each day. Quiet problems, such as a champion who left or a green account going silent, are the ones that get missed.</p>
+<p><b>Value to a CSM team.</b> A short, ranked list of who needs you today and why, every claim traceable to a record, drafts and prep sheets ready to edit, and an honest &ldquo;not assessed&rdquo; wherever the data is missing.</p>
+<p class="small muted">Limit: judgement is untested on real customers. Today it has run only on fictional data.</p>
+</div>
+</div>
+<div class="meet"><b>Where they meet.</b> The pack matches each brief card to accounts that own a product the vendor competes with and run that vendor. The card appears beside the account in the digest, board and prep sheet, labelled as market context. It counts toward risk only beside the customer&rsquo;s own words, and never appears in customer copy.</div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">Beta: who it is for right now</span>
+<h2>Built for one CSM willing to try it carefully</h2>
+<p class="lede">This version is a beta. It is drawn from the pack&rsquo;s own requirements and its <a href="limits.html">honest limits</a>, and it will widen as more is proven.</p>
+<div class="grid g2">
+<div class="card fit yes"><h3><span class="mark" aria-hidden="true">&#10003;</span> It is for</h3><ul>
+<li><b>A single CSM</b> at a B2B technology company, or a lead trying it on one CSM&rsquo;s book of accounts.</li>
+<li><b>Someone at home in Claude Code</b>: set-up is a conversation in a folder, and a few safety steps are done at a terminal.</li>
+<li><b>Someone who can export a customer list</b> as a spreadsheet. Usage, tickets and contacts can follow, one at a time.</li>
+<li><b>A company that has approved, or will approve in writing,</b> processing customer data with an AI model before any real record is read.</li>
+<li><b>Someone who will run a shadow period</b> of about two weeks, marking every item, before trusting it.</li>
+<li><b>Someone happy to send their own emails.</b> The pack drafts; you decide.</li>
+</ul></div>
+<div class="card fit no"><h3><span class="mark" aria-hidden="true">&#10005;</span> It is not for</h3><ul>
+<li><b>Teams that want emails sent automatically.</b> Nothing is sent today, and automatic sending needs legal sign-off and country rules first.</li>
+<li><b>Anyone who needs a hosted app</b> with a login and no terminal.</li>
+<li><b>Teams that cannot yet get approval</b> to put customer data through an AI model. You can still try the fictional demo.</li>
+<li><b>Teams with no usage export</b> who expect adoption monitoring. That source has no substitute.</li>
+<li><b>Anyone expecting live write-back</b> to Gainsight, Salesforce or Slack. Those writes are parked, and the connectors are untested.</li>
+<li><b>Anyone wanting a churn forecast.</b> The watch is a prompt to look, not a prediction, and a revenue forecast is not built.</li>
+<li><b>A shared workspace for a whole CS team.</b> It is built around one CSM.</li>
+</ul></div>
+</div>
 </div></section>
 
 <section><div class="wrap">
@@ -431,27 +496,263 @@ def samples_index():
 """
     return page("Samples", body, 1, "samples/index.html")
 
+# ---- the digest: the scribe's Slack text, parsed into cards. Nothing is added; every word shown is in the source file.
+KW = re.compile(r"(\d+(?:\.\d+)?%|\d+(?:\.\d+)? points|\d+ days?|\bP1\b|\bticket \d+|\bcall-\d+|\d{4}-\d{2}-\d{2}"
+                r"|\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4})")
+def kw(s):
+    """Escape, then bold the figures, dates and record ids that a skimming reader looks for."""
+    return KW.sub(r"<b>\1</b>", E(s))
+
+def dg_sections(text):
+    """Split the digest into its headed sections. Lines before the first heading are kept under title None."""
+    secs, cur = [], {"title": None, "rest": "", "lines": []}
+    secs.append(cur)
+    for raw in text.splitlines():
+        if not raw.strip(): continue
+        m = None if raw.startswith(" ") else re.match(r"^\*([^*]+)\*(.*)$", raw)
+        if m:
+            cur = {"title": m.group(1).strip(), "rest": m.group(2).strip(), "lines": []}
+            secs.append(cur)
+        else:
+            cur["lines"].append(raw)
+    return secs
+
+def dg_items(lines):
+    """Lines to (kind, text): note (italic, unindented), b (bullet), sub (indented bullet), grp (indented italic), ind (indented text), p."""
+    out = []
+    for raw in lines:
+        indent = len(raw) - len(raw.lstrip()); s = raw.strip()
+        if indent == 0 and re.fullmatch(r"_.+_", s): out.append(("note", s[1:-1]))
+        elif indent == 0 and s.startswith("- "): out.append(("b", s[2:]))
+        elif indent and s.startswith("- "): out.append(("sub", s[2:]))
+        elif indent and re.fullmatch(r"_.+_", s): out.append(("grp", s[1:-1]))
+        elif indent: out.append(("ind", s))
+        else: out.append(("p", s))
+    return out
+
+def dg_head(sec, anchor, title, sub=""):
+    return (f'<div class="dg-head"><h2 id="{anchor}">{title}</h2>' + (f'<p class="dg-sub">{sub}</p>' if sub else "") + "</div>")
+
+def dg_page_body(text):
+    secs = {s["title"]: s for s in dg_sections(text)}
+    def find(prefix):
+        for t, s in secs.items():
+            if t and t.startswith(prefix): return s
+        return None
+    notes_end, parts = [], []
+    log = find("For the log"); logi = dg_items(log["lines"]) if log else []
+    logrows = {}
+    for k, t in logi:
+        m = re.match(r"^Action (\d+), ([^:]+): play (\S+) \((\w+)\), trigger (\S+), evidence (.*)$", t)
+        if m: logrows[int(m.group(1))] = m.groups()[1:]
+    # ---------------- top actions
+    top = find("Top ")
+    cards, n_cards, topstat, topnote = [], 0, "", ""
+    if top:
+        m = re.search(r"of (\d+); (\d+) open, (\d+) queued, (\d+) held, (\d+) in cooldown", top["rest"])
+        if m:
+            labels = ["found", "open", "queued", "held", "in cooldown"]
+            topstat = '<div class="dg-mini">' + "".join(f'<span><b>{v}</b> {l}</span>' for v, l in zip(m.groups(), labels)) + "</div>"
+        for k, t in dg_items(top["lines"]):
+            if k == "note": topnote = f'<p class="dg-callout">{E(t)}</p>'; continue
+            m = re.match(r"^(\d+)\. :(\w+): (.*?) \| (.*?) \| (.*)$", t)
+            if not m: cards.append(f'<article class="dg-card"><p>{kw(t)}</p></article>'); n_cards += 1; continue
+            rank, icon, title, acct, rest = m.groups()
+            mm = re.match(r"^(?P<what>.*?)(?: Renews (?P<date>[^.]+?), in (?P<days>\d+) days\.)?(?: Evidence: (?P<ev>.*))?$", rest, re.S)
+            what, date, days, ev = mm.group("what"), mm.group("date"), mm.group("days"), mm.group("ev")
+            lvl = {"warning": ("high", "High priority"), "large_orange_diamond": ("medium", "Medium priority")}.get(icon, ("low", "Lower priority"))
+            lg = logrows.get(int(rank)); kind, trig, play = "other", "", ""
+            if lg:
+                trig = lg[3]; play = f"{lg[1]} ({lg[2]})"
+                kind = {"R": "risk", "A": "adoption", "E": "expansion", "Q": "quiet"}.get(trig[:1], "other")
+            kname = {"risk": "Risk", "adoption": "Adoption", "expansion": "Expansion", "quiet": "Quiet-risk watch"}.get(kind, "Other")
+            facts = ""
+            if date: facts += f'<div><dt>Renews</dt><dd><b>{E(date)}</b> &middot; in <b>{days} days</b></dd></div>'
+            if ev: facts += f'<div><dt>Evidence</dt><dd>{kw(ev.rstrip("."))}</dd></div>'
+            meta = (f'<p class="dg-meta"><span>Trigger <code>{E(trig)}</code></span><span>Play <code>{E(play)}</code></span></p>' if lg else "")
+            cards.append(f'<article class="dg-card {lvl[0]}" data-filterable data-kind="{kind}" data-level="{lvl[0]}" data-account="{E(acct.lower())}">'
+                f'<div class="dg-card-top"><span class="dg-rank" aria-label="Rank {rank}">{rank}</span><span class="dg-level {lvl[0]}">{lvl[1]}</span><span class="dg-kind {kind}">{kname}</span></div>'
+                f'<h3>{E(title)}</h3><p class="dg-acct">{E(acct)}</p><p class="dg-why">{kw(what.strip())}</p>'
+                f'<dl class="dg-facts">{facts}</dl>{meta}</article>')
+            n_cards += 1
+        kinds = sorted({re.search(r'data-kind="(\w+)"', c).group(1) for c in cards if 'data-kind' in c})
+        chips = ['<button type="button" class="dg-chip" aria-pressed="true" data-attr="" data-value="">All</button>']
+        for k, lab in (("risk", "Risk"), ("adoption", "Adoption"), ("expansion", "Expansion")):
+            if k in kinds: chips.append(f'<button type="button" class="dg-chip" aria-pressed="false" data-attr="kind" data-value="{k}">{lab}</button>')
+        for k, lab in (("high", "High priority"), ("medium", "Medium priority")):
+            if f'data-level="{k}"' in "".join(cards): chips.append(f'<button type="button" class="dg-chip" aria-pressed="false" data-attr="level" data-value="{k}">{lab}</button>')
+        parts.append(f'<section id="actions-s"><div class="wrap">{dg_head(top, "actions", "Top actions", "Ranked by a script. Open a card for what to do, who it is about and the record behind it.")}{topstat}{topnote}'
+            f'<div class="dg-filters" data-target="dg-actions" hidden role="group" aria-label="Filter actions">{"".join(chips)}</div>'
+            f'<div class="dg-grid" id="dg-actions">{"".join(cards)}</div><p class="dg-empty" hidden>No action matches that filter.</p></div></section>')
+    # ---------------- watch
+    w = find("Green, on watch")
+    if w:
+        items = dg_items(w["lines"]); desc = [t for k, t in items if k == "p"]; wcards = []; i = 0
+        while i < len(items):
+            k, t = items[i]
+            if k == "b":
+                acct, _, signs = t.partition(": "); extra = []
+                j = i + 1
+                while j < len(items) and items[j][0] in ("ind", "sub", "grp"): extra.append(items[j][1]); j += 1
+                tag = "".join(f'<span class="dg-tag new">{E(e)}</span>' for e in extra if not re.match(r"(Your task|To):", e))
+                rows = "".join(f'<div><dt>{E(e.split(": ",1)[0])}</dt><dd>{E(e.split(": ",1)[1])}</dd></div>' for e in extra if re.match(r"(Your task|To):", e))
+                sg = "".join(f"<li>{kw(s)}</li>" for s in re.split(r";\s+", signs))
+                wcards.append(f'<article class="dg-card watch"><div class="dg-card-top"><span class="dg-kind quiet">Green, on watch</span>{tag}</div><h3>{E(acct)}</h3><p class="dg-sub">Quiet signs seen together</p><ul class="dg-signs">{sg}</ul><dl class="dg-facts">{rows}</dl></article>')
+                i = j; continue
+            i += 1
+        cnt = [t for k, t in items if k == "p" and "account" in t and "on watch" in t]
+        parts.append(f'<section id="watch-s"><div class="wrap">{dg_head(w, "watch", "Green, but on watch", E(w["rest"].strip("()")))}'
+            f'<p class="dg-lead">{E(desc[0]) if desc else ""}</p><div class="dg-grid">{"".join(wcards)}</div></div></section>')
+    # ---------------- status
+    st = find("Account status")
+    if st:
+        items = dg_items(st["lines"]); tiles = ""; rows = []; grp = ""
+        for k, t in items:
+            m = re.match(r"^red: (\d+), yellow: (\d+), green \+ expansion: (\d+), green: (\d+)(?: \((\d+) on watch\))?$", t)
+            if k == "b" and m:
+                lab = [("Red", "red"), ("Yellow", "yellow"), ("Green + expansion", "ge"), ("Green", "green")]
+                tiles = '<div class="dg-tiles">' + "".join(f'<div class="dg-tile {c}"><b>{m.group(i+1)}</b><span>{l}</span></div>' for i, (l, c) in enumerate(lab)) + "</div>"
+                if m.group(5): tiles += f'<p class="dg-sub"><b>{m.group(5)}</b> of the green accounts is on watch (status unchanged).</p>'
+                continue
+            if k == "grp": grp = re.sub(r"\s*\(\d+\)$", "", t); continue
+            m = re.match(r"^(Red|Yellow|Green \+ expansion|Green): ([^:]+): (.*)$", t)
+            if k == "b" and m:
+                status, acct, why = m.groups()
+                sk = {"Red": "red", "Yellow": "yellow", "Green + expansion": "ge", "Green": "green"}[status]
+                g = {"yellow": grp.split(", ", 1)[-1].lower()}.get(sk, "expansion" if sk == "ge" else "")
+                note = ""
+                mn = re.search(r"\s*\[(expansion evidence parked[^\]]*)\]", why)
+                if mn: note = f'<span class="dg-tag">{E(mn.group(1))}</span>'; why = why.replace(mn.group(0), "")
+                why = re.sub(r"^open high-severity adoption problem: ", "", why)
+                why = re.sub(r"expansion evidence: ", "", why) if sk == "ge" else why
+                label = {"risk": "Risk band", "support": "Support", "adoption": "High-severity adoption problem", "expansion": "Growth the data supports"}.get(g, "")
+                flt = f"{sk}-{g}" if g else sk
+                kindtag = '<span class="dg-kind ' + g + '">' + label + '</span>' if label else ""
+                rows.append((flt, f'<article class="dg-acct-card {sk}" data-filterable data-status="{flt}" data-account="{E(acct.lower())}"><div class="dg-card-top"><span class="dg-st {sk}">{E(status)}</span>'
+                    f'{kindtag}{note}</div><h3>{E(acct)}</h3><p class="dg-why">{kw(why)}</p></article>'))
+        order = ["yellow-risk", "yellow-support", "yellow-adoption", "ge-expansion"]
+        seen = [f for f in order if any(r[0] == f for r in rows)] + [f for f in dict.fromkeys(r[0] for r in rows) if f not in order]
+        names = {"yellow-risk": "Yellow: risk", "yellow-support": "Yellow: support", "yellow-adoption": "Yellow: adoption", "ge-expansion": "Green + expansion"}
+        chips = '<button type="button" class="dg-chip" aria-pressed="true" data-attr="" data-value="">All</button>' + "".join(
+            f'<button type="button" class="dg-chip" aria-pressed="false" data-attr="status" data-value="{f}">{names.get(f, f)} ({sum(1 for r in rows if r[0] == f)})</button>' for f in seen)
+        rows.sort(key=lambda r: seen.index(r[0]))
+        parts.append(f'<section id="status-s"><div class="wrap">{dg_head(st, "status", "Account status", "Computed by a script from the risk band and the reviewed signals. No agent chooses a status. This list shows the accounts that are not plain green.")}{tiles}'
+            f'<div class="dg-filters" data-target="dg-status" hidden role="group" aria-label="Filter accounts">{chips}</div>'
+            f'<div class="dg-grid dg-grid-3" id="dg-status">{"".join(r[1] for r in rows)}</div><p class="dg-empty" hidden>No account matches that filter.</p></div></section>')
+    # ---------------- band changes
+    bc = find("Risk band changes")
+    if bc:
+        chg = ""
+        for k, t in dg_items(bc["lines"]):
+            m = re.match(r"^(.+?): (\w+) -> (\w+)$", t)
+            if m: chg += f'<li><b>{E(m.group(1))}</b><span class="dg-move"><span>{E(m.group(2))}</span> &rarr; <span class="to {E(m.group(3))}">{E(m.group(3))}</span></span></li>'
+            else: chg += f"<li>{E(t)}</li>"
+        parts.append(f'<section id="bands-s"><div class="wrap">{dg_head(bc, "bands", "Risk band changes", "Accounts whose risk band moved since the last run. This run had no earlier run, so each starts from none.")}<ul class="dg-moves">{chg}</ul></div></section>')
+    # ---------------- brief
+    br = find("This week")
+    if br:
+        items = dg_items(br["lines"]); vend, notes, match = [], [], []
+        for k, t in items:
+            m = re.match(r"^(.+?) \((\d+) item\(s\)\): (.*)$", t)
+            if k == "b" and m: vend.append(m.groups()); continue
+            m = re.match(r"^(.+?) \((\w+)\): owns (.+?), runs (.+)$", t)
+            if k in ("sub", "ind") and m: match.append(m.groups()); continue
+            if k == "b" and not t.startswith("The list that"): notes.append(t)
+        vc = ""
+        for v, nitems, accts in vend:
+            ch = "".join(f'<li><b>{E(a.split(" (owns")[0])}</b><span>{E(re.sub(r"^.*\(owns ", "owns ", a).rstrip(")"))}</span></li>' for a in accts.split("; "))
+            vc += f'<article class="dg-card"><h3>{E(v)}</h3><p class="dg-sub"><b>{nitems}</b> brief item{"s" if nitems != "1" else ""} this week</p><ul class="dg-chips">{ch}</ul></article>'
+        mt = "".join(f'<tr><td><b>{E(a)}</b></td><td><span class="dg-seg {s}">{"White-glove" if s == "white_glove" else "Scale" if s == "scale" else E(s)}</span></td><td>{E(o)}</td><td>{E(r)}</td></tr>' for a, s, o, r in match)
+        nt = "".join(f"<li>{E(n)}</li>" for n in notes)
+        parts.append(f'<section id="brief-s"><div class="wrap">{dg_head(br, "brief", E(br["title"]), "Vendor moves from the weekly brief, joined to accounts that own a product the vendor competes with and run that vendor. Market context, not a fact about a customer.")}'
+            f'<div class="dg-grid">{vc}</div>' + (f'<h3 class="dg-h3">Accounts the brief touches</h3><div class="table-wrap"><table class="dg-table"><thead><tr><th>Account</th><th>Segment</th><th>Owns</th><th>Runs</th></tr></thead><tbody>{mt}</tbody></table></div>' if mt else "")
+            + (f'<ul class="dg-notes">{nt}</ul>' if nt else "") + "</div></section>")
+    # ---------------- notices, drafts
+    nb = []
+    ds = find("Drafts waiting")
+    if ds:
+        dl = [t for k, t in dg_items(ds["lines"]) if k == "b"]
+        nb.append(f'<div class="dg-card"><h3>Drafts waiting for you</h3><p class="dg-big"><b>{"0" if dl == ["none"] else len(dl)}</b></p><p class="dg-sub">{E(", ".join(dl))}: this run filed no drafts.</p></div>' if dl == ["none"] else
+                  f'<div class="dg-card"><h3>Drafts waiting for you</h3><ul>{"".join(f"<li>{E(x)}</li>" for x in dl)}</ul></div>')
+    nt = find("Notices")
+    if nt:
+        for k, t in dg_items(nt["lines"]):
+            if k != "b": continue
+            acct, _, rest = t.partition(": "); head, sep, quote = rest.partition(" It said: ")
+            nb.append(f'<div class="dg-card alert"><span class="dg-kind risk">Possible injected instruction</span><h3>{E(acct)}</h3><p class="dg-why">{kw(head)}</p>'
+                      + (f'<blockquote class="dg-quote">{E(quote)}</blockquote>' if sep else "") + "</div>")
+    bd = find("Brand for decks")
+    if bd:
+        nb.append(f'<div class="dg-card"><h3>Brand for decks</h3><p class="dg-why">{E(" ".join(t for k, t in dg_items(bd["lines"]) if k == "b"))}</p></div>')
+    if nb: parts.append(f'<section id="notices-s"><div class="wrap">{dg_head(nt or ds, "notices", "Notices and drafts")}<div class="dg-grid">{"".join(nb)}</div></div></section>')
+    # ---------------- not assessed
+    na = find("Not assessed")
+    if na:
+        li = ""
+        for k, t in dg_items(na["lines"]):
+            if k != "b": continue
+            if t.startswith("Watch signs not assessed: "):
+                sub = "".join("<li>" + re.sub(r"(\d+ accounts?)", r"<b>\1</b>", E(x)) + "</li>" for x in re.split(r";\s+", t.split(": ", 1)[1]))
+                li += f'<li><b>Watch signs not assessed</b><ul>{sub}</ul></li>'
+            else:
+                a, _, b = t.partition(": "); li += f"<li><b>{E(a)}</b>: {E(b)}</li>"
+        parts.append(f'<section id="gaps-s"><div class="wrap">{dg_head(na, "gaps", "Not assessed today", "A missing source is a finding, not a silence. These checks could not run on this data, and the page says why.")}<ul class="dg-gaps">{li}</ul></div></section>')
+    # ---------------- the log, folded
+    if log:
+        tr, other = "", ""
+        for k, t in logi:
+            if k == "note": notes_end.append(t); continue
+            m = re.match(r"^Action (\d+), ([^:]+): play (\S+) \((\w+)\), trigger (\S+), evidence (.*)$", t)
+            if m: tr += "<tr><td>" + "</td><td>".join([m.group(1), f"<b>{E(m.group(2))}</b>", f"<code>{E(m.group(3))}</code> ({E(m.group(4))})", f"<code>{E(m.group(5))}</code>", E(m.group(6))]) + "</td></tr>"
+            else: other += f"<li>{E(t)}</li>"
+        parts.append(f'<section id="log-s"><div class="wrap"><details class="dg-log"><summary>For the log: codes, play ids and write counts <span class="dg-sub">(nothing here needs your action)</span></summary><div class="inner">'
+            + (f'<div class="table-wrap"><table class="dg-table"><thead><tr><th>#</th><th>Account</th><th>Play</th><th>Trigger</th><th>Evidence</th></tr></thead><tbody>{tr}</tbody></table></div>' if tr else "")
+            + f'<ul class="dg-notes">{other}</ul></div></details></div></section>')
+    # notes that belong to the page, not to a section
+    for s in secs.values():
+        if s["title"] and s["title"].startswith(("Top ", "For the log")): continue
+        for k, t in dg_items(s["lines"]):
+            if k == "note": notes_end.append(t)
+    return parts, notes_end, secs, n_cards
+
 def digest_page(run):
     d = sorted((run / "outbox/slack").glob("*/digest.md"))[-1]
     text = d.read_text()
     rel = d.relative_to(run)
+    parts, safety, secs, n_cards = dg_page_body(text)
+    # the glance row: every figure is read from the digest text, never computed here
+    def first(prefix):
+        return next((s for t, s in secs.items() if t and t.startswith(prefix)), None)
+    top = first("Top "); m = re.search(r"of (\d+); (\d+) open, (\d+) queued", top["rest"]) if top else None
+    glance = [("actions", str(n_cards), "top actions to read first")]
+    if m: glance.append(("actions", m.group(1), "actions found; the rest queued"))
+    st = first("Account status"); ms = re.search(r"red: (\d+), yellow: (\d+), green \+ expansion: (\d+), green: (\d+)", " ".join(st["lines"])) if st else None
+    if ms: glance += [("status", ms.group(2), "accounts yellow"), ("status", ms.group(1), "accounts red")]
+    w = first("Green, on watch"); mw = re.search(r"^(\d+) account", " ".join(x.strip() for x in w["lines"]), re.M) if w else None
+    if mw: glance.append(("watch", mw.group(1), "green account on watch"))
+    nt = first("Notices")
+    if nt: glance.append(("notices", str(sum(1 for k, t in dg_items(nt["lines"]) if k == "b")), "notice: a planted instruction, not followed"))
+    gl = "".join(f'<a class="dg-tile" href="#{a}"><b>{v}</b><span>{E(l)}</span></a>' for (a, v, l) in glance)
     body = sample_head("The daily digest",
-        "The seven actions a CSM would read first, ranked by a script. Each carries its evidence: source, record, date. The same file lists the accounts on watch, the status counts and what could not be checked.",
+        "What a CSM reads first each morning: the actions that matter, why, and the record behind each. The cards below are the same digest the pack wrote, laid out so you can skim it.",
         f"<code>{E(str(rel))}</code>, written by <code>scripts/scribe.py</code> after <code>rank_actions.py</code> and <code>health_status.py</code>, run date 14 November 2026. "
-        "The run used the demo&rsquo;s stored reviewed signals; the digest itself says three win candidates were not yet reviewed by an analyst agent. The digest is parked in <code>outbox/</code>; nothing was posted to Slack.")
-    body += f"""<section style="border-top:0;padding-top:8px"><div class="wrap"><div class="split">
-<div><div class="slack">{slack_to_html(text)}</div></div>
-<aside>
-<div class="card"><h3>How to read it</h3>
-<ul>
-<li><b>Seven actions, not seventy.</b> Sixty-two were found; the digest holds the top seven and says how many are queued.</li>
-<li><b>Every action names its record</b> (ticket, call, Salesforce or Gainsight id) and date.</li>
-<li><b>&ldquo;Not assessed&rdquo;</b> is listed at the bottom: the demo export has no app-version column, so that check is named as a gap, not guessed.</li>
-<li><b>The planted instruction</b> under &ldquo;Notices&rdquo; is a real ticket in the demo data. It was reported and not followed.</li>
-<li>Dates such as &ldquo;in 117 days&rdquo; are as of the run date, never the system clock.</li>
-</ul></div>
-</aside></div></div></section>"""
-    return page("Sample: daily digest", body, 1, "samples/index.html")
+        "The run used the demo&rsquo;s stored reviewed signals; the digest itself says three win candidates were not yet reviewed by an analyst agent. The digest is parked in <code>outbox/</code>; nothing was posted to Slack. "
+        "This page re-lays out that file; it adds no result and removes none.")
+    body += f"""<section class="dg-top"><div class="wrap">
+<div class="dg-tiles">{gl}</div>
+<div class="dg-find"><label for="dg-q">Find an account</label><input id="dg-q" type="search" placeholder="Type part of an account name" autocomplete="off" hidden><span class="dg-count" aria-live="polite"></span></div>
+<nav class="dg-jump" aria-label="On this page"><a href="#actions">Actions</a><a href="#watch">On watch</a><a href="#status">Status</a><a href="#bands">Band changes</a><a href="#brief">Market brief</a><a href="#notices">Notices</a><a href="#gaps">Not assessed</a><a href="#log-s">Log</a></nav>
+<div class="grid g3 dg-read">
+<div class="card"><h3>Seven actions, not seventy</h3><p>Sixty-two were found. The digest keeps the top seven and says how many are queued behind them.</p></div>
+<div class="card"><h3>Every card names its record</h3><p>A ticket, call, Salesforce or Gainsight id and a date. Dates such as &ldquo;in 117 days&rdquo; are as of the run date, never the system clock.</p></div>
+<div class="card"><h3>Gaps are listed, not guessed</h3><p>&ldquo;Not assessed&rdquo; names what the demo export lacks. The planted instruction under Notices is a real demo ticket: reported, not followed.</p></div>
+</div>
+<p class="dg-key small muted">Priority marks are the scribe&rsquo;s own: a warning sign is a high-severity action and an orange diamond a medium one (<code>scripts/scribe.py</code>). The risk or adoption label comes from the trigger code in the log at the bottom.</p>
+</div></section>
+{''.join(parts)}
+<section id="safety-s"><div class="wrap"><div class="dg-safe">{''.join(f'<p>{E(n)}</p>' for n in safety)}</div></div></section>"""
+    return page("Sample: daily digest", body, 1, "samples/index.html", scripts='<script defer src="../assets/digest.js"></script>')
+
 
 def board_page():
     body = sample_head("The account board",
