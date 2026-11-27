@@ -4,6 +4,7 @@
 Usage: python3 scripts/render_deck.py decks/<day>/<account_id>-<slug>.deck.json [--pdf]
 Spec: {"account_id", "kind": engagement|review|meeting|leave_behind (none = engagement), "intent",
        "purpose": (meeting decks) kickoff|success_plan_review|renewal_prep|exec_reconnect|onboarding_check,
+       "recap_source": (leave-behind decks, only when the slides retell a meeting) "csm": the CSM said what the meeting covered,
        "shape": Grow|Fix|Prove|Prepare|Decide|Recover|Composed, "why_this_shape", "left_out",
        "footer": one line the engagement-drafter writes for this deck (who prepared it and for whom, as the customer reads it; check K10 fails internal wording),
        "slides": [{"type": content (default)|title|agenda|table|kpi|chart|section|appendix, "heading",
@@ -88,6 +89,29 @@ def purpose_problems(spec):
     hits = sorted({m.group(0).lower() for t in texts for m in COMMERCIAL.finditer(t)})
     return [f"a renewal-prep meeting deck carries no commercial terms, price, discount, contract or renewal date; found {hits}"] if hits else []
 
+# ---- leave-behind decks (skill leave-behind): read alone, with nobody presenting. Layout and honesty rules only; every word is the agent's.
+PRESENTER = re.compile(r"\bsee (?:the )?(?:speaker )?notes?\b|\bspeaker notes?\b|\bas i (?:said|mentioned)\b|\blet me\b|\bi(?:'ll| will) (?:walk|talk|show)\b|\bwalk (?:you )?through\b|\btalk track\b|\bon the next slide we\b", re.I)
+# Wording that retells a meeting: a leave-behind may retell one only when the CSM supplied what happened (recap_source "csm"); the pack has no record of meetings.
+RECOUNT = re.compile(r"\bwe (?:discussed|talked|agreed|covered|decided)\b|\byou (?:told|agreed|asked|said|raised|mentioned)\b|\bas discussed\b|\b(?:today|yesterday)'?s? (?:meeting|call|session)\b|\b(?:our|the|last) (?:meeting|call|session|workshop)\b|\bduring (?:our|the) (?:meeting|call)\b", re.I)
+BODY_KEYS = ("bullets", "items", "table", "kpis", "chart")
+
+def leave_behind_problems(spec):
+    """A leave-behind goes to the customer as a PDF with no one beside it. It opens with a title slide, every other slide carries body text (a
+    heading alone needs a presenter), nothing points at notes or a presenter, and it retells a meeting only when the CSM said what happened."""
+    p = spec.get("recap_source")
+    if kind_of(spec) != "leave_behind": return ["recap_source is for a leave-behind deck (kind leave_behind)"] if p is not None else []
+    out = []; slides = [s for s in spec.get("slides") or [] if s.get("type") != "appendix"]
+    if p not in (None, "csm"): out.append('recap_source is "csm" (the CSM told you what the meeting covered) or left out')
+    if slides and slides[0].get("type") != "title": out.append("a leave-behind opens with a title slide that says who it is for and what it covers")
+    for n, s in enumerate(slides, 1):
+        if (s.get("type") or "content") not in ("title", "section") and not any(s.get(k) for k in BODY_KEYS): out.append(f"slide {n}: a leave-behind slide needs body text, a table, tiles or a chart; a heading alone needs someone to present it")
+    texts = [t for s in slides for t in slide_texts(s)] + [str(spec.get("footer") or "")]
+    pres = sorted({m.group(0).lower() for t in texts for m in PRESENTER.finditer(t)})
+    if pres: out.append(f"a leave-behind is read with no presenter and no speaker notes, but the slides say {pres}")
+    rec = sorted({m.group(0).lower() for t in texts for m in RECOUNT.finditer(t)})
+    if rec and p != "csm": out.append(f"the slides retell a meeting {rec}, and nothing on record says what was discussed: add \"recap_source\": \"csm\" only when the CSM told you what the meeting covered, otherwise write what the facts show and what is proposed")
+    return out
+
 def slide_texts(s):
     """Every string a customer reads on one slide (never notes or evidence). The renderer must show all of these and nothing else
     except the page number; the checks read numbers from them."""
@@ -159,7 +183,7 @@ def problems(spec, sheet=None, has_open_risk=False, kinds=None):
     out = []; slides = spec.get("slides") or []; kinds = kinds or load_kinds()[0]; kind = kind_of(spec)
     if not spec.get("intent"): out.append("no intent line")
     if spec.get("shape") not in SHAPES: out.append(f"shape must be one of {sorted(SHAPES)}")
-    out += footer_problems(spec, sheet) + purpose_problems(spec)
+    out += footer_problems(spec, sheet) + purpose_problems(spec) + leave_behind_problems(spec)
     out += kind_problems(spec, kinds)
     if spec.get("shape") == "Grow" and has_open_risk: out.append("the growth conversation is closed for this account (see the fact sheet's Account status line): the deck may be Fix, Prove, Prepare or Recover, not Grow")
     facts = {f["id"]: f for f in (sheet or {}).get("facts", [])}
@@ -370,6 +394,7 @@ if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if a != "--pdf"]; want_pdf = "--pdf" in sys.argv[1:]
     if len(args) != 1: sys.exit("usage: render_deck.py <deck.json> [--pdf]")
     src = Path(args[0]).resolve(); spec = json.loads(src.read_text())
+    want_pdf = want_pdf or kind_of(spec) == "leave_behind"      # a leave-behind goes out as a PDF: always make it (PDF first)
     day = re.search(r"\d{4}-\d{2}-\d{2}", str(src)); aid = spec.get("account_id")
     sheet_path = ROOT / f"drafts/{day.group(0) if day else ''}/{aid}.facts.json"
     sheet = json.loads(sheet_path.read_text()) if sheet_path.is_file() else None

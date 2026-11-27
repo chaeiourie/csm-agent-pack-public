@@ -31,7 +31,7 @@ Input: one draft, `drafts/<day>/<account_id>-<slug>.md`, or an internal note, `d
 | D19, D19b, D19c, D19d, D20, N10b | The deck breaks its rules; the deck leaks; the slide count stated differs from the deck |
 | D21 | A person is named that is on no fact on the sheet (a person whose fact is on the sheet but not listed in `facts_used` is a WARN) |
 | D22 | A customer draft copies a sentence (eight words or more) from a matched battle card's talk track or counter-arguments: the card is market context for the CSM's preparation, never customer text (mechanical FAIL) |
-| K1 | The deck's kind is unknown or its slide count is outside that kind's range (`config/deck_kinds.json`) |
+| K1 | The deck's kind is unknown or its slide count is outside that kind's range (`config/deck_kinds.json`); a leave-behind that does not open with a title slide, has a slide with only a heading, points at notes or a presenter, or retells a meeting without `recap_source` |
 | K2 | FAIL: the agenda lists more items than there are slides after it. WARN you answer: an item shares no word with any later heading; ok if a slide takes it up under other words, fail if nothing in the deck covers it |
 | K3 | A number on a slide (heading, bullet, table cell, KPI tile, chart value) is not in a fact that slide cites, or is from a fact that is not customer-safe |
 | K4 | The customer copy (`<name>.pptx`, and `<name>.pdf` when there is one) carries speaker notes, an evidence id (F12) or an appendix slide (WARN when not rendered yet) |

@@ -1,0 +1,73 @@
+{
+ "account_id": "SW-011",
+ "kind": "leave_behind",
+ "intent": "Leave Kestrel Payments one dated page of their API call volume, with one question about what else they would like to see.",
+ "shape": "Composed",
+ "brand": {
+  "source": "default",
+  "why": "no brand guide and no Canva brand template recorded"
+ },
+ "footer": "Prepared by Streamwell for Kestrel Payments",
+ "why_this_shape": "Where you stand, cut to the one measure the fact sheet can show: four dated monthly readings. No meeting, success plan or open ticket is on record.",
+ "left_out": "Renewal timing, status and risk wording, support detail, any product or growth topic, any cause or direction for the readings, the contact's name (not available).",
+ "slides": [
+  {
+   "type": "title",
+   "heading": "API call volume at Kestrel Payments, August to November 2026",
+   "subtitle": "Four monthly readings, each with its date, and one question for you",
+   "bullets": [],
+   "notes": "Title only. It describes the two slides that follow: a table of four readings and one question.",
+   "evidence": [
+    "F19"
+   ]
+  },
+  {
+   "type": "table",
+   "heading": "Four readings of API calls, the latest in each month, the last one from 25 November 2026",
+   "table": {
+    "columns": [
+     "Month",
+     "Latest API calls reading",
+     "Date of reading"
+    ],
+    "rows": [
+     [
+      "August 2026",
+      "217326",
+      "31 August 2026"
+     ],
+     [
+      "September 2026",
+      "226503",
+      "30 September 2026"
+     ],
+     [
+      "October 2026",
+      "193763",
+      "31 October 2026"
+     ],
+     [
+      "November 2026",
+      "218847",
+      "25 November 2026"
+     ]
+    ]
+   },
+   "notes": "Shows exactly the four readings in F19. The first three are month-end readings; the November one is dated 25 November 2026, which is not a month end. No cause or direction is stated.",
+   "evidence": [
+    "F19"
+   ]
+  },
+  {
+   "heading": "Tell us what else you would like this page to show",
+   "bullets": [
+    "This page holds four readings of API calls, one for each month from August to November 2026.",
+    "Reply to the cover email with the measure or period you would like next."
+   ],
+   "notes": "The one ask, the same as the cover email: reply with the measure or period they want next. Nothing else is proposed.",
+   "evidence": [
+    "F19"
+   ]
+  }
+ ]
+}

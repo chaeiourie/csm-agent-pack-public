@@ -42,7 +42,10 @@ def with_slides(d, f):
     d = copy.deepcopy(d); d["slides"] = f(d["slides"]); return d
 def probs(d, risk=False, kinds=None): return R.problems(d, SHEET, risk, kinds)
 def refused(d, needle, **kw): return any(needle in p for p in probs(d, **kw))
-def n_slides(kind, n, **k): return {"account_id": "ACC-1", "kind": kind, "intent": "x", "shape": "Fix", "footer": FOOT, "slides": [content() for _ in range(n)], **k}
+def n_slides(kind, n, **k):
+    sl = [content() for _ in range(n)]
+    if kind == "leave_behind" and n: sl[0] = {"type": "title", "heading": "Where the Acme rollout stands now", "evidence": []}      # a leave-behind opens with a title slide
+    return {"account_id": "ACC-1", "kind": kind, "intent": "x", "shape": "Fix", "footer": FOOT, "slides": sl, **k}
 
 # ---- config/deck_kinds.json
 kinds, note = R.load_kinds()

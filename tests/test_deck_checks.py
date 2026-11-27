@@ -174,7 +174,7 @@ if (ROOT / f"data/accounts/{AID}.json").is_file():
         D.deck_checks({"deck": rel}, AID, SHEET, "white_glove", lambda c, r, d="": got2.append((c[:3].strip(), r)))
         check("a K failure reaches the draft checks: the rejected footer wording is a K10 fail there", ("K10", "fail") in got2, got2)
     finally: shutil.rmtree(ROOT / "decks/_kcheck", ignore_errors=True)
-guid = {p: (ROOT / p).read_text() for p in (".claude/skills/deck-builder/SKILL.md", ".claude/agents/engagement-drafter.md", ".claude/skills/meeting-deck/SKILL.md", ".claude/skills/qbr-builder/SKILL.md")}
+guid = {p: (ROOT / p).read_text() for p in (".claude/skills/deck-builder/SKILL.md", ".claude/agents/engagement-drafter.md", ".claude/skills/meeting-deck/SKILL.md", ".claude/skills/qbr-builder/SKILL.md", ".claude/skills/leave-behind/SKILL.md")}
 check("no skill or agent still tells the drafter to write 'a draft for the CSM to review' in a footer (K10 fails it)", not [p for p, t in guid.items() if re.search(r"and that it is a draft", t) or re.search(r'"footer": "[^"]*draft', t)], [p for p, t in guid.items() if re.search(r'"footer": "[^"]*draft', t)])
 check("the renderer's missing-footer message does not suggest internal wording", "draft for the CSM" not in (ROOT / "scripts/render_deck.py").read_text())
 vo = (ROOT / ".claude/skills/verify-output/SKILL.md").read_text(); ev = (ROOT / ".claude/agents/evidence-verifier.md").read_text()

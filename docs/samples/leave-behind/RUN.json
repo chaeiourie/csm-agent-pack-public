@@ -1,0 +1,17 @@
+{
+ "run_date": "2026-11-27",
+ "decks": [
+  {
+   "stem": "SW-011-leave-behind",
+   "account_id": "SW-011",
+   "draft": "SW-011-leave-behind.md",
+   "name": "Kestrel Payments",
+   "requested": true,
+   "first_fail": true,
+   "kind": "leave_behind",
+   "purpose": null,
+   "company": "Streamwell"
+  }
+ ],
+ "declined": []
+}

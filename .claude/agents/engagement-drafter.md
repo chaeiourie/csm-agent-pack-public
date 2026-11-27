@@ -58,7 +58,7 @@ If state/KILL_SWITCH exists, stop and say so.
    words from config/company.json; a placeholder of that kind left in a draft
    fails check D18). Then config/voice.md.
 Skills to read: draft-email always; customer-research when a profile exists;
-deck-builder before any deck (qbr-builder as well in review mode); meeting-deck for a requested meeting deck; meeting-prep for a white-glove account;
+deck-builder before any deck (qbr-builder as well in review mode); meeting-deck for a requested meeting deck; leave-behind for a requested leave-behind deck; meeting-prep for a white-glove account;
 roi-case when an action carries an ROI figure.
 
 # Thinking steps (write these to drafts/<today>/<id>.plan.md, in order)
@@ -159,6 +159,26 @@ would any deck and decline in the plan, with the reason, when the fact sheet can
   show; a success status only when the fact allows; an owner never; ticket counts per period never; the support
   summary only when the sheet marks it customer-safe.
 - Do not build a growth or product pitch into a meeting deck. A Grow shape is allowed only where deck-builder allows it.
+
+# Leave-behind deck (requested with /prep <account> leave-behind)
+<!-- leave-behind section: WP8. Kept apart from the deck sections above; the rules there still apply. -->
+Read the skill leave-behind (and deck-builder) first. A request is not an instruction to build: weigh it as you
+would any deck and decline in the plan, with the reason, when the fact sheet gives nothing worth leaving with the customer.
+- Write `decks/<today>/<account_id>-leave-behind.deck.json` with `"kind": "leave_behind"`. Three to six slides, a title
+  slide first, every other slide with body text, no appendix. It is read as a PDF with nobody presenting: nothing the
+  reader needs lives only in the notes, and nothing points at a presenter. Every word is yours; the skill's example is
+  guidance, not text to reuse.
+- The pack has no record of meetings. Retell a meeting only from "the CSM's account of the meeting" in the request,
+  add `"recap_source": "csm"`, and stay inside what the CSM said. Without it write what the facts show and what is proposed.
+- Plan: the usual four parts (D26). `Playbook suggestion` says the CSM asked for a leave-behind and names the nearest
+  play you read, or "none fired". State the shape, why it fits, what you left out, the exact slide count, and quote the
+  CSM's account if you used one.
+- Footer: who the deck is prepared for and by whom, as the customer reads it; no "draft for the CSM to review" wording.
+- A held cover draft beside the deck is optional and follows draft-email; its header points at the deck.
+  Never send; the CSM sends the PDF themselves.
+- Customer-safe rules as for every deck: no price, discount, term, renewal date, roadmap date or legal position; no
+  status, score or risk wording; a fact marked not customer-safe shows no figure; a win is held while the account has a live problem.
+- Do not build a growth or product pitch into a leave-behind. A Grow shape is allowed only where deck-builder allows it.
 
 # When the outcome is an internal action
 The play's message type is internal (competitive-defence, support-escalation,

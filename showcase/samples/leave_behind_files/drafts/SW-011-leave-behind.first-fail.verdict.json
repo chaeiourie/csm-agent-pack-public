@@ -1,0 +1,231 @@
+{
+ "verdict": "fail",
+ "draft": "drafts/2026-11-27/SW-011-leave-behind.md",
+ "account_id": "SW-011",
+ "at": "2026-11-27T18:30:09.878198+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N10 no claim about the customer's situation that no listed fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D22 no sentence copied from a matched battle card's talk track or counter-arguments (market context is for the CSM's preparation, never customer text)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 220 words for white_glove",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "59 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19c a review, meeting or leave-behind deck is for a white-glove account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19d no slide uses status or lateness wording that a customer-safe fact it cites does not carry",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N10b no claim about the customer's situation on a slide that no cited fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D24 the customer deck carries no speaker notes",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K1 the deck's kind is known and its slide count is in range",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K2 the agenda matches the slide headings",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K3 every number is in a cited, customer-safe fact",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K4 the customer copy has no notes, no evidence ids and no appendix",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K5 no price, discount, contract term, roadmap date or legal position on a slide",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K6 no other customer's name anywhere in the deck, notes included",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K7 a trend slide has series facts or says 'not assessed', and its heading and bars name the same dates",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K8 the PDF has the customer .pptx's slide count",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K10 the footer is the agent's, with no internal wording and no figure outside a cited fact",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D26 the plan weighs the playbook against the account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27 the wording is the drafter's own, not copied from the playbook or the skill's example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27b the deck's wording is the drafter's own, not copied from a deck skill's worked example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "fail",
+   "detail": "Slide 3 bullet Month-end readings can sit above or below the days around them is a general statement about the data that no cited fact supports (F19 holds only four readings, no daily series), and it is also wrong for the 25 November reading, which is not a month-end. Slide 4 and the email refer to your admin as if the customer has an admin who would review the page; no fact records that role (only F3, Director Payments). Slide 4 also adds a short check-in that no fact or email line supports as an agreed step. Speaker note on slide 2 says Two readings are two readings while the slide shows four. Other lines (readings, dates, each bar is the latest reading in that month, sender, footer) trace to F19 and F2."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "Chart heading, bars and F19 name the same four months and dates; no trend or cause is claimed; the October dip is not interpreted."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor mentioned."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "fail",
+   "detail": "The email and slide 4 give three steps for your admin to consider, but the recipient is the Director Payments (F3); an admin task addressed to a director does not fit the role. Slide 4 also holds more than one ask (admin review, agreeing a preferred reading, a check-in) while the email asks only for a reply if anything looks unusual: make it one ask the director can do."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "No call, internal score, status, renewal timing or other customer is referred to in the email, slides or footer; the notes carry nothing internal."
+  }
+ ],
+ "must_fix": [
+  "J1: Slide 3 bullet Month-end readings can sit above or below the days around them is a general statement about the data that no cited fact supports (F19 holds only four readings, no daily series), and it is also wrong for the 25 November reading, which is not a month-end. Slide 4 and the email refer to your admin as if the customer has an admin who would review the page; no fact records that role (only F3, Director Payments). Slide 4 also adds a short check-in that no fact or email line supports as an agreed step. Speaker note on slide 2 says Two readings are two readings while the slide shows four. Other lines (readings, dates, each bar is the latest reading in that month, sender, footer) trace to F19 and F2.",
+  "J4: The email and slide 4 give three steps for your admin to consider, but the recipient is the Director Payments (F3); an admin task addressed to a director does not fit the role. Slide 4 also holds more than one ask (admin review, agreeing a preferred reading, a check-in) while the email asks only for a reply if anything looks unusual: make it one ask the director can do."
+ ],
+ "draft_sha256": "ebd2cec069d67aff7f3a7d310c887ed262c5c351906f229b788e7fd29326a10c",
+ "send_request_sha256": "2ec0a5d64b470aa2ea7c5198c75204b55cef548459f20ced8edcbf4aca1acf42",
+ "fail_count": 1,
+ "dropped": false
+}
