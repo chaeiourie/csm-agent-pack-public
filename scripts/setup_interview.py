@@ -725,6 +725,7 @@ def p_comp_details(v, A):
         if ordinary is None and n not in ex and ordinary_word(n) and "ordinary_word" not in (prev.get(n) or {}) and "ordinary_word" not in (v.get(n) or {}): ordinary = True      # looks like an ordinary word: capitals only, until the CSM says otherwise
         if ordinary is True and n not in ex: ex = [n] + ex
         if ordinary is False: ex = [e for e in ex if e != n]
+        if ordinary is not False: ex += [a for a in al if a != n and a not in ex and ordinary_word(a) and "ordinary_word" not in (v.get(n) or {})]      # a short form that is an ordinary word ("Beacon" for "Beacon Hill Systems") is matched with its capital letter only too
         al = [a for a in dict.fromkeys([n] + al) if a not in ex]
         cw = list(x.get("competes_with") or [])
         bad = [p for p in cw if p not in prods]
@@ -963,7 +964,17 @@ BEFORE_YOU_START = ("Before you start, if you can (none of it is needed to answe
     "  - Support tickets (optional): account, created date, subject (and priority if you have it).\n"
     "  - Contacts (optional): account, name, job title, email, last activity date.\n"
     "Each file you bring takes 10 to 20 minutes to export and check: do one at a time, or none now. The questions come first; connecting files comes after, and you lose nothing by doing it later (/setup connect).")
+def _safe_parse(parse, shape):
+    """Any value the parser cannot make sense of (a list holding numbers or blanks, a dict of the wrong shape) is a plain question back, never a traceback."""
+    def run(v, A):
+        try: return parse(v, A)
+        except Bad: raise
+        except (AttributeError, TypeError, ValueError, KeyError, IndexError) as e:
+            raise Bad("I could not read that answer" + (f". Expected: {shape}" if shape and shape != "text" else ". Give it as plain text, one item per line") + f" ({type(e).__name__})")
+    run.__name__ = getattr(parse, "__name__", "parse")
+    return run
 def Q(id_, stage, ask, why, parse, default=None, shape="text", optional=False, propose=None, show=None):
+    parse = _safe_parse(parse, shape)
     return {"id": id_, "stage": stage, "ask": ask, "why": why, "parse": parse, "default": default, "shape": shape, "optional": optional, "propose": propose, "show": show}
 QUESTIONS = [
     Q("company", "a", "What is your company called?", "It replaces the demo name everywhere: drafts, the brief and the status board.", p_company),

@@ -296,10 +296,14 @@ def fact_sheet(aid, day=None):
     def add(text, src, safe=True, why="", from_call=False, kind="fact", **extra):
         facts.append({"id": f"F{len(facts) + 1}", "text": text, "kind": kind, "customer_safe": safe, "not_safe_because": why, "from_call": from_call, "source": src, **extra})
     add(f"Account name: {a['name']}", f"data/accounts/{aid}.json name", kind="account")
-    add(f"Sender: {cfg['csm']['name']}, Customer Success, {cfg['company']} ({cfg['csm']['email']})", "config/company.json csm", kind="sender")
+    add(f"Sender: {cfg['csm']['name']}, Customer Success, {cfg['company']}" + (f" ({cfg['csm']['email']})" if cfg['csm'].get('email') else " (email not available)"), "config/company.json csm", kind="sender")
     for c in a.get("contacts") or []:
         ok = sw.contact_active(c)
-        add(f"Contact: {c.get('first_name')} {c.get('last_name')}, {c.get('title')} ({c.get('role')}), {c.get('email')}, status {c.get('status')}", f"data/accounts/{aid}.json contacts",
+        _nm = " ".join(x for x in (c.get("first_name"), c.get("last_name")) if x) or "name not available"
+        _role = f"({c['role']})" if c.get("role") else ""
+        _who = " ".join(x for x in (c.get("title"), _role) if x)
+        _line = ", ".join(x for x in (_nm, _who, c.get("email") or "email not available") if x)
+        add(f"Contact: {_line}, status {c.get('status') or 'not available'}", f"data/accounts/{aid}.json contacts",
             safe=ok, why="" if ok else "this contact is not active; never write to them", kind="contact", email=c.get("email"), first_name=c.get("first_name"), last_name=c.get("last_name"), title=c.get("title"))
         if not ok:      # keep the date they were marked as gone apart from their last activity: the export has only the second
             marked = c.get("status_changed") or c.get("left_date")

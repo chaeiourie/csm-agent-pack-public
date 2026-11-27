@@ -1,6 +1,6 @@
 """Shared helpers: paths, config, dates, the capability profile."""
 import json, os, re, sys
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,6 +109,7 @@ def require_demo(what):
 
 MONTHS_ABBR = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
 _EPOCH = re.compile(r"^-?\d{9,13}(\.\d+)?$")
+_XLSERIAL = re.compile(r"^\d{5}(\.\d+)?$")
 _YM = re.compile(r"^(\d{4})[-/.](\d{1,2})$")
 _MY = re.compile(r"^(\d{1,2})[-/.](\d{4})$")
 _ISOWEEK = re.compile(r"^(\d{4})[- ]?W(\d{1,2})$", re.I)
@@ -117,7 +118,7 @@ _WORDY = re.compile(r"^(?:(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9})\.?,?\s+(\d
 def parse_date(s):
     """Dates arrive in several shapes from different exports. None when unreadable.
     Read: 2026-11-12 (with any time after it), 12/11/2026 (day first, then month first when the day cannot be a month), 2026/11/12, 12-11-2026,
-    2026-11 and 11/2026 (a month: its first day), 2026-W45 (an ISO week: its Monday), 12 Nov 2026, Nov 12, 2026, November 2026, and Unix epoch seconds or milliseconds (UTC)."""
+    2026-11 and 11/2026 (a month: its first day), 2026-W45 (an ISO week: its Monday), 12 Nov 2026, Nov 12, 2026, November 2026, and Unix epoch seconds or milliseconds (UTC), and Excel serial day numbers (36526 to 54788, which is 2000 to 2049)."""
     from datetime import datetime, timezone
     if s is None or s == "": return None
     if isinstance(s, date) and not isinstance(s, datetime): return s
@@ -129,6 +130,10 @@ def parse_date(s):
         if abs(v) >= 1e11: v /= 1000.0          # milliseconds
         if not 0 < v < 4102444800: return None   # 1970 to 2100: anything else is a number, not a timestamp
         return datetime.fromtimestamp(v, tz=timezone.utc).date()
+    if _XLSERIAL.match(t):          # an Excel serial day number (days since 1899-12-30): 2000 to 2049 only, so a short number is never read as a date by accident
+        v = int(float(t))
+        if 36526 <= v <= 54788: return date(1899, 12, 30) + timedelta(days=v)
+        return None
     m = _ISOWEEK.match(t)
     if m and 1 <= int(m.group(2)) <= 53:
         try: return date.fromisocalendar(int(m.group(1)), int(m.group(2)), 1)
