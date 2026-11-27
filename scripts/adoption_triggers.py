@@ -24,7 +24,12 @@ def evaluate(a, m, status, cfg, now):
     usable = lambda i: status.get(i, {}).get("status") in ("active", "degraded")
     day, pct = m.get("days_since_contract_start"), m.get("activation_pct")
     dayword = f"At least day {day}" if m.get("days_is_minimum") else f"Day {day}"
-    dropped = m.get("activation_change_points_30d") is not None and m["activation_change_points_30d"] <= -ad["drop_points_30d"]
+    def real_fall(points):
+        """A fall in points counts only when it is also at least adoption.drop_min_units (default 3) units on this account's licensed count: one or two seats on a tiny account is noise, not news."""
+        lic = m.get("licensed")
+        if lic is None or points is None: return True
+        return abs(points) / 100.0 * lic >= ad.get("drop_min_units", 3)
+    dropped = m.get("activation_change_points_30d") is not None and m["activation_change_points_30d"] <= -ad["drop_points_30d"] and real_fall(m["activation_change_points_30d"])
     def tel_quote():
         """What the export says, only the counts it has: never 'n/a of' or 'None%' inside a sentence."""
         if m.get("activated") is not None and pct is not None: return f"{V.live_word} {fmt(m['activated'])} of {fmt(m.get('licensed'))} licensed ({pct}%)"
@@ -72,12 +77,12 @@ def evaluate(a, m, status, cfg, now):
                 add("A-03", "medium", f"{dayword}: {V.live_noun} is {pct}%, under the {ad['day90_min_pct']}% expected " + ("by day 90." if onboarding else "from day 90 on."),
                     [tel_ev()], "activation-plan", ["known_reason_check"])
         ch = m.get("activation_change_points_30d")
-        if usable("A-04") and ch is not None and ch <= -ad["drop_points_30d"]:
+        if usable("A-04") and ch is not None and ch <= -ad["drop_points_30d"] and real_fall(ch):
             add("A-04", "high", f"{V.Live_noun} fell {abs(ch)} points in about 30 days ({m['activation_pct_30d_ago']}% to {pct}%).",
                 [tel_ev(f"; {m['activation_pct_30d_ago']}% on {m['compared_with_snapshot']}")], "usage-drop-check",
                 ["known_reason_check"] + (["seasonality_note_present"] if m.get("seasonality_note") else []))
         ach = m.get("active_change_points_30d")
-        if usable("A-04") and ach is not None and ach <= -ad["drop_points_30d"] and not (ch is not None and ch <= -ad["drop_points_30d"]):
+        if usable("A-04") and ach is not None and ach <= -ad["drop_points_30d"] and real_fall(ach) and not (ch is not None and ch <= -ad["drop_points_30d"] and real_fall(ch)):
             # active use fell while the live count held: the same 30-day fall line as the live share (adoption.drop_points_30d), on the active share
             add("A-04", "high", f"Active use fell {abs(ach)} points in about 30 days: {m['active_30d_pct_30d_ago']}% to {m['active_30d_pct']}% of "
                 + (f"licensed {V.units}" if m.get("active_30d_basis") else f"{V.live_word} {V.units}") + f" active {ACTIVE_SHORT}.",

@@ -159,5 +159,29 @@ _cfg = {"ticket_categories": {"a": "alpha thing", "b": "beta thing"}, "ticket_ca
 check("tickets: the keyword pre-label picks the category with the most hits, ties go to the first-listed, no hit is unlabelled",
       [_ct.guess(x, _cfg) for x in ("login page shows wrong invoice and billing refund", "login only", "login invoice", "nothing")] == ["b", "a", "a", _ct.UNLABELLED])
 
+import setup_stack as _ss
+_old = {"label": "My CRM stack", "company_key": "MYKEY", "connectors": {"read": ["a"]}, "sources": {"telemetry": {"file": "t.csv", "aliases": {}, "window_days": 45}}, "value_maps": {}}
+_new = {"label": "built", "company_key": "account_id", "connectors": {"read": []}, "sources": {"telemetry": {"file": "t.csv", "aliases": {}}}, "value_maps": {}}
+_lines = _ss.merge_previous(_old, _new, {"t.csv": ([], [])})
+check("setup_stack --force keeps the CSM's stack label, company key, connectors and extra source settings, and says so",
+      _new["label"] == "My CRM stack" and _new["company_key"] == "MYKEY" and _new["connectors"] == {"read": ["a"]} and _new["sources"]["telemetry"].get("window_days") == 45 and any("window_days" in l for l in _lines), _lines)
+
+import weekly as _wk
+_td = Path(tempfile.mkdtemp()); (_td / "data/accounts").mkdir(parents=True)
+for _i in range(3): (_td / f"data/accounts/a{_i}.json").write_text(json.dumps({"segment": "white_glove", "segment_source": "assumed: ARR rank"}))
+_oroot = _wk.ROOT; _wk.ROOT = _td
+try: _l1 = _wk.segment_line(); (_td / "data/accounts/a2.json").write_text(json.dumps({"segment": "scale", "segment_source": "export: column Tier = Scale"})); _l2 = _wk.segment_line()
+finally: _wk.ROOT = _oroot; shutil.rmtree(_td)
+check("weekly one-CSV run says how accounts were split: all white glove is called the safe default, a split is counted", "3 of 3 white glove" in _l1 and "safe default" in _l1 and "2 of 3 white glove, 1 scale" in _l2 and "safe default" not in _l2, (_l1, _l2))
+
+import adoption_triggers as _at
+_cfg2 = common.company(); _m0 = json.loads((ROOT / "data/metrics/001TR00010000DUMMY.json").read_text()); _a0 = json.loads((ROOT / "data/accounts/001TR00010000DUMMY.json").read_text())
+_st = {k: {"status": "active"} for k in ("A-01", "A-02", "A-03", "A-04", "A-05")}
+def _a04(lic, ch):
+    mm = {**_m0, "licensed": lic, "activation_change_points_30d": ch, "activation_pct_30d_ago": 80, "compared_with_snapshot": "2026-10-14", "active_change_points_30d": None, "latest_in_quiet": False}
+    return [x for x in _at.evaluate(_a0, mm, _st, _cfg2, common.today()) if "fell" in x.get("summary", x.get("text", "")) or x.get("trigger") == "A-04" or x.get("id") == "A-04"]
+check("A-04: a 20-point fall on a 10-seat account (2 seats) is not flagged, the same fall on 100 seats is; the floor is adoption.drop_min_units (default 3)",
+      not _a04(10, -20) and len(_a04(100, -20)) == 1 and _cfg2["adoption"]["drop_min_units"] == 3, (_a04(10, -20), _a04(100, -20)))
+
 print(f"\n{len(fails)} failed" if fails else "\nall rehearsal-fix checks passed")
 sys.exit(1 if fails else 0)

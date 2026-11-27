@@ -230,6 +230,8 @@ def merge_previous(old, new, files):
             for h in keep: tc.pop(h, None)
             if s in (new.get("to_confirm") or {}) and not tc: new["to_confirm"].pop(s)
         if o.get("system") and not str(o["system"]).startswith("your export"): n["system"] = o["system"]
+        for k_, v_ in o.items():      # any other setting the CSM added to the source (a window, a timezone, a filter) survives the rebuild
+            if k_ not in n and k_ not in ("file", "absent", "aliases", "system"): n[k_] = v_; out.append(f"kept: {s}.{k_} = {v_!r}")
     for k, m in (old.get("value_maps") or {}).items():
         if new["value_maps"].get(k) != m:
             out.append(f"kept: value map {k} as you confirmed it" + (f" (the rebuild proposed {new['value_maps'][k]})" if new["value_maps"].get(k) else ""))
@@ -240,6 +242,9 @@ def merge_previous(old, new, files):
                 new[k] = {s_: list(dict.fromkeys(list(old[k].get(s_) or []) + list(new[k].get(s_) or []))) for s_ in {**old[k], **new[k]}}
             else: new[k] = old[k] if not isinstance(old[k], list) else list(dict.fromkeys(old[k] + list(new.get(k) or [])))
             out.append(f"kept: {k}")
+    for k in ("label", "company_key"):      # the CSM's own name for the stack and the company key they set
+        if old.get(k) and old[k] != new.get(k): new[k] = old[k]; out.append(f"kept: {k} = {old[k]!r}")
+    if old.get("connectors") and old["connectors"] != new.get("connectors"): new["connectors"] = old["connectors"]; out.append("kept: connectors")
     if any(v for v in (old.get("write_targets") or {}).values()): new["write_targets"] = old["write_targets"]; out.append("kept: write_targets")
     if old.get("systems"):
         kept = {**(new.get("systems") or {}), **{k: v for k, v in old["systems"].items() if v}}
