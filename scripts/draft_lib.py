@@ -65,6 +65,15 @@ INTERNAL_STEPS = (3, 5)
 STEPS_HEADING = re.compile(r"^\s*(?:#+\s*)?Your next steps\b.*$", re.I | re.M)
 # "No price, term or discount has been discussed": a claim that something has NOT happened. No fact on the sheet can support it unless it says so.
 NEG_CLAIM = re.compile(r"\bno\s+(?:price|pricing|discount|term)s?\b[^.\n]{0,60}?\b(?:discussed|agreed|promised)\b", re.I)
+# A claim about what is happening in the customer's business or fleet that no record says ("vans off the road", "teams standing idle", "losing jobs"): a quiet feed or a low
+# share is a measure, not that consequence. The phrase must appear in a fact on the sheet that the draft lists, else the draft states a consequence nobody recorded.
+SITUATION = re.compile(r"\b(off the road|out of service|standing idle|sitting idle|grounded|laid off|losing (?:jobs|customers|money|business)|out of business|shutting down|shut down|behind schedule|struggling|in trouble|falling apart|can't operate|cannot operate|unable to work)\b", re.I)
+def situation_claim_check(text, used, rec):
+    heard = " ".join(f"{f['text']} {json.dumps(f.get('evidence') or [])}" for f in used).lower()
+    bad = sorted({m.group(1).lower() for m in SITUATION.finditer(text) if m.group(1).lower() not in heard})
+    rec("N10 no claim about the customer's situation that no listed fact says", "fail" if bad else "ok",
+        f"states {bad} but no fact in facts_used says it: say what is measured (the reading, the date) and leave the consequence out, or list the fact that records it" if bad else "")
+
 def neg_claim_check(text, rec):
     hits = [m.group(0) for m in NEG_CLAIM.finditer(text)]
     if hits: rec("N9 no unsupported negative claim (price, discount or term 'not discussed')", "warn", f"found: {hits}: judge that a fact-sheet fact says so; otherwise it is a FAIL: write it as a point for the CSM to confirm, or leave it out")
@@ -180,6 +189,7 @@ def check_internal_note(path, h, body, rec):
         pb = check_playbooks.load(h.get("play", "")) or {"sections": {}}
         play_nums = nums(pb["sections"].get("Steps for the CSM", "") + "\n" + pb["sections"].get("Internal tasks", ""))
         clean = lambda t: FACT_REF.sub(" ", t)
+        situation_claim_check(f"{h.get('subject', '')}\n{note}", used, rec)
         stray = sorted(nums(clean(f"{h.get('subject', '')}\n{note}")) - allowed)
         stray_steps = sorted(nums(clean("\n".join(steps or []))) - allowed - play_nums)
         rec("D6 every number and date in the note comes from a fact listed in facts_used; in the checklist, from a fact or the playbook's steps and internal tasks", "fail" if stray or stray_steps else "ok",
@@ -704,6 +714,7 @@ def check_draft(path):
         allowed = set().union(*[nums(f["text"]) for f in used]) if used else set()
         allowed |= set().union(*[nums(w.get("claim", "")) for w in h.get("web_facts", [])]) if h.get("web_facts") else set()
         stray = sorted(nums(text) - allowed)
+        situation_claim_check(text, used, rec)
         rec("D6 every number and date in the subject and body comes from a fact listed in facts_used", "fail" if stray else "ok",
             f"not traced: {stray}. Copy figures from the fact sheet word for word and list the fact ids." if stray else "")
         owned = {f.get("product") for f in sheet["facts"] if f["kind"] == "product"}

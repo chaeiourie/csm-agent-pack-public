@@ -47,6 +47,10 @@ send request. Read the "Internal notes" part of verify-output first.
       customer did or said, what will happen. Each must be supported by a
       fact listed in facts_used, by a web fact, or be general product
       knowledge stated in the playbook. A claim you cannot trace is a fail.
+      Playbook knowledge is about the product, never about this customer: a
+      sentence about what is happening in their business or equipment ("vans
+      off the road") needs a fact that records it. A measure (a quiet feed, a
+      low share) is not that consequence. State the measure or fail it.
    J2 Reading. Is what the draft says about this account a fair reading of
       the signals on the fact sheet? Does it overstate, or state a cause the
       data does not show?
