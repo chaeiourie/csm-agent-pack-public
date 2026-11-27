@@ -31,6 +31,8 @@ disagree and the thresholds can learn from the disagreements.
    When unsure between two statuses, propose the lower-severity one and say the doubt. State your confidence: low, medium or high.
 4. Is there something nobody has been told to do? Only if the account has NO open action today may you add one: a playbook from
    playbooks/ (python3 scripts/render_playbook.py --list), severity low or medium, a reason in 40 words, and a verbatim quote that supports it.
+   The play must fit what is on the account: read its text (`python3 scripts/render_playbook.py <play>`) and do not pick one whose trigger or
+   precondition the account does not meet (for example a success-plan play for an account with no success plan). The drafter will start from the play's wording and your reason.
    An account that already has an open action gets a story and a status view, not a second action.
 5. What would change your mind, in 30 words.
 

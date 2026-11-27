@@ -31,7 +31,8 @@ If state/KILL_SWITCH exists, stop and say so.
    your only source of figures, dates, names and links. You never calculate.
 2. data/accounts/<id>.json: who they are, what they own, contacts, success
    plan, csm_notes. csm_notes outranks everything else.
-3. The actions for this account in actions/queue.json, and the signals on
+3. The actions for this account in actions/queue.json (an action with trigger X-REVIEW was added by the account-reviewer, not fired by a trigger: its reason is in
+   `python3 scripts/account_review.py show --account <id>`; cite that review and its evidence as a source weighed, and treat the play's own "why it fired" as not applying), and the signals on
    the fact sheet, taken together: an expansion signal next to a risk
    signal means something different from either alone.
 4. The weekly brief cards that match this account: python3 scripts/brief_match.py --account <id>
