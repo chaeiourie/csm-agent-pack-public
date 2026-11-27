@@ -311,7 +311,45 @@ def true_up_step(measure, ae):
     if measure is None and plain._U.get("value_basis") == "both": what = "use over the licence and over the " + plain._U.get("volume_unit", "usage") + (" allowance" if plain._U.get("has_allowance") else " commit")
     return f"Tell the AE ({ae}) about {what}" if ae else f"Tell the AE about {what}"
 
-def build(signals, accs, cfg, now, risk, sent):
+def review_leads(day):
+    """{account id: lead} from today's account reviews (state/account_review/<day>/<id>.json, written by account_review.py record): the lead action,
+    the play the reviewer chose and the ids folded into the lead. Empty when no review named a lead."""
+    d = ROOT / f"state/account_review/{day}"; out = {}
+    for f in sorted(d.glob("*.json")) if d.is_dir() else []:
+        if f.name == "plan.json": continue
+        r = load_json(str(f.relative_to(ROOT)), {}) or {}
+        if r.get("lead"): out[r["account_id"]] = r["lead"]
+    return out
+
+def apply_leads(acts, leads):
+    """The account review may name an account's lead action, change its play and fold same-story actions into it (account_review.py checked all of it
+    when it stored the review; the checks that depend on today's queue are repeated here, and a review that no longer fits is skipped and said).
+    The lead takes the account's first slot (the slots the account's actions already held, so no other account's order changes). Its own play and rank
+    stay as script_play and script_rank. A folded action keeps its slot and its row, takes no budget and no digest place, and names its lead."""
+    notes = []
+    by = {a["action_id"]: a for a in acts}
+    for aid, lead in sorted(leads.items()):
+        ld = by.get(lead["action_id"]); fold = [by[f] for f in lead.get("fold") or [] if f in by]
+        exits = [a for a in acts if a["account_id"] == aid and a["trigger_id"] == "R-10" and a["severity"] != "low" and not a["education_only"]]
+        bad = (not ld or ld["account_id"] != aid or len(fold) != len(lead.get("fold") or [])
+               or (exits and exits[0] is not ld) or any(SEV.index(f["severity"]) > SEV.index(ld["severity"]) for f in fold))
+        if bad: notes.append(f"{aid}: the account review's lead choice no longer fits today's actions and was not applied"); continue
+        idx = [i for i, a in enumerate(acts) if a["account_id"] == aid]
+        ld["script_rank"] = acts.index(ld) + 1; ld["script_play"] = ld["play"]
+        if lead["play"] != ld["play"]:
+            pb = check_playbooks.load(lead["play"])
+            if not pb: notes.append(f"{aid}: play {lead['play']} is not a playbook; the script's play stays"); continue
+            ld.update({"play": lead["play"], "playbook_found": True, "message_type": pb.get("message_type") or "none", "play_changed_by": "account-reviewer"}); ld.pop("plain_step", None)
+        ld["review_reason"] = lead["why"]
+        mine = [acts[i] for i in idx]; mine.remove(ld); mine.insert(0, ld)
+        for i, a in zip(idx, mine): acts[i] = a
+        ld["folded"] = [{"action_id": f["action_id"], "trigger_id": f["trigger_id"], "severity": f["severity"], "play": f["play"], "summary": f["summary"]} for f in fold]
+        for f in fold:
+            ld["signal_ids"] += [x for x in f["signal_ids"] if x not in ld["signal_ids"]]; ld["evidence"] += [e for e in f["evidence"] if e not in ld["evidence"]]
+            f["folded_into"] = ld["action_id"]; f["script_state"] = "open"
+    return notes
+
+def build(signals, accs, cfg, now, risk, sent, reviews=None):
     rk = cfg["ranking"]; q = quintiles(accs); acts = {}; meas = {}
     for s in signals:
         tid, edu = s["trigger_id"], False
@@ -365,13 +403,16 @@ def build(signals, accs, cfg, now, risk, sent):
             mine = [acts[i] for i in idx]; lead = acts[ex[0]]; mine.remove(lead); mine.insert(0, lead)
             for i, a in zip(idx, mine): acts[i] = a
 
+    notes = apply_leads(acts, reviews or {})
     risky = risky_accounts(acts, risk, cfg)
     week_used = sum(1 for k, v in sent.items() if v.get("segment") == "scale" and (now - date.fromisoformat(v["date"])).days < 7 and v["date"] != now.isoformat())
     per_account, scale_open = {}, 0
     for n, a in enumerate(acts, 1):
         a["rank"] = n; prev = sent.get(f"{a['account_id']}:{a['trigger_id']}")
         cap = rk["open_actions_per_account"][a["segment"]]
-        if a["agent"] == "expansion-scout" and a["account_id"] in risky:
+        if a.get("folded_into"):
+            a["state"], a["state_reason"] = "folded", f"folded into {a['folded_into']} by the account review: one response covers both"
+        elif a["agent"] == "expansion-scout" and a["account_id"] in risky:
             a["state"], a["state_reason"] = "held", "open risk on this account: resolve risk first"
         elif prev and prev["date"] != now.isoformat() and (now - date.fromisoformat(prev["date"])).days < rk["cooldown_days"] and SEV.index(a["severity"]) <= SEV.index(prev["severity"]):
             a["state"], a["state_reason"] = "cooldown", f"alerted on {prev['date']} at {prev['severity']}; not repeated inside {rk['cooldown_days']} days unless severity rises"
@@ -384,9 +425,13 @@ def build(signals, accs, cfg, now, risk, sent):
             per_account[a["account_id"]] = per_account.get(a["account_id"], 0) + 1
             scale_open += a["segment"] == "scale"
     for a in acts:
+        if a.get("folded_into"): a["rank_reason"] = f"folded into {a['folded_into']}"; continue
         a["rank_reason"] = ("low severity: listed after every medium or high action, then by priority" if a["severity"] == "low"
                             else "red band, or exit language: first; otherwise medium or high severity first, then priority" if first(a) == 0
                             else "medium or high severity first, then priority")
+    for a in acts:
+        if a.get("review_reason") and not a.get("folded_into"):
+            a["rank_reason"] += f"; lead of the account chosen by the account review (script rank {a['script_rank']}" + (f", script play {a['script_play']}" if a.get("play_changed_by") else "") + ")"
     # Reminders the score does not count (an R-09 renewal with no renewal record in the export) take at most a third of the digest places, so a portfolio
     # with no opportunity file is not a digest of renewal reminders above a champion who left; the rest stay queued and listed.
     shown, ctx, ctx_cap = 0, 0, max(1, rk["daily_digest"] // 3)
@@ -395,6 +440,7 @@ def build(signals, accs, cfg, now, risk, sent):
         shown += a["in_digest"]; ctx += bool(a["in_digest"] and a.get("context_only"))
         if a["state"] == "open" and not a["in_digest"] and a.get("context_only") and ctx >= ctx_cap and shown < rk["daily_digest"]:
             a["rank_reason"] += "; not in today's digest: renewal reminders the score does not count take at most a third of its places"
+    build.notes = notes
     return acts
 
 def main():
@@ -404,7 +450,8 @@ def main():
     wcand = read_jsonl(f"signals/wins/{day}.candidates.jsonl") if not wins_reviewed else []
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts")
     sent = load_json("state/alerts_sent.json", {}) or {}
-    acts = build(signals, accs, cfg, now, risk, sent)
+    acts = build(signals, accs, cfg, now, risk, sent, review_leads(day))
+    for n in getattr(build, 'notes', []): print(f"note: {n}")
     wins = build_wins(read_jsonl(f"signals/wins/{day}.jsonl") if wins_reviewed else [], accs, cfg, now, risk, sent, acts)
     try: watch = build_watch(H.run()[1], accs, now, sent, acts=acts)      # the overlay is read from the status rows; a failure there leaves the watch empty, never the queue
     except Exception as ex: watch = []; print(f"note: watch not built ({type(ex).__name__}: {ex})")

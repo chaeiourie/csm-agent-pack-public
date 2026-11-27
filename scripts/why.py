@@ -272,6 +272,7 @@ def explain(q, day=None):
         out += [f"Account review (an LLM read of the whole account, {day}; it proposes, it never changes the status):",
                 f"  proposed {rv['proposed_status']} against computed {rv['computed_status']} ({rv['confidence']} confidence): {rv['status_reason']}", f"  story: {rv['story']}", f"  main concern: {rv['main_concern']}"]
         if rv.get("what_would_change_my_mind"): out.append(f"  would change its mind: {rv['what_would_change_my_mind']}")
+        if rv.get("lead"): l = rv["lead"]; out.append(f"  lead action {l['action_id']}: play {l['play']}" + (f" (the script's was {l['script_play']})" if l["play_changed"] else "") + (f"; folded in: {', '.join(l['fold'])}" if l["fold"] else "") + f": {l['why']}")
         if rv.get("originated_action"): out.append(f"  action added at half weight: {rv['originated_action']['play']} ({rv['originated_action']['severity']}): {rv['originated_action']['why']}")
     return out + [f"note: {n}" for n in notes]
 
