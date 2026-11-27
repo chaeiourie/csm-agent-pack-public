@@ -17,9 +17,8 @@ def main():
     for n in cp.WINS_SET:
         pb = cp.load(n)
         if pb is None: out.append(f"{n}: missing"); continue
-        if pb["template"]:
-            for pat in CAUSE:
-                if re.search(pat, pb["template"], re.I): out.append(f"{n}: template matches {pat!r}")
+        for pat in CAUSE:
+            if re.search(pat, pb["guidance"], re.I): out.append(f"{n}: guidance matches {pat!r}")
     for n, w in WINS.items():
         pb = cp.load(n)
         if pb and w not in pb["sections"]["Trigger"]: out.append(f"{n}: Trigger must name {w}")
@@ -38,14 +37,11 @@ def main():
     sc = cp.load("support-win")
     if sc and ("W-03" not in sc["sections"]["Steps for the CSM"] or "stay internal" not in sc["sections"]["Steps for the CSM"]): out.append("support-win must say which facts to quote")
     dm = cp.load("deployment-milestone")
-    if dm and "Thank you to everyone" in dm["template"]: out.append("deployment-milestone template claims who did the work")
-    for n in ("momentum-recognise", "deployment-milestone", "support-win", "advocacy-ask", "success-story", "headroom-plan"):
-        pb = cp.load(n)
-        if pb and "{{topic}}" in pb["template"] and "{{topic}}" not in pb["sections"]["Steps for the CSM"]: out.append(f"{n}: Steps must say what fills {{{{topic}}}}")
+    if dm and "Thank you to everyone" in dm["guidance"]: out.append("deployment-milestone guidance claims who did the work")
     for n in cp.WINS_SET:      # the reading is stated; no win template says "fully" (60 seats were not activated in a "fully activated" draft)
         pb = cp.load(n)
-        if pb and pb["template"] and re.search(r"\bfully\b", pb["template"], re.I): out.append(f"{n}: template says 'fully'")
-    if dm and not re.search(r"^Subject: .*\{\{pct\}\}", dm["template"], re.M): out.append("deployment-milestone subject must state the reading with {{pct}}")
+        if pb and re.search(r"\bfully\b", pb["guidance"], re.I): out.append(f"{n}: guidance says 'fully'")
+    if dm and "dated reading" not in dm["guidance"]: out.append("deployment-milestone guidance must say the message states the dated reading")
     for n in ("momentum-recognise", "deployment-milestone", "support-win", "advocacy-ask", "qbr-win-story"):
         pb = cp.load(n)
         if pb and "P2 ticket" not in pb["text"]: out.append(f"{n}: must hold the win while the recipient has an open P1 or P2 ticket")

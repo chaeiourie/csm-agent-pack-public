@@ -218,6 +218,7 @@ try:
     for f in dd2.glob("*internal-competitive-defence.checks.json"): f.unlink()
     for f in dd2.glob("*.verdict.json"):
         if "internal-competitive-defence" not in f.name: f.unlink()
+    (dd2 / "001TR00280000DUMMY.plan.md").write_text("## Playbook suggestion\nx\n## My read of the account\nx\n## Sources weighed\nx\nDecision: adapted, because x\n")
     check("internal note: validate_outputs accepts a verified note", validate_outputs.problems(day) == [], str(validate_outputs.problems(day)))
     (dd2 / f"{mang['account_id']}-internal-competitive-defence.send_request.json").write_text("{}")
     check("internal note: validate_outputs rejects one that has a send request", any("never have a send request" in x for x in validate_outputs.problems(day)))

@@ -624,6 +624,32 @@ def deck_notes_check(cp):
 WATCH_CUSTOMER_PLAYS = ("green-check-in",)      # docs/GREEN_CHURN.md rule 6: customer copy of a watch play
 WATCH_WORDS_RE = re.compile(r"\b(risk|risks|churn|churning|churned|silent|silence|quiet|scores?)\b", re.I)
 
+PLAN_SECTIONS = [("Playbook suggestion", r"^#+\s*playbook suggestion"), ("My read of the account", r"^#+\s*my read of the account"),
+                 ("Sources weighed", r"^#+\s*sources weighed"), ("Decision", r"^decision:\s*(followed|adapted|departed)\b")]
+COPY_WORDS = 8      # a run of this many words in a row, shared with the playbook guidance or the skill's worked example, is copied wording
+
+def _words(s): return re.findall(r"[a-z0-9']+", (s or "").lower())
+
+def _runs(words, n=COPY_WORDS): return {" ".join(words[i:i + n]) for i in range(len(words) - n + 1)}
+
+def judgement_checks(path, h, body, rec):
+    """D26: the plan shows the drafter weighed the playbook's suggestion against its own read of the account, using internal signals and the
+    outside sources, before writing. D27: the wording is the drafter's own, not a run of words copied from the playbook or from the skill's example.
+    Neither judges quality; the verifier reads the plan and the draft for that."""
+    aid = h.get("account_id"); plan = path.parent / f"{aid}.plan.md"
+    if plan.is_file():      # no plan beside the draft (a hand-made file, a fixture): nothing to read, so nothing is recorded
+        ptxt = plan.read_text(); miss = [s for s, pat in PLAN_SECTIONS if not re.search(pat, ptxt, re.I | re.M)]
+        rec("D26 the plan weighs the playbook against the account", "fail" if miss else "ok", f"the plan lacks: {miss}. It needs a 'Playbook suggestion' section, a 'My read of the account' section (internal signals, the weekly brief and the public profile, or 'not available' for each), a 'Sources weighed' section, and a line 'Decision: followed | adapted | departed' with the reason" if miss else "")
+    src = ""
+    play = h.get("play")
+    if play and (ROOT / "playbooks" / f"{play}.md").is_file():
+        pb = check_playbooks.load(play); src += " " + (pb or {}).get("guidance", "")
+    skill = ROOT / ".claude/skills/draft-email/SKILL.md"
+    ex = re.search(r"````text\n.*?\n---\n(.*?)\n````", skill.read_text(), re.S) if skill.is_file() and not is_internal_note(h) else None      # the skill's customer example body; an internal note's layout is mandated, so its example is not a source
+    if ex: src += " " + ex.group(1)
+    shared = sorted(_runs(_words(split_internal(body)[0] if is_internal_note(h) else body)) & _runs(_words(src)))
+    rec("D27 the wording is the drafter's own, not copied from the playbook or the skill's example", "fail" if shared else "ok", f"{len(shared)} run(s) of {COPY_WORDS} or more words copied, e.g. '{shared[0]}'" if shared else "")
+
 def check_draft(path):
     """Every mechanical check on one draft. Returns {"checks": [{check, result: ok|fail|warn, detail}], ...}."""
     path = Path(path); cfg = company(); day = day_of(path); out = []
@@ -632,7 +658,7 @@ def check_draft(path):
     except Exception as e:
         return {"draft": str(path), "checks": [{"check": "D1 header and body parse", "result": "fail", "detail": str(e)}], "header": None}
     if is_internal_note(h):
-        check_internal_note(path, h, body, rec)
+        check_internal_note(path, h, body, rec); judgement_checks(path, h, body, rec)
         return {"draft": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path), "account_id": h.get("account_id"), "date": day, "header": h, "checks": out, "kind": "internal_note",
                 "skipped": INTERNAL_SKIPPED, "draft_sha256": sha(path), "send_request_sha256": None, "words": len(split_internal(body)[0].split())}
     miss = [k for k in REQUIRED if k not in h]
@@ -745,5 +771,6 @@ def check_draft(path):
     said = [WORDNUM.get(x.lower(), int(x) if x.isdigit() else None) for x in SLIDES.findall(body + ("\n" + plan.read_text() if plan.is_file() else ""))]
     wrong = sorted({n for n in said if n is not None and n != (deck_n or 0)})    # "no deck (0 slides)" is true when there is no deck
     if said: rec("D20 the slide count stated in the plan and the email matches the deck", "fail" if wrong else "ok", f"text says {wrong} slides; the deck has {deck_n if deck_n is not None else 'no deck file'}" if wrong else "")
+    judgement_checks(path, h, body, rec)
     return {"draft": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path), "account_id": aid, "date": day, "header": h, "checks": out,
             "draft_sha256": sha(path), "send_request_sha256": request_digest(send_request(h, body)) if not miss else None, "words": words}

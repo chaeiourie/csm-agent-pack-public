@@ -42,27 +42,10 @@ Get the first {{units}} {{live_word}}, or learn the real start date.
 - Timeline entry: outreach sent.
 - CTA 'Onboarding stalled', due in 7 days.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-{{#volume}}
-Subject: Getting your first {{volume_unit}} through {{core_product}}
-{{/volume}}
-{{^volume}}
-Subject: Getting your first {{units}} into {{core_product}}
-{{/volume}}
-
-Hi {{first_name}},
-
-{{#volume}}I noticed no {{volume_unit}} have come through {{core_product}} yet for {{account_name}}.{{/volume}}{{^volume}}I noticed no {{units}} are {{live_word}} in {{core_product}} yet for {{account_name}}.{{/volume}} If the rollout is planned for a later date, just tell me when and I will plan around it.
-
-If you would like to start now, I can set up a short working session to get the first {{#volume}}{{volume_unit}} flowing with{{/volume}}{{^volume}}{{unit}} {{live_word}} with{{/volume}} your team. Would a time next week suit?
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Say that no {{units}} are {{live_word}} yet, as the fact sheet shows it, and allow that the rollout may be planned for later. Offer a way forward that fits the account: a working session, a date to plan around, or a named person to speak to. One ask.
 ## Do not
 - Do not assume a fault: a later planned start is a valid reason.
 - Do not copy the customer's manager.

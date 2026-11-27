@@ -25,22 +25,10 @@ Get the mapping-service API key renewed.
 ## Internal tasks
 - Timeline entry.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Your mapping-service API key expires on {{date}}
-
-Hi {{first_name}},
-
-The mapping-service API key for {{account_name}} expires on {{date}}. After that, route planning and travel times in {{core_product}} stop working until it is renewed.
-
-The steps are here: {{resource_link}}
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Say which key expires and when (fact sheet), what in {{core_product}} stops working without it, as the playbook and resources state, and where the steps are. Write to the person who holds the key. Let the date and the stakes set the tone.
 ## Do not
 - Do not send to an executive.
 

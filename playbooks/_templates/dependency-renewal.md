@@ -25,24 +25,10 @@ Get the [[dependency]] renewed before it lapses.
 - Timeline entry.
 - Task 'Renew the [[dependency]]', due before the expiry date.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: Your [[dependency]] expires on {{date}}
-
-Hi {{first_name}},
-
-The [[dependency]] for {{account_name}}'s {{core_product}} expires on {{date}}. If it lapses, the part of {{core_product}} that relies on it can stop working until it is renewed.
-
-The steps to renew it are here: {{resource_link}}
-
-Could you let me know once it is renewed, or if you would like a hand?
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Say which item expires and when (fact sheet), what in {{core_product}} relies on it as the playbook and resources state, and where the steps are. Offer help. Write to the person who holds it.
 ## Do not
 - Do not send to an executive.
 - Do not send twice in 14 days.

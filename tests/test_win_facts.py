@@ -102,19 +102,19 @@ check("no ticket source: 'not available (no ticket export)', not customer-safe",
 check("with an open ticket there is no 'Open tickets:' fact", not any(f["text"].startswith("Open tickets:") for f in facts2))
 
 # ---- the playbook rules
-def tpl(body): return "Subject: A note\n\n" + body
-check("check_playbooks catches '20 minutes' in a template", check_playbooks.template_figures(tpl("I would like 20 minutes to talk.")) == ["20"])
-check("a figure inside a merge field is allowed", check_playbooks.template_figures(tpl("Hi {{first_name}}, it was {{pct}} on {{date}}.")) == [])
-check("check_playbooks catches 'down to the work'", check_playbooks.template_causes(tpl("It is down to the work your team put in.")) == ["down to"])
-check("each cause phrase is caught", all(check_playbooks.template_causes(f"x {p} y") for p in ("because of", "thanks to", "led to", "resulted in", "caused", "fixed")))
-check("'pulled together' and 'Thank you to you and the team' are not cause phrases", not check_playbooks.template_causes("I pulled together the material. Thank you to you and the team."))
+check("a fenced block is ready-made wording", check_playbooks.wording_problems("Say x.\n```text\nHi there\n```"))
+check("a Subject line is ready-made wording", check_playbooks.wording_problems("Subject: A note\nSay x."))
+check("a greeting line is ready-made wording", check_playbooks.wording_problems("Say x.\nHi {{x}},\nmore") or check_playbooks.wording_problems("Say x.\nHi Sam,\nmore"))
+check("a sign-off line is ready-made wording", check_playbooks.wording_problems("Say x.\nCustomer Success, Acme"))
+check("a per-account slot is ready-made wording", check_playbooks.wording_problems("Say that {{first_name}} should reply."))
+check("plain prose guidance is accepted", check_playbooks.wording_problems("Say what changed with the dated readings, and ask one easy question.") == [])
 pdir = work / "playbooks"; src = (pdir / "momentum-recognise.md").read_text()
-(pdir / "momentum-recognise.md").write_text(src.replace("a short call to hear", "20 minutes to hear").replace("good to see.", "down to the work of the team."))
+(pdir / "momentum-recognise.md").write_text(src.replace("## Drafting guidance\n", "## Drafting guidance\nSubject: Hello\n", 1))
 out, _ = check_playbooks.problems()
-check("problems() reports both rules on a bad playbook", any("free-standing" in o for o in out) and any("credits a cause" in o for o in out), str(out))
+check("problems() reports ready-made wording on a bad playbook", any("Subject line" in o for o in out), str(out))
 (pdir / "momentum-recognise.md").write_text(src)
 out, _ = check_playbooks.problems()
-check("every shipped playbook passes both rules", out == [], str(out))
+check("every shipped playbook passes the no-ready-made-wording rule", out == [], str(out))
 
 # ---- the NPS comment is always a fact (finding 3)
 import re, subprocess
@@ -149,11 +149,11 @@ check("a trend line says '14 readings in the last 91 days'", len(okl) == 1 and "
 # ---- win templates: no thanks for the change, no cause (decision A)
 bad = []
 for n in ("momentum-recognise", "deployment-milestone", "support-win", "advocacy-ask", "success-story", "headroom-plan", "qbr-win-story"):
-    t = check_playbooks.load(n)["template"]
+    t = check_playbooks.load(n)["guidance"]
     if re.search(r"thank\w*(?:\W+\w+){0,6}?\W+(for the|who)\b", t, re.I): bad.append(n + ": thank ... for the/who")
     if n in ("momentum-recognise", "deployment-milestone", "support-win") and re.search(r"thank you to", t, re.I): bad.append(n + ": thank you to")
 check("no win template thanks anyone for the change", not bad, str(bad))
-check("the support-win template reads no meaning into the counts", "Fewer interruptions" not in check_playbooks.load("support-win")["template"])
+check("the support-win guidance reads no meaning into the counts", "do not read meaning" in check_playbooks.load("support-win")["guidance"])
 for n in ("momentum-recognise", "deployment-milestone", "support-win", "qbr-win-story"):
     tx = check_playbooks.load(n)["text"]
     if "orange or red risk band" not in tx or "expansion-gate band" in tx or "high-priority ticket" in tx: bad.append(n)

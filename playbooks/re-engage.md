@@ -24,22 +24,10 @@ Restart a useful conversation with something specific to them.
 ## Internal tasks
 - Timeline entry.
 
-## Draft template
-A starting point, not a script. Use the account's own facts; leave out any line you cannot evidence.
+## Drafting guidance
+There is no wording to copy here. Write the message fresh, in your own words, from this account's facts, after weighing this guidance against your own read of the account (its internal signals, the weekly brief, the public profile). Where your read points somewhere else, follow it and say why in the plan.
 
-```text
-Subject: A quick check-in on your {{core_product}} use
-
-Hi {{first_name}},
-
-It has been a while since we spoke. One thing I noticed for {{account_name}}: {{topic}}.
-
-Would a short call in the next two weeks be useful to go through it?
-
-{{csm_name}}
-Customer Success, {{company}}
-```
-
+Reopen contact with a customer who has been quiet, with one specific, dated observation from the fact sheet and an offer of a short call. Do not say the customer has been silent or that anything flagged them. Choose the observation that is most useful to them.
 ## Do not
 - No 'just logging in' with nothing to say: if there is nothing specific, send nothing.
 

@@ -244,8 +244,8 @@ rc, out = run(script="scripts/validate_outputs.py"); outputs["validate_outputs"]
 plays = sorted(p.stem for p in (tmp / "playbooks").glob("*.md"))
 for pl in plays: step(f"render {pl}", "render_playbook.py", pl)
 pitch = outputs["render bulk-enrol-pitch"]; ren = outputs["render telematics-gateway-certificate-renewal"]
-check("the pitch play is filled with the add-on and the ticket category in the company's words (enrolment)", "Marrowlake Bulk Enrol" in pitch and "enrolment" in pitch and "{{addon" not in pitch and "{{first_name}}" in pitch, pitch[:300])
-check("the renewal play names the credential, the core product and the company", "Telematics gateway certificate" in ren and "Marrowlake Tracker Cloud" in ren and "Customer Success, Marrowlake" in ren, ren[:300])
+check("the pitch play is filled with the add-on and the ticket category in the company's words (enrolment)", "Marrowlake Bulk Enrol" in pitch and "enrolment" in pitch and "{{addon" not in pitch and "{{first_name}}" not in pitch, pitch[:300])
+check("the renewal play names the credential, the core product and the company", "Telematics gateway certificate" in ren and "Marrowlake Tracker Cloud" in ren and "Marrowlake" in ren and "Subject:" not in ren, ren[:300])
 check("a play that counts units says devices and enrolled", "devices" in outputs["render stale-units"] and "enrolled" in outputs["render stale-units"])
 board = (tmp / "site/board.html").read_text()
 check("the board names the company's accounts, not the demo's, and says device", "Pennine Couriers" in board and "Hollin Haulage" in board and "Tallyroot" not in board and "device" in board.lower())

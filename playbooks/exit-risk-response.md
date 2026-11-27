@@ -32,9 +32,8 @@ Make sure the account owner and the CSM hear about exit language the same day, a
 - What the AE needs: the quote, who said it and when (the evidence record and date); the renewal date and notice period if known; open support pain; who on the customer side is involved.
 - The CSM logs: the timeline entry, that the AE was told and when, the CTA, and who owns the customer call.
 
-## Draft template
+## Drafting guidance
 None. This play is internal first: the AE and the CSM talk before anything reaches the customer, and a customer message about leaving is never drafted from a template.
-
 ## Do not
 - Never send the customer an email that argues the case, rebuts the remark or lists reasons to stay.
 - Never offer a discount, a concession or a contract change. The AE owns commercial terms.
