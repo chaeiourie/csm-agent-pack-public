@@ -173,6 +173,7 @@ Each is enforced by code, not by a prompt, unless marked otherwise.
 - [ ] Workspace sending limits and any admin restrictions confirmed.
 - [ ] Bounce, complaint and unsubscribe detection built and tested.
 - [ ] At least one message class graduated by the CSM after 20 unchanged approvals.
+- [ ] The approved-recipient list built and confirmed by the CSM at a terminal: `python3 scripts/allowlist.py propose`, then `confirm` (writes `state/send_allowlist.json`; no agent can). Re-run both when contacts change.
 - [ ] The CSM has confirmed their own address for the guard, at a terminal: `python3 scripts/confirm_csm_email.py` (writes `config/csm_identity.json`; no agent can).
 - [ ] A test send to the CSM's own address to check how the message renders.
 - [ ] `auto_send_started` set to a date by a person.

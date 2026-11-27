@@ -107,7 +107,13 @@ def check(req_path):
     if not okc and why.startswith(("public holiday", "quiet period")): v3.append(why)
     elif not okc: note = f"not sendable right now ({why}); the guard holds it until a valid window"
     sentence_of = lambda mm: text[max(text.rfind(".", 0, mm.start()), text.rfind("\n", 0, mm.start())) + 1: mm.end()]
-    past = [mm.group(0) for mm in DATE_TEXT.finditer(text) if "expired" not in sentence_of(mm).lower() and (parse_date(f"{mm.group(3)}-{list(MONTHS.split('|')).index(mm.group(2)) + 1:02d}-{int(mm.group(1)):02d}") or run_day) < run_day]
+    # a date copied from one of the customer's own recorded facts (a reading date, a last-seen date) is history, not a stale deadline: exempt it unless its sentence looks forward
+    sheet_p = ROOT / f"drafts/{day}/{aid}.facts.json"
+    try: sheet = json.loads(sheet_p.read_text()) if sheet_p.is_file() else {}
+    except ValueError: sheet = {}
+    recorded = " ".join(f.get("text", "") for f in sheet.get("facts", []) if f.get("id") in (h.get("facts_used") or [])).lower()
+    from_record = lambda mm: date_from_record(mm.group(0), sentence_of(mm), recorded)
+    past = [mm.group(0) for mm in DATE_TEXT.finditer(text) if "expired" not in sentence_of(mm).lower() and not from_record(mm) and (parse_date(f"{mm.group(3)}-{list(MONTHS.split('|')).index(mm.group(2)) + 1:02d}-{int(mm.group(1)):02d}") or run_day) < run_day]
     if past: v3.append(f"mentions a date already past: {past}")
     season = (a.get("gainsight") or {}).get("seasonality")
     if season: v3.append(f"the account has a seasonal note; confirm this is not a quiet period: \"{draft_lib.first_words_safe(season)}\"")
@@ -124,6 +130,11 @@ def check(req_path):
     return {"request": str(req_path.relative_to(ROOT)) if req_path.is_relative_to(ROOT) else str(req_path), "account_id": aid, "account_name": a.get("name"), "to": to,
             "class_key": h.get("message_class"), "play": h.get("play"), "message_type": mtype, "recipient_country": country, "checks": out,
             "request_sha256": draft_lib.request_digest(req), "judgement_needed": JUDGEMENT}
+
+FORWARD = re.compile(r"\b(by|before|until|due|deadline|expires?|expiring|renews?|renewal|will|upcoming|next|from)\b", re.I)
+def date_from_record(date_text, sentence, recorded):
+    """V3: a date that one of the customer's own listed facts carries (a reading date, a last-seen date) is history, not a stale deadline; it is exempt unless its sentence looks forward."""
+    return date_text.lower() in (recorded or "").lower() and not FORWARD.search(sentence)
 
 def batch(folder):
     files = sorted(Path(folder).resolve().glob("*.send_request.json")); res = {f: check(f) for f in files}
@@ -150,11 +161,34 @@ def show(r):
     bad = [c["id"] for c in r["checks"] if c["result"] != "ok"]; held = [c["id"] for c in r["checks"] if c.get("blocks_send")]
     print(f"   mechanical result: {'no flags' if not bad else 'flags ' + ', '.join(bad)}{'; NOT SENDABLE NOW: ' + ', '.join(held) if held else ''}. Still to judge: {', '.join(r.get('judgement_needed', []))}")
 
+def needs_from_you(res):
+    """What is missing that stops a send, in plain words and grouped, so nothing is held silently: [(what is missing, what to add, [accounts])].
+    The CSM adds it (these files are theirs to edit) and runs the same check again; the batch is checked from scratch, so a hold clears when the cause does."""
+    missing, no_country, calendar = {}, [], []
+    for r in res.values():
+        name = r.get("account_name") or r.get("account_id")
+        for c in r["checks"]:
+            if c["id"] == "P3" and c["result"] != "ok" and "is not in the record or in config/compliance.json" in c.get("reason", ""):
+                (missing.setdefault(r.get("recipient_country"), []) if r.get("recipient_country") else no_country).append(name)
+            if c["id"] == "V3" and c.get("blocks_send") and "calendar" in c.get("reason", "").lower() and name not in calendar: calendar.append(name)
+    out = [(f"{ctry}: no sending rule", f"add {ctry} to config/compliance.json (its rule, reviewed by your legal) and to config/send_policy.json (its working days and holidays), spelled exactly as on the account record", sorted(set(a)))
+           for ctry, a in sorted(missing.items())]
+    if no_country: out.append(("no country on the account record", "add the country to the account in your CRM export; a message cannot be checked against a country's rules without it", sorted(set(no_country))))
+    if calendar: out.append(("the holiday calendar for this year is not verified", "load the year's dates in config/send_policy.json and add the year to calendar_verified_for_years", sorted(set(calendar))))
+    return out
+
+def print_needs(res):
+    need = needs_from_you(res)
+    if not need: return
+    print("\nWhat is missing (nothing is held silently; add it, then run the same command again and the whole batch is checked from scratch):")
+    for what, how, who in need: print(f"  - {what}: {how}. Affects {len(who)}: {', '.join(who[:6])}{' and more' if len(who) > 6 else ''}")
+
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--batch":
         res, upstream = batch(sys.argv[2])
         for r in res.values(): show(r)
         print(f"\n{len(res)} request(s)." + (f" BATCH HOLD: {upstream}" if upstream else ""))
+        print_needs(res)
     elif len(sys.argv) == 2:
         p = Path(sys.argv[1]).resolve(); res, _ = batch(p.parent); show(res[p])
     else: sys.exit("usage: send_checks.py <send_request.json> | --batch <folder>")

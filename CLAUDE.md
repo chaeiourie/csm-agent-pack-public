@@ -94,6 +94,7 @@ python3 scripts/presettle.py <kind> | merge <kind>   settle clear-cut candidates
 python3 scripts/run_cost.py record ... | summary     tokens and minutes per agent (no money)
 python3 scripts/setup_interview.py greet | choose | status | next | answer <id> <value> | reopen <id|stage> | summary | apply [--check] | reset   the /setup interview (resumable; state/setup/answers.json; reopen changes one answer later, then apply again)
 python3 scripts/confirm_csm_email.py [address]   the CSM's own address for the guard; a person's, at a terminal (agents cannot write config/csm_identity.json)
+python3 scripts/allowlist.py propose | confirm   who automatic sends may go to: a script proposes (read-only), a person confirms at a terminal; agents cannot write state/send_allowlist.json
 python3 scripts/setup_interview.py is-demo ; sandbox -- <cmd>   is this the demo profile; run the checks on the demo in a throwaway copy
 python3 scripts/setup_company.py <answers.json> [--check]   your company's products, competitors and categories -> config, plus a pitch playbook per add-on and a renewal playbook per expiring item (the scripted alternative to /setup)
 python3 scripts/render_playbook.py <play> | --list   a playbook with the company's words filled in (the only way an agent reads a play)
