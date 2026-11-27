@@ -345,7 +345,15 @@ CITY_ZONES = {"rotterdam": "Europe/Amsterdam", "the hague": "Europe/Amsterdam", 
               "delhi": "Asia/Kolkata", "new delhi": "Asia/Kolkata", "hyderabad": "Asia/Kolkata", "pune": "Asia/Kolkata", "chennai": "Asia/Kolkata", "beijing": "Asia/Shanghai",
               "shenzhen": "Asia/Shanghai", "osaka": "Asia/Tokyo", "sydney": "Australia/Sydney", "brisbane": "Australia/Brisbane", "vancouver": "America/Vancouver", "montreal": "America/Toronto",
               "ottawa": "America/Toronto", "calgary": "America/Edmonton", "cape town": "Africa/Johannesburg", "tel aviv": "Asia/Jerusalem", "kuala lumpur": "Asia/Kuala_Lumpur"}
+ABBR_ZONES = {"est": "America/New_York", "edt": "America/New_York", "et": "America/New_York", "cdt": "America/Chicago", "ct": "America/Chicago", "mst": "America/Denver", "mdt": "America/Denver",
+              "mt": "America/Denver", "pst": "America/Los_Angeles", "pdt": "America/Los_Angeles", "pt": "America/Los_Angeles", "gmt": "Europe/London", "bst": "Europe/London", "uk": "Europe/London",
+              "cet": "Europe/Berlin", "cest": "Europe/Berlin", "eet": "Europe/Athens", "eest": "Europe/Athens", "jst": "Asia/Tokyo", "sgt": "Asia/Singapore", "hkt": "Asia/Hong_Kong",
+              "aest": "Australia/Sydney", "aedt": "Australia/Sydney", "awst": "Australia/Perth", "nzst": "Pacific/Auckland", "nzdt": "Pacific/Auckland", "utc": "UTC"}
+AMBIGUOUS_ABBR = {"cst": "US Central, China or Cuba", "ist": "India, Ireland or Israel", "sst": "Samoa or Singapore", "ast": "Atlantic Canada or Arabia"}
 def p_tz(v, A):
+    ab = str(v).strip().lower().rstrip(".")
+    if ab in AMBIGUOUS_ABBR: raise Bad(f"'{v}' could mean {AMBIGUOUS_ABBR[ab]}. Name a city in your zone (for example Chicago, Shanghai, Kolkata, Dublin) or the zone itself, like America/Chicago")
+    if ab in ABBR_ZONES: return ABBR_ZONES[ab]       # a name like EST or PST means the region (with its summer time), not a fixed offset
     s = text(v, "The time zone", 60).replace(" ", "_")
     try: ZoneInfo(s); return s
     except Exception: pass
@@ -381,6 +389,12 @@ def p_unit(v, A):
         parts = [x.strip() for x in re.split(r"[/,]", str(v or "")) if x.strip()]
         s = parts[0] if parts else ""; p = parts[1] if len(parts) > 1 else ""
     s = s.lower()
+    two = re.split(r"\s+(?:and|&|\+|plus)\s+", s) if s and not p else []
+    if len(two) == 2 and all(two): s, p = "", ""; raise Bad(f"that is two things ({two[0]} and {two[1]}). Pick the one you price or size a customer by, for example {two[0]}; the other can stay in your notes.")
+    if s and p:          # "seat/device" is two different nouns, not a singular and its plural
+        import common
+        if common.singular_word(p.lower()) != s and p.lower() != plural(s) and common.singular_word(s) != common.singular_word(p.lower()):
+            raise Bad(f"'{s}' and '{p}' are two different things. Pick the one you price or size a customer by (for example {s}); the other can stay in your notes")
     if s and not p:      # typed as a plural ("agent seats"): the singular is the word without it, the plural is what was typed
         import common
         one = common.singular_word(s)

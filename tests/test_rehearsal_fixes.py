@@ -115,5 +115,20 @@ rc, out = run("answer", "volume_allowance", "false")
 check("setup: 'false' is read as no for the allowance question", rc == 0 and stored("volume_allowance") is False, out[-300:])
 shutil.rmtree(tmpd)
 
+sys.path.insert(0, str(ROOT / "scripts"))
+import setup_interview as _si
+def _tz(v):
+    try: return _si.p_tz(v, {})
+    except _si.Bad as e: return "BAD " + str(e)
+def _unit(v):
+    try: return _si.p_unit(v, {})
+    except _si.Bad as e: return "BAD " + str(e)
+check("setup: time-zone abbreviations read as their region (PST, EDT, CET, GMT, JST), a city or zone name still works",
+      [_tz(x) for x in ("PST", "edt", "CET", "GMT", "JST", "Chicago", "Europe/London")] == ["America/Los_Angeles", "America/New_York", "Europe/Berlin", "Europe/London", "Asia/Tokyo", "America/Chicago", "Europe/London"])
+check("setup: an ambiguous abbreviation (CST, IST) asks for a city and never guesses", all(_tz(x).startswith("BAD") and "city" in _tz(x) for x in ("CST", "IST")))
+check("setup: a hybrid unit (seats and devices, seat/device, seats + devices) is refused with 'pick the one you price by', never stored as a mangled singular and plural",
+      all(_unit(x).startswith("BAD") and "price" in _unit(x) for x in ("seats and devices", "seat/device", "seats + devices", "seats, devices")))
+check("setup: a unit and its plural, irregular or not, still reads as one thing", _unit("person, people") == {"singular": "person", "plural": "people"} and _unit("seat/seats") == {"singular": "seat", "plural": "seats"} and _unit("agent seats")["singular"] == "agent seat")
+
 print(f"\n{len(fails)} failed" if fails else "\nall rehearsal-fix checks passed")
 sys.exit(1 if fails else 0)
