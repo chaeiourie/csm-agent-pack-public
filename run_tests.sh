@@ -28,6 +28,8 @@ python3 tests/test_health.py
 python3 tests/test_watch.py
 python3 tests/test_api_since.py
 python3 tests/test_presettle.py
+python3 tests/test_presettle_audit.py
+python3 tests/test_summary_rewrite.py
 python3 tests/test_run_cost.py
 python3 tests/test_fetch_brief_branch.py
 python3 tests/test_why.py

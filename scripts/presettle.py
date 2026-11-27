@@ -25,9 +25,14 @@ A-09 with activated above licensed is never "fully deployed": it goes to the sta
 A small candidate whose account record carries a note (CSM note, seasonality, a timeline note) or an open CTA with an overlapping reason goes to "standard".
 Everyone else gets tier "small" (one evidence record from the telemetry, gainsight, feature usage or linked signals, no transcript, and a script hint: nothing left to judge but whether the
 record explains it, or a suggested ticket label) or "standard". Nothing with transcript evidence is ever settled or small.
+Audit sample: presettle.audit in config/company.json (pct, default 10; max_per_kind, default 3) picks a few rows a rule settled, from the run date and the
+signal id alone (same inputs, same sample; none when pct is 0). A sampled row keeps the rule's decision and is marked audit_of_rule (the rule's name); signal-triage
+reads it like any other row and runs  audit agree <kind> <id> ...  (the rule stands) or  audit disagree <kind> <id> "<why>"  (the rule's decision is taken off, the row
+goes to the standard analyst with escalated "rule disagreement: <rule>: <why>", and the disagreement is printed and logged in state/presettle_audit/<day>.jsonl).
+Usage: python3 scripts/presettle.py audit agree <kind> <id> [<id> ...]  |  audit disagree <kind> <id> "<why>"
 signal-triage may only confirm or escalate: this script refuses any other decision from it, and it never dismisses a risk.
 """
-import json, os, re, sys
+import hashlib, json, os, re, sys
 from common import ROOT, today, read_jsonl, write_jsonl, accounts, metrics, vocab, company
 
 V = vocab()
@@ -77,6 +82,22 @@ def outside(c):
 
 def settle(kind, c, accs, adopt=None):
     """The decision a rule makes, or None when judgement is needed."""
+    return settle_rule(kind, c, accs, adopt)[1]
+
+def settle_rule(kind, c, accs, adopt=None):
+    """(rule name, decision) for the rule that settles the candidate, or (None, None) when judgement is needed."""
+    d = _settle(kind, c, accs, adopt)
+    if d is None: return None, None
+    tid, own = c["trigger_id"], bool(c.get("speakers") == ["us"] and c.get("context_class_hint") == "mentioned_by_us")
+    if kind == "adoption" and tid in ("A-09", "A-11"): rule = f"{tid} {'fully deployed' if tid == 'A-09' else 'core features not in use'}"
+    elif kind == "adoption": rule = f"{tid} {'date fact' if tid in DATE_FACTS else 'no note or open CTA on record'}"
+    elif kind == "risk" and tid == "R-06": rule = "R-06 mirrors a script-confirmed adoption signal"
+    elif kind == "risk" and own: rule = "mentioned_by_us"
+    elif kind == "risk": rule = f"{tid} market context only"
+    else: rule = f"{tid} over licence, fresh telemetry, nothing on record"
+    return rule, d
+
+def _settle(kind, c, accs, adopt=None):
     if has_transcript(c) or has_csm_note(c): return None
     tid = c["trigger_id"]
     if kind == "adoption" and tid in ("A-09", "A-11") and not c.get("needs_judgement") and not outside(c):
@@ -129,6 +150,25 @@ def save(kind, day, rows):
     tmp.write_text(json.dumps(rows, indent=1) + "\n" if kind == "tickets" else "".join(json.dumps(r) + "\n" for r in rows))
     os.replace(tmp, p)
 
+AUDIT_DEFAULT = {"pct": 10, "max_per_kind": 3}
+AUDIT_KEYS = ("audit_of_rule", "audit_status")
+
+def audit_settings():
+    """(pct, max_per_kind) from presettle.audit; a missing or malformed value takes the default, pct is held to 0..100."""
+    a = (((company() or {}).get("presettle") or {}).get("audit"))
+    a = a if isinstance(a, dict) else {}
+    def num(k):
+        v = a.get(k, AUDIT_DEFAULT[k])
+        return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else AUDIT_DEFAULT[k]
+    return min(num("pct"), 100), num("max_per_kind")
+
+def audit_pick(day, kind, ids, pct, cap):
+    """The ids to audit: the same run date, kind and ids always give the same ones (a hash, no clock, no random); none when pct or cap is 0.
+    An id is in the pool when its hash falls in the lowest pct of 100; the cap keeps the lowest hashes."""
+    if pct <= 0 or cap <= 0: return []
+    key = {i: int(hashlib.sha256(f"{day}|{kind}|{i}".encode()).hexdigest(), 16) for i in ids}
+    return sorted((i for i in ids if key[i] % 100 < pct), key=lambda i: (key[i], i))[:cap]
+
 def mark(kind, day):
     rows = load(kind, day); accs = accounts()
     adopt = {r["signal_id"]: r for r in read_jsonl(paths("adoption", day))} if kind == "risk" and paths("adoption", day).is_file() else {}
@@ -141,14 +181,21 @@ def mark(kind, day):
             else: v["tier"] = "small"; v.pop("settled_by", None); n["small"] += 1   # one record, no transcript, a suggested label
     else:
         for c in rows:
-            for k in ("settled_by", "decision", "tier"): c.pop(k, None)
-            d = settle(kind, c, accs, adopt)
+            for k in ("settled_by", "decision", "tier") + AUDIT_KEYS: c.pop(k, None)
+            rule, d = settle_rule(kind, c, accs, adopt); c["_rule"] = rule
             if kind == "adoption" and c["trigger_id"] == "A-09" and over_licence(metrics(c["account_id"])):
-                c["summary"] = f"{V.Live_noun} is {c['evidence'][0]['quote'].split('(')[-1].split(')')[0]} of licensed: {ABOVE}."; c["tier"] = "standard"; n["standard"] += 1
+                c.setdefault("summary_before_presettle", c["summary"]); c["summary"] = f"{V.Live_noun} is {c['evidence'][0]['quote'].split('(')[-1].split(')')[0]} of licensed: {ABOVE}."; c["tier"] = "standard"; n["standard"] += 1
             elif d: c.update(settled_by="script", decision=d); n["script"] += 1
             else: c["tier"] = tier(c, accs.get(c.get("account_id")), metrics(c["account_id"]) if c.get("account_id") in accs else {}); n[c["tier"]] += 1
+    audited = []
+    if kind != "tickets":
+        pct, cap = audit_settings()
+        settled = {c["signal_id"]: c for c in rows if c.get("settled_by") == "script"}
+        for i in audit_pick(day, kind, sorted(settled), pct, cap): settled[i].update(audit_of_rule=settled[i]["_rule"], audit_status="pending"); audited.append(i)
+        for c in rows: c.pop("_rule", None)
     save(kind, day, rows)
     print(f"{kind}: {n['script']} settled by script, {n['small']} small (signal-triage), {n['standard']} standard -> {paths(kind, day).relative_to(ROOT)}")
+    if audited: print(f"{kind}: {len(audited)} rule-settled row(s) sampled for signal-triage (audit_of_rule): {', '.join(audited)}")
 
 def triage(items, kind, day):
     """items: [(action, id, why)]. All applied to one read and written once; running counts printed."""
@@ -168,6 +215,31 @@ def triage(items, kind, day):
     conf = sum(1 for c in vals if (c.get("decision") or {}).get("by") == "signal-triage" or c.get("labelled_by") == "signal-triage")
     print(f"{kind}: {conf} confirmed, {sum(1 for c in vals if c.get('escalated'))} escalated, {sum(1 for c in vals if c.get('tier') == 'small' and not c.get('decision') and not c.get('label_source'))} small remaining"
           f" (this call: {done['confirm']} confirmed, {done['escalate']} escalated)")
+
+def audit(action, kind, ids, why, day):
+    """signal-triage's answer on sampled rows. agree: the rule's decision stands. disagree: the rule's decision comes off, the row is tiered standard for the
+    analyst with escalated "rule disagreement: <rule>: <why>", and the disagreement is printed and logged. Nothing else in the file changes."""
+    if kind not in KINDS[:3]: raise SystemExit("STOP: an audit covers risk, adoption and expansion rows.")
+    if action == "disagree" and not why: raise SystemExit("STOP: say why the rule's decision is wrong for this record.")
+    rows = load(kind, day); log = []
+    for rid in ids:
+        c = next((x for x in rows if x["signal_id"] == rid), None)
+        if c is None: raise SystemExit(f"STOP: {rid} is not among today's {kind} candidates.")
+        if not c.get("audit_of_rule"): raise SystemExit(f"STOP: {rid} was not sampled for audit (no audit_of_rule).")
+        if c.get("audit_status") != "pending": raise SystemExit(f"STOP: {rid} has already been audited ({c.get('audit_status')}).")
+    for rid in ids:
+        c = next(x for x in rows if x["signal_id"] == rid); rule = c["audit_of_rule"]
+        if action == "agree": c["audit_status"] = "agreed"; print(f"audit agree: {kind} {rid}: the rule stands ({rule})")
+        else:
+            was = c.pop("decision", None); c.pop("settled_by", None)
+            c.update(audit_status="disagreed", tier="standard", escalated=f"rule disagreement: {rule}: {why}", rule_decision=was)
+            print(f"rule disagreement: {kind} {rid}: rule \"{rule}\" decided {(was or {}).get('status')}/{(was or {}).get('severity')}; signal-triage says: {why}. Sent to the standard analyst.")
+        log.append({"day": day, "kind": kind, "signal_id": rid, "rule": rule, "outcome": action + "d" if action == "agree" else "disagreed", "why": why if action == "disagree" else ""})
+    save(kind, day, rows)
+    d = ROOT / "state/presettle_audit"; d.mkdir(parents=True, exist_ok=True)
+    with open(d / f"{day}.jsonl", "a") as f: f.write("".join(json.dumps(r) + "\n" for r in log))
+    pend = sum(1 for c in rows if c.get("audit_status") == "pending")
+    print(f"{kind}: {sum(1 for c in rows if c.get('audit_status') == 'agreed')} audit rows agreed, {sum(1 for c in rows if c.get('audit_status') == 'disagreed')} rule disagreement(s), {pend} still to audit")
 
 def join_parts(kind, day, have):
     """Rows of signals/<kind>/<day>.part*.jsonl (parallel analyst batches, one file each), after refusing a signal id that is in two files.
@@ -216,6 +288,8 @@ def merge(kind, day):
     for r in have + added:
         bad = [x for x in r.get("related") or [] if x not in every]
         if bad: print(f"WARNING: {r['signal_id']} lists related id(s) found in no adoption, risk or expansion file for {day}: {', '.join(bad)}")
+    unaudited = [c["signal_id"] for c in load(kind, day) if c.get("audit_status") == "pending"]
+    if unaudited: print(f"audit: {len(unaudited)} sampled row(s) were not audited by signal-triage (the rule's decision stands, unread): {', '.join(unaudited)}")
     print(f"{kind}: {len(have)} from the analyst + {len(added)} settled or triaged -> {fin.relative_to(ROOT)}")
     if missing: print(f"undecided (the analyst has not written them): {', '.join(missing)}"); return 1
     return 0
@@ -229,6 +303,8 @@ if __name__ == "__main__":
         except (OSError, ValueError, KeyError, TypeError): sys.exit("STOP: the batch file must be a JSON list of {id, action, why}.")
         if any(t[0] not in ("confirm", "escalate") for t in todo): sys.exit("STOP: action must be confirm or escalate.")
         triage(todo, a[1], day)
+    elif a[:1] == ["audit"] and len(a) >= 4 and a[1] in ("agree", "disagree"):
+        audit(a[1], a[2], a[3:] if a[1] == "agree" else a[3:4], " ".join(a[4:]) if a[1] == "disagree" else "", day)
     elif a[:1] == ["merge"] and len(a) == 2 and a[1] in KINDS[:3]: sys.exit(merge(a[1], day))
     elif len(a) == 1 and a[0] in KINDS: mark(a[0], day)
     else: sys.exit(__doc__)
