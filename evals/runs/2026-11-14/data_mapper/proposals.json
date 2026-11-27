@@ -1,0 +1,19 @@
+{"date":"2026-11-27","proposals":[
+{"id":"c4c88772c","decision":"extra","reason":"telemetry.unit_mix already has a column, so this one cannot take it; no other open field fits a whole-number count."},
+{"id":"cc2a4b2e3","decision":"extra","reason":"Values SP-001 style are the plan's own id, not the company join key; context only."},
+{"id":"cd04482c6","decision":"ask_owner","question":"Is Pulse Comment a CSM note on the account, or a short health label chosen from a fixed list?","reason":"Five short phrases such as 'quiet but fine'; account.notes is only a partial name match and notes feed keyword checks."},
+{"id":"c1425e954","decision":"map","field":"account.channel_model","reason":"Header 'Buying Route' with values direct, partner_led, distributor, exactly the channel model's allowed values."},
+{"id":"c8ac905f5","decision":"extra","reason":"Green/Red/Yellow label, not a score; health_score already has a column. Left as context."},
+{"id":"cf0e55c81","decision":"map","field":"account.segment","reason":"Header 'Service Tier' with only two values, scale and white_glove, which are the pack's segment names."},
+{"id":"c1a549268","decision":"extra","reason":"One name in every row ('Sam Rivera'): the CSM, not a sentiment score. Context only."},
+{"id":"c0b1a6386","decision":"map","field":"account.ae_owner","reason":"Header 'Sales Lead' with value 'Dana Whitlock (AE)': a named account executive. Only one distinct value, so please confirm."},
+{"id":"c1b3283cb","decision":"extra","reason":"Subscription start date; the subscription source has no open field for it. Context only."},
+{"id":"caf505f72","decision":"extra","reason":"Future date of unclear meaning; renewal date already has a column and no open date field fits. Context only."},
+{"id":"c5d8ceb2e","decision":"extra","reason":"Renewal date in the Gainsight file; gs_company has no open field for it and the account renewal date is already mapped."},
+{"id":"c1635c3fe","decision":"extra","reason":"Amount of unknown period or scope; ARR already has a column, so a wrong map could change checks. Context only."},
+{"id":"cd3331364","decision":"extra","reason":"Internal cost centre codes (CC-104 style): internal code nothing reads."},
+{"id":"cb47e6471","decision":"map","field":"account.competitors","reason":"Header 'Rival Tools Seen' with vendor names such as Hopframe and Wrenchly, filled in 42% of rows, which fits a sparse competitors field."},
+{"id":"c4d4f2a7b","decision":"extra","reason":"Call title (Check-in, Quarterly check-in); the only open call field is a file path. Context only."},
+{"id":"cc6f4e43f","decision":"extra","reason":"Five person names with no stated role; no open field fits and a wrong map would change a check."},
+{"id":"cac98c4ad","decision":"extra","reason":"Author of a timeline entry (CSM, Sam Rivera); gs_timeline has no open field."}
+]}
