@@ -78,7 +78,7 @@ def prelabel():
     out = {}
     for c in recent_cases(now):
         prev = old.get(c["id"], {})
-        g = guess(c.get("subject"))
+        g = guess(c.get("subject") or c.get("description"))   # an export with no subject column (Intercom-style, body only) is guessed from the body
         out[c["id"]] = {"account_id": c["account_id"], "created": c["_date"].isoformat(), "subject": c.get("subject"),
                         "first_words": first_words(c.get("description", ""), 30), "suggested": g,
                         "label": prev["label"] if prev.get("label_source") in ("agent", "script") else g,
@@ -103,7 +103,7 @@ def clusters(now=None, cfg=None):
     labels = json.loads(p.read_text()) if p.is_file() else {}
     cats = set(cfg["ticket_categories"]); out = {}
     for c in recent_cases(now):
-        lab = labels.get(c["id"], {"label": guess(c.get("subject"), cfg), "label_source": "keyword (labels file missing)"})
+        lab = labels.get(c["id"], {"label": guess(c.get("subject") or c.get("description"), cfg), "label_source": "keyword (labels file missing)"})
         if lab["label"] == UNLABELLED: continue          # no category fits yet: it counts toward no pattern until the scout labels it
         if lab["label"] not in cats: raise SystemExit(f"STOP: ticket {c['id']} has label '{lab['label']}', which is not in config ticket_categories. Fix the labels file.")
         out.setdefault(c["account_id"], {}).setdefault(lab["label"], []).append({**c, "_src": lab["label_source"]})
