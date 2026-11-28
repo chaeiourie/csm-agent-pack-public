@@ -42,6 +42,7 @@ python3 tests/test_scribe.py
 python3 tests/test_stacks.py
 python3 tests/test_health.py
 python3 tests/test_watch.py
+python3 tests/test_watch_silence.py
 python3 tests/test_api_since.py
 python3 tests/test_presettle.py
 python3 tests/test_presettle_audit.py

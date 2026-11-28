@@ -35,7 +35,6 @@ def make_base(name, mod=None):
     base = TMP / name
     shutil.copytree(ROOT, base, ignore=shutil.ignore_patterns(".git", "__pycache__", "evals", "outbox", "drafts", "decks", "actions"))
     for d in ("watch", "review_plan", "health", "risk"): shutil.rmtree(base / "state" / d, ignore_errors=True)
-    sub(base / "config/company.json", '"enabled": false, "max_carry_days"', '"enabled": true, "max_carry_days"')
     if mod: mod(base)
     for args in DAY1_STEPS: run(base, *args)
     return base

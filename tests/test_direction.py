@@ -52,7 +52,6 @@ A, B, C = ids[0], ids[1], ids[2]            # A and B get trend files; C has non
 
 # ---- the state never changes
 base = copy(ROOT, "base")
-set_text(base / "config/company.json", '"enabled": false, "max_carry_days"', '"enabled": true, "max_carry_days"')
 steps(base, ["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/change_watch.py", "plan"], ["scripts/compute_risk.py", "score"])
 rc, out0 = run(base, "scripts/health_status.py"); assert rc == 0, out0
 h0 = js(base, f"state/health/{DAY1}.json")
@@ -72,7 +71,7 @@ check("direction and direction_why are stored per account, copied from the trend
 check("an account with no trend file stays not assessed", h1["accounts"][C]["direction"] == "not assessed" and h1["accounts"][C]["direction_why"] == "no trend file")
 check("--md has a Direction column and the account's direction", "| Direction |" in out1 and re.search(rf"\| {re.escape(h1['accounts'][A]['account_name'])} \| \w+ \| worsening \|", out1) is not None, out1[:300])
 hist = js(base, "state/health/history.json")
-check("the status history is untouched (same keys per entry)", all(set(r) == {"date", "status", "reasons", "score", "points"} for v in hist.values() for r in v["runs"]))
+check("the status history is untouched (same keys per entry; `watch` only where the quiet-risk watch has an entry)", all(set(r) - {"watch"} == {"date", "status", "reasons", "score", "points"} for v in hist.values() for r in v["runs"]), str({tuple(sorted(r)) for v in hist.values() for r in v["runs"]}))
 trend(base, A, "sideways", "x")
 steps(base, ["scripts/health_status.py"]); check("an unknown direction word is shown as not assessed", js(base, f"state/health/{DAY1}.json")["accounts"][A]["direction"] == "not assessed")
 trend(base, A, "worsening", "activation fell 12.1 points over 84 days (5 snapshots)")
@@ -117,7 +116,6 @@ def d2(repo0, mod=None, day=DAY2):
 rs = lambda p, r: {a for a, e in p["accounts"].items() if r in e["reasons"]}
 def day1(mod=None):
     repo = copy(ROOT, f"t{len(list(TMP.iterdir()))}")
-    set_text(repo / "config/company.json", '"enabled": false, "max_carry_days"', '"enabled": true, "max_carry_days"')
     if mod: mod(repo)
     steps(repo, ["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/change_watch.py", "plan"], ["scripts/compute_risk.py", "score"], ["scripts/health_status.py"])
     return repo
@@ -144,7 +142,7 @@ check("a severity change is a change", rs(p, "trend") == {A} and p["accounts"][A
 p, out, rp = d2(t1, lambda r: cand(r, DAY2, []))
 check("a candidate that is gone is a change", rs(p, "trend") == {A} and p["accounts"][A]["changes"]["trend"] == ["T-01 gone"])
 check("an empty file for today still stores an empty set", js(rp, f"state/watch/{DAY2}.json").get("trend") == {})
-check("the docstring says seven reasons", "seven reasons" in (ROOT / "scripts/change_watch.py").read_text())
+check("the docstring counts the reasons", "eleven reasons" in (ROOT / "scripts/change_watch.py").read_text())
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")

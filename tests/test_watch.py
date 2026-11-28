@@ -38,7 +38,7 @@ def reasons(p, r): return {aid for aid, e in p["accounts"].items() if r in e["re
 def day1(mod=None, enabled=True):
     """A copy at the pinned date with its baseline plan, risk state and status."""
     repo = copy(ROOT, f"base{len(list(TMP.iterdir()))}")
-    if enabled: set_text(repo / "config/company.json", '"enabled": false, "max_carry_days"', '"enabled": true, "max_carry_days"')
+    if not enabled: set_text(repo / "config/company.json", '"enabled": true, "max_carry_days"', '"enabled": false, "max_carry_days"')
     if mod: mod(repo)
     for args in (["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/change_watch.py", "plan"], ["scripts/compute_risk.py", "score"], ["scripts/health_status.py"]):
         rc, out = run(repo, *args); assert rc == 0, (args, out[-800:])
@@ -53,7 +53,7 @@ def day2(base, mod=None, day=DAY2):
 
 # ---- off by default: nothing changes
 cfg = json.loads((ROOT / "config/company.json").read_text())
-check("watch.enabled is false in the shipped config", cfg["watch"]["enabled"] is False)
+check("watch.enabled is true in the shipped config (on by default; docs/WATCH.md)", cfg["watch"]["enabled"] is True)
 off = day1(enabled=False); r, p, out = day2(off)
 check("watch off: every account is reviewed, reason watch_off", all(e["review"] and e["reasons"] == ["watch_off"] for e in p["accounts"].values()))
 rc, out = run(r, "scripts/change_watch.py", "carry"); check("watch off: carry does nothing", rc == 0 and "nothing carried" in out and not (r / f"signals/risk/{DAY2}.jsonl").exists(), out)
