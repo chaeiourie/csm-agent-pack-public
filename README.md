@@ -124,6 +124,8 @@ Your own name, time zone, address and exports folder are saved in `config/person
 
 ## Your first week
 
+Short on time? **Quick start:** give `/start` one customer list (`/start <your-file.csv>`) and see your own accounts, what can and cannot be assessed, and a first board in minutes, before the 30-minute set-up. Until you run `/setup` it uses the demo company's wording and competitor list, so those checks are not yours yet. Then:
+
 1. Put your exports in `data/inbox` and run `/start` (if set-up told you to connect your files first with `/setup connect`, do that, then `/start`). It takes your customer list, works out the columns (anything it is unsure about is shown to you as a guess to confirm), and builds your first status board.
 2. Open the pages the run lists at the end.
 3. Read the drafts in `drafts/<date>/` (customer drafts, internal notes, prep sheets) and the digest in `outbox/slack/<date>/digest.md`. Edit, send or drop each one yourself.
@@ -131,13 +133,16 @@ Your own name, time zone, address and exports folder are saved in `config/person
 
 After that, `/scan` runs the daily scan (weekdays) or the Monday plan. The weekly competitor brief arrives on the day you chose.
 
+**How deep, and what it costs.** Three run profiles set the cost-driving switches together: **lite** (no extra reading of calls and tickets, no whole-account review, drafts for the top 5 actions), **standard** (both on, smaller caps) and **full** (the shipped defaults). `/scan plan` counts the agent calls each would make on your own accounts before you run anything, with token figures marked as estimates until a run is recorded; `/profile` chooses one and sets a spending cap for unattended runs. Your choice is saved in `config/run_profile.local.json`, which git ignores. The model cost always falls on your own Claude account.
+
 ## The commands
 
 | Command | What it does |
 |---|---|
 | `/setup` | The guided set-up for your company, then connecting your tools, or changing one answer later |
 | `/start` | From your files to a first status board |
-| `/scan` | The daily scan, the weekly plan, or the monthly renewal review |
+| `/scan` | The daily scan, the weekly plan, or the monthly renewal review; `/scan plan` previews what a scan would cost |
+| `/profile` | Lite, standard or full: how deep a scan goes, what each skips and costs, and a spending cap |
 | `/prep` | One account: a prep sheet, a business review outline, a renewal view, or onboarding |
 | `/review` | Held messages and what the system learns from them |
 | `/feedback` | What you did, or what you would call an account, in your own words |

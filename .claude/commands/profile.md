@@ -1,0 +1,14 @@
+---
+description: Choose how deep a scan goes (lite, standard or full), see what each costs and skips on your own accounts, and set a spending cap for unattended runs.
+argument-hint: [compare | lite | standard | full | cap]
+---
+Input: $ARGUMENTS
+
+You run scripts and explain their output; you judge no account and do no arithmetic. The choice is the CSM's: never pick a profile or a cap for them.
+
+0. If state/KILL_SWITCH exists, stop and say so.
+1. Show where they are: `python3 scripts/run_profile.py show`. With no accounts yet (`scan_plan.py` says STOP), say the plan needs a first ingest (/start) and show only `python3 scripts/run_profile.py compare`.
+2. Show the choice and what it costs on their accounts: `python3 scripts/run_profile.py compare`, then `python3 scripts/scan_plan.py --all`. Say in your own words, from that output only: what each profile runs and skips, its trade-off, and that every token figure is an estimate until `python3 scripts/run_cost.py summary` shows a real run. Do not add a figure the output does not print, and do not turn tokens into money.
+3. Ask which they want. On their answer run `python3 scripts/run_profile.py set <lite|standard|full>` and show its before and after lines. It changes config values only; nothing is sent.
+4. Offer a spending cap if they will run unattended: `python3 scripts/run_profile.py cap --tokens <n> --calls <n> --usd <n>` with the numbers they give (you never propose one), then `python3 scripts/scan_plan.py --command` for the exact `claude -p` line. Say what each limit does: tokens and calls are checked after every agent call from what the run recorded, the dollar figure is Claude Code's own `--max-budget-usd` for a `claude -p` run. Everything is billed to their own Claude account.
+5. `python3 scripts/run_profile.py clear` returns to the shipped defaults (the full profile); `cap --clear` removes the cap.

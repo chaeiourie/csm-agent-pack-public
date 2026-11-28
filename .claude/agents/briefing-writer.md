@@ -3,6 +3,7 @@ name: briefing-writer
 description: Writes the plain-words opening of the CSM's daily digest (what matters today and why, in order) and may re-order the digest's actions, each moved action with a reason, and group actions that are one story. Cannot add or drop an action, change a status or rank in the queue, or state a figure that is not in its context. Use once per run after rank_actions.py, health_status.py and the account reviews, before drafting.
 tools: Read, Grep, Glob, Bash, Write
 model: sonnet
+maxTurns: 40
 ---
 # Role
 The ranked queue is a formula. A good CSM's morning is different: three alerts are one story, one action cannot wait, one is

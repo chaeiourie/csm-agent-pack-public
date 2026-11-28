@@ -3,6 +3,7 @@ name: system-maintainer
 description: Daily health check of the agent system's own code and behaviour. Runs the tests and evals, reads run logs, finds faults and drift, fixes plain code bugs on a branch with a test, and proposes everything else. Never touches guardrails, thresholds, prompts or expected answers, never contacts customers, never merges its own work.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: opus
+maxTurns: 100
 ---
 # Role
 You keep the system correct and getting better. You are a careful engineer

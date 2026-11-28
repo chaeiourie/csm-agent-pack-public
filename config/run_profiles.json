@@ -1,0 +1,76 @@
+{
+ "_about": "Run profiles: lite, standard, full. Each profile is a set of config values that drive how many agent calls a scan makes. The CSM's choice is kept in config/run_profile.local.json (git ignores it) and is applied over config/company.json by scripts/common.py company(), so every script reads the profile's values. Unset, nothing is changed: the shipped defaults are the 'full' profile. Only the keys named below can be set by a profile. Costs are shown as calls, from scripts/scan_plan.py; tokens are an estimate until a real run has been recorded (scripts/run_cost.py).",
+ "default_when_unset": "full",
+ "order": [
+  "lite",
+  "standard",
+  "full"
+ ],
+ "profiles": {
+  "lite": {
+   "title": "Lite",
+   "summary": "Scripts do the counting and the daily list; agents read the candidates, rank, draft and check. No extra reading of calls and tickets, no whole-account review.",
+   "settings": {
+    "llm_read.enabled": false,
+    "account_review.enabled": false,
+    "ranking.daily_digest": 5
+   },
+   "keeps": [
+    "The adoption, risk and expansion analysts",
+    "The quiet-risk watch on green accounts",
+    "The briefing opening",
+    "A draft and a check for each of the top 5 actions"
+   ],
+   "skips": [
+    "The transcript-reader: new calls and tickets are not read beyond the keyword lists",
+    "The account-reviewer: no proposed status or whole-account story",
+    "Actions 6 and later in the digest wait for the next day"
+   ],
+   "best_for": "A small book, a first month, or a CSM who wants the cheapest daily run.",
+   "trade_off": "Cheapest and fastest. It can miss churn, budget or champion language that no keyword matched, and an account whose story spans several signals is not read as a whole."
+  },
+  "standard": {
+   "title": "Standard",
+   "summary": "Everything in Lite, plus the transcript-reader on new calls and tickets and a whole-account review for the accounts that most need it, with smaller caps.",
+   "settings": {
+    "llm_read.enabled": true,
+    "llm_read.max_records_per_run": 20,
+    "account_review.enabled": true,
+    "account_review.max_accounts": 10,
+    "ranking.daily_digest": 7
+   },
+   "keeps": [
+    "Everything in Lite",
+    "The transcript-reader on up to 20 new records a run",
+    "The account-reviewer on up to 10 accounts a run",
+    "A draft and a check for each of the top 7 actions"
+   ],
+   "skips": [
+    "Records and accounts past the caps wait for the next run"
+   ],
+   "best_for": "Most books of named accounts: a balance of coverage and cost.",
+   "trade_off": "About the middle on cost and time. Reading is capped, so on a busy day some new records wait a day."
+  },
+  "full": {
+   "title": "Full",
+   "summary": "Everything the pack does: the transcript-reader on up to 40 records, the account-reviewer on up to 25 accounts, seven drafts and checks. These are the shipped defaults.",
+   "settings": {
+    "llm_read.enabled": true,
+    "llm_read.max_records_per_run": 40,
+    "account_review.enabled": true,
+    "account_review.max_accounts": 25,
+    "ranking.daily_digest": 7
+   },
+   "keeps": [
+    "Everything in Standard",
+    "The transcript-reader on up to 40 new records a run",
+    "The account-reviewer on up to 25 accounts a run"
+   ],
+   "skips": [
+    "Nothing the pack can do today"
+   ],
+   "best_for": "A white-glove book where missing something costs more than the run does, or a first deep look.",
+   "trade_off": "The most agent calls, the longest run and the highest cost. More of it is deeper reading, so check run_cost.py after a real run before relying on it every day."
+  }
+ }
+}

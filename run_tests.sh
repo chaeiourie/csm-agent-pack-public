@@ -22,11 +22,14 @@ python3 tests/test_path_guard.py
 python3 tests/test_path_guard_bash.py
 python3 tests/test_guard_check.py       # guard_check.py: wiring, canned hook calls, live-probe verdict (no model session)
 python3 tests/test_connector_lines.py
+python3 tests/test_skills_split.py        # skills that load only when used: the moved content is all there, every pointer resolves
 python3 tests/test_showcase.py
 python3 tests/test_deck_samples.py
 python3 tests/test_render_deck_kinds.py
 python3 tests/test_meeting_deck.py        # meeting decks: skill, /prep meeting <purpose>, drafter section, purpose rules
+python3 tests/test_agent_limits.py        # every agent has a turn ceiling; verifier and gatekeeper stay on opus
 python3 tests/test_leave_behind.py        # leave-behind decks: skill, /prep leave-behind, drafter section, readable-alone rules, the published sample
+python3 tests/test_run_profiles.py        # run profiles, the scan plan and the spending cap
 python3 tests/test_risk.py
 python3 tests/test_expansion.py
 python3 tests/test_ranking.py
@@ -52,6 +55,7 @@ python3 tests/test_summary_rewrite.py
 python3 tests/test_run_cost.py
 python3 tests/test_run_tracker.py         # the run tracker refuses a daily or weekly step taken out of order
 python3 tests/test_today.py                # the morning view: one page, in the order to look
+python3 tests/test_edit_capture.py       # edit capture: optional, off by default, never records a decision
 python3 tests/test_fetch_brief_branch.py
 python3 tests/test_why.py
 python3 tests/test_status_honesty.py
