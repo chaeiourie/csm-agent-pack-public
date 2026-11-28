@@ -1,0 +1,148 @@
+{
+ "verdict": "pass",
+ "draft": "drafts/2026-11-25/SW-016-usage-check.md",
+ "account_id": "SW-016",
+ "at": "2026-11-28T01:56:36.448546+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N10 no claim about the customer's situation that no listed fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D22 no sentence copied from a matched battle card's talk track or counter-arguments (market context is for the CSM's preparation, never customer text)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 220 words for white_glove",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "38 characters"
+  },
+  {
+   "check": "D18 placeholders left in the text",
+   "result": "ok",
+   "detail": "['[CONFIRM: first name]']: fine in a draft for the CSM to complete; never in a send request | verifier: White-glove draft; first-name placeholder is flagged in csm_must_check for the CSM to complete."
+  },
+  {
+   "check": "D26 the plan weighs the playbook against the account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27 the wording is the drafter's own, not copied from the playbook or the skill's example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "ok",
+   "detail": "Only factual claim is the 38.0% fall and dates, F15; sender F2, contact F3. Planned pause is hedged as a possibility, not a claim."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "States the measure only, offers benign reading and asks; no cause or risk asserted."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor mentioned."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "Calm, no pressure, one ask of a short slot; CTO is a fair recipient for an API usage change."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "No call, score, ticket or other customer attributed; renewal and competitor signals not hinted."
+  }
+ ],
+ "must_fix": [],
+ "draft_sha256": "98109eba04c770fac0c5b833ae58f992fa2dc7153f5e5135004a7f7601e0380e",
+ "send_request_sha256": "6e6e446e6e6206424dee26fe8711bba04599ec2a6dec125f191eecc091e54ea8",
+ "fail_count": 0,
+ "dropped": false
+}

@@ -1,0 +1,49 @@
+{
+ "date": "2026-11-25",
+ "account_id": "SW-001",
+ "account_name": "Acme Corp",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "yellow",
+ "proposed_status": "yellow",
+ "agrees": true,
+ "story": "Usage held flat through the last reading, then the API calls reading stops on 2026-10-21, with no contact logged for 116 days and the renewal 51 days away with no renewal record. Either usage ended or the feed broke; nobody has checked. One ticket carries a possible injected instruction in c1005, not followed.",
+ "main_concern": "Silent account heading into renewal: unknown whether usage stopped or the feed broke.",
+ "status_reason": "Agrees with computed yellow. Usage stop may be a broken feed, so not red; silence and the renewal gate keep it above green.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "signals",
+   "record_id": "adoption-A-04-SW-001-2026-11-25-usage",
+   "date": "2026-11-25",
+   "quote": "No API calls reading since 2026-10-21: 35 days before the usage export's latest date."
+  },
+  {
+   "source": "signals",
+   "record_id": "risk-R-05-SW-001-quiet-2026-11-25",
+   "date": "2026-11-25",
+   "quote": "No contact logged for 116 days (white-glove limit 45)."
+  }
+ ],
+ "what_would_change_my_mind": "Confirmed feed fault with usage steady would move toward green; confirmed stopped usage or exit language would move to red.",
+ "originated_action": null,
+ "lead": {
+  "action_id": "act-SW-001-A-04-2026-11-25",
+  "script_play": "usage-drop-check",
+  "script_rank": 21,
+  "play": "usage-drop-check",
+  "play_changed": false,
+  "fold": [
+   "act-SW-001-R-05-2026-11-25"
+  ],
+  "why": "The usage stop is the highest severity and the quiet contact is the same story and message type; one check-in settles both.",
+  "evidence": [
+   {
+    "source": "signals",
+    "record_id": "risk-R-05-SW-001-quiet-2026-11-25",
+    "date": "2026-11-25",
+    "quote": "No contact logged for 116 days (white-glove limit 45)."
+   }
+  ]
+ }
+}

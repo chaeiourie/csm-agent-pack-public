@@ -7,24 +7,41 @@
  "computed_status": "yellow",
  "proposed_status": "yellow",
  "agrees": true,
- "story": "Harborview's API calls have read nothing since 2026-10-31, after a ticket said their champion left, and the renewal on 2027-02-28 is inside the T-120 gate with no opportunity on file. Signals tell one story of drift, but no CSM note or call says whether usage stopped or the feed broke.",
- "main_concern": "Usage stopped, champion gone and renewal close; cause of the silence is unknown.",
- "status_reason": "Agrees with computed yellow. Red is possible, but no exit language exists and the usage stop may be a broken feed; lower severity chosen.",
- "confidence": "medium",
+ "story": "Harborview Insurance is a commit-contract API customer whose champion has left, and whose API calls have shown nothing since 2026-10-31. Until then usage was flat. Either usage stopped or the feed broke; nobody knows which. Only a developer contact remains active, and the renewal on 2027-02-28 has no renewal record in the export.",
+ "main_concern": "Champion gone and API calls silent since 2026-10-31 ahead of a renewal with no recorded conversation; cause of the silence (churn or broken feed) is unknown.",
+ "status_reason": "Agree with computed yellow. Red is plausible (champion left, silence, no renewal conversation) but the silence may be a feed fault and usage was flat before it, so I take the lower severity.",
+ "confidence": "low",
  "evidence": [
-  {
-   "source": "signals",
-   "record_id": "adoption-A-04-SW-008-2026-11-25-usage",
-   "date": "2026-11-25",
-   "quote": "last API calls reading 2026-10-31; last non-zero 2026-10-31"
-  },
   {
    "source": "tickets",
    "record_id": "c1007",
    "date": "2026-09-15",
    "quote": "Our champion Priya has left the company; please update contacts."
+  },
+  {
+   "source": "telemetry",
+   "record_id": "SW-008",
+   "date": "2026-10-31",
+   "quote": "last API calls reading 2026-10-31; last non-zero 2026-10-31"
   }
  ],
- "what_would_change_my_mind": "Customer confirming usage stopped or a lapse of the renewal would support red; a feed fix showing normal calls and a named new champion would support green.",
- "originated_action": null
+ "what_would_change_my_mind": "A confirmed healthy feed with calls really stopped, or silence from the remaining contact, moves me to red. Calls resuming and a named new sponsor move me to green.",
+ "originated_action": null,
+ "lead": {
+  "action_id": "act-SW-008-A-04-2026-11-25",
+  "script_play": "usage-drop-check",
+  "script_rank": 7,
+  "play": "usage-drop-check",
+  "play_changed": false,
+  "fold": [],
+  "why": "Whether usage stopped or the feed broke decides how to read the champion loss and the renewal, so the usage check goes first. Other actions differ in message type and stay separate.",
+  "evidence": [
+   {
+    "source": "signals",
+    "record_id": "adoption-A-04-SW-008-2026-11-25-usage",
+    "date": "2026-11-25",
+    "quote": "Usage stopped, or this account's feed broke; check which."
+   }
+  ]
+ }
 }

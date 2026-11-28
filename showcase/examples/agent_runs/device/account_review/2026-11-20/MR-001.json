@@ -7,24 +7,25 @@
  "computed_status": "yellow",
  "proposed_status": "yellow",
  "agrees": true,
- "story": "Hollin Haulage uses Marrowlake Tracker Cloud for live tracking, but enrolment has fallen steadily and a P2 ticket blames a firmware change for trackers going silent. The customer says renewal talks may pause. Signals agree on one story: a technical fault threatening a renewal with no opportunity on file. No CSM notes and no calls to read.",
- "main_concern": "Open P2 ticket 9007 is driving the enrolment drop and the customer links it to renewal talks.",
- "status_reason": "Agree with computed yellow. The drop looks fault-driven rather than a decision to leave, and the active share has held up better. Red is arguable given the renewal threat; I take the lower severity.",
- "confidence": "medium",
+ "story": "Hollin Haulage has 400 licensed units but enrolment has fallen steadily to 48.0% from 68.0% a month ago, while an open ticket says devices are dropping off the map. Renewal is inside the T-90 gate with no renewal record. No CSM notes and no calls, so the cause is unknown.",
+ "main_concern": "Steady enrolment decline with an open device-visibility ticket and an unconfirmed renewal conversation.",
+ "status_reason": "Agrees with computed yellow. The fall is sharp and renewal is near, which could justify red, but active use among enrolled units has held up better and the cause is unknown, so I take the lower severity.",
+ "confidence": "low",
  "evidence": [
   {
-   "source": "tickets",
-   "record_id": "9007",
-   "date": "2026-11-14",
-   "quote": "We may have to pause renewal talks until this is fixed."
+   "source": "signals",
+   "record_id": "adoption-A-04-MR-001-2026-11-20",
+   "date": "2026-11-20",
+   "quote": "Enrolment fell 20.0 points in about 30 days (68.0% to 48.0%)."
   },
   {
-   "source": "telemetry",
-   "record_id": "MR-001",
-   "date": "2026-11-19",
-   "quote": "enrolled 192 of 400 licensed (48.0%); 68.0% on 2026-10-22"
+   "source": "signals",
+   "record_id": "risk-R-09-MR-001-renewal-2026-11-20",
+   "date": "2026-11-20",
+   "quote": "renewal date 2027-02-01 (export); no opportunities in this file"
   }
  ],
- "what_would_change_my_mind": "Red if ticket 9007 stays unresolved or the customer confirms renewal talks are paused. Green if the fix lands and enrolment recovers.",
- "originated_action": null
+ "what_would_change_my_mind": "Red if enrolment keeps falling, ticket 9007 stays open, or the customer signals exit. Green-leaning if the drop is a known re-enrolment or clean-up.",
+ "originated_action": null,
+ "lead": null
 }

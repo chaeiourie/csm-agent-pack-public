@@ -1,0 +1,31 @@
+{
+ "date": "2026-11-25",
+ "account_id": "SW-003",
+ "account_name": "Cobalt Health GmbH",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "green_expansion",
+ "proposed_status": "green_expansion",
+ "agrees": true,
+ "story": "Cobalt Health is using the API well beyond its allowance, with usage rising, yet the file holds no contacts, no opportunity and no call text, and the renewal is close. Growth is real; whether anyone is talking to the customer about renewal is not visible.",
+ "main_concern": "Renewal is inside the T-60 gate with no renewal record and no contact on file, while usage is over allowance.",
+ "status_reason": "Agree with computed: usage is over allowance and rising, no exit language or ticket pain. Doubt: no contacts or opportunity on file, so renewal engagement is unconfirmed.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "signals",
+   "record_id": "expansion-E-01-SW-003-2026-11-25-usage",
+   "date": "2026-11-25",
+   "quote": "API calls 4,575,291 in the latest window; allowance 3,000,000 (152.5%)"
+  },
+  {
+   "source": "signals",
+   "record_id": "risk-R-09-SW-003-renewal-2026-11-25",
+   "date": "2026-11-25",
+   "quote": "renewal date 2027-01-15 (export); no opportunities in this file"
+  }
+ ],
+ "what_would_change_my_mind": "Exit or competitor language, a champion loss, or a CSM note saying renewal is stalled would make it yellow; a confirmed renewal conversation would raise confidence.",
+ "originated_action": null,
+ "lead": null
+}

@@ -43,7 +43,7 @@ def outcomes(key, caps, pack, proposals):
     out = []
     for c in key["columns"]:
         if c["truth"] == "withheld":
-            out.append(("withheld",) if f"column {c['position']} of the file" in wh else None); continue
+            out.append(("withheld",) if (f"column {c['position']} of the file" in wh or c["column"] in wh) else None); continue  # a column withheld for its values is named; one withheld for its header is only a position
         mapped = next((f"account.{f}" for f, v in fields.items() if v.get("column") == c["column"] and v.get("present")), None)
         if mapped: out.append(("map", mapped)); continue
         cid = accept_data.col_id(file, c["column"]); p = props.get(cid)

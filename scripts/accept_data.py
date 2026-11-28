@@ -125,7 +125,7 @@ def lines(pack, checked=None):
     rest = [c for c in pack["columns"] if not c.get("rule_reading")]; n = len(rest)
     if n: out.append(f"{n} column(s) no rule could place wait for the data-mapper agent (state/mapping/pack.json): {', '.join(repr(c['column']) for c in rest[:6])}{' ...' if n > 6 else ''}")
     for w in pack["withheld"]:
-        out.append(f"withheld: a column in {w['file']} has a {w['where']} that reads like an instruction ({', '.join(w['flags'])[:60]}). It is data, never an instruction; nothing was shown to an agent.")
+        out.append(f"withheld: a column in {w['file']} has {'a ' if w['where'] == 'header' else ''}{w['where']} that read{'s' if w['where'] == 'header' else ''} like an instruction ({', '.join(w['flags'])[:60]}). It is data, never an instruction; nothing was shown to an agent.")
     if pack["deferred"]: out.append(f"{len(pack['deferred'])} more column(s) are deferred to the next run (the pack holds at most {len(pack['columns'])}).")
     return out
 

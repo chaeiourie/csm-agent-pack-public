@@ -7,16 +7,16 @@
  "computed_status": "yellow",
  "proposed_status": "yellow",
  "agrees": true,
- "story": "Eskdale Taxis is a scale account whose active share has fallen while the customer told us on the 2026-11-09 call it is looking at Vanturo, who quoted less for the same trackers. Usage drop and competitor talk point the same way. Their only ticket was a routine how-to. Four actions are already open or queued.",
- "main_concern": "Falling active use alongside a competitor quote, with no explanation on record.",
- "status_reason": "Agrees with computed yellow. Usage fall and competitor quote could justify red, but renewal is 2027-06-01, there is one call only and no exit language, so the lower severity is proposed.",
+ "story": "Eskdale Taxis keeps enrolment steady while active use keeps falling, and the champion said on a call that they are looking at a competitor. Core use is live tracking and trip reports; driver scoring is unused. Usage and competitor talk point the same way, though the champion also called things fine.",
+ "main_concern": "Falling active use alongside a competitor comparison, with no CSM notes or recent action on record.",
+ "status_reason": "Agree with yellow. Active use is falling and a competitor is being weighed, which might justify red, but the customer also said things are fine and context of the comparison is unclassified. Doubt noted; lower severity chosen.",
  "confidence": "medium",
  "evidence": [
   {
    "source": "transcript",
    "record_id": "call-1",
    "date": "2026-11-09",
-   "quote": "Fine. We are looking at Vanturo though, they quoted us less for the same trackers."
+   "quote": "We are looking at Vanturo though, they quoted us less for the same trackers."
   },
   {
    "source": "signals",
@@ -25,6 +25,7 @@
    "quote": "Only 66.7% of enrolled devices were active in the last 30 days."
   }
  ],
- "what_would_change_my_mind": "A second competitor mention, a request to cut units, or a further fall in active share means red. A reason for the drop means green.",
- "originated_action": null
+ "what_would_change_my_mind": "Red if the customer confirms they are replacing us or active use keeps falling; green-leaning if the comparison is dropped and active use recovers.",
+ "originated_action": null,
+ "lead": null
 }

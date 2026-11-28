@@ -1,0 +1,47 @@
+{
+ "date": "2026-11-20",
+ "account_id": "MR-006",
+ "account_name": "Garrow Plant Hire",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "green_expansion",
+ "proposed_status": "green_expansion",
+ "agrees": true,
+ "story": "Garrow Plant Hire runs more devices than it licenses, so the expansion signal is real and commercial. Active share has slipped slightly and driver_scoring is unused after day 90, so adoption depth is thinner than enrolment suggests. No CSM notes, tickets or calls exist, so the customer's own voice is missing.",
+ "main_concern": "Enrolled above licensed while active share falls and a core feature sits unused.",
+ "status_reason": "Agree with computed. Over-licence enrolment is a clear expansion trigger; the active-share dip is small and no risk signal fired. Doubt: no customer text to confirm intent.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "signals",
+   "record_id": "expansion-E-01-MR-006-2026-11-20",
+   "date": "2026-11-20",
+   "quote": "enrolled 324 of 300 licensed (108.0%)"
+  },
+  {
+   "source": "signals",
+   "record_id": "adoption-A-11-MR-006-2026-11-20",
+   "date": "2026-11-20",
+   "quote": "not in use: driver_scoring"
+  }
+ ],
+ "what_would_change_my_mind": "A customer call or ticket showing the extra devices are temporary, or active share continuing to fall, would move me to green or yellow.",
+ "originated_action": null,
+ "lead": {
+  "action_id": "act-MR-006-E-01-2026-11-20",
+  "script_play": "licence-true-up",
+  "script_rank": 5,
+  "play": "licence-true-up",
+  "play_changed": false,
+  "fold": [],
+  "why": "Over-licence is the strongest story; the true-up conversation should lead and the feature-adoption note stays separate as a service message.",
+  "evidence": [
+   {
+    "source": "signals",
+    "record_id": "expansion-E-01-MR-006-2026-11-20",
+    "date": "2026-11-20",
+    "quote": "enrolled 324 of 300 licensed (108.0%)"
+   }
+  ]
+ }
+}

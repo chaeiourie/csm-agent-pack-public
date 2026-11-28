@@ -28,6 +28,8 @@ for p in sorted((run / f"state/account_review/{day}").glob("*.json")):
 for p in sorted((run / f"drafts/{day}").glob("*")):
     if p.name.endswith((".md", ".verdict.json", ".send_request.json", ".review.json")) and ".plan" not in p.name and ".prep" not in p.name: keep(f"drafts/{day}/{p.name}", f"draft_files/{day}/{p.name}")
     if p.name.endswith((".plan.md", ".prep.md")): keep(f"drafts/{day}/{p.name}", f"draft_files/{day}/{p.name}")
+for p in sorted((run / f"drafts/{day}").glob("*.verdict.first.json")):      # write_verdict.py keeps a draft's first fail beside its verdict
+    firsts.setdefault(p.name[:-len(".verdict.first.json")], p)
 for name, v in firsts.items():
     (dst / "first_verdicts").mkdir(exist_ok=True); shutil.copy(v, dst / "first_verdicts" / f"{name}.json")
 (dst / "RUN.json").write_text(json.dumps({"kind": kind, "run_date": day}) + "\n")

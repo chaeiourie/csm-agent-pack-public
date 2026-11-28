@@ -5,11 +5,11 @@
  "segment": "white_glove",
  "written_by": "account-reviewer",
  "computed_status": "yellow",
- "proposed_status": "yellow",
- "agrees": true,
- "story": "Pinecrest Bank is an API-usage customer whose volume is falling just as a new VP asks for a Gatewright comparison by January, with renewal on 2027-02-01 inside the T-90 gate and no opportunity on file. Usage drop and competitor language point the same way; no CSM notes, no transcripts, ticket subject not available.",
- "main_concern": "A new VP is steering toward a competitor comparison while API calls fall and the renewal conversation is not on record.",
- "status_reason": "Agree with computed yellow. Signals lean toward red (usage fall, competitor, renewal near), but evidence is one ticket line and no call text, no CSM note; lower severity chosen, doubt stated.",
+ "proposed_status": "red",
+ "agrees": false,
+ "story": "Pinecrest Bank's API calls fell 38.0% (2,304,727 to 1,429,662) while a ticket says a new VP prefers Gatewright and wants a comparison by January. Renewal is on 2027-02-01 with no renewal record in the file. Usage decline and competitor evaluation, from two independent sources, point the same way.",
+ "main_concern": "Falling usage plus a competitor comparison due before a renewal that has no recorded conversation.",
+ "status_reason": "Two independent sources (telemetry and a customer ticket) agree on disengagement, with renewal inside the T-90 gate and no renewal record. Computed yellow understates it. Doubt: the Gatewright context is not yet classified.",
  "confidence": "medium",
  "evidence": [
   {
@@ -22,9 +22,26 @@
    "source": "signals",
    "record_id": "adoption-A-04-SW-016-2026-11-25-usage",
    "date": "2026-11-25",
-   "quote": "Pinecrest Bank api calls fell 38.0% (2,304,727 to 1,429,662) in the 30 days to 2026-11-25 against the 30 days before"
+   "quote": "API calls fell 38.0% (2,304,727 to 1,429,662)"
   }
  ],
- "what_would_change_my_mind": "Red if the CSM confirms an active evaluation or no renewal talks; green-leaning if usage recovers or the drop is explained, for example a planned migration.",
- "originated_action": null
+ "what_would_change_my_mind": "A CSM note or call showing the comparison is routine or closed, or usage recovering, would bring me back to yellow.",
+ "originated_action": null,
+ "lead": {
+  "action_id": "act-SW-016-R-01-2026-11-25",
+  "script_play": "competitive-defence",
+  "script_rank": 6,
+  "play": "competitive-defence",
+  "play_changed": false,
+  "fold": [],
+  "why": "The competitor comparison deadline is the most pressing, time-bound thread; competitive-defence fits as the script chose. Usage-drop and renewal actions differ in message type, so not folded.",
+  "evidence": [
+   {
+    "source": "tickets",
+    "record_id": "c1003",
+    "date": "2026-10-28",
+    "quote": "Our new VP prefers Gatewright and wants a comparison by January."
+   }
+  ]
+ }
 }
