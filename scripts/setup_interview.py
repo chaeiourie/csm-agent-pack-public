@@ -1731,7 +1731,7 @@ def restore_demo(root):
         (shutil.copytree if src.is_dir() else shutil.copy)(src, dst)
     shutil.rmtree(demo, ignore_errors=True)
 
-SANDBOX_SKIP = {".git", "config/personal.local.json", "dist", "worktrees", "state", "actions", "drafts", "decks", "outbox", "reviews", "signals", "site/weekly.html", "site/board.html", "site/brief",
+SANDBOX_SKIP = {".git", "config/personal.local.json", "config/run_profile.local.json", "dist", "worktrees", "state", "actions", "drafts", "decks", "outbox", "reviews", "signals", "site/weekly.html", "site/board.html", "site/brief",
                 "data/accounts", "data/metrics", "data/history", "data/trends", "data/memory", "apps/sentinel/state", "demo/_runtime"}
 
 def cmd_sandbox(args):

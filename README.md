@@ -131,13 +131,16 @@ Your own name, time zone, address and exports folder are saved in `config/person
 
 After that, `/scan` runs the daily scan (weekdays) or the Monday plan. The weekly competitor brief arrives on the day you chose.
 
+**How deep, and what it costs.** Three run profiles set the cost-driving switches together: **lite** (no extra reading of calls and tickets, no whole-account review, drafts for the top 5 actions), **standard** (both on, smaller caps) and **full** (the shipped defaults). `/scan plan` counts the agent calls each would make on your own accounts before you run anything, with token figures marked as estimates until a run is recorded; `/profile` chooses one and sets a spending cap for unattended runs. Your choice is saved in `config/run_profile.local.json`, which git ignores. The model cost always falls on your own Claude account.
+
 ## The commands
 
 | Command | What it does |
 |---|---|
 | `/setup` | The guided set-up for your company, then connecting your tools, or changing one answer later |
 | `/start` | From your files to a first status board |
-| `/scan` | The daily scan, the weekly plan, or the monthly renewal review |
+| `/scan` | The daily scan, the weekly plan, or the monthly renewal review; `/scan plan` previews what a scan would cost |
+| `/profile` | Lite, standard or full: how deep a scan goes, what each skips and costs, and a spending cap |
 | `/prep` | One account: a prep sheet, a business review outline, a renewal view, or onboarding |
 | `/review` | Held messages and what the system learns from them |
 | `/feedback` | What you did, or what you would call an account, in your own words |

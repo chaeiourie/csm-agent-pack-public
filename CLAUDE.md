@@ -94,7 +94,9 @@ python3 scripts/risk_register.py [--md]      the renewal risk register: accounts
 python3 scripts/risk_register.py update "<account>" [--owner] [--plan] [--due] [--note]   the CSM's own words -> reviews/risk_register.jsonl, only the fields given
 python3 scripts/change_watch.py plan | show | mark | carry   which accounts need review today (six reasons); carry the rest forward
 python3 scripts/presettle.py <kind> | merge <kind>   settle clear-cut candidates by rule, tier the rest small or standard
-python3 scripts/run_cost.py record ... | summary     tokens and minutes per agent (no money)
+python3 scripts/run_cost.py record ... | summary | check     tokens and minutes per agent (no money); check stops a run at the CSM's spending cap
+python3 scripts/run_profile.py show | compare | set <lite|standard|full> | clear | cap   run profiles: how deep a scan goes; the choice and cap are the CSM's own, in config/run_profile.local.json
+python3 scripts/scan_plan.py [--all] [--brief] [--command]   the agent calls and tokens a scan would ask for on your accounts before a first run (estimates until a run is recorded); the claude -p line with your cap
 python3 scripts/setup_interview.py greet | choose | status | next | answer <id> <value> | reopen <id|stage> | summary | apply [--check] | reset   the /setup interview (resumable; state/setup/answers.json; reopen changes one answer later, then apply again)
 python3 scripts/optional_fields.py [inbox] [--md|--json]   optional data fields your exports lack: where each could come from, which checks it would switch on (read-only, never required)
 python3 scripts/setup_guide.py [--check]   docs/SETUP_GUIDE.md, generated from the interview, the data contract and the settings code
@@ -121,10 +123,10 @@ python3 evals/playbook_cycles/run_pb_cycle.py --cycle <n> --runs <k> --seed <s> 
 python3 evals/edge_cases/fuzz.py --runs <n> --seed <n> --days <n> [--save]   random mixes of bad data and skipped steps, checked against fixed invariants
 ./run_tests.sh                              every check
 python3 scripts/selfcheck.py [inbox]         a read-only check of YOUR set-up on YOUR exports: files, dates, what runs and why, what to fix next
-Start here: /setup /scan /prep /review /feedback (plus /why and /start). They route to:
+Start here: /setup /scan /prep /review /feedback (plus /why, /start and /profile). They route to:
 Slash commands: /daily-scan /weekly-plan /account-prep /qbr-prep /renewal-review
 /onboard-account /maintain /learn-from-reviews /graduate /accept-lesson /feedback
-/tune-status /connect (set up on any toolset)
+/tune-status /connect /profile (set up on any toolset)
 
 ## Changing the system
 Read CAVEATS.md first. Every change gets a test in tests/ that fails when the behaviour breaks;
