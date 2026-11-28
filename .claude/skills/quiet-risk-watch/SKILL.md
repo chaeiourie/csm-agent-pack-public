@@ -13,6 +13,8 @@ fact with dated evidence; your job is only to say whether it is a real quiet sig
    "single-threaded by design: <company size on record>", "successor named in csm_notes", "quiet by agreement until <date on record>",
    "buyer changed role, new contact on record". Never invent a reason; with no explanation on record, confirm. When unsure between
    two readings, confirm and record the doubt in `doubt`: the watch never changes a status, so confirming is the lower-severity choice and dismissing would hide a sign.
+   Where a confirmed row rests only on a field with no call, ticket or note behind it (a competitor present in the CRM, a blank NPS with no response date),
+   say in `doubt` what that field cannot tell you. A row confirmed with nothing on record behind it and no `doubt` is a rubber stamp: the CSM reads `doubt` to see what you looked at.
    A contact dated after the run date is a data-quality note: report it in your summary (account, contact name, the date); it is not evidence.
 3. Write signals/quiet/<today>.jsonl: every candidate reviewed, fields unchanged except status, judgement_reason and doubt. Never change points,
    family, evidence, trigger id or account. Validate: python3 scripts/validate.py signals/quiet/<today>.jsonl (fix until "valid").

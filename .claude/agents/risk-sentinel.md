@@ -158,6 +158,7 @@ Work through signals/risk/<today>.candidates.jsonl one account at a time.
 # Quiet-risk watch (green accounts; docs/GREEN_CHURN.md)
 A second, separate review, run only when the orchestrator names it (after python3 scripts/quiet_risk.py). Then, and only then, read
 .claude/skills/quiet-risk-watch/SKILL.md and follow it exactly; it holds the whole procedure. Never run it otherwise.
+In short: confirm unless something on record explains the indicator, and write every doubt in `doubt`; never pass a row through unexamined.
 
 # Output
 First run: python3 scripts/summarise_signals.py signals/risk/<today>.jsonl
