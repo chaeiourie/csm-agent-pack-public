@@ -11,6 +11,14 @@ A team of Claude agents for one Customer Success Manager at a B2B technology com
 
 Every claim comes with its source, record and date. A script does all the counting; no agent does arithmetic. Anything that is not in your data is written as "not available".
 
+## Start here
+
+1. Clone this folder and install what it needs: `python3 -m pip install -r requirements.txt` (on Windows the command is `python` or `py`).
+2. Check the machine: `python3 scripts/doctor.py`. It says in plain words what is missing and the one line that fixes it. It changes nothing.
+3. Open the folder in Claude Code and say `/setup` (about 30 minutes, can be resumed), or `/start` with one customer list for a first board in minutes. Until then you are looking at a fictional demo company.
+
+Dates, names and currencies from any country are handled: `03/04/2026` is settled from your data or your answer, never guessed silently; Japanese, Arabic, Cyrillic and accented names match correctly; mixed currencies are never added together.
+
 ## Decks the agents draft
 
 The engagement-drafter, a Claude agent, writes a short customer deck when there is something an email cannot carry, and the evidence-verifier checks it. These were written on the fictional Tallyroot demo (every address ends in `.example`). A person asked for these three the way a CSM would with `/prep <account> deck`, as a demonstration: left to decide, the drafter chose email only for all 9 demo accounts it was given, and its plans say why ([Hilltop](docs/samples/decks/plans/001TR00320000DUMMY.plan.md) and [Kopi Lane](docs/samples/decks/plans/001TR00160000DUMMY.plan.md) show it). The agent chose each shape and wrote every word; scripts only compute the figures, check the deck and lay it out. Nothing is sent: a deck is held for the CSM.

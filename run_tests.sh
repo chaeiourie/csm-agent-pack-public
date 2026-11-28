@@ -15,6 +15,7 @@ python3 tests/test_rehearsal_fixes.py
 python3 tests/test_final_rehearsal.py
 python3 tests/test_adoption.py          # regenerates the dummy exports, ingests, computes metrics
 python3 tests/test_global_use.py          # names in any script, UTF-8 everywhere, day-first against month-first dates, a demo spread over regions
+python3 tests/test_doctor_today.py        # first-run check (doctor.py) and the one-line-per-ticket morning view
 python3 scripts/bootstrap_state.py      # a fresh checkout has no run state: rebuild state/risk from the stored signals
 python3 tests/test_fictional.py
 python3 tests/test_paths.py
