@@ -76,7 +76,15 @@ for f in (ROOT / ".claude/agents").glob("*.md"):
     tools = re.search(r"^tools:(.*)$", text, re.M).group(1)
     if re.search(r"\b(Write|Edit)\b", tools):
         for m in re.findall(r"`?((?:signals|state|drafts|decks|actions|data|reviews)/[\w./<>{}-]+)", text): mentioned.add((f.stem, m))
-leaks = [(a, m) for a, m in mentioned if run(abs_(re.sub(r"<[^>]*>", "x", m)), agent_type=a, agent_id="z")[0] != 0]
+_denied = {d[d.index("(") + 1:-1] for d in json.loads((ROOT / ".claude/settings.json").read_text())["permissions"]["deny"] if "*" not in d}   # named to be read, or to say "never write"
+leaks = [(a, m) for a, m in mentioned if m not in _denied and run(abs_(re.sub(r"<[^>]*>", "x", m)), agent_type=a, agent_id="z")[0] != 0]
 check("every run-output path a writing agent's prompt names stays writable for that agent", not leaks and len(mentioned) > 10, str(leaks))
+# single files settings.json denies: the Write and Edit tools are refused for every agent by the hook too (settings.json alone is not live-tested), the person's main session is not
+_deny = json.loads((ROOT / ".claude/settings.json").read_text())["permissions"]["deny"]
+_files = sorted({m.group(1) for d in _deny for m in [re.fullmatch(r"(?:Edit|Write)\(([^*?]+)\)", d)] if m})
+check("the hook blocks every file settings.json denies, for every agent and the maintainer (drift test)", _files and all(run(abs_(f), agent_type=a, agent_id="q")[0] == 2 for f in _files for a in ("risk-sentinel", "systems-scribe", "system-maintainer")), str(_files))
+check("the main session may still write them", all(run(abs_(f))[0] == 0 for f in _files))
+for _f in ("state/send_allowlist.json", "state/graduated_classes.json", "state/release_tickets.json"):
+    check(f"{_f} is guarded", _f in _files and run(abs_(_f), agent_type="risk-sentinel", agent_id="q")[0] == 2)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)

@@ -78,8 +78,8 @@ def _scriptlike(a):
     return bool(re.search(r"\s|\{", a))
 
 class Checker:
-    def __init__(self, root, protected, may):
-        self.root, self.protected, self.may = Path(os.path.realpath(root)), protected, may
+    def __init__(self, root, protected, may, files=()):
+        self.root, self.protected, self.may, self.files = Path(os.path.realpath(root)), protected, may, tuple(files)
 
     # ---- paths ------------------------------------------------------------------------------------------------
     def _abs(self, tok, cwd):
@@ -120,6 +120,8 @@ class Checker:
         return None
 
     def _mention(self, code):
+        for f in self.files:                       # single protected files named in inline code (state/send_allowlist.json, ...)
+            if f in code and self.protected(f) and not self.may(f): return f"'{f}'"
         for m in MENTION.findall(code):
             rel = m.strip("\"'").rstrip("/")
             if self.protected(rel) and not self.may(rel): return f"'{rel}'"
@@ -328,6 +330,6 @@ class Checker:
             i += 1
         return flush()
 
-def violation(command, cwd, root, protected, may):
+def violation(command, cwd, root, protected, may, files=()):
     """None if the command text changes nothing this caller may not; else a phrase for the block message."""
-    return Checker(root, protected, may).text(command, os.path.realpath(cwd or root))
+    return Checker(root, protected, may, files).text(command, os.path.realpath(cwd or root))
