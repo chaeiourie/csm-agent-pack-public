@@ -1,6 +1,7 @@
 {
   "account_id": "001TR00060000DUMMY",
   "kind": "meeting",
+  "footer": "Prepared by Sam Rivera for Southern Cross Refrigeration",
   "purpose": "exec_reconnect",
   "intent": "A ten-minute conversation with the Managing Director: hear what this year is for, show one adoption number, and ask for one thing.",
   "shape": "Prepare",

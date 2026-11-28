@@ -73,20 +73,23 @@ check("the decks page, README and index are linked from the site (home, samples 
 check("the site (every page) carries neither the GitHub link nor the owner's login", not [f.name for f in (ROOT / "showcase").rglob("*.html") if ("owner-" + "login") in f.read_text() or "github.com" in f.read_text()])
 check("the decks page loads no script and makes no model call", "<script" not in t and "anthropic" not in t.lower())
 
-# ---- the footer is set by code: "Prepared by <the example company's CSM> for <the customer>" on every slide, in the .pptx and the PDF, and the agent's JSON carries none
+# ---- the footer is the drafter's: it is in the agent's JSON, names the example company's CSM and the customer exactly, and is on every slide, in the .pptx and the PDF
 import shutil, subprocess
 FICTIONAL_CSM = {"decks": "Sam Rivera", "leave-behind": "Jo Park", "leave_behind": "Jo Park", "meeting-decks": "Jo Whitcombe", "meeting_decks": "Jo Whitcombe"}      # each example company's own invented CSM
 sweep = [(ROOT / "docs/samples" / s, FICTIONAL_CSM[s]) for s in ("decks", "leave-behind", "meeting-decks")] + [(ROOT / "showcase/examples/agent_runs" / s, FICTIONAL_CSM[s]) for s in ("decks", "leave_behind", "meeting_decks")]
+sys.path.insert(0, str(ROOT / "scripts")); import render_deck as RD
 for d, csm in sweep:
     for k in json.loads((d / "RUN.json").read_text())["decks"]:
-        stem = k["stem"]; want = f"Prepared by {'Sam Rivera' if k.get('company') == 'Tallyroot' else csm} for {k['name']}"; spec = json.loads((d / f"decks/{stem}.deck.json").read_text())
+        stem = k["stem"]; csm_k = "Sam Rivera" if k.get("company") == "Tallyroot" else csm; spec = json.loads((d / f"decks/{stem}.deck.json").read_text()); want = spec.get("footer", "")
         n = len([x for x in spec["slides"] if x.get("type") != "appendix"])
-        feet = [sh.text_frame.text for s in Presentation(d / f"decks/{stem}.pptx").slides for sh in s.shapes if sh.has_text_frame and sh.text_frame.text.startswith("Prepared")]
-        check(f"{d.parent.name}/{d.name}: {stem} carries no footer of its own in the agent's JSON", "footer" not in spec)
-        check(f"{d.parent.name}/{d.name}: {stem}'s footer is '{want}' on all {n} slides", feet == [want] * n, feet[:3])
+        feet = [sh.text_frame.text for s in Presentation(d / f"decks/{stem}.pptx").slides for sh in s.shapes if sh.has_text_frame and sh.text_frame.text == want]
+        check(f"{d.parent.name}/{d.name}: {stem} carries a footer the drafter wrote in its JSON", bool(want.strip()))
+        check(f"{d.parent.name}/{d.name}: {stem}'s footer names the CSM and the customer exactly and has no internal wording", csm_k in want and k["name"] in want and not RD.INTERNAL.search(want), want)
+        check(f"{d.parent.name}/{d.name}: {stem}'s footer is on all {n} slides: {want}", feet == [want] * n, feet[:3])
+        check(f"{d.parent.name}/{d.name}: {stem}'s draft quotes the footer in csm_must_check (the CSM confirms it)", want in (d / "drafts" / k["draft"]).read_text())
         if shutil.which("pdftotext"):
             txt = subprocess.run(["pdftotext", str(d / f"decks/{stem}.pdf"), "-"], capture_output=True, text=True).stdout
-            check(f"{d.parent.name}/{d.name}: {stem}.pdf shows the same footer", txt.count(want) == n and "Prepared by Tallyroot" not in txt and "draft for the CSM" not in txt.lower(), txt.count(want))
+            check(f"{d.parent.name}/{d.name}: {stem}.pdf shows the same footer", " ".join(txt.split()).count(want) == n and "draft for the CSM" not in txt.lower(), " ".join(txt.split()).count(want))
 for d, _ in sweep:      # a published bar chart is drawn from zero: a cut-off bar axis exaggerates a change
     for k in json.loads((d / "RUN.json").read_text())["decks"]:
         for i, sl in enumerate(json.loads((d / f"decks/{k['stem']}.deck.json").read_text())["slides"], 1):

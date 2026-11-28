@@ -51,7 +51,7 @@ else:
 write_trend()
 facts = draft_lib.fact_sheet(aid)["facts"]; tr = [f for f in facts if f["kind"] == "trend"]
 check("trend file: one trend fact per assessed series (five; nps not assessed gives none)", len(tr) == 5, str([f["text"] for f in tr]))
-REVIEW = ("success_plan", "success_objective", "success_status", "success_owner", "monthly", "support_summary", "review_error")      # review-deck facts come after everything (scripts/review_facts.py)
+REVIEW = ("success_plan", "success_objective", "success_status", "success_owner", "monthly", "support_summary", "review_error", "deck_names")      # review-deck facts come after everything (scripts/review_facts.py)
 nb = [f for f in base if f["kind"] != "ticket" and f["kind"] not in REVIEW]      # ticket facts come last, after trend and win facts
 check("trend facts come after every existing fact and existing ids do not change", facts[:len(nb)] == nb and [f["id"] for f in tr] == [f"F{len(nb) + i + 1}" for i in range(5)])
 enr = next(f for f in tr if f["series"] == "activation_pct")

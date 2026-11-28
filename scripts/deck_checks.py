@@ -16,7 +16,7 @@ Which K is new and which gives an existing rule its code (a K never re-implement
   K9  new, repository-wide: every published sample deck has the agent's plan and a verifier pass beside it, and no CSM copy is published
   K11 new: a product the customer does not own is not named on a customer slide, unless the deck is a Grow deck and the fact sheet says the growth conversation is open
   K12 new, leave-behind only: no placeholder wording, a PDF beside the deck, and a closing slide that says what happens next (a warning when that wording is unclear)
-  K10 extends render_deck.footer_problems: the footer is set by code, 'Prepared by <CSM name> for <customer>'; a CSM name must be on file, the deck carries no footer of its own, and a stale one with internal wording is named
+  K10 extends render_deck.footer_problems: the engagement-drafter writes the footer of every deck; it must exist, carry the CSM's name and the customer's company name exactly as the fact sheet's deck_names fact gives them, use no internal wording (draft, CSM, review, status, risk, score, not sent) and state no figure outside a cited fact; a CSM name must be on file
 
 Usage: python3 scripts/deck_checks.py <deck.json> [--facts <facts.json>]    one deck, K1 to K8 and K10 to K12 (needs the draft's facts file for K3)
        python3 scripts/deck_checks.py --published                          K9 over every published sample, and K1 to K10 on each
@@ -35,12 +35,12 @@ NAMES = {"K1": "K1 the deck's kind is known and its slide count is in range",
          "K6": "K6 no other customer's name anywhere in the deck, notes included",
          "K7": "K7 a trend slide has series facts or says 'not assessed', and its heading and bars name the same dates",
          "K8": "K8 the PDF has the customer .pptx's slide count",
-         "K10": "K10 the footer is set by code (Prepared by the CSM for the customer): a CSM name on file, no footer in the deck, no internal wording",
+         "K10": "K10 the footer the drafter wrote names the CSM and the customer exactly as the fact sheet gives them: no internal wording, no uncited figure, a CSM name on file",
          "K11": "K11 no product the customer does not own on a customer slide, unless a Grow conversation is open",
          "K12": "K12 a leave-behind has no placeholder wording, a PDF beside it and a closing slide that says what happens next"}
 
 def body_slides(spec): return [s for s in spec.get("slides") or [] if s.get("type") != "appendix"]
-def customer_texts(spec): return [t for s in body_slides(spec) for t in R.slide_texts(s)] + [R.footer_text(spec)[0] or ""]
+def customer_texts(spec): return [t for s in body_slides(spec) for t in R.slide_texts(s)] + [str(spec.get("footer") or "")]
 
 # ---------------------------------------------------------------- K2 the agenda
 STOP = set("this that with from your have will what when which their about into over some more than then them they were been also each other here there those these would could should after before".split())
@@ -143,13 +143,12 @@ def trend_problems(spec, sheet=None):
     return out
 
 # ---------------------------------------------------------------- K10 the footer
-INTERNAL = re.compile(r"\bdrafts?\b|\bcsm\b|for (?:internal|review)|\binternal\b|not sent|\bstatus\b|\brisks?\b|\bat risk\b|\bscores?\b|\bhealth\b|\bchurn|\bwhite[- ]glove\b|\bsegment\b|\bconfidential\b", re.I)
+INTERNAL = R.INTERNAL      # one list of internal wording, kept in render_deck.py beside the footer rules
 
 def footer_wording_problems(spec, sheet=None):
-    f = spec.get("footer"); out = R.footer_problems(spec, sheet)
-    hits = sorted({m.group(0).lower() for m in INTERNAL.finditer(f or "")}) if isinstance(f, str) else []
-    if hits: out.append(f"the footer uses internal wording {hits}: it is on a customer's file. The footer is set by code as 'Prepared by <CSM name> for <customer>'; remove the footer from the deck JSON")
-    return out
+    """K10: the footer is the drafter's. It exists, names the CSM and the customer exactly as the fact sheet's deck_names fact gives them, uses no
+    internal wording, and states no figure that is not in a cited fact. Without a CSM name on file it fails and says what to add."""
+    return R.footer_problems(spec, sheet)
 
 # ---------------------------------------------------------------- K11 products the customer does not own
 def unowned_product_problems(spec, sheet=None, names=None):
