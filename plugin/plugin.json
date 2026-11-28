@@ -9,6 +9,6 @@
     "format_checked_against": ["https://code.claude.com/docs/en/plugins", "https://code.claude.com/docs/en/plugins/manifest-reference.md", "https://code.claude.com/docs/en/plugins/components.md"],
     "format_checked_on": "2026-11-16",
     "layout": "standard layout, no component keys: skills/<name>/SKILL.md, agents/*.md, commands/*.md at the plugin root. In this repository the manifest is plugin/plugin.json; scripts/package_plugin.py writes it to .claude-plugin/plugin.json inside the package it builds in dist/",
-    "not_included": "data/, state/, reviews/, config/, scripts/ and the guard hooks. The agents run the project's scripts and read its config, so the project folder must hold them, and the guard stays in the project's .claude/settings.json."
+    "not_included": "data/, state/, reviews/, config/, scripts/ and the audit log hook. The agents run the project's scripts and read its config, so the project folder must hold them. The connector guard and the path guard are carried as plugin hooks (hooks/), which find the project from CLAUDE_PROJECT_DIR; the project's .claude/settings.json keeps them too."
   }
 }

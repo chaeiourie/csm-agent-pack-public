@@ -9,7 +9,7 @@ Usage: python3 scripts/guard_check.py            offline, free: wiring, hook fil
 Why it exists (measured 28 Nov 2026, Claude Code 2.1.332, see CAVEATS.md section 7): the guards are hooks in .claude/settings.json.
 Project hooks run in the main session and inside subagents, but only when the folder is trusted. In a session that ignores
 persisted trust (a cloud session, some headless runs) they do not run at all, silently. The packaged plugin (scripts/package_plugin.py)
-does not carry them. This check says so instead of leaving the CSM to assume.
+carries the connector and path guards as plugin hooks, which do run there. This check says so instead of leaving the CSM to assume.
 
 Exit 0: nothing found wrong (a NOTE about the plugin is not a failure). Exit 1: a guard is missing or the live probe saw none. Exit 2: the live probe could not decide.
 """
@@ -52,11 +52,15 @@ def direct_calls():
     return out
 
 def plugin_findings():
-    """What the packaged plugin carries. Today it carries no hooks: say so."""
+    """What the packaged plugin carries: it must carry the hooks file (plugin/hooks.json) and every hook it names."""
     pj = ROOT / "plugin/plugin.json"
     if not pj.is_file(): return []
-    has = (ROOT / "plugin/hooks/hooks.json").is_file()
-    return [] if has else ["the packaged plugin (scripts/package_plugin.py) carries no hooks: installing it without this folder's .claude/settings.json leaves every guard off"]
+    has = (ROOT / "plugin/hooks.json").is_file()
+    if not has: return ["the packaged plugin (scripts/package_plugin.py) carries no hooks: installing it without this folder's .claude/settings.json leaves every guard off"]
+    named = re.findall(r"hooks/([A-Za-z_]+\.py)", (ROOT / "plugin/hooks.json").read_text())
+    import package_plugin
+    missing = [h for h in named if f"hooks/{h}" not in package_plugin.sources()]
+    return [f"plugin/hooks.json names {h}, which the package does not carry" for h in missing]
 
 def live_verdict(stream):
     """Read `claude -p --output-format stream-json --verbose` lines. 'active', 'inactive' or 'undecided', with a reason."""

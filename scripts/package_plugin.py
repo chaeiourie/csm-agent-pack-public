@@ -15,6 +15,7 @@ from pathlib import Path
 from common import ROOT
 
 PARTS = {"agents": ".claude/agents", "skills": ".claude/skills", "commands": ".claude/commands"}
+GUARD_HOOKS = ("guard.py", "path_guard.py", "bash_check.py")   # carried at plugin level: plugin hooks run where project hooks do not (CAVEATS section 7)
 PRIVATE = ("data", "state", "reviews")
 SECRET_FILES = re.compile(r"(^|/)(\.env[^/]*|.*\.(pem|key|p12|pfx)|id_rsa[^/]*|credentials[^/]*)$", re.I)
 SECRET_TEXT = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----|\bsk-[A-Za-z0-9_-]{20,}|\bgh[pousr]_[A-Za-z0-9]{20,}|\bxox[abpr]-[A-Za-z0-9-]{10,}|\bAKIA[0-9A-Z]{16}\b|\bAIza[0-9A-Za-z_-]{30,}")
@@ -27,6 +28,8 @@ def sources():
     for part, src in PARTS.items():
         for p in sorted((ROOT / src).rglob("*")):
             if p.is_file() and "__pycache__" not in p.parts: out[f"{part}/{p.relative_to(ROOT / src).as_posix()}"] = p
+    for h in GUARD_HOOKS: out[f"hooks/{h}"] = ROOT / ".claude/hooks" / h
+    out["hooks/hooks.json"] = ROOT / "plugin/hooks.json"
     return out
 
 def check_manifest(m, pkg):
@@ -50,10 +53,10 @@ def build(out):
     (pkg / ".claude-plugin").mkdir(parents=True); (pkg / ".claude-plugin/plugin.json").write_text(json.dumps(manifest, indent=2) + "\n")
     n = {p: sum(1 for r in files if r.startswith(p + "/") and (p != "skills" or r.endswith("/SKILL.md"))) for p in PARTS}
     (pkg / "README.md").write_text(f"# {manifest.get('displayName', name)}\n\n{manifest['description']}\n\n"
-        f"Contains {n['agents']} agents, {n['skills']} skills and {n['commands']} commands. Nothing else.\n\n"
+        f"Contains {n['agents']} agents, {n['skills']} skills and {n['commands']} commands, plus the guard hooks. Nothing else.\n\n"
         "The agents run the project's own `scripts/` and read its `config/` and `data/`: install the plugin in a project folder that holds those "
         "(a copy of the source repository), keep the guard hooks in that folder's `.claude/settings.json`, and read `CLAUDE.md` there. "
-        "This plugin carries no guard hooks, and the project hooks run only in a trusted folder: run `python3 scripts/guard_check.py --live` in that folder before the first scan. "
+        "The plugin carries the connector guard and the path guard as plugin hooks, which run in the main session and in every agent, including where a folder's own hooks do not (an untrusted folder, a cloud session). They find the project folder from CLAUDE_PROJECT_DIR. Run `python3 scripts/guard_check.py --live` in that folder before the first scan. "
         "Commands run as `/" + name + ":<command>`.\n")
     return pkg, manifest, files
 

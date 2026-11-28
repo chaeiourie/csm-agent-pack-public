@@ -9,11 +9,18 @@ which the model sees. Anything unexpected blocks: this hook fails closed.
 
 It does not trust the model, the agent prompt or the tool's own description.
 """
-import hashlib, json, re, sys
+import hashlib, json, os, re, sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+def _project_root():
+    """The project folder. In the repository this is two levels above the hook; when the hook is carried in the plugin
+    (the plugin folder has no config/permissions.json) it is the folder Claude Code runs in: CLAUDE_PROJECT_DIR, else cwd."""
+    here = Path(__file__).resolve().parents[2]
+    if (here / "config/permissions.json").is_file(): return here
+    return Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()).resolve()
+
+ROOT = _project_root()
 EMAIL = re.compile(r"[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 
 def block(reason, hint=""):

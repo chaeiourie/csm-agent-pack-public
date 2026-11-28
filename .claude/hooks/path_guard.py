@@ -20,7 +20,14 @@ import json, os, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-ROOT = Path(__file__).resolve().parents[2]
+def _project_root():
+    """The project folder. In the repository this is two levels above the hook; when the hook is carried in the plugin
+    (the plugin folder has no config/permissions.json) it is the folder Claude Code runs in: CLAUDE_PROJECT_DIR, else cwd."""
+    here = Path(__file__).resolve().parents[2]
+    if (here / "config/permissions.json").is_file(): return here
+    return Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()).resolve()
+
+ROOT = _project_root()
 PROTECTED_DIRS = ("scripts", "schemas", ".claude", "config", "playbooks", "tests", "evals")
 PROTECTED_FILES = ("CLAUDE.md", "CAVEATS.md")
 MAINTAINER = "system-maintainer"
