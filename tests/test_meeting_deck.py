@@ -47,7 +47,8 @@ check("/prep keeps its other procedures and the attended Canva deck mode", all(w
 # the drafter's own section
 check("the drafter has a clearly marked meeting-deck section, apart from the deck sections", "# Meeting deck (requested with /prep <account> meeting <purpose>)" in drafter and "meeting-deck section: WP5" in drafter)
 sec = drafter.split("# Meeting deck (requested", 1)[1].split("\n# ", 1)[0]
-check("the section keeps the deck unsent, the plan's four parts, and no price or renewal date", "Never send" in sec and "D26" in sec and "renewal date" in sec and "price" in sec)
+proc = skill.split("## Drafter procedure", 1)[1]
+check("the drafter points at the skill's procedure and the procedure keeps the deck unsent, the plan's four parts, and no price or renewal date", "Drafter procedure" in sec and "Never send" in proc and "D26" in proc and "renewal date" in proc and "price" in proc)
 check("the section does not let the request force a deck", "decline in the plan" in sec)
 
 # the renderer's purpose rules

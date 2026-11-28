@@ -49,6 +49,9 @@ python3 scripts/risk_register.py update "<account>" [--owner] [--plan] [--due] [
 python3 scripts/change_watch.py plan | show | mark | carry   which accounts need review today (six reasons); carry the rest forward
 python3 scripts/presettle.py <kind> | merge <kind>   settle clear-cut candidates by rule, tier the rest small or standard
 python3 scripts/run_cost.py record ... | summary     tokens and minutes per agent (no money)
+python3 scripts/run_tracker.py start <daily|weekly> | begin|done|skip <step> | next | status   the run tracker: refuses a daily or weekly step taken out of order and names the next one; scribe.py stops while an earlier step is open (state/run_tracker/)
+python3 scripts/today.py [--no-write]   the morning view: one page, in the order to look, of what the last run left that needs the CSM (stops, Red accounts, actions, drafts to review, held messages, risk register rows, good news, injected text, what could not be checked) -> state/today/<date>.md; reads only, no model
+python3 scripts/edit_capture.py status | snapshot | collect | compare <draft> --final <file> | summary | suggest   edit capture: OPTIONAL, off by default (config/company.json edit_capture.enabled); how the CSM changed each draft, kept under state/edit_capture/ as evidence for the learning review; never records a decision, never edits permissions
 python3 scripts/setup_interview.py greet | choose | status | next | answer <id> <value> | reopen <id|stage> | summary | apply [--check] | reset   the /setup interview (resumable; state/setup/answers.json; reopen changes one answer later, then apply again)
 python3 scripts/optional_fields.py [inbox] [--md|--json]   optional data fields your exports lack: where each could come from, which checks it would switch on (read-only, never required)
 python3 scripts/setup_guide.py [--check]   docs/SETUP_GUIDE.md, generated from the interview, the data contract and the settings code
@@ -60,6 +63,7 @@ python3 scripts/setup_company.py <answers.json> [--check]   your company's produ
 python3 scripts/render_playbook.py <play> | --list   a playbook with the company's words filled in (the only way an agent reads a play)
 python3 scripts/check_playbooks.py          every play named in config has a file, and every file has the same headings
 python3 scripts/check_links.py <draft.md> [--account <id>]   a link in a draft must be in config/resources.json (an entry with no link yet is not offered)
+python3 scripts/guard_check.py [--live]   are the guards active HERE: wiring, hooks on canned calls, and with --live one short real session (own account) that tries a blocked write from a subagent; NOT ACTIVE means do not run the scan in this session
 python3 scripts/package_plugin.py [dir]     agents, skills and commands as a Claude Code plugin in dist/
 python3 scripts/generate_brief_pack.py [dir]   base inbox + 24 fictional accounts built around a stored brief (never data/inbox)
 python3 scripts/fact_sheet.py --account <id>   the only source of figures for a draft

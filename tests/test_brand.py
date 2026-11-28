@@ -130,6 +130,7 @@ code = "".join((ROOT / f).read_text() for f in ("scripts/scribe.py", "scripts/re
 check("no deck or scribe code makes an HTTP request or shells out to curl (urllib, requests, http.client, curl, socket)", not re.search(r"urllib|import requests|http\.client|socket\b|\bcurl\b|httpx|urlopen", code.replace("never from the shell", "")), str(re.findall(r"urllib|import requests|http\.client|socket\b|\bcurl\b|httpx|urlopen", code)))
 pm = (ROOT / ".claude/commands/prep.md").read_text()
 check("/prep has a deck mode: verified decks only, edit-design keep_open, commit only after a yes, cancel on a decline, nothing shared or published", "deck mode" in pm and "keep_open" in pm and "only after the CSM says yes" in pm and "finalize: cancel" in pm and "verdict pass" in pm and "Never share, publish as a brand template, comment, move or delete" in pm)
-check("the drafter's file carries the checklist and never names a Canva tool", "user_guide" in dr and "canva_brand_template" in dr and "default" in dr and "mcp__Canva" not in dr)
+db = (ROOT / ".claude/skills/deck-builder/SKILL.md").read_text()
+check("the drafter's file points at the checklist in deck-builder, which carries it and never names a Canva tool", "user_guide" in db and "canva_brand_template" in db and "default" in db and "mcp__Canva" not in dr and "mcp__Canva" not in db and "deck-builder" in dr and "The deck checklist" in db)
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\n{fails} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)

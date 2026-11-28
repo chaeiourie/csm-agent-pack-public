@@ -14,7 +14,7 @@ For the CSM. Offer this once when asked "where do I start?" or "what next?". Use
 
 **Day 3: one real account.** `/prep <account>` for a prep sheet before a call; `/prep <account> qbr` for a review outline. Check every number against the evidence it cites.
 
-**Day 4: the daily scan.** `/scan`. Read the digest top to bottom: the opening says what matters and why, then the actions in order. Drafts are written for you to edit and send yourself; the digest says where each one is.
+**Day 4: the daily scan.** `/scan`; each morning after, `/today` is one page of what needs you, in the order to look. Read the digest top to bottom: the opening says what matters and why, then the actions in order. Drafts are written for you to edit and send yourself; the digest says where each one is.
 
 **Day 5: tell it what you did.** `/feedback` on what you did with each action. This is what tunes the status lines and, later, the weekly `/review`.
 

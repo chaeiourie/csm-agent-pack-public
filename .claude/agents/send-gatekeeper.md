@@ -81,6 +81,10 @@ not edit messages. You do not re-review your own holds.
    For each held message it reports what the CSM did: sent unchanged, sent
    after edits (with the CSM's note), or discarded; the false-alarm rate of
    each check; and which classes qualify for a graduation or demotion proposal.
+1b. If edit capture is on (config/company.json edit_capture.enabled), also run: python3 scripts/edit_capture.py summary
+   It lists, per play, drafts the CSM kept as filed and drafts the CSM edited, with the changed passages. These are observations of the draft
+   files, not a decision: only a ledger decision (record_decision.py, the CSM's own command) counts toward graduation or demotion. Use them
+   as extra cases for a pattern in step 2, and say they come from edit capture. If it prints that it is off, say nothing about it.
 2. Look for patterns across at least three cases: the CSM always shortens
    the opening; always removes a phrase; always discards one play for
    education accounts in December.

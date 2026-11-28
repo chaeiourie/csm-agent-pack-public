@@ -354,6 +354,9 @@ def main():
     dry = "--dry" in sys.argv; cfg, now = company(), today(); day = now.isoformat(); perms = load_json("config/permissions.json")
     if (ROOT / perms["kill_switch_file"]).exists(): sys.exit("STOP: the kill switch is on (state/KILL_SWITCH). Nothing written.")
     if "--dry" not in sys.argv and "--plan" not in sys.argv:      # the run is not finished until what it used is written down
+        import run_tracker
+        problem = run_tracker.gate("scribe", day)      # a run opened with run_tracker.py start: the steps before the scribe must be recorded (the gatekeeper, the costs)
+        if problem: sys.exit(problem)
         import run_cost
         if run_cost.summary(day) is None:
             sys.exit(f"STOP: nothing is recorded in state/run_costs.jsonl for {day}, so today's run is not finished and nothing was written.\n"

@@ -32,7 +32,7 @@ check("the skill states the customer-safe status rule and the no-plan path", "cu
 check("the skill covers the no-plan path with the 'agree a success plan' deck", "build-success-plan" in skill and "not available" in skill and "Prepare" in skill)
 check("the skill keeps price, renewal timing and roadmap out of a review", all(w in skill for w in ("No price", "renewal timing", "roadmap date")))
 check("the drafter has a clearly marked review-mode section, white-glove only, deck held, no customer email",
-      "<!-- REVIEW MODE (WP4)" in agent and "<!-- end of review mode (WP4) -->" in agent and "white-glove" in agent.split("# Review mode")[1].split("end of review mode")[0] and "No customer email" in agent)
+      "<!-- REVIEW MODE (WP4)" in agent and "<!-- end of review mode (WP4) -->" in agent and "white-glove" in agent.split("# Review mode")[1].split("end of review mode")[0] and "no customer email" in agent and "Drafter procedure in review mode" in agent and "No customer email" in skill)
 check("the drafter's review mode says how D26, D27, D27b, N10 and N10b apply", all(c in agent.split("# Review mode")[1] for c in ("D26", "D27", "D27b", "N10", "N10b")))
 check("no new agent was added for review decks", sorted(p.stem for p in (ROOT / ".claude/agents").glob("*.md")) == sorted(
       "account-reviewer adoption-monitor briefing-writer change-watcher data-mapper engagement-drafter evidence-verifier expansion-scout market-sentinel risk-sentinel send-gatekeeper signal-triage system-maintainer systems-scribe transcript-reader".split()))
