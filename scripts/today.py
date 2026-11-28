@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""The morning view: one page, in the order a CSM should look, of everything the last run left that needs a person. No model.
+
+Usage: python3 scripts/today.py [--no-write]
+
+It gathers what other scripts already produced (the digest's actions, the status, the drafts and their checks, held messages, the renewal
+risk register, wins, possible injected instructions, what could not be assessed, and whether the run finished) and puts them in one order:
+  1. Stop-the-line (kill switch, send pause, a run that did not finish, no output for today)
+  2. Accounts that need you (Red, and status moves)
+  3. The actions in today's digest, in rank order
+  4. Drafts and decks to look at (checked ones first; a draft that failed its check is listed as not ready)
+  5. Held messages waiting for your decision
+  6. Renewal risk register rows with no recent update
+  7. Good news, possible injected instructions, and what could not be checked
+  8. Where everything is (absolute paths)
+It writes the same text to state/today/<date>.md (never under site/: it holds customer names). It counts and copies; it works out nothing,
+changes no status, sends nothing and writes to no outside system. A source that is missing is said so, never skipped silently.
+"""
+import sys
+from common import ROOT, company, today, load_json, read_jsonl
+import plain, draft_lib, injection
+
+def _abs(rel): return str(ROOT / rel)
+def _exists(rel): return (ROOT / rel).exists()
+
+def stop_lines(day, queue, health):
+    out = []
+    if _exists("state/KILL_SWITCH"): out.append("The kill switch is on (state/KILL_SWITCH). Nothing runs and nothing is written until a person removes it.")
+    if _exists("state/SEND_PAUSE"):
+        why = (ROOT / "state/SEND_PAUSE").read_text().strip().splitlines()
+        out.append("Sending is paused (state/SEND_PAUSE)" + (f": {why[0]}" if why else "") + ". A person clears it.")
+    try:
+        import run_tracker
+        run = run_tracker.find(day)
+        if run:
+            line = run_tracker.summary_line(run)
+            if run_tracker.next_step(run): out.append(line + f" Resume it: python3 scripts/run_tracker.py start {run['mode']}")
+        else: out.append(f"No tracked run was opened for {day}, so there is nothing to say about whether the last run finished (python3 scripts/run_tracker.py start daily opens one).")
+    except Exception as ex: out.append(f"The run tracker could not be read ({type(ex).__name__}).")
+    if not queue: out.append(f"No ranked actions were found: nothing has been run yet, or the run did not reach ranking. Run /scan.")
+    elif queue.get("date") != day: out.append(f"The newest ranked actions are from {queue.get('date')}, not {day}: today's run has not reached ranking. What follows is that older output.")
+    if health and health.get("date") != day: out.append(f"The newest account statuses are from {health.get('date')}, not {day}.")
+    return out
+
+def attention_lines(queue, health):
+    """Red accounts first (the status's own words), then every account whose risk band moved today (R-BAND notices)."""
+    out = []
+    accts = (health or {}).get("accounts") or {}
+    for aid, v in sorted(accts.items(), key=lambda kv: kv[1].get("account_name", "")):
+        if v.get("status") == "red":
+            why = (v.get("why") or [""])[0]
+            out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {v.get('label', 'Red')}. {plain.summary(why)}".rstrip())
+    for n in (queue or {}).get("notices") or []:
+        if n.get("trigger_id") == "R-BAND": out.append(f"{n.get('account_name', n.get('account_id'))}: {plain.notice_text(n)}")
+    return out
+
+def action_lines(queue):
+    out = []
+    for a in plain.top_actions(queue, n=99):
+        r = plain.renewal(a["account_id"]) if a.get("account_id") else None
+        ren = f" Renewal: {plain.renewal_text(r)}." if r and plain.renewal_text(r) else ""
+        out.append(f"#{a.get('rank')} {a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}")
+    return out
+
+def draft_lines(day):
+    d = ROOT / f"drafts/{day}"; ready, notready = [], []
+    for p in sorted(d.glob("*.md")) if d.is_dir() else []:
+        if p.name.endswith(".plan.md"): continue
+        rel = f"drafts/{day}/{p.name}"
+        if p.name.endswith(".prep.md"): ready.append(f"Prep sheet: {_abs(rel)}"); continue
+        v = plain.verdict_text(rel); label = plain.draft_label(rel)
+        who = ""
+        try: h, _ = draft_lib.parse_draft(p); who = f" for {h.get('account_id')}" if h.get("account_id") else ""
+        except Exception: pass
+        (ready if v == "checked" else notready).append(f"{label}{who}: {_abs(rel)}" + ("" if v == "checked" else f" (not ready: {v})"))
+    decks = []
+    dk = ROOT / f"decks/{day}"
+    for x in sorted(dk.glob("*.pptx")) if dk.is_dir() else []:
+        if x.name.endswith(".csm.pptx"): continue
+        aid = x.name.split("-")[0]
+        for k in plain.decks_for(day, aid):
+            if k["pptx"].endswith(x.name): decks.append(f"{k['label']}: {_abs(k['pptx'])}" + (" (held for you; no deck is sent)" if k["ready"] else " (not ready)"))
+    return ready + notready + decks
+
+def held_lines():
+    out = []
+    for e in read_jsonl("state/review_ledger.jsonl"):
+        if e.get("csm_decision") is None and e.get("gatekeeper_verdict") != "release":
+            flag = (e.get("flags") or ["no flag recorded"])[0]
+            out.append(f"Ticket {e['ticket']} ({e.get('class_key') or 'unknown class'}): {e.get('gatekeeper_verdict', 'held')}, {str(flag)[:120]}. "
+                       f"Record what you did: python3 scripts/record_decision.py {e['ticket']} <sent_unchanged|sent_edited|discarded>")
+    return out
+
+def register_lines(day):
+    r = load_json(f"state/risk_register/{day}.json")
+    if r is None: return [f"No risk register for {day} (python3 scripts/risk_register.py builds it)."]
+    stale = [x for x in r.get("rows") or [] if x.get("stale")]
+    out = []
+    for x in stale:
+        why = (x.get("stale_reason") or "no recent update").capitalize(); name = x.get("account_name")
+        out.append(f"{name}: {x.get('renewal_text') or 'renewal not available'}. {why}. Update it: python3 scripts/risk_register.py update \"{name}\" --owner ... --plan ... --due ...")
+    return out
+
+def good_news_lines(queue):
+    return [f"{w.get('account_name', w.get('account_id'))}: {plain.win_news(w)}" for w in plain.wins_shown(queue)] if queue else []
+
+def injection_lines(day):
+    try: return [f"{n['account_name']}: {injection.line(n)}" for n in injection.notices(day)]
+    except Exception as ex: return [f"Possible injected instructions could not be read ({type(ex).__name__}); check the board."]
+
+def not_assessed_lines(queue):
+    out = list((queue or {}).get("not_assessed") or [])
+    if (queue or {}).get("waiting"): out.append(str(queue["waiting"]))
+    caps = ROOT / "state/capabilities.md"
+    out.append(f"Use cases not assessed because a field is missing: see {caps}" if caps.is_file() else "state/capabilities.md was not found: what can be assessed is not known (run python3 scripts/ingest.py).")
+    return out
+
+def where_lines(day):
+    items = (("Board", "site/board.html"), ("Weekly page", "site/weekly.html"), ("Digest", f"outbox/slack/{day}/digest.md"),
+             ("Drafts folder", f"drafts/{day}"), ("Decks folder", f"decks/{day}"), ("Risk register", f"state/risk_register/{day}.json"))
+    return [f"{k}: {_abs(rel)}" for k, rel in items if _exists(rel)]
+
+def build(day=None):
+    """[(heading, [lines], empty_text)], in the order of the morning. Pure reading."""
+    day = day or today().isoformat()
+    queue = load_json("actions/queue.json"); health = load_json(f"state/health/{day}.json")
+    if health is None:      # the newest status on file, said so under "stop"
+        from pathlib import Path
+        files = sorted((ROOT / "state/health").glob("*.json")) if (ROOT / "state/health").is_dir() else []
+        health = load_json(f"state/health/{files[-1].name}") if files else None
+    sections = [
+        ("Before anything else", stop_lines(day, queue, health), "Nothing is stopped: the run finished or no run is open, and no switch is on."),
+        ("Accounts that need you", attention_lines(queue, health), "No account is Red and no risk band moved."),
+        ("Today's actions, in order", action_lines(queue), "No open action is in today's digest."),
+        ("Drafts and decks to look at", draft_lines(day), "No drafts or decks were filed for today."),
+        ("Held messages waiting for your decision", held_lines(), "No held message is waiting."),
+        ("Renewal risk register: rows with no recent update", register_lines(day), "Every enrolled row has a recent update, or no account is enrolled."),
+        ("Good news", good_news_lines(queue), "No good news in today's digest."),
+        ("Possible injected instructions (text in your data that reads like an order to an AI; not followed)", injection_lines(day), "None found."),
+        ("What could not be checked", not_assessed_lines(queue), "Nothing was reported as not assessed."),
+        ("Where everything is", where_lines(day), "Nothing has been produced yet."),
+    ]
+    return day, sections
+
+def render(day, sections):
+    cfg = company() or {}
+    out = [f"# This morning, {day}" + (" (fictional demo data)" if cfg.get("profile") == "dummy" else ""), ""]
+    for i, (h, lines, empty) in enumerate(sections, 1):
+        out.append(f"## {i}. {h}")
+        out += [f"- {l}" for l in lines] if lines else [f"- {empty}"]
+        out.append("")
+    out.append("Nothing here was sent, and no status was changed to make this view.")
+    return "\n".join(out) + "\n"
+
+def main():
+    day, sections = build(); text = render(day, sections)
+    if "--no-write" not in sys.argv:
+        p = ROOT / f"state/today/{day}.md"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text)
+    print(text, end="")
+    return 0
+
+if __name__ == "__main__":
+    if any(a in ("-h", "--help") for a in sys.argv[1:]): sys.exit(__doc__)
+    sys.exit(main())

@@ -39,3 +39,23 @@ Pick the one the signals support, and say why in the plan (and in `why_this_shap
 3. Retelling a meeting nobody recorded.
 4. Writing for the CSM's eyes: statuses, scores, risks, "to review". The customer reads this.
 5. Text copied from the worked example (check D27 fails eight copied words).
+
+## Drafter procedure (moved from the drafter's instructions)
+<!-- leave-behind section: WP8. Kept apart from the deck sections above; the rules there still apply. -->
+Read the skill leave-behind (and deck-builder) first. A request is not an instruction to build: weigh it as you
+would any deck and decline in the plan, with the reason, when the fact sheet gives nothing worth leaving with the customer.
+- Write `decks/<today>/<account_id>-leave-behind.deck.json` with `"kind": "leave_behind"`. Three to six slides, a title
+  slide first, every other slide with body text, no appendix. It is read as a PDF with nobody presenting: nothing the
+  reader needs lives only in the notes, and nothing points at a presenter. Every word is yours; the skill's example is
+  guidance, not text to reuse.
+- The pack has no record of meetings. Retell a meeting only from "the CSM's account of the meeting" in the request,
+  add `"recap_source": "csm"`, and stay inside what the CSM said. Without it write what the facts show and what is proposed.
+- Plan: the usual four parts (D26). `Playbook suggestion` says the CSM asked for a leave-behind and names the nearest
+  play you read, or "none fired". State the shape, why it fits, what you left out, the exact slide count, and quote the
+  CSM's account if you used one.
+- Footer: who the deck is prepared for and by whom, as the customer reads it; no "draft for the CSM to review" wording.
+- A held cover draft beside the deck is optional and follows draft-email; its header points at the deck.
+  Never send; the CSM sends the PDF themselves.
+- Customer-safe rules as for every deck: no price, discount, term, renewal date, roadmap date or legal position; no
+  status, score or risk wording; a fact marked not customer-safe shows no figure; a win is held while the account has a live problem.
+- Do not build a growth or product pitch into a leave-behind. A Grow shape is allowed only where deck-builder allows it.

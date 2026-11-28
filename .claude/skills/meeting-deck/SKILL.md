@@ -95,3 +95,24 @@ Worked example (invented licence-priced customer):
 3. Commercial wording in a renewal-prep deck, even in the notes of a slide the customer sees (notes are never customer copy, but keep them clean).
 4. Naming a person who attended a call or a ticket, or the role of someone who left.
 5. A purpose the facts cannot support. Declining a deck, in the plan, with the reason, is a result.
+
+## Drafter procedure (moved from the drafter's instructions)
+<!-- meeting-deck section: WP5. Kept apart from the deck sections above; the rules there still apply. -->
+The CSM names a purpose: kickoff, success_plan_review, renewal_prep, exec_reconnect or onboarding_check.
+Read the skill meeting-deck (and deck-builder) first. A request is not an instruction to build: weigh it as you
+would any deck and decline in the plan, with the reason, when the fact sheet cannot support the purpose.
+- Write `decks/<today>/<account_id>-meeting-<purpose with hyphens>.deck.json` with `"kind": "meeting"` and
+  `"purpose"`. Five to eight slides, a title slide first, no appendix. Every word is yours; the skill's examples
+  are guidance, not text to reuse. At least one slide is a question for the customer.
+- Plan: the usual four parts (D26). `Playbook suggestion` says the CSM asked for this meeting and names the nearest
+  play you read, or "none fired". State the purpose, why this deck serves it, what you left out and the exact slide count.
+- Footer: who the deck is prepared for and by whom, as the customer reads it; no "draft for the CSM to review" wording.
+- A held cover draft beside the deck is optional and follows draft-email; its header points at the deck.
+  Never send; a meeting deck is for the CSM to present or send themselves.
+- renewal_prep: no price, discount, contract, term, quote, renewal date or currency anywhere on a slide
+  (the renderer refuses them). Renewal timing is not customer-safe. Say in the notes that the commercial
+  conversation is the account executive's, and the partner's first where the channel is not direct.
+- Customer-safe rules as for every deck: success objective facts (objective, measure, target, due date) may
+  show; a success status only when the fact allows; an owner never; ticket counts per period never; the support
+  summary only when the sheet marks it customer-safe.
+- Do not build a growth or product pitch into a meeting deck. A Grow shape is allowed only where deck-builder allows it.

@@ -98,6 +98,9 @@ python3 scripts/presettle.py <kind> | merge <kind>   settle clear-cut candidates
 python3 scripts/run_cost.py record ... | summary | check     tokens and minutes per agent (no money); check stops a run at the CSM's spending cap
 python3 scripts/run_profile.py show | compare | set <lite|standard|full> | clear | cap   run profiles: how deep a scan goes; the choice and cap are the CSM's own, in config/run_profile.local.json
 python3 scripts/scan_plan.py [--all] [--brief] [--command]   the agent calls and tokens a scan would ask for on your accounts before a first run (estimates until a run is recorded); the claude -p line with your cap
+python3 scripts/run_tracker.py start <daily|weekly> | begin|done|skip <step> | next | status   the run tracker: refuses a daily or weekly step taken out of order and names the next one; scribe.py stops while an earlier step is open (state/run_tracker/)
+python3 scripts/today.py [--no-write]   the morning view: one page, in the order to look, of what the last run left that needs the CSM (stops, Red accounts, actions, drafts to review, held messages, risk register rows, good news, injected text, what could not be checked) -> state/today/<date>.md; reads only, no model
+python3 scripts/edit_capture.py status | snapshot | collect | compare <draft> --final <file> | summary | suggest   edit capture: OPTIONAL, off by default (config/company.json edit_capture.enabled); how the CSM changed each draft, kept under state/edit_capture/ as evidence for the learning review; never records a decision, never edits permissions
 python3 scripts/setup_interview.py greet | choose | status | next | answer <id> <value> | reopen <id|stage> | summary | apply [--check] | reset   the /setup interview (resumable; state/setup/answers.json; reopen changes one answer later, then apply again)
 python3 scripts/optional_fields.py [inbox] [--md|--json]   optional data fields your exports lack: where each could come from, which checks it would switch on (read-only, never required)
 python3 scripts/setup_guide.py [--check]   docs/SETUP_GUIDE.md, generated from the interview, the data contract and the settings code
@@ -109,6 +112,7 @@ python3 scripts/setup_company.py <answers.json> [--check]   your company's produ
 python3 scripts/render_playbook.py <play> | --list   a playbook with the company's words filled in (the only way an agent reads a play)
 python3 scripts/check_playbooks.py          every play named in config has a file, and every file has the same headings
 python3 scripts/check_links.py <draft.md> [--account <id>]   a link in a draft must be in config/resources.json (an entry with no link yet is not offered)
+python3 scripts/guard_check.py [--live]   are the guards active HERE: wiring, hooks on canned calls, and with --live one short real session (own account) that tries a blocked write from a subagent; NOT ACTIVE means do not run the scan in this session
 python3 scripts/package_plugin.py [dir]     agents, skills and commands as a Claude Code plugin in dist/
 python3 scripts/generate_brief_pack.py [dir]   base inbox + 24 fictional accounts built around a stored brief (never data/inbox)
 python3 scripts/fact_sheet.py --account <id>   the only source of figures for a draft
@@ -124,8 +128,8 @@ python3 evals/playbook_cycles/run_pb_cycle.py --cycle <n> --runs <k> --seed <s> 
 python3 evals/edge_cases/fuzz.py --runs <n> --seed <n> --days <n> [--save]   random mixes of bad data and skipped steps, checked against fixed invariants
 ./run_tests.sh                              every check
 python3 scripts/selfcheck.py [inbox]         a read-only check of YOUR set-up on YOUR exports: files, dates, what runs and why, what to fix next
-Start here: /setup /scan /prep /review /feedback (plus /why, /start and /profile). They route to:
-Slash commands: /daily-scan /weekly-plan /account-prep /qbr-prep /renewal-review
+Start here: /setup /scan /prep /review /feedback (plus /today, /why, /start and /profile). They route to:
+Slash commands: /today /daily-scan /weekly-plan /account-prep /qbr-prep /renewal-review
 /onboard-account /maintain /learn-from-reviews /graduate /accept-lesson /feedback
 /tune-status /connect /profile (set up on any toolset)
 
