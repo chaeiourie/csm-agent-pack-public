@@ -38,7 +38,7 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 
 | Stage | About | Questions |
 |---|---|---|
-| A: You and your company | 10 min | 17 |
+| A: You and your company | 10 min | 19 |
 | B: How your customers succeed and fail | 7 min | 8 |
 | C: Your market and the weekly brief | 7 min | 11 |
 | D: Your tools and data | 2 min | 2 |
@@ -51,6 +51,8 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 - `csm_name`: What is your name? *Why it asks:* It signs your drafts (you send them yourself) and heads the digest.
 - `csm_email` (can skip): What is your work email? (Shown on drafts and the digest; nothing is sent. The safety guard trusts it only after you confirm it once at a terminal.) Say skip to leave it out. *Why it asks:* Drafts show it as the sender for you to check.
 - `timezone`: Which time zone do you work in? A city is fine. *Why it asks:* The daily scan, the digest and every 'today' follow it.
+- `date_order` (can skip): When a date in your exports reads 03/04/2026, is that 3 April (day first) or March 4 (month first)? Say skip if your exports write dates year first (2026-04-03). *Why it asks:* Day-first and month-first dates look the same; a wrong guess moves a renewal by months. The import settles it from the data when it can, and uses your answer when it cannot.
+- `customer_countries` (can skip): Which countries are your customers in? List them as your CRM writes them, or say skip. *Why it asks:* Nothing is sent on its own, and each country you ever send to automatically needs its own working days and holidays set by you (config/send_policy.json) and legal's sign-off. This list tells you which ones are still missing. Your time zone is not assumed to be where your customers are.
 - `core_product`: What is your main product called, and in one line, what does it do? *Why it asks:* Agents name it in drafts; the brief matches market news to it.
 - `addons` (can skip): Which separately bought add-on products do you sell on top of it? For each, one line on what it does. Say none if you sell none (a product that only comes in plan tiers has no add-ons). *Why it asks:* A growth signal pitches an add-on when a customer's tickets show the need for it; with none, there are no add-on growth signals.
 - `plan_tiers` (can skip): Does the product come in plan tiers, such as Starter, Team and Enterprise? Name them, or say none. *Why it asks:* Tiers are kept as context for drafts and the expansion talk; they are not add-ons and create no pitch playbook.
