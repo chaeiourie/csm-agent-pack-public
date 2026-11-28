@@ -28,6 +28,10 @@ def tree(): return {str(p.relative_to(tmp)): p.read_bytes() for p in tmp.rglob("
 rc, out = run("scripts/rank_actions.py"); check("ranking runs in the copy", rc == 0, out[-300:])
 rc, out = run("scripts/validate_outputs.py"); check("outputs validate before the scribe writes", rc == 0, out[-400:])
 before = tree()
+rc, out = run("scripts/scribe.py")
+check("no cost record for the day: the scribe stops, says what is missing and the command to record, and writes nothing", rc != 0 and "STOP" in out and "run_cost.py record" in out and "scribe.py again" in out and tree() == before, out[-400:])
+rc, out = run("scripts/scribe.py", "--dry"); check("a dry run needs no cost record", rc == 0, out[-200:])
+(tmp / "state").mkdir(exist_ok=True); (tmp / "state/run_costs.jsonl").open("a").write(json.dumps({"date": day, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses to finish a day with no cost record
 rc, out = run("scripts/scribe.py"); check("scribe runs", rc == 0, out[-400:])
 after = tree(); new = sorted(set(after) - set(before)); changed = sorted(k for k in before if before[k] != after.get(k))
 check("it writes only under outbox/ and state/", all(k.startswith(("outbox/", "state/")) for k in new) and not changed, str([k for k in new if not k.startswith(("outbox/", "state/"))] + changed))

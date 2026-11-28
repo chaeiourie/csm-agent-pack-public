@@ -100,6 +100,7 @@ for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/me
 for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / f, sc / "state" / f)
 shutil.copytree(ROOT / "state/risk", sc / "state/risk")
 day = json.loads((sc / "config/company.json").read_text())["today_override"]
+(sc / "state").mkdir(exist_ok=True); (sc / "state/run_costs.jsonl").open("a").write(json.dumps({"date": day, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses to finish a day with no cost record
 shutil.copytree(sc / "evals/runs" / day / "drafter", sc / "drafts" / day)
 def srun(*a):
     r = subprocess.run([sys.executable, *a], cwd=sc, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr

@@ -199,6 +199,7 @@ def one(cycle, i, seed, keep):
         store2 = base / "store-next-day"; shutil.copytree(store, store2, dirs_exist_ok=True)
         env = lambda d: {"CSM_HISTORY": "1", "CSM_HISTORY_DIR": str(store2), "CSM_TODAY": d}
         sent = repo / "state/alerts_sent.json"; d2 = rf["new_snapshot_date"]
+        (repo / "state").mkdir(exist_ok=True); (repo / "state/run_costs.jsonl").open("a").write(json.dumps({"date": today, "agent": "cycle", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses a day with no cost record
         sh(repo, "scripts/scribe.py", env=env(today))           # the real (not dry) scribe records what was surfaced, as the daily run does
         src = pack / rf["folder"]
         if shape == "split":

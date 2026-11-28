@@ -353,6 +353,12 @@ def plan_report(cfg, now, perms, writes, skipped, cap):
 def main():
     dry = "--dry" in sys.argv; cfg, now = company(), today(); day = now.isoformat(); perms = load_json("config/permissions.json")
     if (ROOT / perms["kill_switch_file"]).exists(): sys.exit("STOP: the kill switch is on (state/KILL_SWITCH). Nothing written.")
+    if "--dry" not in sys.argv and "--plan" not in sys.argv:      # the run is not finished until what it used is written down
+        import run_cost
+        if run_cost.summary(day) is None:
+            sys.exit(f"STOP: nothing is recorded in state/run_costs.jsonl for {day}, so today's run is not finished and nothing was written.\n"
+                     "  The orchestrator records every agent call: python3 scripts/run_cost.py record --agent <name> --model <model> --tokens <n> --seconds <s> [--accounts <k>]\n"
+                     "  (use the figures each call reported; if a call reported none, record 0 and say so in the summary). Then run python3 scripts/scribe.py again.")
     queue, writes, skipped, notes, risk = build(cfg, now, perms); dummy = cfg.get("profile") == "dummy" or perms.get("profile") == "dummy"
     cap = min(cfg["writes"]["max_per_run"], perms["limits"]["writes_per_run"])
     records = [x for x in writes if is_record(x)]      # the limit is on system-of-record writes
