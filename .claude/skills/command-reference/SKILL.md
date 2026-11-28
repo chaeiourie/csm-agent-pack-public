@@ -82,5 +82,6 @@ python3 evals/edge_cases/run_edges.py [--only <ids>] [--save]   edge cases (odd 
 python3 evals/playbook_cycles/run_pb_cycle.py --cycle <n> --runs <k> --seed <s> [--keep <dir>]   random portfolios with seeded wins and traps, checked against fixed invariants
 python3 evals/edge_cases/fuzz.py --runs <n> --seed <n> --days <n> [--save]   random mixes of bad data and skipped steps, checked against fixed invariants
 ./run_tests.sh                              every check
+python3 scripts/doctor.py                      is this machine ready: Python 3.11+, the two packages, a time zone database, a writable folder, the shell; changes nothing
 python3 scripts/selfcheck.py [inbox]         a read-only check of YOUR set-up on YOUR exports: files, dates, what runs and why, what to fix next
 ```
