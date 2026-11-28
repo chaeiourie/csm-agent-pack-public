@@ -23,6 +23,7 @@ A scale message may go out unseen only if it is clean on every check below, its 
 | P2 | The play's message type is not `service`, or the play is never automatic (commercial, defensive) |
 | P3 | The recipient's country is missing from the record or from the compliance file |
 | P4 | Another individual's name, an email address, or another customer's data in the body (reject) |
+| P8 | The recipient is not on this account's confirmed list (`confirm_recipients.py`); not applicable when the exports carry no contact email. Mechanical: a flag, so the message is held |
 | P6, P7 | Sender not identified; a required AI disclosure line missing |
 | V2 | An open P1, a risk band of orange or red or changed today, a renewal inside 60 days |
 | V3 | A public holiday or quiet period there today; a date in the message already past; a seasonal note on the account |

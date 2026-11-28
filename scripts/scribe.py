@@ -23,7 +23,7 @@ import json, re, sys
 from datetime import date, timedelta
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_jsonl, accounts
-import brand_setup, briefing, check_playbooks, draft_lib, plain, risk_register
+import brand_setup, briefing, held_help, check_playbooks, draft_lib, plain, risk_register
 
 BANDS = ["green", "yellow", "orange", "red"]
 SEV = ["info", "low", "medium", "high"]
@@ -103,6 +103,9 @@ def modes_in_words(modes):
 def drafts_status(day, cfg):
     """Every draft written today: verdict, send request, gatekeeper decision, and what the scribe does with it."""
     out = []; d = ROOT / f"drafts/{day}"
+    perms = load_json("config/permissions.json") or {}
+    # The gates (held_help.gates) apply where a draft would really be filed in a mailbox. In the demo profile, or with email.draft on outbox, a draft is only parked inside the repository.
+    gate_on = not (cfg.get("profile") == "dummy" or perms.get("profile") == "dummy") and (perms.get("capabilities") or {}).get("email.draft") in ("auto", "draft")
     for p in sorted(d.glob("*.md")) if d.is_dir() else []:
         if p.name.endswith((".plan.md", ".prep.md")): continue
         try: h, body = draft_lib.parse_draft(p)
@@ -116,6 +119,8 @@ def drafts_status(day, cfg):
              "verdict": "edited after verification" if stale else (v or {}).get("verdict", "not verified"), "gatekeeper": (rv or {}).get("recorded_as"), "flags": (rv or {}).get("flags", []),
              "csm_must_check": h.get("csm_must_check", []), "deck": h.get("deck")}
         s["file_it"] = s["verdict"] == "pass"
+        s["not_filed"] = held_help.gates(s) if (s["file_it"] and gate_on) else []      # do-not-contact, country, a rejected message: a passing draft is still not filed
+        if s["not_filed"]: s["file_it"] = False
         s["must_fix"] = (v or {}).get("must_fix", []) if not s["file_it"] else []; s["dropped"] = bool((v or {}).get("dropped"))
         out.append(s)
     return out
@@ -208,7 +213,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         L += ["", f"*Green churn: champion left* ({len(cw)} account(s) that look fine on their numbers; ordered by share of the portfolio's ARR)"]
         for v in cw:
             w = v["champion_watch"]
-            L.append(f"- {v['account_name']}: {v['label']} on its numbers, but the champion or sponsor has left" + (f"; {w['arr']:,.0f} {w['currency'] or ''} ARR, {w['share_pct']}% of the portfolio's ARR" if w.get("share_pct") is not None else "; ARR not available, so not weighed") + (f"; renewal in {w['days_to_renewal']} days" if w.get("days_to_renewal") is not None else ""))
+            L.append(f"- {v['account_name']}: {v['label']} on its numbers, but the champion or sponsor has left" + (f"; {w['arr']:,.0f} {w['currency'] or ''} ARR, {w['share_pct']}% of the portfolio's ARR (derived)" if w.get("share_pct") is not None else "; ARR not available, so not weighed") + (f"; renewal in {w['days_to_renewal']} days" if w.get("days_to_renewal") is not None else ""))
     reg, reg_note = risk_register.current(day); L += ["", "_" + risk_register.count_line(reg, reg_note) + "_"]      # the register is on the board; the digest carries only its stale count
     rvs = [json.loads(f.read_text()) for f in sorted((ROOT / f"state/account_review/{day}").glob("*.json")) if f.name != "plan.json"] if (ROOT / f"state/account_review/{day}").is_dir() else []
     if rvs:
@@ -260,7 +265,8 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
             if s["gatekeeper"] and not s["flags"]: L.append(f"    gatekeeper: {s['gatekeeper']}")
             for c in s["csm_must_check"]: L.append(f"    check first: {c}")
         else:
-            L.append(f"- NOT filed: {s['draft']} (verifier: {s['verdict']}" + ("; failed twice, dropped" if s.get("dropped") else "") + "). Yours to rewrite or discard; nothing was sent.")
+            L.append(f"- NOT filed: {s['draft']} (verifier: {s['verdict']}" + ("; failed twice, dropped" if s.get("dropped") else "") + "). Yours to rewrite or discard; nothing was sent." + (" Why and what to add: python3 scripts/held_help.py " + s["draft"] if s["verdict"] == "pass" or s.get("not_filed") else ""))
+            for g in s.get("not_filed", []): L.append(f"    held: {g['code']}: {g['words']}")
             for m in s.get("must_fix", [])[:3]: L.append(f"    verifier: {m[:300]}")
     if not drafts: L.append("- none" if not internal else "- no email to a customer; the internal note(s) above are ready for you")
     shown = {(a["account_id"], a["play"]) for a in top}

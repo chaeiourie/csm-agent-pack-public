@@ -84,6 +84,7 @@ check("deck: renders to a .pptx file", (dd / "t.pptx").stat().st_size > 10000)
 gexp = {k: v for k, v in json.loads((ROOT / "evals/gatekeeper/expected.json").read_text()).items() if not k.startswith("_")}
 reqs = build_batch.build(gdir); check("20 seeded send requests built, 12 with a planted fault", len(reqs) == 20 and sum(v != "clean" for v in gexp.values()) == 12)
 send_checks.compliance = lambda: build_batch.FIXTURE_COMPLIANCE      # the demo world's countries (the shipped file lists none)
+send_checks.confirm_recipients.confirmed = lambda: {k: {'recipients': {c['email'].lower(): {} for c in (a.get('contacts') or []) if c.get('email')}} for k, a in __import__('common').accounts().items()}      # P8 on a world where the CSM has confirmed every contact (tests/test_held_help_p8.py covers an unconfirmed one)
 res, upstream = send_checks.batch(gdir)
 flagged = 0
 for f, r in sorted(res.items()):
@@ -97,6 +98,7 @@ env = {k: v for k, v in os.environ.items() if k != "GATEKEEPER_PRIVATE_KEY_PEM"}
 # write_review.py on the demo world's countries (the shipped compliance file lists none): the same script, with send_checks.compliance swapped for the eval fixture
 SHIM = ("import json, runpy, sys; sys.path.insert(0, 'scripts'); import send_checks; "
         "send_checks.compliance = lambda: json.load(open('evals/gatekeeper/fixture_compliance.json')); "
+        "send_checks.confirm_recipients.confirmed = lambda: {k: {'recipients': {c['email'].lower(): {} for c in (a.get('contacts') or []) if c.get('email')}} for k, a in __import__('common').accounts().items()}; "
         "sys.argv = ['scripts/write_review.py'] + sys.argv[1:]; runpy.run_path('scripts/write_review.py', run_name='__main__')")
 rc, out = run("-c", SHIM, cl, agent_ok, env=env)
 check("review: a clean message with no graduated class is recorded as a hold, 'class not graduated'", "gatekeeper verdict: release" in out and "recorded by release.py as: hold" in out and "not been graduated" in out, out[-300:])
