@@ -137,8 +137,8 @@ def index_page():
     body = """
 <section class="hero"><div class="wrap">
 <span class="eyebrow">For Customer Success Managers and their leads</span>
-<h1>A team of Claude agents that tells you which accounts need you today, and why.</h1>
-<p class="lede">Give it your customers' records (a spreadsheet export is enough to start). It ranks your accounts, drafts the messages for you to send yourself, and prepares your calls. Every claim carries its source, record and date.</p>
+<h1>Start the day knowing which customers need you, and why.</h1>
+<p class="lede">A team of Claude agents reads every ticket, call note and usage line across your named accounts, ranks who needs you today, and drafts the follow-up for you to edit and send yourself. Every claim carries its source, record and date.</p>
 <div class="aud"><b>Who it is for, in beta</b><ul>
 <li><b>B2B software companies with recurring revenue</b>, priced by seat, device or usage</li>
 <li><b>Start-ups to mid-size</b> companies</li>
@@ -146,10 +146,71 @@ def index_page():
 <li><b>Named accounts</b> you know by name (not tested at thousands)</li></ul>
 <a href="#fit">The full fit list, and who it is not yet for &darr;</a></div>
 <div class="cta-row">
-<a class="btn primary" href="samples/index.html">See real sample outputs</a>
+<a class="btn primary" href="#worth">Try it with your own numbers</a>
+<a class="btn" href="samples/index.html">See sample outputs</a>
 <a class="btn" href="setup.html">What set-up involves</a>
 </div>
 <p class="notice"><b>Read this first:</b> everything on this site is invented companies, run on fictional data: Tallyroot (seat-priced), Marrowlake (device-priced) and Streamwell (usage-priced). It shows that the machinery works. It is not evidence that the judgement is right on real customers; that needs a shadow period on yours. <a href="limits.html">The honest limits are on one page.</a></p>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">Why it exists</span>
+<h2>The accounts that leave are often the quiet ones</h2>
+<p class="lede">A named-account book means reading tickets, calls, usage and CRM notes for dozens of customers, just to decide who to call. A champion leaves, a green account goes silent, a renewal gets close, and nobody reads that line on the day it matters.</p>
+<div class="grid g3 pso">
+<div class="card"><span class="who script">Focus</span><h3>A short list, with reasons</h3><p><b>Problem:</b> hours of reading to find the three calls worth making.<br><b>Outcome:</b> a ranked morning list. Each item says why, and shows the record behind it.</p></div>
+<div class="card"><span class="who agent">Earlier warning</span><h3>The quiet problems surface</h3><p><b>Problem:</b> a champion who left or a silent account is easy to miss.<br><b>Outcome:</b> a watch on green accounts too, and the weekly market brief set beside the accounts it touches.</p></div>
+<div class="card"><span class="who you">You stay in control</span><h3>Prep done, nothing sent</h3><p><b>Problem:</b> prep sheets, review decks and first drafts eat the week.<br><b>Outcome:</b> they arrive checked and cited. You edit and send. Nothing leaves without you.</p></div>
+</div>
+<p class="small muted" style="margin-top:14px">Whether this is true on real customers is not yet measured: the pack has run only on invented companies. <a href="limits.html">The honest limits</a>.</p>
+</div></section>
+
+<section id="worth"><div class="wrap">
+<span class="eyebrow">What it could be worth</span>
+<h2>Try it with your own numbers</h2>
+<p class="lede">Every number below is an assumption you can change. The defaults are illustrations, not measurements: nobody has yet measured the time saved on a real book. Replace them with your own, then trust the shadow period over this page.</p>
+<div class="calc" id="calc">
+<div class="calc-in">
+<h3>About your work</h3>
+<label>Minutes a day you spend working out who needs attention<input type="number" id="c-triage" value="90" min="0" step="5"></label>
+<label>Share of that you would hand to the pack (%)<input type="number" id="c-share" value="40" min="0" max="100" step="5"></label>
+<label>Minutes a day you spend checking the pack&rsquo;s output<input type="number" id="c-review" value="15" min="0" step="5"></label>
+<label>Hours a month on call prep, reviews and first drafts<input type="number" id="c-prep" value="12" min="0" step="1"></label>
+<label>Share of that handed over (%)<input type="number" id="c-pshare" value="30" min="0" max="100" step="5"></label>
+<label>Your loaded cost per hour<input type="number" id="c-rate" value="50" min="0" step="1"></label>
+<label>Working days a month<input type="number" id="c-days" value="21" min="1" max="31" step="1"></label>
+<h3>About the model use on your own Claude account</h3>
+<label>Depth<select id="c-prof"><option value="7,29">Lite: 7 to 29 calls a scan</option><option value="13,49" selected>Standard: 13 to 49 calls a scan</option><option value="13,66">Full: 13 to 66 calls a scan</option></select></label>
+<label>Thousand tokens per call, low<input type="number" id="c-tlo" value="20" min="1" step="1"></label>
+<label>Thousand tokens per call, high<input type="number" id="c-thi" value="62" min="1" step="1"></label>
+<label>Your price per million tokens, in the same currency<input type="number" id="c-price" value="10" min="0" step="0.5"></label>
+<label>Average yearly value of one renewal<input type="number" id="c-acv" value="20000" min="0" step="1000"></label>
+<p class="small muted">Calls are the pack&rsquo;s own <code>scan_plan.py</code> counts for a 36-account book: the low figure always happens, the high one is a busy-day ceiling. Tokens per call (20 to 62 thousand) are one rehearsal&rsquo;s range. The price is a placeholder: use your own plan&rsquo;s rate, because the pack never converts tokens to money. Run <code>/scan plan</code> on your accounts for real counts.</p>
+</div>
+<div class="calc-out" aria-live="polite">
+<h3>What your numbers say (estimate)</h3>
+<div class="stats">
+<div class="stat"><b id="o-hours">&ndash;</b><span>hours a month handed over, after checking the output</span></div>
+<div class="stat"><b id="o-value">&ndash;</b><span>value of that time at your hourly cost</span></div>
+<div class="stat"><b id="o-cost">&ndash;</b><span>model use a month, low to high, billed to your Claude account</span></div>
+</div>
+<p id="o-net" class="calc-net"></p>
+<p id="o-renew" class="calc-net"></p>
+<p class="small muted">Time handed over = (triage minutes x share &minus; checking minutes) x working days &divide; 60, plus prep hours x share. Model use = calls x tokens per call x working days x your price. It can come out negative: that is the point of letting you change the numbers. The page makes no model call and sends nothing anywhere. <noscript>This calculator needs JavaScript.</noscript></p>
+</div>
+</div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">The return for your customer</span>
+<h2>Show the customer what a recurring problem costs them, with the working</h2>
+<p class="lede">The pack does not promise a saving. It shows a customer the cost of their own recurring problem, from their own ticket count, so the next conversation starts from facts.</p>
+<div class="grid g3">
+<div class="card"><h3>Their number, your assumptions, labelled</h3><p>A script (<code>roi.py</code>) works out tickets a year &times; minutes per ticket &divide; 60 &times; loaded hourly cost. The ticket count is the customer&rsquo;s. Minutes and hourly cost are shown as &ldquo;assumption, please confirm&rdquo;, with a question inviting them to correct it. A model never does the sum.</p></div>
+<div class="card"><h3>Only when it is big enough to matter</h3><p>Under 40 hours a year the figure stays with you and the draft leads with the pattern in words. A small number never leads a pitch. No price, discount or saving is ever promised in a draft.</p></div>
+<div class="card"><h3>Value seen before the renewal</h3><p>Seats activated, usage against what was committed, and anything about to expire and break a feature are checked all along, so the review shows what landed, not only what is due.</p></div>
+</div>
+<p style="margin-top:20px"><a class="btn primary" href="improvements.html">What each part is for, and what is new &rarr;</a></p>
 </div></section>
 
 <section id="fit"><div class="wrap">
@@ -238,17 +299,6 @@ def index_page():
 </div></section>
 
 <section><div class="wrap">
-<span class="eyebrow">What it is worth, and what is changing</span>
-<h2>Less reading, earlier warning, and nothing leaves without you</h2>
-<div class="grid g3">
-<div class="card"><h3>Focus</h3><p>A CSM cannot read every ticket, call and usage line for every account each day. The pack turns that into a short ranked list with the reason and the record behind each item.</p></div>
-<div class="card"><h3>Early warning</h3><p>Two sentinels watch for what is easy to miss: the market sentinel collects competitor moves once a week, and the risk sentinel reads customers&rsquo; own words for signs of leaving.</p></div>
-<div class="card"><h3>Judgement where it counts</h3><p>The next release widens what the model reads (every new call and ticket, whole accounts, the top of the digest) while counts, scores, send rules and the checkers stay as code.</p></div>
-</div>
-<p style="margin-top:20px"><a class="btn primary" href="improvements.html">The value, the agents, the sentinels and what is new &rarr;</a></p>
-</div></section>
-
-<section><div class="wrap">
 <span class="eyebrow">Why it can be trusted with customer data</span>
 <h2>Scripts count. Agents judge. Checkers check.</h2>
 <div class="grid g3">
@@ -271,7 +321,7 @@ def index_page():
 </div>
 </div></section>
 """
-    return page("CSM agent pack", body, 0, "index.html")
+    return page("CSM agent pack", body, 0, "index.html", "Start the day knowing which customers need you, and why: a team of Claude agents for Customer Success Managers, with a calculator for your own time and model cost.", scripts='<script defer src="assets/calc.js"></script>')
 
 def improvements_page():
     agents = [
