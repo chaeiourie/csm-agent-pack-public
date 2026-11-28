@@ -12,7 +12,7 @@
   "facts_used": ["F3", "F42", "F45", "F48"],
   "web_facts": [],
   "assumptions": ["Daniel is the right person for the cover note; the meeting date and attendees are not on file."],
-  "csm_must_check": ["Confirm the meeting date and who attends.", "Confirm who holds each outcome's figure on the customer side before the call."]
+  "csm_must_check": ["Confirm the meeting date and who attends.", "Confirm who holds each outcome's figure on the customer side before the call.", "Confirm the deck footer reads: \"Prepared by Sam Rivera for Kestrel Grounds and Landscaping\" (the name and wording are yours to change before the deck goes anywhere)."]
 }
 ```
 ---

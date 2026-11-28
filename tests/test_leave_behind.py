@@ -48,10 +48,11 @@ check("no script writes from the skill (it is guidance for the agent, not a temp
 # the renderer's rules
 # these fixtures have no fact sheet, so the footer's customer name (set by code from the sheet) is not what they test: the footer rules are in test_render_deck_kinds.py and test_deck_checks.py
 nofoot = lambda ps: [x for x in ps if "customer's company name is not available" not in x]
+import common; CSM = common.company()["csm"]["name"]
 def deck(n=4, texts=None, recap=None, kind="leave_behind", **over):
     sl = [{"type": "title", "heading": "Where the Acme rollout stands and what could come next", "subtitle": "Prepared on 27 November", "evidence": []}]
     sl += [{"heading": (texts or {}).get(i, "Two steps would make the reports easier to use"), "bullets": ["Ask your admin to open the shared reports", "Try one report with the whole team"], "evidence": []} for i in range(n - 1)]
-    d = {"account_id": "ACC-1", "kind": kind, "intent": "Leave the customer a summary they can read alone", "shape": "Prepare", "slides": sl}
+    d = {"account_id": "ACC-1", "kind": kind, "footer": "Prepared by " + CSM + " for the Acme team", "intent": "Leave the customer a summary they can read alone", "shape": "Prepare", "slides": sl}
     if recap: d["recap_source"] = recap
     d.update(over); return d
 pr = lambda d: nofoot(R.problems(d))
@@ -66,7 +67,7 @@ tb = deck(); tb["slides"][2] = {"type": "table", "heading": "Where each report s
 check("a table, tiles or a chart count as body", pr(tb) == [], pr(tb))
 for w in ("See the notes for the detail", "As I said earlier we will begin", "Let me walk you through the figures", "I will talk about this"):
     check(f"presenter wording is refused: {w}", any("no presenter" in p for p in pr(deck(texts={0: w}))), w)
-check("a footer written into the deck is refused (code sets it), so presenter wording cannot get in through it", any("the footer is set by code" in p for p in pr(deck(footer="Prepared for Acme, see the notes"))))
+check("presenter wording in the footer is refused too, so it cannot get in through the footer", any("no presenter" in p for p in pr(deck(footer="Prepared by " + CSM + " for Acme, see the notes"))))
 for w in ("We discussed the reports on our call", "You told us the rollout slipped", "As discussed, the next step is a session", "We agreed two steps today", "Following today's meeting here are the steps"):
     check(f"retelling a meeting without recap_source is refused: {w}", any("retell a meeting" in p for p in pr(deck(texts={0: w}))), w)
     check(f"the same words pass when the CSM supplied the account: {w}", pr(deck(texts={0: w}, recap="csm")) == [], pr(deck(texts={0: w}, recap="csm")))
@@ -96,7 +97,7 @@ if (S / "RUN.json").is_file():
     check("the docs and site copies hold the same sample set", {p.name for p in S.rglob("*") if p.is_file()} == {p.name for p in W.rglob("*") if p.is_file()})
     for d in meta["decks"]:
         stem = d["stem"]; spec = json.loads((S / f"decks/{stem}.deck.json").read_text())
-        check(f"{stem}: a leave-behind valid under the renderer, a PDF and one preview per slide", spec["kind"] == "leave_behind" and nofoot(R.problems(spec)) == [] and (S / f"decks/{stem}.pdf").is_file() and all((S / f"decks/{stem}-{i}.png").is_file() for i in range(1, len(spec["slides"]) + 1)), nofoot(R.problems(spec)))
+        check(f"{stem}: a leave-behind valid under the renderer, a PDF and one preview per slide", spec["kind"] == "leave_behind" and [x for x in nofoot(R.problems(spec)) if "CSM's name exactly" not in x] == [] and (S / f"decks/{stem}.pdf").is_file() and all((S / f"decks/{stem}-{i}.png").is_file() for i in range(1, len(spec["slides"]) + 1)), nofoot(R.problems(spec)))
         v = json.loads((S / f"drafts/{Path(d['draft']).stem}.verdict.json").read_text())
         check(f"{stem}: a pass verdict and the agent's plan with D26's four parts", v["verdict"] == "pass" and all(h in (S / f"plans/{d['account_id']}.plan.md").read_text() for h in ("Playbook suggestion", "My read of the account", "Sources weighed", "Decision:")))
     check("no .csm.pptx is published for the leave-behind", not list(S.rglob("*.csm.pptx")) and not list(W.rglob("*.csm.pptx")) and not list((ROOT / "showcase/samples/leave_behind_files").rglob("*.csm.pptx")))

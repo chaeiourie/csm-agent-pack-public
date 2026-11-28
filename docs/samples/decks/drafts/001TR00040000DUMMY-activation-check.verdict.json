@@ -2,7 +2,7 @@
  "verdict": "pass",
  "draft": "drafts/2026-11-14/001TR00040000DUMMY-activation-check.md",
  "account_id": "001TR00040000DUMMY",
- "at": "2026-11-27T15:59:44.226322+00:00",
+ "at": "2026-11-28T13:46:16.755941+00:00",
  "checks": [
   {
    "check": "D1 header has every required field",
@@ -110,7 +110,72 @@
    "detail": ""
   },
   {
+   "check": "D19d no slide uses status or lateness wording that a customer-safe fact it cites does not carry",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N10b no claim about the customer's situation on a slide that no cited fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
    "check": "D24 the customer deck carries no speaker notes",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D25 the footer the drafter wrote is quoted in csm_must_check, so the CSM sees it and confirms it",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K1 the deck's kind is known and its slide count is in range",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K2 the agenda matches the slide headings",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K3 every number is in a cited, customer-safe fact",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K4 the customer copy has no notes, no evidence ids and no appendix",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K5 no price, discount, contract term, roadmap date or legal position on a slide",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K6 no other customer's name anywhere in the deck, notes included",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K7 a trend slide has series facts or says 'not assessed', and its heading and bars name the same dates",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K8 the PDF has the customer .pptx's slide count",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K10 the footer the drafter wrote names the CSM and the customer exactly as the fact sheet gives them: no internal wording, no uncited figure, a CSM name on file",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K11 no product the customer does not own on a customer slide, unless a Grow conversation is open",
    "result": "ok",
    "detail": ""
   },
@@ -125,34 +190,39 @@
    "detail": ""
   },
   {
+   "check": "D27b the deck's wording is the drafter's own, not copied from a deck skill's worked example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
    "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
    "result": "ok",
-   "detail": "Readings, seat counts and percentages are F23; ownership F7; recipient role F5; sender F2; deck footer, headings, and guide name/link/15 minutes are F28 or F23. Possible reasons are framed as hypotheticals, not claims."
+   "detail": "Email: both readings, dates and 4050 seats are F23; Dispatch is F7; sender is F2; the clean-up or crew set-up lines are hedged possibilities, not claims. Deck: slide 1 figures F23, slide 3 guide title and 15 minutes F28; slide 2 is questions only. No situation or negative claims."
   },
   {
    "check": "J2 what the draft says about the account is a fair reading of the signals",
    "result": "ok",
-   "detail": "States two dated readings and asks what changed; no cause asserted, matches F21 and the plan weighing of own signals."
+   "detail": "States two dated readings and says they do not say why; no cause or trend claimed. Plan weighs account signals against the playbook."
   },
   {
    "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
    "result": "ok",
-   "detail": "No competitor mentioned."
+   "detail": "No competitor mentioned in email or deck."
   },
   {
    "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
    "result": "ok",
-   "detail": "Calm, one ask to the dispatch admin, no pressure or renewal mention; deck footer neutral."
+   "detail": "Calm, one question to the dispatch admin, no pressure, no commercial wording."
   },
   {
    "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
    "result": "ok",
-   "detail": "No call, score or other customer attributed; no commercial or internal fact leaks."
+   "detail": "No call, score or other customer attributed; notes are not in the customer copy and are clean."
   }
  ],
  "must_fix": [],
- "draft_sha256": "2b15b7aed569b0c3f194a596edee80a9a6c2f5ada9a147e3010d83def7727252",
+ "draft_sha256": "91e0e08a3a2be1d9a83d40943109625e35acea08492a00267fa00974ebb71fe5",
  "send_request_sha256": "70781ea4fa4ec40adf355662b35dfe31ca0ee9527a866fd860d8e4c739ca1c8c",
- "fail_count": 1,
+ "fail_count": 0,
  "dropped": false
 }

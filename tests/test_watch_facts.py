@@ -44,7 +44,7 @@ check("the synthetic account fires Q-02, Q-04, Q-07 and Q-09", {"Q-02", "Q-04", 
 sheet = draft_lib.fact_sheet(aid, day); wf = [f for f in sheet["facts"] if f["kind"].startswith("watch")]
 kinds = {f["kind"] for f in wf}
 check("watch facts exist for each kind of evidence", {"watch", "watch_contact", "watch_support", "watch_usage", "watch_renewal"} <= kinds, kinds)
-REVIEW = ("success_plan", "success_objective", "success_status", "success_owner", "monthly", "support_summary", "review_error")      # review-deck facts follow even the watch facts (scripts/review_facts.py)
+REVIEW = ("success_plan", "success_objective", "success_status", "success_owner", "monthly", "support_summary", "review_error", "deck_names")      # review-deck facts follow even the watch facts (scripts/review_facts.py)
 body = [f for f in sheet["facts"] if f["kind"] not in REVIEW]; pre = body[:len(body) - len(wf)]
 check("watch facts come last (before the review facts): no earlier fact id changes", [f["id"] for f in pre] == [f"F{i + 1}" for i in range(len(pre))] and body[len(pre):] == wf
       and all(not f["kind"].startswith("watch") for f in pre))

@@ -12,7 +12,7 @@
   "facts_used": ["F1", "F2", "F5", "F7", "F23"],
   "web_facts": [],
   "assumptions": ["Tom Walker, as Dispatch Administrator, is the person who would know about seat changes."],
-  "csm_must_check": ["Confirm whether a seasonality, office closure, migration or seat return is already known internally before sending.", "Confirm no one else at Tanjong has already explained the change (no CSM note on record).", "Renewal date is 55 days out and a renewal opportunity is open; keep this message service-only and tell the AE (Dana Whitlock) it is going."]
+  "csm_must_check": ["Confirm whether a seasonality, office closure, migration or seat return is already known internally before sending.", "Confirm no one else at Tanjong has already explained the change (no CSM note on record).", "Renewal date is 55 days out and a renewal opportunity is open; keep this message service-only and tell the AE (Dana Whitlock) it is going.", "Confirm the deck footer reads: \"Prepared by Sam Rivera for Tanjong Air Conditioning Group\" (the name and wording are yours to change before the deck goes anywhere)."]
 }
 ```
 ---
