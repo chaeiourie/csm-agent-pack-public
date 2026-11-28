@@ -8,19 +8,19 @@
   "segment": "white_glove",
   "play": "qbr",
   "deck": "decks/2026-11-14/001TR00020000DUMMY-review.deck.json",
-  "facts_used": ["F42", "F45", "F48", "F49", "F44", "F41", "F23", "F14", "F17"],
-  "csm_must_check": ["Confirm owners of the three objectives.", "Confirm whether any ticket is open: the October timeline note mentions a mobile sync issue."]
+  "facts_used": ["F42", "F43", "F45", "F46", "F48", "F49", "F41", "F54", "F14", "F15"],
+  "csm_must_check": ["Confirm the late-October CSM note about an app sync issue with support against the sheet, which shows no open tickets.", "Ask the customer who owns each outcome: the export has no owner column."]
 }
 ```
 ---
-You asked for this review; the scan did not fire it. The deck has eleven customer slides and three appendix slides, held for you to edit.
+Your review deck is ready: twelve customer slides and two appendix slides, held for you.
 
-Left off the customer copy: the at-risk status on the route-planning objective (F49, due 14 December 2026) and owners (F44, none in the export). Renewal timing (F14) is kept out of the room.
+The route planning objective (due 14 December 2026) is At Risk in the export, so its status is in the appendix only; the slide gives the objective and date and asks. Owners are not available. The renewal (27 June 2027, final year of the term) stays off the slides and is the account executive's to lead.
 
-Confirm: owners, and the open-ticket question above.
+Confirm the late-October note about an app sync issue with support, as the sheet shows no open tickets.
 
 Your next steps
-- Edit the deck, then send the agenda a week ahead yourself.
-- Ask Dana Whitlock (F17) to take any commercial topic; keep the review to value.
+- Edit the deck, then send the agenda a week ahead (you send it).
+- Present the review; keep the commercial side out.
 - Add the timeline entry after the meeting.
-- Update outcomes once the review is held.
+- Update the success-plan outcomes.

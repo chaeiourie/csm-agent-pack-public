@@ -84,7 +84,7 @@ from pptx import Presentation
 S = ROOT / "docs/samples/meeting-decks"; W = ROOT / "showcase/examples/agent_runs/meeting_decks"
 meta = json.loads((S / "RUN.json").read_text())
 check("the docs and site copies hold the same sample set", {p.name for p in S.rglob("*") if p.is_file()} == {p.name for p in W.rglob("*") if p.is_file()})
-check("the sample is a requested meeting deck on a non-seat example company, and says it was requested", all(d["kind"] == "meeting" and d["requested"] and d["company"] != "Tallyroot" for d in meta["decks"]) and meta["decks"])
+check("the sample is requested meeting decks, at least three, at least one on a non-seat example company", all(d["kind"] == "meeting" and d["requested"] for d in meta["decks"]) and any(d["company"] != "Tallyroot" for d in meta["decks"]) and len(meta["decks"]) >= 3)
 for d in meta["decks"]:
     stem = d["stem"]; spec = json.loads((S / f"decks/{stem}.deck.json").read_text())
     check(f"{stem}: the spec is a meeting deck of the stated purpose, valid under the renderer", spec["kind"] == "meeting" and spec["purpose"] == d["purpose"] and nofoot(R.problems(spec)) == [], nofoot(R.problems(spec)))
@@ -98,7 +98,7 @@ for d in meta["decks"]:
     check(f"{stem}: the plan has D26's four parts", all(h in pt for h in ("Playbook suggestion", "My read of the account", "Sources weighed", "Decision:")))
 check("no .csm.pptx is published for the meeting deck", not list(S.rglob("*.csm.pptx")) and not list(W.rglob("*.csm.pptx")) and not list((ROOT / "showcase/samples/meeting_deck_files").rglob("*.csm.pptx")))
 page = (ROOT / "showcase/samples/meeting-deck.html").read_text(); readme = (ROOT / "README.md").read_text()
-check("the site page says how it was requested, shows the first fail, links its files, and carries neither the GitHub link nor the owner's login", "/prep &lt;account&gt; meeting renewal" in page and "First check: fail" in page and "meeting_deck_files/decks/" in page and "github.com" not in page and ("owner-" + "login") not in page and "<script" not in page)
+check("the site page says how it was requested, shows the first fail, links its files, and carries neither the GitHub link nor the owner's login", "/prep &lt;account&gt; meeting" in page and "First check: fail" in page and "meeting_deck_files/decks/" in page and "github.com" not in page and ("owner-" + "login") not in page and "<script" not in page)
 check("the README shows the meeting deck and its files all exist", "## A meeting deck the agent drafts" in readme and all((ROOT / u).exists() for u in re.findall(r"\]\((docs/samples/meeting-decks/[^)]+)\)", readme)))
 check("the site serves the same deck files, customer copy only", {p.name for p in (ROOT / "showcase/samples/meeting_deck_files/decks").glob("*.pptx")} == {p.name for p in (S / "decks").glob("*.pptx")})
 check("the page is linked from the samples index and the decks page", all("meeting-deck.html" in (ROOT / "showcase/samples" / f).read_text() for f in ("index.html", "decks.html")))

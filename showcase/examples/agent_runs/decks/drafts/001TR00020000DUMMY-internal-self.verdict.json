@@ -2,7 +2,7 @@
  "verdict": "pass",
  "draft": "drafts/2026-11-14/001TR00020000DUMMY-internal-self.md",
  "account_id": "001TR00020000DUMMY",
- "at": "2026-11-27T17:03:01.777517+00:00",
+ "at": "2026-11-28T01:55:48.127506+00:00",
  "checks": [
   {
    "check": "N1 header has every required field, kind internal_note, and no recipient or message class",
@@ -100,6 +100,61 @@
    "detail": ""
   },
   {
+   "check": "K1 the deck's kind is known and its slide count is in range",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K2 the agenda matches the slide headings",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K3 every number is in a cited, customer-safe fact",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K4 the customer copy has no notes, no evidence ids and no appendix",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K5 no price, discount, contract term, roadmap date or legal position on a slide",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K6 no other customer's name anywhere in the deck, notes included",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K7 a trend slide has series facts or says 'not assessed', and its heading and bars name the same dates",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K8 the PDF has the customer .pptx's slide count",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K10 the footer is set by code (Prepared by the CSM for the customer): a CSM name on file, no footer in the deck, no internal wording",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K11 no product the customer does not own on a customer slide, unless a Grow conversation is open",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the note matches the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
    "check": "D26 the plan weighs the playbook against the account",
    "result": "ok",
    "detail": ""
@@ -117,12 +172,12 @@
   {
    "check": "J1 every claim in the note (what happened, the record id and date, the renewal timing, the ask) is true to the evidence on the fact sheet",
    "result": "ok",
-   "detail": "Slide count (11 customer + 3 appendix) matches the deck. Withheld items F49, F44, F14 are correctly cited. The October timeline note about a mobile sync issue is in the account record and is worded as something for the CSM to confirm. Deck figures trace to F9, F10, F51, F54 and the plan facts. The no-open-tickets line cites F41. Seasonality appears only in notes, as a question."
+   "detail": "Every note and slide sentence traces to F9, F10, F42-F54, F27, F30, F14, F15, F17, F12, F13, F41. The seasonality cross-reference from the first fail is gone. The late-October app sync note is on the account timeline (2026-10-28) and is worded as a CSM check against F41, not as a fact. Charts and tables match F51 and F52 dates and figures."
   },
   {
    "check": "J2 what the note says about the account is a fair reading of the signals, at the lower severity when in doubt",
    "result": "ok",
-   "detail": "States measures and dates only, with no cause given for the November reading. The plan weighs this account own signals (objectives, trends, NPS, tickets) and decides adapted."
+   "detail": "States measures only: 96.2 to 97.2 percent activation range, flat 62.0 percent active share, no cause or verdict claimed. The At Risk status is kept in the appendix and the slide asks rather than announces."
   },
   {
    "check": "J3 no competitor is characterised: the note reports what the evidence says and nothing more",
@@ -132,11 +187,11 @@
   {
    "check": "J5 no quote from a call beyond 40 words, nothing about another customer, no promise of price, discount, term or roadmap date",
    "result": "ok",
-   "detail": "No call quote, nothing about another customer, no promise of price, term or roadmap. Renewal and pricing are kept out of the room."
+   "detail": "No call quoted, no other customer, no promise of price, discount, term or roadmap date. Renewal kept off customer slides and in the appendix and notes only; the notes tell the CSM to hand price questions to the AE."
   }
  ],
  "must_fix": [],
- "draft_sha256": "fcf1836ac6e10a07d46b9209dc162f59461c50e403061dbb237a32650d46219b",
+ "draft_sha256": "febe8fbf5e2309b4f6f54dcc75702ecfceec8933df00a8ab86a65ebb47ce7367",
  "send_request_sha256": null,
  "fail_count": 1,
  "dropped": false
