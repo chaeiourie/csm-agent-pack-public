@@ -245,8 +245,8 @@ PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>This week</title>
 <style>
-:root{--bg:#f6f7f9;--surface:#fff;--ink:#161b26;--muted:#5a6375;--line:#d9dde5;--accent:#2747c7;--ok:#18794e;--ok-soft:#e2f3ea;--warn:#9a5b00;--warn-soft:#fbefd7;--bad:#b3261e;--bad-soft:#fbe6e4;--exp:#3d5a80;--exp-soft:#e4ecf5}
-@media (prefers-color-scheme:dark){:root{--bg:#12151c;--surface:#1b2030;--ink:#e8ebf2;--muted:#a3abbd;--line:#2d3448;--accent:#8aa4ff;--ok:#6fd3a1;--ok-soft:#173a2b;--warn:#f0b960;--warn-soft:#3b2d12;--bad:#ff8f87;--bad-soft:#4a1f1c;--exp:#9bb8e0;--exp-soft:#1f2c40}}
+:root{--bg:#f8f1e7;--surface:#fffaf3;--ink:#1f2130;--muted:#655f55;--line:#e1ccb1;--accent:#a83e0e;--ok:#18794e;--ok-soft:#e2f3ea;--warn:#8f5a00;--warn-soft:#fbefd7;--bad:#b3261e;--bad-soft:#fbe6e4;--exp:#0b6f8a;--exp-soft:#d8eef4}
+@media (prefers-color-scheme:dark){:root{--bg:#1f2130;--surface:#272a3d;--ink:#f3e9da;--muted:#b9ae9e;--line:#3d4158;--accent:#f2845a;--ok:#6fd3a1;--ok-soft:#173a2b;--warn:#f0b960;--warn-soft:#3b2d12;--bad:#ff8f87;--bad-soft:#4a1f1c;--exp:#8fd3e6;--exp-soft:#1c3447}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,ui-sans-serif,"Segoe UI",sans-serif}
 main{max-width:960px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:28px}
