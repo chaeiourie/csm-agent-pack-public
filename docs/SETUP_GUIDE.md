@@ -42,7 +42,7 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 | B: How your customers succeed and fail | 7 min | 8 |
 | C: Your market and the weekly brief | 7 min | 11 |
 | D: Your tools and data | 2 min | 2 |
-| E: Voice and brand | 2 min | 2 |
+| E: Voice and brand | 2 min | 3 |
 | F: Confirm and apply | 2 min | 1 |
 
 ### Stage A: You and your company (about 10 min)
@@ -98,6 +98,7 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 ### Stage E: Voice and brand (about 2 min)
 
 - `voice` (can skip): Paste up to five emails you sent to customers, so drafts sound like you. Or skip. *Why it asks:* Drafts copy your style, never your content.
+- `edit_capture` (can skip): Optional: should the system notice how you change its drafts, so the weekly review can learn from it? It compares your edited draft file with the original and keeps only the difference, on this machine; it sends nothing. If your company does not allow reading drafts or mail, say no. yes or no (the default is no). *Why it asks:* Off unless you say yes. With yes it reads only the draft files in drafts/ (no mail account); reading drafts back from Gmail is a separate switch you make yourself later (python3 scripts/edit_capture.py status). It never records a decision for you.
 - `brand`: Do you have a brand guide (a file) or a Canva brand template id (starts with BTM) for decks? Or default. *Why it asks:* Decks use it; the default look is neutral.
 
 ### Stage F: Confirm and apply (about 2 min)

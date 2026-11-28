@@ -1047,6 +1047,9 @@ QUESTIONS = [
     Q("connect", "d", "Do you want to connect your files now, or finish the questions first and connect later with /setup connect? Now means the /connect steps 0 to 6, one source at a time, starting with the customer list (usage, tickets and contacts can follow later). Record what it found, or say later.", "So the agents read your customers, usage and tickets. Nothing is lost by connecting after apply.",
       p_connect, default=lambda A: {"status": "later"}, shape='{"status": "done"|"fictional"|"later", "inbox", "stack", "ai_approved", "use_cases"}'),
     Q("voice", "e", "Paste up to five emails you sent to customers, so drafts sound like you. Or skip.", "Drafts copy your style, never your content.", p_voice, default=lambda A: [], optional=True, shape="list of email texts, or skip"),
+    Q("edit_capture", "e", "Optional: should the system notice how you change its drafts, so the weekly review can learn from it? It compares your edited draft file with the original and keeps only the difference, on this machine; it sends nothing. If your company does not allow reading drafts or mail, say no. yes or no (the default is no).",
+      "Off unless you say yes. With yes it reads only the draft files in drafts/ (no mail account); reading drafts back from Gmail is a separate switch you make yourself later (python3 scripts/edit_capture.py status). It never records a decision for you.",
+      p_allowance, default=lambda A: False, optional=True, shape="yes or no"),
     Q("brand", "e", "Do you have a brand guide (a file) or a Canva brand template id (starts with BTM) for decks? Or default.", "Decks use it; the default look is neutral.", p_brand, default=lambda A: {"default": True}),
     Q("confirm", "f", "Here is what I understood (the summary). Everything outward stays parked: no email is sent, nothing is posted, nothing is written to your systems; you switch each action on yourself, one at a time, in config/permissions.json, and no agent can. Shall I write it?", "Nothing is written before you say yes.", p_confirm, show="summary"),
 ]
@@ -1266,7 +1269,7 @@ def cmd_next():
         print(json.dumps({"done": True, "next": "apply" if (not st_.get("applied_at") or st_.get("dirty")) else "/start", "minutes_left": 0}, indent=1)); return
     print(json.dumps(question_json(p[0], d), indent=1, ensure_ascii=False))
 
-YES_MEANS_YES = ("confirm", "volume_allowance", "ai_approval")      # a yes/no question: "yes" is the answer, not "take the default"
+YES_MEANS_YES = ("confirm", "volume_allowance", "ai_approval", "edit_capture")      # a yes/no question: "yes" is the answer, not "take the default"
 # questions that are not asked when an earlier answer makes them pointless: {answered id: [(skipped id, skipped when..., value stored instead)]}
 NOT_ASKED = "not asked: does not apply to your answers"
 AUTO = {"ai_approval": [("connect", lambda A: A.get("ai_approval") in ("no", "unknown"), {"status": "fictional"})],
@@ -1473,6 +1476,7 @@ def extra_company_answers(A):
     if A.get("ai_approval"): out["data_handling"] = {"ai_approval": A["ai_approval"], **({"storage": A["ai_approval_storage"]} if A.get("ai_approval_storage") else {})}
     if A.get("plan_tiers"): out["plan_tiers"] = list(A["plan_tiers"])
     if A.get("telemetry_cadence"): out["telemetry_cadence"] = A["telemetry_cadence"]
+    if A.get("edit_capture") is True: out["edit_capture"] = {"enabled": True, "source": "files"}      # optional; off unless the CSM said yes
     if A.get("quiet_periods"): out["quiet_periods"] = list(A["quiet_periods"])
     if usage_on(A) and A.get("volume_name"):
         th = A.get("thresholds") or {}
@@ -1594,6 +1598,7 @@ def summary_md(A):
           f"- Tools: " + {"done": f"connected from {con.get('inbox')} (stack {con.get('stack')}); {con.get('use_cases') or ''}",
                           "fictional": (f"recorded as fictional sample data" + (f" at {con.get('inbox')}" if con.get('inbox') else "") + (f" (stack {con.get('stack')})" if con.get('stack') else "") + ": no real customer data is read until your company has approved it; then run /setup connect"),
                           "later": "no files connected yet: the questions come first. After apply, /setup connect adds one source at a time, starting with a customer list; /start then builds your first board"}[con["status"]],
+          "- Edit capture: " + ("on, reading only the draft files on this machine (python3 scripts/edit_capture.py status)" if A.get("edit_capture") is True else "off (a company that does not allow reading drafts or mail should leave it off; you can turn it on later in config/company.json)"),
           f"- Voice: {len(A.get('voice') or [])} of your emails" + ("" if A.get("voice") else " (none yet: drafts use the house rules)"),
           f"- Deck brand: {'guide ' + br['guide'] if br.get('guide') else 'Canva template ' + br['canva_template'] if br.get('canva_template') else 'the neutral default'}",
           "- Outward actions: all parked until you switch each one on in config/permissions.json", "",

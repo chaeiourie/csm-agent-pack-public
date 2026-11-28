@@ -9,7 +9,7 @@ expansion triggers (one per add-on that answers a ticket category: E-02, E-03, t
 old company name, and, when given, the core features and the platform-capability phrases. Optional keys (written by
 the set-up interview, scripts/setup_interview.py): unit {singular, plural, live_word, live_noun}, expiring_dependencies
 [{id, name, field, playbook, column}], speaker_marker, segment {rule: top_n|column|list, ...}, bundling_suites,
-platform_vendors, plan_tiers, telemetry_cadence (daily|weekly|monthly -> adoption.telemetry_cadence), usage {volume_unit,
+platform_vendors, plan_tiers, edit_capture {enabled, source} (optional; off unless the CSM said yes), telemetry_cadence (daily|weekly|monthly -> adoption.telemetry_cadence), usage {volume_unit,
 value_basis, has_allowance, drop_pct_30d, rise_pct_30d} (value shown by a usage volume -> the usage block), profile (a value other than
 "dummy" also drops the pinned demo date), and threshold_changes
 {"section.key": number}: the only numbers that may move, because the CSM typed them. Every other threshold, point,
@@ -194,6 +194,7 @@ def build(ans, old):
     else: new.pop("channel", None)
     if ans.get("data_handling"): new["data_handling"] = dict(ans["data_handling"])      # the approval answer and where approved data may be kept
     else: new.pop("data_handling", None)
+    if ans.get("edit_capture"): new["edit_capture"] = {**(new.get("edit_capture") or {}), "enabled": True, "source": "files"}      # optional, the CSM said yes; otherwise the shipped "off" stays
     if "plan_tiers" in ans: new["plan_tiers"] = list(ans["plan_tiers"])      # context only: tiers are not add-ons and create no pitch play
     # How value shows by usage volume, and how often the usage export refreshes. These key names are the only ones: ingest, compute_metrics,
     # the triggers and profile_data read them through scripts/common.py (usage_settings, telemetry_max_age). Not given = not written (shipped behaviour).
