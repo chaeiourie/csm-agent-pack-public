@@ -50,7 +50,7 @@ def answer_all(root, answers, label):
 COMMON_C = [("pillars", json.dumps([{"name": "Payments APIs", "scope": "Gateway and payment APIs", "keywords": ["api gateway", "payments api"]}])),
             ("competitors", "Gatewright"), ("competitor_details", "yes"), ("platforms", "none"), ("publications", "none"), ("own_site", "none"),
             ("feeds", "none"), ("positioning", "none"), ("brief_delivery", "monday 07:30"), ("brief_tone", "yes"), ("brief_spend", "0")]
-TAIL = [("voice", "skip"), ("brand", "default"), ("confirm", "yes")]
+TAIL = [("voice", "skip"), ("edit_capture", "no"), ("brand", "default"), ("confirm", "yes")]
 
 # ---------------------------------------------------------------- 1 a usage-priced company
 r1 = copy("veritrail")

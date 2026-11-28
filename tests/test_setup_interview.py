@@ -81,7 +81,7 @@ ANSWERS2 = [
     ("positioning", json.dumps([{"title": "Why Brindlemark", "url": "https://brindlemark.example/why"}])),
     ("brief_delivery", "tuesday 08:15, me and my manager"), ("brief_tone", "yes"), ("brief_spend", "3"),
     ("ai_approval", "yes"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_brindlemark", "stack": "inbox-brindlemark", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"})),
-    ("voice", json.dumps(["Hi Ada,\n\nYour payment run for November is ready to approve.\n\nRobin"])), ("brand", "default"), ("confirm", "yes")]
+    ("voice", json.dumps(["Hi Ada,\n\nYour payment run for November is ready to approve.\n\nRobin"])), ("edit_capture", "no"), ("brand", "default"), ("confirm", "yes")]
 
 first = nxt()
 check("next: the first question carries the time budget (under 30 minutes) and its stage", first["id"] == "company" and "30 minutes" in first.get("intro", "") and first.get("stage_start"), first)

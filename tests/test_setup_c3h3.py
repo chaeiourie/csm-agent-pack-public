@@ -57,7 +57,7 @@ check("competitors given as {name: {website}} are accepted", [c["name"] for c in
 
 for q, a in [("approval_dummy", "")]: pass
 # the questions not asked
-check("brief_tone, brief_spend and platform_phrases are defaults, not asked", all(x not in [p["id"] for p in si.ASKED] for x in ("brief_tone", "brief_spend", "platform_phrases")) and len(si.ASKED) <= 38, len(si.ASKED))
+check("brief_tone, brief_spend and platform_phrases are defaults, not asked", all(x not in [p["id"] for p in si.ASKED] for x in ("brief_tone", "brief_spend", "platform_phrases")) and len(si.ASKED) <= 39, len(si.ASKED))
 check("the stage minutes add up to the 30 the docs say", sum(m for _, _, m in si.STAGES) == 30)
 # approval keeps the storage words
 rc, out = run("answer", "ai_approval", "yes, approved, stored in our EU tenant")

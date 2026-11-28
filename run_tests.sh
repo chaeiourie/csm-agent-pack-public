@@ -52,6 +52,7 @@ python3 tests/test_run_cost.py
 python3 tests/test_run_tracker.py         # the run tracker refuses a daily or weekly step taken out of order
 python3 tests/test_today.py                # the morning view: one page, in the order to look
 python3 tests/test_edit_capture.py       # edit capture: optional, off by default, never records a decision
+python3 tests/test_setup_edit_capture.py # the optional set-up question for edit capture, off by default
 python3 tests/test_fetch_brief_branch.py
 python3 tests/test_why.py
 python3 tests/test_status_honesty.py
