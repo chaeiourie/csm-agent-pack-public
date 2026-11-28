@@ -38,7 +38,8 @@ check("/prep routes leave-behind to the command and keeps its other procedures",
 check("/prep deck mode places a leave-behind in Canva too", "leave-behind (3 to 6)" in prep)
 check("the drafter has a marked leave-behind section, apart from the others, and reads the skill", "# Leave-behind deck (requested with /prep <account> leave-behind)" in drafter and "leave-behind section: WP8" in drafter and "leave-behind for a requested leave-behind deck" in drafter)
 sec = drafter.split("# Leave-behind deck (requested", 1)[1].split("\n# ", 1)[0]
-check("the section keeps it unsent, the plan's four parts, no invented meeting and no commercial wording", "Never send" in sec and "D26" in sec and "recap_source" in sec and "no price" in sec.lower() and "no record of meetings" in sec)
+proc = skill.split("## Drafter procedure", 1)[1]
+check("the drafter points at the skill's procedure, which keeps it unsent, the plan's four parts, no invented meeting and no commercial wording", "Drafter procedure" in sec and "Never send" in proc and "D26" in proc and "recap_source" in proc and "no price" in proc.lower() and "no record of meetings" in proc)
 check("the section does not let the request force a deck", "decline in the plan" in sec)
 check("D27b also guards the leave-behind skill's example", "leave-behind" in (ROOT / "scripts/draft_lib.py").read_text())
 loaders = [p.name for p in (ROOT / "scripts").glob("*.py") if ".claude/skills/leave-behind" in p.read_text() and p.name not in ("package_plugin.py", "draft_lib.py")]
