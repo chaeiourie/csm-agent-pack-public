@@ -28,6 +28,7 @@ python3 tests/test_deck_samples.py
 python3 tests/test_render_deck_kinds.py
 python3 tests/test_meeting_deck.py        # meeting decks: skill, /prep meeting <purpose>, drafter section, purpose rules
 python3 tests/test_agent_limits.py        # every agent has a turn ceiling; verifier and gatekeeper stay on opus
+python3 tests/test_cost_hook.py          # the SubagentStop hook writes one cost row per pack agent from its transcript, and never blocks
 python3 tests/test_leave_behind.py        # leave-behind decks: skill, /prep leave-behind, drafter section, readable-alone rules, the published sample
 python3 tests/test_run_profiles.py        # run profiles, the scan plan and the spending cap
 python3 tests/test_risk.py

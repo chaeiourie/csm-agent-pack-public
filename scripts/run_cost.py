@@ -4,6 +4,7 @@
 Usage: python3 scripts/run_cost.py check [--day <date>]     against the spending cap (config/run_profile.local.json, set with scripts/run_profile.py cap): exit 2 and STOP when reached
        python3 scripts/run_cost.py record --agent <name> --model <m> --tokens <n> --seconds <s> [--accounts <k>] [--day <date>]
        python3 scripts/run_cost.py summary [--day <date>]
+       python3 scripts/run_cost.py from-transcript <subagent transcript .jsonl> --agent <name> [--agent-id <id>] [--day <date>]
 
 record appends one line to state/run_costs.jsonl; the orchestrator calls it after each agent with what the call reported.
 summary prints calls, tokens and minutes per agent and in total, as the calls reported them.
@@ -23,6 +24,46 @@ def record(args):
     p = ROOT / LOG; p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a") as f: f.write(json.dumps(row) + "\n")
     print(f"recorded: {row['agent']} {row['model']} {row['tokens']} tokens, {row['seconds']} s")
+
+def usage_from_transcript(path):
+    """(model, new_tokens, cache_read_tokens, seconds) from one subagent transcript, or None when it holds no usage.
+    A reply written in several blocks repeats its usage on every block, so each API message counts once (by message id).
+    new_tokens = input + output + cache-creation tokens; cache reads are kept apart because the same cached context is re-read on every turn."""
+    seen, stamps, model = {}, [], None
+    with open(path, errors="replace") as f:
+        for line in f:
+            try: r = json.loads(line)
+            except ValueError: continue
+            m = r.get("message") if isinstance(r, dict) else None
+            if r.get("timestamp"): stamps.append(r["timestamp"])
+            if isinstance(m, dict) and isinstance(m.get("usage"), dict):
+                seen[m.get("id") or r.get("uuid")] = m["usage"]; model = m.get("model") or model
+    if not seen: return None
+    g = lambda u, k: u.get(k) if isinstance(u.get(k), int) else 0
+    new = sum(g(u, "input_tokens") + g(u, "output_tokens") + g(u, "cache_creation_input_tokens") for u in seen.values())
+    cached = sum(g(u, "cache_read_input_tokens") for u in seen.values())
+    from datetime import datetime
+    try:
+        ts = [datetime.fromisoformat(s.replace("Z", "+00:00")) for s in stamps]; secs = (max(ts) - min(ts)).total_seconds()
+    except ValueError: secs = 0.0
+    return model or "unknown", new, cached, round(secs, 1)
+
+def from_transcript(args):
+    """Record one finished subagent call from its own transcript. Idempotent per agent id: a call that stops twice adds only what it used since the last row."""
+    path = args[0] if args and not args[0].startswith("--") else None
+    agent = flag(args, "--agent"); aid = flag(args, "--agent-id")
+    if not path or not agent: raise SystemExit("STOP: from-transcript needs a transcript path and --agent <name>.")
+    u = usage_from_transcript(path)
+    if not u: print("nothing to record: no usage in that transcript"); return
+    model, new, cached, secs = u
+    prior = [r for r in read_jsonl(LOG) if aid and r.get("agent_id") == aid]
+    new_d = new - sum(r["tokens"] for r in prior); cached_d = cached - sum(r.get("cache_read_tokens", 0) for r in prior); secs_d = max(0.0, secs - sum(r["seconds"] for r in prior))
+    if new_d <= 0: print("already recorded"); return
+    row = {"date": flag(args, "--day") or today().isoformat(), "agent": agent, "model": model, "tokens": new_d, "cache_read_tokens": max(cached_d, 0), "seconds": round(secs_d, 1), "source": "hook"}
+    if aid: row["agent_id"] = aid
+    p = ROOT / LOG; p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a") as f: f.write(json.dumps(row) + "\n")
+    print(f"recorded: {agent} {model} {new_d} tokens (+{row['cache_read_tokens']} cache reads), {row['seconds']} s")
 
 def summary(day=None):
     """{day, agents: [{agent, models, calls, tokens, minutes, accounts}], total: {calls, tokens, minutes}}. None when nothing was recorded."""
@@ -63,6 +104,7 @@ if __name__ == "__main__":
             print("STOP: your spending cap is reached (" + "; ".join(c["reached"]) + "). Make no further agent call in this run. Report what finished and what did not, "
                   "run python3 scripts/scribe.py only if drafts are already verified, and tell the CSM to raise the cap (python3 scripts/run_profile.py cap) or choose a lighter profile to finish."); sys.exit(2)
         else: print(f"within your cap: {c['calls']} agent call(s), {c['tokens']:,} tokens recorded against " + ", ".join(f"{k} {v:,}" for k, v in c["cap"].items()))
+    elif a[:1] == ["from-transcript"]: from_transcript(a[1:])
     elif a[:1] == ["summary"]:
         s = summary(flag(a, "--day"))
         if not s: print(f"nothing recorded for {flag(a, '--day') or today().isoformat()} in {LOG}"); sys.exit(0)
