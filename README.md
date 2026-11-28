@@ -200,4 +200,4 @@ A missing field is a finding. Whatever cannot be assessed is listed in `state/ca
 | What must not be forgotten | [`CAVEATS.md`](CAVEATS.md) |
 | For people who maintain the pack | [`docs/FOR_BUILDERS.md`](docs/FOR_BUILDERS.md) |
 
-Tests run on every pull request and on every push to `main` (`.github/workflows/tests.yml` runs `./run_tests.sh`).
+Tests run on every pull request (Python 3.11) and on every push to `main` (3.11 and 3.12); `.github/workflows/tests.yml` runs `./run_tests.sh`. This keeps the repository well inside GitHub's free Actions minutes.
