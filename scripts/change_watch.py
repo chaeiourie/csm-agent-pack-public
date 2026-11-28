@@ -15,7 +15,7 @@
       file, marked carried_from <date>, with their status, severity and evidence dates unchanged. Never a candidate, never an
       R-BAND (the score writes those), never across a rules change.
 
-An account is reviewed when any of seven reasons holds:
+An account is reviewed when any of these eleven reasons holds:
   record   a record of the account changed (a hash per record per source of data/accounts/<id>.json; ticket text from the case
            export, transcripts and web profiles by file content). Sources in watch.rule_only_sources (telemetry) are listed
            but flag nothing alone: only rules read them, and a change that matters shows up as `clock`.
@@ -24,9 +24,18 @@ An account is reviewed when any of seven reasons holds:
   trend    the set of today's trend candidates for the account (trigger id and severity, from signals/trend/<today>.candidates.jsonl)
            differs from the set stored at the previous run: "trend: T-01 new". The first run with trend candidates has nothing
            to compare and reviews nobody for it (said once in the summary); no file for today means this reason is not assessed
+  quiet    the set of today's quiet-risk indicators for the account (signals/quiet/<today>.candidates.jsonl, built here by quiet_risk.py) differs
+           from the set stored at the previous run: "quiet: Q-01 new". No earlier set, or no file today: nothing to compare, said in the summary
+  silent   no record of the account changed, in any source but watch.rule_only_sources, for watch.silent_days (default 5) days. A silent account is not
+           a safe one: it is fully reviewed once its last full review is silent_days old, so a silent account is looked at every silent_days (an account
+           that changes is looked at when it changes, and every max_carry_days). The reason says how long. The same words are put in `why` on every
+           day of silence, even on a day when the review is raised for another reason.
+           Not raised on a day when no account changed anywhere (a feed that did not refresh looks like silence everywhere; that is said, not guessed).
+           The clock starts at the first watched run, so the first silent review comes silent_days after the watch is switched on
   rules    a hash of the rule sections of config/company.json, the status profile, and the analysts' agent and skill files changed
   stale    the last full review is watch.max_carry_days old or more, or it is the account's day in the weekly sweep (stable hash of its id)
   always   white glove; not green (red or yellow) at the previous run; an injection flag
+  no_prior the previous run left no reviewed risk file, so there is nothing to carry forward: every account is reviewed
   first_run, watch_off   no earlier snapshot; or watch.enabled is false in config/company.json (then every account is reviewed and carry does nothing)
 """
 import hashlib, json, re, subprocess, sys
@@ -34,6 +43,7 @@ from datetime import date
 from common import candidates_kept, ROOT, today, load_json, accounts, read_jsonl, write_jsonl, flag, brief, caps, first_words
 import brief_match, keyword_hits
 
+QUIET_CMD = ["scripts/quiet_risk.py"]
 KINDS = {"adoption": ("adoption-monitor", ["scripts/adoption_triggers.py"]), "risk": ("risk-sentinel", ["scripts/compute_risk.py", "candidates"]),
          "expansion": ("expansion-scout", ["scripts/expansion_triggers.py"])}
 SOURCE_OF = {**dict.fromkeys(["name", "segment", "industry", "country", "website", "employees", "ae_owner", "arr", "contract_start", "renewal", "channel_model",
@@ -44,8 +54,8 @@ SKIP = {"account_id", "segment_source", "contract_start_source", "brief", "fresh
 RULE_SECTIONS = ["risk", "expansion", "health", "adoption", "competitors", "ticket_categories"]
 RULE_FILES = ["config/status_profile.json"] + [f".claude/agents/{a}.md" for a in ("adoption-monitor", "risk-sentinel", "expansion-scout")] + \
              [f".claude/skills/{s}/SKILL.md" for s in ("adoption-triggers", "risk-triggers", "transcript-scan", "brief-match", "ticket-clustering", "evidence-rules", "segment-rules", "roi-case")]
-ORDER = ["first_run", "watch_off", "rules", "record", "market", "clock", "trend", "stale", "always"]
-DEFAULTS = {"enabled": False, "max_carry_days": 7, "rule_only_sources": ["telemetry"]}
+ORDER = ["first_run", "watch_off", "no_prior", "rules", "record", "market", "clock", "trend", "quiet", "silent", "stale", "always"]
+DEFAULTS = {"enabled": False, "max_carry_days": 7, "rule_only_sources": ["telemetry"], "silent_days": 5}
 DATE_TAIL = re.compile(r"-\d{4}-\d{2}-\d{2}$")          # signal ids carry the run date; a key must not change with the calendar alone
 
 def h(o): return hashlib.sha256(json.dumps(o, sort_keys=True, default=str).encode()).hexdigest()[:16]
@@ -112,6 +122,14 @@ def trend_change(before, after):
     return [f"{t} new" for t in sorted(set(after) - set(before))] + [f"{t} gone" for t in sorted(set(before) - set(after))] + \
            [f"{t} {before[t]} to {after[t]}" for t in sorted(set(before) & set(after)) if before[t] != after[t]]
 
+def quiet_sets(day):
+    """{account id: {indicator id: points}} from today's quiet-risk candidates, or None when there is no file for today (not assessed)."""
+    p = ROOT / f"signals/quiet/{day}.candidates.jsonl"
+    if not p.is_file(): return None
+    out = {}
+    for s in read_jsonl(p): out.setdefault(s["account_id"], {})[s["trigger_id"]] = s.get("severity")
+    return out
+
 def settings():
     return {**DEFAULTS, **((load_json("config/company.json") or {}).get("watch") or {})}
 
@@ -146,12 +164,20 @@ def plan(build=True, market_all=False):
             if why: kept.append(f"{kind} candidates were not rebuilt: {why}, and a rebuild would wipe it. The candidates already there are used."); continue
             r = subprocess.run([sys.executable, *cmd], cwd=ROOT, capture_output=True, text=True)
             if r.returncode: sys.exit(f"STOP: {' '.join(cmd)} failed:\n{(r.stdout + r.stderr)[-600:]}")
+    if build:
+        why = candidates_kept("quiet", day)
+        if why: kept.append(f"quiet-risk candidates were not rebuilt: {why}. The candidates already there are used.")
+        else:
+            r = subprocess.run([sys.executable, *QUIET_CMD], cwd=ROOT, capture_output=True, text=True)
+            if r.returncode: kept.append(f"quiet_risk.py failed ({(r.stdout + r.stderr)[-200:].strip()}): quiet-risk changes are not assessed this run")
     snaps = sorted(p.stem for p in (ROOT / "state/watch").glob("*.json") if p.stem < day) if (ROOT / "state/watch").is_dir() else []
     prev = snaps[-1] if snaps else None
     old = load_json(f"state/watch/{prev}.json") if prev else None; prev_plan = load_json(f"state/review_plan/{prev}.json") if prev else None
     accs, cases, week = accounts(), keyword_hits.cases_by_account(), brief()
     rh = rules_hash(); bh = h(load_json(f"{caps()['inbox']}/brief/week.json")) if week else None
-    trend = trend_sets(day); old_trend = (old or {}).get("trend")
+    trend = trend_sets(day); old_trend = (old or {}).get("trend"); quiet = quiet_sets(day); old_quiet = (old or {}).get("quiet")
+    silent_days = int(w["silent_days"])
+    no_prior = bool(prev) and not (ROOT / f"signals/risk/{prev}.jsonl").is_file()
     cands, has = cand_keys(day); was = status_at(prev); rule_only = set(w["rule_only_sources"])
     rules_changed = bool(old) and old["rules_hash"] != rh
     brief_changed = week is not None and (market_all or (bool(old) and old.get("brief_hash") != bh))
@@ -159,16 +185,25 @@ def plan(build=True, market_all=False):
          "brief_week": (week or {}).get("week"), "market_all": market_all, "accounts": {}, "notes": list(kept)}
     snap = {"date": day, "rules_hash": rh, "brief_hash": bh, "accounts": {}}
     if trend is not None: snap["trend"] = trend
+    if quiet is not None: snap["quiet"] = quiet
+    fps = {aid: {s: {r: h(resolve(x)) for r, x in rs.items()} for s, rs in rows_of(a, cases).items()} for aid, a in accs.items()}
+    olds = (old or {}).get("accounts") or {}
+    recs = {aid: diff(olds[aid]["fp"], fps[aid]) for aid in accs if aid in olds}
+    moved = {aid for aid, r in recs.items() if any(s not in rule_only for s in r)}
+    feed_dead = bool(old) and bool(recs) and not moved       # nobody changed anywhere: the exports probably did not refresh
     for aid, a in accs.items():
-        fp = {s: {r: h(resolve(x)) for r, x in rs.items()} for s, rs in rows_of(a, cases).items()}
-        o = ((old or {}).get("accounts") or {}).get(aid)
+        fp = fps[aid]
+        o = olds.get(aid)
+        last_change = day if (not o or aid in moved) else (o.get("last_change") or o.get("last_review") or prev)
         last = (prev if ((prev_plan or {}).get("accounts") or {}).get(aid, {}).get("review") else o.get("last_review")) if o else None
         reasons, ch, why = [], {}, []
+        idle = (now - date.fromisoformat(last_change)).days
         if not w["enabled"]: reasons.append("watch_off")
         elif not o: reasons.append("first_run")
+        elif no_prior: reasons.append("no_prior"); why.append(f"no reviewed risk file for {prev}: nothing to carry")
         else:
             if rules_changed: reasons.append("rules")
-            rec = diff(o["fp"], fp)
+            rec = recs[aid]
             if rec: ch["record"] = rec
             if any(s not in rule_only for s in rec): reasons.append("record")
             if brief_changed:
@@ -179,6 +214,12 @@ def plan(build=True, market_all=False):
             if trend is not None and old_trend is not None:
                 tc = trend_change(old_trend.get(aid, {}), trend.get(aid, {}))
                 if tc: reasons.append("trend"); ch["trend"] = tc; why.append("trend: " + ", ".join(tc))
+            if quiet is not None and old_quiet is not None:
+                qc = trend_change(old_quiet.get(aid, {}), quiet.get(aid, {}))
+                if qc: reasons.append("quiet"); ch["quiet"] = qc; why.append("quiet: " + ", ".join(qc))
+            if idle >= silent_days and not feed_dead:
+                why.append(f"silent: no record changed for {idle} days (since {last_change})")
+                if last is None or (now - date.fromisoformat(last)).days >= silent_days: reasons.append("silent")
             sweep = int(hashlib.sha256(aid.encode()).hexdigest(), 16) % N == now.toordinal() % N
             if last is None or (now - date.fromisoformat(last)).days >= N or sweep: reasons.append("stale"); why.append("weekly sweep day" if sweep else f"last full review {last}")
         if a["segment"] == "white_glove": why.append("white glove")
@@ -187,10 +228,14 @@ def plan(build=True, market_all=False):
         if w["enabled"] and any(x in ("white glove", "injection flag") or x.startswith("status at") for x in why): reasons.append("always")
         triage = "pending" if reasons == ["record"] else None
         p["accounts"][aid] = {"name": a["name"], "segment": a["segment"], "review": bool(reasons), "reasons": reasons, "why": why, "changes": ch,
-                              "triage": triage, "last_full_review": last, "has_candidates": sorted(has.get(aid, ()))}
-        snap["accounts"][aid] = {"fp": fp, "cand": cands.get(aid, {}), "last_review": last}
-    quiet = sum(1 for e in p["accounts"].values() if "record" in e["changes"] and "record" not in e["reasons"])
-    if quiet: p["notes"].append(f"{quiet} account(s) changed only in {', '.join(sorted(rule_only))}: read by rules only, so a change that matters shows up as clock")
+                              "triage": triage, "last_full_review": last, "idle_days": idle, "has_candidates": sorted(has.get(aid, ()))}
+        snap["accounts"][aid] = {"fp": fp, "cand": cands.get(aid, {}), "last_review": last, "last_change": last_change}
+    n_rule_only = sum(1 for e in p["accounts"].values() if "record" in e["changes"] and "record" not in e["reasons"])
+    if feed_dead: p["notes"].append("no account changed in any source since the previous run: the exports may not have refreshed. Silent reviews are not raised today (the weekly sweep still runs). Check the export dates")
+    if w["enabled"] and quiet is None: p["notes"].append("quiet-risk candidates are not available today: quiet changes are not assessed this run")
+    elif quiet is not None and old is not None and old_quiet is None: p["notes"].append("quiet-risk candidates today but the previous run stored none: nothing to compare, so no account is reviewed for quiet this run")
+    if no_prior: p["notes"].append(f"signals/risk/{prev}.jsonl is missing: the previous run left no reviewed decisions, so every account is reviewed and nothing is carried")
+    if n_rule_only: p["notes"].append(f"{n_rule_only} account(s) changed only in {', '.join(sorted(rule_only))}: read by rules only, so a change that matters shows up as clock")
     if trend is not None and old is not None and old_trend is None: p["notes"].append("trend candidates today but the previous run stored none: nothing to compare, so no account is reviewed for trend this run")
     if p["rules_changed"]: p["notes"].append("rules changed: every account is reviewed and nothing is carried")
     if brief_changed and week is not None:
@@ -206,6 +251,8 @@ def plan(build=True, market_all=False):
     for agent, ids in p["analysts"].items(): print(f"{agent}: {len(ids)} account(s)")
     for aid, e in p["accounts"].items():
         if e["triage"] == "pending": print(f"triage: {aid} {e['name']}: run change_watch.py show --account {aid}, then mark it material or routine")
+    for aid, e in p["accounts"].items():
+        if "silent" in e["reasons"] or "quiet" in e["reasons"]: print(f"{'silent' if 'silent' in e['reasons'] else 'quiet'}: {aid} {e['name']}: {'; '.join(x for x in e['why'] if x.startswith(('silent', 'quiet')))}")
     for n in p["notes"]: print(f"note: {n}")
     return p
 

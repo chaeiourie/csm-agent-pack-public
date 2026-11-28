@@ -63,7 +63,7 @@ A candidate's `summary` is written by a script before any model reads the eviden
 | Reads | `config/api_sources/` (pulls with `api_pull.py --since last`), the plan and the changed rows only through `scripts/change_watch.py plan` and `show` |
 | Writes | marks through `scripts/change_watch.py mark` (the plan in `state/review_plan/`); runs `ingest.py` and `compute_metrics.py` after a pull |
 | Never | writes signals, statuses, scores or plans by hand; marks an account with a reason other than `record`; reads `data/accounts/` or a transcript directly; states a number or date the script did not print |
-| Set-up answers that change it | the tools connected in stage d (which sources it pulls); `watch.enabled` stays off until the owner turns it on |
+| Set-up answers that change it | the tools connected in stage d (which sources it pulls); `watch.enabled` is on by default (docs/WATCH.md); the owner can turn it off |
 
 ## engagement-drafter
 

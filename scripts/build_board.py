@@ -119,6 +119,12 @@ def build(out=None):
     labels = H.labels(company()); hist = load_json(H.HISTORY, {}); accs = h["accounts"]
     prev, since, week = movement(hist, day); sigs = signals_for(day)
     tr = {aid: trend_of(aid) for aid in accs}
+    rplan = load_json(f"state/review_plan/{day}.json") or {}
+    def carried_note(aid):
+        """Said on the account, so a skipped account is never mistaken for a reviewed one: the day of the full review its decisions come from, and how long nothing changed."""
+        e = (rplan.get("accounts") or {}).get(aid)
+        if not rplan.get("enabled") or not e or e.get("review"): return ""
+        return f"Carried forward, not re-reviewed today: its signals come from the full review of {e.get('last_full_review') or 'not available'}. No record changed for {e.get('idle_days', 'not available')} day(s). The status, quiet-risk watch and risk register were still computed today."
     dcount = {k: sum(1 for a in accs if tr[a][0] == k) for k in H.DIRECTIONS}
     name = lambda aid: accs.get(aid, {}).get("account_name") or hist.get(aid, {}).get("account_name") or aid
     queue = load_json("actions/queue.json") or {}
@@ -177,7 +183,7 @@ def build(out=None):
                 "expansion_word": "enough evidence" if v["status"] == "green_expansion" else ("some, not enough yet" if v.get("expansion_points") else "none"),
                 "parked": ({**v["parked_expansion"], "note": plain.summary(v["parked_expansion"].get("note"))} if v.get("parked_expansion") else None),
                 "next_step": with_watch(aid, *steps(aid))[0], "also_step": with_watch(aid, *steps(aid))[1], "deck": plain.deck_for(day, aid), "decks": plain.decks_for(day, aid), "renewal": ren, "renewal_text": plain.renewal_text(ren),
-                "watch": aid in watch_ids, "battle_cards": cards_by_account.get(aid, []), "wins": (v.get("wins") or []) if aid in win_state else [], "win_state": win_state.get(aid), "direction": tr[aid][0], "direction_why": tr[aid][1], "spark": spark_values(aid), "trend_html": trend_line(tr[aid][0], tr[aid][2]), "signals": sg, "quiet": plain.quiet_notes(aid), "injections": [{**n_, "line": injection.line(n_)} for n_ in inj_by.get(aid, [])], "history": [r for r in hist.get(aid, {}).get("runs", [])][-10:]}
+                "watch": aid in watch_ids, "battle_cards": cards_by_account.get(aid, []), "wins": (v.get("wins") or []) if aid in win_state else [], "win_state": win_state.get(aid), "direction": tr[aid][0], "direction_why": tr[aid][1], "spark": spark_values(aid), "trend_html": trend_line(tr[aid][0], tr[aid][2]), "signals": sg, "carried": carried_note(aid), "quiet": plain.quiet_notes(aid), "injections": [{**n_, "line": injection.line(n_)} for n_ in inj_by.get(aid, [])], "history": [r for r in hist.get(aid, {}).get("runs", [])][-10:]}
     dc = load_json("state/data_checks.json") or {}
     dchecks = dc.get("checks") or [] if dc.get("date") == day else []
     fyi_rep, fyi_status = brief_match.load_report(day)
@@ -475,6 +481,7 @@ function detail(id, focus){
     ${(a.decks && a.decks.length) ? `<div><h4>Decks</h4>${a.decks.map(k => `<p class="small" data-deck-kind="${esc(k.kind)}" data-deck-ready="${k.ready ? '1' : '0'}"><b>${esc(k.label)}</b>${k.slides ? ` (${k.slides} slides)` : ''}: <a href="../${esc(k.pptx)}" data-deck="1">Open the deck</a>${k.pdf ? ` &middot; <a href="../${esc(k.pdf)}">PDF</a>` : ''}. Held for you: never sent.</p>`).join('')}</div>` : (a.deck ? `<div><h4>Deck</h4><p class="small"><a href="../${esc(a.deck)}" data-deck="1">Open the deck</a></p></div>` : '')}
     ${a.battle_cards.length ? `<div class="stack"><h4>Battle card${a.battle_cards.length > 1 ? 's' : ''} for this account</h4>${a.battle_cards.map(bcard).join('')}</div>` : ''}
     ${a.parked ? `<div class="note"><b>Parked expansion:</b> ${esc(a.parked.note)}. <span class="muted small">${a.parked.triggers.map(t => `<span class="tag" title="trigger code">${esc(t)}</span>`).join(' ')}</span></div>` : ''}
+    ${a.carried ? `<div class="note" data-carried="1"><b>Carried forward.</b> ${esc(a.carried)}</div>` : ''}
     ${(a.quiet || []).length ? `<div class="stack"><p class="muted small">${a.quiet.map(esc).join('<br>')}</p></div>` : ''}
     <div class="stack"><h4>Signals today (${a.signals.length}, dismissed ones not shown)</h4>${sigs || (D.unreviewed.length ? `<p class="muted small">Not assessed: ${esc(D.unreviewed.join(', '))} signals were not reviewed today, so an empty list is not good news.</p>` : '<p class="muted small">No open signal today.</p>')}</div>
     <div><h4>History</h4><div class="row">${a.history.map(r => `<span class="small">${esc(r.date)} ${badge(r.status)}</span>`).join('') || '<span class="muted small">not available</span>'}</div></div>
