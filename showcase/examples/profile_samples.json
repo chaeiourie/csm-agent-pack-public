@@ -19,6 +19,15 @@
      },
      "rows": [
       {
+       "agent": "change-watcher",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "on: unchanged accounts are carried forward",
+       "source": "estimate"
+      },
+      {
        "agent": "signal-triage",
        "floor": 0,
        "most": 1,
@@ -101,10 +110,10 @@
       }
      ],
      "total": {
-      "floor": 6,
-      "most": 28,
-      "tokens_floor": 120000,
-      "tokens_most": 1736000,
+      "floor": 7,
+      "most": 29,
+      "tokens_floor": 140000,
+      "tokens_most": 1798000,
       "all_measured": false
      }
     },
@@ -116,6 +125,15 @@
       "digest": 7
      },
      "rows": [
+      {
+       "agent": "change-watcher",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "on: unchanged accounts are carried forward",
+       "source": "estimate"
+      },
       {
        "agent": "signal-triage",
        "floor": 0,
@@ -217,10 +235,10 @@
       }
      ],
      "total": {
-      "floor": 12,
-      "most": 48,
-      "tokens_floor": 240000,
-      "tokens_most": 2976000,
+      "floor": 13,
+      "most": 49,
+      "tokens_floor": 260000,
+      "tokens_most": 3038000,
       "all_measured": false
      }
     },
@@ -232,6 +250,15 @@
       "digest": 7
      },
      "rows": [
+      {
+       "agent": "change-watcher",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "on: unchanged accounts are carried forward",
+       "source": "estimate"
+      },
       {
        "agent": "signal-triage",
        "floor": 0,
@@ -333,10 +360,10 @@
       }
      ],
      "total": {
-      "floor": 12,
-      "most": 65,
-      "tokens_floor": 240000,
-      "tokens_most": 4030000,
+      "floor": 13,
+      "most": 66,
+      "tokens_floor": 260000,
+      "tokens_most": 4092000,
       "all_measured": false
      }
     }
@@ -356,6 +383,15 @@
       "digest": 5
      },
      "rows": [
+      {
+       "agent": "change-watcher",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "on: unchanged accounts are carried forward",
+       "source": "estimate"
+      },
       {
        "agent": "signal-triage",
        "floor": 0,
@@ -439,10 +475,10 @@
       }
      ],
      "total": {
-      "floor": 6,
-      "most": 28,
-      "tokens_floor": 120000,
-      "tokens_most": 1736000,
+      "floor": 7,
+      "most": 29,
+      "tokens_floor": 140000,
+      "tokens_most": 1798000,
       "all_measured": false
      }
     },
@@ -454,6 +490,15 @@
       "digest": 7
      },
      "rows": [
+      {
+       "agent": "change-watcher",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "on: unchanged accounts are carried forward",
+       "source": "estimate"
+      },
       {
        "agent": "signal-triage",
        "floor": 0,
@@ -555,10 +600,10 @@
       }
      ],
      "total": {
-      "floor": 10,
-      "most": 48,
-      "tokens_floor": 200000,
-      "tokens_most": 2976000,
+      "floor": 11,
+      "most": 49,
+      "tokens_floor": 220000,
+      "tokens_most": 3038000,
       "all_measured": false
      }
     },
@@ -570,6 +615,15 @@
       "digest": 7
      },
      "rows": [
+      {
+       "agent": "change-watcher",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "on: unchanged accounts are carried forward",
+       "source": "estimate"
+      },
       {
        "agent": "signal-triage",
        "floor": 0,
@@ -671,10 +725,10 @@
       }
      ],
      "total": {
-      "floor": 10,
-      "most": 58,
-      "tokens_floor": 200000,
-      "tokens_most": 3596000,
+      "floor": 11,
+      "most": 59,
+      "tokens_floor": 220000,
+      "tokens_most": 3658000,
       "all_measured": false
      }
     }
@@ -756,6 +810,15 @@
       "digest": 5
      },
      "rows": [
+      {
+       "agent": "change-watcher",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "on: unchanged accounts are carried forward",
+       "source": "estimate"
+      },
       {
        "agent": "signal-triage",
        "floor": 0,
@@ -839,10 +902,10 @@
       }
      ],
      "total": {
-      "floor": 6,
-      "most": 28,
-      "tokens_floor": 120000,
-      "tokens_most": 1736000,
+      "floor": 7,
+      "most": 29,
+      "tokens_floor": 140000,
+      "tokens_most": 1798000,
       "all_measured": false
      }
     },
@@ -854,6 +917,15 @@
       "digest": 7
      },
      "rows": [
+      {
+       "agent": "change-watcher",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "on: unchanged accounts are carried forward",
+       "source": "estimate"
+      },
       {
        "agent": "signal-triage",
        "floor": 0,
@@ -955,10 +1027,10 @@
       }
      ],
      "total": {
-      "floor": 16,
-      "most": 48,
-      "tokens_floor": 320000,
-      "tokens_most": 2976000,
+      "floor": 17,
+      "most": 49,
+      "tokens_floor": 340000,
+      "tokens_most": 3038000,
       "all_measured": false
      }
     },
@@ -970,6 +1042,15 @@
       "digest": 7
      },
      "rows": [
+      {
+       "agent": "change-watcher",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "on: unchanged accounts are carried forward",
+       "source": "estimate"
+      },
       {
        "agent": "signal-triage",
        "floor": 0,
@@ -1071,10 +1152,10 @@
       }
      ],
      "total": {
-      "floor": 17,
-      "most": 64,
-      "tokens_floor": 340000,
-      "tokens_most": 3968000,
+      "floor": 18,
+      "most": 65,
+      "tokens_floor": 360000,
+      "tokens_most": 4030000,
       "all_measured": false
      }
     }
