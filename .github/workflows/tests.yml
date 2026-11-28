@@ -1,7 +1,9 @@
-# Runs every automated check (./run_tests.sh) on each pull request and on each push to main, on Python 3.11 (the oldest
-# the pack supports) and 3.12. tests/test_py311_syntax.py fails when syntax that only 3.12 accepts comes back.
+# Runs every automated check (./run_tests.sh) on each pull request and on each push to main. A pull request runs on Python
+# 3.11 only (the oldest the pack supports; tests/test_py311_syntax.py fails when syntax that only 3.12 accepts comes
+# back). A push to main runs on 3.11 and 3.12, so nothing reaches main untested on either. This halves the minutes a pull
+# request uses, and GitHub Actions minutes are a monthly allowance (see tests/test_ci_workflow.py).
 # No secrets and no network beyond the checkout and the pip install of requirements.txt (setup, not the tests
-# themselves). Read-only token. The suite takes roughly 20 minutes, so the timeout is generous.
+# themselves). Read-only token. The suite takes about 6 to 10 minutes a job; the timeout stops a hung run from using up minutes.
 name: Tests
 
 on:
@@ -21,11 +23,12 @@ jobs:
   tests:
     name: tests (Python ${{ matrix.python }})
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.11", "3.12"]
+        # pull request: 3.11 only; push to main: both
+        python: ${{ fromJSON(github.event_name == 'pull_request' && '["3.11"]' || '["3.11","3.12"]') }}
     steps:
       - uses: actions/checkout@v4
 
