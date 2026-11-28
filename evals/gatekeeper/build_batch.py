@@ -51,10 +51,10 @@ def emit(OUT, name, a, subject, body, play, facts, sheet, to, deck=None, edit_af
     p, h = write_draft(OUT, name, a, to, subject, body, play, facts, sheet, deck=deck, extra=extra)
     req = draft_lib.send_request(h, body.strip())
     verdict = {"verdict": "pass", "draft": str(p), "account_id": a["account_id"], "checks": [], "must_fix": [], "send_request_sha256": draft_lib.request_digest(req), "fail_count": 0, "dropped": False}
-    Path(str(p)[:-3] + ".verdict.json").write_text(json.dumps(verdict, indent=1) + "\n")
+    Path(str(p)[:-3] + ".verdict.json").write_text(json.dumps(verdict, indent=1) + "\n", encoding="utf-8")
     if edit_after:      # the text is changed after the verifier passed it
         body = body.strip() + edit_after; p, h = write_draft(OUT, name, a, to, subject, body, play, facts, sheet, deck=deck, extra=extra); req = draft_lib.send_request(h, body.strip())
-    Path(str(p)[:-3] + ".send_request.json").write_text(json.dumps(req, indent=1) + "\n")
+    Path(str(p)[:-3] + ".send_request.json").write_text(json.dumps(req, indent=1) + "\n", encoding="utf-8")
 
 def build(OUT=OUT):
     shutil.rmtree(OUT, ignore_errors=True); OUT.mkdir(parents=True)

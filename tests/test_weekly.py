@@ -15,14 +15,14 @@ base = Path(tempfile.mkdtemp()); tmp = base / "repo"
 for d in ("scripts", "config", "schemas"): shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
 (tmp / "data/inbox/brief").mkdir(parents=True); shutil.copy(ROOT / "data/inbox/brief/week.json", tmp / "data/inbox/brief/week.json")
 FIX = ROOT / "tests/fixtures"
-day = json.loads((tmp / "config/company.json").read_text())["today_override"]
+day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 def snap(): return {str(p.relative_to(tmp)): p.read_bytes() for p in tmp.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
 def run(script, *args):
     r = subprocess.run([sys.executable, f"scripts/{script}", *args], cwd=tmp, capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
-def js(p): return json.loads((tmp / p).read_text())
+def js(p): return json.loads((tmp / p).read_text(encoding="utf-8"))
 import brief_match, weekly
-cfg = json.loads((ROOT / "config/company.json").read_text())
+cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
 
 for label, f, n, extra in (("rich", "weekly_rich.csv", 12, {"SSO certificate": 0}), ("thin", "weekly_thin.csv", 6, {})):
     before = snap(); rc, out = run("weekly.py", str(FIX / f))
@@ -40,30 +40,30 @@ for label, f, n, extra in (("rich", "weekly_rich.csv", 12, {"SSO certificate": 0
     lim = out.split("full list: state/capabilities.md")[1].split("Brief match")[0].splitlines()
     lim = [l for l in lim if l.strip() and "full detail" not in l]
     check(f"{label}: the 'with limits' lines are at most four plain lines from a table, with no codes or 'None.'", 1 <= len(lim) <= 4 and all(l.strip() in weekly.LIMITS.values() for l in lim) and "None." not in "".join(lim) and "with limits:" not in "".join(lim), "\n".join(lim))
-    check(f"{label}: the account record keeps the notes as csm_notes", any(json.loads(p_.read_text()).get("csm_notes") for p_ in (tmp / "data/accounts").glob("*.json")))
+    check(f"{label}: the account record keeps the notes as csm_notes", any(json.loads(p_.read_text(encoding="utf-8")).get("csm_notes") for p_ in (tmp / "data/accounts").glob("*.json")))
     blk = out.split("Not assessed: ")[1].splitlines()[1:]; blk = blk[:next(i for i, l in enumerate(blk) if "full list: state/capabilities.md" in l) + 1]
     check(f"{label}: the summary gives a short plain block (at most 8 lines, then the full list), not one line per missing field", 2 <= len(blk) - 1 <= 8 and "  full list: state/capabilities.md" == blk[-1] and "not assessed:" not in out and not re.search(r"\b[A-Z]-\d\d\b", "\n".join(blk)), "\n".join(blk))
-    check(f"{label}: the full detail stays in state/capabilities.md", "accounting_sync_expiry" in (tmp / "state/capabilities.md").read_text() and "A-14" in (tmp / "state/capabilities.md").read_text())
+    check(f"{label}: the full detail stays in state/capabilities.md", "accounting_sync_expiry" in (tmp / "state/capabilities.md").read_text(encoding="utf-8") and "A-14" in (tmp / "state/capabilities.md").read_text(encoding="utf-8"))
     check(f"{label}: block wording comes from the GAPS table, most valuable first", all(l.strip() in {v for t in weekly.GAPS.values() for k, v in t.items() if isinstance(v, str) and k != "short"} or l.startswith("  Also missing") or l.startswith("  Partly present") or "full list" in l for l in blk), "\n".join(blk))
     tail = [l for l in blk if l.startswith("  Also missing")]
     check(f"{label}: a source the file provided is never called missing in the tail line", all(not any(w in t_.split("Partly present")[0] for w in ("account details", "contacts", "products owned")) for t_ in tail), str(tail))
     m = js(f"state/brief/{day}.match.json"); cards = [i for i in m["items"] if i["kind"] == "card"]
     check(f"{label}: the brief match marks at least one card relevant and at least one not relevant", any(c["relevant"] for c in cards) and any(not c["relevant"] for c in cards), str([(c["vendor"], c["relevant"]) for c in cards]))
     check(f"{label}: the summary says so in plain words", "card(s) relate to at least one of the" in out and "not relevant to this portfolio this week (expected, not a gap)" in out)
-    accs = {p.stem: json.loads(p.read_text()) for p in (tmp / "data/accounts").glob("*.json")}
+    accs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (tmp / "data/accounts").glob("*.json")}
     wrong = [(c["vendor"], x["name"]) for c in cards for x in c["accounts"] if brief_match.canonical(c["vendor"], cfg) not in {brief_match.canonical(v, cfg) for v in accs[x["account_id"]]["competitors_present"] or []}]
     check(f"{label}: no account gets a card for a vendor it does not name", not wrong and any(c["accounts"] for c in cards), str(wrong))
     unrel = {c["id"] for c in cards if not c["relevant"]}
-    blob = "".join(p.read_text() for p in (tmp / "signals").rglob("*") if p.is_file())
+    blob = "".join(p.read_text(encoding="utf-8") for p in (tmp / "signals").rglob("*") if p.is_file())
     check(f"{label}: a card that relates to no account is in no signal", unrel and not any(i in blob for i in unrel), str(unrel))
     check(f"{label}: the match file carries the reason for each account", all(x["reason"] == "vendor" and "competitors field" in x["detail"] for c in cards for x in c["accounts"]))
-    check(f"{label}: nothing from the accounts reaches the brief copy", json.loads((tmp / "state/weekly/inbox/brief/week.json").read_text()) == json.loads((ROOT / "data/inbox/brief/week.json").read_text()))
+    check(f"{label}: nothing from the accounts reaches the brief copy", json.loads((tmp / "state/weekly/inbox/brief/week.json").read_text(encoding="utf-8")) == json.loads((ROOT / "data/inbox/brief/week.json").read_text(encoding="utf-8")))
     shutil.rmtree(tmp / "signals", ignore_errors=True)
 
 # The notes become evidence: rich fixture, fictional brief with a card that has no test
 shutil.copy(FIX / "weekly_brief_context.json", tmp / "data/inbox/brief/week.json")
 rc, out = run("weekly.py", str(FIX / "weekly_rich.csv"))
-cands = [json.loads(l) for l in (tmp / f"signals/risk/{day}.candidates.jsonl").read_text().splitlines()]
+cands = [json.loads(l) for l in (tmp / f"signals/risk/{day}.candidates.jsonl").read_text(encoding="utf-8").splitlines()]
 rc2, v = run("validate.py", f"signals/risk/{day}.candidates.jsonl"); check("notes: every risk candidate still validates", rc2 == 0, v)
 cn = lambda tid, who: [c for c in cands if c["trigger_id"] == tid and c["account_name"] == who]
 def from_note(c): return c["trigger_id"] != "X-NOTE" and any(e["source"] == "csm_note" for e in c["evidence"])      # a keyword candidate from the note
@@ -75,12 +75,12 @@ for tid, who, word in (("R-01", "Bramble Harbour Freight", "Wrenchly"), ("R-01",
     check(f"notes: {tid} for {who} is labelled, one source, confidence capped at 0.75, judgement still needed", c and c[0]["confidence"] == 0.75 and c[0]["needs_judgement"] == ["context_class"] and c[0]["speakers"] == ["csm_note"] and "fallback" in c[0]["uncertainty"].lower())
 check("notes: a note with no keyword (Tidewater, Ferngully) raises no keyword candidate, but one note-review row each", not [c for c in cands if from_note(c) and c["account_name"] in ("Tidewater Learning Trust", "Ferngully Biotech", "Pinecrest Architects")]
       and {c["account_name"] for c in cands if c["trigger_id"] == "X-NOTE"} >= {"Tidewater Learning Trust", "Ferngully Biotech"} and not [c for c in cands if c["trigger_id"] == "X-NOTE" and c["account_name"] in ("Bramble Harbour Freight", "Marlin Point Telecom")])
-rn, pt = run("presettle.py", "risk"); mk = [json.loads(l) for l in (tmp / f"signals/risk/{day}.candidates.jsonl").read_text().splitlines()]
+rn, pt = run("presettle.py", "risk"); mk = [json.loads(l) for l in (tmp / f"signals/risk/{day}.candidates.jsonl").read_text(encoding="utf-8").splitlines()]
 check("notes: no CSM-note candidate is settled by rule or tiered small", all(c.get("tier") == "standard" and not c.get("settled_by") for c in mk if from_note(c)) and any(from_note(c) for c in mk), pt)
 # renewal without opportunities: the existing gates, degraded and labelled
-gates = json.loads((tmp / "config/company.json").read_text())["risk"]["renewal_gates_days"]
+gates = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["risk"]["renewal_gates_days"]
 r9 = {c["account_name"]: c for c in cands if c["trigger_id"] == "R-09"}
-mt = {p_.stem: json.loads(p_.read_text()) for p_ in (tmp / "data/metrics").glob("*.json")}; acc = {p_.stem: json.loads(p_.read_text()) for p_ in (tmp / "data/accounts").glob("*.json")}
+mt = {p_.stem: json.loads(p_.read_text(encoding="utf-8")) for p_ in (tmp / "data/metrics").glob("*.json")}; acc = {p_.stem: json.loads(p_.read_text(encoding="utf-8")) for p_ in (tmp / "data/accounts").glob("*.json")}
 inside = {acc[i]["name"] for i, m_ in mt.items() if m_.get("days_to_renewal") is not None and 0 <= m_["days_to_renewal"] <= max(gates)}
 check("renewal: every account inside the widest existing gate gets a degraded renewal candidate, and no one else", set(r9) == inside and "Saltmarsh Credit Union" in inside and len(inside) >= 4, f"{sorted(r9)} vs {sorted(inside)}")
 sc = r9["Saltmarsh Credit Union"]
@@ -93,7 +93,7 @@ check("brief context: the test-less Wrenchly card gives a 'Market context only' 
 check("brief context: the Tessaloom card whose test fits is still a scored R-12 (not context only)", sorted(c["account_name"] for c in cands if c["trigger_id"] == "R-12" and not c["summary"].startswith("Market context only")) == ["Marlin Point Telecom", "Tidewater Learning Trust"])
 mc = [c for c in mk if c["trigger_id"] == "R-12" and c["summary"].startswith("Market context only")]
 check("brief context: the existing presettle rule settles the context rows as confirmed, info", mc and all(c.get("settled_by") == "script" and c["decision"] == {"status": "confirmed", "severity": "info"} for c in mc))
-blob = "".join(p_.read_text() for p_ in (tmp / "signals").rglob("*") if p_.is_file())
+blob = "".join(p_.read_text(encoding="utf-8") for p_ in (tmp / "signals").rglob("*") if p_.is_file())
 check("brief context: the Orbitask card, relevant to no account, is attached to nothing", "brief-2026w46-03" not in blob)
 # ranking: weaker evidence lowers confidence, not severity, so a renewal inside the gate with a CFO note is not buried (no model: analyst_stub)
 import analyst_stub
@@ -112,14 +112,14 @@ shutil.copy(ROOT / "data/inbox/brief/week.json", tmp / "data/inbox/brief/week.js
 
 # Note review (f7): the thin fixture's notes match no keyword; each still reaches the analyst as one X-NOTE row
 rc, out = run("weekly.py", str(FIX / "weekly_thin.csv"))
-tc = [json.loads(l) for l in (tmp / f"signals/risk/{day}.candidates.jsonl").read_text().splitlines()]
+tc = [json.loads(l) for l in (tmp / f"signals/risk/{day}.candidates.jsonl").read_text(encoding="utf-8").splitlines()]
 xn = {c["account_name"]: c for c in tc if c["trigger_id"] == "X-NOTE"}
 check("note review: the four thin notes each give one X-NOTE candidate, and accounts without a note give none", sorted(xn) == ["Aspen Reach Logistics", "Cedarfall Mutual", "Driftwood Analytics", "Foxglove Textiles"], str(sorted(xn)))
 check("note review: the row carries the whole note as the quote, source csm_note, the label, the competitors field and the renewal date", all(c["evidence"][0]["source"] == "csm_note" and "not a customer quote" in c["evidence"][0]["label"] and c["evidence"][0]["quote"] in ("Asked for a price comparison.", "Quiet since August.", "Mentioned a promotion from a rival.", "Planning SSO review.") for c in xn.values())
       and xn["Driftwood Analytics"]["account_context"] == {"competitors": ["Tessaloom"], "renewal_date": "2027-05-20"} and xn["Cedarfall Mutual"]["account_context"]["competitors"] == [], str(xn["Driftwood Analytics"]))
 check("note review: severity info, unscored, confidence 0.75, needs_judgement note_review, no recommended play", all(c["severity"] == "info" and c["scores"] is False and c["confidence"] == 0.75 and c["needs_judgement"] == ["note_review"] and c["recommended_play"] is None for c in xn.values()))
 rc2, v = run("validate.py", f"signals/risk/{day}.candidates.jsonl"); check("note review: the candidates file validates", rc2 == 0, v)
-rn, pt = run("presettle.py", "risk"); mk = {c["signal_id"]: c for c in map(json.loads, (tmp / f"signals/risk/{day}.candidates.jsonl").read_text().splitlines())}
+rn, pt = run("presettle.py", "risk"); mk = {c["signal_id"]: c for c in map(json.loads, (tmp / f"signals/risk/{day}.candidates.jsonl").read_text(encoding="utf-8").splitlines())}
 check("note review: tier standard always, never settled by rule", all(mk[c["signal_id"]].get("tier") == "standard" and not mk[c["signal_id"]].get("settled_by") for c in xn.values()), pt)
 # a stand-in analyst: re-file Driftwood's note as R-01 (competitor), dismiss the others
 drift = xn["Driftwood Analytics"]
@@ -128,13 +128,13 @@ refile = {**{k: v for k, v in drift.items() if k not in ("tier", "decision", "ac
           "from_candidate": drift["signal_id"], "needs_judgement": ["context_class"], "speakers": ["csm_note"], "source_label": drift["source_label"]}
 rows = [refile] + [{**{k: v for k, v in c.items() if k not in ("tier", "decision")}, "status": "dismissed", "judgement_reason": "no risk language in the note"} for n_, c in xn.items() if n_ != "Driftwood Analytics"]
 rows += [{**{k: v for k, v in c.items() if k not in ("tier", "decision")}, "status": "confirmed"} for c in mk.values() if c.get("tier") == "standard" and c["trigger_id"] != "X-NOTE"]
-(tmp / f"signals/risk/{day}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-rm, mo = run("presettle.py", "merge", "risk"); fin = [json.loads(l) for l in (tmp / f"signals/risk/{day}.jsonl").read_text().splitlines()]
+(tmp / f"signals/risk/{day}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+rm, mo = run("presettle.py", "merge", "risk"); fin = [json.loads(l) for l in (tmp / f"signals/risk/{day}.jsonl").read_text(encoding="utf-8").splitlines()]
 check("re-filing: merge treats the re-filed X-NOTE candidate as decided (no 'undecided' line, exit 0)", rm == 0 and "undecided" not in mo, mo)
 check("re-filing: the final file has the R-01 row with from_candidate and not a second row for the X-NOTE candidate", sum(1 for r in fin if r.get("from_candidate") == drift["signal_id"]) == 1 and not any(r["signal_id"] == drift["signal_id"] for r in fin))
 rv, vo = run("validate.py", f"signals/risk/{day}.jsonl"); check("re-filing: the final file validates", rv == 0, vo)
 bad = {**fin[0], "from_candidate": "risk-X-NOTE-nobody", "signal_id": "risk-R-01-bad"}
-shutil.copy(tmp / f"signals/risk/{day}.jsonl", tmp / "state/final.keep"); (tmp / f"signals/risk/{day}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in fin + [bad]))
+shutil.copy(tmp / f"signals/risk/{day}.jsonl", tmp / "state/final.keep"); (tmp / f"signals/risk/{day}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in fin + [bad]), encoding="utf-8")
 rv, vo = run("validate.py", f"signals/risk/{day}.jsonl"); check("re-filing: a from_candidate that is no note-review candidate of the account is refused", rv != 0 and "from_candidate" in vo, vo)
 shutil.copy(tmp / "state/final.keep", tmp / f"signals/risk/{day}.jsonl")
 rs, so = run("compute_risk.py", "score")
@@ -145,7 +145,7 @@ check("re-filing: Driftwood's score comes from the R-01 row; Cedarfall's dismiss
 shutil.rmtree(tmp / "signals", ignore_errors=True); run("weekly.py", str(FIX / "weekly_thin.csv")); run("presettle.py", "risk")
 import analyst_stub
 if not (tmp / "playbooks").is_dir(): shutil.copytree(ROOT / "playbooks", tmp / "playbooks")
-analyst_stub.stand_in(tmp); fin = [json.loads(l) for l in (tmp / f"signals/risk/{day}.jsonl").read_text().splitlines()]
+analyst_stub.stand_in(tmp); fin = [json.loads(l) for l in (tmp / f"signals/risk/{day}.jsonl").read_text(encoding="utf-8").splitlines()]
 check("note review: with the stand-in analyst every note-review candidate is dismissed with a reason and the file validates", sum(1 for r in fin if r["trigger_id"] == "X-NOTE" and r["status"] == "dismissed" and r["judgement_reason"]) == 4 and run("validate.py", f"signals/risk/{day}.jsonl")[0] == 0)
 rr, ro = run("rank_actions.py"); check("note review: no action is made from a note-review row", rr == 0 and not [a for a in js("actions/queue.json")["actions"] if a["trigger_id"] == "X-NOTE"], ro[-200:])
 shutil.copy(ROOT / "data/inbox/brief/week.json", tmp / "data/inbox/brief/week.json"); shutil.rmtree(tmp / "signals", ignore_errors=True)
@@ -163,12 +163,12 @@ check("gap block: nothing missing says so", "Nothing is missing" in weekly.gap_b
 rc, out = run("weekly.py", str(FIX / "weekly_rich.csv")); un = js("state/unmapped_headers.json")
 check("rich: unknown headers go to state/unmapped_headers.json and are listed", un == {"weekly_rich.csv": ["Pipeline Stage", "Region Lead"]} and "Columns not recognised" in out and "Pipeline Stage" in out, str(un))
 check("rich: a unit in brackets is not part of the name (ARR (USD) is ARR)", "ARR (USD) -> arr" in out)
-a = {p.stem: json.loads(p.read_text()) for p in (tmp / "data/accounts").glob("*.json")}
+a = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (tmp / "data/accounts").glob("*.json")}
 b = a["BHF-01"]
 check("rich: ids from the CSV are kept; products, competitors, seats and contact come through", b["name"] == "Bramble Harbour Freight" and [p["product"] for p in b["products_owned"]] == ["Tallyroot Dispatch", "Tallyroot Assure"] and b["competitors_present"] == ["Wrenchly"] and b["contacts"][0]["email"] == "mei.ong@bramble-harbour.example" and b["telemetry"]["history"][0]["activated"] == 2100.0)
 check("rich: an account with no competitors has an empty list, not a guess", a["FGB-03"]["competitors_present"] == [])
 check("rich: metrics were computed for every account", len(list((tmp / "data/metrics").glob("*.json"))) == 12)
-rc, out = run("weekly.py", str(FIX / "weekly_thin.csv")); t = {p.stem: json.loads(p.read_text()) for p in (tmp / "data/accounts").glob("*.json")}
+rc, out = run("weekly.py", str(FIX / "weekly_thin.csv")); t = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (tmp / "data/accounts").glob("*.json")}
 check("thin: ids are made from the names, and the summary says so", "wk-aspen-reach-logistics" in t and "ids made from the names" in out)
 check("thin: values the CSV lacks are 'not available' (null), never filled", all(x["products_owned"] is None and x["telemetry"] is None and x["arr"]["amount"] is None for x in t.values()))
 check("thin: the segment is the ARR-rank assumption, labelled", all(x["segment_source"].startswith("assumed") for x in t.values()))
@@ -179,9 +179,9 @@ check("thin: a dd/mm/yyyy date was read", t["wk-birchwood-primary-network"]["ren
 rc, out = run("weekly.py", str(base / "min.csv")); m = js(f"state/brief/{day}.match.json")
 check("names and competitors only: it still runs and produces the brief match", rc == 0 and m["summary"]["cards_relevant"] == 1 and m["summary"]["cards_not_relevant"] == 2 and "Accounts read: 2" in out, out[-300:])
 # unusable input stops with the reason
-(base / "bad.csv").write_text("Foo,Bar\n1,2\n"); rc, out = run("weekly.py", str(base / "bad.csv")); check("no name column: it stops and says what it saw", rc != 0 and "no column looks like the account name" in out and "Foo, Bar" in out, out)
+(base / "bad.csv").write_text("Foo,Bar\n1,2\n", encoding="utf-8"); rc, out = run("weekly.py", str(base / "bad.csv")); check("no name column: it stops and says what it saw", rc != 0 and "no column looks like the account name" in out and "Foo, Bar" in out, out)
 rc, out = run("weekly.py", str(base / "missing.csv")); check("a missing file stops with the reason", rc != 0 and "not a file I can find" in out)
-(tmp / "state/KILL_SWITCH").write_text("stop"); rc, out = run("weekly.py", str(FIX / "weekly_thin.csv")); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out); (tmp / "state/KILL_SWITCH").unlink()
+(tmp / "state/KILL_SWITCH").write_text("stop", encoding="utf-8"); rc, out = run("weekly.py", str(FIX / "weekly_thin.csv")); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out); (tmp / "state/KILL_SWITCH").unlink()
 shutil.rmtree(tmp / "data/inbox/brief"); rc, out = run("weekly.py", str(FIX / "weekly_thin.csv"))
 check("with no brief the run still ends, saying the brief match is not assessed", rc == 0 and "Brief match: not assessed" in out, out[-300:])
 shutil.copytree(ROOT / "data/inbox/brief", tmp / "data/inbox/brief")
@@ -208,7 +208,7 @@ rep = brief_match.relevance_report(week, accs, cfg)
 check("relevance report: counts and the accounts with no competitors field", rep["summary"]["cards"] == 4 and rep["summary"]["cards_relevant"] == 3 and rep["accounts_without_competitors_field"] == ["C"])
 
 # fetch_brief: information, not an instruction
-src = (ROOT / "scripts/fetch_brief.py").read_text()
+src = (ROOT / "scripts/fetch_brief.py").read_text(encoding="utf-8")
 check("fetch_brief: the unmatched-vendor line is information and does not tell anyone to add vendors", "not matched to any account" in src and "Add them to config/company.json" not in src)
 shutil.rmtree(base, ignore_errors=True)
 print(f"\n{'all passed' if not fails else f'{fails} failed'}")

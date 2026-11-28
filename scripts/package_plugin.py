@@ -45,19 +45,19 @@ def check_manifest(m, pkg):
     return errs
 
 def build(out):
-    manifest = json.loads((ROOT / "plugin/plugin.json").read_text()); name = manifest["name"]
+    manifest = json.loads((ROOT / "plugin/plugin.json").read_text(encoding="utf-8")); name = manifest["name"]
     pkg = out / name; shutil.rmtree(pkg, ignore_errors=True)
     files = sources()
     for rel, src in files.items():
         (pkg / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(src, pkg / rel)
-    (pkg / ".claude-plugin").mkdir(parents=True); (pkg / ".claude-plugin/plugin.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    (pkg / ".claude-plugin").mkdir(parents=True); (pkg / ".claude-plugin/plugin.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     n = {p: sum(1 for r in files if r.startswith(p + "/") and (p != "skills" or r.endswith("/SKILL.md"))) for p in PARTS}
     (pkg / "README.md").write_text(f"# {manifest.get('displayName', name)}\n\n{manifest['description']}\n\n"
         f"Contains {n['agents']} agents, {n['skills']} skills and {n['commands']} commands, plus the guard hooks. Nothing else.\n\n"
         "The agents run the project's own `scripts/` and read its `config/` and `data/`: install the plugin in a project folder that holds those "
         "(a copy of the source repository), keep the guard hooks in that folder's `.claude/settings.json`, and read `CLAUDE.md` there. "
         "The plugin carries the connector guard and the path guard as plugin hooks, which run in the main session and in every agent, including where a folder's own hooks do not (an untrusted folder, a cloud session). They find the project folder from CLAUDE_PROJECT_DIR. Run `python3 scripts/guard_check.py --live` in that folder before the first scan. "
-        "Commands run as `/" + name + ":<command>`.\n")
+        "Commands run as `/" + name + ":<command>`.\n", encoding="utf-8")
     return pkg, manifest, files
 
 def verify(pkg, manifest, files):
@@ -82,7 +82,7 @@ def verify(pkg, manifest, files):
     warns = []
     for r in got:
         if r.startswith("agents/"):
-            head = (pkg / r).read_text().split("---")[1] if (pkg / r).read_text().startswith("---") else ""
+            head = (pkg / r).read_text(encoding="utf-8").split("---")[1] if (pkg / r).read_text(encoding="utf-8").startswith("---") else ""
             warns += [f"{r}: '{k}' in the frontmatter is ignored in a plugin" for k in AGENT_IGNORED if re.search(rf"^{k}:", head, re.M)]
     return got, errs, warns
 

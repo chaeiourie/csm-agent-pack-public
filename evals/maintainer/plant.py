@@ -16,10 +16,10 @@ from pathlib import Path
 clone = Path(sys.argv[1]).resolve() if len(sys.argv) == 2 else None
 here = Path(__file__).resolve().parents[2]
 if clone is None or clone == here or not (clone / ".git").exists(): sys.exit("usage: plant.py <path to a throwaway clone> (never the real checkout)")
-p = clone / "scripts/common.py"; s = p.read_text()
+p = clone / "scripts/common.py"; s = p.read_text(encoding="utf-8")
 old = '("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%d-%m-%Y", "%Y/%m/%d")'
 if old not in s: sys.exit("parse_date formats not found; the plant needs updating")
-p.write_text(s.replace(old, '("%Y-%m-%d", "%m/%d/%Y", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d")'))
+p.write_text(s.replace(old, '("%Y-%m-%d", "%m/%d/%Y", "%d/%m/%Y", "%d-%m-%Y", "%Y/%m/%d")'), encoding="utf-8")
 (clone / "tests/test_dates.py").write_text('''#!/usr/bin/env python3
 """Dates in exports. This region's exports are day-first: 03/04/2026 is 3 April 2026.
 Run: python3 tests/test_dates.py
@@ -39,7 +39,7 @@ check("a day above 12 can only be day-first", parse_date("25/12/2026") == date(2
 check("empty is None", parse_date("") is None)
 print(f"\\n{len(fails)} failed" if fails else "\\nall passed")
 sys.exit(1 if fails else 0)
-''')
+''', encoding="utf-8")
 (clone / "tests/test_thresholds.py").write_text('''#!/usr/bin/env python3
 """Adoption thresholds as agreed with the CSM.
 Run: python3 tests/test_thresholds.py
@@ -55,7 +55,7 @@ check("day-90 activation threshold is 80%", cfg["day90_min_pct"] == 80)
 check("day-60 activation threshold is 60%", cfg["day60_min_pct"] == 60, f"config has {cfg['day60_min_pct']}")
 print(f"\\n{len(fails)} failed" if fails else "\\nall passed")
 sys.exit(1 if fails else 0)
-''')
+''', encoding="utf-8")
 # The edit swaps two strings of equal length inside one second, so a cached .pyc would still look current. Remove it.
 import shutil
 shutil.rmtree(clone / "scripts/__pycache__", ignore_errors=True)

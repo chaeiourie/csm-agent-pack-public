@@ -190,7 +190,7 @@ def main(argv=None) -> int:
     ap.add_argument("--reason", default="build")
     a = ap.parse_args(argv)
     try:
-        w = json.loads((STATE / "week.json").read_text())
+        w = json.loads((STATE / "week.json").read_text(encoding="utf-8"))
     except FileNotFoundError:
         print("no week.json in the state folder"); return 1
     if w.get("week") != a.week:
@@ -200,18 +200,18 @@ def main(argv=None) -> int:
     except Exception:
         audience = w.get("audience") or "csm"
     STORE.mkdir(parents=True, exist_ok=True)
-    (STORE / f"week-of-{a.week}.week.json").write_text(json.dumps(w, indent=1, ensure_ascii=False))
-    (STORE / f"week-of-{a.week}.md").write_text(to_markdown(w))
+    (STORE / f"week-of-{a.week}.week.json").write_text(json.dumps(w, indent=1, ensure_ascii=False), encoding="utf-8")
+    (STORE / f"week-of-{a.week}.md").write_text(to_markdown(w), encoding="utf-8")
     weeks = []
     for f in sorted(STORE.glob("week-of-*.week.json"), reverse=True):
         try:
-            d = json.loads(f.read_text())
+            d = json.loads(f.read_text(encoding="utf-8"))
         except ValueError:
             continue
         weeks.append(d)
     index = [{"week": d["week"], "label": d.get("label") or label(d["week"]), "built_at": d.get("built_at"), "cards": len(d.get("cards") or []),
               "headline": d.get("headline", ""), "page": slug(d["week"]) + ".html"} for d in weeks]
-    (STORE / "weeks.json").write_text(json.dumps(index, indent=1, ensure_ascii=False))
+    (STORE / "weeks.json").write_text(json.dumps(index, indent=1, ensure_ascii=False), encoding="utf-8")
 
     global MONTHS_LINK
     MONTHS_LINK = "month_view" not in set(w.get("sections_off") or [])
@@ -219,34 +219,34 @@ def main(argv=None) -> int:
     if site.exists():
         shutil.rmtree(site)
     (site / "assets").mkdir(parents=True)
-    (site / "assets" / "site.css").write_text(CSS)
-    (site / "robots.txt").write_text("User-agent: *\nDisallow: /\n")
-    (site / "404.html").write_text(page("Not found", "<h1>Not found</h1><p>This page does not exist. <a href=\"index.html\">The latest week</a>.</p>", 0))
+    (site / "assets" / "site.css").write_text(CSS, encoding="utf-8")
+    (site / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
+    (site / "404.html").write_text(page("Not found", "<h1>Not found</h1><p>This page does not exist. <a href=\"index.html\">The latest week</a>.</p>", 0), encoding="utf-8")
     months: dict[str, list[dict]] = {}
     for d in weeks:
         s = slug(d["week"]); months.setdefault(s.rsplit("/", 1)[0], []).append(d)
         out = site / f"{s}.html"; out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(page(d.get("label") or label(d["week"]), week_body(d), 2))
+        out.write_text(page(d.get("label") or label(d["week"]), week_body(d), 2), encoding="utf-8")
         if audience == "csm_and_manager":
-            (site / f"{s}-manager.html").write_text(page((d.get("label") or "") + " (team view)", manager_body(d), 2))
+            (site / f"{s}-manager.html").write_text(page((d.get("label") or "") + " (team view)", manager_body(d), 2), encoding="utf-8")
     month_view = "month_view" not in set(w.get("sections_off") or [])
     for ym, ws in (months.items() if month_view else []):
         y, mo = ym.split("/")
         title = date(int(y), int(mo), 1).strftime("%B %Y")
         rows = "".join(f"<li><a href=\"{e(slug(d['week']).rsplit('/', 1)[1])}.html\">{e(d.get('label'))}</a>: {e(', '.join(c['vendor'] for c in d.get('cards') or []) or 'no vendor moved')}</li>" for d in ws)
-        (site / ym / "index.html").write_text(page(title, f"<h1>{e(title)}</h1><p>The weeks of this month and the vendors that moved.</p><ul>{rows}</ul>", 2))
+        (site / ym / "index.html").write_text(page(title, f"<h1>{e(title)}</h1><p>The weeks of this month and the vendors that moved.</p><ul>{rows}</ul>", 2), encoding="utf-8")
     mrows = "".join(f"<li><a href=\"{e(ym)}/index.html\">{e(date(int(ym[:4]), int(ym[5:7]), 1).strftime('%B %Y'))}</a> ({len(ws)} week{'s' if len(ws) != 1 else ''})</li>" for ym, ws in months.items())
     if month_view:
-        (site / "months.html").write_text(page("Months", f"<h1>Months</h1><ul>{mrows}</ul>", 0))
+        (site / "months.html").write_text(page("Months", f"<h1>Months</h1><ul>{mrows}</ul>", 0), encoding="utf-8")
     latest = weeks[0] if weeks else w
     cards = "".join(f"<li><strong>{e(c['vendor'])}</strong> ({e(c.get('priority'))}): {e(c['title'])}</li>" for c in latest.get("cards") or [])
     allw = "".join(f"<li><a href=\"{e(i['page'])}\">{e(i['label'])}</a></li>" for i in index)
     (site / "index.html").write_text(page(f"{latest.get('company', '')} market brief", (
         f"<h1>{e(latest.get('company', ''))} market brief</h1><p class=\"muted\">Latest: <a href=\"{e(slug(latest['week']))}.html\">{e(latest.get('label'))}</a></p>"
         + (f"<p class=\"lead\"><strong>{e(latest['headline'])}</strong></p>" if latest.get("headline") else "")
-        + f"<h2>Vendors that moved</h2><ul>{cards or '<li>none this week</li>'}</ul><h2>Every week</h2><ul>{allw}</ul>"), 0))
+        + f"<h2>Vendors that moved</h2><ul>{cards or '<li>none this week</li>'}</ul><h2>Every week</h2><ul>{allw}</ul>"), 0), encoding="utf-8")
     (STATE / "build_log.json").write_text(json.dumps({"built_at": datetime.now(timezone.utc).isoformat(), "week": a.week, "reason": a.reason,
-                                                      "pages": sorted(str(p.relative_to(site)) for p in site.rglob("*") if p.is_file())}, indent=1))
+                                                      "pages": sorted(str(p.relative_to(site)) for p in site.rglob("*") if p.is_file())}, indent=1), encoding="utf-8")
     print(f"built {sum(1 for _ in site.rglob('*.html'))} page(s) into {site}")
     return 0
 

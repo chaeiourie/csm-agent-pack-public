@@ -33,7 +33,7 @@ def write_trend(**over):
          "health_score": series(("2026-08-21", 80), ("2026-11-13", 72)),
          "nps": {"status": "not assessed: 2 points"}}
     s.update(over)
-    tfile.write_text(json.dumps({"account_id": aid, "as_of": "2026-11-14", "history": "on", "series": s, "direction": "worsening", "direction_why": "x"}))
+    tfile.write_text(json.dumps({"account_id": aid, "as_of": "2026-11-14", "history": "on", "series": s, "direction": "worsening", "direction_why": "x"}), encoding="utf-8")
 
 # ---- without a trend file
 if tfile.exists(): tfile.unlink()
@@ -41,7 +41,7 @@ base = draft_lib.fact_sheet(aid)["facts"]
 check("no trend file: no fact of kind trend", not any(f["kind"] == "trend" for f in base))
 old = subprocess.run(["git", "show", "HEAD:scripts/draft_lib.py"], cwd=ROOT, capture_output=True, text=True)
 if old.returncode == 0 and "TREND_WORDS" not in old.stdout:
-    (work / "scripts/draft_lib_old.py").write_text(old.stdout)
+    (work / "scripts/draft_lib_old.py").write_text(old.stdout, encoding="utf-8")
     import draft_lib_old
     check("no trend file: the sheet is identical to the one before this package", draft_lib_old.fact_sheet(aid)["facts"] == base)
 else:
@@ -72,13 +72,13 @@ check("a series that is not assessed gives no trend fact", not any(f.get("series
 # ---- the trend-claim check
 write_trend()
 day = "2026-11-14"; ddir = work / "drafts" / day; ddir.mkdir(parents=True, exist_ok=True)
-sheet = draft_lib.fact_sheet(aid, day); (ddir / f"{aid}.facts.json").write_text(json.dumps(sheet))
+sheet = draft_lib.fact_sheet(aid, day); (ddir / f"{aid}.facts.json").write_text(json.dumps(sheet), encoding="utf-8")
 fid = lambda kind, **k: next(f["id"] for f in sheet["facts"] if f["kind"] == kind and all(f.get(a) == b for a, b in k.items()))
 trend_id = fid("trend", series="activation_pct")
 def draft(body, used, slug):
     hdr = {"to": contact["email"], "cc": [], "subject": "A quick note", "account_id": aid, "action_ids": ["x"], "segment": "scale", "play": "none", "message_class": "none/v1/en",
            "deck": None, "facts_used": used, "web_facts": [], "assumptions": [], "csm_must_check": []}
-    p = ddir / f"{aid}-{slug}.md"; p.write_text("```json\n" + json.dumps(hdr) + "\n```\n---\n" + body + "\n"); return p
+    p = ddir / f"{aid}-{slug}.md"; p.write_text("```json\n" + json.dumps(hdr) + "\n```\n---\n" + body + "\n", encoding="utf-8"); return p
 d23 = lambda p: next((c for c in draft_lib.check_draft(p)["checks"] if c["check"].startswith("D23")), None)
 p = draft("Hello,\n\nEnrollment has been falling steadily. Would a short call help?\n\nRegards", [], "t1"); c = d23(p)
 check("'has been falling steadily' without a trend fact fails D23", c and c["result"] == "fail" and "trend fact with two dated points" in c["detail"] and "steadily" in c["detail"], str(c))
@@ -94,7 +94,7 @@ check("ordinary words are not trend phrases", not draft_lib.trend_phrases("Your 
 need_shadow = {"adoption-monitor", "risk-sentinel", "expansion-scout", "engagement-drafter", "evidence-verifier", "send-gatekeeper", "change-watcher"}
 def front(text): return text.split("---")[1] if text.startswith("---") else None
 for n in sorted(need_shadow):
-    s = (ROOT / f".claude/agents/{n}.md").read_text(); m = re.search(r"^# History\n(.*?)(?=^# )", s, re.S | re.M)
+    s = (ROOT / f".claude/agents/{n}.md").read_text(encoding="utf-8"); m = re.search(r"^# History\n(.*?)(?=^# )", s, re.S | re.M)
     check(f"{n}: has a History section naming scripts/history_pack.py and 'shadow'", bool(m) and "scripts/history_pack.py" in m.group(1) and "shadow" in m.group(1))
     # The History work must not change the front matter. Compared with HEAD; while a merge is in progress the other parent counts too
     # (the merge legitimately takes the other line's front matter, for example a changed model or description).

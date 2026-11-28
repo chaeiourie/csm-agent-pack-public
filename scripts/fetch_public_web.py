@@ -94,7 +94,7 @@ def main():
     for aid, a in accounts().items():
         if only and aid != only: continue
         md, why = fetch_account(a)
-        if md: (out / f"{aid}.md").write_text(md)
+        if md: (out / f"{aid}.md").write_text(md, encoding="utf-8")
         print(f"{aid} {a['name']}: {'written, ' if md else 'not fetched: '}{why}")
 
 if __name__ == "__main__":

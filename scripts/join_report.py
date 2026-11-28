@@ -84,7 +84,7 @@ def main():
         overlap = {"from": lo.isoformat(), "to": hi.isoformat(), "sources": sorted(dated)} if lo <= hi else {"from": None, "to": None, "sources": sorted(dated), "note": "the dated sources do not overlap"}
     result = {"inbox": prof["inbox"], "stack": prof["stack"], "account_count": len(accounts), "sources": report, "overlap": overlap,
               "note": "Ids are compared as written; case and spacing are not normalised. Telemetry, tickets, activities and tasks are dated by their own columns."}
-    out.parent.mkdir(parents=True, exist_ok=True); out.write_text(json.dumps(result, indent=1) + "\n")
+    out.parent.mkdir(parents=True, exist_ok=True); out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
 
     print(f"Join report: {prof['inbox']} [{prof['stack']}], {len(accounts)} accounts in the account list.")
     for s, e in report.items():

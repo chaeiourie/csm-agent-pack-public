@@ -30,10 +30,10 @@ for shape, stack in SHAPES.items():
     acc = tmp / f"acc_{shape}"
     rc, out = run("scripts/ingest.py", inbox, "--stack", stack, "--out", acc)
     check(f"{shape}: ingests through its stack file", rc == 0, out[-300:])
-    got[shape] = {f.stem: json.loads(f.read_text()) for f in acc.glob("*.json")}
+    got[shape] = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in acc.glob("*.json")}
     rc, out = run("scripts/join_report.py", inbox, "--stack", stack, "--out", tmp / f"jr_{shape}.json")
     check(f"{shape}: the join report runs and prints a summary", rc == 0 and "Join report" in out, out[-300:])
-    rep[shape] = json.loads((tmp / f"jr_{shape}.json").read_text())
+    rep[shape] = json.loads((tmp / f"jr_{shape}.json").read_text(encoding="utf-8"))
 
 s1, s2 = got["s1"], got["s2"]
 check("s1: six accounts", len(s1) == 6, str(sorted(s1)))
@@ -78,12 +78,12 @@ check("the join report stops only when the stack cannot be read", rc != 0 and "n
 
 # both stack files: marked unverified, and an alias for a field the contract does not know is ignored, not fatal
 for stack in SHAPES.values():
-    d = json.loads((ROOT / "config/stacks" / f"{stack}.json").read_text())
+    d = json.loads((ROOT / "config/stacks" / f"{stack}.json").read_text(encoding="utf-8"))
     check(f"{stack}: says it is unverified, in the about line, the verified flag and the note", "unverified" in d["about"].lower() and d.get("verified") is False and "unverified" in d["verified_note"].lower())
     check(f"{stack}: has an owner_must_do list, a guard note and value maps", d["owner_must_do"] and d["connectors"]["guard"] and {"case.priority", "case.status"} <= set(d["value_maps"]))
     check(f"{stack}: a source it does not carry is marked absent with a reason", all(v.get("why") for v in d["sources"].values() if v.get("absent")) and d["sources"]["gs_plan"].get("absent"))
-contract = json.loads((ROOT / "config/data_contract.json").read_text())
-unknown = [(s, f) for stack in SHAPES.values() for s, v in json.loads((ROOT / "config/stacks" / f"{stack}.json").read_text())["sources"].items() for f in v.get("aliases", {}) if f not in contract["sources"][s]["fields"]]
+contract = json.loads((ROOT / "config/data_contract.json").read_text(encoding="utf-8"))
+unknown = [(s, f) for stack in SHAPES.values() for s, v in json.loads((ROOT / "config/stacks" / f"{stack}.json").read_text(encoding="utf-8"))["sources"].items() for f in v.get("aliases", {}) if f not in contract["sources"][s]["fields"]]
 print(f"INFO  aliases for fields the contract does not know yet: {sorted(set(unknown))}")
 check("aliases for fields the contract does not know (id, created, closed) are ignored by profile_data, not fatal", bool(unknown) or all(f in contract["sources"]["gs_cta"]["fields"] for f in ("id", "created", "closed")))
 # prove it on a copy of the contract that lacks them, whatever the live contract says
@@ -93,7 +93,7 @@ alt = tmp / "alt"; (alt / "config/stacks").mkdir(parents=True); (alt / "state").
 c2 = json.loads(json.dumps(contract))
 for f in ("id", "created", "closed"): c2["sources"]["gs_cta"]["fields"].pop(f, None)
 c2["sources"]["gs_timeline"]["fields"].pop("id", None)
-(alt / "config/data_contract.json").write_text(json.dumps(c2)); shutil.copy(ROOT / "config/adapters.json", alt / "config/adapters.json")
+(alt / "config/data_contract.json").write_text(json.dumps(c2), encoding="utf-8"); shutil.copy(ROOT / "config/adapters.json", alt / "config/adapters.json")
 for n in SHAPES.values(): shutil.copy(ROOT / "config/stacks" / f"{n}.json", alt / "config/stacks")
 try:
     pd.ROOT = alt; p = pd.profile(FIX / "s1", "tableau")

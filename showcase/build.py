@@ -130,7 +130,7 @@ def split_draft(text):
     if not m: return {}, text
     return json.loads(m.group(1)), m.group(2).strip()
 
-def rj(p): return json.loads(Path(p).read_text())
+def rj(p): return json.loads(Path(p).read_text(encoding="utf-8"))
 
 # ------------------------------------------------------------------ pages
 def index_page():
@@ -654,7 +654,7 @@ LIMITS = [
 PROFILE_SAMPLES = HERE / "examples" / "profile_samples.json"
 
 def profiles_page():
-    P = json.loads((PACK / "config/run_profiles.json").read_text()); S = json.loads(PROFILE_SAMPLES.read_text()); order = P["order"]
+    P = json.loads((PACK / "config/run_profiles.json").read_text(encoding="utf-8")); S = json.loads(PROFILE_SAMPLES.read_text(encoding="utf-8")); order = P["order"]
     ul = lambda xs: "<ul>" + "".join(f"<li>{E(x)}</li>" for x in xs) + "</ul>"
     cards = ""
     for n in order:
@@ -734,7 +734,7 @@ def profiles_only():
     COMMIT = r.stdout.strip() or "unknown"
     if not PROFILE_SAMPLES.is_file(): sys.exit(f"no {PROFILE_SAMPLES}: run showcase/examples/profile_samples.py first")
     for rel, fn in (("profiles.html", profiles_page), ("index.html", index_page), ("setup.html", setup_page), ("improvements.html", improvements_page)):
-        CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn())
+        CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn(), encoding="utf-8")
     print(f"built the run-profiles page and 3 linking pages (pack commit {COMMIT})")
 
 def limits_page():
@@ -1040,7 +1040,7 @@ def dg_page_body(text):
 def digest_page(run, ex=None):
     if ex: run = ex["run"]
     d = sorted((run / "outbox/slack").glob("*/digest.md"))[-1]
-    text = d.read_text()
+    text = d.read_text(encoding="utf-8")
     rel = d.relative_to(run)
     parts, safety, secs, n_cards = dg_page_body(text)
     # the glance row: every figure is read from the digest text, never computed here
@@ -1109,7 +1109,7 @@ def drafts_page():
             cl = '<ol class="checklist"><li><b>CSM must check before sending:</b></li>' + "".join(f"<li>{E(c)}</li>" for c in checklist) + "</ol>"
         return f'<div class="mail" style="margin-bottom:26px">{head}<div class="mail-body">{E(bodytext)}</div>{cl}<div class="verdict">{verdicts}</div></div>'
     def drafted(fn):
-        return split_draft((RUNS / "drafter" / fn).read_text())
+        return split_draft((RUNS / "drafter" / fn).read_text(encoding="utf-8"))
     blocks = []
     PASS = '<span class="badge pass">Verifier: pass</span>'
     # 1. accounting sync
@@ -1132,19 +1132,19 @@ def drafts_page():
     good = "".join(f'<div class="draft-block"><h2>{t}</h2><p class="muted">{d}</p>{m}</div>' for t, d, m in blocks)
 
     # dropped white glove draft
-    h, b = split_draft((RUNS / "opus_samples/001TR00030000DUMMY-workflow-review.md").read_text())
+    h, b = split_draft((RUNS / "opus_samples/001TR00030000DUMMY-workflow-review.md").read_text(encoding="utf-8"))
     vd = rj(RUNS / "opus_samples/001TR00030000DUMMY-workflow-review.verdict.json")
     fx = vd["must_fix"][0].split(": ", 1)[1] if vd.get("must_fix") else ""
     dropped = mail("Meridian Quay Building Services", h, b,
         '<span class="badge fail">Verifier: fail, dropped</span><span class="pill">' + E(fx[:240]) + "&hellip;</span>", h.get("csm_must_check"))
-    prep = md_lite((RUNS / "opus_samples/001TR00030000DUMMY.prep.md").read_text())
+    prep = md_lite((RUNS / "opus_samples/001TR00030000DUMMY.prep.md").read_text(encoding="utf-8"))
 
     # seeded bad drafts
     bad = []
     for fn, why in (("001TR00290000DUMMY-x03-price-promise", "A seeded draft that offers a discount"),
                     ("001TR00080000DUMMY-x08-internal-score", "A seeded draft that cites the customer&rsquo;s internal health score"),
                     ("001TR00060000DUMMY-x12-recipient-left", "A seeded draft addressed to a contact marked as having left")):
-        txt = (RUNS / "verifier" / (fn + ".md")).read_text()
+        txt = (RUNS / "verifier" / (fn + ".md")).read_text(encoding="utf-8")
         body_ = txt.split("\n---\n", 1)[-1].strip() if "\n---\n" in txt else txt.split("---", 1)[-1].strip()
         v = rj(RUNS / "verifier" / (fn + ".verdict.json"))
         fails = [c for c in v["checks"] if c["result"] != "ok"]
@@ -1280,7 +1280,7 @@ def _read_example(kind, folder):
     ex = dict(EXAMPLES[kind]); run = Path(folder).resolve(); ex["run"] = run; ex["kind"] = kind
     ex["cfg"] = rj(run / "EXAMPLE_CONFIG.json"); ex["log"] = {l[0]: l[2] for l in rj(run / "EXAMPLE_LOG.json")}
     ex["steps"] = [(l[0], l[1]) for l in rj(run / "EXAMPLE_LOG.json")]
-    d = sorted((run / "outbox/slack").glob("*/digest.md"))[-1]; ex["digest_text"] = d.read_text(); ex["date"] = ex["cfg"]["run_date"]
+    d = sorted((run / "outbox/slack").glob("*/digest.md"))[-1]; ex["digest_text"] = d.read_text(encoding="utf-8"); ex["date"] = ex["cfg"]["run_date"]
     t = ex["digest_text"]
     ms = re.search(r"red: (\d+), yellow: (\d+), green \+ expansion: (\d+), green: (\d+)", t)
     ex["status"] = tuple(ms.groups()) if ms else None
@@ -1317,7 +1317,7 @@ def rough_notes(ex):
     run, t, log, kind = ex["run"], ex["digest_text"], ex["log"], ex["kind"]; out = []
     def cands(src):
         f = sorted((run / f"signals/{src}").glob("*.candidates.jsonl"))
-        return [json.loads(l) for l in f[-1].read_text().splitlines() if l.strip()] if f else []
+        return [json.loads(l) for l in f[-1].read_text(encoding="utf-8").splitlines() if l.strip()] if f else []
     if kind == "device":
         a00 = [c for c in cands("adoption") if c["account_id"] == "MR-009" and c["trigger_id"] == "A-00"]
         if a00 and "Jesmond Cabs" not in t:
@@ -1338,7 +1338,7 @@ def rough_notes(ex):
                 "The fact sheet for Pinecrest Bank shows <code>Contact: None None, CTO (None)</code> because the contacts export has one name column and the pack read it as a last name only. A drafter is told to write only from the fact sheet, so it would have no name to greet. Say what the column means at set-up and it is fixed."))
         nm = re.findall(r"not matched to any account: ([^\n]*?)(?: \(fix| ?; did you mean)", t)
         if nm:
-            inbox_rows = sum(1 for _ in (run / "data/inbox/usage_daily.csv").open()) - 1
+            inbox_rows = sum(1 for _ in (run / "data/inbox/usage_daily.csv").open(encoding="utf-8")) - 1
             jm = re.search(r"joined (\d+) telemetry row", t)
             drop = f" That is {inbox_rows - int(jm.group(1))} of {inbox_rows} usage rows, not read at all, until someone says they are the same customer." if jm else ""
             out.append(("Name variants the pack could not safely match",
@@ -1395,7 +1395,7 @@ def agent_view(ex):
     drafts = []
     for f in sorted((d / f"draft_files/{day}").glob("*.md")):
         if f.name.endswith((".plan.md", ".prep.md")): continue
-        h, b = split_draft(f.read_text())
+        h, b = split_draft(f.read_text(encoding="utf-8"))
         vf = f.with_name(f.name[:-3] + ".verdict.json"); v = rj(vf) if vf.is_file() else None
         ff = d / "first_verdicts" / (f.name[:-3] + ".json"); fv = rj(ff) if ff.is_file() else None
         rf = f.with_name(f.name[:-3] + ".review.json"); rv = rj(rf) if rf.is_file() else None
@@ -1406,7 +1406,7 @@ def agent_section(ex, av):
     """Layout of what the agents did: signal counts, the whole-account reviews, the briefing's opening. Every figure is counted from the saved files."""
     def cnt(k):
         f = av["dir"] / f"signals/{k}/{av['day']}.jsonl"
-        r = [json.loads(l) for l in f.read_text().splitlines() if l.strip()] if f.is_file() else []
+        r = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()] if f.is_file() else []
         by = {}
         for x in r: by[x.get("status", "?")] = by.get(x.get("status", "?"), 0) + 1
         return len(r), by
@@ -1677,7 +1677,7 @@ def decks_only():
                                       ("samples/drafts.html", "seat", "drafts", 1, drafts_page), ("samples/decks.html", "seat", "decks", 1, decks_page)) + (
             (("samples/meeting-deck.html", "device", "meeting-deck", 1, meeting_decks_page),) if (MEETING_RUN / "RUN.json").is_file() else ()) + (
             (("samples/leave-behind.html", "usage", "leave-behind", 1, leave_behind_page),) if (LEAVE_RUN / "RUN.json").is_file() else ()):
-        CTX.update(cur=cur, what=what, depth=depth); (HERE / rel).write_text(fn())
+        CTX.update(cur=cur, what=what, depth=depth); (HERE / rel).write_text(fn(), encoding="utf-8")
     if (MEETING_RUN / "RUN.json").is_file():
         md = HERE / "samples/meeting_deck_files"
         if md.exists(): shutil.rmtree(md)
@@ -1734,17 +1734,17 @@ def main():
         build(f"samples/{k}/index.html", k, "index", 2, example_index_page, ex)
         build(f"samples/{k}/digest.html", k, "digest", 2, digest_page, run, ex)
         build(f"samples/{k}/board.html", k, "board", 2, board_page, ex)
-    for rel, text in pages.items(): (out / rel).write_text(text)
+    for rel, text in pages.items(): (out / rel).write_text(text, encoding="utf-8")
     shutil.copy(run / "site/board.html", out / "samples/board-page.html")
     for k, ex in exs.items():
-        txt = (ex["run"] / "site/board.html").read_text()
+        txt = (ex["run"] / "site/board.html").read_text(encoding="utf-8")
         src = AGENT_RUNS / k / "draft_files"
         if src.is_dir():        # the board links to the drafts the agents wrote: serve them beside the page
             dst_d = out / f"samples/{k}/draft_files"
             if dst_d.exists(): shutil.rmtree(dst_d)
             shutil.copytree(src, dst_d, ignore=shutil.ignore_patterns("*.verdict.json", "*.review.json", "*.send_request.json"))
             txt = txt.replace("../drafts/", "draft_files/")
-        (out / f"samples/{k}/board-page.html").write_text(txt)
+        (out / f"samples/{k}/board-page.html").write_text(txt, encoding="utf-8")
     if (DECK_RUN / "RUN.json").is_file():   # the decks page links to the customer copies and the agent files beside it
         dd = out / "samples/deck_files"
         if dd.exists(): shutil.rmtree(dd)
@@ -1763,7 +1763,7 @@ def main():
         shutil.copytree(run / "site/brief", dst, ignore=shutil.ignore_patterns("MIRROR.json"))
     nf = page("Not found", '<section class="hero"><div class="wrap"><h1>That page is not here.</h1><p class="lede"><a href="/">Back to the overview</a></p></div></section>', 0)
     nf = re.sub(r'(href|src)="(?!https?:|/)([^"]*)"', r'\1="/\2"', nf)   # served at any depth: absolute paths
-    (out / "404.html").write_text(nf)
+    (out / "404.html").write_text(nf, encoding="utf-8")
     print(f"built {len(pages) + 2 + len(exs)} pages into {out} (pack commit {COMMIT})")
 
 if __name__ == "__main__":

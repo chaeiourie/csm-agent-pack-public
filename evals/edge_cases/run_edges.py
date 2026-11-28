@@ -62,23 +62,23 @@ def _(repo):
 
 @case("D02", "data", "Telemetry file is empty (0 bytes)", expect=["telemetry"])
 def _(repo):
-    (repo / TEL).write_text(""); return pipeline(repo)
+    (repo / TEL).write_text("", encoding="utf-8"); return pipeline(repo)
 
 @case("D03", "data", "CSV saved by Excel with a byte-order mark and back-office line endings", expect=["ingested 36 accounts"])
 def _(repo):
     for p in (ACC, TEL):
-        t = (repo / p).read_text(); (repo / p).write_bytes(("﻿" + t.replace("\n", "\r\n")).encode("utf-8"))
+        t = (repo / p).read_text(encoding="utf-8"); (repo / p).write_bytes(("﻿" + t.replace("\n", "\r\n")).encode("utf-8"))
     return pipeline(repo)
 
 @case("D04", "data", "Semicolon-delimited export (European Excel)", expect=["semicolon"])
 def _(repo):
-    t = (repo / ACC).read_text(); rs = list(csv.reader(t.splitlines()))
-    (repo / ACC).write_text("\n".join(";".join(r) for r in rs) + "\n"); return sh(repo, "scripts/ingest.py")
+    t = (repo / ACC).read_text(encoding="utf-8"); rs = list(csv.reader(t.splitlines()))
+    (repo / ACC).write_text("\n".join(";".join(r) for r in rs) + "\n", encoding="utf-8"); return sh(repo, "scripts/ingest.py")
 
 @case("D05", "data", "Headers with stray spaces and different case", expect=["ingested 36 accounts"])
 def _(repo):
-    t = (repo / ACC).read_text().split("\n", 1); h = ",".join(f" {c.upper()} " for c in t[0].split(","))
-    (repo / ACC).write_text(h + "\n" + t[1]); return sh(repo, "scripts/ingest.py")
+    t = (repo / ACC).read_text(encoding="utf-8").split("\n", 1); h = ",".join(f" {c.upper()} " for c in t[0].split(","))
+    (repo / ACC).write_text(h + "\n" + t[1], encoding="utf-8"); return sh(repo, "scripts/ingest.py")
 
 @case("D06", "data", "The same account id appears twice in the account export", expect=["duplicate"])
 def _(repo):
@@ -98,7 +98,7 @@ def _(repo):
         for r in rs:
             if r["account_id"] == "001TR00010000DUMMY": r["licensed_seats"] = "0"
     edit_csv(repo / TEL, f); rc, o = pipeline(repo)
-    m = json.loads((repo / "data/metrics/001TR00010000DUMMY.json").read_text())
+    m = json.loads((repo / "data/metrics/001TR00010000DUMMY.json").read_text(encoding="utf-8"))
     return rc, o + f"\nlicensed_source: {m.get('licensed_source')} activation_pct: {m.get('activation_pct')}"
 
 @case("D09", "data", "Numbers written as text: '1,300', '1 300', blank, 'n/a'", expect=["metrics for 36 accounts"])
@@ -149,7 +149,7 @@ def _(repo):
 
 @case("D16", "data", "A non-UTF-8 export (cp1252 with an accented name)", expect=["ingested 36 accounts"])
 def _(repo):
-    t = (repo / ACC).read_text().replace("Harbourline Facilities Services", "Harbourline Logistiqué"); (repo / ACC).write_bytes(t.encode("cp1252")); return sh(repo, "scripts/ingest.py")
+    t = (repo / ACC).read_text(encoding="utf-8").replace("Harbourline Facilities Services", "Harbourline Logistiqué"); (repo / ACC).write_bytes(t.encode("cp1252")); return sh(repo, "scripts/ingest.py")
 
 @case("D17", "data", "Telemetry export is three weeks old: say so and say what is paused", expect=["days old", "not assessed"])
 def _(repo):
@@ -159,9 +159,9 @@ def _(repo):
 def _(repo):
     def f(rs): rs[0]["Contract_End_Date__c"] = "2026-10-01"
     edit_csv(repo / ACC, f); pipeline(repo); rc, o = sh(repo, "scripts/compute_risk.py", "candidates", "--force")
-    sig = [json.loads(l) for l in (repo / "signals/risk/2026-11-14.candidates.jsonl").read_text().splitlines() if "001TR00010000DUMMY" in l and "R-09" in l]
+    sig = [json.loads(l) for l in (repo / "signals/risk/2026-11-14.candidates.jsonl").read_text(encoding="utf-8").splitlines() if "001TR00010000DUMMY" in l and "R-09" in l]
     sh(repo, "scripts/health_status.py"); rc2, o2 = sh(repo, "scripts/build_board.py")
-    board = (repo / "site/board.html").read_text() if (repo / "site/board.html").is_file() else ""
+    board = (repo / "site/board.html").read_text(encoding="utf-8") if (repo / "site/board.html").is_file() else ""
     rc3, o3 = sh(repo, "scripts/fact_sheet.py", "--account", "001TR00010000DUMMY")
     return rc, " | ".join(x["summary"] for x in sig) + ("\nboard: in -44 days" if "in -44 days" in board else "\nboard ok") + "\n" + "\n".join(l for l in o3.splitlines() if "Renewal date" in l)
 
@@ -172,8 +172,8 @@ def _(repo):
     rs = rows(repo / TEL); extra = dict(rs[-1], snapshot_date="2027-02-01"); edit_csv(repo / TEL, lambda r: r + [extra])
     pipeline(repo); sh(repo, "scripts/compute_risk.py", "candidates", "--force"); sh(repo, "scripts/rank_actions.py"); sh(repo, "scripts/health_status.py"); sh(repo, "scripts/build_board.py")
     rc, dg = sh(repo, "scripts/scribe.py", "--dry")
-    board = (repo / "site/board.html").read_text() if (repo / "site/board.html").is_file() else ""
-    caps = (repo / "state/capabilities.md").read_text() if (repo / "state/capabilities.md").is_file() else ""
+    board = (repo / "site/board.html").read_text(encoding="utf-8") if (repo / "site/board.html").is_file() else ""
+    caps = (repo / "state/capabilities.md").read_text(encoding="utf-8") if (repo / "state/capabilities.md").is_file() else ""
     seen = lambda t: "data checks" in t.lower() and "duplicate account id" in t.lower()
     return rc, f"digest: {'data checks' if seen(dg) else 'none'}\nboard: {'data checks' if seen(board) else 'none'}\ncapabilities: {'data checks' if seen(caps) else 'none'}\n" + "\n".join(l for l in dg.splitlines() if "duplicate" in l.lower())[:400]
 
@@ -245,7 +245,7 @@ def _(repo):
 
 @case("P14", "procedure", "Run draft checks on a prep sheet instead of a draft", expect=["prep sheet", "not a draft"])
 def _(repo):
-    p = repo / "drafts/2026-11-14/x.prep.md"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text("INTERNAL: for the CSM only.\n\nGoal: ...\n")
+    p = repo / "drafts/2026-11-14/x.prep.md"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text("INTERNAL: for the CSM only.\n\nGoal: ...\n", encoding="utf-8")
     return sh(repo, "scripts/draft_checks.py", p)
 
 @case("P15", "procedure", "Validate a signal file that does not exist", expect=["not found"], rc=1)
@@ -254,7 +254,7 @@ def _(repo):
 
 @case("P16", "procedure", "Give the weekly path a CSV with no name column", expect=["name"], rc=1)
 def _(repo):
-    p = repo / "x.csv"; p.write_text("Licensed,Activated\n100,90\n"); return sh(repo, "scripts/weekly.py", p)
+    p = repo / "x.csv"; p.write_text("Licensed,Activated\n100,90\n", encoding="utf-8"); return sh(repo, "scripts/weekly.py", p)
 
 @case("P17", "procedure", "Give the weekly path a file that is not a CSV (an .xlsx)", expect=["CSV", "save"], rc=1)
 def _(repo):
@@ -267,7 +267,7 @@ def _(repo):
 
 @case("P19", "procedure", "Kill switch is on and the CSM runs the weekly path", expect=["KILL_SWITCH"], rc=None)
 def _(repo):
-    (repo / "state").mkdir(exist_ok=True); (repo / "state/KILL_SWITCH").write_text("stop"); return sh(repo, "scripts/weekly.py", "tests/fixtures/weekly_rich.csv")
+    (repo / "state").mkdir(exist_ok=True); (repo / "state/KILL_SWITCH").write_text("stop", encoding="utf-8"); return sh(repo, "scripts/weekly.py", "tests/fixtures/weekly_rich.csv")
 
 @case("P20", "procedure", "Build the board before any status exists", expect=["health_status"])
 def _(repo):
@@ -280,8 +280,8 @@ def _(repo):
     (repo / "drafts/2026-11-14").mkdir(parents=True, exist_ok=True); (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
     shutil.copy(src / "drafts/001LR17300000DUMMY.facts.json", repo / "drafts/2026-11-14/")
     spec = repo / "decks/2026-11-14/001LR17300000DUMMY-activation-plan.deck.json"; shutil.copy(src / "decks" / spec.name, spec)
-    sp = json.loads(spec.read_text()); sp.pop("footer", None)   # the footer is set by code now; a stored deck must not carry one
-    spec.write_text(json.dumps(sp))
+    sp = json.loads(spec.read_text(encoding="utf-8")); sp.pop("footer", None)   # the footer is set by code now; a stored deck must not carry one
+    spec.write_text(json.dumps(sp), encoding="utf-8")
     for old in spec.parent.glob("*.pptx"): old.unlink()
     rc, o = sh(repo, "scripts/render_deck.py", spec)
     from pptx import Presentation
@@ -310,9 +310,9 @@ DECK_SHEET = {"account_name": "Kestrel Grounds and Landscaping", "facts": [{"id"
 def _deck(repo, slides, shape="Prepare", aid="001TR00020000DUMMY", sheet=DECK_SHEET):
     """A fixture deck (standing in for the agent's JSON) and fact sheet, then the renderer and the K checks on it."""
     (repo / "drafts/2026-11-14").mkdir(parents=True, exist_ok=True); (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
-    (repo / f"drafts/2026-11-14/{aid}.facts.json").write_text(json.dumps(sheet))
+    (repo / f"drafts/2026-11-14/{aid}.facts.json").write_text(json.dumps(sheet), encoding="utf-8")
     spec = {"account_id": aid, "intent": "Agree what comes next", "shape": shape, "why_this_shape": "x", "left_out": "y", "slides": slides}
-    f = repo / f"decks/2026-11-14/{aid}-k.deck.json"; f.write_text(json.dumps(spec))
+    f = repo / f"decks/2026-11-14/{aid}-k.deck.json"; f.write_text(json.dumps(spec), encoding="utf-8")
     rc1, o1 = sh(repo, "scripts/render_deck.py", f); rc2, o2 = sh(repo, "scripts/deck_checks.py", f, "--facts", repo / f"drafts/2026-11-14/{aid}.facts.json")
     return (rc1 or rc2), o1 + "\n" + o2
 _s = lambda **k: {"heading": "We should agree one outcome together", "bullets": ["A short session settles it"], "notes": "n", "evidence": [], **k}
@@ -336,7 +336,7 @@ def _(repo):
 @case("K05", "deck", "Another customer's name in the speaker notes fails K6", expect=["FAIL  K6"], rc=1)
 def _(repo):
     pipeline(repo)
-    names = [json.loads(p.read_text()).get("name") for p in sorted((repo / "data/accounts").glob("*.json")) if "00040000" in p.name]
+    names = [json.loads(p.read_text(encoding="utf-8")).get("name") for p in sorted((repo / "data/accounts").glob("*.json")) if "00040000" in p.name]
     return _deck(repo, [_s(notes=f"Same pattern as {names[0] if names else 'Tanjong Air Conditioning Group'}"), _s()])
 
 @case("K06", "deck", "A table number with no fact fails K3", expect=["FAIL  K3", "numbers"], rc=1)
@@ -347,7 +347,7 @@ def _(repo):
 def _(repo):
     (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
     rc, out = _deck(repo, [_s(), _s()])
-    f = repo / "decks/2026-11-14/001TR00020000DUMMY-k.deck.json"; sp = json.loads(f.read_text()); sp["footer"] = "Prepared for your team, a draft for the CSM to review"; f.write_text(json.dumps(sp))
+    f = repo / "decks/2026-11-14/001TR00020000DUMMY-k.deck.json"; sp = json.loads(f.read_text(encoding="utf-8")); sp["footer"] = "Prepared for your team, a draft for the CSM to review"; f.write_text(json.dumps(sp), encoding="utf-8")
     return sh(repo, "scripts/deck_checks.py", f, "--facts", repo / "drafts/2026-11-14/001TR00020000DUMMY.facts.json")
 
 def run(c):
@@ -369,7 +369,7 @@ if __name__ == "__main__":
     res = [run(c) for c in CASES if not only or c["id"] in only]
     if "--save" in sys.argv:      # a stored report only when asked, so a quick rerun leaves the repository clean
         out = ROOT / "evals/runs/edge_cases"; out.mkdir(parents=True, exist_ok=True)
-        (out / "report.json").write_text(json.dumps(res, indent=1) + "\n")
+        (out / "report.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     for r in res:
         print(f"{'PASS' if r['ok'] else 'FAIL'}  {r['id']} {r['title']}" + ("" if r["ok"] else f"  [{'CRASH ' if r['crashed'] else ''}rc={r['rc']} missing={r['missing_words']}{' touched=' + str(r['touched']) if r['touched'] else ''}]"))
         if "--show" in sys.argv and not r["ok"]: print("      " + r["tail"].replace("\n", "\n      "))

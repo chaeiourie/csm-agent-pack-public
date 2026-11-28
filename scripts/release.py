@@ -21,16 +21,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 if len(sys.argv) != 4 or sys.argv[2] not in ("release", "hold", "reject"):
     sys.exit("usage: release.py <send_request.json> <release|hold|reject> <review.json>")
-req = json.loads(Path(sys.argv[1]).read_text()); verdict = sys.argv[2]; review = json.loads(Path(sys.argv[3]).read_text())
-perms = json.loads((ROOT / "config/permissions.json").read_text())["limits"]["scale_send"]
+req = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")); verdict = sys.argv[2]; review = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
+perms = json.loads((ROOT / "config/permissions.json").read_text(encoding="utf-8"))["limits"]["scale_send"]
 reason = ""
 if verdict == "release":
     cls = review.get("class_key", "")
-    graduated = json.loads((ROOT / "state/graduated_classes.json").read_text()).get("classes", {}) if (ROOT / "state/graduated_classes.json").is_file() else {}
+    graduated = json.loads((ROOT / "state/graduated_classes.json").read_text(encoding="utf-8")).get("classes", {}) if (ROOT / "state/graduated_classes.json").is_file() else {}
     if review.get("flags"): verdict, reason = "hold", "review has flags; any flag means the CSM decides"
     elif cls not in graduated: verdict, reason = "hold", f"class '{cls}' has not been graduated by the CSM yet"
     elif random.random() < perms.get("audit_hold_rate", 0.1): verdict, reason = "hold", "random audit sample"
-comp = json.loads((ROOT / "config/compliance.json").read_text())
+comp = json.loads((ROOT / "config/compliance.json").read_text(encoding="utf-8"))
 if verdict == "release":
     country, mtype = review.get("recipient_country"), review.get("message_type")
     rule = (comp["countries"].get(country) or {}).get(mtype)
@@ -48,11 +48,11 @@ if verdict == "release":
         from cryptography.hazmat.primitives import serialization
         signature = serialization.load_pem_private_key(pem.encode(), password=None).sign(f"{digest}:release".encode()).hex()
 p = ROOT / "state/release_tickets.json"
-data = json.loads(p.read_text()) if p.is_file() else {"tickets": {}}
+data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"tickets": {}}
 data["tickets"][digest] = {"verdict": verdict, "at": datetime.now(timezone.utc).isoformat(), "class_key": review.get("class_key", ""),
                            "flags": review.get("flags", []), "downgrade_reason": reason, "signature": signature}
-p.parent.mkdir(exist_ok=True); p.write_text(json.dumps(data, indent=1) + "\n")
-with (ROOT / "state/review_ledger.jsonl").open("a") as f:
+p.parent.mkdir(exist_ok=True); p.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+with (ROOT / "state/review_ledger.jsonl").open("a", encoding="utf-8") as f:
     f.write(json.dumps({"at": data["tickets"][digest]["at"], "ticket": digest[:16], "gatekeeper_verdict": verdict, "class_key": review.get("class_key", ""),
                         "flags": review.get("flags", []), "csm_decision": None, "csm_edit_summary": None}) + "\n")
 print(f"{verdict}" + (f" ({reason})" if reason else ""))

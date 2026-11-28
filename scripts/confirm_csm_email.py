@@ -25,9 +25,9 @@ def main():
     print(f"The safety guard will treat {addr} as your own address: calendar holds with only this attendee are yours, and it is never counted as a customer.")
     if input("Type the address again to confirm: ").strip().lower() != addr.lower(): sys.exit("not confirmed; nothing changed")
     p = ROOT / "config/csm_identity.json"
-    cur = json.loads(p.read_text()) if p.is_file() else {}
+    cur = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     cur.update(email=addr, confirmed_by="the CSM at a terminal", confirmed_at=datetime.now(timezone.utc).isoformat())
-    p.write_text(json.dumps(cur, indent=1) + "\n")
+    p.write_text(json.dumps(cur, indent=1) + "\n", encoding="utf-8")
     print(f"Confirmed: {addr} (config/csm_identity.json).")
 
 if __name__ == "__main__":

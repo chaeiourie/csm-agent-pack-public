@@ -38,11 +38,11 @@ check("fetch: a .example domain is never requested", f.fetch_account({"name": "X
 check("fetch: an account with no website writes nothing", f.fetch_account({"name": "X", "website": None}, get=fake)[0] is None)
 tmp = Path(tempfile.mkdtemp())
 for d in ("config", "scripts"): shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
-p = json.loads((tmp / "config/permissions.json").read_text()); p["capabilities"]["web.fetch_public"] = "deny"
-(tmp / "config/permissions.json").write_text(json.dumps(p))
+p = json.loads((tmp / "config/permissions.json").read_text(encoding="utf-8")); p["capabilities"]["web.fetch_public"] = "deny"
+(tmp / "config/permissions.json").write_text(json.dumps(p), encoding="utf-8")
 r = subprocess.run([sys.executable, str(tmp / "scripts/fetch_public_web.py")], capture_output=True, text=True)
 check("fetch: when web.fetch_public is denied the script says so and writes nothing", r.returncode == 0 and "not fetched" in r.stdout and not (tmp / "data").exists(), r.stdout + r.stderr)
-(tmp / "state").mkdir(); (tmp / "state/KILL_SWITCH").write_text("stop")
+(tmp / "state").mkdir(); (tmp / "state/KILL_SWITCH").write_text("stop", encoding="utf-8")
 r = subprocess.run([sys.executable, str(tmp / "scripts/fetch_public_web.py")], capture_output=True, text=True)
 check("fetch: the kill switch stops it", r.returncode != 0 and "kill switch" in (r.stdout + r.stderr))
 shutil.rmtree(tmp)

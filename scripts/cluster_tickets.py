@@ -74,7 +74,7 @@ def labels_path(now): return ROOT / f"signals/expansion/{now.isoformat()}.ticket
 
 def prelabel():
     now = today(); p = labels_path(now)
-    old = json.loads(p.read_text()) if p.is_file() else {}
+    old = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     out = {}
     for c in recent_cases(now):
         prev = old.get(c["id"], {})
@@ -83,7 +83,7 @@ def prelabel():
                         "first_words": first_words(c.get("description", ""), 30), "suggested": g,
                         "label": prev["label"] if prev.get("label_source") in ("agent", "script") else g,
                         "label_source": prev["label_source"] if prev.get("label_source") in ("agent", "script") else "keyword"}
-    p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(out, indent=1) + "\n")
+    p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     print(f"{len(out)} tickets from the last {WINDOW} days -> {p.relative_to(ROOT)} ({sum(1 for v in out.values() if v['label_source'] == 'agent')} already labelled by the agent)")
     cfg = company(); names = cfg.get("ticket_category_names") or {}
     print("allowed labels (id: name, definition):")
@@ -94,13 +94,13 @@ def prelabel():
 def unlabelled(now=None):
     """How many tickets of the window have no final label (agent or script): a missing labels file leaves all of them."""
     now = now or today(); p = labels_path(now)
-    labels = json.loads(p.read_text()) if p.is_file() else {}
+    labels = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     return sum(1 for c in recent_cases(now) if labels.get(c["id"], {}).get("label_source") not in ("agent", "script"))
 
 def clusters(now=None, cfg=None):
     """{account_id: {category: {count, ticket_ids, tickets, span_days, one_incident, one_author, label_sources}}}"""
     now = now or today(); cfg = cfg or company(); ex = cfg["expansion"]; p = labels_path(now)
-    labels = json.loads(p.read_text()) if p.is_file() else {}
+    labels = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     cats = set(cfg["ticket_categories"]); out = {}
     for c in recent_cases(now):
         lab = labels.get(c["id"], {"label": guess(c.get("subject") or c.get("description"), cfg), "label_source": "keyword (labels file missing)"})

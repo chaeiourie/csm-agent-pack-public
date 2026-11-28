@@ -31,7 +31,7 @@ def read_choice():
 
 def write_choice(d):
     d = {"_about": "Your own run profile and spending cap (scripts/run_profile.py). Git ignores this file; it is never committed. Delete it to go back to the shipped defaults.", **{k: v for k, v in d.items() if k != "_about"}}
-    p = ROOT / RUN_CHOICE; p.write_text(json.dumps(d, indent=1) + "\n")
+    p = ROOT / RUN_CHOICE; p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
 
 def base_config(): return load_json("config/company.json") or {}
 

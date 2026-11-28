@@ -112,12 +112,12 @@ def duplicate_call(text, targets, rest):
 
 def write_duplicate_call(kind, pair):
     """Writes config accounts.same_as / accounts.keep_separate (config/company.json). The accounts are merged, or the report silenced, at the next ingest."""
-    f = ROOT / "config/company.json"; cfg = json.loads(f.read_text()); acc = cfg.setdefault("accounts", {})
+    f = ROOT / "config/company.json"; cfg = json.loads(f.read_text(encoding="utf-8")); acc = cfg.setdefault("accounts", {})
     if kind == "same_as": acc.setdefault("same_as", {})[pair[0]] = pair[1]
     else:
         lst = acc.setdefault("keep_separate", [])
         if sorted(pair) not in [sorted(x) for x in lst]: lst.append(pair)
-    f.write_text(json.dumps(cfg, indent=1) + "\n")
+    f.write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
 
 def parse(text, about=None, ctx=None):
     """What the text says, as {result: record|needs|seen, ...}. Never writes."""
@@ -173,7 +173,7 @@ def parse(text, about=None, ctx=None):
 
 def context():
     day = today().isoformat(); h = load_json(f"state/health/{day}.json") or {}
-    recs = {p.stem: json.loads(p.read_text()) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
+    recs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
     # every account the last ingest read (a new one, or one renamed, before health_status has run on it), with today's status names over them
     accts = {**{k: r["name"] for k, r in recs.items()}, **{k: v["account_name"] for k, v in (h.get("accounts") or {}).items() if k in recs or not recs}}
     ALIASES.clear(); ALIASES.update({k: r["also_named"] for k, r in recs.items() if r.get("also_named")})
@@ -198,7 +198,7 @@ def handle(text, about, dry, ctx):
     else: print(f"NOT RECORDED: {p['need']}\nIf you meant something the fixed words do not cover, ask the assistant to read your sentence: it proposes a record and you confirm it (/feedback)."); ok = False
     if not dry:
         LOG.parent.mkdir(exist_ok=True)
-        with LOG.open("a") as f: f.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), **{k: v for k, v in p.items() if k != "command"}}) + "\n")
+        with LOG.open("a", encoding="utf-8") as f: f.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), **{k: v for k, v in p.items() if k != "command"}}) + "\n")
     return ok
 
 PENDING = ROOT / "reviews/feedback_pending"
@@ -223,9 +223,9 @@ def interpret(text, js, ctx):
         if named and targets[0][1] not in {t[1] for t in named}:
             print(f"NOT RECORDED: the sentence names {'; '.join(t[2] for t in named)}, but the proposal is for {targets[0][2]}. Ask the CSM which one."); return False
     k, tid, disp = targets[0]; script = {"status": "status_feedback.py", "action": "feedback.py", "message": "record_decision.py"}[kind]
-    PENDING.mkdir(parents=True, exist_ok=True); nf = PENDING / ".next"; n = 1 + max([int(f.stem) for f in PENDING.glob("*.json")] + [int(nf.read_text() or 0) if nf.is_file() else 0]); nf.write_text(str(n))      # a number is never reused, even after a cancel
+    PENDING.mkdir(parents=True, exist_ok=True); nf = PENDING / ".next"; n = 1 + max([int(f.stem) for f in PENDING.glob("*.json")] + [int(nf.read_text(encoding="utf-8") or 0) if nf.is_file() else 0]); nf.write_text(str(n), encoding="utf-8")      # a number is never reused, even after a cancel
     note = text.strip() + " [read by the assistant, confirmed by the CSM]"
-    (PENDING / f"{n}.json").write_text(json.dumps({"n": n, "at": datetime.now(timezone.utc).isoformat(), "text": text, "kind": kind, "id": tid, "target": disp, "decision": dec, "why": str(j.get("why") or ""), "command": ["scripts/" + script, tid, dec, note]}, indent=1) + "\n")
+    (PENDING / f"{n}.json").write_text(json.dumps({"n": n, "at": datetime.now(timezone.utc).isoformat(), "text": text, "kind": kind, "id": tid, "target": disp, "decision": dec, "why": str(j.get("why") or ""), "command": ["scripts/" + script, tid, dec, note]}, indent=1) + "\n", encoding="utf-8")
     print(f"I will record: {disp} -> {dec}" + (f" (your reason: {j.get('why')})" if j.get("why") else "") + f"\nYour words stay as the note. Confirm: python3 scripts/feedback_text.py --confirm {n}   Cancel: python3 scripts/feedback_text.py --cancel {n}")
     return True
 
@@ -233,12 +233,12 @@ def finish(n, confirm):
     if not str(n or "").isdigit(): print("NOT RECORDED: give the number of the proposal, for example --confirm 3."); return False
     f = PENDING / f"{n}.json"
     if not f.is_file(): print(f"NOT RECORDED: there is no pending proposal {n}."); return False
-    p = json.loads(f.read_text()); ok = True
+    p = json.loads(f.read_text(encoding="utf-8")); ok = True
     if confirm:
         r = subprocess.run([sys.executable, str(ROOT / p["command"][0]), *p["command"][1:]], capture_output=True, text=True); print((r.stdout + r.stderr).strip()); ok = r.returncode == 0
     else: print(f"cancelled: {p['target']} -> {p['decision']} was not recorded.")
     LOG.parent.mkdir(parents=True, exist_ok=True)
-    with LOG.open("a") as lf: lf.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), "text": p["text"], "result": "record" if confirm else "cancelled", "kind": p["kind"], "target": p["target"], "decision": p["decision"], "interpreted_by": "assistant", "recorded": bool(confirm and ok)}) + "\n")
+    with LOG.open("a", encoding="utf-8") as lf: lf.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), "text": p["text"], "result": "record" if confirm else "cancelled", "kind": p["kind"], "target": p["target"], "decision": p["decision"], "interpreted_by": "assistant", "recorded": bool(confirm and ok)}) + "\n")
     if ok: f.unlink()
     return ok
 
@@ -254,7 +254,7 @@ def main():
     path = flag(sys.argv, "--file")
     if not args and not path: sys.exit(__doc__)
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was recorded.")
-    lines = [l for l in open(path).read().splitlines() if l.strip()] if path else [" ".join(args)]
+    lines = [l for l in open(path, encoding="utf-8").read().splitlines() if l.strip()] if path else [" ".join(args)]
     ctx = context(); res = [handle(l, flag(sys.argv, "--about"), "--dry" in sys.argv, ctx) for l in lines]
     if path: print(f"{sum(res)} of {len(res)} line(s) understood")
     sys.exit(0 if all(res) else 1)

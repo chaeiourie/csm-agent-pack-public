@@ -21,22 +21,22 @@ from common import accounts
 # 1. no playbook (shipped or generated) holds ready-made wording
 bad = {}
 for f in sorted((work / "playbooks").glob("*.md")) + sorted((work / "playbooks/_templates").glob("*.md")):
-    raw = f.read_text()
+    raw = f.read_text(encoding="utf-8")
     g = re.search(r"## Drafting guidance\n(.*?)(?=\n## )", raw, re.S)
     why = check_playbooks.wording_problems(g.group(1)) if g else ["no Drafting guidance section"]
     if "## Draft template" in raw: why.append("still has a Draft template section")
     if why: bad[f.name] = why
 check("no playbook, and no set-up template for one, holds a fenced block, Subject line, greeting, sign-off or per-account slot", not bad, str(bad))
-check("render_playbook has no --template flag", "--template" not in (work / "scripts/render_playbook.py").read_text())
+check("render_playbook has no --template flag", "--template" not in (work / "scripts/render_playbook.py").read_text(encoding="utf-8"))
 check("check_playbooks rejects a Subject line, a fenced block and a slot", all(check_playbooks.wording_problems(x) for x in ("Subject: x\nSay it.", "Say.\n```\nHi\n```", "Say {{first_name}}.")))
 
 # 2. the drafter is told to weigh both, from internal and outside signals, and to write its own words
-ag = (work / ".claude/agents/engagement-drafter.md").read_text()
+ag = (work / ".claude/agents/engagement-drafter.md").read_text(encoding="utf-8")
 for need in ("account_review.py show", "X-REVIEW", "Playbook suggestion", "My read of the account", "Sources weighed", "Decision: followed | adapted | departed", "never copy", "weekly brief", "public profile"):
     check(f"engagement-drafter.md says: {need}", need in ag)
-sk = (work / ".claude/skills/draft-email/SKILL.md").read_text()
+sk = (work / ".claude/skills/draft-email/SKILL.md").read_text(encoding="utf-8")
 check("the draft-email skill says its example is for format only and is never reused", "format only" in sk and "never reuse" in sk)
-vf = (work / ".claude/agents/evidence-verifier.md").read_text() + (work / ".claude/skills/verify-output/SKILL.md").read_text()
+vf = (work / ".claude/agents/evidence-verifier.md").read_text(encoding="utf-8") + (work / ".claude/skills/verify-output/SKILL.md").read_text(encoding="utf-8")
 check("the verifier answers D26 and D27", "D26" in vf and "D27" in vf)
 
 # 3. D26 and D27 on a real draft
@@ -46,15 +46,15 @@ a = accounts()[aid]; c = next(c for c in a["contacts"] if (c.get("status") or "A
 def write(body, name="t.md", play="activation-plan"):
     hdr = {"to": c["email"], "cc": [], "subject": "A note", "account_id": aid, "action_ids": [], "segment": "scale", "play": play, "message_class": f"{play}/v1/en",
            "deck": None, "facts_used": [], "web_facts": [], "assumptions": [], "csm_must_check": []}
-    p = d / name; p.write_text("```json\n" + json.dumps(hdr, indent=1) + "\n```\n---\n" + body); return p
+    p = d / name; p.write_text("```json\n" + json.dumps(hdr, indent=1) + "\n```\n---\n" + body, encoding="utf-8"); return p
 def res(p, code):
     return next((x for x in draft_lib.check_draft(p)["checks"] if x["check"].startswith(code)), None)
 own = write("Hi,\n\nCould we talk through how the rest of the rollout is going?\n\nJo\nCustomer Success, X")
 check("no plan beside the draft: D26 records nothing", res(own, "D26") is None)
 plan = d / f"{aid}.plan.md"
-plan.write_text("## Playbook suggestion\nx\n## My read of the account\nx\n")
+plan.write_text("## Playbook suggestion\nx\n## My read of the account\nx\n", encoding="utf-8")
 r = res(own, "D26"); check("a plan without 'Sources weighed' and 'Decision' fails D26", r and r["result"] == "fail" and "Sources weighed" in r["detail"] and "Decision" in r["detail"], str(r))
-plan.write_text("## Playbook suggestion\nx\n## My read of the account\nx\n## Sources weighed\nx\nDecision: departed, because x\n")
+plan.write_text("## Playbook suggestion\nx\n## My read of the account\nx\n## Sources weighed\nx\nDecision: departed, because x\n", encoding="utf-8")
 r = res(own, "D26"); check("a plan with the four parts passes D26", r and r["result"] == "ok", str(r))
 r = res(own, "D27"); check("own wording passes D27", r and r["result"] == "ok", str(r))
 guid = check_playbooks.load("activation-plan")["guidance"]
@@ -66,7 +66,7 @@ r = res(write(" ".join(ex.split()[:20]), "e.md"), "D27"); check("the skill's exa
 # 4. no script writes draft wording: the scripts that touch drafts only read, check, file or park them
 writers = []
 for f in (work / "scripts").glob("*.py"):
-    s = f.read_text()
+    s = f.read_text(encoding="utf-8")
     if re.search(r"Hi \{|\"Hi \"|f\"Hi |Dear \{|Kind regards|Best regards", s): writers.append(f.name)
 check("no script holds a greeting, a sign-off or a letter body", not writers, str(writers))
 print(f"\n{len(fails)} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)

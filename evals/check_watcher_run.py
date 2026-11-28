@@ -23,12 +23,12 @@ def run(repo, *args):
     if r.returncode: sys.exit(f"STOP: {' '.join(args)} failed in {repo}:\n{(r.stdout + r.stderr)[-800:]}")
     return r.stdout
 def edit_csv(p, fn):
-    with p.open(newline="") as fh: rd = csv.DictReader(fh); cols, rows = rd.fieldnames, list(rd)
-    with p.open("w", newline="") as fh: w = csv.DictWriter(fh, fieldnames=cols); w.writeheader(); w.writerows(fn(rows))
+    with p.open(newline="", encoding="utf-8") as fh: rd = csv.DictReader(fh); cols, rows = rd.fieldnames, list(rd)
+    with p.open("w", newline="", encoding="utf-8") as fh: w = csv.DictWriter(fh, fieldnames=cols); w.writeheader(); w.writerows(fn(rows))
 def sub(p, old, new):
-    t = p.read_text(); assert old in t, (p, old); p.write_text(t.replace(old, new, 1))
+    t = p.read_text(encoding="utf-8"); assert old in t, (p, old); p.write_text(t.replace(old, new, 1), encoding="utf-8")
 
-TMP = Path(tempfile.mkdtemp()); cfg = json.loads((ROOT / "config/company.json").read_text())
+TMP = Path(tempfile.mkdtemp()); cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
 DAY1 = cfg["today_override"]; DAY2 = (date.fromisoformat(DAY1) + timedelta(days=1)).isoformat(); WINDOW = cfg["risk"]["renewal_window_days"]
 DAY1_STEPS = (["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/change_watch.py", "plan"], ["scripts/compute_risk.py", "score"], ["scripts/health_status.py"])
 def make_base(name, mod=None):
@@ -39,8 +39,8 @@ def make_base(name, mod=None):
     for args in DAY1_STEPS: run(base, *args)
     return base
 base0 = make_base("base0")
-accs = {p.stem: json.loads(p.read_text()) for p in (base0 / "data/accounts").glob("*.json")}
-mets = {a: json.loads((base0 / f"data/metrics/{a}.json").read_text()) for a in accs}
+accs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (base0 / "data/accounts").glob("*.json")}
+mets = {a: json.loads((base0 / f"data/metrics/{a}.json").read_text(encoding="utf-8")) for a in accs}
 
 # the renewal crossing is set up before day 1, so day 2 changes nothing on the record
 ren = next(a for a in sorted(accs) if accs[a]["segment"] == "scale" and mets[a].get("is_final_term_year") and accs[a].get("opportunities") is not None
@@ -52,7 +52,7 @@ def day2(name, base, seed=None):
     repo = TMP / name; shutil.copytree(base, repo); sub(repo / "config/company.json", f'"today_override": "{DAY1}"', f'"today_override": "{DAY2}"')
     if seed: seed(repo)
     for args in (["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/change_watch.py", "plan"]): run(repo, *args)
-    return json.loads((repo / f"state/review_plan/{DAY2}.json").read_text())
+    return json.loads((repo / f"state/review_plan/{DAY2}.json").read_text(encoding="utf-8"))
 
 quiet = day2("quiet", base0)
 seen = {x for e in quiet["accounts"].values() for x in e["reasons"]}
@@ -75,9 +75,9 @@ def seed(repo):
     edit_csv(inbox / "salesforce/opportunities.csv", lambda rows: rows + [{**(rows[-1] if rows else {}), "Id": "006SEED0001", "AccountId": D, "Name": "Add-on interest (fictional)",
              "Type": "Expansion", "StageName": "Qualification", "Amount": "", "CloseDate": "2027-02-01", "ForecastCategory": "Pipeline", "LastActivityDate": DAY2}])
     edit_csv(inbox / "tickets/cases.csv", lambda rows: [{**x, "Description": x["Description"] + " Update: now affecting the whole finance team."} if x["CaseNumber"] == etk else x for x in rows])
-    pb = inbox / "brief/week.json"; w = json.loads(pb.read_text()); card = dict(w["cards"][0])
+    pb = inbox / "brief/week.json"; w = json.loads(pb.read_text(encoding="utf-8")); card = dict(w["cards"][0])
     card.update(id="brief-seed-k1", vendor=VENDOR, title="Crewvane migration offer (fictional seeded card)", tests=["replace"])
-    w.update(week=DAY2, built_at=f"{DAY2}T07:00:00+08:00", cards=w["cards"] + [card]); pb.write_text(json.dumps(w, indent=1))
+    w.update(week=DAY2, built_at=f"{DAY2}T07:00:00+08:00", cards=w["cards"] + [card]); pb.write_text(json.dumps(w, indent=1), encoding="utf-8")
 seeded = day2("seeded", base, seed)
 
 want = {**{a: "record" for a in (A, B, C, D, E)}, ren: "clock", **{a: "market" for a in listers}}

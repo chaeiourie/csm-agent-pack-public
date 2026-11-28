@@ -48,9 +48,9 @@ check("validate: an evidence date after the run date is rejected", any("after th
 check("validate: 'not available' is accepted as an evidence date", V.check(vrow(evidence=[{"source": "crm_note", "record_id": "o", "date": "not available", "quote": "q"}]), accs, trig) == [])
 d = Path(tempfile.mkdtemp()) / "signals/risk"; d.mkdir(parents=True)
 cand = vrow(signal_id="risk-X-NOTE-" + aid + "-n1-" + day, trigger_id="X-NOTE", severity="info", status="candidate", scores=False)
-(d / f"{day}.candidates.jsonl").write_text(json.dumps(cand) + "\n")
+(d / f"{day}.candidates.jsonl").write_text(json.dumps(cand) + "\n", encoding="utf-8")
 def vfile(r):
-    (d / f"{day}.jsonl").write_text(json.dumps(r) + "\n")
+    (d / f"{day}.jsonl").write_text(json.dumps(r) + "\n", encoding="utf-8")
     import io, contextlib
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf): rc = V.main([str(d / f"{day}.jsonl")])
@@ -76,7 +76,7 @@ check("a confirmed R-01 row with class name_clash scores 0", nc == 0)
 rk2 = copy.deepcopy(rk); rk2["context_class_factor"].pop("name_clash")
 check("an older config with no name_clash entry still scores it 0 (not as unclear)", CR.score_account([row("R-01", context_class="name_clash")], rk2, now)[0] == 0)
 check("the other classes are unchanged: unclear still half", CR.score_account([row("R-01", context_class="unclear")], rk, now)[0] == round(rk["triggers"]["R-01"]["points"] * 0.5, 1))
-skill = (ROOT / ".claude/skills/risk-triggers/SKILL.md").read_text(); agent = (ROOT / ".claude/agents/risk-sentinel.md").read_text()
+skill = (ROOT / ".claude/skills/risk-triggers/SKILL.md").read_text(encoding="utf-8"); agent = (ROOT / ".claude/agents/risk-sentinel.md").read_text(encoding="utf-8")
 check("skill and agent describe name_clash with invented examples; the re-file rule says to drop scores", "| name_clash |" in skill and "name_clash" in agent and "no \"scores\" field" in agent and "re-filed row scores" in skill)
 
 # ---- 4. a CRM note's evidence date is its own, never the deal's future close date
@@ -85,7 +85,7 @@ acc2 = {"account_id": "z", "name": "Z", "calls": [], "timeline": [], "csm_notes"
     {"source": "opportunity", "record_id": "o2", "date": None, "text": "Another note."}, {"source": "opportunity", "record_id": "o3", "date": "2026-11-01", "text": "Old note."}]}
 dates = {r: dt for s, r, dt, _, _ in KH.documents(acc2, {}) if s == "crm_note"}
 check("crm note: a future date and a missing date read 'not available'; a past date is kept", dates == {"crm-opportunity-o1": "not available", "crm-opportunity-o2": "not available", "crm-opportunity-o3": "2026-11-01"}, str(dates))
-ing = (ROOT / "scripts/ingest.py").read_text()
+ing = (ROOT / "scripts/ingest.py").read_text(encoding="utf-8")
 check("ingest keeps the deal's last activity as the note's date, not its close date", '"date": note_date(o.get("last_activity"), now)' in ing and '"date": o.get("close_date")' not in ing and '"date": note_date(o.get("close_date")' not in ing)
 
 # ---- 5. a reviewed open risk is never "no open risk"
@@ -114,21 +114,21 @@ shutil.copytree(ROOT / "state/risk", tmp / "state/risk")
 shutil.copytree(tmp / "evals/runs" / day / "drafter", tmp / "drafts" / day)
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
-def js(rel): return json.loads((tmp / rel).read_text())
+def js(rel): return json.loads((tmp / rel).read_text(encoding="utf-8"))
 wk = tmp / "data/inbox/brief/week.json"
 had_brief = wk.is_file()
 if had_brief: wk.unlink()
 shutil.rmtree(tmp / "data/inbox/brief", ignore_errors=True)
-(tmp / "state").mkdir(exist_ok=True); (tmp / "state/run_costs.jsonl").open("a").write(json.dumps({"date": day, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses to finish a day with no cost record
+(tmp / "state").mkdir(exist_ok=True); (tmp / "state/run_costs.jsonl").open("a", encoding="utf-8").write(json.dumps({"date": day, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses to finish a day with no cost record
 for step in ("rank_actions", "health_status", "build_board", "scribe", "weekly_page"):
     rc, out = run(f"scripts/{step}.py")
     check(f"copy: {step} runs", rc == 0, out[-300:])
-page = (tmp / "site/board.html").read_text()
+page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("board: no brief reads 'brief: not assessed (no brief this week: ...)' and never 'Nothing in this week's brief'", "brief: not assessed (no brief this week:" in page and "Nothing in this week" not in page)
-dg = (tmp / f"outbox/slack/{day}/digest.md").read_text()
+dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
 check("digest: no brief reads 'brief: not assessed'", "brief: not assessed (no brief this week:" in dg)
 wp = sorted((tmp / "site").glob("weekly*.html")) + sorted((tmp / "site").glob("**/weekly*.html"))
-check("weekly page: no brief reads 'not assessed' when it shows the brief block", not wp or "Nothing in this week" not in wp[0].read_text())
+check("weekly page: no brief reads 'not assessed' when it shows the brief block", not wp or "Nothing in this week" not in wp[0].read_text(encoding="utf-8"))
 
 inj = [n for n in injection.notices(day)]
 check("fixture: the demo has a planted instruction on record", bool(inj))
@@ -151,18 +151,18 @@ check("no surface prints 'no open risk' for an account that has an open reviewed
 
 # ---- 7. c2c: name-joined tickets, customer-side speakers, gone-quiet fallback, ordering, queued next step, the CSM's own tool names
 import common
-rows = common.resolve_account_ids([{"account_id": nm, "subject": "x"} for nm in (next(iter(json.loads(p_.read_text())["name"] for p_ in sorted((ROOT / "data/accounts").glob("*.json")))).upper(), "No Such Company")])
+rows = common.resolve_account_ids([{"account_id": nm, "subject": "x"} for nm in (next(iter(json.loads(p_.read_text(encoding="utf-8"))["name"] for p_ in sorted((ROOT / "data/accounts").glob("*.json")))).upper(), "No Such Company")])
 first_id = sorted(p_.stem for p_ in (ROOT / "data/accounts").glob("*.json"))[0]
 check("tickets: an export that names the account (any case) is filed under the real account id; an unknown name is left alone",
       rows[0]["account_id"] in {p_.stem for p_ in (ROOT / "data/accounts").glob("*.json")} and rows[1]["account_id"] == "No Such Company", str(rows))
-check("compute_risk reports how many ticket rows were read", "tickets read for the keyword scan" in (ROOT / "scripts/compute_risk.py").read_text())
+check("compute_risk reports how many ticket rows were read", "tickets read for the keyword scan" in (ROOT / "scripts/compute_risk.py").read_text(encoding="utf-8"))
 sp = KH.speaker_guess("Graham Stoddart (Hollowmere): we may leave", cfg)
 check("speaker: a tagged line that is not our own staff is the customer side, said to be a guess", sp == ("customer", True), str(sp))
 check("speaker: an untagged line stays unknown", KH.speaker_guess("just a line with no tag", cfg) == ("unknown", False))
 own = cfg["risk"]["employee_speaker_markers"][0]
 check("speaker: our own marker is still us, not a guess", KH.speaker_guess(f"Sam ({own}): hello", cfg) == ("us", False))
 import compute_metrics
-check("gone quiet: compute_metrics carries the contact and timeline fallback the profile promises", "last_touch_source" in (ROOT / "scripts/compute_metrics.py").read_text())
+check("gone quiet: compute_metrics carries the contact and timeline fallback the profile promises", "last_touch_source" in (ROOT / "scripts/compute_metrics.py").read_text(encoding="utf-8"))
 import rank_actions as RA
 def act(aid, tid, sev, pri): return {"account_id": aid, "trigger_id": tid, "severity": sev, "priority": pri, "education_only": False}
 check("ranking: ae_name drops the owner when it is the CSM", RA.ae_name({"ae_owner": cfg["csm"]["name"]}) == "" and RA.ae_name({"ae_owner": "Pat Lee (AE)"}) == "Pat Lee")

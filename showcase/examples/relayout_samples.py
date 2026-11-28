@@ -19,19 +19,19 @@ ap = argparse.ArgumentParser(); ap.add_argument("--set", required=True); ap.add_
 ap.add_argument("--from", dest="src"); ap.add_argument("--date")
 a = ap.parse_args()
 dests = [ROOT / "showcase/examples/agent_runs" / a.set, ROOT / "docs/samples" / a.docs]
-meta = json.loads((dests[0] / "RUN.json").read_text())
+meta = json.loads((dests[0] / "RUN.json").read_text(encoding="utf-8"))
 body = lambda spec: [R.slide_texts(s) for s in spec["slides"]]
 for k in meta["decks"]:
     stem = k["stem"]
     if stem not in a.stem: continue
-    pub = dests[0] / "decks" / f"{stem}.deck.json"; old = json.loads(pub.read_text())
+    pub = dests[0] / "decks" / f"{stem}.deck.json"; old = json.loads(pub.read_text(encoding="utf-8"))
     if a.src:
         new_p = Path(a.src) / "decks" / a.date / f"{stem}.deck.json"; draft_src = Path(a.src) / "drafts" / a.date / k["draft"]
     else: new_p = pub; draft_src = dests[0] / "drafts" / k["draft"]
-    spec = json.loads(new_p.read_text())
+    spec = json.loads(new_p.read_text(encoding="utf-8"))
     if not str(spec.get("footer") or "").strip(): sys.exit(f"{stem}: the deck has no footer; the drafter writes it, no script does")
     if body(spec) != body(old): sys.exit(f"{stem}: a body word differs from the published deck; only the footer may change")
-    if spec["footer"] not in draft_src.read_text(): sys.exit(f"{stem}: the draft's csm_must_check does not quote the footer")
+    if spec["footer"] not in draft_src.read_text(encoding="utf-8"): sys.exit(f"{stem}: the draft's csm_must_check does not quote the footer")
     for d in dests:
         if new_p != d / "decks" / pub.name: shutil.copy(new_p, d / "decks" / pub.name)
         if draft_src != d / "drafts" / draft_src.name: shutil.copy(draft_src, d / "drafts" / k["draft"])

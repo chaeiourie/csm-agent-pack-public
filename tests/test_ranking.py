@@ -61,7 +61,7 @@ acts = build([sig(scale[1], "R-06", agent="risk-sentinel"), sig(scale[1], "X-INJ
 check("skipped: R-06 (a mirror of adoption signals), notices and dismissed signals make no action", acts == [])
 edu = build([{**sig(scale[1], "R-01", sev="info", agent="risk-sentinel", play="education-pack"), "status": "dismissed", "context_class": "platform_capability_question"}])
 check("a dismissed platform capability question still becomes a low-severity education action", len(edu) == 1 and edu[0]["play"] == "education-pack" and edu[0]["severity"] == "low" and edu[0]["message_type"] == "service")
-need = json.loads((ROOT / "schemas/action.json").read_text())["required"]
+need = json.loads((ROOT / "schemas/action.json").read_text(encoding="utf-8"))["required"]
 check("every action carries the fields the schema requires, with evidence", all(all(k in x for k in need) and x["evidence"] for x in many + edu))
 check("message type comes from the playbook: licence true-up is commercial", build([sig(scale[0], "E-01", sev="medium", agent="expansion-scout", play="licence-true-up")])[0]["message_type"] == "commercial")
 print(f"\n{len(fails)} failed" if fails else "\nall passed")

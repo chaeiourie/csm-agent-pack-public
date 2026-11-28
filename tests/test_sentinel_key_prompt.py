@@ -17,11 +17,11 @@ def check(name, ok, detail=""):
     if not ok: fails.append(name)
 import setup_interview as si
 
-wf = (ROOT / ".github/workflows/sentinel-weekly.yml").read_text()
-doc = (ROOT / "docs/WEEKLY_BRIEF_KEY.md").read_text()
-guide = (ROOT / "docs/SETUP_GUIDE.md").read_text()
+wf = (ROOT / ".github/workflows/sentinel-weekly.yml").read_text(encoding="utf-8")
+doc = (ROOT / "docs/WEEKLY_BRIEF_KEY.md").read_text(encoding="utf-8")
+guide = (ROOT / "docs/SETUP_GUIDE.md").read_text(encoding="utf-8")
 note = "\n".join(si.WEEKLY_BRIEF_KEY_NOTE)
-run_py = (ROOT / "apps/sentinel/run.py").read_text()
+run_py = (ROOT / "apps/sentinel/run.py").read_text(encoding="utf-8")
 
 check("the workflow summary branches on whether the key exists, without ever printing it",
       "HAS_MODEL_KEY: ${{ secrets.MODEL_API_KEY != '' }}" in wf and 'if [ "$HAS_MODEL_KEY" = "true" ]' in wf and "echo \"$ANTHROPIC" not in wf and "echo $ANTHROPIC" not in wf)
@@ -33,7 +33,7 @@ check("with a key the summary says ON and how to turn it off", "Optional text st
 check("set-up output carries the plain note (what the brief does, off until a key, own account, how to add and remove)",
       all(w in note for w in ("OFF until you add your own key", "your own Claude account", "MODEL_API_KEY", "delete that secret", "docs/WEEKLY_BRIEF_KEY.md")))
 import io, contextlib
-check("brief_report (the set-up report) includes the note", "WEEKLY_BRIEF_KEY_NOTE" in (ROOT / "scripts/setup_interview.py").read_text().split("def brief_report", 1)[1].split("def history_report", 1)[0])
+check("brief_report (the set-up report) includes the note", "WEEKLY_BRIEF_KEY_NOTE" in (ROOT / "scripts/setup_interview.py").read_text(encoding="utf-8").split("def brief_report", 1)[1].split("def history_report", 1)[0])
 check("the generated set-up guide carries the note", "Weekly market brief: the text step is OFF" in guide)
 check("the live run's own line says the text step is off and how to turn it on", "optional text step is OFF" in run_py and "MODEL_API_KEY" in run_py)
 for h in ("What the weekly brief does", "What is off until you switch it on", "Who pays", "Turn it on", "Turn it off"):

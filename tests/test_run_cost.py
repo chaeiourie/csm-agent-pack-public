@@ -20,7 +20,7 @@ for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/me
 for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / f, tmp / "state" / f)
 for d in ("risk", "health"):
     if (ROOT / "state" / d).is_dir(): shutil.copytree(ROOT / "state" / d, tmp / "state" / d)
-day = json.loads((tmp / "config/company.json").read_text())["today_override"]
+day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
@@ -34,7 +34,7 @@ for a, m, t, s, k in (("risk-sentinel", "model-a", 118000, 180, 36), ("expansion
     rc, out = run("scripts/run_cost.py", "record", "--agent", a, "--model", m, "--tokens", str(t), "--seconds", str(s), *(["--accounts", str(k)] if k else []))
     check(f"record {a} {t}", rc == 0, out)
 rc, out = run("scripts/run_cost.py", "record", "--agent", "x", "--model", "m", "--tokens", "lots", "--seconds", "1"); check("a non-number is refused", rc != 0 and "STOP" in out)
-check("one line per agent call in state/run_costs.jsonl", len((tmp / "state/run_costs.jsonl").read_text().splitlines()) == 4)
+check("one line per agent call in state/run_costs.jsonl", len((tmp / "state/run_costs.jsonl").read_text(encoding="utf-8").splitlines()) == 4)
 
 sys.path.insert(0, str(tmp / "scripts")); import run_cost
 s = run_cost.summary(day); by = {a["agent"]: a for a in s["agents"]}

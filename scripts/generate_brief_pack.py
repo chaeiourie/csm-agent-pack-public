@@ -195,7 +195,7 @@ PRICE = {"Tallyroot Dispatch": 60, "Tallyroot Access": 24, "Tallyroot Assure": 4
 CHANNEL = {"Japan": ("partner_led", "Aoba Systems Trading (fictional)"), "South Korea": ("distributor", "Hanbit Seat Partners (fictional)"), "Thailand": ("", "")}
 PARTNER_COUNTRIES = {"India": ("partner_led", "Deccan Field Systems (fictional)"), "Indonesia": ("partner_led", "Nusantara Seat Partners (fictional)")}
 
-def rows(path): return list(csv.DictReader(open(path, newline="")))
+def rows(path): return list(csv.DictReader(open(path, newline="", encoding="utf-8")))
 def slug(name): return "".join(c for c in name.lower() if c.isalnum())
 
 def main():
@@ -261,17 +261,17 @@ def main():
                 "Description": f"{BODY.get(subj, 'More detail to follow from the caller.')} Raised by the service desk at {name}.", "ContactEmail": emails[who]})
         if k.get("call"):
             call_n += 1; days, title, lines = k["call"]; who = f"{people[0][0]} {people[0][1]} (Customer)"
-            (out / "transcripts" / f"call-{call_n}.txt").write_text("\n".join(l.replace("{C}", who).replace("{J}", "CSM (Tallyroot)") for l in lines) + "\n")
+            (out / "transcripts" / f"call-{call_n}.txt").write_text("\n".join(l.replace("{C}", who).replace("{J}", "CSM (Tallyroot)") for l in lines) + "\n", encoding="utf-8")
             files["transcripts/index.csv"].append({"call_id": f"call-{call_n}", "account_id": aid, "date": d(days), "title": title, "attendees": f"{emails[0]}; csm@tallyroot.example", "language": "en"})
         key.append({"account_id": aid, "account": name, "segment": segment, "country": country, "channel": channel or "unknown", "products_owned": owned, "runs_alongside": tools,
                     "activated_pct_of_licensed": pct, "built_to_show": k["expect"], "brief_items_in_play": k["brief"], "should_fire": k["should_fire"],
                     "should_be_gated": k.get("gated", []), "why": k["note"]})
     for rel, rs in files.items():
-        with open(out / rel, "w", newline="") as fh:
+        with open(out / rel, "w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=list(rs[0].keys())); w.writeheader(); w.writerows(rs)
     (out / "brief").mkdir(exist_ok=True); shutil.copy(SNAPSHOT, out / "brief/week.json")
     (ROOT / "data/dummy/BRIEF_PACK.json").write_text(json.dumps({"generated_for": TODAY.isoformat(), "brief_week": "2026-11-09",
-        "note": "All data is fictional. 'built_to_show' is the designer's intent for the four-state health status, not a measured result.", "accounts": key}, indent=1) + "\n")
+        "note": "All data is fictional. 'built_to_show' is the designer's intent for the four-state health status, not a measured result.", "accounts": key}, indent=1) + "\n", encoding="utf-8")
     by = {}
     for x in key: by[x["built_to_show"]] = by.get(x["built_to_show"], 0) + 1
     print(f"{len(key)} pack accounts added to a copy of the inbox at {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}: {by}")

@@ -78,7 +78,7 @@ def refusal(store, src, week, cfg):
         return (f"week {week.get('week')} was built for {week.get('company')}, but config/company.json is {cfg.get('company')}. "
                 "It is not this company's brief. Build this company's week: python3 apps/sentinel/run.py --check-only --offline (or --live)")
     chk = src.with_name(src.name.replace(".week.json", ".check.json"))
-    try: rec = json.loads(chk.read_text()) if chk.is_file() else None
+    try: rec = json.loads(chk.read_text(encoding="utf-8")) if chk.is_file() else None
     except ValueError: rec = {"passed": False, "blocking": [f"{chk.name} is not valid JSON"]}
     if rec is not None and not rec.get("passed"):
         return (f"week {week.get('week')} failed its publish check (" + "; ".join(rec.get("blocking") or ["no detail"])[:400] + "). "
@@ -107,8 +107,8 @@ def main():
     src = newest(store, spec["file_pattern"])
     if src is None:
         print(f"CONNECTED to {store}, but no file matches {spec['file_pattern']}. R-12, R-13 and E-06 are not assessed."); return 1
-    week = json.loads(src.read_text()); bad = problems(week, spec["schema"])
-    index = json.loads((store / "weeks.json").read_text()) if (store / "weeks.json").is_file() else []
+    week = json.loads(src.read_text(encoding="utf-8")); bad = problems(week, spec["schema"])
+    index = json.loads((store / "weeks.json").read_text(encoding="utf-8")) if (store / "weeks.json").is_file() else []
     latest_indexed = max((w.get("week", "") for w in index), default=None)
     built = (week.get("built_at") or "")[:10]; age = (now - date.fromisoformat(built)).days if built else None
     print(f"CONNECTED: {src}")

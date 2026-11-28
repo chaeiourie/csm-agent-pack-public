@@ -19,11 +19,11 @@ def check(name, ok, detail=""):
 
 final_file = sorted(p for p in (ROOT / "signals/risk").glob("*.jsonl") if ".candidates" not in p.name)[-1]
 cand_file = final_file.with_name(final_file.stem + ".candidates.jsonl")
-rows = lambda p: [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+rows = lambda p: [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
 everything = rows(final_file)
 final = {s["signal_id"]: s for s in everything if s["trigger_id"] not in ("X-NEW", "R-BAND")}
 cands = {s["signal_id"]: s for s in rows(cand_file)}
-key = {s["scenario"]: s for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text())["scenarios"]}
+key = {s["scenario"]: s for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text(encoding="utf-8"))["scenarios"]}
 rank = ["info", "low", "medium", "high"]
 CLASSES = {"evaluating", "replacing", "coexisting", "migrated_from", "mentioned_by_us", "negated", "platform_capability_question", "growth_event", "name_clash", "unclear"}
 KW = {"R-01", "R-02", "R-03", "R-10", "R-11"}
@@ -53,7 +53,7 @@ nums = lambda t: set(re.findall(r"\d+(?:\.\d+)?", t))
 def allowed(i):
     aid = cands[i]["account_id"]
     text = "".join(json.dumps(c) for c in cands.values() if c["account_id"] == aid)
-    return nums(text + (ROOT / "data/metrics" / f"{aid}.json").read_text() + (ROOT / "data/accounts" / f"{aid}.json").read_text())
+    return nums(text + (ROOT / "data/metrics" / f"{aid}.json").read_text(encoding="utf-8") + (ROOT / "data/accounts" / f"{aid}.json").read_text(encoding="utf-8"))
 drift = {final[i]["account_name"] + " " + final[i]["trigger_id"]: sorted(nums(final[i]["summary"]) - allowed(i)) for i in both if nums(final[i]["summary"]) - allowed(i)}
 check("rewritten summaries contain no number absent from the script's output and the account's data", not drift, str(drift))
 xnew = [s for s in everything if s["trigger_id"] == "X-NEW"]
@@ -89,9 +89,9 @@ from common import company, today
 state = ROOT / f"state/risk/{final_file.stem}.json"
 check("the scorer was run (state/risk/<date>.json exists)", state.is_file())
 if state.is_file():
-    st = json.loads(state.read_text())["accounts"]; rk = company()["risk"]; now = today()
+    st = json.loads(state.read_text(encoding="utf-8"))["accounts"]; rk = company()["risk"]; now = today()
     def dtr_of(aid):
-        m = json.loads((ROOT / f"data/metrics/{aid}.json").read_text()) if (ROOT / f"data/metrics/{aid}.json").is_file() else {}
+        m = json.loads((ROOT / f"data/metrics/{aid}.json").read_text(encoding="utf-8")) if (ROOT / f"data/metrics/{aid}.json").is_file() else {}
         return m.get("days_to_renewal") if m.get("is_final_term_year") is not False else None
     recomputed = {aid: compute_risk.score_account([s for s in final.values() if s["account_id"] == aid], rk, now, dtr_of(aid))[0] for aid in st}
     diff = {st[a]["account_name"]: (st[a]["score"], recomputed[a]) for a in st if abs(st[a]["score"] - recomputed[a]) > 0.05}

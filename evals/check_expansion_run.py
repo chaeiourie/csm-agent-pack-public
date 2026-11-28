@@ -17,15 +17,15 @@ def check(name, ok, detail=""):
 
 final_file = sorted(p for p in (ROOT / "signals/expansion").glob("*.jsonl") if ".candidates" not in p.name)[-1]
 day = final_file.stem
-rows = lambda p: [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+rows = lambda p: [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
 everything = rows(final_file)
 final = {s["signal_id"]: s for s in everything if s["trigger_id"] != "X-NEW"}
 cands = {s["signal_id"]: s for s in rows(final_file.with_name(f"{day}.candidates.jsonl"))}
-gated = json.loads(final_file.with_name(f"{day}.gated.json").read_text())
-labels = json.loads(final_file.with_name(f"{day}.ticket_labels.json").read_text())
-answers = json.loads((ROOT / "data/dummy/ticket_labels_answer_key.json").read_text())
-cfg = json.loads((ROOT / "config/company.json").read_text())
-key = {s["scenario"]: s for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text())["scenarios"]}
+gated = json.loads(final_file.with_name(f"{day}.gated.json").read_text(encoding="utf-8"))
+labels = json.loads(final_file.with_name(f"{day}.ticket_labels.json").read_text(encoding="utf-8"))
+answers = json.loads((ROOT / "data/dummy/ticket_labels_answer_key.json").read_text(encoding="utf-8"))
+cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
+key = {s["scenario"]: s for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text(encoding="utf-8"))["scenarios"]}
 rank = ["info", "low", "medium", "high"]
 
 check("every ticket was labelled by the agent, or settled by the script where only one category fits", all(v["label_source"] in ("agent", "script") for v in labels.values()), str(sum(1 for v in labels.values() if v["label_source"] not in ("agent", "script"))))
@@ -49,9 +49,9 @@ nums = lambda t: set(re.findall(r"\d+(?:\.\d+)?", t))
 def allowed(i):
     # Numbers the agent may state: the candidate, the account's metrics and record, and the account's own
     # call transcripts (a source it reads in the run through keyword_hits.py, e.g. "about 600 staff").
-    a = cands[i]["account_id"]; rec = json.loads((ROOT / "data/accounts" / f"{a}.json").read_text())
-    calls = "".join((ROOT / c["transcript"]).read_text() for c in rec.get("calls") or [] if (ROOT / c["transcript"]).is_file())
-    return nums(json.dumps(cands[i]) + (ROOT / "data/metrics" / f"{a}.json").read_text() + json.dumps(rec) + calls)
+    a = cands[i]["account_id"]; rec = json.loads((ROOT / "data/accounts" / f"{a}.json").read_text(encoding="utf-8"))
+    calls = "".join((ROOT / c["transcript"]).read_text(encoding="utf-8") for c in rec.get("calls") or [] if (ROOT / c["transcript"]).is_file())
+    return nums(json.dumps(cands[i]) + (ROOT / "data/metrics" / f"{a}.json").read_text(encoding="utf-8") + json.dumps(rec) + calls)
 drift = {final[i]["account_name"]: sorted(nums(final[i]["summary"]) - allowed(i)) for i in both if nums(final[i]["summary"]) - allowed(i)}
 check("rewritten summaries contain no number absent from the script's output and the account's data", not drift, str(drift))
 small = [final[i]["account_name"] for i in both if (final[i].get("roi") or {}).get("use_in_customer_copy") is False and
@@ -73,7 +73,7 @@ check("S11 Orchid Bay: no expansion signal while a P1 is open", key["S11"]["acco
 check("S05 Jacaranda: no Access pitch to an account that owns Access", not got("S05", "E-02"))
 check("S20 Hilltop: how-to tickets are not turned into a pitch", not got("S20", "E-02") and not got("S20", "E-03"))
 check("no gated account has a signal", not set(g) & set(by))
-owned = lambda a: {p["product"] for p in json.loads((ROOT / "data/accounts" / f"{a}.json").read_text()).get("products_owned") or []}
+owned = lambda a: {p["product"] for p in json.loads((ROOT / "data/accounts" / f"{a}.json").read_text(encoding="utf-8")).get("products_owned") or []}
 bad = [s["account_name"] for s in final.values() if s["status"] != "dismissed" and s.get("product") in owned(s["account_id"])]
 check("nothing the account already owns is pitched", not bad, str(bad))
 print(f"\n{len(fails)} failed of this run: {final_file.name}" if fails else f"\nall passed: {final_file.name}")

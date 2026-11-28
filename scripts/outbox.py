@@ -22,6 +22,6 @@ dest_dir = ROOT / ("state/shadow" if kind == "shadow" else f"outbox/{kind}") / n
 dest_dir.mkdir(parents=True, exist_ok=True)
 dest = dest_dir / src.name
 shutil.copy2(src, dest)
-with (ROOT / "state/outbox.jsonl").open("a") as f:
+with (ROOT / "state/outbox.jsonl").open("a", encoding="utf-8") as f:
     f.write(json.dumps({"at": now.isoformat(), "kind": kind, "file": str(dest.relative_to(ROOT))}) + "\n")
 print(f"parked, not sent: {dest.relative_to(ROOT)}")

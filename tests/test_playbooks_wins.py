@@ -51,7 +51,7 @@ def main():
     hp = cp.load("headroom-plan")
     if hp and ("even when the growth conversation is closed" not in hp["text"] or "ask the AE who sells and supports" not in hp["text"]): out.append("headroom-plan must cover closed-gate planning and the unknown channel")
     import json
-    cfg = json.loads((ROOT / "config/company.json").read_text()); res = json.loads((ROOT / "config/resources.json").read_text())["resources"]
+    cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")); res = json.loads((ROOT / "config/resources.json").read_text(encoding="utf-8"))["resources"]
     for f in cfg["adoption"]["core_features"]:
         r = [x for x in res if f in x["topics"] and "deployment-milestone" in x["topics"] and ".example" in x["url"] and x.get("dummy")]
         if not r: out.append(f"no deployment-milestone resource for core feature {f}")

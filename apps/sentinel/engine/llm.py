@@ -46,7 +46,7 @@ def month_spend(now: datetime | None = None) -> float:
     month = (now or datetime.now(timezone.utc)).strftime("%Y-%m")
     total = 0.0
     try:
-        for line in LEDGER.read_text().splitlines():
+        for line in LEDGER.read_text(encoding="utf-8").splitlines():
             d = json.loads(line) if line.strip() else {}
             if str(d.get("run_at", "")).startswith(month):
                 total += float(d.get("cost_usd") or 0)
@@ -197,7 +197,7 @@ def run(m, cards: list[dict], risks: list[dict], wins: list[dict], battle: dict,
             if good:
                 rec["battlecards"][b["vendor"]] = good
     rec["status"] = "ok" if rec["calls"] else "model step skipped: the spend cap left no room for a call"
-    with LEDGER.open("a") as fh:
+    with LEDGER.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps({"run_at": datetime.now(timezone.utc).isoformat(), "week": week, "calls": rec["calls"],
                              "cost_usd": rec["cost_usd"], "by_model": rec["by_model"]}) + "\n")
     return rec
@@ -205,7 +205,7 @@ def run(m, cards: list[dict], risks: list[dict], wins: list[dict], battle: dict,
 
 def load_latest() -> dict:
     try:
-        return json.loads(LATEST.read_text())
+        return json.loads(LATEST.read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         return {}
 
@@ -216,7 +216,7 @@ def main() -> int:
     m = mk.load()
     a = analysis.load()
     rec = run(m, a["cards"], a["risks"], a["wins"], a["battle"], a["week"])
-    LATEST.write_text(json.dumps(rec, indent=1, ensure_ascii=False))
+    LATEST.write_text(json.dumps(rec, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"  model step: {rec['status']}" + (f" ({rec['calls']} calls, {rec['cost_usd']:.4f} USD, {len(rec['rejected'])} line(s) rejected)" if rec["calls"] else ""))
     return 0
 

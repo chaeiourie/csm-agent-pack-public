@@ -49,9 +49,9 @@ CASES = {}
 def case(aid, edit=None, store=None):
     a, m = healthy(aid)
     if edit: edit(a, m)
-    (REPO / "data/accounts" / f"{aid}.json").write_text(json.dumps(a))
-    (REPO / "data/metrics" / f"{aid}.json").write_text(json.dumps(m))
-    if store: (HIST / "accounts" / f"{aid}.json").write_text(json.dumps({"series": store}))
+    (REPO / "data/accounts" / f"{aid}.json").write_text(json.dumps(a), encoding="utf-8")
+    (REPO / "data/metrics" / f"{aid}.json").write_text(json.dumps(m), encoding="utf-8")
+    if store: (HIST / "accounts" / f"{aid}.json").write_text(json.dumps({"series": store}), encoding="utf-8")
     CASES[aid] = a
 
 def tel(first_active, last_active, enr_first=1000, enr_last=1000, lic=1200, start=84, end=7):
@@ -140,7 +140,7 @@ case("q08open", set_(m_core_features_not_in_use=["timesheets", "crew_groups"]))
 case("q08noopen", set_(m_core_features_not_in_use=["timesheets", "crew_groups"]))
 def sig_file(folder, name, rows):
     p = REPO / "signals" / folder / name; p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    p.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
 sig_file("wins", f"{NOW.isoformat()}.candidates.jsonl", [{"account_id": "q04_climb", "trigger_id": "W-01", "status": "candidate"}, {"account_id": "q04_w03", "trigger_id": "W-03", "status": "candidate"},
                                                        {"account_id": "q04_dismissed", "trigger_id": "W-01", "status": "dismissed"}])
 sig_file("wins", f"{NOW.isoformat()}.jsonl", [{"account_id": "q04_climb", "trigger_id": "W-01", "status": "confirmed"}, {"account_id": "q04_w03", "trigger_id": "W-03", "status": "confirmed"},
@@ -201,9 +201,9 @@ case("sh_plain", set_(contacts=[contact("Champion", 5)], competitors_present=["C
 sig_file("risk", f"{NOW.isoformat()}.candidates.jsonl", [{"account_id": "s13_r04", "trigger_id": "R-04", "status": "candidate", "evidence": [{"record_id": R04C["email"]}]}])
 code, out = run("quiet_risk.py")
 check("script runs", code == 0, out)
-rows = [json.loads(l) for l in CAND.read_text().splitlines() if l.strip()]
+rows = [json.loads(l) for l in CAND.read_text(encoding="utf-8").splitlines() if l.strip()]
 fired = lambda aid: sorted(r["trigger_id"] for r in rows if r["account_id"] == aid)
-S = lambda aid: json.loads((REPO / "data/metrics/quiet" / f"{aid}.json").read_text())
+S = lambda aid: json.loads((REPO / "data/metrics/quiet" / f"{aid}.json").read_text(encoding="utf-8"))
 
 check("base fires nothing", fired("base") == [], fired("base"))
 for aid, want in [("q01", "Q-01"), ("q02", "Q-02"), ("q02none", "Q-02"), ("q03", "Q-03"), ("q04", "Q-04"), ("q05blank", "Q-05"), ("q05stale", "Q-05"), ("q06", "Q-06"),
@@ -305,7 +305,7 @@ check("shadow rows validate (Q-13..Q-17 accepted)", vc == 0, vo)
 (REPO / "signals/quiet/shadow_rows.jsonl").unlink()
 # --count-shadow counts the named signs as if promoted: candidates are written, points and would_watch move
 CS = REPO / "signals/quiet/cs.candidates.jsonl"
-load_cs = lambda: [json.loads(l) for l in CS.read_text().splitlines() if l.strip()]
+load_cs = lambda: [json.loads(l) for l in CS.read_text(encoding="utf-8").splitlines() if l.strip()]
 code, out = run("quiet_risk.py", "--count-shadow", "Q-16", "--out", "signals/quiet/cs.candidates.jsonl")
 crow = load_cs()
 check("--count-shadow Q-16 runs", code == 0 and "as if promoted: Q-16" in out, out)
@@ -365,13 +365,13 @@ check("validate rejects a non-string doubt", vc != 0 and "doubt" in vo, vo)
 (REPO / "signals/quiet/vt.jsonl").unlink()
 
 # --account filter: one summary, the daily file is left alone
-before = CAND.read_text()
+before = CAND.read_text(encoding="utf-8")
 code, out = run("quiet_risk.py", "--account", "q12")
-check("--account leaves the candidates file alone", code == 0 and CAND.read_text() == before and "not written" in out, out)
+check("--account leaves the candidates file alone", code == 0 and CAND.read_text(encoding="utf-8") == before and "not written" in out, out)
 check("--account unknown id stops", run("quiet_risk.py", "--account", "nope")[0] != 0)
 run("quiet_risk.py")
-check("deterministic: a second run is identical", CAND.read_text() == before)
-changed = [p.name for p in (REPO / "data/accounts").glob("*.json") if json.loads(p.read_text()) != CASES[p.stem]]
+check("deterministic: a second run is identical", CAND.read_text(encoding="utf-8") == before)
+changed = [p.name for p in (REPO / "data/accounts").glob("*.json") if json.loads(p.read_text(encoding="utf-8")) != CASES[p.stem]]
 check("account records untouched", not changed, changed)
 # history off: Q-07 and Q-10 fall back to the record and do not crash
 ENV["CSM_HISTORY"] = "0"

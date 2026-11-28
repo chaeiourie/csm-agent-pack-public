@@ -124,7 +124,7 @@ def _rows_by_account(folder, day, reviewed_first):
     for n in names:
         p = ROOT / "signals" / folder / n
         if p.is_file():
-            for l in p.read_text().splitlines():
+            for l in p.read_text(encoding="utf-8").splitlines():
                 try: r = json.loads(l)
                 except ValueError: continue
                 if isinstance(r, dict) and r.get("status") != "dismissed": out.setdefault(r.get("account_id"), []).append(r)
@@ -166,7 +166,7 @@ def ev(source, rid, d, quote):
 def raw_for(a, now):
     sf = store_root() / "accounts" / f"{a['account_id']}.json"
     if history_on() and sf.is_file():
-        try: return raw_from_store(json.loads(sf.read_text()))
+        try: return raw_from_store(json.loads(sf.read_text(encoding="utf-8")))
         except (ValueError, KeyError, TypeError): pass
     return raw_from_record(a, now)
 
@@ -186,7 +186,7 @@ def tel_extra_rows(a):
     take((a.get("telemetry") or {}).get("history") if isinstance(a.get("telemetry"), dict) else None)
     try:
         sf = store_root() / "accounts" / f"{a['account_id']}.json"
-        if history_on() and sf.is_file(): take(((json.loads(sf.read_text()).get("series") or {}).get("telemetry")))
+        if history_on() and sf.is_file(): take(((json.loads(sf.read_text(encoding="utf-8")).get("series") or {}).get("telemetry")))
     except (ValueError, KeyError, TypeError, OSError): pass
     return sorted(by.values(), key=lambda r: r["date"])
 
@@ -601,14 +601,14 @@ def main():
     qdir = mdir / "quiet"; qdir.mkdir(parents=True, exist_ok=True)
     sigs, seen, summaries = [], set(), []
     for f in sorted(adir.glob("*.json")):
-        try: a = json.loads(f.read_text())
+        try: a = json.loads(f.read_text(encoding="utf-8"))
         except ValueError: print(f"not assessed: {f.name} is not readable JSON"); continue
         if not isinstance(a, dict) or not a.get("account_id") or (only and a["account_id"] != only): continue
-        try: m = json.loads((mdir / f.name).read_text()) if (mdir / f.name).is_file() else {}
+        try: m = json.loads((mdir / f.name).read_text(encoding="utf-8")) if (mdir / f.name).is_file() else {}
         except ValueError: m = {}
         if not isinstance(m, dict): m = {}
         s, cs = evaluate(a, m, now, c, pts, promote=promote)
-        (qdir / f"{a['account_id']}.json").write_text(json.dumps(s, indent=1) + "\n")
+        (qdir / f"{a['account_id']}.json").write_text(json.dumps(s, indent=1) + "\n", encoding="utf-8")
         sigs += cs; summaries.append(s); seen.add(a["account_id"])
     if only and not seen: sys.exit(f"STOP: account {only} not found in {adir}")
     if not only:
@@ -617,7 +617,7 @@ def main():
     out = arg("--out", None if only else f"signals/quiet/{now.isoformat()}.candidates.jsonl")
     if out:
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text("".join(json.dumps(s) + "\n" for s in label_evidence(sigs)))
+        out.write_text("".join(json.dumps(s) + "\n" for s in label_evidence(sigs)), encoding="utf-8")
     by = Counter(s["trigger_id"] for s in sigs)
     watched = [s for s in summaries if s["would_watch"]]
     print(f"{len(sigs)} quiet-risk candidates across {len(summaries)} accounts" + (f" -> {out}" if out else " (candidates file not written with --account)") + f": {dict(sorted(by.items()))}")

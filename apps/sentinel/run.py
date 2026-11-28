@@ -50,7 +50,7 @@ def clean_env(offline, live=False):
 def run(cmd, env, cwd, log=None):
     p = subprocess.run(cmd, env=env, cwd=cwd, capture_output=True, text=True)
     out = (p.stdout or "") + (p.stderr or "")
-    if log: Path(log).write_text(out)
+    if log: Path(log).write_text(out, encoding="utf-8")
     return p.returncode, out
 
 
@@ -138,13 +138,13 @@ def main(argv=None):
         m = mk.load()
         reason = ("no feed is confirmed yet for this company" if not mk.all_sources(m)
                   else f"offline build: no sweep for {company} is stored yet, and offline nothing is read")
-        (state / "latest_ingest.json").write_text(json.dumps(collect.no_sweep(m, datetime.now().astimezone(), reason), indent=1, ensure_ascii=False))
+        (state / "latest_ingest.json").write_text(json.dumps(collect.no_sweep(m, datetime.now().astimezone(), reason), indent=1, ensure_ascii=False), encoding="utf-8")
         print(f"no stored sweep for {company}: building an honest empty week ({reason}). Its publish check fails until a live sweep reads a feed.")
         empty_week = True
     else:
         empty_week = False
     if a.offline:
-        try: sweep_at = datetime.fromisoformat(json.loads((state / "latest_ingest.json").read_text())["run_at"])
+        try: sweep_at = datetime.fromisoformat(json.loads((state / "latest_ingest.json").read_text(encoding="utf-8"))["run_at"])
         except Exception as e:
             print(f"cannot replay: no usable latest_ingest.json in the state folder ({e})"); return 1
         replay_at = sweep_at + timedelta(minutes=30)   # a build always follows its sweep
@@ -173,7 +173,7 @@ def main(argv=None):
             print(f"live sweep failed (exit {rc}); see {state / 'last_run.out'}"); print("\n".join(out.splitlines()[-15:])); return 1
 
     wk_file = state / "week.json"
-    week = a.week or (json.loads(wk_file.read_text()).get("week") if wk_file.is_file() else None)
+    week = a.week or (json.loads(wk_file.read_text(encoding="utf-8")).get("week") if wk_file.is_file() else None)
     if not week:
         print("nothing to build: the state folder has no week.json. Run with --offline to rebuild the week from the stored sweep."); return 1
     rc, out = run([sys.executable, str(HOME / "src" / "build_site.py"), "--site", str(state / "dist"), "--week", week,
@@ -185,12 +185,12 @@ def main(argv=None):
     print(out.rstrip()[-2500:])
     published = state / "store" / f"week-of-{week}.week.json"
     if a.offline:
-        tried = sorted(set((state / "offline_attempts.log").read_text().split("\n")) - {""}) if (state / "offline_attempts.log").is_file() else []
+        tried = sorted(set((state / "offline_attempts.log").read_text(encoding="utf-8").split("\n")) - {""}) if (state / "offline_attempts.log").is_file() else []
         print(f"network attempts blocked during the replay: {len(tried)}" + (f" ({', '.join(tried[:6])}{' ...' if len(tried) > 6 else ''})" if tried else ""))
     print(f"week.json: {published if published.is_file() else wk_file}")
     print("publish check: " + ("PASSED" if rc == 0 else f"FAILED (exit {rc})") + " (dry run: nothing was deployed; this engine has no deploy step)")
     if rc != 0:
-        try: st = json.loads((state / "latest_ingest.json").read_text()).get("stats") or {}
+        try: st = json.loads((state / "latest_ingest.json").read_text(encoding="utf-8")).get("stats") or {}
         except (OSError, ValueError): st = {}
         if not st.get("feeds_ok"):
             print(f"  why: no source answered for {company} ({st.get('not_read') or 'no feed was read'}). The week was built so you can see it; "

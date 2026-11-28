@@ -13,7 +13,7 @@ Usage: python3 scripts/profile_data.py [inbox_dir] [--stack <name>]      (defaul
 """
 import csv, json, re, sys
 from pathlib import Path
-from common import read_csv, contract as _contract, company as _company, use_setup_preview, parse_date, cadence_of, telemetry_max_age, CADENCE_DAYS, default_inbox, num, plain_name
+from common import read_csv, contract as _contract, company as _company, use_setup_preview, parse_date, cadence_of, telemetry_max_age, CADENCE_DAYS, default_inbox, num, plain_name, fold_text
 
 # measures (counts and amounts): one export column must not feed two of them unless the CSM confirms it (stack shared_columns_ok). Keys and
 # names may be shared (a CS-platform id that is also the account id).
@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def norm(h):
     h = re.sub(r"__(c|gc)$", "", h.strip(), flags=re.I)
-    return re.sub(r"[^a-z0-9]", "", h.lower())
+    return fold_text(h).replace(" ", "")
 
 def bare(h):
     """A header without a unit in brackets: 'ARR (EUR)' -> 'ARR'."""
@@ -107,7 +107,7 @@ def _transcript_lines(c):
 def _write(path, rows, cols=None):
     cols = cols or list(dict.fromkeys(k for r in rows for k in r))
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="") as fh:
+    with path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(rows)
 
 WIDE_EVENTS = re.compile(r"^(?P<x>.+?)[\s_-]+(events?|uses?|usage)(?:[\s_-]*\(?\s*(?:30\s*d(?:ays?)?|last\s*30\s*days?)\s*\)?)?$", re.I)
@@ -160,7 +160,7 @@ def prepare(inbox):
     for p in sorted(x for x in inbox.rglob("*") if x.suffix in (".json", ".jsonl", ".ndjson") and own(x)):
         if p.name == "week.json" or "brief" in p.relative_to(inbox).parts: continue
         if p.with_suffix(".csv").exists(): continue        # converted earlier beside the original (older runs): that file is used
-        try: data = [json.loads(l) for l in p.read_text().splitlines() if l.strip()] if p.suffix != ".json" else json.loads(p.read_text())
+        try: data = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()] if p.suffix != ".json" else json.loads(p.read_text(encoding="utf-8"))
         except ValueError: continue
         calls = _call_records(data)
         if calls:      # a call recorder's transcripts (Gong-style): turned into the call-note shape, speakers kept, never a CSV of sentences
@@ -176,7 +176,7 @@ def prepare(inbox):
             meta = c.get("metaData") if isinstance(c.get("metaData"), dict) else {}
             cid = str(c.get("id") or c.get("callId") or c.get("call_id") or meta.get("id") or "") or f"{p.stem}-{i + 1}"
             lines = _transcript_lines(c)
-            txt = d / "calls" / rel / f"{_slug(cid) or p.stem}.txt"; txt.parent.mkdir(parents=True, exist_ok=True); txt.write_text("\n".join(lines) + "\n")
+            txt = d / "calls" / rel / f"{_slug(cid) or p.stem}.txt"; txt.parent.mkdir(parents=True, exist_ok=True); txt.write_text("\n".join(lines) + "\n", encoding="utf-8")
             dt = parse_date(c.get("date") or c.get("started") or c.get("startTime") or c.get("scheduled") or meta.get("started") or meta.get("scheduled") or "")
             acct = str(c.get("account_id") or c.get("accountId") or c.get("crm_account_id") or "")
             hint = " ".join(str(x) for x in (c.get("account") or c.get("account_name") or c.get("company") or "", c.get("title") or meta.get("title") or "") if x)
@@ -238,7 +238,7 @@ def prepare(inbox):
         rows = []
         for f in sorted(folder.iterdir()):
             if f.suffix.lower() not in (".txt", ".md"): continue
-            first = next((l for l in f.read_text(errors="replace").splitlines() if l.strip()), "")
+            first = next((l for l in f.read_text(errors="replace", encoding="utf-8").splitlines() if l.strip()), "")
             dt = None
             for chunk in re.findall(r"\d{4}-\d{2}-\d{2}|\d{1,2}[ ./-][A-Za-z]{3,9}[ ./-]\d{4}|[A-Za-z]{3,9} \d{1,2},? \d{4}|\d{8}", f.stem.replace("_", " ") + " " + first):
                 dt = parse_date(re.sub(r"[./-]", " ", chunk) if re.search(r"[A-Za-z]", chunk) else chunk)
@@ -251,11 +251,11 @@ def prepare(inbox):
 
 def stack_for(inbox, stack=None):
     """Which toolset this inbox comes from: the argument, a one-line _stack file in the inbox, or config/adapters.json."""
-    name = stack or ((inbox / "_stack").read_text().strip() if (inbox / "_stack").is_file() else None) \
-        or json.loads((ROOT / "config/adapters.json").read_text()).get("stack") or "salesforce-gainsight"
+    name = stack or ((inbox / "_stack").read_text(encoding="utf-8").strip() if (inbox / "_stack").is_file() else None) \
+        or json.loads((ROOT / "config/adapters.json").read_text(encoding="utf-8")).get("stack") or "salesforce-gainsight"
     f = ROOT / "config/stacks" / f"{name}.json"
     if not f.is_file(): raise SystemExit(f"STOP: no stack file config/stacks/{name}.json. Copy config/stacks/_template.json and fill it in.")
-    return name, json.loads(f.read_text())
+    return name, json.loads(f.read_text(encoding="utf-8"))
 
 def resolve(inbox, spec):
     """The file for one source: the exact name, else the newest match of any pattern (exports are rarely named as expected)."""
@@ -713,9 +713,9 @@ if __name__ == "__main__":
     p = profile(inbox, sys.argv[sys.argv.index("--stack") + 1] if "--stack" in sys.argv else None)
     tag = "" if inbox.name == "inbox" else f".{inbox.name}"
     (ROOT / "state").mkdir(exist_ok=True)
-    (ROOT / f"state/capabilities{tag}.json").write_text(json.dumps(p, indent=1) + "\n")
-    (ROOT / f"state/capabilities{tag}.md").write_text(to_markdown(p))
-    (ROOT / f"state/unmapped_headers{tag}.json").write_text(json.dumps(p["unmapped_headers"], indent=1) + "\n")
+    (ROOT / f"state/capabilities{tag}.json").write_text(json.dumps(p, indent=1) + "\n", encoding="utf-8")
+    (ROOT / f"state/capabilities{tag}.md").write_text(to_markdown(p), encoding="utf-8")
+    (ROOT / f"state/unmapped_headers{tag}.json").write_text(json.dumps(p["unmapped_headers"], indent=1) + "\n", encoding="utf-8")
     for i in p["sources"].values():
         for n in i.get("read_notes", []): print(n)
     print(f"{p['inbox']} [{p['stack']}]: {p['summary']}  blockers: {p['blockers'] or 'none'}")

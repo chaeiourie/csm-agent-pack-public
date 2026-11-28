@@ -15,7 +15,7 @@ aid = flag(sys.argv, "--account")
 if not aid: sys.exit("usage: fact_sheet.py --account <id>")
 sheet = draft_lib.fact_sheet(aid)
 out = ROOT / f"drafts/{sheet['date']}/{aid}.facts.json"; out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(json.dumps(sheet, indent=1) + "\n")
+out.write_text(json.dumps(sheet, indent=1) + "\n", encoding="utf-8")
 print(f"Fact sheet for {sheet['account_name']} ({aid}), {sheet['segment']}, {sheet['date']} -> {out.relative_to(ROOT)}")
 print(f"Public profile: {sheet['web_profile'] or 'not available (no web profile was fetched): write without business context and say so'}\n")
 for f in sheet["facts"]:

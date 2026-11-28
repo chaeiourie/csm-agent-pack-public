@@ -127,7 +127,7 @@ def documents(a, cases):
     """Every piece of text on one account as (source, record_id, date, lines, default_speaker)."""
     for c in a.get("calls") or []:
         p = ROOT / c["transcript"]
-        if p.is_file(): yield "transcript", c["call_id"], c["date"], p.read_text().splitlines(), None
+        if p.is_file(): yield "transcript", c["call_id"], c["date"], p.read_text(encoding="utf-8").splitlines(), None
     for t in cases.get(a["account_id"], []):
         lines = [x for x in (t.get("subject"), t.get("description")) if x]
         d = parse_date(t.get("created"))

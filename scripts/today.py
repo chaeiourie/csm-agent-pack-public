@@ -27,7 +27,7 @@ def stop_lines(day, queue, health):
     out = []
     if _exists("state/KILL_SWITCH"): out.append("The kill switch is on (state/KILL_SWITCH). Nothing runs and nothing is written until a person removes it.")
     if _exists("state/SEND_PAUSE"):
-        why = (ROOT / "state/SEND_PAUSE").read_text().strip().splitlines()
+        why = (ROOT / "state/SEND_PAUSE").read_text(encoding="utf-8").strip().splitlines()
         out.append("Sending is paused (state/SEND_PAUSE)" + (f": {why[0]}" if why else "") + ". A person clears it.")
     try:
         import run_tracker
@@ -155,7 +155,7 @@ def render(day, sections):
 def main():
     day, sections = build(); text = render(day, sections)
     if "--no-write" not in sys.argv:
-        p = ROOT / f"state/today/{day}.md"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text)
+        p = ROOT / f"state/today/{day}.md"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text, encoding="utf-8")
     print(text, end="")
     return 0
 

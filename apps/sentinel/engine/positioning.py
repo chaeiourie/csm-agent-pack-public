@@ -59,13 +59,13 @@ def refresh(m) -> dict:
             old = pages.get(src["url"]) or {}
             pages[src["url"]] = {**old, "status": f"error: {e}", "title": src.get("title") or old.get("title", "")}
     cache = {"schema": "sentinel.positioning/1", "pages": pages}
-    CACHE.write_text(json.dumps(cache, indent=1, ensure_ascii=False))
+    CACHE.write_text(json.dumps(cache, indent=1, ensure_ascii=False), encoding="utf-8")
     return cache
 
 
 def load_cache() -> dict:
     try:
-        return json.loads(CACHE.read_text())
+        return json.loads(CACHE.read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         return {"pages": {}}
 

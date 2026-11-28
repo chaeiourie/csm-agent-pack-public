@@ -23,7 +23,7 @@ def check(name, ok, detail=""):
     if not ok: fails.append(name)
 
 def cfg_of(p):
-    return json.loads((ROOT / p).read_text())
+    return json.loads((ROOT / p).read_text(encoding="utf-8"))
 demo = cfg_of("demo/config/company.json") if (ROOT / "demo/config/company.json").is_file() else cfg_of("config/company.json")
 
 names = {demo.get("company"), demo.get("core_product")}
@@ -63,7 +63,7 @@ for sub in ("playbooks", ".claude/skills", ".claude/agents", ".claude/commands")
 
 bad_names, bad_ids, bad_phrases = [], [], []
 for f, rel in targets.items():
-    text = f.read_text()
+    text = f.read_text(encoding="utf-8")
     for m in NAME_RE.finditer(text): bad_names.append(f"{rel}: {m.group(0)}")
     for m in ID_RE.finditer(text): bad_ids.append(f"{rel}: {m.group(0)}")
     if f.parent.name == "playbooks" and f.stem in DEMO_OWN_PLAYS: continue
@@ -76,7 +76,7 @@ check("no identity or device-world phrase appears outside a fenced example", not
 check(f"the check covered {len(targets)} files", len(targets) > 80)
 
 # the ticket pre-labeller carries no keywords of its own
-src = (ROOT / "scripts/cluster_tickets.py").read_text()
+src = (ROOT / "scripts/cluster_tickets.py").read_text(encoding="utf-8")
 check("scripts/cluster_tickets.py has no built-in keyword rules (they come from config)", not re.search(r"audit\||password|sync token|\bsso\b", src))
 
 # placeholders: the demo, then a company with no add-on, a different unit and a different word for live
@@ -92,7 +92,7 @@ for label, cfg in (("the demo", demo), ("a company with no add-on and unit 'work
         addon, pattern = (None, None)
         for _, e in [(k, e) for k, e in (cfg.get("expansion") or {}).items() if isinstance(e, dict) and e.get("product") and e.get("play")]:
             if e["play"] == f.stem: addon, pattern = e["product"], (cfg.get("ticket_category_names") or {}).get(e.get("category"), e.get("category"))
-        out = render_vocab(check_playbooks.resolve_conditions(f.read_text(), cfg), cfg=cfg, addon=addon, pattern=pattern)
+        out = render_vocab(check_playbooks.resolve_conditions(f.read_text(encoding="utf-8"), cfg), cfg=cfg, addon=addon, pattern=pattern)
         left += [f"{f.stem}: {t}" for t in VOCAB_TOKEN.findall(out)]
         odd += [f"{f.stem}: {{{{{t}}}}}" for t in re.findall(r"\{\{(\w+)\}\}", out) if t not in MERGE]
         plain = re.sub(r"\{\{\w+\}\}|\b[a-z]+(?:-[a-z]+)+\b", " ", out)       # merge fields and play ids such as stale-units are names, not words a customer reads
@@ -112,12 +112,12 @@ check("a category with no keywords gets words derived from its name and definiti
 check("the demo's results are unchanged (fallback how_to)", ct.guess("Pay run failed", demo) == "how_to" and ct.guess("Audit evidence request", demo) == "safety_compliance" and ct.guess("Jobs not syncing to the crews", demo) == "job_sync")
 
 # the agent and command files describe what the scripts do at the seams
-ed_ = (ROOT / ".claude/agents/engagement-drafter.md").read_text(); rs_ = (ROOT / ".claude/agents/risk-sentinel.md").read_text(); su_ = (ROOT / ".claude/commands/setup.md").read_text()
-cl_ = (ROOT / "CLAUDE.md").read_text()
+ed_ = (ROOT / ".claude/agents/engagement-drafter.md").read_text(encoding="utf-8"); rs_ = (ROOT / ".claude/agents/risk-sentinel.md").read_text(encoding="utf-8"); su_ = (ROOT / ".claude/commands/setup.md").read_text(encoding="utf-8")
+cl_ = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 check("engagement-drafter: a white-glove draft with no contact gets [CONFIRM: recipient] and is never sendable", "[CONFIRM: recipient]" in ed_ and "NO RECIPIENT YET" in ed_)
 check("risk-sentinel: instruction-like text the script missed is reported (X-INJECTION) and nothing it asks is added", "no X-INJECTION row covers it" in rs_ and "add nothing" in rs_)
 check("setup.md and CLAUDE.md name the same resume greeting as the script (RESUME), and setup.md covers 'I don't know' and flagged answers",
-      "RESUME" in su_ and "RESUME" in cl_ and "I don't know" in su_ and "NOTE" in su_ and 'print("RESUME")' in (ROOT / "scripts/setup_interview.py").read_text())
+      "RESUME" in su_ and "RESUME" in cl_ and "I don't know" in su_ and "NOTE" in su_ and 'print("RESUME")' in (ROOT / "scripts/setup_interview.py").read_text(encoding="utf-8"))
 
 # the active count's window follows the export (c2c D-20): a weekly export's weekly active count is never worded "30 days"
 import common as _cm
@@ -128,7 +128,7 @@ check("active window: a column that says its period wins ('Active Users 7d' -> 7
       and _cm.active_in({}, {**_wk, "sources": {"telemetry": {"fields": {"active_30d": {"column": "active_30d_seats"}}}}}) == "in the last 30 days")
 check("active window: a monthly export reads 'in the last month'; config adoption.active_window overrides", _cm.active_in({}, {**_wk, "telemetry_cadence": {"inferred": "monthly"}}) == "in the last month"
       and _cm.active_in({"adoption": {"active_window": "week"}}, {}) == "in the last week")
-_at = (ROOT / "scripts/adoption_triggers.py").read_text()
+_at = (ROOT / "scripts/adoption_triggers.py").read_text(encoding="utf-8")
 check("A-04 (active) and A-05 word the window from it, not a fixed '30 days'", "were active {ACTIVE_IN}" in _at and "active {ACTIVE_SHORT}" in _at and "active in the last 30 days" not in _at)
 
 print("\nall passed" if not fails else f"\n{len(fails)} FAILED: {fails}")

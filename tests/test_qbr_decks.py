@@ -19,11 +19,11 @@ import draft_lib, render_deck as R
 from common import load_json
 
 # ---- the files that carry the behaviour
-skill = (ROOT / ".claude/skills/qbr-builder/SKILL.md").read_text()
-agent = (ROOT / ".claude/agents/engagement-drafter.md").read_text()
-qprep = (ROOT / ".claude/commands/qbr-prep.md").read_text()
-scan = (ROOT / ".claude/commands/daily-scan.md").read_text()
-play = (ROOT / "playbooks/qbr.md").read_text()
+skill = (ROOT / ".claude/skills/qbr-builder/SKILL.md").read_text(encoding="utf-8")
+agent = (ROOT / ".claude/agents/engagement-drafter.md").read_text(encoding="utf-8")
+qprep = (ROOT / ".claude/commands/qbr-prep.md").read_text(encoding="utf-8")
+scan = (ROOT / ".claude/commands/daily-scan.md").read_text(encoding="utf-8")
+play = (ROOT / "playbooks/qbr.md").read_text(encoding="utf-8")
 check("the qbr-builder skill exists, named as the playbook and the drafter name it", skill.startswith("---\nname: qbr-builder\n") and "qbr-builder" in agent and "qbr-builder" in qprep and "qbr-builder" in play)
 check("the dangling pointer is gone: playbooks/qbr.md no longer sends the CSM to a file outline that does not exist", "Use the qbr-builder outline" not in play and "Use the outline in" not in play)
 check("the skill is guidance, not a fill-in: it says every word is the agent's and a copied run fails D27b", "every word is yours" in skill and "D27b" in skill and "Nothing here is a fill-in" in skill)
@@ -110,10 +110,10 @@ HDR = lambda aid, seg, deckpath, used: {"kind": "internal_note", "audience": "se
 BODY = "The review deck for this account is ready: ten slides for the customer and one appendix slide for you. It states the three outcomes with their dates.\n\n## Your next steps\n- Read the speaker notes\n- Edit the deck\n- Decide who joins the review\n"
 def write_note(aid, seg, d_, used, body=BODY, sh=None, name="n"):
     rd.mkdir(parents=True, exist_ok=True); dd.mkdir(parents=True, exist_ok=True)
-    (dd / f"{aid}.facts.json").write_text(json.dumps(sh or sheet))
-    dp = rd / f"{aid}-{name}.deck.json"; dp.write_text(json.dumps(d_))
+    (dd / f"{aid}.facts.json").write_text(json.dumps(sh or sheet), encoding="utf-8")
+    dp = rd / f"{aid}-{name}.deck.json"; dp.write_text(json.dumps(d_), encoding="utf-8")
     subprocess.run([sys.executable, "scripts/render_deck.py", str(dp)], cwd=ROOT, capture_output=True, text=True)
-    p = dd / f"{aid}-internal-self.md"; p.write_text("```json\n" + json.dumps(HDR(aid, seg, str(dp.relative_to(ROOT)), used), indent=1) + "\n```\n\n---\n\n" + body)
+    p = dd / f"{aid}-internal-self.md"; p.write_text("```json\n" + json.dumps(HDR(aid, seg, str(dp.relative_to(ROOT)), used), indent=1) + "\n```\n\n---\n\n" + body, encoding="utf-8")
     return p
 def res(r, code): return [c["result"] for c in r["checks"] if c["check"].split()[0] == code]
 try:

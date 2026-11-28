@@ -15,16 +15,16 @@ def check(name, ok, detail=""):
     if not ok: fails.append(name)
 def run(*args):
     r = subprocess.run([sys.executable, *map(str, args)], cwd=ROOT, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
-def rows(p): return list(csv.DictReader(Path(p).open(newline="")))
+def rows(p): return list(csv.DictReader(Path(p).open(newline="", encoding="utf-8")))
 def tree(base): return {str(p.relative_to(base)): p.read_bytes() for p in sorted(Path(base).rglob("*")) if p.is_file()}
 
 TMP = Path(tempfile.mkdtemp())
-cfg = json.loads((ROOT / "config/company.json").read_text())
+cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
 TODAY = date.fromisoformat(cfg["today_override"])
 ADOPT = cfg["adoption"]
 def gen(name, shape, seed, *more):
     out = TMP / name; rc, txt = run(GEN, out, "--shape", shape, "--seed", seed, *more); assert rc == 0, txt; return out
-def key(out): return json.loads((out / "ANSWER_KEY.json").read_text())
+def key(out): return json.loads((out / "ANSWER_KEY.json").read_text(encoding="utf-8"))
 def d(x): return date.fromisoformat(x)
 def days_ago(x): return (TODAY - d(x)).days
 def cid(aid): return aid[3:9]
@@ -193,7 +193,7 @@ for sh in SHAPES:
         last = sorted(p for p in out.iterdir() if p.name.startswith("day-"))[-1]
         check(f"{tag}: no NPS for one account", next(r for r in rows(last / "gainsight/company.csv") if r["SFDC_Account_Id"] == byk["no_nps"])["NPS"] == "")
     check(f"{tag}: deterministic per seed", tree(out) == tree(gen(f"{sh}_out2", sh, 7, "--outliers")))
-    check(f"{tag}: fictional emails and websites only", all(x.endswith(".example") for p in out.rglob("*.csv") for x in __import__("re").findall(r"[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", p.read_text())))
+    check(f"{tag}: fictional emails and websites only", all(x.endswith(".example") for p in out.rglob("*.csv") for x in __import__("re").findall(r"[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", p.read_text(encoding="utf-8"))))
 
 # ---- a small portfolio keeps its five controls and drops the quiet roles that do not fit
 rc, o = run(GEN, TMP / "min25", "--shape", "tableau", "--seed", 3, "--accounts", "25"); k = key(TMP / "min25")

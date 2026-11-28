@@ -82,7 +82,7 @@ def pull(cfg, get=http_get, env=os.environ, since=None):
 
 def fetch(cfg, since=None, get=http_get, env=os.environ, inbox=None, state=None):
     """Pull and write one source. since: None, a date or time, or "last". Saves the start time only after a successful write."""
-    state = Path(state or ROOT / "state/api_pulls.json"); saved = json.loads(state.read_text()) if state.is_file() else {}
+    state = Path(state or ROOT / "state/api_pulls.json"); saved = json.loads(state.read_text(encoding="utf-8")) if state.is_file() else {}
     out = Path(inbox or ROOT / load_json("config/adapters.json")["inbox"]) / cfg["write_to"]; note = ""
     if since == "last":
         since = (saved.get(cfg["name"]) or {}).get("last_success")
@@ -94,21 +94,21 @@ def fetch(cfg, since=None, get=http_get, env=os.environ, inbox=None, state=None)
     if since and out.is_file():
         idc = cfg["id_column"]
         if any(str(r.get(idc) or "") == "" for r in rows): raise SystemExit(f"STOP: {cfg['name']}: a record has no {idc}, so it cannot be merged. Nothing written.")
-        with out.open(newline="") as fh: by = {r.get(idc): r for r in csv.DictReader(fh)}
+        with out.open(newline="", encoding="utf-8") as fh: by = {r.get(idc): r for r in csv.DictReader(fh)}
         n_new = sum(1 for r in rows if str(r[idc]) not in by)
         by.update({str(r[idc]): r for r in rows}); merged = list(by.values()); how = f"{len(rows)} changed since {since} ({n_new} new), merged by {idc}: {len(merged)} in the file"
     else: merged, how = rows, f"{len(rows)} record(s)"
     if merged:
         out.parent.mkdir(parents=True, exist_ok=True); cols = list(dict.fromkeys(k for r in merged for k in r))
-        with out.open("w", newline="") as fh:
+        with out.open("w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=cols, restval=""); w.writeheader(); w.writerows(merged)
     saved[cfg["name"]] = {"last_success": started, "rows": len(rows), "since": since}
-    state.parent.mkdir(parents=True, exist_ok=True); state.write_text(json.dumps(saved, indent=1) + "\n")
+    state.parent.mkdir(parents=True, exist_ok=True); state.write_text(json.dumps(saved, indent=1) + "\n", encoding="utf-8")
     return rows, f"{cfg['name']}: {how} -> {cfg['write_to']}{note}"
 
 def main():
     if len(sys.argv) < 2: sys.exit("usage: api_pull.py config/api_sources/<name>.json [--dry] [--since <date|last>]")
-    cfg = json.loads(Path(sys.argv[1]).read_text()); perms = load_json("config/permissions.json")
+    cfg = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")); perms = load_json("config/permissions.json")
     if (ROOT / perms.get("kill_switch_file", "state/KILL_SWITCH")).exists(): sys.exit("STOP: the kill switch is on. Nothing fetched.")
     cap = cfg.get("capability"); mode = perms["capabilities"].get(cap, "deny") if cap else "deny"
     if mode != "auto": sys.exit(f"not fetched: capability '{cap}' is '{mode}' in config/permissions.json. Name a read capability that is allowed.")

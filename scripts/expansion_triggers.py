@@ -151,7 +151,7 @@ def main():
     if unl: print(f"WARNING: {unl} ticket(s) not yet labelled: candidates may be incomplete; label them, then rerun with --force")
     guard_candidates(f"signals/expansion/{day}.candidates.jsonl", "--force" in sys.argv)
     write_jsonl(f"signals/expansion/{day}.candidates.jsonl", label_evidence(signals))
-    (ROOT / f"signals/expansion/{day}.gated.json").write_text(json.dumps(gated, indent=1) + "\n")
+    (ROOT / f"signals/expansion/{day}.gated.json").write_text(json.dumps(gated, indent=1) + "\n", encoding="utf-8")
     by = {}
     for s in signals: by[s["trigger_id"]] = by.get(s["trigger_id"], 0) + 1
     print(f"{len(signals)} candidates -> signals/expansion/{day}.candidates.jsonl: {dict(sorted(by.items()))}")

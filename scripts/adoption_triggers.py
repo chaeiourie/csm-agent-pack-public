@@ -164,7 +164,7 @@ def fmt(x):
 
 def main():
     acc_dir, met_dir = arg("--accounts", "data/accounts"), arg("--metrics", "data/metrics")
-    caps = json.loads(arg("--caps", "state/capabilities.json").read_text())
+    caps = json.loads(arg("--caps", "state/capabilities.json").read_text(encoding="utf-8"))
     cfg, now = company(), today()
     status = {u["id"]: u for u in caps["use_cases"]}
     # evidence keeps its source key; when the data came from another tool (a BI extract, another CS platform) it also names that tool
@@ -172,12 +172,12 @@ def main():
     US.update(usage_settings(cfg))
     signals = []
     for f in sorted(acc_dir.glob("*.json")):
-        signals += evaluate(json.loads(f.read_text()), json.loads((met_dir / f.name).read_text()), status, cfg, now)
+        signals += evaluate(json.loads(f.read_text(encoding="utf-8")), json.loads((met_dir / f.name).read_text(encoding="utf-8")), status, cfg, now)
     out = arg("--out", f"signals/adoption/{now.isoformat()}.candidates.jsonl")
     guard_candidates(out, "--force" in sys.argv)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("".join(json.dumps(s) + "\n" for s in label_evidence(signals, caps)))
-    ms = [json.loads(f.read_text()) for f in sorted(met_dir.glob("*.json"))]
+    out.write_text("".join(json.dumps(s) + "\n" for s in label_evidence(signals, caps)), encoding="utf-8")
+    ms = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(met_dir.glob("*.json"))]
     stale = [m for m in ms if m.get("telemetry_stale")]
     if stale:
         newest = max(stale, key=lambda m: m.get("telemetry_as_of") or "")

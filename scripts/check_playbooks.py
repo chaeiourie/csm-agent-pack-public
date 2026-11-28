@@ -58,7 +58,7 @@ def resolve_conditions(text, cfg=None, measure=None):
 def parse(path, raw=False, cfg=None, measure=None):
     """A playbook as sections. The vocabulary placeholders ({{units}}, {{addon}}...) are resolved from config/company.json unless raw=True
     (or from `cfg`, for a check on another company's words); per-account merge fields ({{first_name}}...) are left for the drafter."""
-    text = path.read_text(); sections = {}
+    text = path.read_text(encoding="utf-8"); sections = {}
     if not raw:
         addon, pattern = play_context(path.stem, cfg); text = render_vocab(resolve_conditions(text, cfg, measure), cfg, addon=addon, pattern=pattern)
     for m in re.finditer(r"^## (.+?)\n(.*?)(?=^## |\Z)", text, re.S | re.M): sections[m.group(1).strip()] = m.group(2).strip()
@@ -81,16 +81,16 @@ def tagged(name, tag):
     return [re.sub(r"^\[[^\]]+\]\s*", "", l.lstrip("- ").strip()) for l in (pb["sections"].get("Internal tasks", "").splitlines() if pb else []) if l.lstrip("- ").startswith(f"[{tag}]")]
 
 def problems():
-    out = []; cfg = json.loads((ROOT / "config/company.json").read_text())
-    blocked = set(json.loads((ROOT / "config/permissions.json").read_text())["limits"]["scale_send"]["blocked_plays"])
+    out = []; cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
+    blocked = set(json.loads((ROOT / "config/permissions.json").read_text(encoding="utf-8"))["limits"]["scale_send"]["blocked_plays"])
     files = sorted((ROOT / "playbooks").glob("*.md")); names = {f.stem for f in files}
     deps = [d["playbook"] for d in (cfg.get("adoption") or {}).get("expiring_dependencies") or [] if d.get("playbook")]      # the renewal play of each expiring dependency
     for n in FIRST_SET + pitch_plays() + deps + WINS_SET + WATCH_SET:
         if n not in names: out.append(f"{n}: playbook missing")
     vol_cfg = {**cfg, "usage": {"volume_unit": "API calls", "value_basis": "volume"}}      # the second wording of a play is checked like the first
     both_cfg = {**cfg, "usage": {"volume_unit": "API calls", "value_basis": "both", "has_allowance": True}}      # seats AND a volume: each measure is read in its own words
-    variants = [(f, None, None) for f in files] + [(f, vol_cfg, None) for f in files if "{{#volume}}" in f.read_text()] \
-        + [(f, both_cfg, m) for f in files if "{{#volume}}" in f.read_text() or "{{licence_word}}" in f.read_text() for m in ("units", "volume")]
+    variants = [(f, None, None) for f in files] + [(f, vol_cfg, None) for f in files if "{{#volume}}" in f.read_text(encoding="utf-8")] \
+        + [(f, both_cfg, m) for f in files if "{{#volume}}" in f.read_text(encoding="utf-8") or "{{licence_word}}" in f.read_text(encoding="utf-8") for m in ("units", "volume")]
     for f, vc, ms in variants:
         p = parse(f, cfg=vc, measure=ms); raw = parse(f, raw=True)
         if raw["text"].count("{{#volume}}") + raw["text"].count("{{^volume}}") != raw["text"].count("{{/volume}}"): out.append(f"{p['name']}: a {{{{#volume}}}} or {{{{^volume}}}} block is not closed")

@@ -17,14 +17,14 @@ def check(name, ok, detail=""):
 tmp = Path(tempfile.mkdtemp()) / "repo"
 shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__", "deck", "site", "docs", "outbox", "drafts"))
 shutil.rmtree(tmp / "state/account_review", ignore_errors=True); shutil.rmtree(tmp / "signals/review", ignore_errors=True)
-day = json.loads((tmp / "config/company.json").read_text())["today_override"]
+day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
-def queue(): return json.loads((tmp / "actions/queue.json").read_text())
+def queue(): return json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8"))
 subprocess.run([sys.executable, "scripts/bootstrap_state.py"], cwd=tmp, capture_output=True, text=True)
 run("scripts/rank_actions.py"); run("scripts/health_status.py")
-health0 = (tmp / f"state/health/{day}.json").read_text(); q0 = queue()
-rc, out = run("scripts/account_review.py", "plan"); plan = json.loads((tmp / f"state/account_review/{day}/plan.json").read_text())["accounts"]
+health0 = (tmp / f"state/health/{day}.json").read_text(encoding="utf-8"); q0 = queue()
+rc, out = run("scripts/account_review.py", "plan"); plan = json.loads((tmp / f"state/account_review/{day}/plan.json").read_text(encoding="utf-8"))["accounts"]
 open_by = {}
 for a in q0["actions"]:
     if a["state"] == "open": open_by.setdefault(a["account_id"], {})[a["trigger_id"]] = a
@@ -46,7 +46,7 @@ def attempt(aid, lead, t="A-04"):
     r, ev = base(aid, t)
     if lead is not None and isinstance(lead, dict) and "evidence" not in lead and lead.get("_noev") is None: lead = {**lead, "evidence": ev}
     lead = {k: v for k, v in (lead or {}).items() if k != "_noev"} if lead is not None else None
-    f = tmp / "r.json"; f.write_text(json.dumps({**r, "lead_action": lead})); return run("scripts/account_review.py", "record", "--account", aid, str(f))
+    f = tmp / "r.json"; f.write_text(json.dumps({**r, "lead_action": lead}), encoding="utf-8"); return run("scripts/account_review.py", "record", "--account", aid, str(f))
 
 # refusals
 rc, out = attempt(A, {"action_id": id_(A, "A-11"), "fold": [id_(A, "A-04")], "why": "Same usage story."}, "A-11")
@@ -78,13 +78,13 @@ if none_acc:
     quote = " ".join(next(t for t in AR.known_records(none_acc)[sid]["texts"] if len(t.split()) >= 4).split()[:6])
     good = {"story": "Quiet on the surface.", "main_concern": "Nothing fired.", "proposed_status": json.loads(health0)["accounts"][none_acc]["status"], "status_reason": "The status fits.", "confidence": "low",
             "evidence": [{"record_id": sid, "quote": quote}], "lead_action": {"action_id": "act-x", "why": "x", "evidence": [{"record_id": sid, "quote": quote}]}}
-    (tmp / "r.json").write_text(json.dumps(good)); rc, out = run("scripts/account_review.py", "record", "--account", none_acc, str(tmp / "r.json"))
+    (tmp / "r.json").write_text(json.dumps(good), encoding="utf-8"); rc, out = run("scripts/account_review.py", "record", "--account", none_acc, str(tmp / "r.json"))
     check("a lead choice on an account with no open action is refused", rc != 0 and "needs an open action" in out, out[-300:])
 # an exit-language action leads its own account
 qx = queue()
 for a in qx["actions"]:
     if a["action_id"] == id_(A, "A-04"): a["trigger_id"] = "R-10"
-(tmp / "actions/queue.json").write_text(json.dumps(qx))
+(tmp / "actions/queue.json").write_text(json.dumps(qx), encoding="utf-8")
 rc, out = attempt(A, {"action_id": id_(A, "A-11"), "why": "Start with the small one."}, "A-11")
 check("another action cannot be named the lead above exit language", rc != 0 and "exit language" in out, out[-300:])
 run("scripts/rank_actions.py")
@@ -94,9 +94,9 @@ nothing_else = {(a["account_id"], a["trigger_id"]): (a["rank"], a["state"], a["i
 ordered0 = [a["action_id"] for a in q0["actions"] if a["account_id"] != A]
 rc, out = attempt(A, {"action_id": id_(A, "A-04"), "fold": [id_(A, "A-11")], "why": "Both come from the same drop in use."})
 check("a same-story fold under the higher-severity lead is stored", rc == 0 and "folds 1" in out, out[-300:])
-rev = json.loads((tmp / f"state/account_review/{day}/{A}.json").read_text())
+rev = json.loads((tmp / f"state/account_review/{day}/{A}.json").read_text(encoding="utf-8"))
 check("the review records the lead, the script's play and rank, and what was folded", rev["lead"]["action_id"] == id_(A, "A-04") and rev["lead"]["script_play"] == "usage-drop-check" and rev["lead"]["script_rank"] == open_by[A]["A-04"]["rank"] and rev["lead"]["fold"] == [id_(A, "A-11")] and not rev["lead"]["play_changed"], str(rev["lead"]))
-check("the computed status file is untouched", (tmp / f"state/health/{day}.json").read_text() == health0)
+check("the computed status file is untouched", (tmp / f"state/health/{day}.json").read_text(encoding="utf-8") == health0)
 rc, out = run("scripts/rank_actions.py"); q1 = queue(); by1 = {a["action_id"]: a for a in q1["actions"]}
 lead, folded = by1[id_(A, "A-04")], by1[id_(A, "A-11")]
 check("the ranking marks the folded action and names the lead", folded["state"] == "folded" and folded["folded_into"] == lead["action_id"] and not folded["in_digest"], str(folded)[:300])
@@ -109,7 +109,7 @@ rc, out = run("scripts/scribe.py", "--dry"); check("the digest says one response
 rc, out = run("scripts/why.py", A); check("why names the lead and what was folded", "lead action" in out and id_(A, "A-11") in out, out[-300:])
 # the review can be recorded again after it was applied: the script's own play and rank are still the ones recorded
 rc, out = attempt(A, {"action_id": id_(A, "A-04"), "fold": [id_(A, "A-11")], "why": "Both come from the same drop in use."})
-rev2 = json.loads((tmp / f"state/account_review/{day}/{A}.json").read_text())
+rev2 = json.loads((tmp / f"state/account_review/{day}/{A}.json").read_text(encoding="utf-8"))
 check("recording again after the fold was applied keeps the script's play and rank", rc == 0 and rev2["lead"]["script_play"] == "usage-drop-check" and rev2["lead"]["script_rank"] == rev["lead"]["script_rank"], out[-300:])
 
 # a changed play, applied: the lead's play is the reviewer's, the script's is kept
@@ -134,7 +134,7 @@ check("the ranking skips a fold that would hide a higher severity", notes and no
 acts[1]["trigger_id"] = "R-10"
 notes = RA.apply_leads(acts, {"x": {"action_id": "a1", "fold": [], "play": "usage-drop-check", "why": "x"}})
 check("the ranking never moves a lead above exit language", notes and acts[0]["action_id"] == "a1" and "script_rank" not in acts[0], str(notes))
-rv = (ROOT / ".claude/agents/account-reviewer.md").read_text(); dr = (ROOT / ".claude/agents/engagement-drafter.md").read_text()
+rv = (ROOT / ".claude/agents/account-reviewer.md").read_text(encoding="utf-8"); dr = (ROOT / ".claude/agents/engagement-drafter.md").read_text(encoding="utf-8")
 for need in ("lead_action", "Never fold a higher", "exit language", "same message type", "green + expansion"): check(f"account-reviewer.md says: {need}", need in rv)
 for need in ("script_play", "folded", "ONE response", "play_changed_by", "review_reason"): check(f"engagement-drafter.md says: {need}", need in dr)
 print(f"\n{len(fails)} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)

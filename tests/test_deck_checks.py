@@ -177,12 +177,12 @@ check("K12 fails through the run on placeholder wording", st(mut(lb(), 1, bullet
 # ---- K9: published samples, in a throwaway tree
 def tree(name, verdict="pass", plan=True, csm=False, j1=True, draft=True, intent=True):
     d = tmp / name / "docs/samples/x"; (d / "decks").mkdir(parents=True); (d / "plans").mkdir(); (d / "drafts").mkdir()
-    (d / "RUN.json").write_text(json.dumps({"decks": [{"stem": "A-1-deck", "account_id": "A-1", "draft": "A-1-note.md"}]}))
-    if plan: (d / "plans/A-1.plan.md").write_text("## Playbook suggestion\nx\nDecision: adapted, because y\n")
-    if draft: (d / "drafts/A-1-note.md").write_text("x")
-    (d / "drafts/A-1-note.verdict.json").write_text(json.dumps({"verdict": verdict, "checks": [{"check": "J1 claims", "result": "ok"}] if j1 else []}))
-    (d / "decks/A-1-deck.deck.json").write_text(json.dumps({"intent": "x" if intent else "", "why_this_shape": "y" if intent else ""}))
-    if csm: (d / "decks/A-1-deck.csm.pptx").write_text("x")
+    (d / "RUN.json").write_text(json.dumps({"decks": [{"stem": "A-1-deck", "account_id": "A-1", "draft": "A-1-note.md"}]}), encoding="utf-8")
+    if plan: (d / "plans/A-1.plan.md").write_text("## Playbook suggestion\nx\nDecision: adapted, because y\n", encoding="utf-8")
+    if draft: (d / "drafts/A-1-note.md").write_text("x", encoding="utf-8")
+    (d / "drafts/A-1-note.verdict.json").write_text(json.dumps({"verdict": verdict, "checks": [{"check": "J1 claims", "result": "ok"}] if j1 else []}), encoding="utf-8")
+    (d / "decks/A-1-deck.deck.json").write_text(json.dumps({"intent": "x" if intent else "", "why_this_shape": "y" if intent else ""}), encoding="utf-8")
+    if csm: (d / "decks/A-1-deck.csm.pptx").write_text("x", encoding="utf-8")
     return tmp / name
 check("K9 passes a sample with the agent's plan, its draft, a verifier pass with J1, and no CSM copy", K.published_problems(tree("ok")) == [])
 for label, kw, word in (("a failed verdict", dict(verdict="fail"), "verifier pass"), ("no plan", dict(plan=False), "no plan"), ("a published CSM copy", dict(csm=True), "CSM copy"),
@@ -193,8 +193,8 @@ for label, kw, word in (("a failed verdict", dict(verdict="fail"), "verifier pas
 # ---- every published sample in this repository
 check("K9: every sample deck published in this repository has the agent's plan and a verifier pass beside it, and no CSM copy is published", K.published_problems() == [], K.published_problems())
 for d in K.sample_sets():
-    for k in json.loads((d / "RUN.json").read_text())["decks"]:
-        sp = d / "decks" / f"{k['stem']}.deck.json"; spec = json.loads(sp.read_text()); aid = spec["account_id"]
+    for k in json.loads((d / "RUN.json").read_text(encoding="utf-8"))["decks"]:
+        sp = d / "decks" / f"{k['stem']}.deck.json"; spec = json.loads(sp.read_text(encoding="utf-8")); aid = spec["account_id"]
         try: sheet = draft_lib.fact_sheet(aid); lk = (lambda t, a=aid: draft_lib.leak_check(t, a))
         except BaseException: sheet = lk = None      # a sample from another company's data (the meeting sample) has no sheet here: K3 and K6 answer 'not checked', the rest still run
         cp = sp.with_name(sp.name.replace(".deck.json", ".pptx")); res = K.run(spec, sheet, cp, cp.with_suffix(".pdf"), lk)
@@ -209,23 +209,23 @@ if (ROOT / f"data/accounts/{AID}.json").is_file():
     rel = f"decks/_kcheck/{AID}-t.deck.json"; (ROOT / rel).parent.mkdir(parents=True, exist_ok=True)
     try:
         spec = copy.deepcopy(GOOD); spec["account_id"] = AID
-        (ROOT / rel).write_text(json.dumps(spec)); got = []
+        (ROOT / rel).write_text(json.dumps(spec), encoding="utf-8"); got = []
         D.deck_checks({"deck": rel}, AID, SHEET, "white_glove", lambda c, r, d="": got.append((c[:3].strip(), r)))
         check("the draft checks record K1 to K8 and K10 for a deck named in a header, beside D19, D19b and D24", {c for c, _ in got} >= {"K1", "K2", "K3", "K4", "K5", "K6", "K7", "K8", "K10", "K11", "D19", "D24"}, got)
-        (ROOT / rel).write_text(json.dumps({**spec, "footer": "Prepared for your team, a draft for the CSM to review"})); got2 = []
+        (ROOT / rel).write_text(json.dumps({**spec, "footer": "Prepared for your team, a draft for the CSM to review"}), encoding="utf-8"); got2 = []
         D.deck_checks({"deck": rel}, AID, SHEET, "white_glove", lambda c, r, d="": got2.append((c[:3].strip(), r)))
         check("a K failure reaches the draft checks: the rejected footer wording is a K10 fail there", ("K10", "fail") in got2, got2)
     finally: shutil.rmtree(ROOT / "decks/_kcheck", ignore_errors=True)
-guid = {p: (ROOT / p).read_text() for p in (".claude/skills/deck-builder/SKILL.md", ".claude/agents/engagement-drafter.md", ".claude/skills/meeting-deck/SKILL.md", ".claude/skills/qbr-builder/SKILL.md", ".claude/skills/leave-behind/SKILL.md")}
+guid = {p: (ROOT / p).read_text(encoding="utf-8") for p in (".claude/skills/deck-builder/SKILL.md", ".claude/agents/engagement-drafter.md", ".claude/skills/meeting-deck/SKILL.md", ".claude/skills/qbr-builder/SKILL.md", ".claude/skills/leave-behind/SKILL.md")}
 check("no skill or agent tells the drafter to put 'a draft for the CSM to review' in a footer (K10 fails it)", not [p for p, t in guid.items() if re.search(r"and that it is a draft", t) or re.search(r'"footer": "[^"]*draft', t)], [p for p, t in guid.items() if re.search(r'"footer": "[^"]*draft', t)])
 GUIDE = [".claude/skills/deck-builder/SKILL.md", ".claude/skills/meeting-deck/SKILL.md", ".claude/skills/leave-behind/SKILL.md", ".claude/skills/qbr-builder/SKILL.md", ".claude/agents/engagement-drafter.md", ".claude/skills/verify-output/SKILL.md", ".claude/agents/evidence-verifier.md"]
-gt = {p: (ROOT / p).read_text() for p in GUIDE}
+gt = {p: (ROOT / p).read_text(encoding="utf-8") for p in GUIDE}
 check("every drafter-facing file tells the drafter to write the footer from the fact sheet's deck_names", all(re.search(r"write[^.\n]{0,40}footer|footer[^.\n]{0,40}write", gt[p], re.I) and "deck_names" in gt[p] for p in GUIDE[:5]), [p for p in GUIDE[:5] if not ("deck_names" in gt[p] and re.search(r"write[^.\n]{0,40}footer|footer[^.\n]{0,40}write", gt[p], re.I))])
 check("the verifier's files say the footer must carry both names exactly as deck_names gives them", all("deck_names" in gt[p] and "footer" in gt[p] for p in GUIDE[5:]))
 check("no drafter-facing file says the footer is set by code or that a footer key is refused", not [p for p in GUIDE[:5] if re.search(r"footer[^.\n]{0,40}set by code|code sets it|`\"footer\"` key is refused", gt[p])])
-check("CAVEATS records the drafter-written footer, the CSM's confirmation and that no script writes one", all(w in (ROOT / "CAVEATS.md").read_text() for w in ("The deck footer is written by the engagement-drafter", "no script ever writes a footer", "D25")))
-check("the renderer's footer messages do not suggest internal wording", "draft for the CSM" not in (ROOT / "scripts/render_deck.py").read_text())
-vo = (ROOT / ".claude/skills/verify-output/SKILL.md").read_text(); ev = (ROOT / ".claude/agents/evidence-verifier.md").read_text()
+check("CAVEATS records the drafter-written footer, the CSM's confirmation and that no script writes one", all(w in (ROOT / "CAVEATS.md").read_text(encoding="utf-8") for w in ("The deck footer is written by the engagement-drafter", "no script ever writes a footer", "D25")))
+check("the renderer's footer messages do not suggest internal wording", "draft for the CSM" not in (ROOT / "scripts/render_deck.py").read_text(encoding="utf-8"))
+vo = (ROOT / ".claude/skills/verify-output/SKILL.md").read_text(encoding="utf-8"); ev = (ROOT / ".claude/agents/evidence-verifier.md").read_text(encoding="utf-8")
 check("verify-output lists K1 to K10 and has a Decks section (J1 per slide, J2 on charts, J5 on notes, the footer)",
       all(f"| K{n}" in vo for n in range(1, 13)) and "## Decks" in vo and "same dates" in vo and "for the CSM to review" in vo)
 check("the evidence-verifier is told to judge the deck and answer K2, K4 and K8", "K1 to K12" in ev and "J1 on every slide" in ev and "K2 warns" in ev)

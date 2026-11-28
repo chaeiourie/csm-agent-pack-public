@@ -23,13 +23,13 @@ for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/me
 (tmp / "state").mkdir()
 for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / f, tmp / "state" / f)
 shutil.copytree(ROOT / "state/risk", tmp / "state/risk")
-day = json.loads((tmp / "config/company.json").read_text())["today_override"]
-(tmp / "state").mkdir(exist_ok=True); (tmp / "state/run_costs.jsonl").open("a").write(json.dumps({"date": day, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses to finish a day with no cost record
+day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
+(tmp / "state").mkdir(exist_ok=True); (tmp / "state/run_costs.jsonl").open("a", encoding="utf-8").write(json.dumps({"date": day, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses to finish a day with no cost record
 shutil.copytree(tmp / "evals/runs" / day / "drafter", tmp / "drafts" / day)
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
-def js(rel): return json.loads((tmp / rel).read_text())
-def digest(): return (tmp / f"outbox/slack/{day}/digest.md").read_text()
+def js(rel): return json.loads((tmp / rel).read_text(encoding="utf-8"))
+def digest(): return (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
 def good_section(dg): return dg.split("*Good news*", 1)[1].split("\n\n", 1)[0].splitlines()[1:]
 def blocks(gs):
     """[(first line without '- ', {label: value})] from the Good news lines: a block is a '- ' line and the indented 'Label: value' lines under it."""
@@ -59,15 +59,15 @@ def win(aid, tid="W-01", play="momentum-recognise", n=0):
 # whether a W-01 win is open or held on an account depends on the ranking (open adoption actions, risk, P1 tickets):
 # probe it, so the fixture has accounts where wins are open and one where it is held
 p0 = tmp / "signals/wins"; p0.mkdir(parents=True, exist_ok=True)
-(p0 / f"{day}.jsonl").write_text("".join(json.dumps(win(a, n=i)) + "\n" for i, a in enumerate(sorted(names))))
+(p0 / f"{day}.jsonl").write_text("".join(json.dumps(win(a, n=i)) + "\n" for i, a in enumerate(sorted(names))), encoding="utf-8")
 run("scripts/rank_actions.py"); probe = {w["account_id"]: w["state"] for w in js("actions/queue.json")["wins"]}
 open_acc = [a for a in sorted(names) if probe.get(a) == "open"][:5]; held_acc = next((a for a in sorted(risky) if probe.get(a) == "held"), None)
 check("fixture: five accounts where a win is open and one where it is held", len(open_acc) == 5 and held_acc is not None, str(probe))
 rows = [win(a, n=i) for i, a in enumerate(open_acc)] + [win(held_acc, tid="W-04", play="advocacy-ask", n=9)]
-p = tmp / "signals/wins"; p.mkdir(parents=True, exist_ok=True); (p / f"{day}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+p = tmp / "signals/wins"; p.mkdir(parents=True, exist_ok=True); (p / f"{day}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
 # a draft for the first open win's account and play
 hdr = "```json\n" + json.dumps({"account_id": open_acc[0], "subject": "s", "to": "a@b.example", "segment": "scale", "play": "momentum-recognise", "message_class": "m/v1/en"}) + "\n```\n---\nbody\n"
-(tmp / f"drafts/{day}/{open_acc[0]}-momentum-recognise.md").write_text(hdr)
+(tmp / f"drafts/{day}/{open_acc[0]}-momentum-recognise.md").write_text(hdr, encoding="utf-8")
 ok, tail = (lambda r: (all(rc == 0 for rc, _ in r), "".join(o for _, o in r)[-300:]))([run("scripts/rank_actions.py"), run("scripts/health_status.py"), run("scripts/build_board.py"), run("scripts/scribe.py")])
 check("pipeline runs with five open wins and one held win", ok, tail)
 qw = js("actions/queue.json")["wins"]
@@ -75,7 +75,7 @@ check("the copy has five open wins and one held win", sum(w["state"] == "open" f
 open_names = [names[a] for a in open_acc]; held_name = names[held_acc]
 
 # ---- builder fields absent: the display falls back to state_reason and says "not available"
-dg = digest(); gs = good_section(dg); page = (tmp / "site/board.html").read_text()
+dg = digest(); gs = good_section(dg); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("every open win is in the digest, and the digest does not send the CSM to the queue file", all(any(l.startswith(f"- {n}:") for l in gs) for n in open_names) and "more in actions/queue.json" not in dg, "\n".join(gs)[:400])
 per = 3
 bl = blocks(gs)
@@ -109,8 +109,8 @@ for w in qj["wins"]:
     if w["state"] == "held": w["release_when"] = "the open P1 ticket is closed"; w["state_reason"] = "open P1 ticket"
     elif w["account_id"] == open_acc[0]: w["raise_with"] = {"name": "Dana Lee", "role": "Customer Success Director", "email": "dana@x.example"}; w["recipient_note"] = "ignored"
     elif w["account_id"] == open_acc[1]: w["raise_with"] = None; w["recipient_note"] = "tell the account owner first"
-(tmp / "actions/queue.json").write_text(json.dumps(qj))
-ok, tail = redo(); dg = digest(); gs = good_section(dg); page = (tmp / "site/board.html").read_text()
+(tmp / "actions/queue.json").write_text(json.dumps(qj), encoding="utf-8")
+ok, tail = redo(); dg = digest(); gs = good_section(dg); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("rebuilt with the builder's fields", ok, tail)
 bl = blocks(gs)
 check("To uses raise_with as 'name (role)', else the recipient note", bl[0][1]["To"] == "Dana Lee (Customer Success Director)" and bl[1][1]["To"] == "tell the account owner first", "\n".join(gs[:9]))
@@ -128,12 +128,12 @@ for a in js("actions/queue.json")["actions"]:
     pass
 qj = js("actions/queue.json"); shown_a = [a for a in qj["actions"] if a["in_digest"]]
 for a in shown_a[:3]: a["summary"] = a["summary"].rstrip(".") + ". " + caveat
-(tmp / "actions/queue.json").write_text(json.dumps(qj)); ok, tail = redo("scribe"); dg = digest()
+(tmp / "actions/queue.json").write_text(json.dumps(qj), encoding="utf-8"); ok, tail = redo("scribe"); dg = digest()
 check("the renewal caveat appears once in the digest, in the header", len(re.findall(r"no renewal record in this file", dg, re.I)) == 1 and dg.index("no renewal record in this file") < dg.index("*Top "), str(len(re.findall(r"no renewal record", dg, re.I))))
 check("and it is gone from the action lines", not any("confirm the renewal conversation has started" in l for l in dg.splitlines() if re.match(r"\d+\. ", l)))
 qj = js("actions/queue.json")
 for a in qj["actions"]: a["summary"] = a["summary"].replace(caveat, "").strip()
-(tmp / "actions/queue.json").write_text(json.dumps(qj)); redo("scribe")
+(tmp / "actions/queue.json").write_text(json.dumps(qj), encoding="utf-8"); redo("scribe")
 check("no caveat on any action: no renewal note in the header", "no renewal record in this file" not in digest().lower())
 
 # ---- the log section
@@ -150,10 +150,10 @@ check("notice_text names the timeline entry when the notice says so", plain.noti
 
 # ---- a green band with an open R-07 does not say "no open risk"; the state does not change
 green = next(a for a, v in h0["accounts"].items() if v["status"] == "green" and v["why"] == ["no open risk and no expansion evidence"] and a not in risky)
-r07 = next(json.loads(l) for l in (tmp / f"signals/risk/{day}.jsonl").read_text().splitlines() if json.loads(l)["trigger_id"] == "R-07")
+r07 = next(json.loads(l) for l in (tmp / f"signals/risk/{day}.jsonl").read_text(encoding="utf-8").splitlines() if json.loads(l)["trigger_id"] == "R-07")
 r07.update(account_id=green, account_name=names[green], signal_id=f"risk-R-07-{green}-support-{day}", dedupe_key=f"{green}:R-07:support")
-with (tmp / f"signals/risk/{day}.jsonl").open("a") as f: f.write(json.dumps(r07) + "\n")
-ok, tail = redo("build_board"); bj = js(f"state/board/{day}.json"); page = (tmp / "site/board.html").read_text()
+with (tmp / f"signals/risk/{day}.jsonl").open("a", encoding="utf-8") as f: f.write(json.dumps(r07) + "\n")
+ok, tail = redo("build_board"); bj = js(f"state/board/{day}.json"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 line = bj["accounts"][green]["why"][0]
 check("board: green band with an open R-07 reads 'risk band green; open: ... support problems (2 P1 tickets in 90 days)'", line.startswith("risk band green; open: ") and "support problems (2 P1 tickets in 90 days)" in line, line)
 check("board: no 'no open risk' wording on that row", "no open risk" not in line and "no open risk" not in page.split(f'data-account="{green}"', 1)[1].split("</button>", 1)[0])
@@ -169,13 +169,13 @@ qj = js("actions/queue.json"); ows = [w for w in qj["wins"] if w["state"] == "op
 HEAD = "Activation up 16 points since 2 September 2026 (64.0% to 80.0%)"
 ows[0]["headline"] = HEAD; ows[0]["follow_up"] = {"play": "success-story", "audience": "ae", "what": "Ask the AE whether this is a reference candidate"}
 for w in qj["wins"]: w["listed"] = w["account_id"] in {ows[0]["account_id"], ows[1]["account_id"], qj["wins"][-1]["account_id"]}
-(tmp / "actions/queue.json").write_text(json.dumps(qj)); ok, tail = redo("scribe", "build_board"); dg = digest(); gs = good_section(dg); bl = blocks(gs); page = (tmp / "site/board.html").read_text()
+(tmp / "actions/queue.json").write_text(json.dumps(qj), encoding="utf-8"); ok, tail = redo("scribe", "build_board"); dg = digest(); gs = good_section(dg); bl = blocks(gs); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("the ranking's fields are used: the headline leads the block, follow_up.what is the Also line", bl[0][0] == f"{ows[0]['account_name']}: {HEAD}" and bl[0][1].get("Also") == "Ask the AE whether this is a reference candidate" and "success-story" not in "\n".join(l for l in gs if not l.strip().startswith("Draft: ")), "\n".join(gs))
 check("only listed wins are in the digest (and on the board), whatever in_digest says", len(bl) == 3 and {b[0].split(":")[0] for b in bl} == {w["account_name"] for w in qj["wins"] if w["listed"]} and not any(w["account_name"] in page.split('id="h-good"', 1)[1].split("</section>")[0] for w in qj["wins"] if not w["listed"]), str([b[0] for b in bl]))
 check("in_digest decides full or short: a listed win that is not in_digest has no Draft line", all(("Draft" in b[1]) == next(w["in_digest"] for w in qj["wins"] if w["account_name"] == b[0].split(":")[0]) for b in bl), "\n".join(gs))
 check("a block without a follow_up has no Also line", all("Also" not in b[1] for b in bl[1:]))
 for w in qj["wins"]: w.pop("listed"); w.pop("headline", None); w.pop("follow_up", None)
-(tmp / "actions/queue.json").write_text(json.dumps(qj)); redo("scribe"); dg = digest(); bl = blocks(good_section(dg))
+(tmp / "actions/queue.json").write_text(json.dumps(qj), encoding="utf-8"); redo("scribe"); dg = digest(); bl = blocks(good_section(dg))
 check("with no listed field every open and held win is listed, and with no headline the first clause of the summary leads", len(bl) == 6 and bl[0][0] == f"{ows[0]['account_name']}: Activation went from 64.0% to 80.0%", str([b[0] for b in bl]))
 check("headline fallback is the first clause only", plain.win_headline({"account_name": "Acme", "summary": "Activation went from 64.0% to 80.0%, then held; 12 seats on Acme."}) == "Activation went from 64.0% to 80.0%")
 
@@ -190,7 +190,7 @@ check("scribe --dry prints the digest first and the run counts after it", rc == 
 qj = js("actions/queue.json")
 top1 = next(a for a in qj["actions"] if a["in_digest"]); top1["summary"] = top1["summary"].rstrip(".") + ". Unused core feature: timesheets."
 qj["wins"][0]["summary"] = qj["wins"][0]["summary"].rstrip(".") + ". Capacity is a separate conversation with the AE (play headroom-plan)."
-(tmp / "actions/queue.json").write_text(json.dumps(qj)); redo("scribe", "build_board"); dg = digest(); head, _, log = dg.partition("*For the log*"); page = (tmp / "site/board.html").read_text()
+(tmp / "actions/queue.json").write_text(json.dumps(qj), encoding="utf-8"); redo("scribe", "build_board"); dg = digest(); head, _, log = dg.partition("*For the log*"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("the digest above the log has no play id, risk or trigger code, snake_case feature name, field path or command", not re.search(r"\(play |\b[AREW]-\d\d\b|timesheets|telemetry\.|call\.call_id|python3|scripts/\w+\.py|\.[a-z]+_[a-z]+\b", head.replace("drafts/", "")) and "Tallyroot Timesheets" in head, re.findall(r".*(?:\(play |\b[AREW]-\d\d\b|timesheets|telemetry\.|python3).*", head)[:4])
 check("the commands and codes are in 'For the log'", ("brand_setup.py --guide <file>" in log or "Send your brand guide" not in head) and "missing telemetry.version_share" in log and "play momentum-recognise" in log)
 check("a field that is missing reads in plain words", plain.missing_plain("A-12 Seats behind on the current app version: missing telemetry.version_share") == "Seats behind on the current app version: app version shares are not in the export" and plain.missing_plain("X: missing call.call_id") == "X: call ids are not in the export")
@@ -202,7 +202,7 @@ check("board: the delivery command is under a collapsed 'For the log' element", 
 check("board: a win row's trigger code is inside its collapsed log, not beside it", re.search(r'<details class="log small muted"><summary>For the log</summary><span class="tag" title="trigger code">W-01</span> play momentum-recognise', page) is not None)
 
 # the board row: the listed win's step first, the other as "Also"; the ranking's plain_step is used before the generic verb
-qj = js("actions/queue.json"); redo("build_board"); bj = js(f"state/board/{day}.json"); page = (tmp / "site/board.html").read_text()
+qj = js("actions/queue.json"); redo("build_board"); bj = js(f"state/board/{day}.json"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 def top_act(aid): return next(iter(sorted((a for a in qj["actions"] if a["account_id"] == aid and a["state"] == "open"), key=lambda a: a.get("rank") or 10**6)), None)
 ows2 = [w for w in qj["wins"] if w["state"] == "open"]; hw = next(w for w in qj["wins"] if w["state"] == "held")
 exp = {w["account_id"]: (plain.verb(top_act(w["account_id"])["play"], top_act(w["account_id"])) if top_act(w["account_id"]) else "") for w in ows2}
@@ -217,7 +217,7 @@ check("board row: an account with no win keeps its action as the Next step and h
 ps = "Tell the AE (Dana Whitlock) about the licence true-up"
 check("plain.verb uses plain_step before the generic verb", plain.verb("licence-true-up", {"plain_step": ps}) == ps and plain.verb("licence-true-up", {}) == "Flag the licence true-up to the account owner")
 t5 = next(a for a in qj["actions"] if a["state"] == "open" and a["in_digest"]); t5["plain_step"] = ps; t5["play"] = "licence-true-up"
-(tmp / "actions/queue.json").write_text(json.dumps(qj)); redo("scribe", "build_board"); dg = digest(); page = (tmp / "site/board.html").read_text()
+(tmp / "actions/queue.json").write_text(json.dumps(qj), encoding="utf-8"); redo("scribe", "build_board"); dg = digest(); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("plain_step leads the action's line in the digest and shows on the board", re.search(rf"\d+\. \S+ {re.escape(ps)} \| {re.escape(t5['account_name'])} \|", dg) and ps in page, "")
 
 # the injection notice names the record and its date from its summary
@@ -228,7 +228,7 @@ for summ, want_what, want_date in (("Gainsight timeline entry timeline-2026-10-2
     check(f"injection notice: '{want_what}' and its date are read from the summary", t == f"Check the {want_what} on Acme in the CS platform (record dated {want_date}); the system did not act on it." and "not available" not in t, t)
 check("injection notice: a summary that names no record still says so", "record id not available" in plain.notice_text({"trigger_id": "X-INJECTION", "account_name": "Acme", "summary": "Some text addressed to an AI."}))
 qj = js("actions/queue.json"); qj["notices"] = [n for n in qj["notices"] if n["trigger_id"] != "X-INJECTION"] + [{"trigger_id": "X-INJECTION", "account_id": open_acc[0], "account_name": names[open_acc[0]], "summary": "Gainsight timeline entry timeline-2026-10-22-1 contains text addressed to an AI.", "signal_id": "x"}]
-(tmp / "actions/queue.json").write_text(json.dumps(qj)); redo("scribe"); dg = digest()
+(tmp / "actions/queue.json").write_text(json.dumps(qj), encoding="utf-8"); redo("scribe"); dg = digest()
 check("the digest prints the timeline id and its date", f"Check the timeline entry timeline-2026-10-22-1 on {names[open_acc[0]]} in the CS platform (record dated 22 October 2026); the system did not act on it." in dg and "record id not available" not in dg)
 
 # as of the run date, once

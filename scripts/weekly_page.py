@@ -176,8 +176,8 @@ def build(out=None):
             "order_note": queue.get("order_note") or "", "in_order_note": "" if queue_ok else "not available: no ranked action list for today (ask me to rank the actions)",
             "in_order": in_order, "brief": brief, "everyone_else": rest,
             "could_not_check": {"lines": gap, "full_list": full[0].split(": ", 1)[1] if full else "state/capabilities.md", "not_assessed": queue.get("not_assessed") or []}}
-    jp = ROOT / f"state/weekly/{day}.page.json"; jp.parent.mkdir(parents=True, exist_ok=True); jp.write_text(json.dumps(data, indent=1) + "\n")
-    dest = ROOT / (out or "site/weekly.html"); dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(render(data))
+    jp = ROOT / f"state/weekly/{day}.page.json"; jp.parent.mkdir(parents=True, exist_ok=True); jp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    dest = ROOT / (out or "site/weekly.html"); dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(render(data), encoding="utf-8")
     return dest, data
 
 def badge(d): return f'<span class="badge {e(d["status"])}">{e(d["status_word"])}</span>'

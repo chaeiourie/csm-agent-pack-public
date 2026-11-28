@@ -31,9 +31,9 @@ Usage: python3 scripts/brief_match.py [--account <id>]        relevance summary,
        python3 scripts/brief_match.py --by-vendor               this week's vendors and the accounts each one touches
 """
 import hashlib, json, re, sys
-from common import company, accounts, brief, today, load_json, source_map
+from common import company, accounts, brief, today, load_json, source_map, fold_text
 
-norm = lambda s: re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+norm = fold_text
 
 def canonical(name, cfg):
     """The configured competitor a name refers to, or the name itself when nobody listed it."""
@@ -235,7 +235,7 @@ def match_path(day):
 
 def write_report(rep):
     dest = match_path(rep["date"]); dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(json.dumps(rep, indent=1) + "\n"); return dest
+    dest.write_text(json.dumps(rep, indent=1) + "\n", encoding="utf-8"); return dest
 
 DIFFERENT_RUN = "Brief match is from a different run: run python3 scripts/brief_match.py"
 

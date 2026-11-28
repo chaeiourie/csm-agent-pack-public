@@ -41,7 +41,7 @@ def counts(day):
     ob = ROOT / "outbox"
     alerts = sum(1 for f in (ob / "slack" / day).glob("*.md") if f.name != "digest.md") if ob.is_dir() else 0
     emails = len(list((ob / "email" / day).glob("*.md"))) if ob.is_dir() else 0; msgs = alerts + emails
-    sh = ROOT / f"state/shadow/{day}.jsonl"; rehearsed = sum(1 for l in sh.read_text().splitlines() if l.strip()) if sh.is_file() else 0
+    sh = ROOT / f"state/shadow/{day}.jsonl"; rehearsed = sum(1 for l in sh.read_text(encoding="utf-8").splitlines() if l.strip()) if sh.is_file() else 0
     return {"customer_drafts": cust, "internal_notes": notes, "prep_sheets": preps, "checked_total": checkable, "passed_check": passed, "failed_check": failed, "not_checked": checkable - passed - failed, "decks": decks, "decks_by_kind": by_kind, "decks_pdf": pdfs, "decks_checked": ready,
             "messages_parked": msgs, "slack_alerts": alerts, "email_drafts": emails, "writes_rehearsed": rehearsed}
 
@@ -109,7 +109,7 @@ def strip_html(day):
 def main():
     day = today().isoformat(); d = collect(day)
     if "--no-write" not in sys.argv:
-        dest = ROOT / f"state/delivery/{day}.json"; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(json.dumps(d, indent=1) + "\n")
+        dest = ROOT / f"state/delivery/{day}.json"; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
     print("\n".join(lines(d)))
     return 0
 

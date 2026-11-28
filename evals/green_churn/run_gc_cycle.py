@@ -32,8 +32,8 @@ def rows(p):
     t = p.read_bytes().decode("utf-8-sig"); return list(csv.DictReader(t.splitlines()))
 def write(p, rs, f):
     with open(p, "w", newline="", encoding="utf-8") as fh: w = csv.DictWriter(fh, fieldnames=f, extrasaction="ignore"); w.writeheader(); w.writerows(rs)
-def jl(p): return [json.loads(l) for l in Path(p).read_text().splitlines() if l.strip()] if Path(p).is_file() else []
-def jf(p): return json.loads(Path(p).read_text()) if Path(p).is_file() else {}
+def jl(p): return [json.loads(l) for l in Path(p).read_text(encoding="utf-8").splitlines() if l.strip()] if Path(p).is_file() else []
+def jf(p): return json.loads(Path(p).read_text(encoding="utf-8")) if Path(p).is_file() else {}
 def norm(k): return re.sub(r"[^a-z]", "", k.lower())
 def col(f, *keys):
     for k in f:
@@ -127,7 +127,7 @@ def one(cycle, i, seed, keep):
     def confirm(k):
         c = repo / f"signals/{k}/{today}.candidates.jsonl"
         (repo / f"signals/{k}").mkdir(parents=True, exist_ok=True)
-        (repo / f"signals/{k}/{today}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(c)))
+        (repo / f"signals/{k}/{today}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(c)), encoding="utf-8")
     for k in ("adoption", "risk"): confirm(k)
     run("scripts/compute_risk.py", "score"); run("scripts/cluster_tickets.py", "prelabel"); run("scripts/expansion_triggers.py", "--force"); confirm("expansion")
     run("scripts/win_triggers.py"); confirm("wins")
@@ -200,7 +200,7 @@ if __name__ == "__main__":
     cyc, runs, seed, keep = int(flag("--cycle", "1")), int(flag("--runs", "3")), int(flag("--seed", "1")), flag("--keep")
     res = [one(cyc, i, seed, keep) for i in range(runs)]
     if "--save" in sys.argv:
-        out = ROOT / f"evals/runs/green_churn/cycle{cyc}.json"; out.parent.mkdir(parents=True, exist_ok=True); out.write_text(json.dumps(res, indent=1) + "\n")
+        out = ROOT / f"evals/runs/green_churn/cycle{cyc}.json"; out.parent.mkdir(parents=True, exist_ok=True); out.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     bad = 0
     for r in res:
         if "error" in r: print(f"run {r['run']} ({r['shape']}): ERROR {r['error'][-300:]}"); bad += 1; continue

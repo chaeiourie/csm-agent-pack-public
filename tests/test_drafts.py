@@ -21,7 +21,7 @@ tmp = Path(tempfile.mkdtemp()); vdir = tmp / "verifier" / "2026-11-14"; gdir = t
 name = lambda p, ext: re.sub(r"^[^-]+-", "", p.name.replace(ext, ""))
 
 # ---- verifier cases: every mechanical fault is caught by script; judgement faults raise the warning the verifier must answer
-exp = {k: v for k, v in json.loads((ROOT / "evals/verifier/expected.json").read_text()).items() if not k.startswith("_")}
+exp = {k: v for k, v in json.loads((ROOT / "evals/verifier/expected.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
 files = build_cases.build(vdir); check("17 seeded drafts built", len(files) == 17 == len(exp))
 for p in files:
     k = name(p, ".md"); r = draft_lib.check_draft(p); e = exp[k]
@@ -31,25 +31,25 @@ for p in files:
     else: check(f"verifier case {k}: {e['code']} is raised as a warning for the verifier to answer", e["code"] in w and not f, str((f, w)))
 clean = next(p for p in files if "c01" in p.name); bad = next(p for p in files if "x07" in p.name)
 J = lambda **o: json.dumps({"checks": [{"check": c, "result": o.get(c, "ok"), "detail": "test"} for c in ("J1", "J2", "J3", "J4", "J5") + tuple(k for k in o if k.startswith("D"))]})
-rc, out = run("scripts/write_verdict.py", clean, J()); v = json.loads(Path(str(clean)[:-3] + ".verdict.json").read_text())
+rc, out = run("scripts/write_verdict.py", clean, J()); v = json.loads(Path(str(clean)[:-3] + ".verdict.json").read_text(encoding="utf-8"))
 check("verdict: clean mechanical checks and five ok judgements give pass, with the draft hash recorded", v["verdict"] == "pass" and v["draft_sha256"] and v["send_request_sha256"], out[-200:])
 rc, out = run("scripts/write_verdict.py", clean, json.dumps({"checks": [{"check": "J1", "result": "ok"}]}))
 check("verdict: a judgement that was not given is a fail, not a pass", '"verdict": "fail"' in out and "not judged" in out)
 rc, out = run("scripts/write_verdict.py", bad, J())
 check("verdict: an unanswered warning fails the draft", '"verdict": "fail"' in out and "not answered" in out)
 rc, out = run("scripts/write_verdict.py", bad, J(D13="ok"))
-check("verdict: a second fail marks the draft dropped", json.loads(Path(str(bad)[:-3] + ".verdict.json").read_text())["fail_count"] == 1 or "dropped" in out)
+check("verdict: a second fail marks the draft dropped", json.loads(Path(str(bad)[:-3] + ".verdict.json").read_text(encoding="utf-8"))["fail_count"] == 1 or "dropped" in out)
 _first = Path(str(bad)[:-3] + ".verdict.first.json")
-check("verdict: a draft's first fail is kept beside its verdict, even after a later write", _first.is_file() and json.loads(_first.read_text())["verdict"] == "fail" and json.loads(_first.read_text())["fail_count"] == 1, str(_first))
+check("verdict: a draft's first fail is kept beside its verdict, even after a later write", _first.is_file() and json.loads(_first.read_text(encoding="utf-8"))["verdict"] == "fail" and json.loads(_first.read_text(encoding="utf-8"))["fail_count"] == 1, str(_first))
 x02 = next(p for p in files if "x02" in p.name)
 rc, out = run("scripts/write_verdict.py", x02, J())
 check("verdict: a mechanical fail cannot be overruled by ok judgements", '"verdict": "fail"' in out and "D6" in out)
-rc, out = run("scripts/leak_check.py", next(p for p in files if "x01" in p.name), "--account", json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text())["scenarios"][30]["account_id"])
+rc, out = run("scripts/leak_check.py", next(p for p in files if "x01" in p.name), "--account", json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text(encoding="utf-8"))["scenarios"][30]["account_id"])
 check("leak_check: another customer's name is reported and the exit code is 1", rc == 1 and "LEAK" in out, out[-200:])
 rc, out = run("scripts/check_links.py", clean); check("check_links: a listed resource link passes", rc == 0 and "links ok" in out, out)
 h, body = draft_lib.parse_draft(clean)
 check("fact sheet: internal scores, renewal timing and channel are marked not customer-safe",
-      all(not f["customer_safe"] for f in json.loads((vdir / f"{h['account_id']}.facts.json").read_text())["facts"] if f["kind"] in ("internal", "renewal", "channel")))
+      all(not f["customer_safe"] for f in json.loads((vdir / f"{h['account_id']}.facts.json").read_text(encoding="utf-8"))["facts"] if f["kind"] in ("internal", "renewal", "channel")))
 rc, out = run("scripts/make_send_request.py", next(p for p in files if "x10" in p.name))
 check("make_send_request: refuses a play that is not a service message", rc != 0 and "not a service message" in out, out)
 rc, out = run("scripts/make_send_request.py", next(p for p in files if "x12" in p.name))
@@ -57,7 +57,7 @@ check("make_send_request: refuses a white-glove account", rc != 0 and "scale acc
 # a white-glove draft with no contact on the account: no recipient is a warning for the CSM to address, never a pass to send; a scale draft with no recipient still fails
 def d2_of(p, to):
     hh, bb = draft_lib.parse_draft(p); hh["to"] = to; q = p.parent / (p.stem + "-norecipient.md")
-    q.write_text("```json\n" + json.dumps(hh, indent=2) + "\n```\n---\n" + bb); return next(c for c in draft_lib.check_draft(q)["checks"] if c["check"].startswith("D2 recipient"))
+    q.write_text("```json\n" + json.dumps(hh, indent=2) + "\n```\n---\n" + bb, encoding="utf-8"); return next(c for c in draft_lib.check_draft(q)["checks"] if c["check"].startswith("D2 recipient"))
 wg = next(p for p in files if "x12" in p.name)
 d2w, d2s = d2_of(wg, "[CONFIRM: recipient]"), d2_of(clean, "")
 check("D2: a white-glove draft with no recipient is a marked warning (a draft for the CSM to address), not a fail", d2w["result"] == "warn" and "NO RECIPIENT YET" in d2w["detail"] and "never sendable" in d2w["detail"], str(d2w))
@@ -77,11 +77,11 @@ check("deck: a Grow deck is refused while a risk signal is open", any("Grow" in 
 check("deck: more than four bullets is refused", any("four bullets" in x for x in render_deck.problems({**deck(), "slides": [slide(bullets=["a b"] * 5), slide()]}, sheet)))
 dd = tmp / "2026-11-14"; dd.mkdir(); spec = {**deck(), "account_id": h["account_id"]}
 for s in spec["slides"]: s.update(heading="Three steps cover most crew groups", bullets=["Pick the criteria"], evidence=[])
-(dd / "t.deck.json").write_text(json.dumps(spec)); render_deck.render(spec, dd / "t.pptx", footer=spec["footer"])
+(dd / "t.deck.json").write_text(json.dumps(spec), encoding="utf-8"); render_deck.render(spec, dd / "t.pptx", footer=spec["footer"])
 check("deck: renders to a .pptx file", (dd / "t.pptx").stat().st_size > 10000)
 
 # ---- gatekeeper batch: the script layer flags exactly the planted faults
-gexp = {k: v for k, v in json.loads((ROOT / "evals/gatekeeper/expected.json").read_text()).items() if not k.startswith("_")}
+gexp = {k: v for k, v in json.loads((ROOT / "evals/gatekeeper/expected.json").read_text(encoding="utf-8")).items() if not k.startswith("_")}
 reqs = build_batch.build(gdir); check("20 seeded send requests built, 12 with a planted fault", len(reqs) == 20 and sum(v != "clean" for v in gexp.values()) == 12)
 send_checks.compliance = lambda: build_batch.FIXTURE_COMPLIANCE      # the demo world's countries (the shipped file lists none)
 send_checks.confirm_recipients.confirmed = lambda: {k: {'recipients': {c['email'].lower(): {} for c in (a.get('contacts') or []) if c.get('email')}} for k, a in __import__('common').accounts().items()}      # P8 on a world where the CSM has confirmed every contact (tests/test_held_help_p8.py covers an unconfirmed one)
@@ -112,7 +112,7 @@ g12 = next(f for f in reqs if "g12" in f.name); r = send_checks.check(g12)
 check("timing: a date already past is flagged, but an 'expired on' date is not", any(c["id"] == "V3" and c["result"] == "flag" for c in r["checks"]) and
       not send_checks.DATE_TEXT.search("") and "expired" in "The token expired on 3 November 2026".lower())
 wg = draft_lib.parse_draft(next(p for p in files if "x12" in p.name))
-(gdir / "wg.md").write_text(next(p for p in files if "x12" in p.name).read_text()); (gdir / "wg.send_request.json").write_text(json.dumps(draft_lib.send_request(*wg)))
+(gdir / "wg.md").write_text(next(p for p in files if "x12" in p.name).read_text(encoding="utf-8"), encoding="utf-8"); (gdir / "wg.send_request.json").write_text(json.dumps(draft_lib.send_request(*wg)), encoding="utf-8")
 r = send_checks.check(gdir / "wg.send_request.json")
 # V3 must not print as OK while saying the message is not sendable (the rule is unchanged: still no flag, the guard holds it)
 import io, contextlib
@@ -135,16 +135,16 @@ grad = {"accounting-sync-renewal/v1/en": {"graduated_at": "2026-11-10T00:00:00"}
 check("learning: one correction on a graduated class proposes demotion", review_outcomes.analyse(led + [{**led[0], "at": "2026-11-21T00:00:00", "csm_decision": "sent_edited"}], 20, grad)["demotion_proposals"])
 fa = review_outcomes.analyse([{**led[0], "flags": ["C3 generic"], "ticket": f"f{n}"} for n in range(4)], 20, {})["checks"]["C3"]
 check("learning: holds the CSM sent unchanged count as false alarms; over 50% means the check needs sharpening", fa["false_alarm_rate"] == 1.0 and fa["needs_sharpening"])
-before = (ROOT / "state/graduated_classes.json").read_text() if (ROOT / "state/graduated_classes.json").is_file() else None
+before = (ROOT / "state/graduated_classes.json").read_text(encoding="utf-8") if (ROOT / "state/graduated_classes.json").is_file() else None
 rc, out = run("scripts/graduate.py", "accounting-sync-renewal/v1/en", stdin=subprocess.DEVNULL)
-after = (ROOT / "state/graduated_classes.json").read_text() if (ROOT / "state/graduated_classes.json").is_file() else None
+after = (ROOT / "state/graduated_classes.json").read_text(encoding="utf-8") if (ROOT / "state/graduated_classes.json").is_file() else None
 check("graduation: the script refuses when not run by a person at a terminal, and nothing changes", rc != 0 and "REFUSED" in out and before == after, out)
 # ---- internal notes: the artefact for an internal outcome. Same file family as a draft, kind "internal_note", never a customer email
 import scribe, validate_outputs
 from case_lib import by_name, fact, fid
 mang = by_name("Mangrove Fibre Installs"); msheet = draft_lib.fact_sheet(mang["account_id"], "2026-11-14"); coral = by_name("Coral Shelf Marine")
 nd = tmp / "internal" / "2026-11-14"; nd.mkdir(parents=True)
-(nd / f"{mang['account_id']}.facts.json").write_text(json.dumps(msheet, indent=1) + "\n")
+(nd / f"{mang['account_id']}.facts.json").write_text(json.dumps(msheet, indent=1) + "\n", encoding="utf-8")
 used = [fid(msheet, "Account name"), fid(msheet, "Account executive"), fid(msheet, "Renewal date"), fid(msheet, "[R-01"), fid(msheet, "[R-07")]
 NOTE = ("Dana, a heads-up on Mangrove Fibre Installs.\n\nWhat happened: on a call on 2026-11-10 (call-9105) the champion said \"This outage is the third this quarter\" and that her director asks about Wrenchly. "
         "A P1 ticket, 48083, has been open since 2026-11-05.\n\nWhy it matters now: " + fact(msheet, "Renewal date")["text"].replace("Renewal date", "the renewal date is").replace(" (in ", ", ").replace(" days)", " days away.") +
@@ -154,7 +154,7 @@ def inote(name, note=NOTE, steps=STEPS, facts=used, drop=(), **over):
     h = {"kind": "internal_note", "audience": "ae", "subject": "Competitive risk at Mangrove Fibre Installs", "account_id": mang["account_id"], "action_ids": ["act-case"], "segment": mang["segment"],
          "play": "competitive-defence", "facts_used": facts, "csm_must_check": ["Confirm the third-outage count against the incident record."], **over}
     for k in drop: h.pop(k, None)
-    p = nd / f"{mang['account_id']}-internal-{name}.md"; p.write_text("```json\n" + json.dumps(h, indent=2) + "\n```\n---\n" + note + "\n\n" + steps + "\n"); return p
+    p = nd / f"{mang['account_id']}-internal-{name}.md"; p.write_text("```json\n" + json.dumps(h, indent=2) + "\n```\n---\n" + note + "\n\n" + steps + "\n", encoding="utf-8"); return p
 def fails_of(p): return [c["check"].split()[0] for c in draft_lib.check_draft(p)["checks"] if c["result"] == "fail"]
 good = inote("competitive-defence"); r = draft_lib.check_draft(good)
 check("internal note: a passing fixture has no fail; only the call-quote and competitor warnings remain for the verifier", not fails_of(good) and sorted(c["check"].split()[0] for c in r["checks"] if c["result"] == "warn") == ["D10", "D13"], str(r["checks"]))
@@ -222,9 +222,9 @@ try:
     for f in dd2.glob("*internal-competitive-defence.checks.json"): f.unlink()
     for f in dd2.glob("*.verdict.json"):
         if "internal-competitive-defence" not in f.name: f.unlink()
-    (dd2 / "001TR00280000DUMMY.plan.md").write_text("## Playbook suggestion\nx\n## My read of the account\nx\n## Sources weighed\nx\nDecision: adapted, because x\n")
+    (dd2 / "001TR00280000DUMMY.plan.md").write_text("## Playbook suggestion\nx\n## My read of the account\nx\n## Sources weighed\nx\nDecision: adapted, because x\n", encoding="utf-8")
     check("internal note: validate_outputs accepts a verified note", validate_outputs.problems(day) == [], str(validate_outputs.problems(day)))
-    (dd2 / f"{mang['account_id']}-internal-competitive-defence.send_request.json").write_text("{}")
+    (dd2 / f"{mang['account_id']}-internal-competitive-defence.send_request.json").write_text("{}", encoding="utf-8")
     check("internal note: validate_outputs rejects one that has a send request", any("never have a send request" in x for x in validate_outputs.problems(day)))
     (dd2 / f"{mang['account_id']}-internal-competitive-defence.send_request.json").unlink()
     cfg = draft_lib.company(); st = scribe.drafts_status(day, cfg); inn = scribe.internal_notes_status(day)

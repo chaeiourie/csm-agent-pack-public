@@ -11,7 +11,7 @@ def check(name, ok, detail=""):
 
 wf = ROOT / ".github/workflows/tests.yml"
 check("the tests workflow exists", wf.is_file())
-text = wf.read_text() if wf.is_file() else ""
+text = wf.read_text(encoding="utf-8") if wf.is_file() else ""
 code = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
 check("it triggers on pull requests", re.search(r"^\s*pull_request:", code, re.M) is not None)
 check("it triggers on pushes to main", re.search(r"push:\s*\n\s*branches:\s*\[\s*main\s*\]", code) is not None)
@@ -20,7 +20,7 @@ check("it runs ./run_tests.sh", re.search(r"run:\s*\./run_tests\.sh\s*$", code, 
 check("a push to main runs on Python 3.11 and 3.12; a pull request on 3.11 only (saves Actions minutes)", """'["3.11"]' || '["3.11","3.12"]'""" in code and "github.event_name == 'pull_request' &&" in code and "python-version: ${{ matrix.python }}" in code)
 tm = re.search(r"timeout-minutes:\s*(\d+)", code)
 check("the timeout is at most 30 minutes, so a hung run cannot use up the allowance", tm is not None and int(tm.group(1)) <= 30)
-allwf = "\n".join(f.read_text() for f in (ROOT / ".github/workflows").glob("*.yml"))
+allwf = "\n".join(f.read_text(encoding="utf-8") for f in (ROOT / ".github/workflows").glob("*.yml"))
 check("no workflow uses Packages, Git LFS, Codespaces or Copilot (the budgets are $0)", not re.search(r"ghcr\.io|packages:\s*write|lfs:\s*true|codespaces|copilot", allwf, re.I) and not (ROOT / ".devcontainer").exists() and not (ROOT / ".gitattributes").exists())
 check("the only schedule is the weekly sentinel run", len(re.findall(r"^\s*- cron:", allwf, re.M)) == 1)
 check("it installs requirements.txt", "-r requirements.txt" in code and "pip install" in code)
@@ -29,7 +29,7 @@ check("its token is read-only", re.search(r"permissions:\s*\n\s*contents:\s*read
 check("it has a timeout", re.search(r"timeout-minutes:\s*\d+", code) is not None)
 check("a push to main is never cancelled by a newer one (only pull request runs are)", "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in code)
 check("the install step retries, so a PyPI hiccup does not fail a run", "pip install --retries" in code)
-readme = (ROOT / "README.md").read_text()
+readme = (ROOT / "README.md").read_text(encoding="utf-8")
 check("the README says tests run on every pull request", "Tests run on every pull request" in readme)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)

@@ -40,20 +40,20 @@ def build(dest: Path) -> None:
     try:
         state = work / "state"; state.mkdir()
         run_week(state, PREVIOUS)
-        prev_findings = json.loads((state / "findings_store.json").read_text())
-        prev_history = json.loads((state / "feed_history.json").read_text())
+        prev_findings = json.loads((state / "findings_store.json").read_text(encoding="utf-8"))
+        prev_history = json.loads((state / "feed_history.json").read_text(encoding="utf-8"))
         run_week(state, LATEST)
         dest.mkdir(parents=True, exist_ok=True)
         shutil.copy(state / "latest_ingest.json", dest / "latest_ingest.json")
         shutil.copy(state / "positioning_cache.json", dest / "positioning_cache.json")
-        (dest / "findings_store.json").write_text(json.dumps(prev_findings, indent=1, ensure_ascii=False))
-        (dest / "feed_history.json").write_text(json.dumps(prev_history, indent=1))
+        (dest / "findings_store.json").write_text(json.dumps(prev_findings, indent=1, ensure_ascii=False), encoding="utf-8")
+        (dest / "feed_history.json").write_text(json.dumps(prev_history, indent=1), encoding="utf-8")
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
 
 def normalise(p: Path) -> object:
-    d = json.loads(p.read_text())
+    d = json.loads(p.read_text(encoding="utf-8"))
     if p.name == "positioning_cache.json":
         for page in d.get("pages", {}).values():
             page.pop("read_at", None)

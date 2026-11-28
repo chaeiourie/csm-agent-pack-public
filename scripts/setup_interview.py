@@ -56,13 +56,15 @@ class Bad(Exception):
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
 def rj(p, d=None):
-    try: return json.loads(Path(p).read_text())
+    try: return json.loads(Path(p).read_text(encoding="utf-8"))
     except (OSError, ValueError): return d
 def wj(p, obj):
-    p = Path(p); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
+    p = Path(p); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 def cfg(root=ROOT): return rj(root / "config/company.json", {}) or {}
 def is_demo(root=ROOT): return cfg(root).get("profile") == "dummy"
-def slug(s, sep="_"): return re.sub(r"[^a-z0-9]+", sep, (s or "").lower()).strip(sep) or "x"
+def slug(s, sep="_"):
+    """An ASCII id from a name. A name with no Latin letters or digits (Japanese, Arabic ...) gets a short stable code, never one shared "x"."""
+    return re.sub(r"[^a-z0-9]+", sep, (s or "").lower()).strip(sep) or "x" + __import__("hashlib").sha1(str(s or "").encode("utf-8")).hexdigest()[:6]
 def baseline():
     """The shipped demo config: the yardstick for 'no threshold moved'. demo/config once archived, else config/."""
     return rj(DEMO / "config/company.json") or cfg()
@@ -361,6 +363,18 @@ def p_tz(v, A):
     hits = sorted(z for z in available_timezones() if z.lower().endswith("/" + s.lower()))
     if len(hits) == 1: return hits[0]
     raise Bad(f"'{v}' is not a time zone I know. Name a larger city in the same zone (for example Amsterdam, Chicago, Singapore) or give the zone itself, like Europe/London or America/New_York" + (f" (did you mean {' or '.join(hits[:3])}?)" if hits else ""))
+def p_date_order(v, A):
+    s = re.sub(r"[^a-z0-9/ ]+", " ", str(v or "").lower()).strip()
+    if not s or s in NONE: return ""
+    mdy = ("mdy", "m/d", "us", "usa", "american", "march 4", "month first", "month day", "month then day")
+    dmy = ("dmy", "d/m", "european", "international", "uk", "3 april", "day first", "day month", "day then month")
+    if any(x in s for x in mdy) and not any(x in s for x in dmy): return "mdy"
+    if any(x in s for x in dmy) and not any(x in s for x in mdy): return "dmy"
+    raise Bad("say 'day first' (03/04/2026 is 3 April), 'month first' (03/04/2026 is March 4), or skip if your exports write dates year first (2026-04-03)")
+def p_countries(v, A):
+    items = [text(x if not isinstance(x, dict) else x.get("name"), "A country", 60) for x in as_list(v) if str(x).strip().lower() not in NONE]
+    if len(items) > 60: raise Bad("that is more than 60 countries; list the ones you write to, the rest can follow later")
+    return list(dict.fromkeys(items))
 def p_core(v, A):
     x = name_what(v if isinstance(v, dict) else v, "Your main product")
     if x["name"].lower() == str(baseline().get("core_product", "")).lower(): raise Bad("that is the demo product; give your own product's name")
@@ -705,7 +719,7 @@ def ordinary_word(name):
     if w.lower() in COMMON_WORDS: return True
     for f in ("/usr/share/dict/words", "/usr/share/dict/american-english", "/usr/share/dict/british-english"):
         try:
-            if w.lower() in {l.strip() for l in open(f, errors="ignore") if l.strip().islower()}: return True      # lower-case entries only: proper names are capitalised in a word list
+            if w.lower() in {l.strip() for l in open(f, errors="ignore", encoding="utf-8") if l.strip().islower()}: return True      # lower-case entries only: proper names are capitalised in a word list
         except OSError: pass
     return False
 
@@ -981,6 +995,12 @@ QUESTIONS = [
     Q("csm_name", "a", "What is your name?", "It signs your drafts (you send them yourself) and heads the digest.", p_name),
     Q("csm_email", "a", "What is your work email? (Shown on drafts and the digest; nothing is sent. The safety guard trusts it only after you confirm it once at a terminal.) Say skip to leave it out.", "Drafts show it as the sender for you to check.", p_email, optional=True, default=lambda A: ""),
     Q("timezone", "a", "Which time zone do you work in? A city is fine.", "The daily scan, the digest and every 'today' follow it.", p_tz, default=d_tz),
+    Q("date_order", "a", "When a date in your exports reads 03/04/2026, is that 3 April (day first) or March 4 (month first)? Say skip if your exports write dates year first (2026-04-03).",
+      "Day-first and month-first dates look the same; a wrong guess moves a renewal by months. The import settles it from the data when it can, and uses your answer when it cannot.",
+      p_date_order, default=lambda A: "", optional=True, shape='"day first", "month first" or skip'),
+    Q("customer_countries", "a", "Which countries are your customers in? List them as your CRM writes them, or say skip.",
+      "Nothing is sent on its own, and each country you ever send to automatically needs its own working days and holidays set by you (config/send_policy.json) and legal's sign-off. This list tells you which ones are still missing. Your time zone is not assumed to be where your customers are.",
+      p_countries, default=lambda A: [], optional=True, shape="list of countries, or skip"),
     Q("core_product", "a", "What is your main product called, and in one line, what does it do?", "Agents name it in drafts; the brief matches market news to it.",
       p_core, shape='{"name", "what", "words" (optional: words customers use for it)} or "Name: one line"', propose="the words customers use for it, from the one line (show them)"),
     Q("addons", "a", "Which separately bought add-on products do you sell on top of it? For each, one line on what it does. Say none if you sell none (a product that only comes in plan tiers has no add-ons).", "A growth signal pitches an add-on when a customer's tickets show the need for it; with none, there are no add-on growth signals.",
@@ -1475,6 +1495,8 @@ def extra_company_answers(A):
     out = {}
     if A.get("ai_approval"): out["data_handling"] = {"ai_approval": A["ai_approval"], **({"storage": A["ai_approval_storage"]} if A.get("ai_approval_storage") else {})}
     if A.get("plan_tiers"): out["plan_tiers"] = list(A["plan_tiers"])
+    if A.get("date_order") in ("dmy", "mdy"): out["date_order"] = A["date_order"]       # read by ingest when a column's own dates cannot settle day-first against month-first
+    if A.get("customer_countries"): out["customer_countries"] = list(A["customer_countries"])
     if A.get("telemetry_cadence"): out["telemetry_cadence"] = A["telemetry_cadence"]
     if A.get("edit_capture") is True: out["edit_capture"] = {"enabled": True, "source": "files"}      # optional; off unless the CSM said yes
     if A.get("quiet_periods"): out["quiet_periods"] = list(A["quiet_periods"])
@@ -1519,7 +1541,7 @@ def build_market(A):
 def market_problems(m):
     """The brief engine's own checks (apps/sentinel/run.py --validate) on a market dict, in a temporary file."""
     with tempfile.TemporaryDirectory() as t:
-        p = Path(t) / "market.json"; p.write_text(json.dumps(m))
+        p = Path(t) / "market.json"; p.write_text(json.dumps(m), encoding="utf-8")
         r = subprocess.run([sys.executable, str(ROOT / "apps/sentinel/run.py"), "--validate", "--market", str(p)], cwd=ROOT, capture_output=True, text=True)
     return r.returncode, (r.stdout + r.stderr).strip()
 
@@ -1570,6 +1592,8 @@ def summary_md(A):
     L += [f"- You count {u['plural']}; one in real use is {live['live_word']} ({live['live_noun']})" + (f"; plan tiers: {', '.join(A['plan_tiers'])}" if A.get("plan_tiers") else "; no plan tiers named"),
           (f"- Value shows as {'a usage volume' if A.get('value_basis') == 'volume' else 'units and a usage volume'}: {A.get('volume_name')}, " + ("with a committed allowance to compare against" if A.get("volume_allowance") else "no committed allowance column")) if A.get("value_basis") in ("volume", "both") else f"- Value shows as the count of {u['plural']} {live['live_word']}",
           f"- Usage export refreshes: {A['telemetry_cadence'] if A.get('telemetry_cadence') else usage_cadence_unset}",
+          "- Dates like 03/04/2026: " + {"dmy": "day first (3 April), when a column's own dates do not say otherwise", "mdy": "month first (March 4), when a column's own dates do not say otherwise"}.get(A.get("date_order"), "not stated: the import reads them from each column and warns when it cannot tell"),
+          "- Customer countries: " + (", ".join(A["customer_countries"]) + ". Nothing is sent on its own; each country you later send to automatically still needs its own entry in config/send_policy.json and legal's sign-off" if A.get("customer_countries") else "not stated: any country in your exports is held from automatic sending until you add it"),
           f"- White glove: {segline}",
           f"- Your colleagues in transcripts: " + (A["speaker_marker"] if A.get("speaker_marker") else ("none: no tag is looked for" if "speaker_marker" in A else f"not answered yet; {d_marker(A)} would be used")),
           f"- Quiet periods every year: " + ("; ".join(f"{x['name']} ({md_words(x['from'])} to {md_words(x['to'])}; " + (", ".join(x["accounts"]) if x.get("accounts") else (x["segment"].replace("_", " ") + " accounts" if x.get("segment") else "every account")) + ")" for x in A.get("quiet_periods") or []) or "none given (a fall in a holiday week will be flagged like any other)"), "", "## How customers succeed and fail",
@@ -1677,9 +1701,9 @@ def archive_demo(con):
             dst = DEMO / "_runtime/state" / p.name; dst.parent.mkdir(parents=True, exist_ok=True); shutil.move(str(p), str(dst)); man.setdefault("runtime", []).append(f"state/{p.name}")
     man["archived_on"] = now(); wj(DEMO / "MANIFEST.json", man)
     out.insert(0, f"demo data moved to demo/ (as shipped: {man['tracked_from']}): {', '.join(man.get('tracked') or []) or 'nothing'}; the demo's run output to demo/_runtime/")
-    gi = ROOT / ".gitignore"; text_ = gi.read_text() if gi.is_file() else ""
+    gi = ROOT / ".gitignore"; text_ = gi.read_text(encoding="utf-8") if gi.is_file() else ""
     add = [l for l in ("demo/_runtime/", "/data/inbox/", "/signals/", "/site/board.html", "/site/brief/", "/reviews/") if l not in text_.split("\n")]
-    if add: gi.write_text(text_.rstrip("\n") + "\n# Set-up for a real company (scripts/setup_interview.py apply): your exports, signals, pages and feedback files (account names, your own words), and the demo's old run output never enter git.\n" + "\n".join(add) + "\n")
+    if add: gi.write_text(text_.rstrip("\n") + "\n# Set-up for a real company (scripts/setup_interview.py apply): your exports, signals, pages and feedback files (account names, your own words), and the demo's old run output never enter git.\n" + "\n".join(add) + "\n", encoding="utf-8")
     if is_checkout():
         r = _git("rm", "-r", "-q", "--cached", "--ignore-unmatch", "--", *TRACKED_DEMO)
         if r.returncode == 0: out.append("git no longer tracks the demo's data paths (data/inbox, signals/, site pages): your customer data there can never be committed by accident (the demo stays in demo/)")
@@ -1701,11 +1725,11 @@ def record_inbox(con):
     else: where = "data/inbox"
     stack = str(con.get("stack") or "").strip()
     target = (ROOT / where) if not Path(where).is_absolute() else Path(where)
-    if not stack and (target / "_stack").is_file(): stack = (target / "_stack").read_text().strip()
+    if not stack and (target / "_stack").is_file(): stack = (target / "_stack").read_text(encoding="utf-8").strip()
     ad["inbox"] = where
     if stack and (ROOT / "config/stacks" / f"{stack}.json").is_file():
         ad["stack"] = stack
-        if target.is_dir() and not (target / "_stack").is_file(): (target / "_stack").write_text(stack + "\n")
+        if target.is_dir() and not (target / "_stack").is_file(): (target / "_stack").write_text(stack + "\n", encoding="utf-8")
     wj(p, ad)
     return [f"your exports folder is recorded as {where} (config/adapters.json inbox): every script reads it when no folder is given"
             + (f", with the stack you confirmed ({stack})" if ad.get("stack") == stack and stack else "")]
@@ -1762,7 +1786,7 @@ def cmd_sandbox(args):
         rc = subprocess.run(cmd, cwd=work).returncode
         if back and (work / back).is_file():
             (ROOT / back).parent.mkdir(parents=True, exist_ok=True)
-            with (ROOT / back).open("a") as fh: fh.write((work / back).read_text().splitlines()[-1] + "\n")
+            with (ROOT / back).open("a", encoding="utf-8") as fh: fh.write((work / back).read_text(encoding="utf-8").splitlines()[-1] + "\n")
         return rc
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -1815,16 +1839,16 @@ def cmd_apply(args):
           f"{len(m['publications'])} publication(s), {len(m['positioning_sources'])} positioning page(s); market check passed")
     if check: print("\nNothing was written (--check)."); return
     # write
-    (ROOT / "config/company.json").write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n")
-    (ROOT / "config/market.json").write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n")
-    oldv = (ROOT / "config/voice.md").read_text() if (ROOT / "config/voice.md").is_file() else ""
-    (ROOT / "config/voice.md").write_text(voice_md(A, oldv))
+    (ROOT / "config/company.json").write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (ROOT / "config/market.json").write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    oldv = (ROOT / "config/voice.md").read_text(encoding="utf-8") if (ROOT / "config/voice.md").is_file() else ""
+    (ROOT / "config/voice.md").write_text(voice_md(A, oldv), encoding="utf-8")
     pairs = sc.rename_pairs(base, new)
     for rel in ("config/resources.json", "config/data_contract.json"):
         p = ROOT / rel
         if p.is_file():
-            t = p.read_text(); t2 = rename_text(t, pairs)
-            if t2 != t: json.loads(t2); p.write_text(t2); print(f"  {rel}: demo product names replaced with yours")
+            t = p.read_text(encoding="utf-8"); t2 = rename_text(t, pairs)
+            if t2 != t: json.loads(t2); p.write_text(t2, encoding="utf-8"); print(f"  {rel}: demo product names replaced with yours")
     n_links = sc.blank_resource_links()
     n_res, n_drop = sc.company_resources(new, old)
     print(f"  config/resources.json: {n_links} demo link(s) blanked" + (f"; the demo's {n_drop} entr(ies) replaced by {n_res} for your own features, expiring items and add-ons" if n_res else "")
@@ -1903,7 +1927,7 @@ def leftovers(A=None):
     pat = re.compile(r"\b(?:" + "|".join(re.escape(n) for n in sorted(names + words, key=len, reverse=True)) + r")\b|001TR\w*", re.I)
     hits = []
     for p in leftover_paths():
-        found = sorted({m.group(0) for m in pat.finditer(p.read_text(errors="replace"))}, key=str.casefold)
+        found = sorted({m.group(0) for m in pat.finditer(p.read_text(errors="replace", encoding="utf-8"))}, key=str.casefold)
         if found: hits.append(f"{p.relative_to(ROOT)}: {', '.join(found[:6])}" + (f" (+{len(found) - 6} more)" if len(found) > 6 else ""))
     return hits
 
@@ -1969,13 +1993,13 @@ def demo_account_ids():
         if not d.is_dir(): continue
         for f in d.rglob("*"):
             if f.is_file() and f.suffix == ".json" and f.parent.name == "accounts": ids.add(f.stem)
-            elif f.is_file() and f.suffix == ".csv": ids |= set(re.findall(r"\b001TR\w+", f.read_text(errors="replace")))
+            elif f.is_file() and f.suffix == ".csv": ids |= set(re.findall(r"\b001TR\w+", f.read_text(errors="replace", encoding="utf-8")))
     return ids
 
 def guarded_report(A, base):
     """The guarded files' lines that still describe the demo, said once and plainly: what only the CSM may change, with the exact text."""
     L = []
-    comp = (ROOT / "config/compliance.json").read_text() if (ROOT / "config/compliance.json").is_file() else ""
+    comp = (ROOT / "config/compliance.json").read_text(encoding="utf-8") if (ROOT / "config/compliance.json").is_file() else ""
     cpat = re.compile("|".join(re.escape(n) for n in demo_names() + DEMO_WORLD_WORDS if n.casefold() not in json.dumps(A, ensure_ascii=False).casefold()), re.I)
     clines = [i for i, l in enumerate(comp.splitlines(), 1) if cpat.pattern and cpat.search(l)]
     if clines:
@@ -1988,7 +2012,7 @@ def identity_report(A):
     """The safety guard trusts only the address the CSM confirmed at a terminal (config/csm_identity.json); set-up cannot write it."""
     mine = str(A.get("csm_email") or "").strip().lower()
     p = ROOT / "config/csm_identity.json"
-    try: confirmed = str((json.loads(p.read_text()) if p.is_file() else {}).get("email") or "").strip().lower()
+    try: confirmed = str((json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}).get("email") or "").strip().lower()
     except ValueError: confirmed = ""
     if not mine or mine == confirmed: return []
     return ["\nOne step only you can take: confirm your address for the safety guard, once, in a terminal (no agent can do it for you):",

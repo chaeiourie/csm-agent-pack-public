@@ -20,7 +20,7 @@ LOG = STATE / "faults.jsonl"
 def note(where: str, exc: BaseException) -> None:
     try:
         STATE.mkdir(parents=True, exist_ok=True)
-        with LOG.open("a") as fh:
+        with LOG.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), "where": where, "error": f"{type(exc).__name__}: {exc}",
                                  "trace": traceback.format_exc(limit=3)[-600:]}) + "\n")
     except OSError:
@@ -29,7 +29,7 @@ def note(where: str, exc: BaseException) -> None:
 
 def read() -> list[dict]:
     try:
-        return [json.loads(l) for l in LOG.read_text().splitlines() if l.strip()]
+        return [json.loads(l) for l in LOG.read_text(encoding="utf-8").splitlines() if l.strip()]
     except FileNotFoundError:
         return []
 

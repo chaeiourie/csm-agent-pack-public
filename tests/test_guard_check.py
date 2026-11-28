@@ -10,7 +10,7 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail and not ok else ""))
     if not ok: fails.append(name)
 
-real = json.loads((ROOT / ".claude/settings.json").read_text())
+real = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
 check("the shipped settings wire every guard", g.wiring(real) == [], str(g.wiring(real)))
 none = g.wiring({})
 check("an empty settings file is reported once per missing guard", len(none) == 4 and all("no PreToolUse hook" in n for n in none), str(none))

@@ -53,7 +53,7 @@ def main(argv=None):
         result = bw.run_replay(pack, bw.load_outcomes(pack / "outcomes.csv"), cutoffs, bw.parse_variants(a.variants), workers=a.workers)
         rep = bw.make_report(result); rep["errors"] = result["errors"]; rep["runtime_s"] = result["runtime_s"]; rep["shadow_counting"] = result["shadow_counting"]
         bw.show(rep)
-        key = json.loads((pack / "ANSWER_KEY.json").read_text())
+        key = json.loads((pack / "ANSWER_KEY.json").read_text(encoding="utf-8"))
         kinds = by_kind(result, key)
         print("\nBy kind of account (current variant; counts: accounts, churned, green at cutoff, watched, of those churned, not green):")
         for c, t in kinds.items():
@@ -65,7 +65,7 @@ def main(argv=None):
                 k = key["accounts"].get(rec["account_id"]) or {}
                 rec["kind"] = k.get("kind"); rec["world_signs"] = {s: v["onset"] for s, v in (k.get("signs") or {}).items()}
             out = ROOT / f"evals/runs/green_churn/backtest_seed{a.seed}.json"; out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_text(json.dumps({"seed": a.seed, "accounts_requested": a.accounts, "world": "evals/green_churn/backtest_world.json (assumed)", "report": rep, "by_kind": kinds, "accounts": result["accounts"]}, indent=1) + "\n")
+            out.write_text(json.dumps({"seed": a.seed, "accounts_requested": a.accounts, "world": "evals/green_churn/backtest_world.json (assumed)", "report": rep, "by_kind": kinds, "accounts": result["accounts"]}, indent=1) + "\n", encoding="utf-8")
             print(f"saved: {out.relative_to(ROOT)}")
         return 1 if result["errors"] else 0
     finally:

@@ -36,11 +36,11 @@ cfg = {"name": "stand-in", "capability": "salesforce.read", "url": f"http://127.
        "since_param": "updated_after", "since_format": "%Y-%m-%dT%H:%M:%SZ", "id_column": "id"}
 def fetch(**kw): return api_pull.fetch(cfg, inbox=inbox, state=state, **kw)
 def file_rows():
-    with (inbox / "crm/companies.csv").open(newline="") as fh: return list(csv.DictReader(fh))
+    with (inbox / "crm/companies.csv").open(newline="", encoding="utf-8") as fh: return list(csv.DictReader(fh))
 
 rows, msg = fetch(since="last")
 check("a first pull with --since last and nothing on record gets everything", len(rows) == 5 and "everything was pulled" in msg and all("updated_after" not in q for q in seen), msg)
-saved = json.loads(state.read_text())["stand-in"]["last_success"]
+saved = json.loads(state.read_text(encoding="utf-8"))["stand-in"]["last_success"]
 check("the start time of a successful pull is saved", saved and len(file_rows()) == 5)
 
 later = iso(datetime.now(timezone.utc) + timedelta(minutes=5))
@@ -50,19 +50,19 @@ check("a second pull with --since last asks only for later rows", seen and all(q
 got = file_rows(); ids = [r["id"] for r in got]
 check("the merged file has each id once", sorted(ids) == [f"C{n}" for n in range(1, 7)] and len(ids) == len(set(ids)), str(ids))
 check("a changed record replaces its old row; unchanged rows stay", next(r for r in got if r["id"] == "C2")["name"] == "Company 2 renamed (fictional)" and next(r for r in got if r["id"] == "C1")["name"] == "Company 1 (fictional)")
-saved2 = json.loads(state.read_text())["stand-in"]["last_success"]
+saved2 = json.loads(state.read_text(encoding="utf-8"))["stand-in"]["last_success"]
 for k in ("C2", "C6"): records[k]["updated_at"] = saved2          # changed before the second pull started, so not again
 
 seen.clear(); rows, msg = fetch(since="last")
-check("nothing changed since: no rows, the file is kept, the time still moves", rows == [] and len(file_rows()) == 6 and json.loads(state.read_text())["stand-in"]["last_success"] >= saved2, msg)
-saved3 = json.loads(state.read_text())["stand-in"]["last_success"]
+check("nothing changed since: no rows, the file is kept, the time still moves", rows == [] and len(file_rows()) == 6 and json.loads(state.read_text(encoding="utf-8"))["stand-in"]["last_success"] >= saved2, msg)
+saved3 = json.loads(state.read_text(encoding="utf-8"))["stand-in"]["last_success"]
 
 fail["on"] = True; before = (inbox / "crm/companies.csv").read_bytes()
 try: fetch(since="last"); ok = False
 except Exception: ok = True
 fail["on"] = False
 check("a failed pull raises, does not move the saved time and leaves the file alone",
-      ok and json.loads(state.read_text())["stand-in"]["last_success"] == saved3 and (inbox / "crm/companies.csv").read_bytes() == before)
+      ok and json.loads(state.read_text(encoding="utf-8"))["stand-in"]["last_success"] == saved3 and (inbox / "crm/companies.csv").read_bytes() == before)
 
 seen.clear(); fetch(since="2026-11-01")
 check("a date is sent in the source's format", seen and seen[0].get("updated_after") == "2026-11-01T00:00:00Z", str(seen[:1]))
@@ -77,10 +77,10 @@ check("a changed record with no id stops the merge and writes nothing", ok and (
 del records["C7"]
 
 # the command line: GET only, --dry writes nothing
-(tmp / "src.json").write_text(json.dumps(cfg))
+(tmp / "src.json").write_text(json.dumps(cfg), encoding="utf-8")
 r = subprocess.run([sys.executable, "scripts/api_pull.py", str(tmp / "src.json"), "--dry", "--since", "2026-11-01"], cwd=ROOT, capture_output=True, text=True, env=os.environ)
 check("--dry --since reports what would be written and writes nothing", r.returncode == 0 and "changed since 2026-11-01" in r.stdout and not (ROOT / "data/inbox/crm").exists(), r.stdout + r.stderr)
-check("the example source names since_param, since_format and id_column", all(k in json.loads((ROOT / "config/api_sources/_example.json").read_text()) for k in ("since_param", "since_format", "id_column")))
+check("the example source names since_param, since_format and id_column", all(k in json.loads((ROOT / "config/api_sources/_example.json").read_text(encoding="utf-8")) for k in ("since_param", "since_format", "id_column")))
 srv.shutdown(); shutil.rmtree(tmp, ignore_errors=True)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)

@@ -45,7 +45,7 @@ check("fact sheet, 1 day with an opportunity: still no block", not any(f.get("pl
 
 # draft_checks: a note that states the playbook timing passes (no D6 fail)
 tmp = Path(tempfile.mkdtemp()); nd = tmp / "internal" / day; nd.mkdir(parents=True)
-sheet = draft_lib.fact_sheet(kopi, day); (nd / f"{kopi}.facts.json").write_text(json.dumps(sheet) + "\n")
+sheet = draft_lib.fact_sheet(kopi, day); (nd / f"{kopi}.facts.json").write_text(json.dumps(sheet) + "\n", encoding="utf-8")
 fid = lambda start: next(f["id"] for f in sheet["facts"] if f["text"].startswith(start))
 a = load_json(f"data/accounts/{kopi}.json")
 used = [fid("Account name"), fid("Renewal date")] + [f["id"] for f in pf]
@@ -54,10 +54,10 @@ ren = next(f for f in sheet["facts"] if f["kind"] == "renewal")["text"]
 body = (f"Renewal in 74 days, not yet in motion. {ren}\n\nBlockers on file: none found in the fact sheet.\n\nAsk: please open the renewal opportunity today; the CTA 'Secure renewal' is due in 2 working days.\n\nBy when: today.")
 steps = "Your next steps\n- [ ] Tell the AE today.\n- [ ] Open the CTA 'Secure renewal', owner you with the AE, due in 2 working days.\n- [ ] One customer check-in: who signs, purchase steps, timeline.\n- [ ] One-page value summary from the fact sheet for the AE."
 h = {"kind": "internal_note", "audience": "ae", "subject": "Renewal in 74 days at Kopi Lane Facilities", "account_id": kopi, "action_ids": ["act-x"], "segment": a["segment"], "play": "renewal-t120", "facts_used": used, "csm_must_check": ["Confirm no renewal opportunity exists."]}
-p = nd / f"{kopi}-internal-ae.md"; p.write_text("```json\n" + json.dumps(h, indent=2) + "\n```\n---\n" + body + "\n\n" + steps + "\n")
+p = nd / f"{kopi}-internal-ae.md"; p.write_text("```json\n" + json.dumps(h, indent=2) + "\n```\n---\n" + body + "\n\n" + steps + "\n", encoding="utf-8")
 fl = [c["check"].split()[0] + ": " + c.get("detail", "") for c in draft_lib.check_draft(p)["checks"] if c["result"] == "fail"]
 check("draft_checks: a note stating 74 days and 2 working days from the playbook facts has no fail", not fl, str(fl))
-p.write_text(p.read_text().replace("74 days, not yet", "75 days, not yet", 1))
+p.write_text(p.read_text(encoding="utf-8").replace("74 days, not yet", "75 days, not yet", 1), encoding="utf-8")
 check("draft_checks: a wrong day count in the note fails D6", any(x.startswith("D6") for x in [c["check"].split()[0] for c in draft_lib.check_draft(p)["checks"] if c["result"] == "fail"]))
 shutil.rmtree(tmp)
 
@@ -79,19 +79,19 @@ PRE = "if the renewal is not yet in motion (no renewal record in this file): "
 w = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "schemas", "signals", "playbooks", "data/inbox"): shutil.copytree(ROOT / d, w / d, ignore=shutil.ignore_patterns("__pycache__"))
 wrun = lambda *a: subprocess.run([sys.executable, *a], cwd=w, capture_output=True, text=True)
-wday = json.loads((w / "config/company.json").read_text())["today_override"]
+wday = json.loads((w / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 r = wrun("scripts/weekly.py", str(ROOT / "tests/fixtures/weekly_rich.csv"))
-wacc = {json.loads(f.read_text())["name"]: json.loads(f.read_text()) for f in (w / "data/accounts").glob("*.json")}
+wacc = {json.loads(f.read_text(encoding="utf-8"))["name"]: json.loads(f.read_text(encoding="utf-8")) for f in (w / "data/accounts").glob("*.json")}
 check("weekly csv: no opportunities source on the accounts (unknown)", r.returncode == 0 and wacc and all(a.get("opportunities") is None for a in wacc.values()), r.stdout[-200:] + r.stderr[-200:])
 def wfacts(name):
     aid = wacc[name]["account_id"]; wrun("scripts/fact_sheet.py", "--account", aid)
-    return aid, [f for f in json.loads((w / f"drafts/{wday}/{aid}.facts.json").read_text())["facts"] if f["kind"] == "playbook" and f.get("playbook") == "renewal-t120"]
+    return aid, [f for f in json.loads((w / f"drafts/{wday}/{aid}.facts.json").read_text(encoding="utf-8"))["facts"] if f["kind"] == "playbook" and f.get("playbook") == "renewal-t120"]
 for nm in ("Saltmarsh Credit Union", "Hollowell Medical Group"):
     aid, pf2 = wfacts(nm); first = pf2[0]["text"] if pf2 else ""
     check(f"weekly csv, {nm}: four prefixed playbook facts, first step is to confirm with the AE, none customer-safe",
           len(pf2) == 4 and all(PRE in f["text"] for f in pf2) and "confirm with the AE whether the renewal is in motion" in first and not any(f["customer_safe"] for f in pf2), str([f["text"] for f in pf2]))
     print("      " + first)
-    m = json.loads((w / f"data/metrics/{aid}.json").read_text()); a2 = wacc[nm]
+    m = json.loads((w / f"data/metrics/{aid}.json").read_text(encoding="utf-8")); a2 = wacc[nm]
     sys.path.insert(0, str(w / "scripts"))
     check(f"weekly csv, {nm}: the expansion gate does not fire for the unknown renewal",
           not any("renewal" in x for x in expansion_triggers.gate_reasons(aid, m, None, [], cfg["expansion"], a2, cfg["risk"])))

@@ -342,7 +342,7 @@ def trends_for(a, cfg, now, on, root):
     aid = a["account_id"]
     sf = root / "accounts" / f"{aid}.json"
     note = None
-    if on and sf.is_file(): raw, hist = raw_from_store(json.loads(sf.read_text())), "on"
+    if on and sf.is_file(): raw, hist = raw_from_store(json.loads(sf.read_text(encoding="utf-8"))), "on"
     else:
         raw, hist = raw_from_record(a, now), "off"
         if on: note = "history is on but this account has no store file; the account record was used"
@@ -371,8 +371,8 @@ def main(argv=None):
         for old in out_dir.glob("*.json"): old.unlink()
     n = Counter()
     for f in files:
-        t = trends_for(json.loads(f.read_text()), cfg, now, on, root)
-        (out_dir / f.name).write_text(json.dumps(t, indent=1) + "\n")
+        t = trends_for(json.loads(f.read_text(encoding="utf-8")), cfg, now, on, root)
+        (out_dir / f.name).write_text(json.dumps(t, indent=1) + "\n", encoding="utf-8")
         n[t["direction"]] += 1
     order = ("worsening", "improving", "steady", "mixed", "not assessed")
     print(f"trends for {len(files)} accounts as of {now} (history {'on' if on else 'off'}): " + ", ".join(f"{k} {n[k]}" for k in order) + f" -> {out_dir}")

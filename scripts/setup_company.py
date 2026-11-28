@@ -35,7 +35,9 @@ TICKET_TRIGGER_IDS = ["E-02", "E-03", "E-12", "E-13", "E-14", "E-15"]      # E-0
 GENERIC_BUYERS = ["Administrator", "Admin", "Owner", "Head of", "Director", "Manager"]      # contact titles matched for a new pitch; change them in config expansion.buyer_titles
 TEMPLATES = "playbooks/_templates"
 
-def slug(s, sep="-"): return re.sub(r"[^a-z0-9]+", sep, (s or "").lower()).strip(sep) or "x"
+def slug(s, sep="-"):
+    """An ASCII id from a name; a name with no Latin letters or digits gets a short stable code, never one shared "x"."""
+    return re.sub(r"[^a-z0-9]+", sep, (s or "").lower()).strip(sep) or "x" + __import__("hashlib").sha1(str(s or "").encode("utf-8")).hexdigest()[:6]
 
 def pitch_play(addon, company, taken=()):
     """The play slug for an add-on's pitch: its name without the company's, then -pitch (Acme Insights -> insights-pitch). Unique among `taken`."""
@@ -131,7 +133,7 @@ def _min_tickets(old, i):
     rules = ticket_triggers(old["expansion"])
     if not rules:
         demo = ROOT / "demo/config/company.json"
-        rules = ticket_triggers(json.loads(demo.read_text())["expansion"]) if demo.is_file() else []
+        rules = ticket_triggers(json.loads(demo.read_text(encoding="utf-8"))["expansion"]) if demo.is_file() else []
     if not rules: raise SystemExit("STOP: no ticket-pattern expansion trigger in the config to take the ticket count line from")
     return (rules[i] if i < len(rules) else rules[0])[1]["min_tickets_90d"]
 
@@ -261,14 +263,14 @@ def still_naming(gone, new, old):
     """Files (and the new config itself) that still name the old company or products, with line numbers."""
     demo = ROOT / "demo/config/company.json"
     if demo.is_file():   # after set-up the demo's names live in demo/config: keep looking for them
-        d = json.loads(demo.read_text()); gone = list(dict.fromkeys(list(gone) + [n for n in [d["company"], d["core_product"], *d["products"]["addons"], *d["products"]["bundles"]] if n not in json.dumps(new)]))
+        d = json.loads(demo.read_text(encoding="utf-8")); gone = list(dict.fromkeys(list(gone) + [n for n in [d["company"], d["core_product"], *d["products"]["addons"], *d["products"]["bundles"]] if n not in json.dumps(new)]))
     if not gone: return [], []
     pat = kw_regex(gone); out = []
     texts = [("config/company.json (as it would be written)", json.dumps({k: v for k, v in new.items() if k != "_replaced_names"}, indent=1))]
     for g in SCAN:
         for p in sorted(ROOT.glob(g)):
             rel = str(p.relative_to(ROOT))
-            if rel not in SKIP: texts.append((rel, p.read_text(errors="replace")))
+            if rel not in SKIP: texts.append((rel, p.read_text(errors="replace", encoding="utf-8")))
     for rel, text in texts:
         lines = [i for i, l in enumerate(text.splitlines(), 1) if pat.search(l)]
         if lines: out.append((rel, lines))
@@ -295,9 +297,9 @@ def write_playbooks(new, old, archive=None, root=None, ans=None):
     def make(play, tpl, subs):
         f = pb / f"{play}.md"
         if f.is_file(): return
-        t = (root / TEMPLATES / tpl).read_text()
+        t = (root / TEMPLATES / tpl).read_text(encoding="utf-8")
         for k, v in subs.items(): t = t.replace(f"[[{k}]]", v)
-        f.write_text(t); created.append(play)
+        f.write_text(t, encoding="utf-8"); created.append(play)
     about = {a.get("name"): a.get("about") or a.get("what") for a in (ans or {}).get("addons") or []}
     for tid, r in ticket_triggers(new["expansion"]):      # each pitch says what its own add-on does and which ticket category it answers
         cat = r.get("category"); name = (new.get("ticket_category_names") or {}).get(cat) or str(cat).replace("_", " ")
@@ -324,14 +326,14 @@ def blank_resource_links(root=None):
     draft check D14 fails it: no invented link reaches a customer draft. Returns how many entries were blanked."""
     p = (Path(root) if root else ROOT) / "config/resources.json"
     if not p.is_file(): return 0
-    d = json.loads(p.read_text()); n = 0
+    d = json.loads(p.read_text(encoding="utf-8")); n = 0
     for r in d.get("resources") or []:
         if r.get("url") and (r.get("dummy") or ".example" in r["url"]):
             r["url"] = ""; r["link_needed"] = LINK_NEEDED; r.pop("dummy", None); n += 1
     d["_about"] = ("The only links an agent may put in customer-facing text, apart from the customer's own site. An entry with an empty url has no link yet and is not offered: "
                    "add your own full https:// address in its url (and delete its link_needed line) to switch it on. scripts/check_links.py refuses any link that is not in this file. "
                    "Mark a dead link broken: true; never replace it by guesswork. {{company}}, {{core_product}} and the other placeholders resolve from config/company.json.")
-    p.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n"); return n
+    p.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"); return n
 
 LINK_NEEDED = "add your own link here (a full https:// address), then delete this line"
 
@@ -342,7 +344,7 @@ def company_resources(new, old, root=None):
     link the CSM already added is kept. Returns (entries written, demo entries dropped)."""
     p = (Path(root) if root else ROOT) / "config/resources.json"
     if not p.is_file() or old.get("profile") != "dummy" or new.get("profile") == "dummy": return 0, 0
-    d = json.loads(p.read_text()); was = d.get("resources") or []
+    d = json.loads(p.read_text(encoding="utf-8")); was = d.get("resources") or []
     keep = [r for r in was if r.get("url") and not r.get("dummy") and ".example" not in r["url"]]      # a link the CSM added themselves
     def entry(rid, title, topics, product="{{core_product}}"):
         return {"id": rid, "title": title, "url": "", "link_needed": LINK_NEEDED, "type": "guide", "product": product, "topics": topics, "level": "admin"}
@@ -359,7 +361,7 @@ def company_resources(new, old, root=None):
         out.append(entry(f"res-addon-{slug(rule['product'])}", f"Getting started with {rule['product']}", [rule["play"], "activate-product", rule.get("category")], product=rule["product"]))
     have = {r["id"] for r in keep}
     d["resources"] = keep + [r for r in out if r["id"] not in have]
-    p.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+    p.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return len(d["resources"]), len(was) - len(keep)
 
 DEMO_EXPIRY_FIELDS = ("accounting_sync_expiry", "payroll_key_expiry", "maps_key_expiry")
@@ -370,7 +372,7 @@ def company_contract(new, old, root=None):
     Aliases are header spellings: none is removed except those that hold a demo product word. Returns a list of what changed."""
     p = (Path(root) if root else ROOT) / "config/data_contract.json"
     if not p.is_file() or old.get("profile") != "dummy" or new.get("profile") == "dummy": return []
-    c = json.loads(p.read_text()); done = []
+    c = json.loads(p.read_text(encoding="utf-8")); done = []
     deps = {d_["id"]: d_ for d_ in (new.get("adoption") or {}).get("expiring_dependencies") or []}
     gs = (c.get("sources") or {}).get("gs_company", {}).get("fields", {})
     gone = [f for f in DEMO_EXPIRY_FIELDS if f in gs and f not in {d_["field"] for d_ in deps.values()}]
@@ -399,7 +401,7 @@ def company_contract(new, old, root=None):
     pv = gs.get("product_version")
     if pv is not None: pv["aliases"] = list(dict.fromkeys((pv.get("aliases") or []) + ["Product_Version__gc", "Product Version", "Version"]))
     if n_al: done.append(f"{n_al} alias(es) that carried a demo product name removed")
-    p.write_text(json.dumps(c, indent=1, ensure_ascii=False) + "\n")
+    p.write_text(json.dumps(c, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return done
 
 def main():
@@ -407,7 +409,7 @@ def main():
     if not args: sys.exit("usage: setup_company.py <answers.json> [--check]")
     check = "--check" in sys.argv
     ap = Path(args[0]) if Path(args[0]).is_absolute() else ROOT / args[0]
-    ans, old = json.loads(ap.read_text()), json.loads(CFG.read_text())
+    ans, old = json.loads(ap.read_text(encoding="utf-8")), json.loads(CFG.read_text(encoding="utf-8"))
     errs = validate(ans, old)
     if errs: sys.exit("STOP: nothing written.\n" + "\n".join(f"  - {e}" for e in errs))
     new, gone = build(ans, old)
@@ -428,7 +430,7 @@ def main():
     if plays: print(f"Play ids named after old products (kept: playbooks/<id>.md and the ranking are keyed by them): {', '.join(plays)}")
     if check: return
     created, removed, unused = write_playbooks(new, old, ans=ans)
-    CFG.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n")
+    CFG.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"\nwrote {CFG.relative_to(ROOT)}. The previous version is in git history.")
     if created: print(f"created playbooks: {', '.join(created)} (from playbooks/_templates; read and adjust them)")
     if removed: print(f"removed the shipped demo playbooks nothing names now: {', '.join(removed)} (in git history)")

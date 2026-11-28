@@ -45,14 +45,14 @@ def counts(enr, lic): return tel_rows([100 * e / L for e, L in zip(enr, lic)], l
 def make(aid, tel, scores=None, tickets=None, nps=None, risk=None, memory=None, stale=False):
     rec = {"account_id": aid, "name": f"Fictional {aid}", "segment": "scale", "segment_source": "export", "contract_start": "2025-01-01",
            "telemetry": {"history": []}, "tickets": [], "timeline": [], "gainsight": None, "features": None, "opportunities": None}
-    (REPO / "data/accounts" / f"{aid}.json").write_text(json.dumps(rec))
+    (REPO / "data/accounts" / f"{aid}.json").write_text(json.dumps(rec), encoding="utf-8")
     sf = {"account_id": aid, "series": {"telemetry": tel, "scores": scores or [], "features": [], "commercial": []},
           "events": {"tickets": tickets or [], "tasks": [], "notes": []}, "excluded": {"ai_tagged": 0}}
-    (HIST / "accounts" / f"{aid}.json").write_text(json.dumps(sf))
+    (HIST / "accounts" / f"{aid}.json").write_text(json.dumps(sf), encoding="utf-8")
     m = {"account_id": aid, "as_of": "2026-11-14", "telemetry_stale": stale}
     if nps is not None: m["nps"] = nps
-    (REPO / "data/metrics" / f"{aid}.json").write_text(json.dumps(m))
-    if memory is not None: (REPO / "data/memory" / f"{aid}.json").write_text(json.dumps({"account_id": aid, "tasks_done": memory}))
+    (REPO / "data/metrics" / f"{aid}.json").write_text(json.dumps(m), encoding="utf-8")
+    if memory is not None: (REPO / "data/memory" / f"{aid}.json").write_text(json.dumps({"account_id": aid, "tasks_done": memory}), encoding="utf-8")
     if risk: RISK.append({"signal_id": f"risk-{aid}", "account_id": aid, "severity": risk[0], "status": risk[1], "trigger_id": "R-07"})
 
 RISK = []
@@ -114,16 +114,16 @@ make("PAID_TWO", GROW(), memory=[task("TSK-7", 60.0, 70.5, name="Activate seats"
 # finding 1: licensed down a quarter, activated unchanged: the percentage after the task rose by 8 points but no seat was activated
 make("PAID_LICCUT", counts([1100] * 13, steps(1300, 975)), memory=[task("TSK-10", 84.6, 96.0, name="Activate seats", closed="2026-08-20")])
 make("PAID_WORSENING", tel_rows(steps(90.7, 83.2)), memory=[task("TSK-9", 60.0, 70.5)])
-(REPO / "signals/risk/2026-11-14.jsonl").write_text("".join(json.dumps(r) + "\n" for r in RISK))
-HC = REPO / "config/history.json"; hc = json.loads(HC.read_text())
-hc["wins"]["advocacy_max_per_run"] = 50; HC.write_text(json.dumps(hc))      # the cap has its own test below; the rest of this file runs uncapped
+(REPO / "signals/risk/2026-11-14.jsonl").write_text("".join(json.dumps(r) + "\n" for r in RISK), encoding="utf-8")
+HC = REPO / "config/history.json"; hc = json.loads(HC.read_text(encoding="utf-8"))
+hc["wins"]["advocacy_max_per_run"] = 50; HC.write_text(json.dumps(hc), encoding="utf-8")      # the cap has its own test below; the rest of this file runs uncapped
 
 code, out = run("compute_trends.py")
 check("compute_trends ran", code == 0, out)
 OUTF = REPO / "signals/wins/2026-11-14.candidates.jsonl"
 code, out = run("win_triggers.py"); out0 = out
 check("win_triggers ran and printed a summary", code == 0 and "win candidates" in out and "W-01" in out, out)
-rows = [json.loads(l) for l in OUTF.read_text().splitlines() if l.strip()]
+rows = [json.loads(l) for l in OUTF.read_text(encoding="utf-8").splitlines() if l.strip()]
 fired = {(r["account_id"], r["trigger_id"]) for r in rows}
 has = lambda a, t: (a, t) in fired
 by = lambda a: sorted(t for x, t in fired if x == a)
@@ -156,21 +156,21 @@ check("finding 4: an unrelated task (executive sponsor call) gives no W-05", not
 check("finding 4: an adoption task closed nine months ago gives no W-05", not has("PAID_OLD", "W-05"), by("PAID_OLD"))
 check("finding 4 control: an onboarding task closed 60 days ago fires W-05", has("PAID_RECENT", "W-05"), by("PAID_RECENT"))
 check("finding 4: two same-name tasks closed ten days apart give one W-05, for the most recent",
-      [json.loads(l)["dedupe_key"] for l in OUTF.read_text().splitlines() if '"PAID_TWO"' in l and '"W-05"' in l] == ["PAID_TWO:W-05:TSK-8"], by("PAID_TWO"))
+      [json.loads(l)["dedupe_key"] for l in OUTF.read_text(encoding="utf-8").splitlines() if '"PAID_TWO"' in l and '"W-05"' in l] == ["PAID_TWO:W-05:TSK-8"], by("PAID_TWO"))
 check("a licence cut (licensed down a quarter, activated unchanged) lifts the percentage but gives no W-05", not has("PAID_LICCUT", "W-05"), by("PAID_LICCUT"))
 check("W-05 does not fire on an account whose trend direction is worsening", not has("PAID_WORSENING", "W-05"), by("PAID_WORSENING"))
 check("stale telemetry: no W-01, W-02 or W-06 for an account marked telemetry_stale (its twin FULL still fires)", not by("STALE_FULL") and has("FULL", "W-02"), by("STALE_FULL"))
 check("stale telemetry: the summary counts the seat wins not assessed", "seat wins not assessed: telemetry stale" in out0, out0)
 check("finding 2b: one reading below the promoter line in the window (an 8 after 10s) is not a sustained promoter; all 9 and 10 still is", not has("PROMO_ONE_EIGHT", "W-04") and has("PROMO_SERIES", "W-04"), by("PROMO_ONE_EIGHT"))
 # the cap: 2 per run, strongest first
-hc["wins"]["advocacy_max_per_run"] = 2; HC.write_text(json.dumps(hc))
+hc["wins"]["advocacy_max_per_run"] = 2; HC.write_text(json.dumps(hc), encoding="utf-8")
 code, out = run("win_triggers.py")
-capped = [json.loads(l)["account_id"] for l in OUTF.read_text().splitlines() if '"W-04"' in l]
+capped = [json.loads(l)["account_id"] for l in OUTF.read_text(encoding="utf-8").splitlines() if '"W-04"' in l]
 check("finding 2b: W-04 is capped at wins.advocacy_max_per_run, the summary says how many were left out, NPS 9 goes first",
       code == 0 and len(capped) == 2 and "PROMO_NINE" not in capped and "left out by the cap of 2" in out and f"{sum(1 for r in rows if r['trigger_id'] == 'W-04') - 2} promoter(s)" in out, (capped, out))
-check("finding 2b: the cap leaves other triggers alone", sum(1 for l in OUTF.read_text().splitlines() if '"W-04"' not in l) == sum(1 for r in rows if r["trigger_id"] != "W-04"))
-check("finding 2b: the capped file carries no internal rank field", "_rank" not in OUTF.read_text())
-hc["wins"]["advocacy_max_per_run"] = 50; HC.write_text(json.dumps(hc)); run("win_triggers.py")
+check("finding 2b: the cap leaves other triggers alone", sum(1 for l in OUTF.read_text(encoding="utf-8").splitlines() if '"W-04"' not in l) == sum(1 for r in rows if r["trigger_id"] != "W-04"))
+check("finding 2b: the capped file carries no internal rank field", "_rank" not in OUTF.read_text(encoding="utf-8"))
+hc["wins"]["advocacy_max_per_run"] = 50; HC.write_text(json.dumps(hc), encoding="utf-8"); run("win_triggers.py")
 check("a steady account fires nothing", not by("CONTROL"), by("CONTROL"))
 
 check("every candidate has the win shape", all(r["agent"] == "win-script" and r["kind"] == "win" and r["severity"] == "info" and r["confidence"] == 1.0 and r["status"] == "candidate"
@@ -194,10 +194,10 @@ check("W-04 headline is 'NPS n (undated)' without a response date", ser["headlin
 # W-01 summary uses one start point. Recovery form: the counts are at the low and at the last reading (not at the window's first reading)
 make("RECOVER", counts([1500, 1480, 1460, 1440, 1420, 1400, 1450, 1500, 1550, 1600, 1650, 1700, 1771], [2300] * 13))
 code, out = run("compute_trends.py"); code, out = run("win_triggers.py")
-rows = [json.loads(l) for l in OUTF.read_text().splitlines() if l.strip()]
+rows = [json.loads(l) for l in OUTF.read_text(encoding="utf-8").splitlines() if l.strip()]
 wr = next((r for r in rows if r["account_id"] == "RECOVER" and r["trigger_id"] == "W-01"), None)
-low = [r for r in json.loads((REPO / "data/trends/RECOVER.json").read_text())["series"]["activation_pct"]["evidence"]]
-trend = json.loads((REPO / "data/trends/RECOVER.json").read_text())["series"]["activation_pct"]
+low = [r for r in json.loads((REPO / "data/trends/RECOVER.json").read_text(encoding="utf-8"))["series"]["activation_pct"]["evidence"]]
+trend = json.loads((REPO / "data/trends/RECOVER.json").read_text(encoding="utf-8"))["series"]["activation_pct"]
 check("the recovery-form W-01 fires", wr is not None, [r["trigger_id"] for r in rows if r["account_id"] == "RECOVER"])
 if wr:
     td, ld = trend["trough"]["date"], trend["last"]["date"]; fd = trend["first"]["date"]
@@ -213,7 +213,7 @@ check("every candidate validates with scripts/validate.py", code == 0 and out.st
 
 # validate.py rejects a win with the wrong kind, and a W- signal without kind
 bad = dict(rows[0], kind="risk"); bad2 = {k: v for k, v in rows[0].items() if k != "kind"}
-(REPO / "signals/wins/bad.jsonl").write_text(json.dumps(bad) + "\n" + json.dumps(bad2) + "\n")
+(REPO / "signals/wins/bad.jsonl").write_text(json.dumps(bad) + "\n" + json.dumps(bad2) + "\n", encoding="utf-8")
 code, out = run("validate.py", "signals/wins/bad.jsonl")
 # Only W- signals are held to "kind": "win"; other signal kinds keep whatever extra fields they carry (coordinator).
 check("validate rejects a W- signal whose kind is not win, and one without kind", code == 1 and out.count('needs "kind"') == 2, out)
@@ -221,42 +221,42 @@ check("validate rejects a W- signal whose kind is not win, and one without kind"
 
 # a second run is stable; a confirmed win inside the cooldown is not raised again
 code, out2 = run("win_triggers.py")
-check("a second run gives the same file", code == 0 and [json.loads(l)["signal_id"] for l in OUTF.read_text().splitlines()] == [r["signal_id"] for r in rows])
-(REPO / "signals/wins/2026-11-01.jsonl").write_text(json.dumps({"account_id": "CLIMB", "trigger_id": "W-01", "status": "confirmed"}) + "\n")
-(REPO / "signals/wins/2026-07-07.jsonl").write_text(json.dumps({"account_id": "PROMO_COOL100", "trigger_id": "W-04", "status": "confirmed"}) + "\n")
-(REPO / "signals/wins/2026-04-28.jsonl").write_text(json.dumps({"account_id": "PROMO_COOL200", "trigger_id": "W-04", "status": "confirmed"}) + "\n")
-(REPO / "signals/wins/2026-09-01.jsonl").write_text(json.dumps({"account_id": "FULL", "trigger_id": "W-02", "status": "confirmed"}) + "\n")
+check("a second run gives the same file", code == 0 and [json.loads(l)["signal_id"] for l in OUTF.read_text(encoding="utf-8").splitlines()] == [r["signal_id"] for r in rows])
+(REPO / "signals/wins/2026-11-01.jsonl").write_text(json.dumps({"account_id": "CLIMB", "trigger_id": "W-01", "status": "confirmed"}) + "\n", encoding="utf-8")
+(REPO / "signals/wins/2026-07-07.jsonl").write_text(json.dumps({"account_id": "PROMO_COOL100", "trigger_id": "W-04", "status": "confirmed"}) + "\n", encoding="utf-8")
+(REPO / "signals/wins/2026-04-28.jsonl").write_text(json.dumps({"account_id": "PROMO_COOL200", "trigger_id": "W-04", "status": "confirmed"}) + "\n", encoding="utf-8")
+(REPO / "signals/wins/2026-09-01.jsonl").write_text(json.dumps({"account_id": "FULL", "trigger_id": "W-02", "status": "confirmed"}) + "\n", encoding="utf-8")
 code, out = run("win_triggers.py")
-now_fired = {(json.loads(l)["account_id"], json.loads(l)["trigger_id"]) for l in OUTF.read_text().splitlines() if l.strip()}
+now_fired = {(json.loads(l)["account_id"], json.loads(l)["trigger_id"]) for l in OUTF.read_text(encoding="utf-8").splitlines() if l.strip()}
 check("finding 2: W-04 confirmed 100 days ago is held by the 180-day advocacy cooldown, one confirmed 200 days ago is not", ("PROMO_COOL100", "W-04") not in now_fired and ("PROMO_COOL200", "W-04") in now_fired, sorted(now_fired))
 check("a win confirmed 13 days ago is held by the cooldown, one confirmed 74 days ago is not", ("CLIMB", "W-01") not in now_fired and ("FULL", "W-02") in now_fired and "cooldown" in out, out)
 
 # contacts: with a contact source on record, W-04 needs an active contact; without a source it stays, with a note
 def with_contacts(aid, cs):
-    f = REPO / "data/accounts" / f"{aid}.json"; d = json.loads(f.read_text()); d["contacts"] = cs; f.write_text(json.dumps(d))
+    f = REPO / "data/accounts" / f"{aid}.json"; d = json.loads(f.read_text(encoding="utf-8")); d["contacts"] = cs; f.write_text(json.dumps(d), encoding="utf-8")
 for aid in ("PROMO_HASC", "PROMO_NOC", "PROMO_LEFT"): make(aid, tel_rows(STEADY), nps=10)
 with_contacts("PROMO_HASC", [{"email": "a@x.example", "status": "Active"}]); with_contacts("PROMO_NOC", []); with_contacts("PROMO_LEFT", [{"email": "b@x.example", "status": "Left"}])
 code, out = run("compute_trends.py"); run("win_triggers.py")
-nosrc = {json.loads(l)["account_id"]: json.loads(l) for l in OUTF.read_text().splitlines() if '"W-04"' in l}
+nosrc = {json.loads(l)["account_id"]: json.loads(l) for l in OUTF.read_text(encoding="utf-8").splitlines() if '"W-04"' in l}
 check("no contact source: W-04 stays and says so in uncertainty", "PROMO" in nosrc and "no contact source: confirm who would be asked" in nosrc["PROMO"]["uncertainty"], nosrc.get("PROMO"))
 (REPO / "state").mkdir(exist_ok=True)
-(REPO / "state/capabilities.json").write_text(json.dumps({"sources": {"contact": {"present": True, "rows": 3}}}))
+(REPO / "state/capabilities.json").write_text(json.dumps({"sources": {"contact": {"present": True, "rows": 3}}}), encoding="utf-8")
 run("win_triggers.py")
-withsrc = {json.loads(l)["account_id"]: json.loads(l) for l in OUTF.read_text().splitlines() if '"W-04"' in l}
+withsrc = {json.loads(l)["account_id"]: json.loads(l) for l in OUTF.read_text(encoding="utf-8").splitlines() if '"W-04"' in l}
 check("contact source present: W-04 fires with an active contact, and carries no contact note", "PROMO_HASC" in withsrc and "no contact" not in withsrc["PROMO_HASC"]["uncertainty"], withsrc.get("PROMO_HASC"))
 check("contact source present: no contact on record, or only a contact who left, gives no W-04", "PROMO_NOC" not in withsrc and "PROMO_LEFT" not in withsrc, sorted(withsrc))
 (REPO / "state/capabilities.json").unlink(); run("win_triggers.py")
 # W-04 with a response date in the export: the summary has no "not in the export" wording and the evidence carries that date
 make("PROMO_DATED", tel_rows(STEADY), nps=10)
-fd = REPO / "data/accounts/PROMO_DATED.json"; dd = json.loads(fd.read_text()); dd["gainsight"] = {"nps": 10, "nps_date": "2026-10-20"}; fd.write_text(json.dumps(dd))
+fd = REPO / "data/accounts/PROMO_DATED.json"; dd = json.loads(fd.read_text(encoding="utf-8")); dd["gainsight"] = {"nps": 10, "nps_date": "2026-10-20"}; fd.write_text(json.dumps(dd), encoding="utf-8")
 run("compute_trends.py"); run("win_triggers.py")
-pd = next((json.loads(l) for l in OUTF.read_text().splitlines() if '"PROMO_DATED"' in l and '"W-04"' in l), None)
+pd = next((json.loads(l) for l in OUTF.read_text(encoding="utf-8").splitlines() if '"PROMO_DATED"' in l and '"W-04"' in l), None)
 check("W-04 with an NPS response date in the export uses it and omits the 'not in the export' wording", pd and "not in the export" not in pd["summary"] and pd["evidence"][-1]["date"] == "2026-10-20", pd)
 # no risk file: W-04 is not assessed, the rest still runs
 shutil.rmtree(REPO / "signals/wins"); (REPO / "signals/wins").mkdir()
 (REPO / "signals/risk/2026-11-14.jsonl").unlink()
 code, out = run("win_triggers.py")
-no_risk = [json.loads(l) for l in OUTF.read_text().splitlines() if l.strip()]
+no_risk = [json.loads(l) for l in OUTF.read_text(encoding="utf-8").splitlines() if l.strip()]
 check("without a risk file W-04 does not fire and the summary says so", code == 0 and not any(r["trigger_id"] == "W-04" for r in no_risk) and "W-04 not assessed" in out and any(r["trigger_id"] == "W-01" for r in no_risk), out)
 
 # an empty portfolio writes an empty file; a missing trends directory stops with the next step
@@ -266,10 +266,10 @@ check("a missing trends directory stops with the next step", code != 0 and "comp
 (REPO / "data/trends").mkdir()
 if OUTF.exists(): OUTF.unlink()
 code, out = run("win_triggers.py")
-check("an empty portfolio writes an empty file", code == 0 and OUTF.is_file() and OUTF.read_text() == "" and "0 win candidates" in out, out)
+check("an empty portfolio writes an empty file", code == 0 and OUTF.is_file() and OUTF.read_text(encoding="utf-8") == "" and "0 win candidates" in out, out)
 for p in (REPO / "data/accounts").glob("*.json"): p.unlink()
 code, out = run("compute_trends.py"); code, out = run("win_triggers.py")
-check("a portfolio with no accounts writes an empty file", code == 0 and OUTF.read_text() == "", out)
+check("a portfolio with no accounts writes an empty file", code == 0 and OUTF.read_text(encoding="utf-8") == "", out)
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{'all passed' if not fails else str(len(fails)) + ' FAILED: ' + ', '.join(fails)}")

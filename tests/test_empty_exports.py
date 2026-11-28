@@ -25,9 +25,9 @@ def repo(name):
 def run(r, *cmd):
     p = subprocess.run([sys.executable, *cmd], cwd=r, capture_output=True, text=True, env=ENV)
     return p.returncode, p.stdout + p.stderr
-def header_only(p): p.write_text(p.read_text(encoding="utf-8-sig").splitlines()[0] + "\n")
-def accounts(r): return [json.loads(p.read_text()) for p in sorted((r / "data/accounts").glob("*.json"))]
-def caps(r): return json.loads((r / "state/capabilities.json").read_text())
+def header_only(p): p.write_text(p.read_text(encoding="utf-8-sig").splitlines()[0] + "\n", encoding="utf-8")
+def accounts(r): return [json.loads(p.read_text(encoding="utf-8")) for p in sorted((r / "data/accounts").glob("*.json"))]
+def caps(r): return json.loads((r / "state/capabilities.json").read_text(encoding="utf-8"))
 
 TK, OP, FU = "data/inbox/tickets/cases.csv", "data/inbox/salesforce/opportunities.csv", "data/inbox/telemetry/feature_usage.csv"
 
@@ -45,10 +45,10 @@ rc, o = run(r, "scripts/join_report.py", "data/inbox")
 check("header-only tickets: join_report runs", rc == 0, o)
 rc, o = run(r, "scripts/change_watch.py", "plan")
 check("header-only tickets: change_watch plan runs", rc == 0, o)
-jr = json.loads((r / "state/join_report.json").read_text())
+jr = json.loads((r / "state/join_report.json").read_text(encoding="utf-8"))
 jr = jr.get("sources", jr)
 check("header-only tickets: join_report says present with no records", jr["case"]["present"] and "no records" in jr["case"].get("note", ""), jr.get("case"))
-m = json.loads((r / "data/metrics" / next((r / "data/metrics").iterdir()).name).read_text())
+m = json.loads((r / "data/metrics" / next((r / "data/metrics").iterdir()).name).read_text(encoding="utf-8"))
 check("header-only tickets: metrics count zero tickets, not 'no ticket export'", m.get("tickets_90d") == 0 and m.get("tickets_open") == 0, m.get("tickets_90d"))
 ts_cases = [u for u in caps(r)["use_cases"] if u["missing_required"] and any(m.startswith("case.") for m in u["missing_required"])]
 check("header-only tickets: no use case is inactive for a missing case field", not ts_cases, ts_cases)
@@ -90,7 +90,7 @@ run(r, "scripts/ingest.py")
 check("0-byte tickets file: tickets are null, not 'no tickets'", all(a["tickets"] is None for a in accounts(r)))
 
 # 4. a header that maps nothing is still a blocker (a wrong file, not an empty export)
-r = repo("wrong"); (r / TK).write_text("foo,bar\n")
+r = repo("wrong"); (r / TK).write_text("foo,bar\n", encoding="utf-8")
 rc, o = run(r, "scripts/ingest.py")
 check("header-only file with an unmapped header still stops with required columns", rc != 0 and "required columns missing" in o, o)
 

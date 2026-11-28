@@ -26,10 +26,10 @@ def ignore(d, names):
 if work.exists(): shutil.rmtree(work)
 shutil.copytree(PACK, work, ignore=ignore)
 
-CFG = json.loads((HERE / f"{kind}.json").read_text())
+CFG = json.loads((HERE / f"{kind}.json").read_text(encoding="utf-8"))
 DAY = CFG["run_date"]
 fixture = work / "feeds.json"
-fixture.write_text(json.dumps(CFG.get("feeds_fixture", {})))
+fixture.write_text(json.dumps(CFG.get("feeds_fixture", {})), encoding="utf-8")
 env = {**os.environ, "SETUP_DISCOVER_FIXTURE": str(fixture), "CSM_TODAY": DAY}
 LOG = []
 def run(*a, script="scripts/setup_interview.py", log=None):
@@ -38,7 +38,7 @@ def run(*a, script="scripts/setup_interview.py", log=None):
     if log: LOG.append((log, r.returncode, out))
     return r.returncode, out
 
-stub = work / f"data/inbox_{kind}"; stub.mkdir(parents=True); (stub / "README.txt").write_text("exports go here\n")
+stub = work / f"data/inbox_{kind}"; stub.mkdir(parents=True); (stub / "README.txt").write_text("exports go here\n", encoding="utf-8")
 DEFAULTED = ("brief_tone", "brief_spend", "platform_phrases")
 for qid, raw in CFG["answers"]:
     if qid not in DEFAULTED:
@@ -69,12 +69,12 @@ for label, script, *args in CFG["steps_before"]: step(label, script, *args)
 for k in ("adoption", "risk", "expansion"): subprocess.run([sys.executable, "scripts/presettle.py", k], cwd=work, capture_output=True, text=True, env=env)
 for kd in ("adoption", "risk", "expansion"):
     f = work / f"signals/{kd}/{DAY}.candidates.jsonl"
-    rows = [json.loads(l) for l in f.read_text().splitlines() if l.strip()] if f.exists() else []
+    rows = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()] if f.exists() else []
     keep = [{**{k: v for k, v in r.items() if k not in ("tier", "decision")}, "status": "confirmed"} for r in rows if r.get("tier") == "standard" and r["trigger_id"] != "X-NOTE"]
     keep += [{**{k: v for k, v in r.items() if k not in ("tier", "decision")}, "status": "dismissed", "judgement_reason": "stand-in: no analyst agent was run"} for r in rows if r["trigger_id"] == "X-NOTE"]
-    (work / f"signals/{kd}/{DAY}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in keep))
+    (work / f"signals/{kd}/{DAY}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in keep), encoding="utf-8")
     subprocess.run([sys.executable, "scripts/presettle.py", "merge", kd], cwd=work, capture_output=True, text=True, env=env)
 for label, script, *args in CFG["steps_after"]: step(label, script, *args)
 shutil.copy(HERE / f"{kind}.json", work / "EXAMPLE_CONFIG.json")
-(work / "EXAMPLE_LOG.json").write_text(json.dumps(LOG, indent=1))
+(work / "EXAMPLE_LOG.json").write_text(json.dumps(LOG, indent=1), encoding="utf-8")
 print("done:", work)

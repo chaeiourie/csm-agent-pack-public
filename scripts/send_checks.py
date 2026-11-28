@@ -33,7 +33,7 @@ def now_utc():
 def check(req_path):
     req_path = Path(req_path).resolve(); cfg = company(); out = []
     def rec(cid, result, reason="", **extra): out.append({"id": cid, "result": result, "reason": reason, **extra})
-    req = json.loads(req_path.read_text()); text = f"{req.get('subject', '')}\n{req.get('body', '')}"; body = req.get("body", "")
+    req = json.loads(req_path.read_text(encoding="utf-8")); text = f"{req.get('subject', '')}\n{req.get('body', '')}"; body = req.get("body", "")
     md = Path(str(req_path).replace(".send_request.json", ".md")); vp = Path(str(req_path).replace(".send_request.json", ".verdict.json"))
     try: h, dbody = draft_lib.parse_draft(md)
     except Exception as e:
@@ -61,7 +61,7 @@ def check(req_path):
     rec("R6", "flag" if r6 else "ok", "; ".join(r6))
     rec("R7", "flag" if h.get("deck") or req.get("attachments") else "ok", "a deck or attachment is present: never sent automatically" if h.get("deck") or req.get("attachments") else "")
     # --- content
-    v = json.loads(vp.read_text()) if vp.is_file() else None
+    v = json.loads(vp.read_text(encoding="utf-8")) if vp.is_file() else None
     c1 = []
     if not v: c1.append("no verifier verdict")
     elif v.get("verdict") != "pass": c1.append(f"verifier verdict is {v.get('verdict')}")
@@ -111,7 +111,7 @@ def check(req_path):
     sentence_of = lambda mm: text[max(text.rfind(".", 0, mm.start()), text.rfind("\n", 0, mm.start())) + 1: mm.end()]
     # a date copied from one of the customer's own recorded facts (a reading date, a last-seen date) is history, not a stale deadline: exempt it unless its sentence looks forward
     sheet_p = ROOT / f"drafts/{day}/{aid}.facts.json"
-    try: sheet = json.loads(sheet_p.read_text()) if sheet_p.is_file() else {}
+    try: sheet = json.loads(sheet_p.read_text(encoding="utf-8")) if sheet_p.is_file() else {}
     except ValueError: sheet = {}
     recorded = " ".join(f.get("text", "") for f in sheet.get("facts", []) if f.get("id") in (h.get("facts_used") or [])).lower()
     from_record = lambda mm: date_from_record(mm.group(0), sentence_of(mm), recorded)
@@ -153,7 +153,7 @@ def batch(folder):
     upstream = sorted(k for k, n in counts.items() if len(res) >= 3 and n > len(res) / 3)
     for f, r in res.items():
         r["checks"].append({"id": "B2", "result": "flag" if upstream else "ok", "reason": f"more than a third of the batch is flagged for {upstream}: the fault is upstream; hold the whole batch" if upstream else ""})
-        Path(str(f).replace(".send_request.json", ".send_checks.json")).write_text(json.dumps(r, indent=1) + "\n")
+        Path(str(f).replace(".send_request.json", ".send_checks.json")).write_text(json.dumps(r, indent=1) + "\n", encoding="utf-8")
     return res, upstream
 
 def show(r):

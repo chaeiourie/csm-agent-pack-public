@@ -55,7 +55,7 @@ def lines_for(items, perms):
     return out, ok
 
 def main(argv):
-    perms = json.loads((ROOT / "config/permissions.json").read_text())
+    perms = json.loads((ROOT / "config/permissions.json").read_text(encoding="utf-8"))
     items = []
     args = list(argv)
     while args:
@@ -64,7 +64,7 @@ def main(argv):
             if not args: print("--stack needs a name"); return 2
             f = ROOT / "config/stacks" / f"{args.pop(0)}.json"
             if not f.is_file(): print(f"no such stack file: {f.relative_to(ROOT)}"); return 2
-            items += servers_in((json.loads(f.read_text()).get("connectors") or {}).get("read") or [])
+            items += servers_in((json.loads(f.read_text(encoding="utf-8")).get("connectors") or {}).get("read") or [])
         else: items.append(a)
     items = list(dict.fromkeys(items))
     if not items:

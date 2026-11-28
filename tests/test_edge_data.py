@@ -78,7 +78,7 @@ ACC = "data/inbox/salesforce/accounts.csv"
 def rows_of(p):
     with open(p, newline="", encoding="utf-8") as fh: return list(csv.DictReader(fh))
 
-r = repo("empty"); fields = list(rows_of(r / ACC)[0].keys()); (r / ACC).write_text(",".join(fields) + "\n")
+r = repo("empty"); fields = list(rows_of(r / ACC)[0].keys()); (r / ACC).write_text(",".join(fields) + "\n", encoding="utf-8")
 rc, o = ing(r)
 check("header-only account export stops with the plain line", rc == 1 and "STOP: the account export salesforce/accounts.csv has a header row but no rows. Export the accounts again." in o, o)
 r = repo("dup"); rs = rows_of(r / ACC); first = rs[0]
@@ -86,7 +86,7 @@ with open(r / ACC, "a", newline="", encoding="utf-8") as fh:
     w = csv.DictWriter(fh, fieldnames=list(first.keys())); w.writerow(dict(first, **{k: first[k] + " (old)" for k in first if k.lower() == "name"}))
 rc, o = ing(r)
 check("duplicate account id: first row kept, one line", rc == 0 and "possible duplicate accounts: duplicate account id" in o and "the first row's name, revenue and dates are used" in o and "fix the id in the CRM" in o and "ingested 36 accounts" in o, o)
-r = repo("cp"); t = (r / ACC).read_text().replace("Harbourline Facilities Services", "Harbourline Logistiqué"); (r / ACC).write_bytes(t.encode("cp1252"))
+r = repo("cp"); t = (r / ACC).read_text(encoding="utf-8").replace("Harbourline Facilities Services", "Harbourline Logistiqué"); (r / ACC).write_bytes(t.encode("cp1252"))
 rc, o = ing(r)
 check("cp1252 account export ingests with the note", rc == 0 and "ingested 36 accounts" in o and "read as cp1252" in o, o)
 r = repo("clean"); rc, o = ing(r)

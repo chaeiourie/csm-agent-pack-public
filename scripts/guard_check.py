@@ -57,7 +57,7 @@ def plugin_findings():
     if not pj.is_file(): return []
     has = (ROOT / "plugin/hooks.json").is_file()
     if not has: return ["the packaged plugin (scripts/package_plugin.py) carries no hooks: installing it without this folder's .claude/settings.json leaves every guard off"]
-    named = re.findall(r"hooks/([A-Za-z_]+\.py)", (ROOT / "plugin/hooks.json").read_text())
+    named = re.findall(r"hooks/([A-Za-z_]+\.py)", (ROOT / "plugin/hooks.json").read_text(encoding="utf-8"))
     import package_plugin
     missing = [h for h in named if f"hooks/{h}" not in package_plugin.sources()]
     return [f"plugin/hooks.json names {h}, which the package does not carry" for h in missing]
@@ -86,7 +86,7 @@ def live():
 def main():
     problems = []
     sj = ROOT / ".claude/settings.json"
-    problems += wiring(json.loads(sj.read_text())) if sj.is_file() else [".claude/settings.json is missing"]
+    problems += wiring(json.loads(sj.read_text(encoding="utf-8"))) if sj.is_file() else [".claude/settings.json is missing"]
     problems += direct_calls()
     for p in problems: print(f"NOT ACTIVE: {p}")
     for p in plugin_findings(): print(f"NOTE: {p}")

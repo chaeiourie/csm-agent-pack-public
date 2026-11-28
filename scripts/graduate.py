@@ -28,5 +28,5 @@ else:
 if input(f"Type the class name again to {'demote' if demote else 'graduate'} it: ").strip() != cls: sys.exit("not confirmed; nothing changed")
 if demote: data["classes"].pop(cls)
 else: data["classes"][cls] = {"graduated_at": datetime.now(timezone.utc).isoformat(), "by": "CSM at a terminal"}
-p.parent.mkdir(exist_ok=True); p.write_text(json.dumps(data, indent=1) + "\n")
+p.parent.mkdir(exist_ok=True); p.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
 print(f"{cls} {'demoted' if demote else 'graduated'}.")

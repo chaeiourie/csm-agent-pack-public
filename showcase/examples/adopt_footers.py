@@ -17,19 +17,19 @@ import render_deck as R
 ap = argparse.ArgumentParser(); ap.add_argument("--from", dest="src", required=True); ap.add_argument("--date", required=True); ap.add_argument("--set", required=True); ap.add_argument("--docs", required=True); ap.add_argument("--stem", nargs="*")
 a = ap.parse_args(); SRC = Path(a.src).resolve()
 dests = [ROOT / "showcase/examples/agent_runs" / a.set, ROOT / "docs/samples" / a.docs]
-meta = json.loads((dests[0] / "RUN.json").read_text())
+meta = json.loads((dests[0] / "RUN.json").read_text(encoding="utf-8"))
 def body(spec): return [R.slide_texts(s) for s in spec["slides"]]
 for k in meta["decks"]:
     stem = k["stem"]
     if a.stem and stem not in a.stem: continue
     new_p = SRC / "decks" / a.date / f"{stem}.deck.json"; old_p = dests[0] / "decks" / f"{stem}.deck.json"
-    new = json.loads(new_p.read_text()); old = json.loads(old_p.read_text())
+    new = json.loads(new_p.read_text(encoding="utf-8")); old = json.loads(old_p.read_text(encoding="utf-8"))
     if not str(new.get("footer") or "").strip(): sys.exit(f"{stem}: the deck has no footer; the drafter writes it, no script does")
     if body(new) != body(old): sys.exit(f"{stem}: a body word differs from the published deck; only the footer may change")
     draft = SRC / "drafts" / a.date / k["draft"]; verdict = draft.with_suffix(".verdict.json")
-    v = json.loads(verdict.read_text()) if verdict.is_file() else {}
+    v = json.loads(verdict.read_text(encoding="utf-8")) if verdict.is_file() else {}
     if v.get("verdict") != "pass": sys.exit(f"{stem}: no evidence-verifier pass on the re-footered draft ({v.get('verdict', 'no verdict file')})")
-    if new["footer"] not in draft.read_text(): sys.exit(f"{stem}: the draft's csm_must_check does not quote the footer")
+    if new["footer"] not in draft.read_text(encoding="utf-8"): sys.exit(f"{stem}: the draft's csm_must_check does not quote the footer")
     pptx = SRC / "decks" / a.date / f"{stem}.pptx"
     if not pptx.is_file(): sys.exit(f"{stem}: render the deck first (scripts/render_deck.py --pdf in the working copy)")
     for d in dests:

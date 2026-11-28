@@ -16,10 +16,10 @@ def run(tool, edit=None, kill=False):
     tmp = Path(tempfile.mkdtemp())
     for d in (".claude", "config", "scripts"): shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
     (tmp / "state").mkdir()
-    if kill: (tmp / "state/KILL_SWITCH").write_text("stop")
-    perms = json.loads((tmp / "config/permissions.json").read_text())
+    if kill: (tmp / "state/KILL_SWITCH").write_text("stop", encoding="utf-8")
+    perms = json.loads((tmp / "config/permissions.json").read_text(encoding="utf-8"))
     if edit: edit(perms)
-    (tmp / "config/permissions.json").write_text(json.dumps(perms))
+    (tmp / "config/permissions.json").write_text(json.dumps(perms), encoding="utf-8")
     r = subprocess.run([sys.executable, str(tmp / ".claude/hooks/guard.py")], input=json.dumps({"tool_name": tool, "tool_input": {}}), capture_output=True, text=True, env=os.environ)
     shutil.rmtree(tmp)
     return r.returncode, r.stderr + r.stdout
@@ -30,7 +30,7 @@ def with_list(lst):
     return f
 def without(p): p.pop("read_allowlist", None)
 
-check("shipped config has an allowlist and its explanation", isinstance(json.loads((ROOT / "config/permissions.json").read_text()).get("read_allowlist"), list) and "_read_allowlist_about" in json.loads((ROOT / "config/permissions.json").read_text()))
+check("shipped config has an allowlist and its explanation", isinstance(json.loads((ROOT / "config/permissions.json").read_text(encoding="utf-8")).get("read_allowlist"), list) and "_read_allowlist_about" in json.loads((ROOT / "config/permissions.json").read_text(encoding="utf-8")))
 check("unmapped read on the allowlist passes", run("mcp__acme__list_tickets", with_list(ALLOW))[0] == 0)
 check("camelCase and dashed read verbs pass", run("mcp__acme__getTicket", with_list(ALLOW))[0] == 0 and run("mcp__acme__search-tickets", with_list(ALLOW))[0] == 0)
 code, msg = run("mcp__acme__get_and_update_ticket", with_list(ALLOW))

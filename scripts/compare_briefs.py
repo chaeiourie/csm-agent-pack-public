@@ -22,7 +22,7 @@ TOP_TEXT = ("headline", "summary", "decision")
 
 def load(path):
     try:
-        w = json.loads(Path(path).read_text())
+        w = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         raise ValueError(f"cannot read {path}: {e}")
     if not isinstance(w, dict) or not isinstance(w.get("cards"), list):

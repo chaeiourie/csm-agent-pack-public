@@ -38,10 +38,10 @@ if __name__ == "__main__":
     review = {"request": r["request"], "account_id": r["account_id"], "class_key": r["class_key"], "play": r["play"], "message_type": r["message_type"],
               "recipient_country": r["recipient_country"], "checks": checks, "flags": flags + rejects, "verdict": verdict,
               "reasons": rejects or flags or ["clean"], "request_sha256": r["request_sha256"]}
-    out = Path(str(p).replace(".send_request.json", ".review.json")); out.write_text(json.dumps(review, indent=1) + "\n")
+    out = Path(str(p).replace(".send_request.json", ".review.json")); out.write_text(json.dumps(review, indent=1) + "\n", encoding="utf-8")
     rel = subprocess.run([sys.executable, str(ROOT / "scripts/release.py"), str(p), verdict, str(out)], capture_output=True, text=True, cwd=ROOT)
     final = rel.stdout.strip() or rel.stderr.strip()
-    review["recorded_as"] = final; out.write_text(json.dumps(review, indent=1) + "\n")
+    review["recorded_as"] = final; out.write_text(json.dumps(review, indent=1) + "\n", encoding="utf-8")
     print(f"gatekeeper verdict: {verdict}" + (f" ({len(flags + rejects)} flag(s))" if flags or rejects else " (clean)"))
     for f in flags + rejects: print(f"  - {f}")
     print(f"recorded by release.py as: {final}")

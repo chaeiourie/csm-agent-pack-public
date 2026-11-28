@@ -98,11 +98,44 @@ def week_start_dates(rs, col, now, notes):
     _add(notes, f"telemetry: column {col!r} holds the first day of each week, so each reading is dated by the week's last day (start + 6: a week's reading covers the whole week)"
          + (f"; the week of {', '.join(sorted(part))} is not over yet, so it is read as at the run date {now.isoformat()}" if part else ""), "period_dates", "none")
 
+_SLASH_DATE = re.compile(r"^\s*(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?=$|[ T])(.*)$", re.S)
+
+def settle_date_order(source, rs, notes, setting=None):
+    """Day-first or month-first, settled per column and never guessed silently: '03/04/2026' is 3 April or March 4. A column that holds a date
+    only one order can produce (13/04/2026, or 04/13/2026) settles itself; when every date in it could be either, the CSM's own answer
+    (company.json date_order: dmy or mdy) is used, and with no answer the dates are read day first, as before, with a warning that names the column
+    and the one line to change. Month-first cells are rewritten to year-first so every later reader sees one meaning. Mixed columns are left cell by cell and warned."""
+    cols = {}
+    for r in rs or []:
+        for k, v in r.items():
+            m = _SLASH_DATE.match(v) if isinstance(v, str) else None
+            if m: cols.setdefault(k, []).append((r, m))
+    for col, hits in cols.items():
+        a_big = any(int(m.group(1)) > 12 for _, m in hits); b_big = any(int(m.group(3)) > 12 for _, m in hits)
+        amb = [(r, m) for r, m in hits if int(m.group(1)) <= 12 and int(m.group(3)) <= 12]
+        if not amb:
+            continue
+        sample = amb[0][1].group(0).split()[0][:10]
+        if a_big and b_big:
+            _add(notes, f"{source}: column '{col}' mixes day-first and month-first dates (for example {sample} next to a date with a day above 12 in each position): every date that could be either is read day first. Check the export's date format", "ambiguous_date_order", fix_for(source)); continue
+        if a_big: order, why = "dmy", "the column's own dates (a day above 12 comes first)"
+        elif b_big: order, why = "mdy", "the column's own dates (a day above 12 comes second)"
+        elif setting in ("dmy", "mdy"): order, why = setting, "your date_order answer"
+        else:
+            _add(notes, f"{source}: column '{col}' has {len(amb)} date(s) such as {sample} that could be day first or month first, and nothing in the column settles it. Read day first (3 April). If your dates are month first (March 4), set \"date_order\": \"mdy\" in config/company.json (or say so in /setup) and run again", "ambiguous_date_order", fix_for(source)); continue
+        if order == "mdy":
+            for r, m in amb:
+                y = int(m.group(4)); y = y + 2000 if y < 100 else y
+                try: r[col] = f"{y:04d}-{int(m.group(1)):02d}-{int(m.group(3)):02d}{m.group(5)}"
+                except ValueError: pass
+            _add(notes, f"{source}: column '{col}' read month first (March 4), settled by {why}; {len(amb)} date(s) rewritten year first", "date_order_applied", "none")
+
 def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, display_names=None):
     """Rows of one export made safe to join and count: ids matched ignoring case and spaces (else on the account NAME, when the export holds
     names: a Jira "Organizations" column; a notes index matches the name or id written in the file), future dates and double snapshots
     left out, impossible values stored as not available. Every message is one plain line appended to notes."""
     if rs is None: return None
+    settle_date_order(source, rs, notes, (company() or {}).get("date_order"))
     unmatched, by_name = set(), 0; names = names or {}
     stem, stem_name, by_stem = {}, {}, set()
     for k, v in names.items():      # names with legal suffixes, '&'/'and' and abbreviations set aside; a key two accounts share joins nothing
@@ -339,6 +372,7 @@ def main():
     notes = Notes()
     acc_rows, seen = [], {}
     raw_acc = rows("account")
+    settle_date_order("account", raw_acc, notes, (company() or {}).get("date_order"))
     if "account.id" in (prof.get("derived") or {}):      # no id column: the id is made from the name, the same way every run
         used_ids = {}
         for r in raw_acc:
@@ -681,16 +715,16 @@ def main():
             pts = history_store.telemetry_history(aid)
             rec["telemetry"] = {"history": [{k: p.get(k) for k in ("date", "licensed", "activated", "active_30d", "origin") + tuple(f for f in TEL_EXTRA if f in p)} for p in pts]}
             rec["history"] = {"store": "on", "telemetry_points": len(pts), "first": pts[0]["date"] if pts else None, "last": pts[-1]["date"] if pts else None}
-        (out / f"{aid}.json").write_text(json.dumps(rec, indent=1) + "\n"); n += 1
+        (out / f"{aid}.json").write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8"); n += 1
 
     (ROOT / "state").mkdir(exist_ok=True)
     if out == ROOT / "data/accounts":
         import accept_data
         accept_data.write_pack(prof)      # the mapping pack (state/mapping/pack.json) holds the short examples; the capabilities file never does. `accept_data.py status` says what waits
         for it in ((prof.get("flex") or {}).get("pack") or []) + ((prof.get("flex") or {}).get("matches") or []): it.pop("samples", None)
-        (ROOT / "state/capabilities.json").write_text(json.dumps(prof, indent=1) + "\n")
-        (ROOT / "state/capabilities.md").write_text(profile_data.to_markdown(prof, checks))
-        (ROOT / "state/data_checks.json").write_text(json.dumps({"date": now.isoformat(), "checks": checks}, indent=1) + "\n")
+        (ROOT / "state/capabilities.json").write_text(json.dumps(prof, indent=1) + "\n", encoding="utf-8")
+        (ROOT / "state/capabilities.md").write_text(profile_data.to_markdown(prof, checks), encoding="utf-8")
+        (ROOT / "state/data_checks.json").write_text(json.dumps({"date": now.isoformat(), "checks": checks}, indent=1) + "\n", encoding="utf-8")
     print(f"ingested {n} accounts from {prof['inbox']} -> {out}; use cases {prof['summary']}")
     return prof
 

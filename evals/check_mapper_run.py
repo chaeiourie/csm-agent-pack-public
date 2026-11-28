@@ -31,7 +31,7 @@ def build(seed, tmp):
     shutil.copytree(ROOT, repo, ignore=shutil.ignore_patterns(".git", "__pycache__", "evals", "outbox", "drafts", "decks", "actions", "dist"))
     r = subprocess.run([sys.executable, "scripts/ingest.py", str(d / "inbox")], cwd=repo, capture_output=True, text=True, env={**os.environ, "CSM_IGNORE_PERSONAL": "1", "PYTHONDONTWRITEBYTECODE": "1"})
     if r.returncode: sys.exit(f"STOP: ingest failed: {(r.stdout + r.stderr)[-600:]}")
-    return json.loads((d / "answer_key.json").read_text()), json.loads((repo / "state/capabilities.json").read_text()), json.loads((repo / "state/mapping/pack.json").read_text()), d
+    return json.loads((d / "answer_key.json").read_text(encoding="utf-8")), json.loads((repo / "state/capabilities.json").read_text(encoding="utf-8")), json.loads((repo / "state/mapping/pack.json").read_text(encoding="utf-8")), d
 
 def outcomes(key, caps, pack, proposals):
     """{column index: outcome} for the fifteen columns: ('map', field) | ('ask',) | ('extra',) | ('withheld',) | None."""
@@ -84,7 +84,7 @@ check("with no proposals the score stays under the bar", rules < BAR)
 bad = {"proposals": [{"id": c["id"], "decision": "map", "field": "account.arr", "reason": "guess"} for c in pack["columns"]]}
 check("proposals that map everything to one field score under the bar", score(key, caps, pack, bad)[0] < BAR)
 if PROPOSALS.is_file() and SEED == 7:
-    props = json.loads(PROPOSALS.read_text()); total, got = score(key, caps, pack, props)
+    props = json.loads(PROPOSALS.read_text(encoding="utf-8")); total, got = score(key, caps, pack, props)
     miss = [(c["column"] or "header", truth(c), g) for c, g in zip(key["columns"], got) if not right(c, g)]
     strict = score(key, caps, pack, props, strict=True)[0]
     print(f"INFO  rules plus the stored data-mapper run: {total} of 15 (ask and extra counted as the same safe outcome); {strict} of 15 when the difference between asking and leaving as extra also counts; wrong: {miss}")

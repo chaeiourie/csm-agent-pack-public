@@ -10,7 +10,7 @@ def check(name, ok, detail=""):
     global fails; fails += 0 if ok else 1
     print(("PASS  " if ok else "FAIL  ") + name + ("" if ok or not detail else f"  [{detail}]"))
 
-CMD = ROOT / ".claude/commands"; files = {p.stem: p.read_text() for p in sorted(CMD.glob("*.md"))}
+CMD = ROOT / ".claude/commands"; files = {p.stem: p.read_text(encoding="utf-8") for p in sorted(CMD.glob("*.md"))}
 ENTRY = ["scan", "prep", "review", "feedback", "setup"]
 OLD = ["daily-scan", "weekly-plan", "account-prep", "qbr-prep", "renewal-review", "onboard-account", "maintain", "learn-from-reviews", "graduate", "accept-lesson", "feedback", "tune-status", "connect"]
 def front(t):

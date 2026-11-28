@@ -27,9 +27,9 @@ def copy(src, name):
         if src == ROOT and (dst / d).exists(): shutil.rmtree(dst / d)
     return dst
 def set_text(p, old, new):
-    t = p.read_text(); assert old in t, (p, old); p.write_text(t.replace(old, new, 1))
-def set_day(repo, day): set_text(repo / "config/company.json", f'"today_override": "{json.loads((repo / "config/company.json").read_text())["today_override"]}"', f'"today_override": "{day}"')
-def js(repo, rel): return json.loads((repo / rel).read_text())
+    t = p.read_text(encoding="utf-8"); assert old in t, (p, old); p.write_text(t.replace(old, new, 1), encoding="utf-8")
+def set_day(repo, day): set_text(repo / "config/company.json", f'"today_override": "{json.loads((repo / "config/company.json").read_text(encoding="utf-8"))["today_override"]}"', f'"today_override": "{day}"')
+def js(repo, rel): return json.loads((repo / rel).read_text(encoding="utf-8"))
 def steps(repo, *cmds):
     for c in cmds:
         rc, out = run(repo, *c); assert rc == 0, (c, out[-800:])
@@ -41,11 +41,11 @@ def trend(repo, aid, direction, why, first=90.1, last=78.0):
          "change": round(last - first, 1), "direction": "falling", "gaps": [{"from": "2026-09-04", "to": "2026-10-09", "days": 35}], "origin": {"source": 5, "snapshot": 0},
          "spark": [first, 88.0, 85.5, 82.0, last], "evidence": []}
     (repo / f"data/trends/{aid}.json").write_text(json.dumps({"account_id": aid, "as_of": "2026-11-13", "history": "on", "series": {"activation_pct": s, "health_score": {"status": "not assessed: 2 points over 3 days (needs 4 over 28)"}},
-                                                               "direction": direction, "direction_why": why}))
+                                                               "direction": direction, "direction_why": why}), encoding="utf-8")
 def cand(repo, day, rows):
     d = repo / "signals/trend"; d.mkdir(parents=True, exist_ok=True)
     (d / f"{day}.candidates.jsonl").write_text("".join(json.dumps({"signal_id": f"trend-{a}-{t}-{day}", "account_id": a, "trigger_id": t, "severity": sev, "status": "candidate", "agent": "trend-script",
-                                                                     "for": "adoption", "shadow": True, "summary": f"{t} test summary for {a}"}) + "\n" for a, t, sev in rows))
+                                                                     "for": "adoption", "shadow": True, "summary": f"{t} test summary for {a}"}) + "\n" for a, t, sev in rows), encoding="utf-8")
 
 ids = sorted(p.stem for p in (ROOT / "data/accounts").glob("*.json"))
 A, B, C = ids[0], ids[1], ids[2]            # A and B get trend files; C has none
@@ -93,7 +93,7 @@ rc, out = run(base, "scripts/why.py", name(C))
 check("why: no trend file gives the not-assessed line", "Trajectory: not assessed (no trend file; run python3 scripts/compute_trends.py)" in out, out[-300:])
 
 # ---- the board
-rc, out = run(base, "scripts/build_board.py"); page = (base / "site/board.html").read_text()
+rc, out = run(base, "scripts/build_board.py"); page = (base / "site/board.html").read_text(encoding="utf-8")
 check("board: builds with trend files", rc == 0, out[-300:])
 item = lambda a: re.search(rf'<button class="item" type="button" data-account="{re.escape(a)}".*?</button>', page, re.S).group(0)
 check("board: an assessed account has an SVG polyline with a title giving first and last value and dates",
@@ -103,7 +103,7 @@ dc = {k: sum(1 for v in js(base, f"state/health/{DAY1}.json")["accounts"].values
 check("board: the direction counts are shown", all(re.search(rf"{k} <b>{n}</b>", page) for k, n in dc.items()) and dc["worsening"] == 1 and dc["improving"] == 1, str(dc))
 check("board: the agree and disagree controls and the data block are still there", 'id="agree"' in page and 'id="dis"' in page and page.count("</script>") == 2)
 shutil.rmtree(base / "data/trends"); shutil.rmtree(base / "signals/trend")
-steps(base, ["scripts/health_status.py"]); rc, out = run(base, "scripts/build_board.py"); page = (base / "site/board.html").read_text()
+steps(base, ["scripts/health_status.py"]); rc, out = run(base, "scripts/build_board.py"); page = (base / "site/board.html").read_text(encoding="utf-8")
 check("board: still builds with no data/trends at all, every account no trend yet", rc == 0 and "<polyline" not in page and page.count("no trend yet") >= len(ids) and "not assessed <b>" in page, out[-300:])
 
 # ---- the watcher's seventh reason
@@ -142,7 +142,7 @@ check("a severity change is a change", rs(p, "trend") == {A} and p["accounts"][A
 p, out, rp = d2(t1, lambda r: cand(r, DAY2, []))
 check("a candidate that is gone is a change", rs(p, "trend") == {A} and p["accounts"][A]["changes"]["trend"] == ["T-01 gone"])
 check("an empty file for today still stores an empty set", js(rp, f"state/watch/{DAY2}.json").get("trend") == {})
-check("the docstring counts the reasons", "eleven reasons" in (ROOT / "scripts/change_watch.py").read_text())
+check("the docstring counts the reasons", "eleven reasons" in (ROOT / "scripts/change_watch.py").read_text(encoding="utf-8"))
 
 shutil.rmtree(TMP, ignore_errors=True)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")

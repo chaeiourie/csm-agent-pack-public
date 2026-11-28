@@ -39,6 +39,57 @@
   },
   "Sri Lanka": {
    "service": "hold"
+  },
+  "United Kingdom": {
+   "service": "hold"
+  },
+  "Ireland": {
+   "service": "hold"
+  },
+  "Germany": {
+   "service": "hold"
+  },
+  "Netherlands": {
+   "service": "hold"
+  },
+  "Spain": {
+   "service": "hold"
+  },
+  "Norway": {
+   "service": "hold"
+  },
+  "Sweden": {
+   "service": "hold"
+  },
+  "United States": {
+   "service": "hold"
+  },
+  "Canada": {
+   "service": "hold"
+  },
+  "Brazil": {
+   "service": "hold"
+  },
+  "Mexico": {
+   "service": "hold"
+  },
+  "Argentina": {
+   "service": "hold"
+  },
+  "South Africa": {
+   "service": "hold"
+  },
+  "Kenya": {
+   "service": "hold"
+  },
+  "Nigeria": {
+   "service": "hold"
+  },
+  "Saudi Arabia": {
+   "service": "hold"
+  },
+  "United Arab Emirates": {
+   "service": "hold"
   }
  }
 }

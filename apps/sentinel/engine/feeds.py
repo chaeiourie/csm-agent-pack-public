@@ -37,7 +37,7 @@ def fetch(url: str, tries: int = 2, timeout: int = 20) -> tuple[str, str]:
     stored = os.environ.get("SENTINEL_FETCH_DIR")
     if stored:
         idx_file = Path(stored) / "index.json"
-        idx = json.loads(idx_file.read_text()) if idx_file.is_file() else {}
+        idx = json.loads(idx_file.read_text(encoding="utf-8")) if idx_file.is_file() else {}
         name = idx.get(url)
         if not name or not (Path(stored) / name).is_file():
             raise FetchError("not found (404)")

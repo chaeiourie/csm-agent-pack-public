@@ -34,7 +34,7 @@ A = [
 ("SW-028","Bluebell Schools","Bluebell Schools","","$8,000","2027-09-30","Growth","usage","quiet21"),
 ]
 committed = {"SW-003":3_000_000,"SW-007":5_000_000,"SW-015":2_000_000,"SW-001":4_000_000,"SW-008":6_000_000,"SW-011":8_000_000,"SW-016":7_000_000,"SW-019":3_000_000,"SW-022":4_000_000,"SW-024":3_000_000,"SW-026":5_000_000,"SW-006":1_000_000}
-with open(f"{out}/salesforce_accounts.csv","w",newline="") as f:
+with open(f"{out}/salesforce_accounts.csv","w",newline="", encoding="utf-8") as f:
     w=csv.writer(f); w.writerow(["Account ID","Account Name","ARR","Renewal Date","Account Owner","Segment","Contract Type","Committed Monthly API Calls","Billing Country"])
     for a in A: w.writerow([a[0],a[1],a[4],a[5],random.choice(["Dana Roy","Sam Ocampo"]),a[6],a[7],committed.get(a[0],""),"US"])
 # usage: by company name variant (no id), daily 120 days
@@ -58,7 +58,7 @@ for a in A:
         calls=int(v); gb=round(calls/9000,2); keys=random.randint(2,9)
         cs = f"{calls:,}" if random.random()<0.04 else str(calls)
         rows.append([a[2], d.isoformat(), cs, gb, keys])
-with open(f"{out}/usage_daily.csv","w",newline="") as f:
+with open(f"{out}/usage_daily.csv","w",newline="", encoding="utf-8") as f:
     w=csv.writer(f); w.writerow(["company","date","api_calls","gb_processed","active_keys"]); w.writerows(rows)
 # tickets
 T=[
@@ -77,13 +77,13 @@ T=[
 ("SW-017","2026-11-19T08:00:00+00:00","open","normal","bug","Webhook payloads missing the region field."),
 ]
 names={a[0]:a[3] for a in A}
-with open(f"{out}/intercom_conversations.csv","w",newline="") as f:
+with open(f"{out}/intercom_conversations.csv","w",newline="", encoding="utf-8") as f:
     w=csv.writer(f); w.writerow(["conversation_id","company_name","created_at","state","priority","tags","body"])
     for i,t in enumerate(T): w.writerow([f"c{1000+i}",names[t[0]],t[1],t[2],t[3],t[4],t[5]])
 # contacts
 C=[("SW-008","Priya Shah","VP Engineering","priya@harborview.example","2026-07-01","left"),("SW-008","Tom Lee","Developer","tom@harborview.example","2026-11-10","active"),
    ("SW-001","Ana Ruiz","Head of Platform","ana@acme.example","2026-08-01","active"),("SW-016","Marc Bell","CTO","marc@pinecrest.example","2026-10-28","active"),
    ("SW-011","Lia Chen","Director Payments","lia@kestrel.example","2026-11-20","active")]
-with open(f"{out}/hubspot_contacts.csv","w",newline="") as f:
+with open(f"{out}/hubspot_contacts.csv","w",newline="", encoding="utf-8") as f:
     w=csv.writer(f); w.writerow(["Company","First and last name","Job Title","Email","Last Activity Date","Contact Status"])
     for c in C: w.writerow([names[c[0]] if c[0]!="SW-008" else "Harbor View Insurance",*c[1:]])

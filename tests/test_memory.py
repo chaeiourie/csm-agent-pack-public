@@ -20,14 +20,14 @@ A1, A2 = "ACC-ONE", "ACC-TWO"; N1, N2 = "Alder Quay Freight", "Birchwood Textile
 def iso(days_ago): return (T - timedelta(days=days_ago)).isoformat()
 def put(rel, obj, root=REPO):
     p = root / rel; p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(obj if isinstance(obj, str) else json.dumps(obj, indent=1))
+    p.write_text(obj if isinstance(obj, str) else json.dumps(obj, indent=1), encoding="utf-8")
 def put_jsonl(rel, rows): put(rel, "".join(json.dumps(r) + "\n" for r in rows))
 def run(script, *args, on=True, extra=None):
     env = {**os.environ, "CSM_TODAY": TODAY, "CSM_HISTORY": "1" if on else "0", "CSM_HISTORY_DIR": str(STORE)}
     if extra: env.update(extra)
     r = subprocess.run([sys.executable, f"scripts/{script}", *map(str, args)], cwd=REPO, capture_output=True, text=True, env=env)
     return r.returncode, r.stdout + r.stderr
-def mem(aid): return json.loads((REPO / f"data/memory/{aid}.json").read_text())
+def mem(aid): return json.loads((REPO / f"data/memory/{aid}.json").read_text(encoding="utf-8"))
 
 def account(aid, name, contact):
     return {"account_id": aid, "name": name, "segment": "white_glove", "contacts": [{"first_name": contact[0], "last_name": contact[1], "email": f"{contact[0].lower()}@example.invalid"}],

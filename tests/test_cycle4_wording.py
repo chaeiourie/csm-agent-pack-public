@@ -11,7 +11,7 @@ fails = []
 def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{str(detail)[:500]}]" if detail and not ok else ""))
     if not ok: fails.append(name)
-cfg = json.loads((ROOT / "config/company.json").read_text())
+cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
 
 # ---- hybrid pricing: seats AND a volume with an allowance
 H = {"usage": {"value_basis": "both", "has_allowance": True, "volume_unit": "events ingested"}}
@@ -40,7 +40,7 @@ check("plural_word never doubles a plural", common.plural_word("widgets") == "wi
       and common.plural_word("box") == "boxes" and common.plural_word("entity") == "entities" and si.plural("widgets") == "widgets")
 check("a unit typed as 'agent widgets' is stored singular 'agent widget', plural 'agent widgets'", si.p_unit("agent widgets", {}) == {"singular": "agent widget", "plural": "agent widgets"} and si.p_unit("widget", {}) == {"singular": "widget", "plural": "widgets"})
 check("singular_word", common.singular_word("agent widgets") == "agent widget" and common.singular_word("entities") == "entity" and common.singular_word("status") == "status")
-src = (ROOT / "scripts/setup_interview.py").read_text()
+src = (ROOT / "scripts/setup_interview.py").read_text(encoding="utf-8")
 check("the spend line reads 'The most the brief may spend'", "The most the brief may spend" in src and "- Most the brief" not in src)
 
 # ---- list answers
@@ -58,7 +58,7 @@ check("a derived category never gets 'questions'", "questions" not in si.derive_
 
 # ---- Red sentence
 S = common.red_sentence()
-check("the Red sentence is built from config and matches the README", S in (ROOT / "README.md").read_text(), S)
+check("the Red sentence is built from config and matches the README", S in (ROOT / "README.md").read_text(encoding="utf-8"), S)
 check("why: a Red account names its real band and the Red sentence", "the risk band is orange (score 61.0)" in why.cause_text("risk", {"risk_band": "orange", "risk_score": 61.0, "status": "red"}, cfg)
       and S in why.cause_text("risk", {"risk_band": "orange", "risk_score": 61.0, "status": "red"}, cfg))
 

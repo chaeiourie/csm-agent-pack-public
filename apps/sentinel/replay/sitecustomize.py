@@ -24,7 +24,7 @@ if os.environ.get("SENTINEL_OFFLINE") == "1":
     def _note(what):
         if _LOG:
             try:
-                with open(_LOG, "a") as fh:
+                with open(_LOG, "a", encoding="utf-8") as fh:
                     fh.write(what + "\n")
             except OSError:
                 pass

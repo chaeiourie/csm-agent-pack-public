@@ -10,5 +10,5 @@ def check(name, ok, detail=""):
     if not ok: fails.append(name)
 r = subprocess.run([sys.executable, "scripts/make_send_request.py", "--help"], cwd=ROOT, capture_output=True, text=True)
 check("make_send_request.py --help prints its usage and no traceback", "Usage:" in (r.stdout + r.stderr) and "Traceback" not in r.stderr, r.stderr[-300:])
-check("the briefing refusal explains knock-on moves", "pushes down a place" in (ROOT / "scripts/briefing.py").read_text())
+check("the briefing refusal explains knock-on moves", "pushes down a place" in (ROOT / "scripts/briefing.py").read_text(encoding="utf-8"))
 sys.exit(1 if fails else 0)

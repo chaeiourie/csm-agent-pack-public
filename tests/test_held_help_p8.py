@@ -34,7 +34,7 @@ check("every reason carries the words, what to add and how to re-run",
 
 # ---- the scribe applies the gates only where a draft would really be filed in a mailbox
 def run_status(email_mode, profile, **hdr):
-    tmp = Path(tempfile.mkdtemp()); (tmp / "drafts/2026-11-28").mkdir(parents=True); (tmp / "drafts/2026-11-28/A1-x.md").write_text("x")
+    tmp = Path(tempfile.mkdtemp()); (tmp / "drafts/2026-11-28").mkdir(parents=True); (tmp / "drafts/2026-11-28/A1-x.md").write_text("x", encoding="utf-8")
     perms = {"profile": profile, "capabilities": {"email.draft": email_mode}}
     oR, oL, oP, oN, oS = scribe.ROOT, scribe.load_json, scribe.draft_lib.parse_draft, scribe.draft_lib.is_internal_note, scribe.draft_lib.sha
     try:
@@ -73,7 +73,7 @@ check("confirm refuses without an interactive terminal", r.returncode != 0 and "
 CR.accounts = lambda: accs
 tmp = Path(tempfile.mkdtemp()); CR.FINAL = tmp / "c.json"; CR.PROPOSED = tmp / "p.json"
 PROP = {"accounts": {"A1": {"recipients": {"a@ok.com": {"name": "Ann"}}}}}
-CR.load_json = lambda p, d=None: PROP if p == "state/confirmed_recipients.proposed.json" else ({"accounts": json.loads(CR.FINAL.read_text())["accounts"]} if p == "state/confirmed_recipients.json" and CR.FINAL.exists() else CONF.get(p, d))
+CR.load_json = lambda p, d=None: PROP if p == "state/confirmed_recipients.proposed.json" else ({"accounts": json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"]} if p == "state/confirmed_recipients.json" and CR.FINAL.exists() else CONF.get(p, d))
 class TTY(io.StringIO):
     def isatty(self): return True
 oi, osi, oso = builtins.input, sys.stdin, sys.stdout
@@ -84,11 +84,11 @@ try:
     wrote_wrong = CR.FINAL.exists(); builtins.input = lambda prompt="": "1"; CR.cmd_confirm("A1")
 finally:
     builtins.input, sys.stdin, sys.stdout = oi, osi, oso
-check("confirm: a wrong number confirms nothing; the right one writes that account's list only", wrong and not wrote_wrong and list(json.loads(CR.FINAL.read_text())["accounts"]) == ["A1"] and list(json.loads(CR.FINAL.read_text())["accounts"]["A1"]["recipients"]) == ["a@ok.com"])
-CR.cmd_revoke("A1"); check("revoke removes the list and P8 holds again", json.loads(CR.FINAL.read_text())["accounts"] == {})
+check("confirm: a wrong number confirms nothing; the right one writes that account's list only", wrong and not wrote_wrong and list(json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"]) == ["A1"] and list(json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"]["A1"]["recipients"]) == ["a@ok.com"])
+CR.cmd_revoke("A1"); check("revoke removes the list and P8 holds again", json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"] == {})
 
 # ---- state/confirmed_recipients.json is protected from agents (settings.json and the hook)
-deny = json.loads((ROOT / ".claude/settings.json").read_text())["permissions"]["deny"]
+deny = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
 check("settings.json denies Edit and Write on the confirmed recipient list", "Edit(state/confirmed_recipients.json)" in deny and "Write(state/confirmed_recipients.json)" in deny)
 r = subprocess.run([sys.executable, str(ROOT / ".claude/hooks/path_guard.py")], input=json.dumps({"tool_name": "Bash", "tool_input": {"command": "echo x > state/confirmed_recipients.json"}, "cwd": str(ROOT), "agent_type": "risk-sentinel", "agent_id": "a"}), capture_output=True, text=True)
 check("the shell guard refuses it for a subagent", r.returncode == 2)
@@ -102,7 +102,7 @@ hl = {"counts": {"green": 1}, "accounts": {"A": {"status": "green", "label": "Gr
 oL = scribe.load_json
 scribe.load_json = lambda p, d=None: hl if p.startswith("state/health/") else oL(p, d)
 try:
-    txt = scribe.digest_text("2026-11-28", {"csm": {"name": "X"}}, {"actions": [], "counts": {"actions": 0}}, [], [], [], {}, "")
+    txt = scribe.digest_text("2026-11-28", {"csm": {"name": "X"}, "drafts": {"stale_after_days": 7}}, {"actions": [], "counts": {"actions": 0}}, [], [], [], {}, "")
 finally: scribe.load_json = oL
 check("digest: the same share carries the derived label", "30.0% of the portfolio's ARR (derived)" in txt, [l for l in txt.split("\n") if "champion" in l])
 

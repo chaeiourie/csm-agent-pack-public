@@ -25,15 +25,15 @@ def start(): return run("scripts/start.py")
 
 rc, disc_src = run("-c", "import sys; sys.path.insert(0, 'scripts'); import history_store as h; sys.stdout.write(h.DISCLOSURE)")
 disclosure = disc_src.strip()
-check("the copy's history config starts unset and off", json.loads((tmp / "config/history.json").read_text())["store"]["mode"] == "unset"
-      and json.loads((tmp / "config/history.json").read_text())["enabled"] is False)
+check("the copy's history config starts unset and off", json.loads((tmp / "config/history.json").read_text(encoding="utf-8"))["store"]["mode"] == "unset"
+      and json.loads((tmp / "config/history.json").read_text(encoding="utf-8"))["enabled"] is False)
 check("the disclosure can be read from the copy", rc == 0 and "YOUR OWN FOLDER" in disclosure, disc_src[:200])
 
 # 0. the demo: no history choice at all, one plain line (history.py refuses a folder there)
 rc, out = start()
 check("demo: start runs to the end and prints one plain history line, not the disclosure", rc == 0 and "STOP" not in out and disclosure not in out
       and "History: none kept for the demo, and nothing to choose" in out, out[:600])
-cfgp = tmp / "config/company.json"; c = json.loads(cfgp.read_text()); c["profile"] = "own"; cfgp.write_text(json.dumps(c, indent=1))   # from here on, a copy set up for a company
+cfgp = tmp / "config/company.json"; c = json.loads(cfgp.read_text(encoding="utf-8")); c["profile"] = "own"; cfgp.write_text(json.dumps(c, indent=1), encoding="utf-8")   # from here on, a copy set up for a company
 
 # 1. nothing chosen: the disclosure, in full, near the top
 rc, out = start()
@@ -60,22 +60,22 @@ check("it prints the one-line 'History: on' form for runtime_branch", "History: 
 check("it no longer prints the disclosure or the unset line", disclosure not in out and "No history is kept until you choose" not in out)
 
 # 4. the choice recorded as off
-cfg = json.loads((tmp / "config/history.json").read_text()); cfg["enabled"] = False
-(tmp / "config/history.json").write_text(json.dumps(cfg, indent=1) + "\n")
+cfg = json.loads((tmp / "config/history.json").read_text(encoding="utf-8")); cfg["enabled"] = False
+(tmp / "config/history.json").write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
 rc, out = start()
 check("a chosen mode that is switched off prints 'History: off'", rc == 0 and "History: off" in out and "History: on" not in out, out[-200:])
 
 # 5. the command files point at the commands
 cmd = ROOT / ".claude/commands"
 for name in ("start", "connect"):
-    text = (cmd / f"{name}.md").read_text()
+    text = (cmd / f"{name}.md").read_text(encoding="utf-8")
     check(f"/{name} runs scripts/history.py status as its first step", "Where the history is kept" in text and "python3 scripts/history.py status" in text)
 check("/daily-scan names compute_trends.py and history_pack.py",
-      "scripts/compute_trends.py" in (cmd / "daily-scan.md").read_text() and "scripts/history_pack.py" in (cmd / "daily-scan.md").read_text())
+      "scripts/compute_trends.py" in (cmd / "daily-scan.md").read_text(encoding="utf-8") and "scripts/history_pack.py" in (cmd / "daily-scan.md").read_text(encoding="utf-8"))
 check("/connect names the Tableau stacks and join_report.py",
-      "config/stacks/tableau.json" in (cmd / "connect.md").read_text() and "scripts/join_report.py" in (cmd / "connect.md").read_text())
+      "config/stacks/tableau.json" in (cmd / "connect.md").read_text(encoding="utf-8") and "scripts/join_report.py" in (cmd / "connect.md").read_text(encoding="utf-8"))
 
-st_md, cn_md, su_md = ((cmd / f).read_text() for f in ("start.md", "connect.md", "setup.md"))
+st_md, cn_md, su_md = ((cmd / f).read_text(encoding="utf-8") for f in ("start.md", "connect.md", "setup.md"))
 check("/start and /connect step 1: a DEMO line means no history question in the demo", all('starting "DEMO:"' in x and "say nothing about history" in x for x in (st_md, cn_md)))
 check("/start: a stop that names the history store is fixed with choose folder --start-empty, not /connect",
       "A stop that names the history store is fixed with python3 scripts/history.py choose folder <a new full path> --start-empty, not /connect." in st_md)

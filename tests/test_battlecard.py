@@ -19,23 +19,23 @@ tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "schemas", "signals", "playbooks", "data/inbox", "site"): shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
-def js(rel): p = tmp / rel; return json.loads(p.read_text()) if p.is_file() else None
-day = json.loads((tmp / "config/company.json").read_text())["today_override"]
+def js(rel): p = tmp / rel; return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 
 # a fixture week: the committed three cards, one card with a field missing, one card nobody lists, one card of an excluded vendor
-wp = tmp / "data/inbox/brief/week.json"; week = json.loads(wp.read_text()); cards = week["cards"]
+wp = tmp / "data/inbox/brief/week.json"; week = json.loads(wp.read_text(encoding="utf-8")); cards = week["cards"]
 del cards[1]["next_step"]
 cards.append({**cards[0], "id": "brief-fx-nobody", "vendor": "Nowhere Systems", "title": "Nowhere Systems card nobody lists", "talk_track": "NOBODYTALK a sentence that only that card has in it today.", "customer_question": "NOBODYQUESTION?"})
 cards.append({**cards[0], "id": "brief-fx-ombrix", "vendor": "Ombrix", "title": "Ombrix card from an excluded vendor", "talk_track": "TRIOTALK a sentence that only the excluded card has in it today.", "customer_question": "TRIOQUESTION?"})
-wp.write_text(json.dumps(week, indent=1))
-excluded = json.loads((tmp / "config/company.json").read_text()).get("excluded_vendors") or []
+wp.write_text(json.dumps(week, indent=1), encoding="utf-8")
+excluded = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")).get("excluded_vendors") or []
 check("fixture: Ombrix is in excluded_vendors", "Ombrix" in [x["name"] if isinstance(x, dict) else x for x in excluded])
 
 rc, o1 = run("scripts/ingest.py"); rc2, o2 = run("scripts/compute_metrics.py")
 for p in (tmp / "data/accounts").glob("*.json"):      # one account lists the excluded vendor, so only the exclusion keeps its card out
-    a = json.loads(p.read_text())
-    if a["name"] == "Wombat Burrow Irrigation": a["competitors_present"] = list(a.get("competitors_present") or []) + ["Ombrix"]; p.write_text(json.dumps(a))
-accs = {json.loads(p.read_text())["account_id"]: json.loads(p.read_text()) for p in (tmp / "data/accounts").glob("*.json")}
+    a = json.loads(p.read_text(encoding="utf-8"))
+    if a["name"] == "Wombat Burrow Irrigation": a["competitors_present"] = list(a.get("competitors_present") or []) + ["Ombrix"]; p.write_text(json.dumps(a), encoding="utf-8")
+accs = {json.loads(p.read_text(encoding="utf-8"))["account_id"]: json.loads(p.read_text(encoding="utf-8")) for p in (tmp / "data/accounts").glob("*.json")}
 for k in ("adoption", "risk"):
     c = tmp / f"signals/{k}/{day}.candidates.jsonl"
     if c.is_file() and not (tmp / f"signals/{k}/{day}.jsonl").is_file(): shutil.copy(c, tmp / f"signals/{k}/{day}.jsonl")
@@ -43,8 +43,8 @@ rc3, o3 = run("scripts/compute_risk.py", "score"); rc4, o4 = run("scripts/rank_a
 rc6, o6 = run("scripts/brief_match.py"); rc7, o7 = run("scripts/build_board.py"); rc8, o8 = run("scripts/weekly_page.py")
 check("the pipeline runs in the copy (ingest to weekly page)", rc == rc2 == rc3 == rc4 == rc5 == rc6 == rc7 == rc8 == 0, (o1 + o2 + o3 + o4 + o5 + o6 + o7 + o8)[-400:])
 
-week = json.loads(wp.read_text()); raw = {c["id"]: c for c in week["cards"]}
-match = js(f"state/brief/{day}.match.json"); page = (tmp / "site/weekly.html").read_text(); pj = js(f"state/weekly/{day}.page.json"); board = js(f"state/board/{day}.json"); board_html = (tmp / "site/board.html").read_text()
+week = json.loads(wp.read_text(encoding="utf-8")); raw = {c["id"]: c for c in week["cards"]}
+match = js(f"state/brief/{day}.match.json"); page = (tmp / "site/weekly.html").read_text(encoding="utf-8"); pj = js(f"state/weekly/{day}.page.json"); board = js(f"state/board/{day}.json"); board_html = (tmp / "site/board.html").read_text(encoding="utf-8")
 mrows = {i["id"]: i for i in match["items"]}
 FIELDS = ("customer_question", "talk_track", "counter_arguments", "why_it_matters", "next_step", "link", "text_source")
 src = lambda c: list(c["sources"].values()) if isinstance(c.get("sources"), dict) else (c.get("sources") or None)
@@ -104,9 +104,9 @@ for nm, t in (("as_text", txt), ("fact_sheet.py", sheet_out), ("battlecard.py", 
     check(f"prep section ({nm}): the label is the line directly under the section title, before the card title", L[i + 1] == LABEL and next(k for k, l in enumerate(L) if l.startswith("Card: ")) > i + 1)
     check(f"prep section ({nm}): the text_source line is kept", any(l.startswith("Text source: ") for l in L[i:]))
 for f in ("meeting-prep", "brief-match"):
-    t = (ROOT / f".claude/skills/{f}/SKILL.md").read_text()
+    t = (ROOT / f".claude/skills/{f}/SKILL.md").read_text(encoding="utf-8")
     check(f"skill {f}: describes the battle card section, the label and 'never customer-facing'", "battle card" in t.lower() and LABEL in t and re.search(r"never (used in )?customer", t, re.I) is not None)
-t = (ROOT / ".claude/agents/engagement-drafter.md").read_text()
+t = (ROOT / ".claude/agents/engagement-drafter.md").read_text(encoding="utf-8")
 check("agent engagement-drafter: copies the card into the prep sheet, never into customer text", "Battle card for this account" in t and LABEL in t and "Never use it in customer-facing text" in t)
 
 # ---- guard a: one way only; no account text in a card
@@ -114,9 +114,9 @@ terms = {a["account_id"] for a in accs.values()} | {a["name"] for a in accs.valu
 shown_text = json.dumps([{k: v for k, v in b.items() if k != "label"} for b in blocks] + [b for a in bacc.values() for b in a["battle_cards"]])
 check("(a) no account id or account name from data/accounts appears in any card text shown", not [t for t in terms if t and t in shown_text.replace(LABEL, "")], str([t for t in terms if t in shown_text][:3]))
 WRITE = re.compile(r"write_text|write_bytes|open\([^)]*[\"'][wax]b?[\"']|shutil\.(copy|move|rmtree)|os\.(remove|rename|unlink)|\.unlink|\.mkdir|git\W+(push|commit|checkout|branch|tag|update-ref|reset|merge|rebase)|\"push\"|'push'", re.I)
-bad = [f"{p.name}:{n}" for p in sorted((ROOT / "scripts").glob("*.py")) for n, l in enumerate(p.read_text().splitlines(), 1) if re.search(r"apps/sentinel|sentinel-state|SENTINEL", l) and WRITE.search(l)]
+bad = [f"{p.name}:{n}" for p in sorted((ROOT / "scripts").glob("*.py")) for n, l in enumerate(p.read_text(encoding="utf-8").splitlines(), 1) if re.search(r"apps/sentinel|sentinel-state|SENTINEL", l) and WRITE.search(l)]
 check("(a) no line in scripts/ that names apps/sentinel or the sentinel-state branch also writes, pushes or checks out", not bad, str(bad))
-pushes = [p.name for p in sorted((ROOT / "scripts").glob("*.py")) if re.search(r"git\W+push|\"push\"", p.read_text()) and p.name != "test_battlecard.py"]
+pushes = [p.name for p in sorted((ROOT / "scripts").glob("*.py")) if re.search(r"git\W+push|\"push\"", p.read_text(encoding="utf-8")) and p.name != "test_battlecard.py"]
 check("(a) no script pushes anything to any git remote", not pushes, str(pushes))
 def tree_hash():
     h = hashlib.sha256()
@@ -139,7 +139,7 @@ check("(d) battlecard.by_account also drops an excluded card handed to it", "bri
 # ---- guard c: not in customer emails (D22), in the real repository like test_drafts
 from case_lib import by_name, contact, fid, write_draft, RES, SIG
 mang = by_name("Mangrove Fibre Installs"); s = draft_lib.fact_sheet(mang["account_id"], day); c = contact(mang)
-real = json.loads((ROOT / "data/inbox/brief/week.json").read_text())["cards"][0]
+real = json.loads((ROOT / "data/inbox/brief/week.json").read_text(encoding="utf-8"))["cards"][0]
 out_dir = Path(tempfile.mkdtemp()) / day
 def draft(name, add="", play="training-invite", **kw):
     body = (f"Hi {c['first_name']},\n\nIf anyone on your team at {mang['name']} is newer to Tallyroot Dispatch, the self-paced introductory course is a good place to start and costs nothing: {RES['res-tallyroot-100']['url']}{add}\n\n"
@@ -159,7 +159,7 @@ check("(c) the comparison ignores case and punctuation", d21(p)["result"] == "fa
 rc, out = subprocess.run([sys.executable, "scripts/draft_checks.py", str(p)], cwd=ROOT, capture_output=True, text=True).returncode, subprocess.run([sys.executable, "scripts/draft_checks.py", str(p)], cwd=ROOT, capture_output=True, text=True).stdout
 check("(c) draft_checks.py prints the D22 failure and calls the draft a FAIL", "FAIL  D22" in out and "Mechanical checks alone make this a FAIL" in out, out[-300:])
 hdr = {"kind": "internal_note", "audience": "ae", "account_id": mang["account_id"], "subject": "s"}
-note = out_dir / f"{mang['account_id']}-internal-ae.md"; note.write_text("```json\n" + json.dumps(hdr) + "\n```\n---\nFor the AE: " + real["talk_track"] + "\n")
+note = out_dir / f"{mang['account_id']}-internal-ae.md"; note.write_text("```json\n" + json.dumps(hdr) + "\n```\n---\nFor the AE: " + real["talk_track"] + "\n", encoding="utf-8")
 try: res = draft_lib.check_draft(note); check("(c) an internal note is not held to D22 (it is for colleagues, not the customer)", not any(x["check"].startswith("D22") for x in res["checks"]))
 except Exception as e_: check("(c) an internal note is not held to D22", False, str(e_))
 check("(c) sentence rule: eight words or more, normalised", battlecard.sentences("Too short here. This one has exactly eight words in it, yes.") == ["this one has exactly eight words in it yes"])

@@ -53,7 +53,7 @@ def request_digest(req):
     return hashlib.sha256(json.dumps(req, sort_keys=True).encode()).hexdigest()
 
 def parse_draft(path):
-    text = Path(path).read_text()
+    text = Path(path).read_text(encoding="utf-8")
     m = re.match(r"\s*```json\s*\n(.*?)\n```\s*\n-{3,}\s*\n(.*)\Z", text, re.S)
     if not m: raise ValueError("draft must start with a ```json header block, then a line of ---, then the body")
     return json.loads(m.group(1)), m.group(2).strip()
@@ -186,7 +186,7 @@ def check_internal_note(path, h, body, rec):
     sheet_path = Path(path).parent / f"{aid}.facts.json"
     if not sheet_path.is_file(): rec("D4 fact sheet present", "fail", f"{sheet_path.name} missing: run python3 scripts/fact_sheet.py --account {aid}")
     else:
-        sheet = json.loads(sheet_path.read_text()); by_id = {f["id"]: f for f in sheet["facts"]}
+        sheet = json.loads(sheet_path.read_text(encoding="utf-8")); by_id = {f["id"]: f for f in sheet["facts"]}
         unknown = [i for i in h.get("facts_used", []) if i not in by_id]; used = [by_id[i] for i in h.get("facts_used", []) if i in by_id]
         rec("D4 every facts_used id exists on the fact sheet", "fail" if unknown else "ok", f"unknown ids: {unknown}" if unknown else "")
         rec_people(rec, text, sheet, h.get("facts_used", []))
@@ -222,10 +222,10 @@ def check_internal_note(path, h, body, rec):
     if re.search(r"no date given|no date available|date not given", text, re.I):
         rec("N6 no 'no date given' line", "warn", "the note prints 'no date given': when no date is available, leave the 'By when' line out instead")
     if h.get("deck"):      # a review deck travels with an internal note to the CSM (audience self): the deck rules apply to it as to any deck
-        sp = Path(path).parent / f"{aid}.facts.json"; sheet = json.loads(sp.read_text()) if sp.is_file() else None
+        sp = Path(path).parent / f"{aid}.facts.json"; sheet = json.loads(sp.read_text(encoding="utf-8")) if sp.is_file() else None
         deck_n = deck_checks(h, aid, sheet, a["segment"], rec)
         plan = Path(path).parent / f"{aid}.plan.md"
-        said = [WORDNUM.get(x.lower(), int(x) if x.isdigit() else None) for x in SLIDES.findall(body + ("\n" + plan.read_text() if plan.is_file() else ""))]
+        said = [WORDNUM.get(x.lower(), int(x) if x.isdigit() else None) for x in SLIDES.findall(body + ("\n" + plan.read_text(encoding="utf-8") if plan.is_file() else ""))]
         wrong = sorted({n for n in said if n is not None and n not in (deck_n or {0})})
         if said: rec("D20 the slide count stated in the plan and the note matches the deck", "fail" if wrong else "ok", f"text says {wrong} slides; the deck has {sorted(deck_n) if deck_n else 'no deck file'}" if wrong else "")
 
@@ -676,7 +676,7 @@ def deck_checks(h, aid, sheet, segment, rec):
     import render_deck
     dp = ROOT / h["deck"]
     if not dp.is_file(): rec("D19 the deck named in the header exists", "fail", f"{h['deck']} not found"); return None
-    spec = json.loads(dp.read_text()); kind = render_deck.kind_of(spec)
+    spec = json.loads(dp.read_text(encoding="utf-8")); kind = render_deck.kind_of(spec)
     probs = render_deck.problems(spec, sheet, has_open_risk=render_deck.growth_closed(sheet) if sheet else False)
     deck_n = {len(spec.get("slides", [])), len([x for x in spec.get("slides", []) if x.get("type") != "appendix"])}      # a count stated for the customer copy or for the CSM's copy is true
     rec("D19 the deck is valid: two to four slides, evidenced numbers, shape allowed", "fail" if probs else "ok", "; ".join(probs))
@@ -721,26 +721,26 @@ def judgement_checks(path, h, body, rec):
     Neither judges quality; the verifier reads the plan and the draft for that."""
     aid = h.get("account_id"); plan = path.parent / f"{aid}.plan.md"
     if plan.is_file():      # no plan beside the draft (a hand-made file, a fixture): nothing to read, so nothing is recorded
-        ptxt = plan.read_text(); miss = [s for s, pat in PLAN_SECTIONS if not re.search(pat, ptxt, re.I | re.M)]
+        ptxt = plan.read_text(encoding="utf-8"); miss = [s for s, pat in PLAN_SECTIONS if not re.search(pat, ptxt, re.I | re.M)]
         rec("D26 the plan weighs the playbook against the account", "fail" if miss else "ok", f"the plan lacks: {miss}. It needs a 'Playbook suggestion' section, a 'My read of the account' section (internal signals, the weekly brief and the public profile, or 'not available' for each), a 'Sources weighed' section, and a line 'Decision: followed | adapted | departed' with the reason" if miss else "")
     src = ""
     play = h.get("play")
     if play and (ROOT / "playbooks" / f"{play}.md").is_file():
         pb = check_playbooks.load(play); src += " " + (pb or {}).get("guidance", "")
     skill = ROOT / ".claude/skills/draft-email/SKILL.md"
-    ex = re.search(r"````text\n.*?\n---\n(.*?)\n````", skill.read_text(), re.S) if skill.is_file() and not is_internal_note(h) else None      # the skill's customer example body; an internal note's layout is mandated, so its example is not a source
+    ex = re.search(r"````text\n.*?\n---\n(.*?)\n````", skill.read_text(encoding="utf-8"), re.S) if skill.is_file() and not is_internal_note(h) else None      # the skill's customer example body; an internal note's layout is mandated, so its example is not a source
     if ex: src += " " + ex.group(1)
     shared = sorted(_runs(_words(split_internal(body)[0] if is_internal_note(h) else body)) & _runs(_words(src)))
     rec("D27 the wording is the drafter's own, not copied from the playbook or the skill's example", "fail" if shared else "ok", f"{len(shared)} run(s) of {COPY_WORDS} or more words copied, e.g. '{shared[0]}'" if shared else "")
     if h.get("deck") and (ROOT / h["deck"]).is_file():      # the deck's own words: not a run copied from a deck skill's worked example
         import render_deck
-        spec = json.loads((ROOT / h["deck"]).read_text()); dwords = []
+        spec = json.loads((ROOT / h["deck"]).read_text(encoding="utf-8")); dwords = []
         for sl in spec.get("slides") or []:
             for t in render_deck.slide_texts(sl): dwords += _words(t) + ["|"]
         ex_src = ""; pat = re.compile(r'"(?:heading|bullets|label|note|value|title|subtitle|items)"\s*:\s*(\[[^\]]*\]|"[^"]*")')
         for sk in ("deck-builder", "qbr-builder", "meeting-deck", "leave-behind"):
             f = ROOT / ".claude/skills" / sk / "SKILL.md"
-            if f.is_file(): ex_src += " ".join(pat.findall(f.read_text())) + " "
+            if f.is_file(): ex_src += " ".join(pat.findall(f.read_text(encoding="utf-8"))) + " "
         dshared = sorted(r for r in _runs(dwords) & _runs(_words(ex_src)) if "|" not in r)
         rec("D27b the deck's wording is the drafter's own, not copied from a deck skill's worked example", "fail" if dshared else "ok", f"{len(dshared)} run(s) of {COPY_WORDS} or more words copied, e.g. '{dshared[0]}'" if dshared else "")
 
@@ -778,7 +778,7 @@ def check_draft(path):
     rec("D3 nothing from any other customer (names, domains, people)", "fail" if leaks else "ok", "; ".join(leaks))
     # facts
     sheet_path = path.parent / f"{aid}.facts.json"
-    sheet = json.loads(sheet_path.read_text()) if sheet_path.is_file() else None
+    sheet = json.loads(sheet_path.read_text(encoding="utf-8")) if sheet_path.is_file() else None
     if sheet is None: rec("D4 fact sheet present", "fail", f"{sheet_path.name} missing: run python3 scripts/fact_sheet.py --account {aid}")
     else:
         by_id = {f["id"]: f for f in sheet["facts"]}
@@ -789,7 +789,7 @@ def check_draft(path):
         rec_people(rec, text, sheet, h.get("facts_used", []), h.get("to"))
         csm_quote_check(text, used, rec)
         rec("D4b no figure from a fact marked not customer-safe appears in the text", "fail" if unsafe else "ok", "; ".join(unsafe))
-        web = (ROOT / sheet["web_profile"]).read_text() if sheet.get("web_profile") and (ROOT / sheet["web_profile"]).is_file() else ""
+        web = (ROOT / sheet["web_profile"]).read_text(encoding="utf-8") if sheet.get("web_profile") and (ROOT / sheet["web_profile"]).is_file() else ""
         bad_web = [w.get("claim", "")[:60] for w in h.get("web_facts", []) if not web or w.get("url", "") not in web or not nums(w.get("claim", "")) <= nums(web)]
         rec("D5 every web fact cites a page in the saved public profile and its figures are on that page", "fail" if bad_web else "ok", "; ".join(bad_web))
         allowed = set().union(*[nums(f["text"]) for f in used]) if used else set()
@@ -814,7 +814,7 @@ def check_draft(path):
             ok = any(re.search(r"partner|distributor|" + re.escape((a.get("partner_name") or "~~").split(" (")[0]), x, re.I) for x in h.get("csm_must_check", []))
             rec("D9 a commercial draft on a partner-led, distributor or unknown-channel account tells the CSM to align with the partner first", "ok" if ok else "fail",
                 "" if ok else f"channel is {a.get('channel_model')}; csm_must_check must say to align with {a.get('partner_name') or 'the partner'} before sending")
-        dtext = json.dumps(json.loads((ROOT / h["deck"]).read_text())) if h.get("deck") and (ROOT / h["deck"]).is_file() else ""
+        dtext = json.dumps(json.loads((ROOT / h["deck"]).read_text(encoding="utf-8"))) if h.get("deck") and (ROOT / h["deck"]).is_file() else ""
         tp = trend_phrases(text + "\n" + dtext)
         if tp and not any(f.get("kind") in ("trend", "win") for f in used):
             rec("D23 a trend claim needs a trend fact with two dated points in facts_used", "fail", f"the text says {tp} but facts_used lists no fact of kind trend or win. A trend needs a trend fact with two dated points (a win fact also counts): list one, or state only today's figure.")
@@ -851,7 +851,7 @@ def check_draft(path):
     # deck
     deck_n = deck_checks(h, aid, sheet, a["segment"], rec)
     plan = path.parent / f"{aid}.plan.md"
-    said = [WORDNUM.get(x.lower(), int(x) if x.isdigit() else None) for x in SLIDES.findall(body + ("\n" + plan.read_text() if plan.is_file() else ""))]
+    said = [WORDNUM.get(x.lower(), int(x) if x.isdigit() else None) for x in SLIDES.findall(body + ("\n" + plan.read_text(encoding="utf-8") if plan.is_file() else ""))]
     wrong = sorted({n for n in said if n is not None and n not in (deck_n or {0})})    # "no deck (0 slides)" is true when there is no deck
     if said: rec("D20 the slide count stated in the plan and the email matches the deck", "fail" if wrong else "ok", f"text says {wrong} slides; the deck has {sorted(deck_n) if deck_n else 'no deck file'}" if wrong else "")
     judgement_checks(path, h, body, rec)

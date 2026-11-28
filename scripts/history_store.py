@@ -79,7 +79,7 @@ def _safe(aid): return re.sub(r"[^A-Za-z0-9_.-]", "_", str(aid))
 def _acct_path(aid): return root() / "accounts" / f"{_safe(aid)}.json"
 def _write(p, obj):
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(p.name + ".tmp"); tmp.write_text(json.dumps(obj, indent=1) + "\n"); tmp.replace(p)
+    tmp = p.with_name(p.name + ".tmp"); tmp.write_text(json.dumps(obj, indent=1) + "\n", encoding="utf-8"); tmp.replace(p)
 def _h(*parts): return "h-" + hashlib.sha1("|".join(str(p or "") for p in parts).encode()).hexdigest()[:10]
 def contact_ref(email): return "c-" + hashlib.sha1(str(email).strip().lower().encode()).hexdigest()[:10]
 def _text(s): return EMAIL.sub("[email]", first_words(s or "", 40))
@@ -94,7 +94,7 @@ def manifest():
 
 def load_json_abs(p):
     p = Path(p)
-    return json.loads(p.read_text()) if p.is_file() else None
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
 
 def check_profile(m=None):
     """Raise StoreRefused when this store belongs to another portfolio profile."""
@@ -128,7 +128,7 @@ def store_summary(path):
     d = Path(path) / "accounts"; files = sorted(d.glob("*.json")) if d.is_dir() else []
     ds = []
     for f in files:
-        try: a = json.loads(f.read_text())
+        try: a = json.loads(f.read_text(encoding="utf-8"))
         except Exception: continue
         ds += [p["date"] for k in SERIES for p in (a.get("series") or {}).get(k) or []]
     return len(files), (min(ds) if ds else None), (max(ds) if ds else None)
@@ -136,8 +136,8 @@ def store_summary(path):
 def _note_started():
     """Folder mode only: record that the store was started, so a vanished folder is noticed later."""
     if os.environ.get("CSM_HISTORY_DIR") or mode() != "folder" or config()["store"].get("started_on"): return
-    f = ROOT / CONFIG; cfg = json.loads(f.read_text()) if f.is_file() else json.loads(json.dumps(DEFAULTS))
-    cfg.setdefault("store", {})["started_on"] = today().isoformat(); f.write_text(json.dumps(cfg, indent=1) + "\n")
+    f = ROOT / CONFIG; cfg = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else json.loads(json.dumps(DEFAULTS))
+    cfg.setdefault("store", {})["started_on"] = today().isoformat(); f.write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
 
 def _say(msg): print(f"history store: {msg}")
 
@@ -155,7 +155,7 @@ def load_account(aid):
 
 def _all_accounts():
     d = root() / "accounts"
-    return [json.loads(p.read_text()) for p in sorted(d.glob("*.json"))] if d.is_dir() else []
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(d.glob("*.json"))] if d.is_dir() else []
 
 def telemetry_history(aid):
     """The stored telemetry points for one account, oldest first, each keeping its origin. [] when there are none."""
@@ -439,7 +439,7 @@ def export_csv(out_dir=None):
             rows = [{"account_id": a["account_id"], **r} for a in _all_accounts() for r in a[kind].get(k) or []]
             cols = ["account_id"] + sorted({c for r in rows for c in r if c != "account_id"}, key=lambda c: (c not in ("date", "id"), c))
             f = d / f"{k}.csv"
-            with f.open("w", newline="") as fh:
+            with f.open("w", newline="", encoding="utf-8") as fh:
                 w = csv.DictWriter(fh, fieldnames=cols); w.writeheader()
                 for r in rows: w.writerow({c: cell(r.get(c)) for c in cols})
             files.append(str(f))

@@ -20,15 +20,15 @@ for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/me
 (tmp / "state").mkdir()
 for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / f, tmp / "state" / f)
 shutil.copytree(ROOT / "state/risk", tmp / "state/risk")
-day = json.loads((tmp / "config/company.json").read_text())["today_override"]
-(tmp / "state").mkdir(exist_ok=True); (tmp / "state/run_costs.jsonl").open("a").write(json.dumps({"date": day, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses to finish a day with no cost record
+day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
+(tmp / "state").mkdir(exist_ok=True); (tmp / "state/run_costs.jsonl").open("a", encoding="utf-8").write(json.dumps({"date": day, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses to finish a day with no cost record
 shutil.copytree(tmp / "evals/runs" / day / "drafter", tmp / "drafts" / day)
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
-def js(rel): return json.loads((tmp / rel).read_text())
+def js(rel): return json.loads((tmp / rel).read_text(encoding="utf-8"))
 def write_wins(rows, name=f"{day}.jsonl"):
     p = tmp / "signals/wins" / name; p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text("".join(json.dumps(r) + "\n" for r in rows)); return p
+    p.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8"); return p
 def clear():
     shutil.rmtree(tmp / "signals/wins", ignore_errors=True)
 def pipeline():
@@ -43,7 +43,7 @@ def win(aid, name, tid="W-01", play="momentum-recognise", status="confirmed", n=
 # ---- baseline: no wins files at all
 ok, tail = pipeline(); check("baseline: ranking, status, board and scribe run with no wins files", ok, tail)
 q0, h0 = js("actions/queue.json"), js(f"state/health/{day}.json")
-board0 = (tmp / "site/board.html").read_text(); digest0 = (tmp / f"outbox/slack/{day}/digest.md").read_text()
+board0 = (tmp / "site/board.html").read_text(encoding="utf-8"); digest0 = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
 check("no wins files: an empty wins list, no wins in the counts of actions, no waiting line about wins", q0["wins"] == [] and "wins" not in q0["waiting"] and q0["counts"]["actions"] == len(q0["actions"]))
 check("no wins files: no Good news on the board or in the digest", "Good news" not in board0 and "Good news" not in digest0)
 check("every account row has a wins list, empty with no wins", all(v["wins"] == [] for v in h0["accounts"].values()))
@@ -60,7 +60,7 @@ import rank_actions, check_playbooks, plain  # noqa: E402  (the copy's scripts)
 write_wins([win(calm[0], names[calm[0]])], f"{day}.candidates.jsonl")
 run("scripts/rank_actions.py"); q = js("actions/queue.json")
 check("candidates without review: the waiting line names the wins and the adoption-monitor, and there are no wins", q["wins"] == [] and "1 wins (the adoption-monitor)" in q["waiting"], q["waiting"])
-ok, tail = pipeline(); b = (tmp / "site/board.html").read_text(); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text()
+ok, tail = pipeline(); b = (tmp / "site/board.html").read_text(encoding="utf-8"); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
 check("candidates without review: no Good news on the board or digest", "Good news" not in b and "Good news" not in dg)
 clear()
 
@@ -82,7 +82,7 @@ h1 = js(f"state/health/{day}.json")
 check("health: the account row lists its confirmed win", h1["accounts"][a1]["wins"] == ["W-01"] and h1["accounts"][a2]["wins"] == [])
 strip = lambda h: {aid: {k: v for k, v in r.items() if k != "wins"} for aid, r in h["accounts"].items()}
 check("wins change no account's state, reasons, why or any count", strip(h1) == strip(h0) and h1["counts"] == h0["counts"] and h1["notes"] == h0["notes"])
-b = (tmp / "site/board.html").read_text(); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(); bj = js(f"state/board/{day}.json")
+b = (tmp / "site/board.html").read_text(encoding="utf-8"); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8"); bj = js(f"state/board/{day}.json")
 check("the board shows a Good news section with the account, and a win marker on its row", "Good news" in b and names[a1] in b.split("Good news", 1)[1] and 'class="winmark"' in b)
 check("board JSON gains wins and the account's wins", [x["account_id"] for x in bj["wins"]] == [a1] and bj["accounts"][a1]["wins"] == ["W-01"] and bj["accounts"][a2]["wins"] == [])
 gl = [l for l in dg.split("*Good news*", 1)[-1].split("\n\n")[0].splitlines() if l.startswith("- ") and names[a1] in l]
@@ -95,13 +95,13 @@ clear()
 r1 = sorted(risky)[0]; write_wins([win(r1, names[r1], tid="W-04", play="advocacy-ask")])
 run("scripts/rank_actions.py"); w = js("actions/queue.json")["wins"]
 check("a win on an account with a high risk is held, with the reason", len(w) == 1 and w[0]["state"] == "held" and w[0]["state_reason"].startswith("held until ") and "R-0" in w[0]["state_reason"] and "in that conversation" in w[0]["state_reason"] and w[0]["release_when"].endswith("."), str(w))
-pipeline(); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(); b = (tmp / "site/board.html").read_text()
+pipeline(); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8"); b = (tmp / "site/board.html").read_text(encoding="utf-8")
 gsec = dg.split("*Good news*", 1)[-1].split("\n\n", 1)[0]
 check("the digest and board say why a held win is held, and the board marks it held", "Held until: " in gsec and "    To: " in gsec and not re.search(r"\b[AREW]-\d\d\b", gsec) and 'data-win-state="held"' in b and "Held until: " in b, gsec)
 clear()
 
 # ---- per_day cap and ordering (pure function, the copy's own code)
-cfg = json.loads((tmp / "config/company.json").read_text()); from datetime import date, timedelta  # noqa: E402
+cfg = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); from datetime import date, timedelta  # noqa: E402
 now = date.fromisoformat(day); allacc = rank_actions.accounts()
 rows = [win(a, names[a], n=i) for i, a in enumerate(calm[:6])]
 res = rank_actions.build_wins(rows, allacc, cfg, now, None, {}, [], {"per_day": 3, "promoter_min": 9, "cooldown_days": 30})
@@ -147,12 +147,12 @@ check("a held win does not take a digest place from an open one", [x["state"] fo
 sev = lambda aid, sv: [{"agent": "risk-sentinel", "severity": sv, "education_only": False, "account_id": aid}]
 st = lambda aid, **kw: rank_actions.build_wins([win(aid, names[aid])], allacc, cfg, now, None, {}, kw.get("acts", []), None)[0]
 p1acc = calm[4]; (tmp / "data/metrics").mkdir(exist_ok=True)
-mf = tmp / f"data/metrics/{p1acc}.json"; mj = json.loads(mf.read_text()); keep = mj.get("p1_open")
-mj["p1_open"] = 0; mf.write_text(json.dumps(mj))
+mf = tmp / f"data/metrics/{p1acc}.json"; mj = json.loads(mf.read_text(encoding="utf-8")); keep = mj.get("p1_open")
+mj["p1_open"] = 0; mf.write_text(json.dumps(mj), encoding="utf-8")
 check("no open P1 and no risk: the win is open", st(p1acc)["state"] == "open")
-mj["p1_open"] = 1; mf.write_text(json.dumps(mj)); h = st(p1acc)
+mj["p1_open"] = 1; mf.write_text(json.dumps(mj), encoding="utf-8"); h = st(p1acc)
 check("an open P1 ticket in data/metrics holds the win, with the reason", h["state"] == "held" and h["state_reason"].startswith("held until the open P1 ticket is closed; mention the climb in that conversation") and h["release_when"] == "The open P1 ticket is closed.", str(h))
-mj["p1_open"] = 0; mf.write_text(json.dumps(mj))
+mj["p1_open"] = 0; mf.write_text(json.dumps(mj), encoding="utf-8")
 acc_p1 = {**allacc, p1acc: {**allacc[p1acc], "tickets": [{"id": "X1", "priority": "P1", "status": "Open", "closed": None}]}}
 check("an open P1 ticket on the account record holds the win", rank_actions.build_wins([win(p1acc, names[p1acc])], acc_p1, cfg, now, None, {}, [], None)[0]["state"] == "held")
 acc_c1 = {**allacc, p1acc: {**allacc[p1acc], "tickets": [{"id": "X1", "priority": "P1", "status": "Closed", "closed": "2026-11-01"}]}}
@@ -200,15 +200,15 @@ check("an open P2 raised by the recipient holds the win, naming the ticket and t
 check("an open P1 raised by the recipient holds it too", bw(calm[6], accs=rt5(tk5("P1")))["state"] == "held")
 check("a P3, a closed P2, or a P2 raised by someone else does not hold", all(bw(calm[6], accs=rt5(t))["state"] == "open" for t in (tk5("P3"), tk5("P2", "Closed"), tk5("P2", em="other@x.example"))))
 check("the recipient hold applies to every win trigger", all(bw(calm[6], t, accs=rt5(tk5("P2")))["state"] == "held" for t in ("W-03", "W-04")))
-mfile = tmp / "data/metrics" / f"{calm[7]}.json"; mj7 = json.loads(mfile.read_text()); had = mj7.get("days_to_renewal")
+mfile = tmp / "data/metrics" / f"{calm[7]}.json"; mj7 = json.loads(mfile.read_text(encoding="utf-8")); had = mj7.get("days_to_renewal")
 def renew(d, tid="W-04"):
-    mj7["days_to_renewal"] = d; mfile.write_text(json.dumps(mj7))
+    mj7["days_to_renewal"] = d; mfile.write_text(json.dumps(mj7), encoding="utf-8")
     return bw(calm[7], tid)
 w4 = renew(9)
 check("W-04 is held (not dismissed) 9 days before renewal, with the reason", w4["state"] == "held" and w4["state_reason"] == "renewal in 9 days: check the ask against the renewal first", str(w4))
 check("W-04 is held at 0 and 90 days, open at 91 and when the renewal has passed", renew(0)["state"] == "held" and renew(90)["state"] == "held" and renew(91)["state"] == "open" and renew(-5)["state"] == "open")
 check("the renewal hold is for W-04 only", renew(9, "W-03")["state"] == "open")
-mj7["days_to_renewal"] = had; mfile.write_text(json.dumps(mj7))
+mj7["days_to_renewal"] = had; mfile.write_text(json.dumps(mj7), encoding="utf-8")
 l5 = bw(calm[5])
 check("every win has a headline; an open win is listed", l5["headline"] and l5["listed"] is True, str(l5))
 sig5 = win(calm[5], names[calm[5]]); sig5["headline"] = "activation 1.0% to 2.0% (1 Oct to 2 Nov 2026)"

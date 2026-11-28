@@ -47,8 +47,8 @@ def write(p, rs, fields):
 def m_bom(days, rnd):
     d = rnd.choice(days); p = d / "salesforce/accounts.csv"; p.write_bytes(("﻿" + p.read_text(encoding="utf-8").replace("\n", "\r\n")).encode())
 def m_semicolon(days, rnd):
-    d = rnd.choice(days); p = d / "telemetry/seat_counts.csv"; rs = list(csv.reader(p.read_text().splitlines()))
-    p.write_text("\n".join(";".join(r) for r in rs) + "\n")
+    d = rnd.choice(days); p = d / "telemetry/seat_counts.csv"; rs = list(csv.reader(p.read_text(encoding="utf-8").splitlines()))
+    p.write_text("\n".join(";".join(r) for r in rs) + "\n", encoding="utf-8")
 def m_cp1252(days, rnd):
     d = rnd.choice(days); p = d / "salesforce/accounts.csv"; t = p.read_text(encoding="utf-8-sig")     # a BOM from another mutation cannot be written in cp1252
     first = t.splitlines()[1].split(",")[1]; p.write_bytes(t.replace(first, first + " Société", 1).encode("cp1252"))
@@ -70,9 +70,9 @@ def m_range(days, rnd):
     d = days[-1]; p = d / "gainsight/company.csv"; rs = rows(p); f = list(rs[0])
     hk = [k for k in f if "health" in k.lower() and "score" in k.lower()][0]; rs[0][hk] = "140"; write(p, rs, f); TOUCHED.add(rs[0].get("SFDC_Account_Id") or "")
 def m_empty_tel(days, rnd):
-    d = rnd.choice(days[1:-1] or days); (d / "telemetry/seat_counts.csv").write_text("")
+    d = rnd.choice(days[1:-1] or days); (d / "telemetry/seat_counts.csv").write_text("", encoding="utf-8")
 def m_header_only(days, rnd):
-    d = rnd.choice(days[1:-1] or days); p = d / "tickets/cases.csv"; p.write_text(p.read_text().splitlines()[0] + "\n")
+    d = rnd.choice(days[1:-1] or days); p = d / "tickets/cases.csv"; p.write_text(p.read_text(encoding="utf-8").splitlines()[0] + "\n", encoding="utf-8")
 
 MUTATIONS = [
     ("bom", False, [], m_bom), ("semicolon", True, ["semicolon"], m_semicolon), ("cp1252", True, ["cp1252"], m_cp1252),
@@ -113,7 +113,7 @@ def one(run_no, seed, ndays):
     if "skip_analysts" not in procs:
         for k in ("adoption", "risk"):
             c = repo / f"signals/{k}/{last}.candidates.jsonl"
-            if c.is_file(): (repo / f"signals/{k}/{last}.jsonl").write_text("".join(json.dumps(dict(json.loads(l), status="confirmed")) + "\n" for l in c.read_text().splitlines() if l.strip()))
+            if c.is_file(): (repo / f"signals/{k}/{last}.jsonl").write_text("".join(json.dumps(dict(json.loads(l), status="confirmed")) + "\n" for l in c.read_text(encoding="utf-8").splitlines() if l.strip()), encoding="utf-8")
         run("scripts/compute_risk.py", "score", day=last)
     run("scripts/rank_actions.py", day=last); run("scripts/health_status.py", day=last); run("scripts/build_board.py", day=last)
     if "pack_typo" in procs:
@@ -142,7 +142,7 @@ def one(run_no, seed, ndays):
     if (store / "accounts").is_dir():
         strangers = [p.stem for p in (store / "accounts").glob("*.json") if p.stem not in seen and p.stem.upper() not in {s.upper() for s in seen}]
         if strangers: problems.append(("I5", f"store holds {len(strangers)} account(s) never in an export: {strangers[:3]}"))
-    board = (repo / "site/board.html").read_text() if (repo / "site/board.html").is_file() else ""
+    board = (repo / "site/board.html").read_text(encoding="utf-8") if (repo / "site/board.html").is_file() else ""
     if not board: problems.append(("I6", "board not built"))
     if re.search(r"in -\d+ days", board): problems.append(("I6", "board shows 'in -N days'"))
     alltext = "\n".join(o for _, _, _, o in outs).lower()
@@ -153,16 +153,16 @@ def one(run_no, seed, ndays):
     try: last_ids = {r["account_id"].strip().upper() for r in rows(last_tel)}
     except Exception: last_ids = set()
     if (store / "accounts").is_dir():
-        lost = [aid for aid in accs if aid.upper() in last_ids and not json.loads((store / "accounts" / f"{aid}.json").read_text()).get("series", {}).get("telemetry")] if all((store / "accounts" / f"{a}.json").is_file() for a in accs) else []
+        lost = [aid for aid in accs if aid.upper() in last_ids and not json.loads((store / "accounts" / f"{aid}.json").read_text(encoding="utf-8")).get("series", {}).get("telemetry")] if all((store / "accounts" / f"{a}.json").is_file() for a in accs) else []
         if lost: problems.append(("I9", f"{len(lost)} account(s) with rows in the last export have no telemetry in the store: {lost[:3]}"))
     # I11 reviewed signals exist, so the top actions are not empty and the board says what to do
     if "skip_analysts" not in procs:
-        q = json.loads((repo / "actions/queue.json").read_text()) if (repo / "actions/queue.json").is_file() else {}
+        q = json.loads((repo / "actions/queue.json").read_text(encoding="utf-8")) if (repo / "actions/queue.json").is_file() else {}
         if q and q.get("counts", {}).get("signals_read") and not q.get("actions"): problems.append(("I11", "reviewed signals were read but no action was ranked"))
     # I12 seeded trend cases still land despite the noise, on accounts no mutation touched
-    key = json.loads((pack / "ANSWER_KEY.json").read_text())
+    key = json.loads((pack / "ANSWER_KEY.json").read_text(encoding="utf-8"))
     fired = {}
-    for l in (tc.read_text().splitlines() if tc.is_file() else []):
+    for l in (tc.read_text(encoding="utf-8").splitlines() if tc.is_file() else []):
         if l.strip(): x = json.loads(l); fired.setdefault(x["account_id"], set()).add(x["trigger_id"])
     for name, c in key.get("cases", {}).items():
         want = c.get("trend_trigger")
@@ -177,7 +177,7 @@ if __name__ == "__main__":
     seed, runs, ndays = int(flag("--seed", "7")), int(flag("--runs", "6")), flag("--days", "12")
     res = [one(i, seed, ndays) for i in range(runs)]
     out = ROOT / f"evals/runs/edge_cases/fuzz-{seed}.json"
-    if "--save" in sys.argv: out.parent.mkdir(parents=True, exist_ok=True); out.write_text(json.dumps(res, indent=1) + "\n")
+    if "--save" in sys.argv: out.parent.mkdir(parents=True, exist_ok=True); out.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     bad = 0
     for r in res:
         if "error" in r: print(f"run {r['run']}: ERROR {r['error']}"); bad += 1; continue

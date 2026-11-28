@@ -14,7 +14,7 @@ if __name__ == "__main__":
     p = Path(sys.argv[1]); aid = flag(sys.argv, "--account")
     if p.suffix == ".md": h, body = draft_lib.parse_draft(p); aid = aid or h["account_id"]; text = h["subject"] + "\n" + body
     else:
-        req = json.loads(p.read_text()); text = req["subject"] + "\n" + req["body"]
+        req = json.loads(p.read_text(encoding="utf-8")); text = req["subject"] + "\n" + req["body"]
         if not aid:
             md = Path(str(p).replace(".send_request.json", ".md")); aid = draft_lib.parse_draft(md)[0]["account_id"] if md.is_file() else None
     if not aid: sys.exit("cannot tell which account this is for; pass --account <id>")

@@ -41,24 +41,24 @@ check("sweep: a plain-name entry is permanent, however recent the signal", o(reg
 # the real write path, in a sandbox copy of config/company.json
 def sandbox(ex_entries, registry):
     d = Path(tempfile.mkdtemp(prefix="lift-")); (d / "config").mkdir()
-    text = (ROOT / "config/company.json").read_text(); c = json.loads(text)
+    text = (ROOT / "config/company.json").read_text(encoding="utf-8"); c = json.loads(text)
     m = re.search(r'"excluded_vendors"\s*:\s*', text); _, end = json.JSONDecoder().raw_decode(text, m.end())
-    (d / "config/company.json").write_text(text[:m.end()] + json.dumps(ex_entries) + text[end:]); (d / "r.json").write_text(json.dumps(registry))
+    (d / "config/company.json").write_text(text[:m.end()] + json.dumps(ex_entries) + text[end:], encoding="utf-8"); (d / "r.json").write_text(json.dumps(registry), encoding="utf-8")
     return d
 def run_main(d, *args):
     real = sync_competitors.ROOT; sync_competitors.ROOT = d
     import common; real_company = sync_competitors.company
-    sync_competitors.company = lambda: json.loads((d / "config/company.json").read_text())
+    sync_competitors.company = lambda: json.loads((d / "config/company.json").read_text(encoding="utf-8"))
     try:
         with contextlib.redirect_stdout(io.StringIO()) as out: rc = sync_competitors.main(["--registry", str(d / "r.json"), *args])
     finally: sync_competitors.ROOT = real; sync_competitors.company = real_company
-    return rc, out.getvalue(), json.loads((d / "config/company.json").read_text())
+    return rc, out.getvalue(), json.loads((d / "config/company.json").read_text(encoding="utf-8"))
 for label, last, expect_lift in (("equal to since", "2026-11-17", False), ("later", "2026-12-03", True)):
-    d = sandbox([EXCLUDED], reg(last)); before = (d / "config/company.json").read_text()
+    d = sandbox([EXCLUDED], reg(last)); before = (d / "config/company.json").read_text(encoding="utf-8")
     rc, out, c = run_main(d, "--check"); line = [l for l in out.splitlines() if "Ombrix" in l and "monthly" in l.lower() or "still excluded" in l]
-    check(f"--check ({label}): read-only, and reports what the next monthly run would do", (d / "config/company.json").read_text() == before and any(l.startswith("next monthly run: Ombrix ") for l in out.splitlines()) and (("exclusion lifted" in out) == expect_lift), out[-300:])
+    check(f"--check ({label}): read-only, and reports what the next monthly run would do", (d / "config/company.json").read_text(encoding="utf-8") == before and any(l.startswith("next monthly run: Ombrix ") for l in out.splitlines()) and (("exclusion lifted" in out) == expect_lift), out[-300:])
     rc, out, c = run_main(d, "--add-pillar-vendors", "--dry-run")
-    check(f"--dry-run ({label}): prints the line and writes nothing", (d / "config/company.json").read_text() == before and (("exclusion lifted" in out) == expect_lift) and (("still excluded" in out) != expect_lift), out[-300:])
+    check(f"--dry-run ({label}): prints the line and writes nothing", (d / "config/company.json").read_text(encoding="utf-8") == before and (("exclusion lifted" in out) == expect_lift) and (("still excluded" in out) != expect_lift), out[-300:])
     rc, out, c = run_main(d, "--add-pillar-vendors")
     names = [x["name"] for x in c["competitors"]]; exn = [x["name"] if isinstance(x, dict) else x for x in c["excluded_vendors"]]
     if expect_lift:
@@ -66,9 +66,9 @@ for label, last, expect_lift in (("equal to since", "2026-11-17", False), ("late
         check("--add-pillar-vendors (later): Ombrix leaves excluded_vendors and joins competitors in the usual line format", ombrix == {"name": "Ombrix", "aliases": ["Ombrix"], "competes_with": [cfg["core_product"]]} and "Ombrix" not in exn and "Ombrix found again by the monthly sweep (last signal 2026-12-03)" in out, str(ombrix) + out[-300:])
         rc, out, c2 = run_main(d, "--add-pillar-vendors"); check("--add-pillar-vendors: a second run changes nothing", c2 == c and rc == 0)
     else:
-        check("--add-pillar-vendors (equal): Ombrix stays excluded and is not a competitor; the file is unchanged", "Ombrix" not in names and "Ombrix" in exn and (d / "config/company.json").read_text() == before and "Ombrix still excluded: not found again since 2026-11-17." in out, out[-300:])
+        check("--add-pillar-vendors (equal): Ombrix stays excluded and is not a competitor; the file is unchanged", "Ombrix" not in names and "Ombrix" in exn and (d / "config/company.json").read_text(encoding="utf-8") == before and "Ombrix still excluded: not found again since 2026-11-17." in out, out[-300:])
     shutil.rmtree(d, ignore_errors=True)
-d = sandbox(["Ombrix"], reg("2027-01-01")); before = (d / "config/company.json").read_text(); rc, out, c = run_main(d, "--add-pillar-vendors")
+d = sandbox(["Ombrix"], reg("2027-01-01")); before = (d / "config/company.json").read_text(encoding="utf-8"); rc, out, c = run_main(d, "--add-pillar-vendors")
 check("--add-pillar-vendors: a plain-name entry stays excluded for good", "Ombrix" not in [x["name"] for x in c["competitors"]] and c["excluded_vendors"] == ["Ombrix"] and "exclusion lifted" not in out); shutil.rmtree(d, ignore_errors=True)
 d = sandbox([EXCLUDED], reg("2026-12-03")); rc, out, c = run_main(d, "--check")
 check("--check: the live repo config on this registry would still be read-only and exit with the usual code", rc in (0, 1)); shutil.rmtree(d, ignore_errors=True)

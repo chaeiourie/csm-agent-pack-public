@@ -123,18 +123,18 @@ def make_copy(dst):
     return dst
 
 def supports_shadow(repo):
-    try: return "--count-shadow" in (Path(repo) / "scripts/quiet_risk.py").read_text()
+    try: return "--count-shadow" in (Path(repo) / "scripts/quiet_risk.py").read_text(encoding="utf-8")
     except OSError: return False
 
-def jl(p): return [json.loads(l) for l in Path(p).read_text().splitlines() if l.strip()] if Path(p).is_file() else []
+def jl(p): return [json.loads(l) for l in Path(p).read_text(encoding="utf-8").splitlines() if l.strip()] if Path(p).is_file() else []
 def jf(p):
-    try: return json.loads(Path(p).read_text()) if Path(p).is_file() else {}
+    try: return json.loads(Path(p).read_text(encoding="utf-8")) if Path(p).is_file() else {}
     except ValueError: return {}
 
 def confirm_all(repo, kind, d):
     c = Path(repo) / f"signals/{kind}/{d}.candidates.jsonl"
     Path(repo, f"signals/{kind}").mkdir(parents=True, exist_ok=True)
-    Path(repo, f"signals/{kind}/{d}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(c)))
+    Path(repo, f"signals/{kind}/{d}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(c)), encoding="utf-8")
 
 def future_rows(store, cutoff):
     """Every dated row in the history store that is later than the cutoff: the guard against reading the future. [] when the store is clean."""
@@ -390,7 +390,7 @@ def main(argv=None):
     if result["errors"]: print(f"\n{len(result['errors'])} stage error(s); first: {result['errors'][0]}")
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.out).write_text(json.dumps({"report": rep, "accounts": result["accounts"]}, indent=1) + "\n")
+        Path(a.out).write_text(json.dumps({"report": rep, "accounts": result["accounts"]}, indent=1) + "\n", encoding="utf-8")
         print(f"\nwritten: {a.out}")
 
 if __name__ == "__main__":

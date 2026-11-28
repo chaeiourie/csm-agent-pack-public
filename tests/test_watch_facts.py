@@ -24,7 +24,7 @@ assert Path(draft_lib.__file__).resolve().is_relative_to(work), "must test the c
 iso = lambda n: (NOW - timedelta(days=n)).isoformat()
 
 aid = next(i for i, a in accounts().items() if a["segment"] == "scale")
-a = json.loads((work / f"data/accounts/{aid}.json").read_text()); m = json.loads((work / f"data/metrics/{aid}.json").read_text())
+a = json.loads((work / f"data/accounts/{aid}.json").read_text(encoding="utf-8")); m = json.loads((work / f"data/metrics/{aid}.json").read_text(encoding="utf-8"))
 a["contacts"] = [{"first_name": "Cora", "last_name": "Champ", "email": "cora@x.example", "role": "Champion", "status": "Active", "last_activity": iso(5)},
                  {"first_name": "Bea", "last_name": "Buyer", "email": "bea@x.example", "role": "economic  BUYER", "status": "Active", "last_activity": iso(200)}]
 a["opportunities"] = []; a["tickets"] = [{"id": f"T{i}", "created": iso(120 + 30 * i)} for i in range(4)]
@@ -37,9 +37,9 @@ summary, cands = quiet_risk.evaluate(a, m, NOW, c, pts, raw=raw)
 fired = {x["trigger_id"] for x in cands}
 check("the synthetic account fires Q-02, Q-04, Q-07 and Q-09", {"Q-02", "Q-04", "Q-07", "Q-09"} <= fired, fired)
 (work / "data/metrics/quiet").mkdir(parents=True, exist_ok=True)
-(work / f"data/metrics/quiet/{aid}.json").write_text(json.dumps(summary))
+(work / f"data/metrics/quiet/{aid}.json").write_text(json.dumps(summary), encoding="utf-8")
 (work / "signals/quiet").mkdir(parents=True, exist_ok=True)
-(work / f"signals/quiet/{day}.candidates.jsonl").write_text("".join(json.dumps(x) + "\n" for x in cands))
+(work / f"signals/quiet/{day}.candidates.jsonl").write_text("".join(json.dumps(x) + "\n" for x in cands), encoding="utf-8")
 
 sheet = draft_lib.fact_sheet(aid, day); wf = [f for f in sheet["facts"] if f["kind"].startswith("watch")]
 kinds = {f["kind"] for f in wf}
@@ -58,7 +58,7 @@ usage = next(f for f in wf if f["kind"] == "watch_usage")
 enr_safe = next((f["customer_safe"] for f in sheet["facts"] if str(f["source"]).endswith("activation_pct")), True)
 check("the active-share fact is internal (never a check-in line) and labelled derived", usage["customer_safe"] is False and usage["label"] == "derived" and usage["first_share"] == 92.8 and usage["last_date"] == day, usage)
 # a dismissed row adds no fact (the reviewed file wins); no quiet summary adds none
-(work / f"signals/quiet/{day}.jsonl").write_text("".join(json.dumps({**x, "status": "dismissed" if x["trigger_id"] == "Q-07" else "confirmed"}) + "\n" for x in cands))
+(work / f"signals/quiet/{day}.jsonl").write_text("".join(json.dumps({**x, "status": "dismissed" if x["trigger_id"] == "Q-07" else "confirmed"}) + "\n" for x in cands), encoding="utf-8")
 txt2 = " | ".join(f["text"] for f in draft_lib.fact_sheet(aid, day)["facts"] if f["kind"].startswith("watch"))
 check("a dismissed indicator adds no watch fact", "Active share" not in txt2 and "Bea Buyer" in txt2, txt2)
 (work / f"data/metrics/quiet/{aid}.json").unlink()

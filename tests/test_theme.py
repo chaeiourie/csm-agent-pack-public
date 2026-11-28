@@ -35,7 +35,7 @@ R.render(SPEC, tmp / "a.pptx", theme=R.DEFAULT_THEME, footer=OLDFOOT); R.render(
 check("the classic theme renders exactly as the built-in default", stable(tmp / "a.pptx") == stable(tmp / "b.pptx"))
 old = ROOT / "tests/fixtures/legacy_render_deck.py"      # the renderer as it was before kinds and the agent-written footer (frozen copy, tests only)
 if old.is_file():
-    (tmp / "old").mkdir(); (tmp / "old/render_deck.py").write_text(old.read_text()); shutil.copy(ROOT / "scripts/common.py", tmp / "old/common.py")
+    (tmp / "old").mkdir(); (tmp / "old/render_deck.py").write_text(old.read_text(encoding="utf-8"), encoding="utf-8"); shutil.copy(ROOT / "scripts/common.py", tmp / "old/common.py")
     r = subprocess.run([sys.executable, "-c", f"import json,render_deck as R; R.render(json.loads({json.dumps(json.dumps(LEGACY))}), {str(tmp / 'c.pptx')!r}, 'Acme Test')"], cwd=tmp / "old", capture_output=True, text=True)
     check("the default look is byte for byte the renderer before kinds (slides and charts), when the deck carries the old footer text itself", r.returncode == 0 and slides_xml(tmp / "a.pptx") == slides_xml(tmp / "c.pptx")
           and {k: v for k, v in parts(tmp / "a.pptx").items() if "embeddings" not in k} == {k: v for k, v in parts(tmp / "c.pptx").items() if "embeddings" not in k}, r.stderr[-300:])
@@ -47,7 +47,7 @@ R.render(SPEC, tmp / "g.pptx", theme=R.DEFAULT_THEME, footer=FOOT)
 check("the footer the renderer prints is set by code: Prepared by the CSM for the customer", FOOT.startswith("Prepared by ") and FOOT.endswith(" for Acme Test") and common.company()["csm"]["name"] in FOOT and FOOT.encode() in slides_xml(tmp / "g.pptx"), FOOT)
 
 def theme_file(obj, name="t.json"):
-    p = tmp / name; p.write_text(obj if isinstance(obj, str) else json.dumps(obj)); return p
+    p = tmp / name; p.write_text(obj if isinstance(obj, str) else json.dumps(obj), encoding="utf-8"); return p
 th, note = R.load_theme(theme_file({"accent": {"Fix": "123ABC"}, "colours": {"ink": "222222"}, "fonts": {"heading": "Georgia"}, "footer": "Prepared for {account} by Example CS"}))      # an old theme file may still carry a footer: it is ignored
 R.render(SPEC, tmp / "d.pptx", theme=th, footer=OLDFOOT); y = slides_xml(tmp / "d.pptx"); chart = b"".join(v for k, v in parts(tmp / "d.pptx").items() if "charts/" in k)
 check("a theme with another accent changes the file's colours and fonts; a footer left in the theme is ignored and the footer handed to the renderer prints", note is None and b"123ABC" in y and b"B45309" not in y and b"123ABC" in chart
@@ -72,10 +72,10 @@ check("a template's first layout is used, its own slides are dropped, every head
 # the deck rules through the command line, in a copy with a loud theme: the theme changes the look, never the checks
 repo = tmp / "repo"
 shutil.copytree(ROOT / "scripts", repo / "scripts", ignore=shutil.ignore_patterns("__pycache__")); shutil.copytree(ROOT / "config", repo / "config")
-(repo / "config/deck_theme.json").write_text(json.dumps({"accent": {"Fix": "FF00FF"}}))
-(repo / f"drafts/{DAY}").mkdir(parents=True); (repo / f"drafts/{DAY}/{AID}.facts.json").write_text(json.dumps(SHEET)); (repo / f"decks/{DAY}").mkdir(parents=True)
+(repo / "config/deck_theme.json").write_text(json.dumps({"accent": {"Fix": "FF00FF"}}), encoding="utf-8")
+(repo / f"drafts/{DAY}").mkdir(parents=True); (repo / f"drafts/{DAY}/{AID}.facts.json").write_text(json.dumps(SHEET), encoding="utf-8"); (repo / f"decks/{DAY}").mkdir(parents=True)
 def cli(spec, name):
-    p = repo / f"decks/{DAY}/{AID}-{name}.deck.json"; p.write_text(json.dumps(spec))
+    p = repo / f"decks/{DAY}/{AID}-{name}.deck.json"; p.write_text(json.dumps(spec), encoding="utf-8")
     r = subprocess.run([sys.executable, "scripts/render_deck.py", str(p)], cwd=repo, capture_output=True, text=True); return r, p.with_name(p.name.replace(".deck.json", ".pptx"))
 r, f = cli(SPEC, "good")
 check("command line: a valid deck renders with the configured theme", r.returncode == 0 and FOOT.encode() in slides_xml(f) and b"FF00FF" in slides_xml(f), r.stdout + r.stderr)
@@ -83,7 +83,7 @@ bad = json.loads(json.dumps(SPEC)); bad["slides"][1]["bullets"] = ["Saves 40 hou
 r, f = cli(bad, "bad")
 check("command line: the fact checks still refuse a number with no fact behind it", r.returncode == 1 and "numbers ['40']" in r.stdout and not f.exists(), r.stdout)
 check("the refusal under the loud theme is exactly the default rules' answer", [l[len("deck problem: "):] for l in r.stdout.splitlines() if l.startswith("deck problem: ")] == R.problems(bad, SHEET) != [])
-(repo / "config/deck_theme.json").write_text("{broken")
+(repo / "config/deck_theme.json").write_text("{broken", encoding="utf-8")
 r, f = cli(SPEC, "fallback")
 check("command line: a broken theme still renders, in the default look, and says so", r.returncode == 0 and "using the default look" in r.stdout and b"B45309" in slides_xml(f), r.stdout + r.stderr)
 shutil.rmtree(tmp, ignore_errors=True)

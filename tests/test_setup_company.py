@@ -20,8 +20,8 @@ for d in ("scripts", "config", "playbooks", "schemas", "data/inbox", ".claude/sk
 def run(*args):
     r = subprocess.run([sys.executable, *map(str, args)], cwd=tmp, capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
-cfgp = tmp / "config/company.json"; old = json.loads(cfgp.read_text()); before = cfgp.read_bytes()
-ans = json.loads((ROOT / "config/company_answers.example.json").read_text())
+cfgp = tmp / "config/company.json"; old = json.loads(cfgp.read_text(encoding="utf-8")); before = cfgp.read_bytes()
+ans = json.loads((ROOT / "config/company_answers.example.json").read_text(encoding="utf-8"))
 products = {ans["core_product"], *[a["name"] for a in ans["addons"]], *ans.get("bundles", [])}
 
 check("the example answers describe an invented company, not the current one", ans["company"] != old["company"] and not products & {old["core_product"], *old["products"]["addons"]}
@@ -32,18 +32,18 @@ check("--check lists what still names the old products: resource entries (the pl
 check("--check names the play ids that carry an old product's name", "access-pitch" in out.split("Play ids")[-1] and "assure-pitch" in out.split("Play ids")[-1])
 check("--check says which pitch play each add-on will get", "signon-pitch" in out and "audit-pitch" in out, out[-900:])
 
-bad = json.loads(json.dumps(ans)); bad["competitors"][0]["competes_with"] = ["Some Other Product"]; (tmp / "bad.json").write_text(json.dumps(bad))
+bad = json.loads(json.dumps(ans)); bad["competitors"][0]["competes_with"] = ["Some Other Product"]; (tmp / "bad.json").write_text(json.dumps(bad), encoding="utf-8")
 rc, out = run("scripts/setup_company.py", "bad.json"); check("a competitor that competes with a product not in the answers stops it, nothing written", rc != 0 and "not one of your products" in out and cfgp.read_bytes() == before, out[-300:])
-bad = json.loads(json.dumps(ans)); bad["ticket_categories"].pop("activation"); bad["ticket_categories"]["password_login"]["keywords"] = "password"; (tmp / "bad.json").write_text(json.dumps(bad))
+bad = json.loads(json.dumps(ans)); bad["ticket_categories"].pop("activation"); bad["ticket_categories"]["password_login"]["keywords"] = "password"; (tmp / "bad.json").write_text(json.dumps(bad), encoding="utf-8")
 rc, out = run("scripts/setup_company.py", "bad.json"); check("keywords that are not a list stop it, nothing written (a category may be dropped: the pre-labeller reads its words from the company's categories)", rc != 0 and "keywords must be a list" in out and "activation" not in out.split("keywords must be")[0].split("answers:")[-1] and cfgp.read_bytes() == before, out[-300:])
-bad = json.loads(json.dumps(ans)); bad["ticket_categories"].pop("activation"); (tmp / "bad.json").write_text(json.dumps(bad))
+bad = json.loads(json.dumps(ans)); bad["ticket_categories"].pop("activation"); (tmp / "bad.json").write_text(json.dumps(bad), encoding="utf-8")
 rc, out = run("scripts/setup_company.py", "bad.json", "--check"); check("dropping a category no longer stops it: no category id is built into the pre-labeller", rc == 0 and "ticket categories must keep" not in out and cfgp.read_bytes() == before, out[-300:])
-bad = json.loads(json.dumps(ans)); bad["addons"][1]["ticket_category"] = bad["addons"][0]["ticket_category"]; (tmp / "bad.json").write_text(json.dumps(bad))
+bad = json.loads(json.dumps(ans)); bad["addons"][1]["ticket_category"] = bad["addons"][0]["ticket_category"]; (tmp / "bad.json").write_text(json.dumps(bad), encoding="utf-8")
 rc, out = run("scripts/setup_company.py", "bad.json"); check("two add-ons on one ticket category stops it (they would pitch twice for one pattern), nothing written", rc != 0 and "one add-on only" in out and cfgp.read_bytes() == before, out[-300:])
-bad = json.loads(json.dumps(ans)); bad.pop("addons"); (tmp / "bad.json").write_text(json.dumps(bad))
+bad = json.loads(json.dumps(ans)); bad.pop("addons"); (tmp / "bad.json").write_text(json.dumps(bad), encoding="utf-8")
 rc, out = run("scripts/setup_company.py", "bad.json"); check("an answers file with no 'addons' key stops it (an empty list is how a company says it sells none)", rc != 0 and "addons" in out and cfgp.read_bytes() == before, out[-300:])
 
-rc, out = run("scripts/setup_company.py", "config/company_answers.example.json"); new = json.loads(cfgp.read_text())
+rc, out = run("scripts/setup_company.py", "config/company_answers.example.json"); new = json.loads(cfgp.read_text(encoding="utf-8"))
 check("without --check it writes config/company.json in the copy", rc == 0 and cfgp.read_bytes() != before, out[-300:])
 check("every threshold is unchanged (all numbers in the config)", setup_company.numbers(new) == setup_company.numbers(old))
 check("everything outside the vocabulary sections is unchanged", all(new[k] == old[k] for k in old if k not in ("company", "csm", "core_product", "products", "competitors", "ticket_categories", "ticket_category_names", "ticket_category_keywords", "ticket_category_fallback", "expansion", "risk", "adoption"))
@@ -67,7 +67,7 @@ steps = [("scripts/ingest.py",), ("scripts/compute_metrics.py",), ("scripts/adop
 for s in steps:
     rc, out = run(*s); check(f"pipeline on the fictional data under the new config: {' '.join(s)}", rc == 0, out[-400:])
 day = new["today_override"]
-cands = {k: [json.loads(l) for l in (tmp / f"signals/{k}/{day}.candidates.jsonl").read_text().splitlines() if l.strip()] if (tmp / f"signals/{k}/{day}.candidates.jsonl").is_file() else None
+cands = {k: [json.loads(l) for l in (tmp / f"signals/{k}/{day}.candidates.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()] if (tmp / f"signals/{k}/{day}.candidates.jsonl").is_file() else None
          for k in ("adoption", "risk", "expansion")}
 check("the three candidate files were written", all(v is not None for v in cands.values()), str({k: v is None for k, v in cands.items()}))
 ex = cands["expansion"] or []

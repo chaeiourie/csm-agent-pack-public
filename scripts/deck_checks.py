@@ -214,7 +214,7 @@ def run(spec, sheet=None, cp=None, pdf=None, leak=None, has_open_risk=False):
 # ---------------------------------------------------------------- K9 published samples
 def sample_sets(root=ROOT):
     sets = [p.parent for p in sorted((root / "docs/samples").glob("*/RUN.json"))]
-    sets += [p.parent for p in sorted((root / "showcase/examples/agent_runs").glob("*/RUN.json")) if "decks" in json.loads(p.read_text())]
+    sets += [p.parent for p in sorted((root / "showcase/examples/agent_runs").glob("*/RUN.json")) if "decks" in json.loads(p.read_text(encoding="utf-8"))]
     return sets
 
 def published_problems(root=ROOT):
@@ -222,18 +222,18 @@ def published_problems(root=ROOT):
     Returns a list of problems."""
     out = []
     for d in sample_sets(root):
-        meta = json.loads((d / "RUN.json").read_text()); rel = d.relative_to(root)
+        meta = json.loads((d / "RUN.json").read_text(encoding="utf-8")); rel = d.relative_to(root)
         for k in meta.get("decks", []):
             stem, draft = k["stem"], Path(k["draft"]).stem; w = f"{rel}/{stem}"
             plan = d / "plans" / f"{k['account_id']}.plan.md"
-            if not plan.is_file() or not re.search(r"^decision:\s*(followed|adapted|departed)\b", plan.read_text(), re.I | re.M): out.append(f"{w}: no plan by the engagement-drafter (a 'Decision:' line) beside the deck")
+            if not plan.is_file() or not re.search(r"^decision:\s*(followed|adapted|departed)\b", plan.read_text(encoding="utf-8"), re.I | re.M): out.append(f"{w}: no plan by the engagement-drafter (a 'Decision:' line) beside the deck")
             if not (d / "drafts" / k["draft"]).is_file(): out.append(f"{w}: the draft {k['draft']} is not published beside the deck")
-            v = d / "drafts" / f"{draft}.verdict.json"; vd = json.loads(v.read_text()) if v.is_file() else {}
+            v = d / "drafts" / f"{draft}.verdict.json"; vd = json.loads(v.read_text(encoding="utf-8")) if v.is_file() else {}
             if vd.get("verdict") != "pass": out.append(f"{w}: no evidence-verifier pass beside the deck ({vd.get('verdict', 'no verdict file')})")
             elif not any(str(c.get("check", "")).startswith("J1") for c in vd.get("checks", [])): out.append(f"{w}: the verdict has no judgement checks (J1): a script alone does not pass a deck")
             spec_p = d / "decks" / f"{stem}.deck.json"
             if not spec_p.is_file(): out.append(f"{w}: the deck spec is not published"); continue
-            sp = json.loads(spec_p.read_text())
+            sp = json.loads(spec_p.read_text(encoding="utf-8"))
             if not sp.get("intent") or not str(sp.get("why_this_shape") or "").strip(): out.append(f"{w}: the deck spec carries no intent or reason from the agent")
         for p in d.rglob("*.csm.pptx"): out.append(f"{rel}: the CSM copy {p.name} is published")
     return out
@@ -245,8 +245,8 @@ def main(argv):
         print("K9 ok: every published sample deck has the agent's plan and a verifier pass" if not bad else f"{len(bad)} K9 problem(s)")
         return 1 if bad else 0
     if not argv or not argv[0].endswith(".deck.json"): sys.exit(__doc__)
-    dp = Path(argv[0]).resolve(); spec = json.loads(dp.read_text())
-    sheet = json.loads(Path(argv[argv.index("--facts") + 1]).read_text()) if "--facts" in argv else None
+    dp = Path(argv[0]).resolve(); spec = json.loads(dp.read_text(encoding="utf-8"))
+    sheet = json.loads(Path(argv[argv.index("--facts") + 1]).read_text(encoding="utf-8")) if "--facts" in argv else None
     cp = dp.with_name(dp.name.replace(".deck.json", ".pptx")); pdf = cp.with_suffix(".pdf")
     aid = spec.get("account_id"); lk = None
     if aid and (ROOT / f"data/accounts/{aid}.json").is_file():

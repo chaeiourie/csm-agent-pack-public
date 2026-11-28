@@ -86,7 +86,7 @@ def main():
     if portfolio_changed(inbox): supersede_match(day)      # a new portfolio: the earlier brief match (if any) was built for another one (never on a rerun of the same files)
     try: prof = profile_data.profile(inbox); fits = prof["sources"]["account"]["present"] and not prof["blockers"]
     except SystemExit: prof, fits = None, False
-    recorded = (inbox / "_stack").read_text().strip() if (inbox / "_stack").is_file() else None
+    recorded = (inbox / "_stack").read_text(encoding="utf-8").strip() if (inbox / "_stack").is_file() else None
     if fits: out.append(f"  [x] stack: {prof['stack']} fits these files")
     elif recorded and (ROOT / "config/stacks" / f"{recorded}.json").is_file():
         # a stack the CSM confirmed is never replaced in silence: say why it does not fit, and stop
@@ -169,8 +169,8 @@ def portfolio_changed(inbox):
     h = hashlib.sha256(str(inbox.resolve()).encode())
     for p in sorted(q for q in inbox.rglob("*") if q.is_file() and "_derived" not in q.relative_to(inbox).parts):
         h.update(str(p.relative_to(inbox)).encode()); h.update(p.read_bytes())
-    f = ROOT / "state/start_inbox.fingerprint"; old = f.read_text().strip() if f.is_file() else None
-    f.parent.mkdir(parents=True, exist_ok=True); f.write_text(h.hexdigest() + "\n")
+    f = ROOT / "state/start_inbox.fingerprint"; old = f.read_text(encoding="utf-8").strip() if f.is_file() else None
+    f.parent.mkdir(parents=True, exist_ok=True); f.write_text(h.hexdigest() + "\n", encoding="utf-8")
     return old != h.hexdigest()
 
 if __name__ == "__main__":

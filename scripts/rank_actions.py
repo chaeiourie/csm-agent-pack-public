@@ -45,7 +45,7 @@ def waiting_candidates(day, missing):
     parts = []
     for k in missing:
         p = ROOT / f"signals/{k}/{day}.candidates.jsonl"
-        n = sum(1 for l in p.read_text().splitlines() if l.strip()) if p.is_file() else 0
+        n = sum(1 for l in p.read_text(encoding="utf-8").splitlines() if l.strip()) if p.is_file() else 0
         if n: parts.append(f"{n} {k} (the {WHO[k]})")
     if not parts: return ""
     return ("Not reviewed yet, so not ranked: " + ", ".join(parts) + " candidates are waiting. "
@@ -460,7 +460,7 @@ def main():
     # a possible injected instruction is shown with its record, date and quote, once per record whichever analyst found it (never an action, never a status change)
     notices += [{"trigger_id": "X-INJECTION", "account_id": n["account_id"], "account_name": n["account_name"], "summary": f"Possible injected instruction in {n['kind']} {n['record_id']}. Not followed.",
                  "signal_id": n["signal_id"], "source": n["source"], "kind": n["kind"], "record_id": n["record_id"], "date": n["date"], "quote": n["quote"]} for n in injection.notices(day)]
-    need = json.loads((ROOT / "schemas/action.json").read_text())["required"]
+    need = json.loads((ROOT / "schemas/action.json").read_text(encoding="utf-8"))["required"]
     bad = [a["action_id"] for a in acts if any(k not in a for k in need) or not a["evidence"]]
     if bad: sys.exit(f"STOP: actions missing required fields or evidence: {bad}")
     states = {}
@@ -472,7 +472,7 @@ def main():
            **({"order_note": ARR_NOTE} if any(not a["arr_available"] for a in acts) else {}), "notices": notices, "actions": acts,
            "wins": wins, "wins_counts": {"wins": len(wins), "in_digest": sum(w["in_digest"] for w in wins), **{st: sum(w["state"] == st for w in wins) for st in ("open", "held", "cooldown")}},
            "watch": watch, "watch_counts": {"watch": len(watch), "in_digest": sum(w["in_digest"] for w in watch), "open": sum(w["state"] == "open" for w in watch), "cooldown": sum(w["state"] == "cooldown" for w in watch)}}
-    (ROOT / "actions").mkdir(exist_ok=True); (ROOT / "actions/queue.json").write_text(json.dumps(out, indent=1) + "\n")
+    (ROOT / "actions").mkdir(exist_ok=True); (ROOT / "actions/queue.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     print(f"{len(signals)} signals -> {len(acts)} actions {states}; {out['counts']['in_digest']} in today's digest -> actions/queue.json")
     for m in out["not_assessed"]: print(f"not assessed: {m}")
     if wins: print(f"{len(wins)} wins (good news, outside the action budget): {out['wins_counts']['in_digest']} in today's digest")

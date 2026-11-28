@@ -18,9 +18,9 @@ tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "schemas", "signals", "playbooks", "data/inbox", "site"): shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
 def run(*a):
     r = subprocess.run([sys.executable, *a], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
-def js(rel): p = tmp / rel; return json.loads(p.read_text()) if p.is_file() else None
-day = json.loads((tmp / "config/company.json").read_text())["today_override"]
-wp = tmp / "data/inbox/brief/week.json"; base = json.loads(wp.read_text())
+def js(rel): p = tmp / rel; return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
+wp = tmp / "data/inbox/brief/week.json"; base = json.loads(wp.read_text(encoding="utf-8"))
 esc = lambda s: html.escape(s, quote=True)
 
 def live_week():
@@ -42,7 +42,7 @@ def live_week():
                        "sources": {"S1": "https://g.example/1", "S3": "https://g.example/3"}})
     w["wins"] = [{"vendor": "Nowhere Win Co", "title": "Win about nobody", "link": "https://x.example/w", "modules": ["Access"], "line": "WLINE a win line about nobody we serve.", "line_source": "model"}]
     return w
-week = live_week(); wp.write_text(json.dumps(week, indent=1))
+week = live_week(); wp.write_text(json.dumps(week, indent=1), encoding="utf-8")
 
 def pipeline():
     rcs = [run("scripts/ingest.py")[0], run("scripts/compute_metrics.py")[0]]
@@ -53,7 +53,7 @@ def pipeline():
     return rcs
 check("the pipeline runs on a live-shaped week (cards without id)", set(pipeline()) == {0})
 
-match = js(f"state/brief/{day}.match.json"); page = (tmp / "site/weekly.html").read_text(); pj = js(f"state/weekly/{day}.page.json"); board = js(f"state/board/{day}.json"); bhtml = (tmp / "site/board.html").read_text()
+match = js(f"state/brief/{day}.match.json"); page = (tmp / "site/weekly.html").read_text(encoding="utf-8"); pj = js(f"state/weekly/{day}.page.json"); board = js(f"state/board/{day}.json"); bhtml = (tmp / "site/board.html").read_text(encoding="utf-8")
 mrows = {i["id"]: i for i in match["items"]}
 unrel = [i for i in match["items"] if not i["relevant"]]
 fyi = pj["brief"]["fyi"]
@@ -106,7 +106,7 @@ check("nothing in the FYI section is attached to an account (page accounts, brie
 blob = ""
 for sub in ("signals", "actions", "state/health", "state/risk", "drafts"):
     for p in (tmp / sub).rglob("*"):
-        if p.is_file() and p.suffix in (".json", ".jsonl", ".md"): blob += p.read_text()
+        if p.is_file() and p.suffix in (".json", ".jsonl", ".md"): blob += p.read_text(encoding="utf-8")
 check("nothing is attached to any signal, action, health file, digest or draft", not [m for m in marks + tuple(ids) if m in blob])
 check("every unrelated item has no account rows in the match", all(i["accounts"] == [] for i in unrel))
 check("the match keeps the full text of unrelated items", mrows[nc["id"]]["talk_track"] == "NTALK a sentence only that card carries today." and mrows[nr["id"]]["field_sources"] == {"talk_track": "template"})
@@ -133,17 +133,17 @@ check("live shape: no 'not available' for those fields on a card that has them",
 # ---- a match built from an earlier cut of the same week is rebuilt, not served
 old = copy.deepcopy(week)
 for c in old["cards"]: c.pop("talk_track", None); c.pop("customer_question", None); c.pop("next_step", None)
-wp.write_text(json.dumps(old, indent=1)); run("scripts/brief_match.py")
+wp.write_text(json.dumps(old, indent=1), encoding="utf-8"); run("scripts/brief_match.py")
 thin = js(f"state/brief/{day}.match.json"); check("stale: the earlier cut's match file has no talk track", all(i["talk_track"] is None for i in thin["items"] if i["kind"] == "card"))
-wp.write_text(json.dumps(week, indent=1)); run("scripts/build_board.py"); rc, o = run("scripts/weekly_page.py")        # same week label, now complete; no brief_match run in between
-p2 = (tmp / "site/weekly.html").read_text(); pj2 = js(f"state/weekly/{day}.page.json")
+wp.write_text(json.dumps(week, indent=1), encoding="utf-8"); run("scripts/build_board.py"); rc, o = run("scripts/weekly_page.py")        # same week label, now complete; no brief_match run in between
+p2 = (tmp / "site/weekly.html").read_text(encoding="utf-8"); pj2 = js(f"state/weekly/{day}.page.json")
 check("stale: the page built from the completed week shows the talk track (the old match was rebuilt)", rc == 0 and esc(raw_in["talk_track"]) in p2 and any(b["talk_track"] == raw_ad["talk_track"] for a in pj2["in_order"] + pj2["everyone_else"] for b in a["battle_cards"]), o[-200:])
 check("stale: the board JSON also has the new text", js(f"state/board/{day}.json")["fyi"] and any(b["talk_track"] for b in js(f"state/board/{day}.json")["fyi"]))
 
 # ---- an old week: risks and wins without the new fields
 wk = copy.deepcopy(base); wk["risks"] = [{"vendor": "Nowhere Risk Co", "title": "Old risk", "link": "https://x.example/r", "modules": ["Dispatch"], "line": "OLDRISK line only."}]
 wk["wins"] = [{"vendor": "Nowhere Win Co", "title": "Old win", "link": "https://x.example/w", "modules": ["Access"], "line": "OLDWIN line only."}]
-wp.write_text(json.dumps(wk, indent=1)); rcs = [run("scripts/brief_match.py")[0], run("scripts/build_board.py")[0]]; rc, o = run("scripts/weekly_page.py"); p3 = (tmp / "site/weekly.html").read_text()
+wp.write_text(json.dumps(wk, indent=1), encoding="utf-8"); rcs = [run("scripts/brief_match.py")[0], run("scripts/build_board.py")[0]]; rc, o = run("scripts/weekly_page.py"); p3 = (tmp / "site/weekly.html").read_text(encoding="utf-8")
 f3 = js(f"state/weekly/{day}.page.json")["brief"]["fyi"]; orisk = next(b for b in f3 if b["title"] == "Old risk")
 check("old week: it renders without error, with 'not available' for each missing field", rc == 0 and set(rcs) == {0} and orisk["talk_track"] is None and "OLDRISK line only." in p3 and p3.count("not available") >= 4, o[-200:])
 check("old week: the line stands in for why it matters and nothing is marked generic", orisk["why_it_matters"] == "OLDRISK line only." and all(b["generic"] == [] for b in f3))

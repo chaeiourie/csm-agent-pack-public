@@ -71,7 +71,7 @@ def cmd_propose(arg):
     old = load_json("state/confirmed_recipients.proposed.json", {}) or {}
     merged = {**(old.get("accounts") or {}), **out}
     PROPOSED.parent.mkdir(exist_ok=True)
-    PROPOSED.write_text(json.dumps({"proposed_at": datetime.now(timezone.utc).isoformat(), "accounts": merged}, indent=1) + "\n")
+    PROPOSED.write_text(json.dumps({"proposed_at": datetime.now(timezone.utc).isoformat(), "accounts": merged}, indent=1) + "\n", encoding="utf-8")
     print(f"Proposed lists for {len(out)} account(s) -> state/confirmed_recipients.proposed.json ({no_data} account(s) with no contact email skipped).")
     for aid, v in out.items(): print(f"  {aid}: {len(v['recipients'])} proposed, {len(v['left_out'])} left out" + ("".join(f"\n      left out {x['email']}: {x['reason']}" for x in v['left_out'][:3])))
     print("Nothing is trusted yet. For each account you agree with, at a terminal:  python3 scripts/confirm_recipients.py confirm <account>")
@@ -103,7 +103,7 @@ def cmd_confirm(aid):
     if input(f"Type the number of recipients ({n}) to confirm: ").strip() != str(n): sys.exit("not confirmed; nothing changed")
     data = load_json("state/confirmed_recipients.json", {}) or {}; accs = data.get("accounts") or {}
     accs[aid] = {"recipients": rec, "confirmed_by": "the CSM at a terminal", "confirmed_at": datetime.now(timezone.utc).isoformat()}
-    FINAL.write_text(json.dumps({"accounts": accs}, indent=1) + "\n")
+    FINAL.write_text(json.dumps({"accounts": accs}, indent=1) + "\n", encoding="utf-8")
     print(f"Confirmed: {n} recipient(s) for {aid} in state/confirmed_recipients.json. P8 now holds any draft for {aid} that is addressed to someone else.")
     return 0
 
@@ -111,7 +111,7 @@ def cmd_revoke(aid):
     if not aid: sys.exit("usage: confirm_recipients.py revoke <account>")
     data = load_json("state/confirmed_recipients.json", {}) or {}; accs = data.get("accounts") or {}
     if aid not in accs: print(f"{aid} has no confirmed list; nothing to revoke."); return 0
-    del accs[aid]; FINAL.write_text(json.dumps({"accounts": accs}, indent=1) + "\n")
+    del accs[aid]; FINAL.write_text(json.dumps({"accounts": accs}, indent=1) + "\n", encoding="utf-8")
     print(f"Revoked the confirmed list for {aid}. P8 holds every draft for it until it is confirmed again.")
     return 0
 

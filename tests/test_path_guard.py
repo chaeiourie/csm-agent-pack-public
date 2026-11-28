@@ -64,7 +64,7 @@ check("no path in an agent call blocks", run("", **A)[0] == 2)
 check("garbage input blocks", run(None, raw="not json")[0] == 2)
 check("wrong-typed agent field blocks", run(abs_("signals/x"), raw=json.dumps({"tool_input": {"file_path": abs_("signals/x")}, "agent_id": 5}))[0] == 2)
 # wiring and the agents' real output paths
-s = json.loads((ROOT / ".claude/settings.json").read_text())
+s = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
 hooks = [(h["matcher"], x["command"]) for h in s["hooks"]["PreToolUse"] for x in h["hooks"]]
 wired = [m for m, c in hooks if "path_guard.py" in c]
 check("settings.json wires path_guard.py to Write, Edit and NotebookEdit", len(wired) == 1 and all(t in wired[0].split("|") for t in ("Write", "Edit", "NotebookEdit")), str(hooks))
@@ -72,15 +72,15 @@ check("the connector guard is still wired", any("guard.py" in c and "path_guard"
 mentioned = set()
 for f in (ROOT / ".claude/agents").glob("*.md"):
     if f.stem == "system-maintainer": continue
-    text = f.read_text()
+    text = f.read_text(encoding="utf-8")
     tools = re.search(r"^tools:(.*)$", text, re.M).group(1)
     if re.search(r"\b(Write|Edit)\b", tools):
         for m in re.findall(r"`?((?:signals|state|drafts|decks|actions|data|reviews)/[\w./<>{}-]+)", text): mentioned.add((f.stem, m))
-_denied = {d[d.index("(") + 1:-1] for d in json.loads((ROOT / ".claude/settings.json").read_text())["permissions"]["deny"] if "*" not in d}   # named to be read, or to say "never write"
+_denied = {d[d.index("(") + 1:-1] for d in json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["deny"] if "*" not in d}   # named to be read, or to say "never write"
 leaks = [(a, m) for a, m in mentioned if m not in _denied and run(abs_(re.sub(r"<[^>]*>", "x", m)), agent_type=a, agent_id="z")[0] != 0]
 check("every run-output path a writing agent's prompt names stays writable for that agent", not leaks and len(mentioned) > 10, str(leaks))
 # single files settings.json denies: the Write and Edit tools are refused for every agent by the hook too (settings.json alone is not live-tested), the person's main session is not
-_deny = json.loads((ROOT / ".claude/settings.json").read_text())["permissions"]["deny"]
+_deny = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
 _files = sorted({m.group(1) for d in _deny for m in [re.fullmatch(r"(?:Edit|Write)\(([^*?]+)\)", d)] if m})
 check("the hook blocks every file settings.json denies, for every agent and the maintainer (drift test)", _files and all(run(abs_(f), agent_type=a, agent_id="q")[0] == 2 for f in _files for a in ("risk-sentinel", "systems-scribe", "system-maintainer")), str(_files))
 check("the main session may still write them", all(run(abs_(f))[0] == 0 for f in _files))

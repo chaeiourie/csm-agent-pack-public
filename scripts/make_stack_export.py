@@ -24,12 +24,12 @@ def canonical(inbox):
     for s, info in prof["sources"].items():
         if not info["present"] or info["file"].endswith(("/", ".json")): continue
         cols = {f: v["column"] for f, v in info["fields"].items() if v.get("column")}
-        with (inbox / info["file"]).open(newline="") as fh:
+        with (inbox / info["file"]).open(newline="", encoding="utf-8") as fh:
             out[s] = [{f: (r.get(c) or "") for f, c in cols.items()} for r in csv.DictReader(fh)]
     return out
 
 def build(stack, out, st=None, src=None):
-    src = src or ROOT / "data/inbox"; st = st or json.loads((ROOT / "config/stacks" / f"{stack}.json").read_text())
+    src = src or ROOT / "data/inbox"; st = st or json.loads((ROOT / "config/stacks" / f"{stack}.json").read_text(encoding="utf-8"))
     contract = _contract()["sources"]; rows = canonical(src)
     shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
     if st.get("company_key") == "account_id":       # this toolset has one id for a company, not a CRM id and a CS-platform id
@@ -57,13 +57,13 @@ def build(stack, out, st=None, src=None):
         if not data: continue
         cols = list(dict.fromkeys(k for r in data for k in r))
         p = out / fname; p.parent.mkdir(parents=True, exist_ok=True)
-        with p.open("w", newline="") as fh:
+        with p.open("w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=cols); w.writeheader(); w.writerows(data)
     for d in ("transcripts", "web", "brief"):
         if (src / d).is_dir(): shutil.copytree(src / d, out / d, dirs_exist_ok=True)
     idx = out / "transcripts/index.csv"
     if "call" in rows and st.get("sources", {}).get("call", {}).get("file") and idx.is_file(): idx.unlink()
-    (out / "_stack").write_text(stack + "\n")
+    (out / "_stack").write_text(stack + "\n", encoding="utf-8")
     return sorted(str(p.relative_to(out)) for p in out.rglob("*.csv"))
 
 if __name__ == "__main__":

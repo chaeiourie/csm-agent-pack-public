@@ -35,7 +35,7 @@ for t, g in [("We may not renew if the overage charges continue", "exit"), ("we'
     check(f"keywords: {t!r} is a {g} hit", g in groups(t), groups(t))
 for t in ["we cut the ribbon at the launch", "great call, thanks for the help"]:
     check(f"keywords: {t!r} is no exit or budget hit", not ({"exit", "budget"} & groups(t)), groups(t))
-contract = json.loads((ROOT / "config/data_contract.json").read_text())
+contract = json.loads((ROOT / "config/data_contract.json").read_text(encoding="utf-8"))
 r10 = next(u for u in contract["use_cases"] if u["id"] == "R-10")
 check("R-10 runs on a ticket body when the export has no subject (alt_requires case.description)", r10.get("alt_requires") == ["case.description"])
 
@@ -61,7 +61,7 @@ for a, b in [("Juniper Mobility S.A.", "Juniper Mobility"), ("Dunmore Retail plc
 notes = ingest.Notes(); rows = [{"account_id": "Juniper Mobility S.A."}, {"account_id": "Unknown Co"}]
 ingest.clean_export("telemetry", rows, date(2026, 11, 14), {"ACC1": "ACC1"}, notes, {}, names={"juniper mobility": "ACC1"})
 check("names: a usage row naming the account with a legal suffix joins it, and says so", rows[0]["account_id"] == "ACC1" and any("legal suffix" in n for n in notes), list(notes))
-src = (ROOT / "scripts/ingest.py").read_text()
+src = (ROOT / "scripts/ingest.py").read_text(encoding="utf-8")
 check("names: the /feedback sentence ingest suggests is the one feedback_text accepts", "/feedback {k} and {v} are the same customer, keep {v}" in src)
 
 # ---- usage that stopped, or never matched
@@ -75,7 +75,7 @@ hist = [{"date": f"2026-06-{d:02d}", "usage_volume": 100} for d in range(1, 19)]
 m, na = um(hist, date(2026, 11, 25))
 check("usage: readings that stopped months before the export's end are 'dark', not a fresh zero or a 100% fall", m.get("usage_dark_since") == "2026-06-18" and m.get("usage_change_pct_30d") is None, m)
 import plain
-check("plain: 'Nothing needed' is never shown for an account whose usage is not assessed or went dark", "usage_dark_since" in (ROOT / "scripts/plain.py").read_text() and "usage_unmatched" in (ROOT / "scripts/plain.py").read_text())
+check("plain: 'Nothing needed' is never shown for an account whose usage is not assessed or went dark", "usage_dark_since" in (ROOT / "scripts/plain.py").read_text(encoding="utf-8") and "usage_unmatched" in (ROOT / "scripts/plain.py").read_text(encoding="utf-8"))
 import adoption_triggers
 st = {"A-04": {"status": "active"}}
 a = {"account_id": "X", "name": "X Co", "segment": "scale", "telemetry": {"history": hist}}
@@ -85,11 +85,11 @@ out = adoption_triggers.evaluate(a, mm, st, cfgu, date(2026, 11, 25))
 check("adoption: usage that went dark fires A-04 (high) with data_freshness_ok false", any(s["trigger_id"] == "A-04" and s["severity"] == "high" and "No API calls reading since" in s["summary"] and s["data_freshness_ok"] is False for s in out), [(s["trigger_id"], s["summary"]) for s in out])
 
 # ---- the gone-quiet candidate without a last-touch column
-src = (ROOT / "scripts/compute_risk.py").read_text()
+src = (ROOT / "scripts/compute_risk.py").read_text(encoding="utf-8")
 check("risk: R-05's second evidence row is dated only when the CS platform has a last touch (else the derived touch row)", '"date": lt, "quote": f"last touch {touch} days ago"}] if touch is not None and lt else' in src)
 
 # ---- ranking: an unscored reminder below a scored signal
-src = (ROOT / "scripts/rank_actions.py").read_text()
+src = (ROOT / "scripts/rank_actions.py").read_text(encoding="utf-8")
 check("ranking: reminders the score does not count (scores false) take at most a third of the digest places", '"context_only": s.get("scores") is False' in src and 'ctx_cap = 0, 0, max(1, rk["daily_digest"] // 3)' in src)
 
 # ---- send-block messages name both files
@@ -106,7 +106,7 @@ env = {k: v for k, v in os.environ.items() if k != "SETUP_DISCOVER_FIXTURE"}
 def run(*a):
     r = subprocess.run([sys.executable, "scripts/setup_interview.py", *map(str, a)], cwd=tmp, capture_output=True, text=True, env=env)
     return r.returncode, r.stdout + r.stderr
-def stored(qid): return json.loads((tmp / "state/setup/answers.json").read_text())["answers"][qid]["value"]
+def stored(qid): return json.loads((tmp / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"][qid]["value"]
 rc, out = run("answer", "ai_approval", "no")
 check("setup: 'no' is a valid answer to the AI-approval question", rc == 0 and stored("ai_approval") == "no", out[-300:])
 rc, out = run("answer", "volume_allowance", "no")
@@ -170,14 +170,14 @@ check("setup_stack --force keeps the CSM's stack label, company key, connectors 
 
 import weekly as _wk
 _td = Path(tempfile.mkdtemp()); (_td / "data/accounts").mkdir(parents=True)
-for _i in range(3): (_td / f"data/accounts/a{_i}.json").write_text(json.dumps({"segment": "white_glove", "segment_source": "assumed: ARR rank"}))
+for _i in range(3): (_td / f"data/accounts/a{_i}.json").write_text(json.dumps({"segment": "white_glove", "segment_source": "assumed: ARR rank"}), encoding="utf-8")
 _oroot = _wk.ROOT; _wk.ROOT = _td
-try: _l1 = _wk.segment_line(); (_td / "data/accounts/a2.json").write_text(json.dumps({"segment": "scale", "segment_source": "export: column Tier = Scale"})); _l2 = _wk.segment_line()
+try: _l1 = _wk.segment_line(); (_td / "data/accounts/a2.json").write_text(json.dumps({"segment": "scale", "segment_source": "export: column Tier = Scale"}), encoding="utf-8"); _l2 = _wk.segment_line()
 finally: _wk.ROOT = _oroot; shutil.rmtree(_td)
 check("weekly one-CSV run says how accounts were split: all white glove is called the safe default, a split is counted", "3 of 3 white glove" in _l1 and "safe default" in _l1 and "2 of 3 white glove, 1 scale" in _l2 and "safe default" not in _l2, (_l1, _l2))
 
 import adoption_triggers as _at
-_cfg2 = common.company(); _m0 = json.loads((ROOT / "data/metrics/001TR00010000DUMMY.json").read_text()); _a0 = json.loads((ROOT / "data/accounts/001TR00010000DUMMY.json").read_text())
+_cfg2 = common.company(); _m0 = json.loads((ROOT / "data/metrics/001TR00010000DUMMY.json").read_text(encoding="utf-8")); _a0 = json.loads((ROOT / "data/accounts/001TR00010000DUMMY.json").read_text(encoding="utf-8"))
 _st = {k: {"status": "active"} for k in ("A-01", "A-02", "A-03", "A-04", "A-05")}
 def _a04(lic, ch):
     mm = {**_m0, "licensed": lic, "activation_change_points_30d": ch, "activation_pct_30d_ago": 80, "compared_with_snapshot": "2026-10-14", "active_change_points_30d": None, "latest_in_quiet": False}
@@ -204,7 +204,7 @@ check("wording follows the pricing unit: a volume-priced company reads 'Share of
 import ingest as _ing
 check("names: accents and a split compound join ('Café Noir'='Cafe Noir', 'Stream-well Labs'='Streamwell Labs'), legal suffixes still set aside, a reordered name does not join",
       _ing.dup_key("Café Noir") == _ing.dup_key("Cafe Noir") and _ing.dup_key("Stream-well Labs") == _ing.dup_key("Streamwell Labs") and _ing.dup_key("ACME Limited") == _ing.dup_key("Acme Ltd") and _ing.dup_key("Labs Streamwell") != _ing.dup_key("Streamwell Labs"))
-_scr = (ROOT / "scripts/scribe.py").read_text()
+_scr = (ROOT / "scripts/scribe.py").read_text(encoding="utf-8")
 check("digest: rows waiting on a name confirmation get their own heading ahead of the data checks and are never cut by the eight-line limit", "Waiting on a name confirmation" in _scr and "id_unmatched" in _scr and _scr.index("Waiting on a name confirmation") < _scr.index("*Data checks*"))
 
 import health_status as _hs
@@ -232,7 +232,7 @@ _dl.situation_claim_check("There has been no device reading since 2026-09-30.", 
 _dl.situation_claim_check("Your vans are off the road.", [{"text": "Dispatcher said vans are off the road since the storm", "evidence": []}], _rec)
 check("verifier N10: 'vans off the road' with nothing on file fails; a plain statement of the reading passes; the same words recorded in a listed fact pass",
       [r[1] for r in _res] == ["fail", "ok", "ok"], _res)
-check("verify-output skill and agent carry the situation-claim rule", "Situation claims" in (ROOT / ".claude/skills/verify-output/SKILL.md").read_text() and "never about this customer" in (ROOT / ".claude/agents/evidence-verifier.md").read_text())
+check("verify-output skill and agent carry the situation-claim rule", "Situation claims" in (ROOT / ".claude/skills/verify-output/SKILL.md").read_text(encoding="utf-8") and "never about this customer" in (ROOT / ".claude/agents/evidence-verifier.md").read_text(encoding="utf-8"))
 
 import send_checks as _sc
 _rec_txt = "No device reading since 14 September 2026: 45 days."
@@ -250,7 +250,7 @@ check("send checks: a missing country is said plainly, grouped, with the two fil
 import allowlist as _al
 _rec2, _left2 = _al.propose(); _accs2 = common.accounts()
 _r = subprocess.run([sys.executable, str(ROOT / "scripts/allowlist.py"), "confirm"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-_deny2 = json.loads((ROOT / ".claude/settings.json").read_text())["permissions"]["deny"]
+_deny2 = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
 check("allowlist: the proposal holds only active contacts at scale accounts with a country, each with its account, country and cadence; confirm refuses without a terminal; agents cannot write the confirmed file",
       _rec2 and all(v["segment"] == "scale" and v["country"] and v["min_days_between_sends"] and _accs2[v["account_id"]]["segment"] == "scale" for v in _rec2.values())
       and _r.returncode != 0 and "REFUSED" in (_r.stderr + _r.stdout) and "Edit(state/send_allowlist.json)" in _deny2 and "Write(state/send_allowlist.json)" in _deny2, (_r.stderr[-200:], len(_rec2)))

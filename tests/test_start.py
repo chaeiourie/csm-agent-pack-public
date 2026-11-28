@@ -13,7 +13,7 @@ def check(name, ok, detail=""):
 base = Path(tempfile.mkdtemp()); tmp = base / "repo"
 for d in ("scripts", "config", "schemas"): shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
 if (ROOT / "data/inbox/salesforce").is_dir(): shutil.copytree(ROOT / "data/inbox", tmp / "data/inbox")
-day = json.loads((tmp / "config/company.json").read_text())["today_override"]
+day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 def run(*args):
     r = subprocess.run([sys.executable, "scripts/start.py", *args], cwd=tmp, capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
@@ -24,9 +24,9 @@ before = tracked(); rc, out = run()
 check("start on the fictional exports runs to the end", rc == 0, out[-400:])
 for kind in ("adoption", "risk", "expansion"):
     p = tmp / f"signals/{kind}/{day}.candidates.jsonl"
-    check(f"it ends with {kind} candidates", p.is_file() and p.read_text().strip() != "" and f"{kind} candidates:" in out)
+    check(f"it ends with {kind} candidates", p.is_file() and p.read_text(encoding="utf-8").strip() != "" and f"{kind} candidates:" in out)
 check("it ends with a capabilities file", (tmp / "state/capabilities.json").is_file() and (tmp / "state/capabilities.md").is_file())
-_caps = json.loads((tmp / "state/capabilities.json").read_text())
+_caps = json.loads((tmp / "state/capabilities.json").read_text(encoding="utf-8"))
 _sec = out.split("Not assessed with this data", 1)[-1].split("Next, in this order", 1)[0]
 _n = sum(1 for u in _caps["use_cases"] if u["status"] == "inactive" and not u.get("not_built"))
 _said = sum(int(x) for x in __import__("re").findall(r": (\d+) not assessed", _sec))
@@ -55,7 +55,7 @@ rc, out = run(str(base / "my_exports")); check("a second start on that folder us
 (base / "my_exports/_stack").unlink(); rc, out = run(str(base / "my_exports"))
 check("an existing stack file is never overwritten: it stops and says so", rc != 0 and "exists" in out and "STOP" in out, out[-300:])
 
-(tmp / "state/KILL_SWITCH").write_text("stop"); rc, out = run(); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out)
+(tmp / "state/KILL_SWITCH").write_text("stop", encoding="utf-8"); rc, out = run(); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out)
 shutil.rmtree(base, ignore_errors=True)
 print(f"\n{'all passed' if not fails else f'{fails} failed'}")
 sys.exit(1 if fails else 0)

@@ -25,7 +25,7 @@ def check(name, ok, detail=""):
 
 import common, ingest, setup_company as sc
 real = {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in ("config/company.json", "config/market.json", "config/resources.json", ".gitignore")}
-base_cfg = json.loads((ROOT / "config/company.json").read_text())
+base_cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
 
 # ---------------------------------------------------------------- the segment rules of ingest (pure function)
 rows = [{"id": "A1", "name": "Alder Freight", "segment": "Strategic", "arr": "10"}, {"id": "A2", "name": "Birch & Sons, Ltd", "segment": "Mid-market", "arr": "9"},
@@ -64,7 +64,7 @@ check("the shipped demo contract is unchanged by all this (same use case ids, no
 # ---------------------------------------------------------------- one, two, four and no add-ons through setup_company
 NAMES = ["Alpha", "Bravo", "Charlie", "Delta"]
 CATS = ["password_login", "security_compliance", "integration_setup", "release_updates"]
-example = json.loads((ROOT / "config/company_answers.example.json").read_text())
+example = json.loads((ROOT / "config/company_answers.example.json").read_text(encoding="utf-8"))
 def answers_with(n_addons):
     a = json.loads(json.dumps(example)); core = a["core_product"]
     a["addons"] = [{"name": f"Brindlemark {NAMES[i]}", "ticket_category": CATS[i], "about": f"The {NAMES[i].lower()} extra"} for i in range(n_addons)]
@@ -87,20 +87,20 @@ for n_add in (0, 1, 2, 4):
     root = kit / f"copy{n_add}"; shutil.copytree(ROOT / "playbooks", root / "playbooks"); shutil.copytree(ROOT / "config", root / "config", ignore=shutil.ignore_patterns("__pycache__"))
     created, removed, unused = sc.write_playbooks(new, base_cfg, archive=root / "demo/playbooks", root=root)
     check(f"{n_add} add-on(s): one pitch playbook per add-on is created from the template and named like the play, the demo's two are archived",
-          sorted(created) == sorted(plays) and all((root / "playbooks" / f"{p}.md").is_file() and (root / "playbooks" / f"{p}.md").read_text().startswith(f"# {p}: ") for p in plays)
+          sorted(created) == sorted(plays) and all((root / "playbooks" / f"{p}.md").is_file() and (root / "playbooks" / f"{p}.md").read_text(encoding="utf-8").startswith(f"# {p}: ") for p in plays)
           and {"access-pitch", "assure-pitch"} <= set(removed) and (root / "demo/playbooks/access-pitch.md").is_file() and not (root / "playbooks/access-pitch.md").exists(), (created, removed))
-    check(f"{n_add} add-on(s): the template's [[tokens]] are all replaced", not any("[[" in (root / "playbooks" / f"{p}.md").read_text() for p in plays))
+    check(f"{n_add} add-on(s): the template's [[tokens]] are all replaced", not any("[[" in (root / "playbooks" / f"{p}.md").read_text(encoding="utf-8") for p in plays))
     # the pipeline on the demo's exports under this config: the contract, the use cases and the triggers follow it
     run_root = kit / f"run{n_add}"
     for d in ("scripts", "config", "playbooks", "schemas", "data/inbox"): shutil.copytree(ROOT / d, run_root / d, ignore=shutil.ignore_patterns("__pycache__"))
-    (run_root / "config/company.json").write_text(json.dumps(new, indent=2)); sc.write_playbooks(new, base_cfg, root=run_root)
+    (run_root / "config/company.json").write_text(json.dumps(new, indent=2), encoding="utf-8"); sc.write_playbooks(new, base_cfg, root=run_root)
     def rr(*args): r = subprocess.run([sys.executable, *args], cwd=run_root, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
     rc1, o1 = rr("scripts/ingest.py"); rc2, _ = rr("scripts/compute_metrics.py"); rc3, o3 = rr("scripts/cluster_tickets.py", "prelabel"); rc4, o4 = rr("scripts/expansion_triggers.py", "--force")
-    caps = {u["id"]: u for u in json.loads((run_root / "state/capabilities.json").read_text())["use_cases"]}
+    caps = {u["id"]: u for u in json.loads((run_root / "state/capabilities.json").read_text(encoding="utf-8"))["use_cases"]}
     pat = {t for t in ids if t in caps}
     check(f"{n_add} add-on(s): ingest, metrics, ticket labels and the expansion triggers run under the new config", rc1 == rc2 == rc3 == rc4 == 0, (o1 + o3 + o4)[-500:])
     check(f"{n_add} add-on(s): the capability profile has one ticket-pattern use case per trigger and names each add-on", pat == set(ids) and all(any(r["product"] in caps[t]["name"] for _, r in trig if _ == t) for t in ids), (pat, ids))
-    day = new["today_override"]; cands = [json.loads(l) for l in (run_root / f"signals/expansion/{day}.candidates.jsonl").read_text().splitlines() if l.strip()]
+    day = new["today_override"]; cands = [json.loads(l) for l in (run_root / f"signals/expansion/{day}.candidates.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     fired = {c["trigger_id"] for c in cands if c["trigger_id"] in ids}
     check(f"{n_add} add-on(s): every ticket-pattern candidate belongs to a trigger of this company and names its own add-on and play",
           all(c["trigger_id"] in ids for c in cands if c.get("product") and c["trigger_id"] not in ("E-01", "E-05", "E-06", "E-07")) and
@@ -117,15 +117,15 @@ def ignore(d, names):
     return {n for n in names if n in SKIP or (rel / n).as_posix() in SKIP_REL}
 shutil.copytree(ROOT, tmp, ignore=ignore)
 fixture = tmpd / "feeds.json"
-fixture.write_text(json.dumps({"https://vanturo.example": [{"kind": "rss", "url": "https://vanturo.example/feed", "items": 9, "dated": 9, "newest": "2026-11-10", "announced": True, "sample": "Vanturo adds fuel cards"}]}))
+fixture.write_text(json.dumps({"https://vanturo.example": [{"kind": "rss", "url": "https://vanturo.example/feed", "items": 9, "dated": 9, "newest": "2026-11-10", "announced": True, "sample": "Vanturo adds fuel cards"}]}), encoding="utf-8")
 env = {**os.environ, "SETUP_DISCOVER_FIXTURE": str(fixture), "CSM_TODAY": "2026-11-14"}
 def run(*a, script="scripts/setup_interview.py", cwd=None, inp=None):
     r = subprocess.run([sys.executable, script, *map(str, a)], cwd=cwd or tmp, capture_output=True, text=True, env=env); return r.returncode, r.stdout + r.stderr
 def nxt(): return json.loads(run("next")[1])
 
-stub = tmp / "data/inbox_marrowlake"; stub.mkdir(parents=True); (stub / "README.txt").write_text("exports go here\n")
+stub = tmp / "data/inbox_marrowlake"; stub.mkdir(parents=True); (stub / "README.txt").write_text("exports go here\n", encoding="utf-8")
 ANS = [
-    ("company", "Marrowlake"), ("csm_name", "Jo Whitcombe"), ("csm_email", "jo.whitcombe@marrowlake.example"), ("timezone", "Europe/Dublin"),
+    ("company", "Marrowlake"), ("csm_name", "Jo Whitcombe"), ("csm_email", "jo.whitcombe@marrowlake.example"), ("timezone", "Europe/Dublin"), ("date_order", "skip"), ("customer_countries", "skip"),
     ("core_product", json.dumps({"name": "Marrowlake Tracker Cloud", "what": "Vehicle tracking and management for the vehicle trackers an operator has installed", "words": ["vehicle tracking", "vehicle tracker"]})),
     ("addons", json.dumps([{"name": "Marrowlake Bulk Enrol", "what": "Guided bulk enrolment of new vehicle trackers"}])),
     ("plan_tiers", "none"), ("bundles", "none"), ("unit", "device"), ("live", "enrolled/enrolment"), ("value_basis", "units"), ("telemetry_cadence", "weekly"), ("channel", "direct"), ("segment", "list: Hollin Haulage, MR-003"), ("speaker_marker", "(Marrowlake)"),
@@ -147,10 +147,10 @@ for qid, raw in ANS:
     if q["id"] != qid: check(f"the interview asks {qid} next", False, q["id"]); ok = False; break
     rc, out = run("answer", qid, raw)
     if rc: check(f"answer {qid} is stored", False, out); ok = False; break
-check(f"all {len(ANS)} questions of the interview answered in order (one add-on, one expiring credential, a white-glove list, two competitors)", ok and len(ANS) == 40 and nxt().get("done"))
+check(f"all {len(ANS)} questions of the interview answered in order (one add-on, one expiring credential, a white-glove list, two competitors)", ok and len(ANS) == 42 and nxt().get("done"))
 rc, out = run("apply"); check("apply writes the set-up", rc == 0 and "WRITE" in out, out[-1500:])
 rc, _ = run("is-demo"); check("the copy is no longer the demo", rc != 0)
-c = json.loads((tmp / "config/company.json").read_text()); m = json.loads((tmp / "config/market.json").read_text())
+c = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); m = json.loads((tmp / "config/market.json").read_text(encoding="utf-8"))
 
 # apply: the expiring dependency, its playbook, the pitch playbook, the segment rule, the resources
 dep = c["adoption"]["expiring_dependencies"][0]
@@ -158,24 +158,24 @@ check("the expiring credential is written with its field, column, aliases and a 
       dep == {"id": "A-14", "name": "Telematics gateway certificate", "field": "telematics_gateway_certificate_expiry", "playbook": "telematics-gateway-certificate-renewal",
               "column": "Gateway Cert Expiry", "aliases": ["Gateway Cert Expiry"]} and len(c["adoption"]["expiring_dependencies"]) == 1, dep)
 check("the renewal playbook was created from the template and is in the company's words",
-      (tmp / "playbooks/telematics-gateway-certificate-renewal.md").is_file() and "Telematics gateway certificate" in (tmp / "playbooks/telematics-gateway-certificate-renewal.md").read_text()
-      and "[[" not in (tmp / "playbooks/telematics-gateway-certificate-renewal.md").read_text())
+      (tmp / "playbooks/telematics-gateway-certificate-renewal.md").is_file() and "Telematics gateway certificate" in (tmp / "playbooks/telematics-gateway-certificate-renewal.md").read_text(encoding="utf-8")
+      and "[[" not in (tmp / "playbooks/telematics-gateway-certificate-renewal.md").read_text(encoding="utf-8"))
 check("the demo's three renewal playbooks and two pitch playbooks are gone from playbooks/ and kept in demo/playbooks",
       all(not (tmp / "playbooks" / f"{p}.md").exists() and (tmp / "demo/playbooks" / f"{p}.md").is_file() for p in ("accounting-sync-renewal", "payroll-key-renewal", "maps-key-renewal", "access-pitch", "assure-pitch")))
 check("one add-on: one ticket-pattern trigger (E-02) with its own pitch play, no E-03, and a playbook of that name",
       [(t, r["product"], r["category"], r["play"]) for t, r in sc.ticket_triggers(c["expansion"])] == [("E-02", "Marrowlake Bulk Enrol", "enrolment", "bulk-enrol-pitch")]
       and "E-03" not in c["expansion"] and (tmp / "playbooks/bulk-enrol-pitch.md").is_file() and c["expansion"]["promotional_plays"][0] == "bulk-enrol-pitch" and "bulk-enrol-pitch" in c["expansion"]["buyer_titles"])
 check("the segment rule is the CSM's list", c["segment"].get("rule") == "list" and c["segment"]["white_glove_accounts"] == ["Hollin Haulage", "MR-003"], c["segment"])
-rs = json.loads((tmp / "config/resources.json").read_text())["resources"]
+rs = json.loads((tmp / "config/resources.json").read_text(encoding="utf-8"))["resources"]
 check("config/resources.json: no demo link is left; every entry has an empty url and says to add your own link",
-      rs and all(r["url"] == "" and "add your own link" in r["link_needed"] for r in rs) and "tallyroot" not in (tmp / "config/resources.json").read_text().lower(), rs[:1])
-mf = json.loads((tmp / "demo/MANIFEST.json").read_text())
+      rs and all(r["url"] == "" and "add your own link" in r["link_needed"] for r in rs) and "tallyroot" not in (tmp / "config/resources.json").read_text(encoding="utf-8").lower(), rs[:1])
+mf = json.loads((tmp / "demo/MANIFEST.json").read_text(encoding="utf-8"))
 check("the demo's manifest records the archived playbooks and the generated ones (so the checks can restore the demo)",
       {"access-pitch.md", "assure-pitch.md", "accounting-sync-renewal.md"} <= set(mf["playbooks"]) and set(mf["generated_playbooks"]) == {"bulk-enrol-pitch", "telematics-gateway-certificate-renewal"}, mf)
 
 # the exports, dropped into the set-up copy's inbox (default tool shape, the company's own words)
 inbox = tmp / "data/inbox"
-def w(rel, text): p = inbox / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text)
+def w(rel, text): p = inbox / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text, encoding="utf-8")
 w("salesforce/accounts.csv", "Id,Name,Type,Industry,BillingCountry,Website,NumberOfEmployees,OwnerName,ARR__c,CurrencyIsoCode,Contract_Start_Date__c,Contract_End_Date__c,Contract_Term_Months__c,Auto_Renew__c,Channel_Model__c,Contract_Year__c\n"
   "MR-001,Hollin Haulage,Customer,Haulage,United Kingdom,https://www.hollinhaulage.example,900,Pat Ng (AE),120000,GBP,2025-02-01,2027-02-01,12,false,direct,1\n"
   "MR-002,Pennine Couriers,Customer,Couriers,United Kingdom,https://www.penninecouriers.example,300,Pat Ng (AE),64000,GBP,2024-05-01,2027-05-01,12,false,direct,1\n"
@@ -208,25 +208,25 @@ def step(label, script, *args, ok=True):
     rc, out = run(*args, script=f"scripts/{script}"); outputs[label] = out
     check(f"pipeline: {label} runs on the invented exports", (rc == 0) == ok, out[-500:]); return out
 step("ingest", "ingest.py"); step("metrics", "compute_metrics.py"); step("trends", "compute_trends.py"); step("trend candidates", "trend_triggers.py"); step("account memory", "account_history.py")
-accs = {p.stem: json.loads(p.read_text()) for p in (tmp / "data/accounts").glob("*.json")}
+accs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (tmp / "data/accounts").glob("*.json")}
 check("ingest honours the list rule: Hollin Haulage (by name) and MR-003 (by id) are white glove, the others scale, each labelled with its source",
       {k: v["segment"] for k, v in accs.items()} == {"MR-001": "white_glove", "MR-002": "scale", "MR-003": "white_glove", "MR-004": "scale"} and "list" in accs["MR-001"]["segment_source"], {k: (v["segment"], v["segment_source"]) for k, v in accs.items()})
-caps = json.loads((tmp / "state/capabilities.json").read_text()); uc = {u["id"]: u for u in caps["use_cases"]}
+caps = json.loads((tmp / "state/capabilities.json").read_text(encoding="utf-8")); uc = {u["id"]: u for u in caps["use_cases"]}
 check("the CSM's own expiry column (Gateway Cert Expiry) maps at ingest: A-14 is a use case of this company and runs in full",
       uc["A-14"]["name"].startswith("Telematics gateway certificate expired or expiring") and uc["A-14"]["status"] in ("active", "degraded") and not uc["A-14"]["missing_required"] and not ({"A-15", "A-16"} & set(uc)), uc.get("A-14"))
 check("the capability profile has the one add-on's ticket-pattern use case (E-02) and no E-03", "ticket pattern without Marrowlake Bulk Enrol" in uc["E-02"]["name"] and "E-03" not in uc, uc.get("E-02"))
-met3 = json.loads((tmp / "data/metrics/MR-003.json").read_text())
+met3 = json.loads((tmp / "data/metrics/MR-003.json").read_text(encoding="utf-8"))
 check("metrics: the credential's days to expiry are read from the CSM's column", met3.get("telematics_gateway_certificate_days_to_expiry") == 14, {k: v for k, v in met3.items() if "expiry" in k})
 step("adoption candidates", "adoption_triggers.py", "--force"); step("risk candidates", "compute_risk.py", "candidates", "--force"); step("ticket labels", "cluster_tickets.py", "prelabel")
 step("expansion candidates", "expansion_triggers.py", "--force"); step("win candidates", "win_triggers.py"); step("quiet-risk candidates", "quiet_risk.py")
 for k in ("adoption", "risk", "expansion"): subprocess.run([sys.executable, "scripts/presettle.py", k], cwd=tmp, capture_output=True, text=True, env=env)
 day = "2026-11-14"
-def cands(kind): return [json.loads(l) for l in (tmp / f"signals/{kind}/{day}.candidates.jsonl").read_text().splitlines() if l.strip()]
+def cands(kind): return [json.loads(l) for l in (tmp / f"signals/{kind}/{day}.candidates.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
 adopt, risk, exp = cands("adoption"), cands("risk"), cands("expansion")
 for kind in ("adoption", "risk", "expansion"):       # the analysts' stand-in: every standard candidate confirmed unchanged, then the rule-settled rows
     rows_ = cands(kind); out_ = [{**{k: v for k, v in r.items() if k not in ("tier", "decision")}, "status": "confirmed"} for r in rows_ if r.get("tier") == "standard" and r["trigger_id"] != "X-NOTE"]
     out_ += [{**{k: v for k, v in r.items() if k not in ("tier", "decision")}, "status": "dismissed", "judgement_reason": "test stand-in"} for r in rows_ if r["trigger_id"] == "X-NOTE"]
-    (tmp / f"signals/{kind}/{day}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in out_))
+    (tmp / f"signals/{kind}/{day}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in out_), encoding="utf-8")
     subprocess.run([sys.executable, "scripts/presettle.py", "merge", kind], cwd=tmp, capture_output=True, text=True, env=env)
 a14 = [s for s in adopt if s["trigger_id"] == "A-14"]
 check("A-14 fires for MR-003 in the company's own words and names the renewal play made for it",
@@ -247,7 +247,7 @@ pitch = outputs["render bulk-enrol-pitch"]; ren = outputs["render telematics-gat
 check("the pitch play is filled with the add-on and the ticket category in the company's words (enrolment)", "Marrowlake Bulk Enrol" in pitch and "enrolment" in pitch and "{{addon" not in pitch and "{{first_name}}" not in pitch, pitch[:300])
 check("the renewal play names the credential, the core product and the company", "Telematics gateway certificate" in ren and "Marrowlake Tracker Cloud" in ren and "Marrowlake" in ren and "Subject:" not in ren, ren[:300])
 check("a play that counts units says devices and enrolled", "devices" in outputs["render stale-units"] and "enrolled" in outputs["render stale-units"])
-board = (tmp / "site/board.html").read_text()
+board = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("the board names the company's accounts, not the demo's, and says device", "Pennine Couriers" in board and "Hollin Haulage" in board and "Tallyroot" not in board and "device" in board.lower())
 
 # links: nothing from the demo can reach a customer draft
@@ -256,7 +256,7 @@ check("the fact sheet offers no link: the resources have none yet, and it says s
 def draft(body, stem, aid="MR-002"):
     hdr = {"to": "owen.tate@penninecouriers.example", "cc": [], "subject": "A quick check", "account_id": aid, "action_ids": [], "segment": "scale", "play": "stale-units", "message_class": "stale-units/v1/en",
            "deck": None, "facts_used": [], "web_facts": [], "assumptions": [], "csm_must_check": []}
-    p = tmp / f"drafts/{day}/{aid}-{stem}.md"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text("```json\n" + json.dumps(hdr, indent=1) + "\n```\n---\n" + body); return p
+    p = tmp / f"drafts/{day}/{aid}-{stem}.md"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text("```json\n" + json.dumps(hdr, indent=1) + "\n```\n---\n" + body, encoding="utf-8"); return p
 demo_link = draft("Hi Owen,\n\nThe steps are here: https://learn.tallyroot.example/guides/reconnect-accounting-sync\n\nJo Whitcombe\nCustomer Success, Marrowlake\n", "demolink")
 rc, out = run(str(demo_link.relative_to(tmp)), script="scripts/check_links.py"); check("check_links refuses a demo link in a customer draft", rc != 0 and "LINK" in out, out)
 made_up = draft("Hi Owen,\n\nThe steps are here: https://help.marrowlake.example/renew-certificate\n\nJo Whitcombe\nCustomer Success, Marrowlake\n", "madeup")
@@ -270,7 +270,7 @@ check("market.json: Vanturo watched with its feed; Pellwick named as without a f
 rc, out = run("--check", script="scripts/sync_competitors.py"); outputs["sync_competitors"] = out
 check("sync_competitors --check: Pellwick is 'watched, no source yet', not missing; the two lists agree; exit 0",
       rc == 0 and "B. on the competitor list, not in the market file: 0" in out and "C. named in set-up, no feed confirmed yet: 1" in out and "Pellwick" in out and "the two lists agree" in out, out)
-m2 = json.loads(json.dumps(m)); m2["_without_feeds"] = []; (tmp / "m2.json").write_text(json.dumps(m2))
+m2 = json.loads(json.dumps(m)); m2["_without_feeds"] = []; (tmp / "m2.json").write_text(json.dumps(m2), encoding="utf-8")
 rc, out = run("--check", "--registry", "m2.json", script="scripts/sync_competitors.py")
 check("... without the without-feeds list the same competitor is group B (missing), exit 1", rc == 1 and "B. on the competitor list, not in the market file: 1" in out and "Pellwick" in out, out)
 html = subprocess.run([sys.executable, "-c", """
@@ -283,13 +283,13 @@ check("the brief page says plainly which vendors are not watched yet (the page b
 
 # the generators refuse in a copy that is not the demo
 rc, out = run(script="scripts/generate_dummy_data.py"); check("generate_dummy_data.py refuses to run in a copy that is not the demo, with a plain message, and writes nothing",
-      rc != 0 and "STOP" in out and "not the demo" in out and (inbox / "salesforce/accounts.csv").read_text().startswith("Id,Name,Type") and "MR-001" in (inbox / "salesforce/accounts.csv").read_text() and not (tmp / "data/dummy").exists(), out)
+      rc != 0 and "STOP" in out and "not the demo" in out and (inbox / "salesforce/accounts.csv").read_text(encoding="utf-8").startswith("Id,Name,Type") and "MR-001" in (inbox / "salesforce/accounts.csv").read_text(encoding="utf-8") and not (tmp / "data/dummy").exists(), out)
 rc, out = run(script="scripts/generate_brief_pack.py"); check("generate_brief_pack.py refuses too (it builds on data/inbox)", rc != 0 and "not the demo" in out and not (tmp / "data/inbox_brief_pack").exists(), out)
 
 # the scan: no demo word in anything produced, in the copy's config or in its playbooks
 DEMO_NAMES = re.compile(r"Tallyroot|\bDispatch\b|\bAssure\b|\bAccess\b")
 DEMO_UNITS = re.compile(r"\bseats?\b|\bactivat", re.I)
-dm = json.loads((tmp / "demo/config/market.json").read_text()); dc = json.loads((tmp / "demo/config/company.json").read_text())
+dm = json.loads((tmp / "demo/config/market.json").read_text(encoding="utf-8")); dc = json.loads((tmp / "demo/config/company.json").read_text(encoding="utf-8"))
 vendors = sorted({v["name"] for v in dm.get("vendors") or []} | {x["name"] for x in dc.get("competitors") or []} | {p["name"] for p in dm.get("publications") or []}
                  | {k for k in dc["risk"]["keywords"]["bundling"] if k[:1].isupper()})
 DEMO_VENDORS = re.compile("|".join(re.escape(v) for v in vendors if len(v) >= 4), re.I)
@@ -305,7 +305,7 @@ def strings(node):
     elif isinstance(node, dict):
         for v in node.values(): yield from strings(v)
 def texts(p):
-    t = p.read_text(errors="replace")
+    t = p.read_text(errors="replace", encoding="utf-8")
     if p.suffix == ".json":
         try:
             j = json.loads(t)
@@ -335,19 +335,19 @@ for p in produced + conf + pbs:
 for label, out in outputs.items():
     for h in hit(re.sub(r"allowed labels[^\n]*(?:\n  [a-z_]+: [^\n]*)*", " ", out)): hits.append(f"[{label}]: {h}")
 check(f"no demo word in {len(produced)} produced files, {len(conf)} config files, {len(pbs)} playbooks or any script output", not hits, "; ".join(hits[:10]) + (f" ... {len(hits)} in all" if len(hits) > 10 else ""))
-alltext = "\n".join(p.read_text(errors="replace") for p in produced) + "\n".join(outputs.values()) + "\n".join(p.read_text() for p in pbs)
+alltext = "\n".join(p.read_text(errors="replace", encoding="utf-8") for p in produced) + "\n".join(outputs.values()) + "\n".join(p.read_text(encoding="utf-8") for p in pbs)
 for word in ("Marrowlake Tracker Cloud", "Marrowlake Bulk Enrol", "devices", "enrolled", "enrolment", "Telematics gateway certificate", "Vanturo"):
     check(f"the company's own word appears in the output: {word}", word in alltext)
 
 # the checks run in the sandbox for this copy: the guard of run_tests.sh, on a shim that keeps the real guard and prints what it runs on
-rt = (ROOT / "run_tests.sh").read_text().splitlines(); guard_end = next(i for i, l in enumerate(rt) if l.startswith("if ! python3 scripts/setup_interview.py is-demo"))
+rt = (ROOT / "run_tests.sh").read_text(encoding="utf-8").splitlines(); guard_end = next(i for i, l in enumerate(rt) if l.startswith("if ! python3 scripts/setup_interview.py is-demo"))
 (tmp / "run_tests.sh").write_text("\n".join(rt[:guard_end + 1]) + "\npython3 -c \"import json; c = json.load(open('config/company.json')); print('RAN ON PROFILE', c['profile'], c['company'])\"\n"
-                                  "ls playbooks | grep -c -e '^access-pitch.md$' | sed 's/^/DEMO PITCH PLAYBOOKS /' || true\nls playbooks | grep -c -e '^bulk-enrol-pitch.md$' | sed 's/^/OWN PITCH PLAYBOOKS /' || true\n")
+                                  "ls playbooks | grep -c -e '^access-pitch.md$' | sed 's/^/DEMO PITCH PLAYBOOKS /' || true\nls playbooks | grep -c -e '^bulk-enrol-pitch.md$' | sed 's/^/OWN PITCH PLAYBOOKS /' || true\n", encoding="utf-8")
 (tmp / "run_tests.sh").chmod(0o755)
 r = subprocess.run(["bash", "run_tests.sh"], cwd=tmp, capture_output=True, text=True, env=env); out = r.stdout + r.stderr
 check("./run_tests.sh's guard sends the checks to a throwaway copy with the demo restored (its playbooks back, the company's own generated ones not there)",
       r.returncode == 0 and "throwaway copy" in out and "RAN ON PROFILE dummy Tallyroot" in out and "DEMO PITCH PLAYBOOKS 1" in out and "OWN PITCH PLAYBOOKS 0" in out, out[-700:])
-check("... and the set-up copy's own config and playbooks are untouched by that", json.loads((tmp / "config/company.json").read_text())["company"] == "Marrowlake" and (tmp / "playbooks/bulk-enrol-pitch.md").is_file() and not (tmp / "playbooks/access-pitch.md").exists())
+check("... and the set-up copy's own config and playbooks are untouched by that", json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["company"] == "Marrowlake" and (tmp / "playbooks/bulk-enrol-pitch.md").is_file() and not (tmp / "playbooks/access-pitch.md").exists())
 rc, out = run("sandbox", "--", sys.executable, "scripts/check_playbooks.py"); check("sandbox: the demo's own playbooks check passes in the throwaway copy", rc == 0 and "format ok" in out, out[-400:])
 
 shutil.rmtree(tmpd, ignore_errors=True)

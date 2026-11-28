@@ -74,7 +74,7 @@ def find_registry(arg, repo=None):
 
 
 def _read(p, how):
-    try: reg = json.loads(p.read_text())
+    try: reg = json.loads(p.read_text(encoding="utf-8"))
     except ValueError as e: return None, str(p), how, f"not valid JSON ({e})"
     try: shown = str(p.relative_to(ROOT))
     except ValueError: shown = str(p)
@@ -212,23 +212,23 @@ def add_pillar_vendors(a, cfg, dry, lifted=()):
     skipped = [n for n in a if n not in todo]
     new = [competitor_line(n, v, cfg) for n, v in todo.items()]
     if lifted and not dry:
-        p = ROOT / "config/company.json"; out = remove_excluded(p.read_text(), lifted)
+        p = ROOT / "config/company.json"; out = remove_excluded(p.read_text(encoding="utf-8"), lifted)
         if new: out = add_text(out, new)
-        json.loads(out); p.write_text(out)
+        json.loads(out); p.write_text(out, encoding="utf-8")
         print(f"--add-pillar-vendors: exclusion lifted for {', '.join(lifted)}; removed from \"excluded_vendors\"." + (f" Added {len(new)} to \"competitors\" (check competes_with):" if new else ""))
         for e in new: print("   " + json.dumps(e) + ",")
         if skipped: print(f"   not added (no pillar in the market file): {', '.join(skipped)}")
         return new
     if not new:
         print("--add-pillar-vendors: nothing to add (every pillar vendor is already recognised or excluded)." + (f" Community-only, not added: {', '.join(skipped)}." if skipped else "")); return []
-    p = ROOT / "config/company.json"; old = p.read_text()
+    p = ROOT / "config/company.json"; old = p.read_text(encoding="utf-8")
     out = add_text(old, new)
     json.loads(out)                                   # never write a file that does not parse
     print(f"--add-pillar-vendors: {'would add' if dry else 'added'} {len(new)} to \"competitors\" in config/company.json (check competes_with):")
     for e in new: print("   " + json.dumps(e) + ",")
     if skipped: print(f"   not added (no pillar in the market file): {', '.join(skipped)}")
     if dry: print("--dry-run: nothing was written.")
-    else: p.write_text(out)
+    else: p.write_text(out, encoding="utf-8")
     return new
 
 
@@ -238,7 +238,7 @@ def run_registry(doc, repo=None):
     if doc.get("sources") is not None: return doc, "the registry given"
     p = ROOT / RUN_REGISTRY
     if p.is_file():
-        try: return json.loads(p.read_text()), RUN_REGISTRY + " (a local run's copy)"
+        try: return json.loads(p.read_text(encoding="utf-8")), RUN_REGISTRY + " (a local run's copy)"
         except ValueError: pass
     reg, label = branch_registry(repo)
     return (reg, label) if reg is not None else ({}, "none")
