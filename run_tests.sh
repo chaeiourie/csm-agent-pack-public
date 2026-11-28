@@ -48,6 +48,8 @@ python3 tests/test_flex_rules.py
 python3 tests/test_accept_data.py
 python3 tests/test_summary_rewrite.py
 python3 tests/test_run_cost.py
+python3 tests/test_run_tracker.py         # the run tracker refuses a daily or weekly step taken out of order
+python3 tests/test_today.py                # the morning view: one page, in the order to look
 python3 tests/test_fetch_brief_branch.py
 python3 tests/test_why.py
 python3 tests/test_status_honesty.py

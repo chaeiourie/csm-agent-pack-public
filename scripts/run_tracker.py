@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""The run tracker: the daily scan and the weekly plan are long ordered procedures, and this refuses a step taken out of order.
+No model. It records which step is done and tells you the next one; it judges nothing about the accounts.
+
+Usage: python3 scripts/run_tracker.py start <daily|weekly> [--day <date>]   open today's run, or resume it (it says where it stopped)
+       python3 scripts/run_tracker.py begin <step>                          before a step: refuses unless every earlier step is done or validly skipped
+       python3 scripts/run_tracker.py done <step>                           after a step: records it (refuses if an earlier step is open)
+       python3 scripts/run_tracker.py skip <step> --reason "<why>"          a step that does not apply today; some can only be skipped when the code can see why
+       python3 scripts/run_tracker.py next | status [--mode <m>] [--day <d>]   what is done and what comes next (a stopped run resumes from here)
+
+State: state/run_tracker/<day>.<mode>.json. Nothing is sent and no outside system is touched. scripts/scribe.py asks this file
+before it writes anything (gate()): while a tracker is open for the day, the scribe stops unless the steps before it are done.
+Use as many `begin` calls as you like (a step may run again, for example rank_actions.py after the account reviews), but `begin` before
+the steps that depend on earlier agents (draft, verify, gatekeeper, scribe) is the one that matters.
+"""
+import json, sys
+from datetime import datetime, timezone
+from common import ROOT, today, load_json, flag
+
+DIR = "state/run_tracker"
+
+# (id, what it is, rule). Rule: None = always required; ("config", "a.b") = may be skipped only when that setting is false;
+# ("free",) = may be skipped with a reason; ("triage",) = done/skipped only when no candidate is left tiered "small";
+# ("send_request",) = may be skipped only when drafts/<day>/ holds no send request.
+DAILY = [
+    ("data", "Data: brief, ingest, metrics, trends, candidates (step 1)", None),
+    ("watch", "Change-watcher (step 1b)", ("config", "watch.enabled")),
+    ("presettle", "Settle clear-cut candidates by rule (step 1c)", None),
+    ("triage", "signal-triage on the candidates tiered small (step 1c)", ("triage",)),
+    ("adoption", "adoption-monitor (step 2)", None),
+    ("transcripts", "transcript-reader (step 2)", ("config", "llm_read.enabled")),
+    ("risk", "risk-sentinel (step 2)", None),
+    ("expansion", "expansion-scout (step 2)", None),
+    ("rank", "Rank actions and compute the status (step 3)", None),
+    ("quiet", "Quiet-risk watch on green accounts (step 3b)", None),
+    ("review", "Whole-account review (step 3c)", ("config", "account_review.enabled")),
+    ("briefing", "briefing-writer (step 3d)", None),
+    ("draft", "engagement-drafter, one account per call (step 4)", ("free",)),
+    ("verify", "evidence-verifier on every draft (step 5)", ("free",)),
+    ("gatekeeper", "send-gatekeeper on the send requests (step 6)", ("send_request",)),
+    ("validate", "validate_outputs.py (step 7)", None),
+    ("costs", "Every agent call recorded with run_cost.py (step 8)", None),
+    ("scribe", "systems-scribe (step 8)", None),
+    ("commit", "Run output to the runtime branch (step 9)", ("free",)),
+    ("publish", "Publish the weekly page when in the cloud (step 10)", ("free",)),
+    ("summary", "Final summary and the delivery block (step 11)", None),
+]
+WEEKLY = [
+    ("brief", "fetch_brief.py (step 1)", None),
+    ("sentinel", "market-sentinel monthly job, first plan of the month (step 1b)", ("free",)),
+    ("data", "ingest.py and compute_metrics.py (step 2)", None),
+    ("watch", "change_watch.py plan --no-build --market (step 2b)", ("config", "watch.enabled")),
+    ("brand", "brand_setup.py --ask-line --weekly (step 2c)", None),
+    ("match", "brief_match.py (step 3)", None),
+    ("analysts", "adoption-monitor, risk-sentinel, expansion-scout (step 4)", None),
+    ("rank", "rank_actions.py (step 5)", None),
+    ("plan", "state/weekly_plan/<today>.md written (step 6)", None),
+    ("page", "health_status.py and weekly_page.py (step 6b)", None),
+    ("verify", "drafts verified by the evidence-verifier (step 6c)", ("free",)),
+    ("costs", "Every agent call recorded with run_cost.py (step 6c)", None),
+    ("scribe", "scribe.py, then weekly_page.py again (step 6c)", None),
+    ("publish", "Publish the weekly page when in the cloud (step 8)", ("free",)),
+    ("deliver", "deliver.py, printed last (step 9)", None),
+]
+MODES = {"daily": DAILY, "weekly": WEEKLY}
+# The steps no later step may start before: the scribe is the only one that acts on outside systems.
+GATED = {"scribe"}
+
+
+def _now(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
+def _path(day, mode): return ROOT / DIR / f"{day}.{mode}.json"
+
+def _cfg(dotted):
+    cur = load_json("config/company.json") or {}
+    for k in dotted.split("."):
+        if not isinstance(cur, dict): return None
+        cur = cur.get(k)
+    return cur
+
+def _enabled(dotted, default):
+    v = _cfg(dotted)
+    if v is None: return default
+    return v if isinstance(v, bool) else str(v).strip().lower() not in ("false", "no", "0", "off")
+
+# Defaults when the setting is absent: the change-watcher is off, the other two are on (the code that reads them uses the same defaults).
+_DEFAULTS = {"watch.enabled": False, "llm_read.enabled": True, "account_review.enabled": True}
+
+def small_left(day):
+    """Candidates still tiered "small" with no decision, in the adoption and risk files (what signal-triage must clear)."""
+    n = 0
+    for kind in ("adoption", "risk"):
+        p = ROOT / f"signals/{kind}/{day}.candidates.jsonl"
+        if not p.is_file(): continue
+        for line in p.read_text().splitlines():
+            if not line.strip(): continue
+            try: c = json.loads(line)
+            except ValueError: continue
+            if c.get("tier") == "small" and not c.get("decision") and not c.get("label_source"): n += 1
+    return n
+
+def send_requests(day):
+    d = ROOT / f"drafts/{day}"
+    return len(list(d.glob("*.send_request.json"))) if d.is_dir() else 0
+
+def skip_problem(step, rule, day, reason):
+    """Why this step may not be skipped now, or None."""
+    if rule is None: return f"'{step}' can never be skipped."
+    if rule[0] == "config":
+        if _enabled(rule[1], _DEFAULTS.get(rule[1], True)): return f"'{step}' cannot be skipped: {rule[1]} is on in config/company.json."
+        return None
+    if rule[0] == "triage":
+        n = small_left(day)
+        return f"'{step}' cannot be skipped: {n} candidate(s) are still tiered small. Call signal-triage first." if n else None
+    if rule[0] == "send_request":
+        n = send_requests(day)
+        return f"'{step}' cannot be skipped: drafts/{day}/ holds {n} send request(s), so the send-gatekeeper must review them." if n else None
+    if rule[0] == "free" and not (reason or "").strip(): return f"skipping '{step}' needs a reason: --reason \"...\"."
+    return None
+
+
+def load(day, mode):
+    d = load_json(f"{DIR}/{day}.{mode}.json")
+    return d
+
+def find(day, mode=None):
+    """The run to read: the named mode, or the most recently opened one for the day. None when no tracker is open."""
+    if mode: return load(day, mode)
+    best = None
+    for m in MODES:
+        p = _path(day, m)
+        if p.is_file() and (best is None or p.stat().st_mtime >= best[0]): best = (p.stat().st_mtime, m)
+    return load(day, best[1]) if best else None
+
+def save(run):
+    p = _path(run["day"], run["mode"]); p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(run, indent=1) + "\n")
+
+def _ids(mode): return [s[0] for s in MODES[mode]]
+def _rule(mode, step): return next(s[2] for s in MODES[mode] if s[0] == step)
+def _label(mode, step): return next(s[1] for s in MODES[mode] if s[0] == step)
+
+def settled(run, step): return (run["steps"].get(step) or {}).get("status") in ("done", "skipped")
+
+def next_step(run):
+    for s in _ids(run["mode"]):
+        if not settled(run, s): return s
+    return None
+
+def blocking(run, step):
+    """The earliest step before `step` that is neither done nor skipped, or None."""
+    for s in _ids(run["mode"]):
+        if s == step: return None
+        if not settled(run, s): return s
+    return None
+
+def refusal(run, step, verb):
+    b = blocking(run, step); nxt = next_step(run)
+    return (f"STOP: cannot {verb} '{step}': the step before it, '{b}' ({_label(run['mode'], b)}), is not done. Nothing was changed.\n"
+            f"  Next step: '{nxt}' ({_label(run['mode'], nxt)}). Do it, then: python3 scripts/run_tracker.py done {nxt}\n"
+            f"  If it does not apply today: python3 scripts/run_tracker.py skip {nxt} --reason \"...\" (some steps can only be skipped when the code can see why).")
+
+def gate(step, day=None):
+    """For a script that acts outward (the scribe): a plain problem when a tracker is open for the day and the steps before `step` are not settled.
+    None when there is no tracker for the day (a run done by hand, or a script run on its own), or everything before it is settled."""
+    run = find((day or today().isoformat()))
+    if not run or step not in _ids(run["mode"]): return None
+    b = blocking(run, step)
+    if b is None: return None
+    return (f"STOP: the run tracker for {run['day']} ({run['mode']}) says step '{b}' ({_label(run['mode'], b)}) is not done, so '{step}' may not run yet and nothing was written.\n"
+            f"  Next step: '{next_step(run)}'. Finish the steps before '{step}', recording each with: python3 scripts/run_tracker.py done <step>")
+
+
+def cmd_start(args):
+    mode = args[0] if args else None
+    if mode not in MODES: sys.exit("usage: run_tracker.py start <daily|weekly> [--day <date>]")
+    if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. The run did not start.")
+    day = flag(args, "--day") or today().isoformat()
+    run = load(day, mode)
+    if run:
+        nxt = next_step(run)
+        print(f"resuming the {mode} run of {day}: {sum(settled(run, s) for s in _ids(mode))} of {len(_ids(mode))} steps settled."
+              + (f" Next: '{nxt}' ({_label(mode, nxt)})." if nxt else " Every step is settled; the run is finished."))
+        return
+    run = {"mode": mode, "day": day, "started_at": _now(), "steps": {}}; save(run)
+    print(f"started the {mode} run of {day}: {len(_ids(mode))} steps. Next: '{_ids(mode)[0]}' ({_label(mode, _ids(mode)[0])}).")
+
+def _need_run(args):
+    run = find(flag(args, "--day") or today().isoformat(), flag(args, "--mode"))
+    if not run: sys.exit("STOP: no run is open for today. Start one first: python3 scripts/run_tracker.py start <daily|weekly>")
+    return run
+
+def _need_step(run, args):
+    step = args[0] if args and not args[0].startswith("--") else None
+    if step not in _ids(run["mode"]): sys.exit(f"STOP: '{step}' is not a step of the {run['mode']} run. Steps: {', '.join(_ids(run['mode']))}.")
+    return step
+
+def cmd_begin(args):
+    run = _need_run(args); step = _need_step(run, args)
+    if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Stop the run and say so.")
+    if blocking(run, step): sys.exit(refusal(run, step, "begin"))
+    again = settled(run, step)
+    if not again: run["steps"][step] = {"status": "started", "at": _now()}; save(run)
+    print(f"ok: '{step}' may run" + (" (it was done before; running it again is allowed)." if again else "."))
+
+def cmd_done(args):
+    run = _need_run(args); step = _need_step(run, args)
+    if blocking(run, step): sys.exit(refusal(run, step, "mark done"))
+    st = (run["steps"].get(step) or {}).get("status")
+    if st in ("done", "skipped"): print(f"'{step}' was already recorded as {st}."); return
+    if _rule(run["mode"], step) and _rule(run["mode"], step)[0] == "triage" and small_left(run["day"]):
+        sys.exit(f"STOP: '{step}' is not done: {small_left(run['day'])} candidate(s) are still tiered small. signal-triage confirms or escalates each one first. Nothing was changed.")
+    run["steps"][step] = {"status": "done", "at": _now()}; save(run)
+    nxt = next_step(run); print(f"recorded: '{step}' done." + (f" Next: '{nxt}' ({_label(run['mode'], nxt)})." if nxt else " Every step is settled; the run is finished."))
+
+def cmd_skip(args):
+    run = _need_run(args); step = _need_step(run, args)
+    if blocking(run, step): sys.exit(refusal(run, step, "skip"))
+    reason = flag(args, "--reason")
+    why = skip_problem(step, _rule(run["mode"], step), run["day"], reason)
+    if why: sys.exit(f"STOP: {why} Nothing was changed.")
+    run["steps"][step] = {"status": "skipped", "at": _now(), "reason": (reason or "").strip() or "the setting is off, or nothing to do"}; save(run)
+    nxt = next_step(run); print(f"recorded: '{step}' skipped ({run['steps'][step]['reason']})." + (f" Next: '{nxt}' ({_label(run['mode'], nxt)})." if nxt else " Every step is settled; the run is finished."))
+
+def lines(run):
+    out = [f"{run['mode']} run of {run['day']}:"]
+    nxt = next_step(run)
+    for s in _ids(run["mode"]):
+        st = (run["steps"].get(s) or {}).get("status")
+        mark = {"done": "done   ", "skipped": "skipped", "started": "STARTED, not recorded as done"}.get(st, "waiting")
+        out.append(f"  [{mark if st != 'started' else 'started'}] {s}: {_label(run['mode'], s)}" + (f" ({run['steps'][s]['reason']})" if st == "skipped" else "") + ("   <- next" if s == nxt else ""))
+    out.append("The run is finished." if not nxt else f"Next: '{nxt}'.")
+    return out
+
+def summary_line(run):
+    """One plain line for the morning view: finished, or stopped before which step."""
+    n = len(_ids(run["mode"])); k = sum(settled(run, s) for s in _ids(run["mode"])); nxt = next_step(run)
+    if nxt is None: return f"The {run['mode']} run of {run['day']} finished: all {n} steps are recorded."
+    return f"The {run['mode']} run of {run['day']} stopped before '{nxt}' ({_label(run['mode'], nxt)}): {k} of {n} steps recorded."
+
+def cmd_status(args):
+    run = _need_run(args); print("\n".join(lines(run)))
+
+def cmd_next(args):
+    run = _need_run(args); nxt = next_step(run)
+    print(f"Next: '{nxt}' ({_label(run['mode'], nxt)})." if nxt else "Every step is settled; the run is finished.")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if not a or a[0] in ("-h", "--help"): sys.exit(__doc__)
+    fn = {"start": cmd_start, "begin": cmd_begin, "done": cmd_done, "skip": cmd_skip, "status": cmd_status, "next": cmd_next}.get(a[0])
+    if not fn: sys.exit(__doc__)
+    fn(a[1:])
