@@ -3,6 +3,7 @@ name: quiet-risk-watch
 description: The risk-sentinel's second review of green accounts: confirm or dismiss the quiet-risk indicators Q-01 to Q-12. Read only when the orchestrator names the quiet-risk watch (daily scan step 3b).
 ---
 # Quiet-risk watch (green accounts; docs/GREEN_CHURN.md)
+First read .claude/skills/evidence-rules/SKILL.md if you have not already: it applies to every row you write.
 A second, separate review, run only when the orchestrator names it (after python3 scripts/quiet_risk.py).
 Read signals/quiet/<today>.candidates.jsonl (indicators Q-01 to Q-12, kind "watch", severity info). Each is a script-computed
 fact with dated evidence; your job is only to say whether it is a real quiet sign for this account or explained by something on record.
