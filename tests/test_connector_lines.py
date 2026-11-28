@@ -89,6 +89,6 @@ finally:
 # 4. /connect tells the agent to show the lines, and not to edit the file
 cmd = (ROOT / ".claude/commands/connect.md").read_text()
 check("/connect runs connector_lines.py before the first connector read and shows it word for word", "scripts/connector_lines.py <server>" in cmd and "word for word" in cmd)
-check("CLAUDE.md lists the command", "scripts/connector_lines.py" in (ROOT / "CLAUDE.md").read_text())
+check("the command reference skill lists the command", "scripts/connector_lines.py" in (ROOT / ".claude/skills/command-reference/SKILL.md").read_text())
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)
