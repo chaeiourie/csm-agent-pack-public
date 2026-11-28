@@ -25,6 +25,7 @@ Input: one draft, `drafts/<day>/<account_id>-<slug>.md`, or an internal note, `d
 | D15 | A named individual other than the recipient, or an email address, in the body |
 | D16, D17 | Too long; subject missing or over 60 characters |
 | D24 | The customer deck (<name>.pptx beside the deck spec) carries speaker notes: re-render with scripts/render_deck.py (warn when not yet rendered) |
+| D25 | A deck's footer is not quoted in the draft's `csm_must_check`, so the CSM would not see it to confirm it: add a line that quotes it exactly |
 | D26 | The plan beside the draft lacks 'Playbook suggestion', 'My read of the account', 'Sources weighed' or a 'Decision: followed, adapted or departed' line |
 | D27 | A run of eight or more words is copied from the playbook's guidance or the draft-email skill's example: the wording must be the drafter's own |
 | D19, D19b, D19c, D19d, D20, N10b | The deck breaks its rules; the deck leaks; the slide count stated differs from the deck |
@@ -38,7 +39,7 @@ Input: one draft, `drafts/<day>/<account_id>-<slug>.md`, or an internal note, `d
 | K6 | Another customer's name, domain or person appears anywhere in the deck, speaker notes included |
 | K7 | A trend slide cites no series fact (kind `monthly` or `trend`) and does not say "not assessed: <n> snapshots", or its heading or chart title names a month or year its bars do not show |
 | K8 | The PDF has a different page count from the customer .pptx (WARN when no PDF is made yet: ok only if LibreOffice is truly absent here, say so) |
-| K10 | The footer is set by code, "Prepared by <CSM name> for <customer>": K10 fails when no CSM name is on file or no customer name is known, when the deck carries a `footer` of its own, and names internal wording (draft, CSM, status, risk, score, "for review") in a stale one: it is on a customer file |
+| K10 | The footer is the drafter's: K10 fails a deck with no `footer`, a footer that lacks the CSM's name or the customer's company name exactly as the fact sheet's `deck_names` fact gives them, a figure that no cited fact (`footer_evidence`) carries, and internal wording (draft, CSM, review, status, risk, score, "not sent"): it is on a customer file. It also fails when no CSM name is on file |
 | K11 | A customer slide names one of our products that this customer does not own, and the deck is not a Grow deck with the growth conversation open (no fact sheet: not checked) |
 | K12 | A leave-behind only: placeholder wording on a slide, no PDF beside the deck (warning until LibreOffice makes it), or a closing slide that does not clearly say what happens next (warning: judge whether it says so in other words) |
 | K9 (not per draft) | Run by `python3 scripts/deck_checks.py --published` and the tests: a published sample deck lacks the agent's plan, a verifier pass with J1, or a CSM copy is published |
@@ -52,7 +53,7 @@ A draft whose header names a deck (`"deck"`) is judged as one piece: the email, 
 - **J1 on every slide.** Each heading, bullet, table cell, KPI label, chart title, agenda line and speaker note must trace to a cited fact or to the playbook's product knowledge. A heading that says more than the figures under it (a verdict, a cause, "on track") fails.
 - **J2 on charts and trends.** The heading, the bars and the series fact must name the same dates: fail a chart whose heading says one start month and whose bars begin in another. Two readings are not a trend; fail "steadily rising" on two points. On a line chart with a stated non-zero baseline, fail a heading that calls the movement large or dramatic: the zoom makes small moves look big. (A bar chart is always drawn from zero by the renderer.)
 - **J5 on the notes.** Speaker notes are the CSM's, never the customer's, but they still may not name another customer, quote a call beyond 40 words or promise a price, discount, term or roadmap date.
-- **The footer.** Code sets it ("Prepared by <CSM name> for <customer>"); the agent writes none. Read it on the customer copy: it must name the CSM from set-up (never the vendor company) and the customer, and say nothing else. A deck that carries its own `footer`, or a footer that reads "a draft for the CSM to review", "not sent automatically" or any status wording, fails (K10 catches the listed words; you catch the rest).
+- **The footer.** The drafter writes it, from the fact sheet's `deck_names` fact. Read it on the customer copy: it must carry the CSM's name from set-up (never the vendor company) and the customer's company name exactly as `deck_names` gives them, and say nothing a customer should not read. A footer that reads "a draft for the CSM to review", "not sent automatically", or any status, risk or internal wording, or states a figure no cited fact carries, fails (K10 catches the listed words, the names and the figures; you catch the rest). Check too that the draft's `csm_must_check` quotes the footer so the CSM can confirm it (D25).
 - **Answer the warns** K2 (an agenda item no heading repeats), K4 and K8 (not rendered yet) by code, as with D10 and D13.
 
 ## Internal notes

@@ -12,7 +12,7 @@
   "facts_used": ["F1", "F2", "F3", "F6", "F21"],
   "web_facts": [],
   "assumptions": [],
-  "csm_must_check": ["Held for the CSM: send only the customer copy .pptx, never the .csm.pptx.", "Confirm Ivy is the right person to invite, and propose a date (none on the fact sheet).", "Agree with the AE what, if anything, is said about the commercial side; the deck has none.", "No resource link on file; none included."]
+  "csm_must_check": ["Held for the CSM: send only the customer copy .pptx, never the .csm.pptx.", "Confirm Ivy is the right person to invite, and propose a date (none on the fact sheet).", "Agree with the AE what, if anything, is said about the commercial side; the deck has none.", "No resource link on file; none included.", "Confirm the deck footer reads: \"Prepared by Jo Whitcombe for the Hollin Haulage team\" (the name and wording are yours to change before the deck goes anywhere)."]
 }
 ```
 ---

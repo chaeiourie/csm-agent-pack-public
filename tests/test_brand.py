@@ -32,11 +32,11 @@ check("Canva or Figma not being connected never changes the pick (the choice rea
 
 # 2. the default theme renders at the deck fixtures
 AID, DAY = "001TR00320000DUMMY", "2026-11-14"
-SPEC = {"account_id": AID, "intent": "Show the ticket pattern and the fix", "shape": "Fix", "why_this_shape": "help", "left_out": "pricing", "brand": {"source": "default", "why": "none recorded"},
+SPEC = {"account_id": AID, "intent": "Show the ticket pattern and the fix", "shape": "Fix", "why_this_shape": "help", "left_out": "pricing", "brand": {"source": "default", "why": "none recorded"}, "footer": "Prepared by Sam Rivera for Acme Test",
         "slides": [{"heading": "Five tickets asked the same question", "bullets": ["The same crew group question came up 5 times"], "evidence": ["F1"], "notes": "n", "chart": {"type": "bar", "title": "Tickets", "categories": ["Oct", "Nov"], "values": [2, 3]}},
                    {"heading": "One shared walkthrough answers it", "bullets": ["A short session for the operations team"], "evidence": ["F1"]}]}
 SHEET = {"account_name": "Acme Test", "facts": [{"id": "A1", "kind": "account", "text": "Account: Acme Test", "customer_safe": True}, {"id": "F1", "kind": "fact", "text": "5 tickets: 2 in Oct and 3 in Nov", "customer_safe": True}]}
-th, note = R.load_theme(); R.render(SPEC, tmp / "j.pptx", theme=th, footer=R.footer_text(SPEC, SHEET)[0])
+th, note = R.load_theme(); R.render(SPEC, tmp / "j.pptx", theme=th, footer="Prepared by Sam Rivera for Acme Test")
 from pptx import Presentation
 x = Presentation(tmp / "j.pptx"); xml = b"".join(sl.part.blob for sl in x.slides)
 check("default renders without error: two slides, Arial, the neutral ink and accent, no full-height bar", note is None and len(x.slides) == 2 and b"Arial" in xml and b"1F2933" in xml and b"2F6F9F" in xml)

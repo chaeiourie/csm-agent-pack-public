@@ -1,0 +1,158 @@
+{
+ "verdict": "pass",
+ "draft": "drafts/2026-11-14/001TR00040000DUMMY-activation-check.md",
+ "account_id": "001TR00040000DUMMY",
+ "at": "2026-11-27T15:59:44.226322+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N10 no claim about the customer's situation that no listed fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D22 no sentence copied from a matched battle card's talk track or counter-arguments (market context is for the CSM's preparation, never customer text)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 220 words for white_glove",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "54 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D24 the customer deck carries no speaker notes",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D26 the plan weighs the playbook against the account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27 the wording is the drafter's own, not copied from the playbook or the skill's example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "ok",
+   "detail": "Readings, seat counts and percentages are F23; ownership F7; recipient role F5; sender F2; deck footer, headings, and guide name/link/15 minutes are F28 or F23. Possible reasons are framed as hypotheticals, not claims."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "States two dated readings and asks what changed; no cause asserted, matches F21 and the plan weighing of own signals."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor mentioned."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "Calm, one ask to the dispatch admin, no pressure or renewal mention; deck footer neutral."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "No call, score or other customer attributed; no commercial or internal fact leaks."
+  }
+ ],
+ "must_fix": [],
+ "draft_sha256": "2b15b7aed569b0c3f194a596edee80a9a6c2f5ada9a147e3010d83def7727252",
+ "send_request_sha256": "70781ea4fa4ec40adf355662b35dfe31ca0ee9527a866fd860d8e4c739ca1c8c",
+ "fail_count": 1,
+ "dropped": false
+}

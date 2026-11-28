@@ -109,7 +109,7 @@ left out, and the number of slides exactly as built.
 # The deck checklist (whenever you decide a deck helps)
 The decision to make a deck stays yours. Once you have decided, read skill `deck-builder`, section "The deck checklist", and work
 through it in order: the brand source (`python3 scripts/brand_setup.py --choose`), the footer, Checks K1 to K12, then `render_deck.py`.
-The footer is set by code, so you write none and never write a name; a deck carrying a `"footer"` key is refused. Checks K1 to K12
+Write the footer yourself: a `"footer"` line in the deck, built from the fact sheet's `deck_names` fact (both names exactly), no internal wording, no figure without `footer_evidence`; quote it in `csm_must_check` so the CSM confirms it (D25). Checks K1 to K12
 run on every deck, so write to them. You never call Canva or Figma. Every word on every slide is yours; no script writes it.
 
 # Meeting deck (requested with /prep <account> meeting <purpose>)

@@ -12,7 +12,7 @@
   "facts_used": ["F1", "F3", "F4", "F22", "F23", "F35"],
   "web_facts": [],
   "assumptions": [],
-  "csm_must_check": ["Confirm Imran, rather than Daniel Sato, is the right person for health and safety questions.", "A deck was requested by the CSM: review it before attaching; only the customer .pptx may be attached.", "Promotional play: a person sends it, never automatic. Confirm with the AE (Dana Whitlock) first."]
+  "csm_must_check": ["Confirm Imran, rather than Daniel Sato, is the right person for health and safety questions.", "A deck was requested by the CSM: review it before attaching; only the customer .pptx may be attached.", "Promotional play: a person sends it, never automatic. Confirm with the AE (Dana Whitlock) first.", "Confirm the deck footer reads: \"Prepared by Sam Rivera for Silver Fern Gas Services\" (the name and wording are yours to change before the deck goes anywhere)."]
 }
 ```
 ---

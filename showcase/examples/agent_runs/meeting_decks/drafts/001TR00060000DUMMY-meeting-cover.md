@@ -12,7 +12,7 @@
   "facts_used": ["F2", "F7"],
   "web_facts": [{"claim": "Stated priorities this year: a regulator audit; tightening safety after an industry incident", "url": "https://www.southerncrossrefrigeration.example/about"}],
   "assumptions": [],
-  "csm_must_check": ["Align with Dana Whitlock (AE) before any contact with the sponsor.", "Held cover note: the CSM sends it from their own mailbox, or discards it.", "Confirm who on the customer side should hear about the onboarding objective before asking Gavin."]
+  "csm_must_check": ["Align with Dana Whitlock (AE) before any contact with the sponsor.", "Held cover note: the CSM sends it from their own mailbox, or discards it.", "Confirm who on the customer side should hear about the onboarding objective before asking Gavin.", "Confirm the deck footer reads: \"Prepared by Sam Rivera for Southern Cross Refrigeration\" (the name and wording are yours to change before the deck goes anywhere)."]
 }
 ```
 ---

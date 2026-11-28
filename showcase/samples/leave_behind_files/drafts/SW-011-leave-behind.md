@@ -16,7 +16,8 @@
     "Recipient name is not available (F3 gives Director Payments only): confirm the greeting and that this person should receive it.",
     "Held for the CSM: attach the PDF yourself; never attach the .csm.pptx.",
     "No resource link is on file, so none is offered.",
-    "Commercial play (renewal-t120): confirm with the AE (F11) that this page should go before any renewal contact. The page carries no renewal wording."
+    "Commercial play (renewal-t120): confirm with the AE (F11) that this page should go before any renewal contact. The page carries no renewal wording.",
+    "Confirm the deck footer reads: \"A page put together by Jo Park for the team at Kestrel Payments.\" (the name and wording are yours to change before the deck goes anywhere)."
   ]
 }
 ```
