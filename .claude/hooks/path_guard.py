@@ -9,6 +9,8 @@ Claude Code puts `agent_id` in the hook input for a call made inside a subagent 
   - agent_type is system-maintainer     allowed on code (scripts/, tests/, schemas/, config/data_contract.json),
                                         blocked on every other protected path (guardrails, thresholds, prompts, expected answers)
   - any other agent_type, or agent_id without agent_type    blocked on protected paths
+Single files settings.json denies (state/send_allowlist.json, state/graduated_classes.json, state/release_tickets.json, ...) are protected too, in the Write
+tools and in Bash; the main session and the scripts a person runs (allowlist.py confirm, release.py, graduate.py) still write them.
 Run-output paths (signals/, state/, drafts/, decks/, actions/, data/, reviews/, ...) are not protected and stay writable.
 
 Paths are resolved (symlinks and `..` followed) before they are compared, relative paths against the hook's cwd.
@@ -16,7 +18,7 @@ Exit 0 lets the call run; exit 2 blocks it and prints the reason to stderr. Unex
 Bash: the same rule applies to the command text (bash_check.py): a command that would write, delete, move or overwrite a path
 the caller may not change is blocked. It reads text only, so a script that computes its target path is not caught: see CAVEATS.md.
 """
-import json, os, sys
+import json, os, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -30,6 +32,11 @@ def _project_root():
 ROOT = _project_root()
 PROTECTED_DIRS = ("scripts", "schemas", ".claude", "config", "playbooks", "tests", "evals")
 PROTECTED_FILES = ("CLAUDE.md", "CAVEATS.md")
+# Single files that .claude/settings.json denies to Edit and Write. The shell and the hook must refuse them too, or a redirect, tee, cp or an
+# interpreter writes them anyway. This tuple is the built-in copy (the plugin carries no settings.json); denied_files() adds whatever the project's
+# settings.json denies, and tests/test_path_guard.py fails if a denied file is missing here, so the two cannot drift apart.
+STATE_FILES = ("state/send_allowlist.json", "state/graduated_classes.json", "state/release_tickets.json", "state/confirmed_recipients.json",
+               "config/send_policy.json", "config/csm_identity.json", "config/gatekeeper_public_key.pem")
 MAINTAINER = "system-maintainer"
 MAINTAINER_DIRS = ("scripts", "tests", "schemas")                 # system-maintainer.md: "Change only code"
 MAINTAINER_FILES = ("config/data_contract.json",)                 # alias lists
@@ -46,8 +53,22 @@ def rel_to_root(raw, cwd):
     try: return Path(os.path.realpath(p)).relative_to(os.path.realpath(ROOT)).as_posix()
     except ValueError: return None                                   # outside the repository
 
+def denied_files():
+    """Plain file paths settings.json denies to Edit or Write (patterns with * are left to the folder rules), plus the built-in list."""
+    out = set(STATE_FILES)
+    try:
+        deny = (json.loads((ROOT / ".claude/settings.json").read_text()).get("permissions") or {}).get("deny") or []
+        for d in deny:
+            m = re.fullmatch(r"(?:Edit|Write)\(([^*?\[\]()]+)\)", d) if isinstance(d, str) else None
+            if m: out.add(m.group(1))
+    except Exception:
+        pass
+    return tuple(sorted(out))
+
+SINGLE_FILES = denied_files()
+
 def protected(rel):
-    return rel in PROTECTED_FILES or rel.split("/")[0] in PROTECTED_DIRS
+    return rel in PROTECTED_FILES or rel in SINGLE_FILES or rel.split("/")[0] in PROTECTED_DIRS
 
 def maintainer_may(rel):
     return rel in MAINTAINER_FILES or rel.split("/")[0] in MAINTAINER_DIRS
@@ -61,7 +82,7 @@ def bash(command, cwd, agent_type):
         block("the Bash call has no command text, so it cannot be checked.")
     import bash_check
     may = (lambda rel: maintainer_may(rel)) if agent_type and is_maintainer(agent_type) else (lambda rel: False)
-    why = bash_check.violation(command, cwd, ROOT, protected, may)
+    why = bash_check.violation(command, cwd, ROOT, protected, may, files=SINGLE_FILES + PROTECTED_FILES)
     if why is None:
         sys.exit(0)
     who = agent_type or "an agent without a type"

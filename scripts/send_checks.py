@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from common import ROOT, company, today, load_json, read_jsonl, parse_date
-import draft_lib, check_playbooks, send_policy
+import draft_lib, check_playbooks, send_policy, confirm_recipients
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 DATE_TEXT = re.compile(rf"\b(\d{{1,2}}) ({MONTHS}) (\d{{4}})\b")
@@ -91,6 +91,8 @@ def check(req_path):
     p4 = [p for p in people if p.lower() in body.lower()] + [e for e in draft_lib.EMAIL.findall(body) if e.lower() != cfg["csm"]["email"].lower()] + draft_lib.leak_check(text, aid) + re.findall(r"\b[A-Z0-9]{10,12}\b(?=.*serial)", body)
     rec("P4", "reject" if p4 else "ok", f"personal or other-customer data in the body: {p4}" if p4 else "")
     rec("P6", "ok" if sig else "flag", "" if sig else f"sender not identified as a named person at {cfg.get('company') or 'your company'}")
+    r8, why8 = confirm_recipients.p8(aid, a, to)       # beside P1 and the allowlist: the recipient is on THIS account's list the CSM confirmed at a terminal
+    rec("P8", r8, why8)
     ai = comp.get("ai_disclosure") or {}
     rec("P7", "flag" if ai.get("required") and ai.get("line") and ai["line"] not in body else "ok", "the required AI disclosure line is missing" if ai.get("required") and ai.get("line") and ai["line"] not in body else ("disclosure requirement unknown (config/compliance.json): not required today" if ai.get("required") is None else ""))
     # --- relevance

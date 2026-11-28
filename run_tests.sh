@@ -36,6 +36,7 @@ python3 tests/test_risk.py
 python3 tests/test_expansion.py
 python3 tests/test_ranking.py
 python3 tests/test_drafts.py
+python3 tests/test_held_help_p8.py       # held-draft help, filing gates, per-account recipients (P8), the derived label on the green-churn share
 python3 tests/test_people_surname.py   # D21 does not read a surname as another customer's first name
 python3 tests/test_review_numbers.py    # review number check: P1-P4 are labels, and the refusal says what to do
 python3 tests/test_deck_fact_ids.py      # K3 does not read a fact id (F50) as a number
