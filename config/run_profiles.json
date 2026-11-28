@@ -1,5 +1,5 @@
 {
- "_about": "Run profiles: lite, standard, full. Each profile is a set of config values that drive how many agent calls a scan makes. The CSM's choice is kept in config/run_profile.local.json (git ignores it) and is applied over config/company.json by scripts/common.py company(), so every script reads the profile's values. Unset, nothing is changed: the shipped defaults are the 'full' profile. Only the keys named below can be set by a profile. Costs are shown as calls, from scripts/scan_plan.py; tokens are an estimate until a real run has been recorded (scripts/run_cost.py).",
+ "_about": "Run profiles: lite, standard, full. Each profile is a set of config values that drive how many agent calls a scan makes. The CSM's choice is kept in config/run_profile.local.json (git ignores it) and is applied over config/company.json by scripts/common.py company(), so every script reads the profile's values. Unset, nothing is changed: the shipped defaults are the 'full' profile. Only the keys named below can be set by a profile. Every profile keeps the change-watcher on (watch.enabled): unchanged accounts are carried forward but tracked, and silence counts as a signal, so no profile skips an account untracked. Costs are shown as calls, from scripts/scan_plan.py; tokens are an estimate until a real run has been recorded (scripts/run_cost.py).",
  "default_when_unset": "full",
  "order": [
   "lite",
@@ -11,12 +11,14 @@
    "title": "Lite",
    "summary": "Scripts do the counting and the daily list; agents read the candidates, rank, draft and check. No extra reading of calls and tickets, no whole-account review.",
    "settings": {
+    "watch.enabled": true,
     "llm_read.enabled": false,
     "account_review.enabled": false,
     "ranking.daily_digest": 5
    },
    "keeps": [
     "The adoption, risk and expansion analysts",
+    "The change-watcher: an unchanged account is carried forward, still in the status table, board, quiet-risk watch and risk register, and a silent account is fully reviewed on schedule",
     "The quiet-risk watch on green accounts",
     "The briefing opening",
     "A draft and a check for each of the top 5 actions"
@@ -33,6 +35,7 @@
    "title": "Standard",
    "summary": "Everything in Lite, plus the transcript-reader on new calls and tickets and a whole-account review for the accounts that most need it, with smaller caps.",
    "settings": {
+    "watch.enabled": true,
     "llm_read.enabled": true,
     "llm_read.max_records_per_run": 20,
     "account_review.enabled": true,
@@ -41,6 +44,7 @@
    },
    "keeps": [
     "Everything in Lite",
+    "The change-watcher: an unchanged account is carried forward, still in the status table, board, quiet-risk watch and risk register, and a silent account is fully reviewed on schedule",
     "The transcript-reader on up to 20 new records a run",
     "The account-reviewer on up to 10 accounts a run",
     "A draft and a check for each of the top 7 actions"
@@ -55,6 +59,7 @@
    "title": "Full",
    "summary": "Everything the pack does: the transcript-reader on up to 40 records, the account-reviewer on up to 25 accounts, seven drafts and checks. These are the shipped defaults.",
    "settings": {
+    "watch.enabled": true,
     "llm_read.enabled": true,
     "llm_read.max_records_per_run": 40,
     "account_review.enabled": true,
@@ -63,6 +68,7 @@
    },
    "keeps": [
     "Everything in Standard",
+    "The change-watcher: an unchanged account is carried forward, still in the status table, board, quiet-risk watch and risk register, and a silent account is fully reviewed on schedule",
     "The transcript-reader on up to 40 new records a run",
     "The account-reviewer on up to 25 accounts a run"
    ],
