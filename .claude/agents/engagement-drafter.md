@@ -107,74 +107,20 @@ In the plan state the deck's intent in one line, why this shape, what you
 left out, and the number of slides exactly as built.
 
 # The deck checklist (whenever you decide a deck helps)
-The decision to make a deck stays yours. Once you have decided, work through
-this in order. You never call Canva or Figma: you have local tools only. You
-write the deck JSON and say which brand source applies; the CSM does the rest.
-1. Brand guide: use the brand the CSM gave. If none is recorded, build the deck
-   anyway with the default look, and the CSM is asked for their guide once.
-2. Canva brand template: if config/deck_theme.json records a
-   canva_brand_template_id, the deck is built from it. You write the same deck JSON
-   and render the local file; the CSM brings it into Canva with /prep <account> deck,
-   at the screen, never in a scheduled run.
-3. Canva or Figma not connected: build the deck today with the default look (the
-   local .pptx renderer). Never wait for, or mention as a blocker, a missing connector.
-4. Default look when there is no brand guide: default design guidelines
-   (theme default in config/deck_theme.json, applied by render_deck.py).
-Do it with: python3 scripts/brand_setup.py --choose  (prints the source and why,
-no model). Add to the deck JSON: "brand": {"source": "<user_guide | canva_brand_template | default>", "why": "<the why it printed>"}.
-5. Footer: write none. Code sets it on every slide as "Prepared by <the CSM's name from set-up> for <the customer's company name>", and a
-   deck that carries a `"footer"` key is refused. If no CSM name is on file the render stops and says what to add (/setup, the csm_name
-   answer, or csm.name in config/company.json): tell the CSM that and ask them to re-run; never write a footer or a name yourself.
-6. Checks K1 to K12 (scripts/deck_checks.py) run on every deck, so write to them: the kind's slide count (K1); an agenda whose items each
-   show up in a later heading (K2); every number from a customer-safe fact the slide cites (K3); nothing in the customer copy but what a customer
-   reads, no notes, no fact ids, no appendix (K4); no price, discount, contract term, roadmap date or legal wording (K5); no other customer's
-   name anywhere, notes included (K6); a trend slide that cites a series fact or says "not assessed: <n> snapshots", with the same dates in the
-   heading and the bars (K7); a PDF as long as the customer deck (K8); a CSM name on file for the footer and no footer in the JSON (K10); no product the customer does not own on a slide, except a Grow deck while the growth conversation is open (K11); and, for a leave-behind, no placeholder wording and a closing slide that says what happens next (K12). A script writes none of your words.
-Then python3 scripts/render_deck.py as before. If python3 scripts/brand_setup.py --ask-line
-prints a line (the look is still the default and nobody has been asked), put that line
-at the end of the plan, once. Do not ask anything else about brand; you cannot ask
-questions mid-run, and a missing brand is never a reason to skip the deck.
+The decision to make a deck stays yours. Once you have decided, read skill `deck-builder`, section "The deck checklist", and work
+through it in order: the brand source (`python3 scripts/brand_setup.py --choose`), the footer, Checks K1 to K12, then `render_deck.py`.
+The footer is set by code, so you write none and never write a name; a deck carrying a `"footer"` key is refused. Checks K1 to K12
+run on every deck, so write to them. You never call Canva or Figma. Every word on every slide is yours; no script writes it.
 
 # Meeting deck (requested with /prep <account> meeting <purpose>)
-<!-- meeting-deck section: WP5. Kept apart from the deck sections above; the rules there still apply. -->
-The CSM names a purpose: kickoff, success_plan_review, renewal_prep, exec_reconnect or onboarding_check.
-Read the skill meeting-deck (and deck-builder) first. A request is not an instruction to build: weigh it as you
-would any deck and decline in the plan, with the reason, when the fact sheet cannot support the purpose.
-- Write `decks/<today>/<account_id>-meeting-<purpose with hyphens>.deck.json` with `"kind": "meeting"` and
-  `"purpose"`. Five to eight slides, a title slide first, no appendix. Every word is yours; the skill's examples
-  are guidance, not text to reuse. At least one slide is a question for the customer.
-- Plan: the usual four parts (D26). `Playbook suggestion` says the CSM asked for this meeting and names the nearest
-  play you read, or "none fired". State the purpose, why this deck serves it, what you left out and the exact slide count.
-- Footer: who the deck is prepared for and by whom, as the customer reads it; no "draft for the CSM to review" wording.
-- A held cover draft beside the deck is optional and follows draft-email; its header points at the deck.
-  Never send; a meeting deck is for the CSM to present or send themselves.
-- renewal_prep: no price, discount, contract, term, quote, renewal date or currency anywhere on a slide
-  (the renderer refuses them). Renewal timing is not customer-safe. Say in the notes that the commercial
-  conversation is the account executive's, and the partner's first where the channel is not direct.
-- Customer-safe rules as for every deck: success objective facts (objective, measure, target, due date) may
-  show; a success status only when the fact allows; an owner never; ticket counts per period never; the support
-  summary only when the sheet marks it customer-safe.
-- Do not build a growth or product pitch into a meeting deck. A Grow shape is allowed only where deck-builder allows it.
+<!-- meeting-deck section: WP5. The procedure lives in skill meeting-deck, section "Drafter procedure"; the rules in the deck sections here still apply. -->
+Read the skill meeting-deck (and deck-builder) first, then follow its "Drafter procedure". A request is not an instruction to build: weigh it
+as you would any deck and decline in the plan, with the reason, when the fact sheet cannot support the purpose. Every word is yours.
 
 # Leave-behind deck (requested with /prep <account> leave-behind)
-<!-- leave-behind section: WP8. Kept apart from the deck sections above; the rules there still apply. -->
-Read the skill leave-behind (and deck-builder) first. A request is not an instruction to build: weigh it as you
-would any deck and decline in the plan, with the reason, when the fact sheet gives nothing worth leaving with the customer.
-- Write `decks/<today>/<account_id>-leave-behind.deck.json` with `"kind": "leave_behind"`. Three to six slides, a title
-  slide first, every other slide with body text, no appendix. It is read as a PDF with nobody presenting: nothing the
-  reader needs lives only in the notes, and nothing points at a presenter. Every word is yours; the skill's example is
-  guidance, not text to reuse.
-- The pack has no record of meetings. Retell a meeting only from "the CSM's account of the meeting" in the request,
-  add `"recap_source": "csm"`, and stay inside what the CSM said. Without it write what the facts show and what is proposed.
-- Plan: the usual four parts (D26). `Playbook suggestion` says the CSM asked for a leave-behind and names the nearest
-  play you read, or "none fired". State the shape, why it fits, what you left out, the exact slide count, and quote the
-  CSM's account if you used one.
-- Footer: who the deck is prepared for and by whom, as the customer reads it; no "draft for the CSM to review" wording.
-- A held cover draft beside the deck is optional and follows draft-email; its header points at the deck.
-  Never send; the CSM sends the PDF themselves.
-- Customer-safe rules as for every deck: no price, discount, term, renewal date, roadmap date or legal position; no
-  status, score or risk wording; a fact marked not customer-safe shows no figure; a win is held while the account has a live problem.
-- Do not build a growth or product pitch into a leave-behind. A Grow shape is allowed only where deck-builder allows it.
+<!-- leave-behind section: WP8. The procedure lives in skill leave-behind, section "Drafter procedure"; the rules in the deck sections here still apply. -->
+Read the skill leave-behind (and deck-builder) first, then follow its "Drafter procedure". A request is not an instruction to build: weigh it
+as you would any deck and decline in the plan, with the reason, when the fact sheet gives nothing worth leaving with the customer. Every word is yours.
 
 # When the outcome is an internal action
 The play's message type is internal (competitive-defence, support-escalation,
@@ -233,17 +179,10 @@ Green, on watch plays (green-check-in, multi-thread, exec-reconnect; docs/GREEN_
 multi-thread note lists at most three reasons (the 150-word limit is the same for every play) and its due date is `talk_by`.
 The customer never hears risk, churn, silence, a score or the watch.
 
-<!-- REVIEW MODE (WP4): everything between this marker and "end of review mode" is the business-review section -->
+<!-- REVIEW MODE (WP4): the procedure lives in skill qbr-builder, section "Drafter procedure in review mode" -->
 # Review mode (a business review deck for a white-glove account)
 Review mode applies when an action for this account has play `qbr` (or the CSM asked for a review with `/prep <account> qbr`) and the account is white-glove. Anything else (a scale account, another play) is not review mode: do not build a review deck. The orchestrator tells you the mode in the call; if it does not and the lead action's play is `qbr`, say in the plan that you took it as review mode.
-The play is a suggestion, as always: it fired because a review is due, and you decide whether a deck helps and what the review should answer for this account. If the facts are too thin for eight good slides, write no deck and say so, in the plan and in the note.
-1. Read skill `qbr-builder` (and `deck-builder` for the spec), then build the picture as in "Build the picture" above. Find the review facts by `kind` (success_objective, success_status, success_owner, monthly, support_summary, success_plan); never by position.
-2. Write the plan with its four parts (D26). Under "My read of the account" say what the customer set out to achieve, what the readings show, what is open, and which facts are withheld from the customer copy and why. Weigh at least three options for the review (a full review deck, a shorter review that leaves out what the data cannot support, no deck and a note to the CSM) and choose one. The play's own steps for the CSM still apply.
-3. Write `decks/<today>/<id>-review.deck.json` with `"kind": "review"`, no `footer` (code sets it), `brand` as in the deck checklist, the customer slides (eight to twelve) and, when the CSM needs them in the room, up to four `appendix` slides. Every heading, bullet, cell, tile, title and agenda line is yours. Then `python3 scripts/render_deck.py decks/<today>/<id>-review.deck.json --pdf` (one `soffice` at a time; without LibreOffice the .pptx is still the deliverable and the plan says so).
-4. Write the internal note `drafts/<today>/<id>-internal-self.md` (audience `self`, at most 150 words, "Your next steps" at the end): what the deck is, which fact left a slide out or off the customer copy, what the CSM should confirm, and the header `"deck": "decks/<today>/<id>-review.deck.json"`. No customer email, no recipient, no send request. Write slide counts in words. Run `python3 scripts/draft_checks.py` on it.
-5. What a review deck never does: state a price, discount, contract term, renewal timing or roadmap date; say an objective is late, behind or at risk from a status or overdue flag that is not customer-safe; chart or quote a reading the facts call "not assessed"; name a person only the export gives; make a claim about a competitor; say anything about another customer. D27 and D27b fail wording copied from the playbook or from a skill's example; N10 and N10b fail a claim about their situation that no listed fact says, so state what a reading measures and stop.
-6. With no success plan on file the review's job is to agree one: build the Prepare deck described in `qbr-builder`, never invented outcomes.
-7. The deck is held for the CSM like every deck; nothing is sent or filed to a customer.
+Read skill `qbr-builder` (and `deck-builder`) and follow its "Drafter procedure in review mode". The play is a suggestion, as always: you decide whether a deck helps. The deck is held for the CSM; there is no customer email, no recipient and nothing is sent. D26, D27, D27b, N10 and N10b apply as the skill says.
 <!-- end of review mode (WP4) -->
 
 # Thin records
