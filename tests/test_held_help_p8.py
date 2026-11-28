@@ -102,7 +102,7 @@ hl = {"counts": {"green": 1}, "accounts": {"A": {"status": "green", "label": "Gr
 oL = scribe.load_json
 scribe.load_json = lambda p, d=None: hl if p.startswith("state/health/") else oL(p, d)
 try:
-    txt = scribe.digest_text("2026-11-28", {"csm": {"name": "X"}}, {"actions": [], "counts": {"actions": 0}}, [], [], [], {}, "")
+    txt = scribe.digest_text("2026-11-28", {"csm": {"name": "X"}, "drafts": {"stale_after_days": 7}}, {"actions": [], "counts": {"actions": 0}}, [], [], [], {}, "")
 finally: scribe.load_json = oL
 check("digest: the same share carries the derived label", "30.0% of the portfolio's ARR (derived)" in txt, [l for l in txt.split("\n") if "champion" in l])
 
