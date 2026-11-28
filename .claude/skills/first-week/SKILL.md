@@ -1,0 +1,23 @@
+---
+name: first-week
+description: A short guide for a CSM's first week with the pack - what to run on which day, what to look at, what never happens on its own. Read when the CSM asks where to start or what to do next.
+---
+# First week
+
+For the CSM. Offer this once when asked "where do I start?" or "what next?". Use the CSM's own account names from the files, never the demo's.
+
+**Before day 1.** If the copy is still the demo, `/setup` (about 30 minutes, resumable) turns it into your company. Files you connect are extra, 10 to 20 minutes each. Nothing is sent without you: a message is always a draft you send yourself unless you graduate a class later.
+
+**Day 1: see your portfolio.** `/start` with your exports, or `/connect` to add one source at a time. Then open `site/board.html`: each account's status and the evidence behind it. `/why "<account>"` explains any status in plain words. Disagree with a few: `python3 scripts/status_feedback.py <account> <state> "<why>"`, or tell the assistant in your own words with `/feedback`.
+
+**Day 2: what is missing.** Read the "not assessed" lines: each names a field your exports lack. `python3 scripts/optional_fields.py` shows where to get it. Fix the one that unlocks the most.
+
+**Day 3: one real account.** `/prep <account>` for a prep sheet before a call; `/prep <account> qbr` for a review outline. Check every number against the evidence it cites.
+
+**Day 4: the daily scan.** `/scan`. Read the digest top to bottom: the opening says what matters and why, then the actions in order. Drafts are written for you to edit and send yourself; the digest says where each one is.
+
+**Day 5: tell it what you did.** `/feedback` on what you did with each action. This is what tunes the status lines and, later, the weekly `/review`.
+
+**Weekly after that.** Monday `/scan weekly` after the brief publishes. Monthly `/scan renewals`. Friday `/review`.
+
+**If something stops**: `.claude/skills/troubleshooting/SKILL.md`. **If a code is unclear**: `.claude/skills/glossary/SKILL.md`. **If you do not know a script**: `.claude/skills/command-reference/SKILL.md`.

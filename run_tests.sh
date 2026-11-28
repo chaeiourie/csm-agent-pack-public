@@ -21,6 +21,7 @@ python3 tests/test_guard_default_deny.py
 python3 tests/test_path_guard.py
 python3 tests/test_path_guard_bash.py
 python3 tests/test_connector_lines.py
+python3 tests/test_skills_split.py        # skills that load only when used: the moved content is all there, every pointer resolves
 python3 tests/test_showcase.py
 python3 tests/test_deck_samples.py
 python3 tests/test_render_deck_kinds.py
