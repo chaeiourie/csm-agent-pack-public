@@ -53,6 +53,7 @@ def build(out):
         f"Contains {n['agents']} agents, {n['skills']} skills and {n['commands']} commands. Nothing else.\n\n"
         "The agents run the project's own `scripts/` and read its `config/` and `data/`: install the plugin in a project folder that holds those "
         "(a copy of the source repository), keep the guard hooks in that folder's `.claude/settings.json`, and read `CLAUDE.md` there. "
+        "This plugin carries no guard hooks, and the project hooks run only in a trusted folder: run `python3 scripts/guard_check.py --live` in that folder before the first scan. "
         "Commands run as `/" + name + ":<command>`.\n")
     return pkg, manifest, files
 

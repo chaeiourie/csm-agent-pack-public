@@ -20,6 +20,7 @@ python3 tests/test_paths.py
 python3 tests/test_guard_default_deny.py
 python3 tests/test_path_guard.py
 python3 tests/test_path_guard_bash.py
+python3 tests/test_guard_check.py       # guard_check.py: wiring, canned hook calls, live-probe verdict (no model session)
 python3 tests/test_connector_lines.py
 python3 tests/test_showcase.py
 python3 tests/test_deck_samples.py
