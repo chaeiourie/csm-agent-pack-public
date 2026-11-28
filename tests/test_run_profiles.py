@@ -84,7 +84,7 @@ run(tmp, "scripts/run_profile.py", "cap", "--clear"); rc, out = run(tmp, "script
 # the showcase page
 SC = ROOT / "showcase"; prof = (SC / "profiles.html").read_text(); home = (SC / "index.html").read_text()
 S = json.loads((SC / "examples/profile_samples.json").read_text())
-check("the main page features the profiles and links to the page", "Lite, standard or full" in home and 'href="profiles.html"' in home and home.index("Choose how deep it goes") < home.index("The system in two halves"))
+check("the main page features the profiles and links to the page", "Lite, standard or full" in home and 'href="profiles.html"' in home and home.index("Choose how deep it goes") < home.index("Where to go next"))
 check("set-up and what's new link to it", all('href="profiles.html"' in (SC / f).read_text() for f in ("setup.html", "improvements.html")))
 check("the page shows all three profiles with what each skips and its trade-off, from config/run_profiles.json", all(P["profiles"][n]["title"] in prof and P["profiles"][n]["trade_off"].split(".")[0].replace("'", "&#x27;") in prof for n in P["order"]))
 check("token figures on the page are labelled estimate, speed is not claimed, and there is no money figure", prof.count("(estimate)") >= 9 and "estimates" in prof and "$" not in prof and "USD" not in prof)
