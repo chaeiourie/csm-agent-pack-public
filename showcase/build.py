@@ -170,6 +170,18 @@ def index_page():
 </div></section>
 
 <section><div class="wrap">
+<span class="eyebrow">Choose how deep it goes</span>
+<h2>Lite, standard or full: you set the cost of every scan</h2>
+<p class="lede">Every agent call is billed to your own Claude account, so the pack lets you choose how many it makes. Preview the calls on your own accounts before you run anything, then pick the depth. A spending cap stops an unattended run.</p>
+<div class="grid g3">
+<div class="card"><span class="who script">Lite</span><h3>Scripts and the three analysts</h3><p>Cheapest and fastest. Skips the extra reading of calls and tickets and the whole-account review.</p></div>
+<div class="card"><span class="who script">Standard</span><h3>Adds careful reading</h3><p>Reads up to 20 new records and reviews up to 10 accounts a run. The usual starting point.</p></div>
+<div class="card"><span class="who script">Full</span><h3>Everything, deepest</h3><p>Up to 40 records and 25 account reviews a run. The most calls, the longest run and the highest cost.</p></div>
+</div>
+<p style="margin-top:20px"><a class="btn primary" href="profiles.html">Compare the three, with samples and trade-offs &rarr;</a></p>
+</div></section>
+
+<section><div class="wrap">
 <span class="eyebrow">The system in two halves</span>
 <h2>One half watches the market. The other half knows your customers.</h2>
 <p class="lede">They are built apart on purpose, and they meet in one place: a market move is shown next to the accounts it touches, as context for you to judge.</p>
@@ -295,6 +307,7 @@ def improvements_page():
         ("A quiet feed is news", "When one account&rsquo;s own readings stop while others are current, it raises a high adoption signal and shows Yellow, instead of reading as a calm Green. The Marrowlake sample&rsquo;s Jesmond Cabs and the Streamwell sample&rsquo;s Harborview Insurance show it."),
         ("Wording follows the pricing unit", "On a company priced by usage volume, the checks that compare units in use with units bought are marked not applicable, not as missing data, and drafts and digests speak in the company&rsquo;s own unit."),
         ("Tickets with no subject line are still read", "Support exports that carry only a body (Intercom-style) are pre-labelled from the body, and a ticket quote never prints &ldquo;None&rdquo;."),
+        ("Run profiles, a cost preview and a spending cap", "Lite, standard and full set the switches that drive the number of agent calls together. <code>/scan plan</code> counts the calls on your own accounts before a first run, with token figures marked as estimates until a run is recorded, and a cap stops an unattended run. <a href=\"profiles.html\">Compare the profiles</a>."),
         ("A full rehearsal with every agent run", "The two new samples were produced with each agent played in the daily-scan order. The verifier stopped two internal notes that claimed a little more than the fact sheet backed; each was sent back once and passed. Both are shown on the sample pages."),
         ("Churn wording and set-up", "More generic exit, champion and budget phrases are recognised, and set-up accepts time-zone abbreviations and refuses an ambiguous unit with a plain question."),
     ]
@@ -417,6 +430,7 @@ def setup_page():
 <span style="width:{10*100//total}%;background:var(--accent)"></span><span style="width:{7*100//total}%;background:var(--blue)"></span><span style="width:{7*100//total}%;background:var(--amber)"></span><span style="width:{2*100//total}%;background:var(--green)"></span><span style="width:{2*100//total}%;background:var(--red)"></span><span style="width:{2*100//total}%;background:var(--muted)"></span>
 </div>
 <p class="small muted">Stage lengths to scale, as the set-up interview itself states them.</p>
+<p class="small muted">After set-up, <code>/profile</code> chooses how deep each scan goes (lite, standard or full) and sets a spending cap: <a href="profiles.html">compare the three</a>.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -568,6 +582,93 @@ LIMITS = [
     ("A status can sit under a relationship gap", "Status counts a risk band, an open P1 ticket, a high-severity adoption signal and expansion evidence. A champion who left, with no other sign, can stay Green. The account-reviewer says so beside the status in both new samples, and the pack changes nothing by itself; the call is yours."),
     ("The brief only meets accounts that list the vendor", "If your CRM does not record which other tools a customer runs, the brief has nothing to join to."),
 ]
+
+# ------------------------------------------------------------------ run profiles (config/run_profiles.json; facts saved by showcase/examples/profile_samples.py)
+PROFILE_SAMPLES = HERE / "examples" / "profile_samples.json"
+
+def profiles_page():
+    P = json.loads((PACK / "config/run_profiles.json").read_text()); S = json.loads(PROFILE_SAMPLES.read_text()); order = P["order"]
+    ul = lambda xs: "<ul>" + "".join(f"<li>{E(x)}</li>" for x in xs) + "</ul>"
+    cards = ""
+    for n in order:
+        p = P["profiles"][n]; sets = ", ".join(f"{k} = {v}" for k, v in p["settings"].items())
+        flag = ' <span class="tag code">shipped default</span>' if n == P["default_when_unset"] else ""
+        cards += (f'<div class="card"><h3>{E(p["title"])}{flag}</h3><p>{E(p["summary"])}</p><p><b>Best for.</b> {E(p["best_for"])}</p>'
+                  f'<p><b>What it runs</b></p>{ul(p["keeps"])}<p><b>What it skips</b></p>{ul(p["skips"])}<p><b>The trade-off.</b> {E(p["trade_off"])}</p>'
+                  f'<p class="small muted">Sets <code>{E(sets)}</code></p></div>')
+    def rng(a, b): return f"{a}" if a == b else f"{a} to {b}"
+    rows = ""
+    for key, c in S["companies"].items():
+        f = c["plans"]["full"]["facts"]
+        rows += f'<tr><td><b>{E(c["name"])}</b><br><span class="small muted">{E(c["pricing"])}, {f["accounts"]} accounts, {f["white_glove"]} white glove</span></td>'
+        for n in order:
+            t = c["plans"][n]["total"]
+            rows += f'<td>{rng(t["floor"], t["most"])} calls<br><span class="small muted">about {t["tokens_floor"]:,} to {t["tokens_most"]:,} tokens (estimate)</span></td>'
+        rows += "</tr>"
+    head = "".join(f"<th>{E(P['profiles'][n]['title'])}</th>" for n in order)
+    evid = ""
+    for key, c in S["companies"].items():
+        sr = c.get("stored_run")
+        if not sr: continue
+        finds = sr["read_findings"]; rv = sr["reviews"]; dis = [r for r in rv if not r["agrees"]]
+        li = []
+        if finds:
+            li += [f'<li>The transcript-reader recorded <b>{len(finds)}</b> finding{"s" if len(finds) != 1 else ""} no keyword had matched: <b>{E(x["account"])}</b>, trigger {E(x["trigger"])}, the customer&rsquo;s words &ldquo;{E(x["quote"])}&rdquo; (record {E(x["record"])}).</li>' for x in finds]
+        else: li.append("<li>The transcript-reader found nothing new on this run. A step that finds nothing still costs its calls: that is the case for Lite on some days.</li>")
+        li.append(f'<li>The account-reviewer read <b>{len(rv)}</b> accounts and disagreed with the computed status on <b>{len(dis)}</b>' + (": " + "; ".join(f'<b>{E(r["account"])}</b> computed {E(r["computed"])}, proposed {E(r["proposed"])}' for r in dis) + ".</li>" if dis else ".</li>"))
+        for r in dis: li.append(f'<li class="small muted">Its reason for {E(r["account"])}, in its own words: &ldquo;{E(r["reason"])}&rdquo;</li>')
+        evid += f'<div class="card"><h3>{E(c["name"])}: what Lite would have left out</h3><ul>{"".join(li)}</ul><p class="small muted">From the stored agent run of {fmt_date(sr["run_date"])}. Lite produces neither of these two steps.</p></div>'
+    body = f"""
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow">How deep, and what it costs</span>
+<h1>Lite, standard or full: you choose the depth of every scan.</h1>
+<p class="lede">The pack&rsquo;s agents run inside your own Claude Code, so every call is billed to your own Claude account. A run profile sets the switches that drive the number of calls, together, so you can start cheap and go deeper when the book needs it. Nothing sends on its own in any profile.</p>
+<p class="notice"><b>Read this first:</b> the companies below are invented, with fictional data. Call counts are worked out by the pack&rsquo;s own <code>scan_plan.py</code> from each company&rsquo;s accounts and caps. <b>Token figures are estimates</b>: the only figure the pack has is one rehearsal&rsquo;s range of about 20 to 62 thousand tokens a call, and speed is not shown because no run has measured it. Your own first run replaces the estimate with a measured figure.</p>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">The three profiles</span>
+<h2>What each one runs, what it skips, and the trade-off</h2>
+<div class="grid g3">{cards}</div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">On the three sample companies</span>
+<h2>How many agent calls a daily scan can ask for</h2>
+<p class="lede">The first number is what always happens; the second is the most a busy day can ask for (every digest action drafted and checked, one retry each). It is a ceiling, not a forecast.</p>
+<div class="table-wrap"><table><thead><tr><th>Company</th>{head}</tr></thead><tbody>{rows}</tbody></table></div>
+<p class="small muted">Worked out by <code>python3 scripts/scan_plan.py --all</code> on each sample company&rsquo;s own accounts and settings. In your own copy it counts your accounts, and it uses measured figures once a run has been recorded.</p>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">What a deeper profile adds</span>
+<h2>The two steps Lite switches off, from real runs</h2>
+<p class="lede">These are the only two evidence points the pack has: what the transcript-reader and the account-reviewer actually wrote when the agents were played on the two sample companies. Nobody has yet measured how often Lite would miss something in a real book.</p>
+<div class="grid g2">{evid}</div>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">Choosing</span>
+<h2>See the cost on your own accounts first, then choose</h2>
+<div class="grid g3">
+<div class="card"><h3>1. Preview</h3><p><code>/scan plan</code> counts the agent calls each profile would make on your accounts, before anything runs. Standard is the usual starting point; read <code>run_cost.py summary</code> after the first real run and move up or down.</p></div>
+<div class="card"><h3>2. Choose</h3><p><code>/profile</code> shows the three side by side and sets your choice. It is saved in a file git ignores, so a pack update never overwrites it. <code>run_profile.py clear</code> returns to the shipped defaults (Full).</p></div>
+<div class="card"><h3>3. Cap an unattended run</h3><p>Set a token, call and dollar cap. Tokens and calls are checked after each recorded call; for a scheduled <code>claude -p</code> run, <code>scan_plan.py --command</code> prints the line with Claude Code&rsquo;s own <code>--max-budget-usd</code>, the hard stop.</p></div>
+</div>
+<p class="small muted" style="margin-top:14px">The token and call cap is only as complete as the cost recording; the dollar cap is Claude Code&rsquo;s and works only with <code>claude -p</code>. See <a href="limits.html">the honest limits</a>.</p>
+</div></section>
+"""
+    return page("Run profiles", body, 0, "profiles.html", "Lite, standard or full: choose how deep a scan goes, with what each one runs, skips and costs, shown on three invented companies.")
+
+def profiles_only():
+    """Refresh only the run-profiles page and the pages that link to it (needs no run copies)."""
+    global COMMIT
+    r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=PACK, capture_output=True, text=True)
+    COMMIT = r.stdout.strip() or "unknown"
+    if not PROFILE_SAMPLES.is_file(): sys.exit(f"no {PROFILE_SAMPLES}: run showcase/examples/profile_samples.py first")
+    for rel, fn in (("profiles.html", profiles_page), ("index.html", index_page), ("setup.html", setup_page), ("improvements.html", improvements_page)):
+        CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn())
+    print(f"built the run-profiles page and 3 linking pages (pack commit {COMMIT})")
 
 def limits_page():
     items = "".join(f'<div class="card"><h3>{t}</h3><p>{d}</p></div>' for t, d in LIMITS)
@@ -1527,11 +1628,13 @@ def main():
     global COMMIT
     ap = argparse.ArgumentParser()
     ap.add_argument("--decks-only", action="store_true", help="rebuild only the decks page, its files and the pages that link to it (needs no run copies)")
+    ap.add_argument("--profiles-only", action="store_true", help="rebuild only the run-profiles page and the pages that link to it (needs no run copies; reads examples/profile_samples.json)")
     ap.add_argument("--run", required=False, help="a copy of the pack on which the demo steps were run")
     ap.add_argument("--refresh-brief", action="store_true", help="also replace samples/brief/ with the copy's mirrored brief pages (default: keep the committed pages)")
     ap.add_argument("--example", action="append", default=[], help="device=<folder> and usage=<folder>: copies made by showcase/examples/run_example.py")
     a = ap.parse_args()
     if a.decks_only: return decks_only()
+    if a.profiles_only: return profiles_only()
     if not a.run: sys.exit("--run is required (or --decks-only)")
     run = Path(a.run).resolve()
     exs = {}
@@ -1550,6 +1653,7 @@ def main():
     CTX.update(cur="seat", what="index", depth=0)
     pages.update({"index.html": index_page(), "setup.html": setup_page(), "how-it-works.html": how_page(), "guardrails.html": guardrails_page(), "improvements.html": improvements_page(),
                   "limits.html": limits_page()})
+    if PROFILE_SAMPLES.is_file(): pages["profiles.html"] = profiles_page()
     build("samples/index.html", "seat", "index", 1, samples_index)
     build("samples/digest.html", "seat", "digest", 1, digest_page, run)
     build("samples/board.html", "seat", "board", 1, board_page)

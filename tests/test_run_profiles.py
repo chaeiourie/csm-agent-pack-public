@@ -80,6 +80,22 @@ rc, out = run(tmp, "scripts/scan_plan.py", "--command"); check("--command prints
 rc, out = run(tmp, "scripts/scan_plan.py", "--brief"); check("the plan notes when its ceiling is over the cap", "Note:" in out and "cap" in out, out)
 run(tmp, "scripts/run_profile.py", "cap", "--clear"); rc, out = run(tmp, "scripts/run_cost.py", "check"); check("cleared cap: nothing to check", rc == 0 and "no spending cap" in out)
 
+# the showcase page
+SC = ROOT / "showcase"; prof = (SC / "profiles.html").read_text(); home = (SC / "index.html").read_text()
+S = json.loads((SC / "examples/profile_samples.json").read_text())
+check("the main page features the profiles and links to the page", "Lite, standard or full" in home and 'href="profiles.html"' in home and home.index("Choose how deep it goes") < home.index("The system in two halves"))
+check("set-up and what's new link to it", all('href="profiles.html"' in (SC / f).read_text() for f in ("setup.html", "improvements.html")))
+check("the page shows all three profiles with what each skips and its trade-off, from config/run_profiles.json", all(P["profiles"][n]["title"] in prof and P["profiles"][n]["trade_off"].split(".")[0].replace("'", "&#x27;") in prof for n in P["order"]))
+check("token figures on the page are labelled estimate, speed is not claimed, and there is no money figure", prof.count("(estimate)") >= 9 and "estimates" in prof and "$" not in prof and "USD" not in prof)
+check("the page names all three sample companies and only them", all(c in prof for c in ("Tallyroot", "Marrowlake", "Streamwell")))
+check("no GitHub link and no login on the page, and no manager page", "github.com" not in prof.lower() and "owner-login" not in prof.lower() and "manager" not in prof.lower())
+check("the saved counts rise with depth for every company", all(c["plans"]["lite"]["total"]["most"] < c["plans"]["standard"]["total"]["most"] <= c["plans"]["full"]["total"]["most"] for c in S["companies"].values()))
+check("the saved estimates carry no measured figure (repeatable)", all(not p["total"]["all_measured"] for c in S["companies"].values() for p in c["plans"].values()))
+dev = S["companies"]["device"]["stored_run"]
+check("the stored-run facts come from the saved agent files: Marrowlake's reader finding and a reviewer disagreement are quoted", dev and dev["read_findings"] and dev["read_findings"][0]["quote"] in prof and any(not r["agrees"] and r["account"] in prof for r in dev["reviews"]))
+check("the page says the profile evidence is two stored runs and nobody has measured what Lite misses", "Nobody has yet measured" in prof)
+check("the profiles page makes no model call and loads no script", "<script" not in prof and "anthropic" not in prof.lower())
+
 # the commands carry it
 cmd = {p.stem: p.read_text() for p in (ROOT / ".claude/commands").glob("*.md")}
 check("daily-scan plans first and checks the cap after every record", "scan_plan.py --brief" in cmd["daily-scan"] and "run_cost.py check" in cmd["daily-scan"] and "STOP" in cmd["daily-scan"])

@@ -13,7 +13,7 @@ the only figure the pack has is one rehearsal's range from the harness, about 20
 figure from it is marked "estimate". Minutes are shown only from recorded calls. Tokens are not money; this repository holds no prices.
 """
 import json, math, os, sys
-from common import ROOT, company, accounts, read_jsonl, run_choice, flag, load_json, today
+from common import ROOT, company, accounts, read_jsonl, run_choice, apply_run_profile, flag, load_json, today
 import run_profile
 
 PRIOR = (20000, 62000)      # tokens per agent call: one rehearsal, from the harness (an estimate, not a measurement)
@@ -43,13 +43,17 @@ def lines_for(cfg, accts):
           ("evidence-verifier", 0, 2 * dg, "one per draft, again after a fix"), ("send-gatekeeper", 0, 1, "only when a send request exists; nothing sends by default"), ("systems-scribe", 1, 1, "")]
     return L, {"accounts": n, "white_glove": wg, "digest": dg}
 
-def plan(name, accts):
-    prev = os.environ.get("CSM_RUN_PROFILE"); os.environ["CSM_RUN_PROFILE"] = name
-    try: cfg = company()
-    finally:
-        if prev is None: os.environ.pop("CSM_RUN_PROFILE", None)
-        else: os.environ["CSM_RUN_PROFILE"] = prev
-    L, facts = lines_for(cfg, accts); m = measured(); rows = []
+def plan(name, accts, cfg=None, use_measured=True):
+    """The plan for one profile. cfg: a config to read instead of this copy's (the showcase builds the plan for a sample company from its own config);
+    the named profile's settings are applied over it. use_measured False ignores state/run_costs.jsonl, so a published figure never depends on one machine's runs."""
+    if cfg is None:
+        prev = os.environ.get("CSM_RUN_PROFILE"); os.environ["CSM_RUN_PROFILE"] = name
+        try: cfg = company()
+        finally:
+            if prev is None: os.environ.pop("CSM_RUN_PROFILE", None)
+            else: os.environ["CSM_RUN_PROFILE"] = prev
+    else: apply_run_profile(cfg, name)
+    L, facts = lines_for(cfg, accts); m = measured() if use_measured else {}; rows = []
     for agent, lo, hi, note in L:
         if agent in m: tlo = thi = m[agent]["tokens"]; src = f"measured, {m[agent]['calls']} recorded call(s)"
         else: tlo, thi = PRIOR; src = "estimate"

@@ -37,4 +37,5 @@ to write the digest), then saves their files with
 Without a saved run the page says the agents were not run and shows no drafts. Nothing is hand-written into the pages.
 Their data comes from `showcase/examples/gen_*.py` (fixed seed, every address `.example`). The "works" and "still rough"
 notes on an example page are printed only when the run's own output (or a saved agent file) still shows them.
+The run-profiles page (`profiles.html`) is built from `config/run_profiles.json` and `showcase/examples/profile_samples.json`, which `python3 showcase/examples/profile_samples.py <demo copy> <device copy> <usage copy>` writes from the same three copies (call counts from `scripts/scan_plan.py`'s own plan, with no recorded costs read, and what the stored agent runs show the transcript-reader and account-reviewer produced). `python3 showcase/build.py --profiles-only` rebuilds just that page and the pages that link to it, with no copies needed.
 `--refresh-brief` also replaces the mirrored brief pages (off by default). `python3 tests/test_showcase.py` checks the result.
