@@ -119,6 +119,7 @@ wk = tmp / "data/inbox/brief/week.json"
 had_brief = wk.is_file()
 if had_brief: wk.unlink()
 shutil.rmtree(tmp / "data/inbox/brief", ignore_errors=True)
+(tmp / "state").mkdir(exist_ok=True); (tmp / "state/run_costs.jsonl").open("a").write(json.dumps({"date": day, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses to finish a day with no cost record
 for step in ("rank_actions", "health_status", "build_board", "scribe", "weekly_page"):
     rc, out = run(f"scripts/{step}.py")
     check(f"copy: {step} runs", rc == 0, out[-300:])
