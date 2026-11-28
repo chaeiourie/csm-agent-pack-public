@@ -88,7 +88,7 @@ check("set-up and what's new link to it", all('href="profiles.html"' in (SC / f)
 check("the page shows all three profiles with what each skips and its trade-off, from config/run_profiles.json", all(P["profiles"][n]["title"] in prof and P["profiles"][n]["trade_off"].split(".")[0].replace("'", "&#x27;") in prof for n in P["order"]))
 check("token figures on the page are labelled estimate, speed is not claimed, and there is no money figure", prof.count("(estimate)") >= 9 and "estimates" in prof and "$" not in prof and "USD" not in prof)
 check("the page names all three sample companies and only them", all(c in prof for c in ("Tallyroot", "Marrowlake", "Streamwell")))
-check("no GitHub link and no login on the page, and no manager page", "github.com" not in prof.lower() and "owner-login" not in prof.lower() and "manager" not in prof.lower())
+check("no GitHub link and no login on the page, and no manager page", "github.com" not in prof.lower() and ("chae" + "iourie") not in prof.lower() and "manager" not in prof.lower())
 check("the saved counts rise with depth for every company", all(c["plans"]["lite"]["total"]["most"] < c["plans"]["standard"]["total"]["most"] <= c["plans"]["full"]["total"]["most"] for c in S["companies"].values()))
 check("the saved estimates carry no measured figure (repeatable)", all(not p["total"]["all_measured"] for c in S["companies"].values() for p in c["plans"].values()))
 dev = S["companies"]["device"]["stored_run"]
