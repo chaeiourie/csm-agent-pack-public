@@ -13,7 +13,8 @@ def check(name, ok, detail=""):
 
 home = (SC / "index.html").read_text()
 check("home page: who it is for appears in the hero, before the two-halves section", 0 < home.index("Who it is for, in beta") < home.index("The system in two halves"))
-check("home page: the full fit list comes right after the hero, before the two-halves section", home.index('id="fit"') < home.index("The system in two halves"))
+check("home page: the two-halves section sits near the top, right after the hero and before the calculator and the fit list", home.index("The system in two halves") < home.index('id="worth"') < home.index('id="fit"'))
+check("home page: the hero names both halves (market and customers)", "watches the market each week" in home)
 check("home page: the three company types link to their samples", all(x in home for x in ("samples/index.html", "samples/device/index.html", "samples/usage/index.html")))
 
 pages = ["index", "digest", "board", "drafts", "brief"]
