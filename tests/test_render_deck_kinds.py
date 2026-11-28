@@ -157,10 +157,13 @@ check("a chart category with a number no cited fact carries is refused", refused
 check("a chart on a table slide is refused", refused(with_slides(review(), lambda s: s[:3] + [dict(s[3], chart=s[5]["chart"])] + s[4:]), "only a content or chart slide has a chart"))
 bar = lambda **k: lambda s: s[:2] + [dict(s[2], heading="Seats active fell between the two readings", evidence=["F4"], chart={"type": "bar", "title": "Seats active", "categories": ["16 October", "13 November"], "values": [90.5, 77.5], "unit": "%", **k}, bullets=["Seats active: 90.5%, then 77.5%"])] + s[3:]
 check("a bar chart that starts at zero by default is accepted", probs(with_slides(review(), bar())) == [], probs(with_slides(review(), bar())))
-check("a bar chart that starts at 70 with no note is refused", refused(with_slides(review(), bar(axis_min=70)), "does not start at zero must say so"))
-check("a bar chart that starts at 70 with a note in the agent's words is accepted", probs(with_slides(review(), bar(axis_min=70, axis_note="The axis starts at 70, not zero"))) == [], probs(with_slides(review(), bar(axis_min=70, axis_note="The axis starts at 70, not zero"))))
-check("a blank axis note does not make a non-zero baseline explicit", refused(with_slides(review(), bar(axis_min=70, axis_note="  ")), "does not start at zero must say so"))
-check("a baseline above the smallest value is refused (it would cut a bar off)", refused(with_slides(review(), bar(axis_min=80, axis_note="Starts at 80")), "above the smallest value"))
+check("a bar chart that starts at 70 with no note is refused", refused(with_slides(review(), bar(axis_min=70)), "a bar chart starts at zero"))
+check("a bar chart that starts at 70 is refused even with a note: bars always start at zero", refused(with_slides(review(), bar(axis_min=70, axis_note="The axis starts at 70, not zero")), "a bar chart starts at zero"))
+line = lambda **k: lambda s: s[:2] + [dict(s[2], heading="Seats active fell between the two readings", evidence=["F4"], chart={"type": "line", "title": "Seats active", "categories": ["16 October", "13 November"], "values": [90.5, 77.5], "unit": "%", **k}, bullets=["Seats active: 90.5%, then 77.5%"])] + s[3:]
+check("a line chart that starts at 70 with a note in the agent's words is accepted", probs(with_slides(review(), line(axis_min=70, axis_note="The axis starts at 70, not zero"))) == [], probs(with_slides(review(), line(axis_min=70, axis_note="The axis starts at 70, not zero"))))
+check("a line chart that starts at 70 with no note is refused", refused(with_slides(review(), line(axis_min=70)), "does not start at zero must say so"))
+check("a blank axis note does not make a non-zero baseline explicit", refused(with_slides(review(), line(axis_min=70, axis_note="  ")), "does not start at zero must say so"))
+check("a baseline above the smallest value is refused (it would cut a point off)", refused(with_slides(review(), line(axis_min=80, axis_note="Starts at 80")), "above the smallest value"))
 check("a negative value with no explicit baseline is refused", refused(with_slides(review(), ch(categories=["a", "b"], values=[-2, 3])), "negative value needs an explicit axis_min"))
 # appendix, evidence, grow
 check("an appendix may cite a fact that is not customer-safe", not refused(review(), "slide 9"))
@@ -206,8 +209,8 @@ check("a different customer name changes the footer line and only it", "Prepared
 def chart_xml(path): z = zipfile.ZipFile(path); return "".join(z.read(n).decode() for n in z.namelist() if n.startswith("ppt/charts/chart"))
 b0 = with_slides(review(), bar()); R.render(b0, out / "bar0.pptx", theme=R.DEFAULT_THEME, notes=False, footer=FOOT)
 check("a bar chart of 90.5 and 77.5 starts at zero (axis min 0)", re.search(r'<c:min val="0(\.0)?"', chart_xml(out / "bar0.pptx")) is not None, chart_xml(out / "bar0.pptx")[:300])
-b1 = with_slides(review(), bar(axis_min=70, axis_note="The axis starts at 70, not zero")); R.render(b1, out / "bar70.pptx", theme=R.DEFAULT_THEME, notes=False, footer=FOOT)
-check("a stated baseline of 70 is drawn at 70 and the agent's note is printed on the slide", re.search(r'<c:min val="70(\.0)?"', chart_xml(out / "bar70.pptx")) is not None and "The axis starts at 70, not zero" in texts(out / "bar70.pptx"))
+b1 = with_slides(review(), line(axis_min=70, axis_note="The axis starts at 70, not zero")); R.render(b1, out / "bar70.pptx", theme=R.DEFAULT_THEME, notes=False, footer=FOOT)
+check("a stated baseline of 70 on a line chart is drawn at 70 and the agent's note is printed on the slide", re.search(r'<c:min val="70(\.0)?"', chart_xml(out / "bar70.pptx")) is not None and "The axis starts at 70, not zero" in texts(out / "bar70.pptx"))
 check("a line chart is a line chart and starts at zero", "<c:lineChart>" in chart_xml(out / "cust.pptx") and re.search(r'<c:min val="0(\.0)?"', chart_xml(out / "cust.pptx")) is not None)
 
 # ---- existing engagement decks render unchanged (frozen pre-kinds renderer, same deck, same footer text)

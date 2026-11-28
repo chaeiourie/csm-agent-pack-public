@@ -135,6 +135,7 @@ def _chart_problems(n, ch):
     if ch.get("type") == "line" and len(vals) < 2: out.append(f"slide {n}: a line chart needs at least two points")
     am = ch.get("axis_min", 0)
     if not isinstance(am, (int, float)) or isinstance(am, bool): out.append(f"slide {n}: axis_min must be a number"); return out
+    if ch.get("type") == "bar" and am > 0: out.append(f"slide {n}: a bar chart starts at zero: bar length is the quantity, so a cut-off axis exaggerates a change; remove axis_min, or use a line chart with an axis_note if the zoomed view is the point"); return out
     if am != 0 and not str(ch.get("axis_note") or "").strip(): out.append(f"slide {n}: a chart axis that does not start at zero must say so on the slide: add axis_note, in your words")
     if am > min(vals): out.append(f"slide {n}: axis_min {am} is above the smallest value, which the chart would cut off")
     if min(vals) < 0 and am == 0: out.append(f"slide {n}: a chart with a negative value needs an explicit axis_min (below the smallest value) and an axis_note")

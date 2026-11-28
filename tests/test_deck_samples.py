@@ -79,7 +79,7 @@ FICTIONAL_CSM = {"decks": "Sam Rivera", "leave-behind": "Jo Park", "leave_behind
 sweep = [(ROOT / "docs/samples" / s, FICTIONAL_CSM[s]) for s in ("decks", "leave-behind", "meeting-decks")] + [(ROOT / "showcase/examples/agent_runs" / s, FICTIONAL_CSM[s]) for s in ("decks", "leave_behind", "meeting_decks")]
 for d, csm in sweep:
     for k in json.loads((d / "RUN.json").read_text())["decks"]:
-        stem = k["stem"]; want = f"Prepared by {csm} for {k['name']}"; spec = json.loads((d / f"decks/{stem}.deck.json").read_text())
+        stem = k["stem"]; want = f"Prepared by {'Sam Rivera' if k.get('company') == 'Tallyroot' else csm} for {k['name']}"; spec = json.loads((d / f"decks/{stem}.deck.json").read_text())
         n = len([x for x in spec["slides"] if x.get("type") != "appendix"])
         feet = [sh.text_frame.text for s in Presentation(d / f"decks/{stem}.pptx").slides for sh in s.shapes if sh.has_text_frame and sh.text_frame.text.startswith("Prepared")]
         check(f"{d.parent.name}/{d.name}: {stem} carries no footer of its own in the agent's JSON", "footer" not in spec)
@@ -87,6 +87,11 @@ for d, csm in sweep:
         if shutil.which("pdftotext"):
             txt = subprocess.run(["pdftotext", str(d / f"decks/{stem}.pdf"), "-"], capture_output=True, text=True).stdout
             check(f"{d.parent.name}/{d.name}: {stem}.pdf shows the same footer", txt.count(want) == n and "Prepared by Tallyroot" not in txt and "draft for the CSM" not in txt.lower(), txt.count(want))
+for d, _ in sweep:      # a published bar chart is drawn from zero: a cut-off bar axis exaggerates a change
+    for k in json.loads((d / "RUN.json").read_text())["decks"]:
+        for i, sl in enumerate(json.loads((d / f"decks/{k['stem']}.deck.json").read_text())["slides"], 1):
+            ch = sl.get("chart") or {}
+            if ch.get("type") == "bar": check(f"{d.parent.name}/{d.name}: {k['stem']} slide {i}: the bar chart starts at zero", not ch.get("axis_min"), ch)
 check("no published sample footer names the project owner", not [p for d, _ in sweep for p in d.rglob("*.deck.json") if ("owner-" + "login") in p.read_text() or "the owner" in p.read_text()])
 print("\nall passed" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)

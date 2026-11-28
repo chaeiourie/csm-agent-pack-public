@@ -1,0 +1,235 @@
+{
+ "verdict": "fail",
+ "draft": "drafts/2026-11-14/001TR00060000DUMMY-meeting-cover.md",
+ "account_id": "001TR00060000DUMMY",
+ "at": "2026-11-28T01:54:09.620069+00:00",
+ "checks": [
+  {
+   "check": "D1 header has every required field",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D2 recipient is an active contact on this account and not on the do-not-contact list",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4b no figure from a fact marked not customer-safe appears in the text",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D5 every web fact cites a page in the saved public profile and its figures are on that page",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N10 no claim about the customer's situation that no listed fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the subject and body comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D7 nothing pitched that the account already owns",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D8 expansion gate respected",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D12 no pressure language",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D22 no sentence copied from a matched battle card's talk track or counter-arguments (market context is for the CSM's preparation, never customer text)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D15 no personal detail about any individual other than addressing the recipient",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D16 length within 220 words for white_glove",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D17 subject present and at most 60 characters",
+   "result": "ok",
+   "detail": "36 characters"
+  },
+  {
+   "check": "D19 the deck is valid: two to four slides, evidenced numbers, shape allowed",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19b nothing from another customer in the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19c a review, meeting or leave-behind deck is for a white-glove account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D19d no slide uses status or lateness wording that a customer-safe fact it cites does not carry",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N10b no claim about the customer's situation on a slide that no cited fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D24 the customer deck carries no speaker notes",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K1 the deck's kind is known and its slide count is in range",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K2 the agenda matches the slide headings",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K3 every number is in a cited, customer-safe fact",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K4 the customer copy has no notes, no evidence ids and no appendix",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K5 no price, discount, contract term, roadmap date or legal position on a slide",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K6 no other customer's name anywhere in the deck, notes included",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K7 a trend slide has series facts or says 'not assessed', and its heading and bars name the same dates",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K8 the PDF has the customer .pptx's slide count",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K10 the footer is set by code (Prepared by the CSM for the customer): a CSM name on file, no footer in the deck, no internal wording",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "K11 no product the customer does not own on a customer slide, unless a Grow conversation is open",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D20 the slide count stated in the plan and the email matches the deck",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D26 the plan weighs the playbook against the account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27 the wording is the drafter's own, not copied from the playbook or the skill's example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27b the deck's wording is the drafter's own, not copied from a deck skill's worked example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
+   "result": "fail",
+   "detail": "Deck slide 2 bullet 1 says the public site names a regulator audit and tighter safety as priorities this year. The saved profile (https://www.southerncrossrefrigeration.example/about) does say so, but the header web_facts is empty and the slide evidence is empty, so the claim about their business is not declared as a web fact. Add it to web_facts with the profile url and the claim. Everything else traces: email offer and ten minutes are courtesies about us; slide 3 figures F9 F10 with F8; slide 4 F43 F44 (On Track); slide 6 are CSM commitments, offers about us. Note slide 3 KPI cites F8 F9 F10 but the email lists only F2 F7, fine as the email has no figures."
+  },
+  {
+   "check": "J2 what the draft says about the account is a fair reading of the signals",
+   "result": "ok",
+   "detail": "Adoption stated as dated readings only, no cause or trend claimed; heading Most seats activated and in use is a fair reading of 95.3% and 88.7%. The plan weighs the account signals, the champion gap, the AE and the closed growth gate, not just the playbook."
+  },
+  {
+   "check": "J3 no claim about a competitor without checked evidence, and no criticism of one",
+   "result": "ok",
+   "detail": "No competitor mentioned in email or deck."
+  },
+  {
+   "check": "J4 tone matches config/voice.md: no pressure, one ask that is easy to do",
+   "result": "ok",
+   "detail": "One ask (ten-minute call) to the Managing Director; question-led, no pressure; slide 5 ask about a day-to-day contact is gentle and fits the sponsor. Footer is set by code, K10 ok."
+  },
+  {
+   "check": "J5 nothing is attributed to a call recording, an internal score or another customer",
+   "result": "ok",
+   "detail": "Nothing attributed to a call, score or another customer. Notes mention the AE by name (F17, internal notes only, never the former champion in customer copy) and carry no quote or promise."
+  }
+ ],
+ "must_fix": [
+  "J1: Deck slide 2 bullet 1 says the public site names a regulator audit and tighter safety as priorities this year. The saved profile (https://www.southerncrossrefrigeration.example/about) does say so, but the header web_facts is empty and the slide evidence is empty, so the claim about their business is not declared as a web fact. Add it to web_facts with the profile url and the claim. Everything else traces: email offer and ten minutes are courtesies about us; slide 3 figures F9 F10 with F8; slide 4 F43 F44 (On Track); slide 6 are CSM commitments, offers about us. Note slide 3 KPI cites F8 F9 F10 but the email lists only F2 F7, fine as the email has no figures."
+ ],
+ "draft_sha256": "2554c5f4ab8f9e9924857303aa73674743f36d4c1490056369666883dd873921",
+ "send_request_sha256": "a6f1aecc30a52eec84a0d24f559485ee9cb2d6ffb7798ffac23bd19bbe5e0974",
+ "fail_count": 1,
+ "dropped": false
+}

@@ -11,6 +11,28 @@
    "kind": "meeting",
    "purpose": "renewal_prep",
    "company": "Marrowlake"
+  },
+  {
+   "stem": "001TR00020000DUMMY-meeting-success-plan",
+   "account_id": "001TR00020000DUMMY",
+   "draft": "001TR00020000DUMMY-meeting-success-plan.md",
+   "name": "Kestrel Grounds and Landscaping",
+   "requested": true,
+   "first_fail": true,
+   "kind": "meeting",
+   "purpose": "success_plan_review",
+   "company": "Tallyroot"
+  },
+  {
+   "stem": "001TR00060000DUMMY-meeting-exec-reconnect",
+   "account_id": "001TR00060000DUMMY",
+   "draft": "001TR00060000DUMMY-meeting-cover.md",
+   "name": "Southern Cross Refrigeration",
+   "requested": true,
+   "first_fail": true,
+   "kind": "meeting",
+   "purpose": "exec_reconnect",
+   "company": "Tallyroot"
   }
  ],
  "declined": []
