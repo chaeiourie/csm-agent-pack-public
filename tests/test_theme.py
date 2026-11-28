@@ -25,7 +25,9 @@ SHEET = {"account_name": "Acme Test", "facts": [{"id": "A1", "kind": "account", 
                    {"id": "F1", "kind": "fact", "text": "5 tickets: 2 in Oct and 3 in Nov", "customer_safe": True}]}
 tmp = Path(tempfile.mkdtemp())
 OLDFOOT = SPEC["footer"]; LEGACY = SPEC; SPEC = {k: v for k, v in SPEC.items() if k != "footer"}      # the frozen renderer reads the old footer from the deck; the current one sets it by code (here handed the same text, so the look can be compared byte for byte)
-FOOT = R.footer_text(SPEC, SHEET)[0]
+import common
+FOOT = "Prepared by " + common.company()["csm"]["name"] + " for Acme Test"      # the drafter's footer: both names exactly
+SPEC = {**SPEC, "footer": FOOT}
 
 shipped, note = R.load_theme()
 check("the shipped theme is the neutral default (brand_source default), with no note", shipped != R.DEFAULT_THEME and shipped["fonts"]["heading"] == "Arial" and note is None, str(note))

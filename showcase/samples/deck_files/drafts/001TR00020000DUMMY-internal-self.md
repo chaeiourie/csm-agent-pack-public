@@ -9,7 +9,8 @@
   "play": "qbr",
   "deck": "decks/2026-11-14/001TR00020000DUMMY-review.deck.json",
   "facts_used": ["F42", "F43", "F45", "F46", "F48", "F49", "F41", "F54", "F14", "F15"],
-  "csm_must_check": ["Confirm the late-October CSM note about an app sync issue with support against the sheet, which shows no open tickets.", "Ask the customer who owns each outcome: the export has no owner column."]
+  "csm_must_check": ["Confirm the late-October CSM note about an app sync issue with support against the sheet, which shows no open tickets.", "Ask the customer who owns each outcome: the export has no owner column.",
+  "Confirm the deck footer reads: \"Prepared by Sam Rivera for Kestrel Grounds and Landscaping\" (the name and wording are yours to change before the deck goes anywhere)."]
 }
 ```
 ---

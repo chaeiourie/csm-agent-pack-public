@@ -54,10 +54,11 @@ check("the section does not let the request force a deck", "decline in the plan"
 # the renderer's purpose rules
 # these fixtures have no fact sheet, so the footer's customer name (set by code from the sheet) is not what they test: the footer rules are in test_render_deck_kinds.py and test_deck_checks.py
 nofoot = lambda ps: [x for x in ps if "customer's company name is not available" not in x]
+import common; CSM = common.company()["csm"]["name"]
 def deck(purpose="renewal_prep", n=5, kind="meeting", texts=None, **over):
     sl = [{"type": "title", "heading": "Looking back and ahead with the Acme team", "subtitle": "A working conversation", "evidence": []}]
     sl += [{"heading": (texts or {}).get(i, "A question for the room about what comes next"), "bullets": ["What would help most next year?"], "evidence": []} for i in range(n - 1)]
-    d = {"account_id": "ACC-1", "kind": kind, "purpose": purpose, "intent": "Run the conversation", "shape": "Prepare", "slides": sl}
+    d = {"account_id": "ACC-1", "kind": kind, "purpose": purpose, "footer": "Prepared by " + CSM + " for the Acme team", "intent": "Run the conversation", "shape": "Prepare", "slides": sl}
     d.update(over); return d
 probs = lambda d: nofoot(R.problems(d))
 check("a clean renewal-prep meeting deck of five slides passes", probs(deck()) == [], probs(deck()))
@@ -71,7 +72,7 @@ for label, word in (("price", "What price would you pay next year?"), ("discount
                     ("a term", "A new term of two years"), ("a quote", "We will send a quote"), ("an invoice", "Last invoice"), ("the renewal date", "The renewal date is close"),
                     ("a currency", "A saving of $500"), ("an uplift", "No uplift this time")):
     check(f"renewal-prep: {label} on a slide is refused", any("no commercial terms" in p for p in probs(deck(texts={0: word}))), word)
-check("renewal-prep: a footer written into the deck is refused (code sets it), so commercial wording cannot get in through it", any("the footer is set by code" in p for p in probs(deck(footer="Prepared for Acme, ahead of the contract talks"))))
+check("renewal-prep: commercial wording in the footer is refused too, so it cannot get in through the footer", any("no commercial terms" in p for p in probs(deck(footer="Prepared by " + CSM + " for Acme, ahead of the contract talks"))))
 check("renewal-prep: commercial wording in a table cell is refused", any("no commercial terms" in p for p in probs(deck(slides=[{"type": "title", "heading": "Looking back and ahead", "evidence": []}] + [{"type": "table", "heading": "Each topic has an owner we can name", "table": {"columns": ["Topic", "Note"], "rows": [["Fees", "to discuss"]]}, "evidence": []}] * 4))))
 check("the same wording is not caught on the other purposes (the rule is about renewal talks)", probs(deck("onboarding_check", texts={0: "Your first contract with us is the term we set up"})) == [])
 check("renewal-prep: plain look-back wording passes", probs(deck(texts={0: "Most vehicles were reporting by midsummer", 1: "What do you need the system to do next year?"})) == [])
@@ -86,9 +87,11 @@ S = ROOT / "docs/samples/meeting-decks"; W = ROOT / "showcase/examples/agent_run
 meta = json.loads((S / "RUN.json").read_text(encoding="utf-8"))
 check("the docs and site copies hold the same sample set", {p.name for p in S.rglob("*") if p.is_file()} == {p.name for p in W.rglob("*") if p.is_file()})
 check("the sample is requested meeting decks, at least three, at least one on a non-seat example company", all(d["kind"] == "meeting" and d["requested"] for d in meta["decks"]) and any(d["company"] != "Tallyroot" for d in meta["decks"]) and len(meta["decks"]) >= 3)
+def sample_probs(spec, d):      # another example company's CSM is not this pack's configured CSM, so that one name check cannot be made here (its footer is checked with its own CSM in test_deck_samples.py)
+    return [x for x in nofoot(R.problems(spec)) if not (d.get("company") != "Tallyroot" and "CSM's name exactly" in x)]
 for d in meta["decks"]:
     stem = d["stem"]; spec = json.loads((S / f"decks/{stem}.deck.json").read_text(encoding="utf-8"))
-    check(f"{stem}: the spec is a meeting deck of the stated purpose, valid under the renderer", spec["kind"] == "meeting" and spec["purpose"] == d["purpose"] and nofoot(R.problems(spec)) == [], nofoot(R.problems(spec)))
+    check(f"{stem}: the spec is a meeting deck of the stated purpose, valid under the renderer", spec["kind"] == "meeting" and spec["purpose"] == d["purpose"] and sample_probs(spec, d) == [], sample_probs(spec, d))
     check(f"{stem}: five to eight slides, a title slide first, a question slide, one preview per slide", 5 <= len(spec["slides"]) <= 8 and spec["slides"][0]["type"] == "title" and any("?" in " ".join(R.slide_texts(x)) for x in spec["slides"]) and all((S / f"decks/{stem}-{i}.png").is_file() for i in range(1, len(spec["slides"]) + 1)))
     v = json.loads((S / f"drafts/{Path(d['draft']).stem}.verdict.json").read_text(encoding="utf-8"))
     check(f"{stem}: a pass verdict, the agent's plan and the PDF beside it", v["verdict"] == "pass" and (S / f"plans/{d['account_id']}.plan.md").is_file() and (S / f"decks/{stem}.pdf").is_file())

@@ -6,7 +6,7 @@ Spec: {"account_id", "kind": engagement|review|meeting|leave_behind (none = enga
        "purpose": (meeting decks) kickoff|success_plan_review|renewal_prep|exec_reconnect|onboarding_check,
        "recap_source": (leave-behind decks, only when the slides retell a meeting) "csm": the CSM said what the meeting covered,
        "shape": Grow|Fix|Prove|Prepare|Decide|Recover|Composed, "why_this_shape", "left_out",
-       (no "footer": the footer is layout, set by code on every slide: "Prepared by <the CSM's name from set-up> for <the customer's company name>"; a "footer" key in a deck is refused),
+       "footer": one line the engagement-drafter writes for every deck of every kind, printed on every slide as written; it carries the CSM's name and the customer's company name exactly as the fact sheet's deck_names fact gives them, no internal wording, and no figure unless the fact is listed in "footer_evidence": ["F3", ...] (K10); a deck with no footer is refused, and no script ever writes one,
        "slides": [{"type": content (default)|title|agenda|table|kpi|chart|section|appendix, "heading",
                    content: "bullets" (up to 4) and an optional "chart"; title/section: "subtitle"; agenda: "items";
                    table: "table": {"columns": [...], "rows": [[...]]}; kpi: "kpis": [{"label", "value", "note"}] (up to 4);
@@ -14,13 +14,13 @@ Spec: {"account_id", "kind": engagement|review|meeting|leave_behind (none = enga
                    appendix: CSM copy only (bullets);
                    every slide: "notes", "evidence": ["F3", ...]}]}
 Every word in the body of a slide is the agent's: the renderer writes no sentence of its own. Its only additions are the page number ("n / total")
-and the footer, which is layout: "Prepared by <csm.name in config/company.json, set in /setup> for <the account's name>". With no CSM name on file the deck is
-refused and says what to add; the vendor's name is never used instead.
+and the footer text, which is the drafter's: the renderer prints it exactly as written. With no CSM name on file, or no footer in the deck, the deck is
+refused and says what to add; the vendor's name is never used instead and no scripted footer exists.
 Slide counts per kind come from config/deck_kinds.json (counts only; a file that tries to change any other rule is refused and the
 built-in counts are used, with a note). Everything else is a rule in this file and the theme never changes it: one idea per slide
 stated in its heading; at most four short bullets; every number on a slide present in a fact listed in that slide's evidence and
 that fact customer-safe (an appendix is the CSM's own copy, so only the evidence is required there); no Grow deck while a risk
-signal is open; a footer set by code from config (CSM name) and the fact sheet (customer name); a chart axis that starts at zero unless the agent says otherwise on the slide.
+signal is open; a footer the drafter wrote that names the CSM and the customer exactly as the fact sheet gives them (K10); a chart axis that starts at zero unless the agent says otherwise on the slide.
 The renderer is an adapter: .pptx today; Google Slides or HTML are slots for later.
 Two files are written: <name>.pptx is the customer copy (empty notes pane, no evidence ids, no appendix) and <name>.csm.pptx is the
 CSM's copy (speaker notes, an Evidence line, the appendix; never attached to anything). --pdf also writes <name>.pdf from the
@@ -143,30 +143,55 @@ def _chart_problems(n, ch):
 
 NO_NAME = {"", "not available", "n/a", "none", "unknown", "tbd"}
 def _clean(x): return " ".join(str(x or "").split())
+# Wording that must never reach a customer's file in a footer (K10): internal status, review and draft language.
+INTERNAL = re.compile(r"\bdrafts?\b|\bcsm\b|for (?:internal|review)|\binternal\b|not sent|\bstatus\b|\brisks?\b|\bat risk\b|\bscores?\b|\bhealth\b|\bchurn|\bwhite[- ]glove\b|\bsegment\b|\bconfidential\b", re.I)
 
-def footer_text(spec, sheet=None, cfg=None):
-    """The footer of every slide, set by code and never written by the agent: 'Prepared by <CSM name> for <customer company name>'.
-    The CSM's name is csm.name in config/company.json (captured by /setup, the csm_name question); the customer's name is the fact sheet's account_name
-    (else the account's record). Returns (text or None, problems). A missing name is a problem that says what to add; it is never replaced by the vendor's name."""
-    if cfg is None:
-        from common import company; cfg = company() or {}
-    csm = _clean((cfg.get("csm") or {}).get("name")); aid = spec.get("account_id"); cust = _clean((sheet or {}).get("account_name"))
+def deck_names(spec, sheet=None, cfg=None):
+    """The two names a footer must carry, exactly as the fact sheet gives them: (csm_name, customer_name, problems). They come from the fact sheet's
+    deck_names (the CSM's name from config/personal.local.json or config/company.json csm.name, set in /setup; the customer's company name). With no sheet
+    the same two sources are read directly. A missing name is a problem that says what to add; the vendor's name never stands in for it."""
+    dn = (sheet or {}).get("deck_names") or {}
+    csm = _clean(dn.get("csm_name"))
+    if not csm:
+        if cfg is None:
+            from common import company; cfg = company() or {}
+        csm = _clean((cfg.get("csm") or {}).get("name"))
+    cust = _clean(dn.get("customer_name")) or _clean((sheet or {}).get("account_name")); aid = spec.get("account_id")
     if not cust and aid:
         rec = ROOT / f"data/accounts/{aid}.json"
         if rec.is_file():
             try: cust = _clean(json.loads(rec.read_text(encoding="utf-8")).get("name"))
             except (ValueError, AttributeError): cust = ""
     out = []
-    if csm.lower() in NO_NAME: out.append("no CSM name on file, so the footer cannot say who prepared the deck: add your name (run /setup and answer csm_name, or set csm.name in config/company.json) and run again. The footer reads 'Prepared by <your name> for <customer>'; it never uses the company's name instead")
+    if csm.lower() in NO_NAME: out.append("no CSM name on file, so the footer cannot say who prepared the deck: add your name (run /setup and answer csm_name, or set csm.name in config/company.json) and run again. The agent writes the footer from that name; the company's name never stands in for it")
     if cust.lower() in NO_NAME: out.append("the customer's company name is not available (no account_name on the fact sheet, no name on the account record), so the footer cannot say who the deck is for: run scripts/fact_sheet.py --account <id> or add the name to the account's record, then run again")
-    return (None if out else f"Prepared by {csm} for {cust}"), out
+    return csm, cust, out
+
+def footer_text(spec, sheet=None, cfg=None):
+    """The footer of every slide, exactly as the engagement-drafter wrote it in the deck's "footer" (no code ever writes or completes one).
+    Returns (text or None, problems). The footer must exist, carry the CSM's name and the customer's company name exactly as the fact sheet's deck_names
+    give them, use no internal wording, and state no figure that is not in the deck_names fact or a fact listed in "footer_evidence"."""
+    csm, cust, out = deck_names(spec, sheet, cfg)
+    f = spec.get("footer")
+    if not isinstance(f, str) or not _clean(f):
+        return None, out + ["the deck has no footer: the engagement-drafter writes one for every deck (a short line for the customer's file that names the CSM and the customer company exactly as the fact sheet's deck_names fact gives them); no script writes one"]
+    f = _clean(f); low = f.lower()
+    if csm.lower() not in NO_NAME and csm.lower() not in low: out.append(f"the footer does not carry the CSM's name exactly as the fact sheet gives it ({csm!r})")
+    if cust.lower() not in NO_NAME and cust.lower() not in low: out.append(f"the footer does not carry the customer's company name exactly as the fact sheet gives it ({cust!r})")
+    hits = sorted({m.group(0).lower() for m in INTERNAL.finditer(f)})
+    if hits: out.append(f"the footer uses internal wording {hits}: it is on a customer's file; write a plain line for the customer that says who prepared the deck for whom")
+    if sheet is not None:
+        facts = {x["id"]: x for x in sheet.get("facts", [])}; cited = [i for i in (spec.get("footer_evidence") or []) if i in facts]
+        names_ids = [x["id"] for x in sheet.get("facts", []) if x.get("kind") == "deck_names"]
+        allowed = set().union(set(), *[nums(facts[i]["text"]) for i in cited + names_ids])
+        stray = sorted(nums(f) - allowed)
+        if stray: out.append(f"the footer states figures {stray} that are not in a fact it cites: list the fact ids in the deck's footer_evidence, or leave the figure out")
+    return (None if out else f), out
 
 def footer_problems(spec, sheet=None, cfg=None):
-    """The footer is layout. A footer key written into the deck is refused (it would be ignored, and a stale one could say anything); a missing CSM or
-    customer name is a problem that says what to add. Hook for check K10, which also fails internal wording in a stale footer."""
-    out = []
-    if "footer" in spec: out.append("the deck carries a 'footer': the footer is set by code, 'Prepared by <CSM name> for <customer>', and is not written by the agent; remove the key from the deck JSON")
-    return out + footer_text(spec, sheet, cfg)[1]
+    """Hook for check K10 and problems(): everything wrong with the footer the drafter wrote (missing, a name not exactly as given, a figure with no
+    cited fact, internal wording), and a missing CSM or customer name with what to add."""
+    return footer_text(spec, sheet, cfg)[1]
 
 def kind_problems(spec, kinds=None):
     """K1: the kind is known and the slide count is in that kind's range (config/deck_kinds.json); appendix slides are CSM copy only and come last."""
@@ -285,7 +310,7 @@ def _brand_overlay(t, p):
 def load_theme(path=None):
     """The deck look from config/deck_theme.json. Returns (theme, note); a missing or broken theme gives the default look and a note saying so.
     The theme may change fonts, colours, layout and a .pptx template whose first layout is used; nothing else. It carries no footer: the footer is
-    set by code from the CSM's name and the customer's name (a "footer" key left in an older theme file is ignored)."""
+    the drafter's, in the deck (a "footer" key left in an older theme file is ignored)."""
     p = Path(path) if path else ROOT / THEME
     if not p.is_file(): return DEFAULT_THEME, f"deck theme {p.name} not found: using the default look"
     try:
@@ -319,16 +344,16 @@ def _chart(sl, ch, x, y, w, h, accent, Inches, Pt, CategoryChartData, XL_CHART_T
 
 def render(spec, dest, theme=None, notes=True, footer=None):
     """notes=False is the customer copy: the notes pane stays empty and appendix slides are left out. notes=True is the CSM copy: speaker notes,
-    an Evidence line and the appendix. Every word of the body comes from the spec; the only text added is the page number and the footer (footer_text: CSM name and customer name)."""
+    an Evidence line and the appendix. Every word of the body comes from the spec; the only text added is the page number; the footer is the deck's own "footer", printed as written."""
     from pptx import Presentation
     from pptx.chart.data import CategoryChartData
     from pptx.dml.color import RGBColor
     from pptx.enum.chart import XL_CHART_TYPE
     from pptx.enum.shapes import MSO_SHAPE
     from pptx.util import Inches, Pt
-    if footer is None:
-        footer, why = footer_text(spec)
-        if footer is None: raise ValueError("deck footer cannot be set: " + "; ".join(why))
+    if footer is None:      # the footer is the drafter's, printed as written (its names and wording are checked by problems() and K10); there is no code fallback
+        footer = _clean(spec.get("footer")) if isinstance(spec.get("footer"), str) else ""
+        if not footer: raise ValueError("deck footer cannot be set: the deck has no footer, and no script writes one; the engagement-drafter writes it")
     th = theme or load_theme()[0]; lay = {**LAYOUT, **(th.get("layout") or {})}; M = lay["margin"]; hf, bf, tpl = th["fonts"]["heading"], th["fonts"]["body"], th.get("template")
     ink, mute, accent = RGBColor.from_string(th["colours"]["ink"]), RGBColor.from_string(th["colours"]["mute"]), RGBColor.from_string(th["accent"].get(spec.get("shape"), th["colours"]["accent_default"]))
     if tpl:

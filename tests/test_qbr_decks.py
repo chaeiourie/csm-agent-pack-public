@@ -56,7 +56,7 @@ today_ = sheet["date"]
 i1, i2, i3 = obj[0]["id"], obj[1]["id"], obj[2]["id"]
 def slide(**k): return {"notes": "n", "evidence": [], **k}
 def deck(**over_):
-    d = {"account_id": KEST, "kind": "review", "intent": "Review the quarter together and agree what is next", "shape": "Prove", "why_this_shape": "A plan exists.", "left_out": "Owners, status wording.",
+    d = {"account_id": KEST, "kind": "review", "footer": "Prepared by " + sheet["deck_names"]["csm_name"] + " for " + sheet["deck_names"]["customer_name"], "intent": "Review the quarter together and agree what is next", "shape": "Prove", "why_this_shape": "A plan exists.", "left_out": "Owners, status wording.",
          "slides": [
         slide(type="title", heading="Quarterly review for the Kestrel crews", subtitle="Where your three outcomes stand"),
         slide(type="agenda", heading="Three things to settle today", items=["What you set out to achieve", "What your numbers show", "What comes next"]),
@@ -85,7 +85,9 @@ check("review deck range: thirteen slides are refused", refused(d, "this has 13"
 d = deck(); d["slides"] += [slide(type="appendix", heading="Another appendix slide here", bullets=["x"]) for _ in range(4)]
 check("a review deck may carry at most four appendix slides", refused(d, "at most 4 appendix slides"))
 d = deck(); d["footer"] = "Prepared for the Kestrel team"
-check("a review deck that carries a footer of its own is refused: code sets it", refused(d, "the footer is set by code"))
+check("a review deck whose footer lacks the CSM's name as the fact sheet gives it is refused", refused(d, "CSM's name exactly"))
+d = deck(); d.pop("footer")
+check("a review deck with no footer is refused: the drafter writes it", refused(d, "the deck has no footer"))
 d = deck(); d["slides"][3]["kpis"][0]["value"] = "99.9%"
 check("a figure no cited fact carries is refused on a KPI tile", refused(d, "numbers ['99.9%']") or refused(d, "99.9"))
 d = deck(); d["slides"][4]["chart"]["values"] = [96.6, 97.1, 97.2, 55.0]

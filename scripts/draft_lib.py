@@ -580,7 +580,12 @@ def fact_sheet(aid, day=None):
     import review_facts; review_facts.add_review_facts(aid, a, m, tr, day, now, add, facts)      # last, so no earlier fact id changes: success plan, monthly series, support summary
     try: import battlecard; cards = battlecard.for_account(aid)      # the sentinel's card text for the prep sheet; never a fact, never customer text
     except Exception: cards = []
-    return {"account_id": aid, "account_name": a["name"], "segment": a["segment"], "date": day, "web_profile": a.get("web_profile"), "facts": facts, "battle_cards": cards}
+    # The two names a deck footer must carry, exactly as written here (the drafter writes the footer; check K10 compares). Added last so no earlier fact id moves.
+    _csm = " ".join(str((cfg.get("csm") or {}).get("name") or "").split()); _cust = " ".join(str(a.get("name") or "").split())
+    names = {"csm_name": _csm or None, "customer_name": _cust or None}
+    add("Names for a deck footer: CSM " + (_csm or "not available (no CSM name on file: run /setup, csm_name)") + "; customer company " + (_cust or "not available"),
+        "config/company.json csm.name (or config/personal.local.json) and data/accounts/%s.json name" % aid, kind="deck_names", **names)
+    return {"account_id": aid, "account_name": a["name"], "segment": a["segment"], "date": day, "web_profile": a.get("web_profile"), "deck_names": names, "facts": facts, "battle_cards": cards}
 
 # ------------------------------------------------------------------ checks
 def other_account_terms(aid):
@@ -690,6 +695,10 @@ def deck_checks(h, aid, sheet, segment, rec):
     cp = dp.with_name(dp.name.replace(".deck.json", ".pptx")) if dp.name.endswith(".deck.json") else None
     st, why = deck_notes_check(cp)
     rec("D24 the customer deck carries no speaker notes", st, why)
+    foot = " ".join(str(spec.get("footer") or "").split())      # the CSM confirms the footer the drafter wrote before the deck counts as ready: it is quoted in csm_must_check
+    shown = any(foot and foot.lower() in " ".join(str(x).split()).lower() for x in h.get("csm_must_check", []))
+    rec("D25 the footer the drafter wrote is quoted in csm_must_check, so the CSM sees it and confirms it", "ok" if shown or not foot else "fail",
+        "" if shown or not foot else "add a csm_must_check line that quotes the deck's footer exactly, for example: Confirm the deck footer reads: \"<footer>\" (names and wording are yours to change before the deck goes anywhere)")
     import deck_checks      # K1 to K8 and K10: named views of the rules above plus the checks only they make (scripts/deck_checks.py says which is which)
     for code, res, detail in deck_checks.run(spec, sheet, cp, cp.with_suffix(".pdf") if cp else None, lambda t: leak_check(t, aid)):
         rec(deck_checks.NAMES[code], res, detail)

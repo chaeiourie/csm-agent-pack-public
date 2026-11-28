@@ -26,10 +26,11 @@ SHEET = {"account_name": "Acme Foods", "facts": [
     {"id": "F5", "kind": "fact", "text": "Seats active: 90.5% on 16 October, 77.5% on 13 November", "customer_safe": True}]}
 import common
 CSM = common.company()["csm"]["name"]
-FOOT = R.footer_text({"account_id": "ACC-1"}, {"account_name": "Acme Foods"})[0]      # set by code: Prepared by <CSM> for <customer>
+FOOT = f"Prepared by {CSM} for Acme Foods"      # what the drafter writes: names exactly as the fact sheet's deck_names give them
+SHEET["deck_names"] = {"csm_name": CSM, "customer_name": "Acme Foods"}
 def sl(**k): return {"type": "content", "heading": "Your team raised eight tickets this quarter", "bullets": ["A short session settles it"], "notes": "n", "evidence": [], **k}
 def review(**over):
-    d = {"account_id": "ACC-1", "kind": "review", "intent": "Review the quarter together", "shape": "Prove", "why_this_shape": "x", "left_out": "y", "slides": [
+    d = {"account_id": "ACC-1", "kind": "review", "footer": FOOT, "intent": "Review the quarter together", "shape": "Prove", "why_this_shape": "x", "left_out": "y", "slides": [
         {"type": "title", "heading": "Quarterly review for the Acme team", "subtitle": "Prepared for your admin team", "notes": "Open warmly.", "evidence": []},
         {"type": "agenda", "heading": "What we will cover today", "items": ["Your tickets this quarter", "Where your seats stand", "What happens next"], "notes": "n", "evidence": []},
         {"type": "content", "heading": "Your tickets this quarter number eight", "bullets": ["8 tickets in the last 90 days"], "notes": "n1", "evidence": ["F1"]},
@@ -124,17 +125,19 @@ if shutil.which("soffice") or shutil.which("libreoffice"):
 else: print("SKIP  K8 page-count cases: LibreOffice is not installed here (the K8 code path is checked in CI where it is present, and by the stored sample PDFs below)")
 check("K8 warns, not passes, when a review deck has no PDF yet", st(GOOD, "K8", cp=dest, pdf=tmp / "none.pdf") == "warn" and st(eng, "K8") == "ok")
 
-# ---- K10: the footer is set by code: "Prepared by <CSM name> for <customer>"
-for label, foot in (("a draft for the CSM to review (the wording the verifier rejected twice)", "Prepared for your team, a draft for the CSM to review"),
-                    ("'not sent automatically'", "Acme | Not sent automatically"), ("status wording", "Prepared for Acme, account status yellow"), ("risk wording", "Prepared by Tallyroot, risk review for Acme"),
-                    ("a score", "Prepared for Acme, health score 62")):
+# ---- K10: the footer is the drafter's: it names the CSM and the customer exactly as the fact sheet's deck_names give them
+for label, foot in (("a draft for the CSM to review (the wording the verifier rejected twice)", f"Prepared by {CSM} for Acme Foods, a draft for the CSM to review"),
+                    ("'not sent automatically'", f"Prepared by {CSM} for Acme Foods | Not sent automatically"), ("status wording", f"Prepared by {CSM} for Acme Foods, account status yellow"),
+                    ("risk wording", f"Prepared by {CSM} for Acme Foods, risk review"), ("a score", f"Prepared by {CSM} for Acme Foods, health score")):
     check(f"K10 fails a footer with {label}", st({**GOOD, "footer": foot}, "K10") == "fail", foot)
     check(f"...and names it as internal wording: {label}", any("internal wording" in d for c, r, d in K.run({**GOOD, "footer": foot}, SHEET, None, None, lambda t: []) if c == "K10"), foot)
-check("K10 fails a deck that carries any footer of its own, even a clean one: the footer is not the agent's", st({**GOOD, "footer": "Prepared by Tallyroot for the Acme team"}, "K10") == "fail")
-check("K10 passes a deck with no footer key when the CSM name and customer name are known", st(GOOD, "K10") == "ok")
+check("K10 passes a clean footer that names the CSM and the customer exactly", st(GOOD, "K10") == "ok", codes(GOOD)["K10"])
+check("K10 fails a deck with no footer: the drafter writes one, no script does", st({k: v for k, v in GOOD.items() if k != "footer"}, "K10") == "fail" and any("no script writes one" in d for c, r, d in K.run({k: v for k, v in GOOD.items() if k != "footer"}, SHEET, None, None, lambda t: []) if c == "K10"))
+check("K10 fails a footer that lacks the CSM's name as the fact gives it", st({**GOOD, "footer": "Prepared by the team for Acme Foods"}, "K10") == "fail")
+check("K10 fails a footer that lacks the customer's name as the fact gives it", st({**GOOD, "footer": f"Prepared by {CSM} for Acme"}, "K10") == "fail")
+check("K10 fails a figure in the footer that no cited fact carries, and passes it once the fact is cited", st({**GOOD, "footer": FOOT + ", 12 October"}, "K10") == "fail" and st({**GOOD, "footer": FOOT + ", 8 tickets", "footer_evidence": ["F1"]}, "K10") == "ok")
 check("K10 fails when the fact sheet has no customer name, and says what to do", st(GOOD, "K10", sheet={"facts": SHEET["facts"]}) == "fail")
-check("K10 fails when no CSM name is on file and says what to add", any("add your name" in p for p in R.footer_problems(GOOD, SHEET, {"csm": {"name": ""}})))
-check("the footer a deck gets is the CSM's name from config and the customer's name, never the vendor's", FOOT == f"Prepared by {CSM} for Acme Foods" and common.company()["company"] not in FOOT.replace(CSM, ""), FOOT)
+check("K10 fails when no CSM name is on file and says what to add", any("add your name" in p for p in R.footer_problems(GOOD, {"account_name": "Acme Foods", "facts": []}, {"csm": {"name": ""}})))
 
 # ---- K11: a product the customer does not own
 NAMES11 = ["Tallyroot Access", "Tallyroot Assure"]
@@ -214,13 +217,13 @@ if (ROOT / f"data/accounts/{AID}.json").is_file():
         check("a K failure reaches the draft checks: the rejected footer wording is a K10 fail there", ("K10", "fail") in got2, got2)
     finally: shutil.rmtree(ROOT / "decks/_kcheck", ignore_errors=True)
 guid = {p: (ROOT / p).read_text(encoding="utf-8") for p in (".claude/skills/deck-builder/SKILL.md", ".claude/agents/engagement-drafter.md", ".claude/skills/meeting-deck/SKILL.md", ".claude/skills/qbr-builder/SKILL.md", ".claude/skills/leave-behind/SKILL.md")}
-check("no skill or agent still tells the drafter to write 'a draft for the CSM to review' in a footer (K10 fails it)", not [p for p, t in guid.items() if re.search(r"and that it is a draft", t) or re.search(r'"footer": "[^"]*draft', t)], [p for p, t in guid.items() if re.search(r'"footer": "[^"]*draft', t)])
+check("no skill or agent tells the drafter to put 'a draft for the CSM to review' in a footer (K10 fails it)", not [p for p, t in guid.items() if re.search(r"and that it is a draft", t) or re.search(r'"footer": "[^"]*draft', t)], [p for p, t in guid.items() if re.search(r'"footer": "[^"]*draft', t)])
 GUIDE = [".claude/skills/deck-builder/SKILL.md", ".claude/skills/meeting-deck/SKILL.md", ".claude/skills/leave-behind/SKILL.md", ".claude/skills/qbr-builder/SKILL.md", ".claude/agents/engagement-drafter.md", ".claude/skills/verify-output/SKILL.md", ".claude/agents/evidence-verifier.md"]
 gt = {p: (ROOT / p).read_text(encoding="utf-8") for p in GUIDE}
-check("no skill or agent tells the drafter to write a footer: no '\"footer\":' in an example, no 'write `footer`'", not [p for p, x in gt.items() if re.search(r'"footer"\s*:\s*"', x) or re.search(r"write `?\"?footer", x, re.I) or "a `footer` you write" in x])
-check("every drafter-facing file says the footer is set by code", all(re.search(r"set by code|code sets it", gt[p]) for p in GUIDE[:5]), [p for p in GUIDE[:5] if not re.search(r"set by code|code sets it", gt[p])])
-check("the verifier's files say what the footer must read: Prepared by <CSM name> for <customer>", all("Prepared by <CSM name> for <customer>" in gt[p] for p in GUIDE[5:]))
-check("CAVEATS records the code-set footer, the refusal with no CSM name, and that the vendor's name is never the fallback", all(w in (ROOT / "CAVEATS.md").read_text(encoding="utf-8") for w in ("The deck footer is set by code", "never falls back to the vendor")))
+check("every drafter-facing file tells the drafter to write the footer from the fact sheet's deck_names", all(re.search(r"write[^.\n]{0,40}footer|footer[^.\n]{0,40}write", gt[p], re.I) and "deck_names" in gt[p] for p in GUIDE[:5]), [p for p in GUIDE[:5] if not ("deck_names" in gt[p] and re.search(r"write[^.\n]{0,40}footer|footer[^.\n]{0,40}write", gt[p], re.I))])
+check("the verifier's files say the footer must carry both names exactly as deck_names gives them", all("deck_names" in gt[p] and "footer" in gt[p] for p in GUIDE[5:]))
+check("no drafter-facing file says the footer is set by code or that a footer key is refused", not [p for p in GUIDE[:5] if re.search(r"footer[^.\n]{0,40}set by code|code sets it|`\"footer\"` key is refused", gt[p])])
+check("CAVEATS records the drafter-written footer, the CSM's confirmation and that no script writes one", all(w in (ROOT / "CAVEATS.md").read_text(encoding="utf-8") for w in ("The deck footer is written by the engagement-drafter", "no script ever writes a footer", "D25")))
 check("the renderer's footer messages do not suggest internal wording", "draft for the CSM" not in (ROOT / "scripts/render_deck.py").read_text(encoding="utf-8"))
 vo = (ROOT / ".claude/skills/verify-output/SKILL.md").read_text(encoding="utf-8"); ev = (ROOT / ".claude/agents/evidence-verifier.md").read_text(encoding="utf-8")
 check("verify-output lists K1 to K10 and has a Decks section (J1 per slide, J2 on charts, J5 on notes, the footer)",

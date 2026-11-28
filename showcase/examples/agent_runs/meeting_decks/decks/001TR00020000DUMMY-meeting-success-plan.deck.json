@@ -7,6 +7,8 @@
   "why_this_shape": "Two outcomes have a status we can show and none has a dated reading of its own measure, so the meeting is for agreeing measures and next steps more than for proving results.",
   "left_out": "The status of the route-planning outcome (not customer-safe), owners, ticket counts, health and risk wording, renewal timing, any product or pitch beyond what they own.",
   "brand": {"source": "default", "why": "no brand guide and no Canva brand template recorded"},
+  "footer": "Prepared by Sam Rivera for Kestrel Grounds and Landscaping",
+  "footer_evidence": ["F50"],
   "slides": [
     {"type": "title", "heading": "Reviewing the success plan for Kestrel Grounds and Landscaping",
      "subtitle": "Success plan review",

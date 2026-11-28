@@ -28,7 +28,7 @@ A deck is two to four slides that let the customer see, weigh or show something 
 }
 ```
 2. Rules the renderer enforces (`python3 scripts/render_deck.py <deck.json> [--pdf]` refuses otherwise):
-   - **no `footer`**: write none. The footer is layout, set by code on every slide: "Prepared by <the CSM's name from set-up> for <the customer's company name>". The renderer refuses a deck that carries a `footer` key, and refuses to render when no CSM name is on file (it says what to add: run /setup and answer csm_name, or set csm.name in config/company.json; it never substitutes the company's name). Check K10 fails a missing name and a stale footer with internal wording;
+   - **`footer`**: write one, in every deck of every kind. It is a plain line for the customer's file saying who prepared the deck and for whom, with the CSM's name and the customer's company name exactly as the fact sheet's `deck_names` fact gives them; the renderer prints it as written and adds only the page number. No internal wording (draft, CSM, review, status, risk, score, "not sent"); no figure unless the fact is listed in `footer_evidence`. The renderer refuses a deck with no footer and refuses to render when no CSM name is on file (it says what to add: run /setup and answer csm_name, or set csm.name in config/company.json); no script ever writes a footer. Check K10 fails a missing footer, a missing or altered name, an uncited figure and internal wording;
    - `kind` is `engagement` (the default when you leave it out) for the deck beside an email; the other kinds (`review`, `meeting`, `leave_behind`) have their own slide counts in `config/deck_kinds.json` and their own guidance, which arrives with their skills. For an engagement deck: two to four slides;
    - each heading is a sentence that states the slide's point; at most four bullets of at most 25 words;
    - every number in a heading, bullet or chart appears in a fact listed in that slide's `evidence`, and that fact is customer-safe;
@@ -91,14 +91,15 @@ write the deck JSON and say which brand source applies; the CSM does the rest.
    (theme default in config/deck_theme.json, applied by render_deck.py).
 Do it with: python3 scripts/brand_setup.py --choose  (prints the source and why,
 no model). Add to the deck JSON: "brand": {"source": "<user_guide | canva_brand_template | default>", "why": "<the why it printed>"}.
-5. Footer: write none. Code sets it on every slide as "Prepared by <the CSM's name from set-up> for <the customer's company name>", and a
-   deck that carries a `"footer"` key is refused. If no CSM name is on file the render stops and says what to add (/setup, the csm_name
-   answer, or csm.name in config/company.json): tell the CSM that and ask them to re-run; never write a footer or a name yourself.
+5. Footer: write it. Put a `"footer"` in the deck JSON: one plain line saying who prepared the deck and for whom, with both names copied exactly from the
+   fact sheet's `deck_names` fact (for example "Prepared by <CSM name> for <customer company name>" is one good shape, in your own words if you prefer), no internal wording and
+   no figure unless its fact is in `footer_evidence`. Then quote it in the draft's `csm_must_check` ("Confirm the deck footer reads: ...") so the CSM confirms it (D25).
+   If the fact sheet says no CSM name is on file, say so and ask the CSM to add it (/setup, the csm_name answer, or csm.name in config/company.json) and re-run; never write a name yourself.
 6. Checks K1 to K12 (scripts/deck_checks.py) run on every deck, so write to them: the kind's slide count (K1); an agenda whose items each
    show up in a later heading (K2); every number from a customer-safe fact the slide cites (K3); nothing in the customer copy but what a customer
    reads, no notes, no fact ids, no appendix (K4); no price, discount, contract term, roadmap date or legal wording (K5); no other customer's
    name anywhere, notes included (K6); a trend slide that cites a series fact or says "not assessed: <n> snapshots", with the same dates in the
-   heading and the bars (K7); a PDF as long as the customer deck (K8); a CSM name on file for the footer and no footer in the JSON (K10); no product the customer does not own on a slide, except a Grow deck while the growth conversation is open (K11); and, for a leave-behind, no placeholder wording and a closing slide that says what happens next (K12). A script writes none of your words.
+   heading and the bars (K7); a PDF as long as the customer deck (K8); a footer you wrote with both names exactly as the fact sheet gives them, no internal wording and no uncited figure (K10); no product the customer does not own on a slide, except a Grow deck while the growth conversation is open (K11); and, for a leave-behind, no placeholder wording and a closing slide that says what happens next (K12). A script writes none of your words.
 Then python3 scripts/render_deck.py as before. If python3 scripts/brand_setup.py --ask-line
 prints a line (the look is still the default and nobody has been asked), put that line
 at the end of the plan, once. Do not ask anything else about brand; you cannot ask

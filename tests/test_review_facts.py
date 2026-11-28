@@ -23,7 +23,7 @@ sheet = draft_lib.fact_sheet(AID); facts = sheet["facts"]
 kinds = [f["kind"] for f in facts]
 new = [f for f in facts if f["kind"] in ("success_plan", "success_objective", "success_status", "success_owner", "monthly", "support_summary", "review_error")]
 check("fact ids are F1..Fn with no gap", [f["id"] for f in facts] == [f"F{i}" for i in range(1, len(facts) + 1)])
-check("the review facts are the last facts, so no earlier id moved", new and facts[-len(new):] == new, kinds[-len(new) - 1:])
+check("the review facts come just before the one deck_names fact, which is last, so no earlier id moved", new and facts[-1]["kind"] == "deck_names" and facts[-len(new) - 1:-1] == new, kinds[-len(new) - 2:])
 check("no review fact failed to build", not [f for f in new if f["kind"] == "review_error"], str([f["text"] for f in new if f["kind"] == "review_error"]))
 obj = [f for f in facts if f["kind"] == "success_objective"]
 plan = load_json(f"data/accounts/{AID}.json")["success_plan"]
