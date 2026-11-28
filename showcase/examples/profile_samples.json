@@ -1,0 +1,1119 @@
+{
+ "profiles": [
+  "lite",
+  "standard",
+  "full"
+ ],
+ "companies": {
+  "seat": {
+   "name": "Tallyroot",
+   "pricing": "seat-priced",
+   "kind": null,
+   "plans": {
+    "lite": {
+     "profile": "lite",
+     "facts": {
+      "accounts": 36,
+      "white_glove": 6,
+      "digest": 5
+     },
+     "rows": [
+      {
+       "agent": "signal-triage",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only candidates a rule left small",
+       "source": "estimate"
+      },
+      {
+       "agent": "adoption-monitor",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "1 call(s) for 36 accounts",
+       "source": "estimate"
+      },
+      {
+       "agent": "risk-sentinel",
+       "floor": 2,
+       "most": 2,
+       "tokens_floor": 40000,
+       "tokens_most": 124000,
+       "note": "the risk review, plus the quiet-risk review",
+       "source": "estimate"
+      },
+      {
+       "agent": "expansion-scout",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "briefing-writer",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "engagement-drafter",
+       "floor": 0,
+       "most": 10,
+       "tokens_floor": 0,
+       "tokens_most": 620000,
+       "note": "one per open action in the digest (up to 5); a failed check sends it back once",
+       "source": "estimate"
+      },
+      {
+       "agent": "evidence-verifier",
+       "floor": 0,
+       "most": 10,
+       "tokens_floor": 0,
+       "tokens_most": 620000,
+       "note": "one per draft, again after a fix",
+       "source": "estimate"
+      },
+      {
+       "agent": "send-gatekeeper",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only when a send request exists; nothing sends by default",
+       "source": "estimate"
+      },
+      {
+       "agent": "systems-scribe",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      }
+     ],
+     "total": {
+      "floor": 6,
+      "most": 28,
+      "tokens_floor": 120000,
+      "tokens_most": 1736000,
+      "all_measured": false
+     }
+    },
+    "standard": {
+     "profile": "standard",
+     "facts": {
+      "accounts": 36,
+      "white_glove": 6,
+      "digest": 7
+     },
+     "rows": [
+      {
+       "agent": "signal-triage",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only candidates a rule left small",
+       "source": "estimate"
+      },
+      {
+       "agent": "adoption-monitor",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "1 call(s) for 36 accounts",
+       "source": "estimate"
+      },
+      {
+       "agent": "transcript-reader",
+       "floor": 0,
+       "most": 2,
+       "tokens_floor": 0,
+       "tokens_most": 124000,
+       "note": "up to 20 new records; none when nothing is new",
+       "source": "estimate"
+      },
+      {
+       "agent": "risk-sentinel",
+       "floor": 2,
+       "most": 2,
+       "tokens_floor": 40000,
+       "tokens_most": 124000,
+       "note": "the risk review, plus the quiet-risk review",
+       "source": "estimate"
+      },
+      {
+       "agent": "expansion-scout",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "account-reviewer",
+       "floor": 6,
+       "most": 10,
+       "tokens_floor": 120000,
+       "tokens_most": 620000,
+       "note": "one per account; white glove always, scale only when red or yellow (max 10)",
+       "source": "estimate"
+      },
+      {
+       "agent": "briefing-writer",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "engagement-drafter",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per open action in the digest (up to 7); a failed check sends it back once",
+       "source": "estimate"
+      },
+      {
+       "agent": "evidence-verifier",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per draft, again after a fix",
+       "source": "estimate"
+      },
+      {
+       "agent": "send-gatekeeper",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only when a send request exists; nothing sends by default",
+       "source": "estimate"
+      },
+      {
+       "agent": "systems-scribe",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      }
+     ],
+     "total": {
+      "floor": 12,
+      "most": 48,
+      "tokens_floor": 240000,
+      "tokens_most": 2976000,
+      "all_measured": false
+     }
+    },
+    "full": {
+     "profile": "full",
+     "facts": {
+      "accounts": 36,
+      "white_glove": 6,
+      "digest": 7
+     },
+     "rows": [
+      {
+       "agent": "signal-triage",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only candidates a rule left small",
+       "source": "estimate"
+      },
+      {
+       "agent": "adoption-monitor",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "1 call(s) for 36 accounts",
+       "source": "estimate"
+      },
+      {
+       "agent": "transcript-reader",
+       "floor": 0,
+       "most": 4,
+       "tokens_floor": 0,
+       "tokens_most": 248000,
+       "note": "up to 40 new records; none when nothing is new",
+       "source": "estimate"
+      },
+      {
+       "agent": "risk-sentinel",
+       "floor": 2,
+       "most": 2,
+       "tokens_floor": 40000,
+       "tokens_most": 124000,
+       "note": "the risk review, plus the quiet-risk review",
+       "source": "estimate"
+      },
+      {
+       "agent": "expansion-scout",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "account-reviewer",
+       "floor": 6,
+       "most": 25,
+       "tokens_floor": 120000,
+       "tokens_most": 1550000,
+       "note": "one per account; white glove always, scale only when red or yellow (max 25)",
+       "source": "estimate"
+      },
+      {
+       "agent": "briefing-writer",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "engagement-drafter",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per open action in the digest (up to 7); a failed check sends it back once",
+       "source": "estimate"
+      },
+      {
+       "agent": "evidence-verifier",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per draft, again after a fix",
+       "source": "estimate"
+      },
+      {
+       "agent": "send-gatekeeper",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only when a send request exists; nothing sends by default",
+       "source": "estimate"
+      },
+      {
+       "agent": "systems-scribe",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      }
+     ],
+     "total": {
+      "floor": 12,
+      "most": 65,
+      "tokens_floor": 240000,
+      "tokens_most": 4030000,
+      "all_measured": false
+     }
+    }
+   },
+   "stored_run": null
+  },
+  "device": {
+   "name": "Marrowlake",
+   "pricing": "device-priced",
+   "kind": "device",
+   "plans": {
+    "lite": {
+     "profile": "lite",
+     "facts": {
+      "accounts": 20,
+      "white_glove": 4,
+      "digest": 5
+     },
+     "rows": [
+      {
+       "agent": "signal-triage",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only candidates a rule left small",
+       "source": "estimate"
+      },
+      {
+       "agent": "adoption-monitor",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "1 call(s) for 20 accounts",
+       "source": "estimate"
+      },
+      {
+       "agent": "risk-sentinel",
+       "floor": 2,
+       "most": 2,
+       "tokens_floor": 40000,
+       "tokens_most": 124000,
+       "note": "the risk review, plus the quiet-risk review",
+       "source": "estimate"
+      },
+      {
+       "agent": "expansion-scout",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "briefing-writer",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "engagement-drafter",
+       "floor": 0,
+       "most": 10,
+       "tokens_floor": 0,
+       "tokens_most": 620000,
+       "note": "one per open action in the digest (up to 5); a failed check sends it back once",
+       "source": "estimate"
+      },
+      {
+       "agent": "evidence-verifier",
+       "floor": 0,
+       "most": 10,
+       "tokens_floor": 0,
+       "tokens_most": 620000,
+       "note": "one per draft, again after a fix",
+       "source": "estimate"
+      },
+      {
+       "agent": "send-gatekeeper",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only when a send request exists; nothing sends by default",
+       "source": "estimate"
+      },
+      {
+       "agent": "systems-scribe",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      }
+     ],
+     "total": {
+      "floor": 6,
+      "most": 28,
+      "tokens_floor": 120000,
+      "tokens_most": 1736000,
+      "all_measured": false
+     }
+    },
+    "standard": {
+     "profile": "standard",
+     "facts": {
+      "accounts": 20,
+      "white_glove": 4,
+      "digest": 7
+     },
+     "rows": [
+      {
+       "agent": "signal-triage",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only candidates a rule left small",
+       "source": "estimate"
+      },
+      {
+       "agent": "adoption-monitor",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "1 call(s) for 20 accounts",
+       "source": "estimate"
+      },
+      {
+       "agent": "transcript-reader",
+       "floor": 0,
+       "most": 2,
+       "tokens_floor": 0,
+       "tokens_most": 124000,
+       "note": "up to 20 new records; none when nothing is new",
+       "source": "estimate"
+      },
+      {
+       "agent": "risk-sentinel",
+       "floor": 2,
+       "most": 2,
+       "tokens_floor": 40000,
+       "tokens_most": 124000,
+       "note": "the risk review, plus the quiet-risk review",
+       "source": "estimate"
+      },
+      {
+       "agent": "expansion-scout",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "account-reviewer",
+       "floor": 4,
+       "most": 10,
+       "tokens_floor": 80000,
+       "tokens_most": 620000,
+       "note": "one per account; white glove always, scale only when red or yellow (max 10)",
+       "source": "estimate"
+      },
+      {
+       "agent": "briefing-writer",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "engagement-drafter",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per open action in the digest (up to 7); a failed check sends it back once",
+       "source": "estimate"
+      },
+      {
+       "agent": "evidence-verifier",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per draft, again after a fix",
+       "source": "estimate"
+      },
+      {
+       "agent": "send-gatekeeper",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only when a send request exists; nothing sends by default",
+       "source": "estimate"
+      },
+      {
+       "agent": "systems-scribe",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      }
+     ],
+     "total": {
+      "floor": 10,
+      "most": 48,
+      "tokens_floor": 200000,
+      "tokens_most": 2976000,
+      "all_measured": false
+     }
+    },
+    "full": {
+     "profile": "full",
+     "facts": {
+      "accounts": 20,
+      "white_glove": 4,
+      "digest": 7
+     },
+     "rows": [
+      {
+       "agent": "signal-triage",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only candidates a rule left small",
+       "source": "estimate"
+      },
+      {
+       "agent": "adoption-monitor",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "1 call(s) for 20 accounts",
+       "source": "estimate"
+      },
+      {
+       "agent": "transcript-reader",
+       "floor": 0,
+       "most": 2,
+       "tokens_floor": 0,
+       "tokens_most": 124000,
+       "note": "up to 40 new records; none when nothing is new",
+       "source": "estimate"
+      },
+      {
+       "agent": "risk-sentinel",
+       "floor": 2,
+       "most": 2,
+       "tokens_floor": 40000,
+       "tokens_most": 124000,
+       "note": "the risk review, plus the quiet-risk review",
+       "source": "estimate"
+      },
+      {
+       "agent": "expansion-scout",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "account-reviewer",
+       "floor": 4,
+       "most": 20,
+       "tokens_floor": 80000,
+       "tokens_most": 1240000,
+       "note": "one per account; white glove always, scale only when red or yellow (max 25)",
+       "source": "estimate"
+      },
+      {
+       "agent": "briefing-writer",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "engagement-drafter",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per open action in the digest (up to 7); a failed check sends it back once",
+       "source": "estimate"
+      },
+      {
+       "agent": "evidence-verifier",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per draft, again after a fix",
+       "source": "estimate"
+      },
+      {
+       "agent": "send-gatekeeper",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only when a send request exists; nothing sends by default",
+       "source": "estimate"
+      },
+      {
+       "agent": "systems-scribe",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      }
+     ],
+     "total": {
+      "floor": 10,
+      "most": 58,
+      "tokens_floor": 200000,
+      "tokens_most": 3596000,
+      "all_measured": false
+     }
+    }
+   },
+   "stored_run": {
+    "run_date": "2026-11-20",
+    "read_findings": [
+     {
+      "account": "Kielder Coaches",
+      "trigger": "R-03",
+      "quote": "the budget for the rest is not agreed",
+      "record": "call-2"
+     }
+    ],
+    "reviews": [
+     {
+      "account": "Hollin Haulage",
+      "computed": "yellow",
+      "proposed": "yellow",
+      "agrees": true,
+      "reason": "Agrees with computed yellow. The fall is sharp and renewal is near, which could justify red, but active use among enrolled units has held up better and the cause is unknown, so I take the lower severity."
+     },
+     {
+      "account": "Dunmore Cold Chain",
+      "computed": "yellow",
+      "proposed": "yellow",
+      "agrees": true,
+      "reason": "Agree with computed yellow: usage is steady and the band is green, but a high-severity certificate expiry is open and time-bound. It is a fixable operational risk, not a relationship risk."
+     },
+     {
+      "account": "Eskdale Taxis",
+      "computed": "yellow",
+      "proposed": "yellow",
+      "agrees": true,
+      "reason": "Agree with yellow. Active use is falling and a competitor is being weighed, which might justify red, but the customer also said things are fine and context of the comparison is unclassified. Doubt noted; lower severity chosen."
+     },
+     {
+      "account": "Fellside Buses",
+      "computed": "green",
+      "proposed": "yellow",
+      "agrees": false,
+      "reason": "Usage is flat and healthy, but champion loss plus an unstarted renewal is a real relationship risk the formula scores at zero. Doubt: no exit language or tickets, so yellow rather than red."
+     },
+     {
+      "account": "Garrow Plant Hire",
+      "computed": "green_expansion",
+      "proposed": "green_expansion",
+      "agrees": true,
+      "reason": "Agree with computed. Over-licence enrolment is a clear expansion trigger; the active-share dip is small and no risk signal fired. Doubt: no customer text to confirm intent."
+     },
+     {
+      "account": "Jesmond Cabs",
+      "computed": "yellow",
+      "proposed": "yellow",
+      "agrees": true,
+      "reason": "Agree with computed yellow. The silent feed is unexplained and needs checking, but the last reading showed enrolment at 90.0% and there is no exit language, so red is not supported."
+     },
+     {
+      "account": "Pellcombe Ambulance",
+      "computed": "yellow",
+      "proposed": "yellow",
+      "agrees": true,
+      "reason": "Agree with computed yellow: usage is flat and healthy, but an open P1 on the core feature plus an unconfirmed renewal conversation justify caution. Not red: no exit language."
+     }
+    ],
+    "drafts": 4
+   }
+  },
+  "usage": {
+   "name": "Streamwell",
+   "pricing": "usage-priced",
+   "kind": "usage",
+   "plans": {
+    "lite": {
+     "profile": "lite",
+     "facts": {
+      "accounts": 28,
+      "white_glove": 11,
+      "digest": 5
+     },
+     "rows": [
+      {
+       "agent": "signal-triage",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only candidates a rule left small",
+       "source": "estimate"
+      },
+      {
+       "agent": "adoption-monitor",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "1 call(s) for 28 accounts",
+       "source": "estimate"
+      },
+      {
+       "agent": "risk-sentinel",
+       "floor": 2,
+       "most": 2,
+       "tokens_floor": 40000,
+       "tokens_most": 124000,
+       "note": "the risk review, plus the quiet-risk review",
+       "source": "estimate"
+      },
+      {
+       "agent": "expansion-scout",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "briefing-writer",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "engagement-drafter",
+       "floor": 0,
+       "most": 10,
+       "tokens_floor": 0,
+       "tokens_most": 620000,
+       "note": "one per open action in the digest (up to 5); a failed check sends it back once",
+       "source": "estimate"
+      },
+      {
+       "agent": "evidence-verifier",
+       "floor": 0,
+       "most": 10,
+       "tokens_floor": 0,
+       "tokens_most": 620000,
+       "note": "one per draft, again after a fix",
+       "source": "estimate"
+      },
+      {
+       "agent": "send-gatekeeper",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only when a send request exists; nothing sends by default",
+       "source": "estimate"
+      },
+      {
+       "agent": "systems-scribe",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      }
+     ],
+     "total": {
+      "floor": 6,
+      "most": 28,
+      "tokens_floor": 120000,
+      "tokens_most": 1736000,
+      "all_measured": false
+     }
+    },
+    "standard": {
+     "profile": "standard",
+     "facts": {
+      "accounts": 28,
+      "white_glove": 11,
+      "digest": 7
+     },
+     "rows": [
+      {
+       "agent": "signal-triage",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only candidates a rule left small",
+       "source": "estimate"
+      },
+      {
+       "agent": "adoption-monitor",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "1 call(s) for 28 accounts",
+       "source": "estimate"
+      },
+      {
+       "agent": "transcript-reader",
+       "floor": 0,
+       "most": 2,
+       "tokens_floor": 0,
+       "tokens_most": 124000,
+       "note": "up to 20 new records; none when nothing is new",
+       "source": "estimate"
+      },
+      {
+       "agent": "risk-sentinel",
+       "floor": 2,
+       "most": 2,
+       "tokens_floor": 40000,
+       "tokens_most": 124000,
+       "note": "the risk review, plus the quiet-risk review",
+       "source": "estimate"
+      },
+      {
+       "agent": "expansion-scout",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "account-reviewer",
+       "floor": 10,
+       "most": 10,
+       "tokens_floor": 200000,
+       "tokens_most": 620000,
+       "note": "one per account; white glove always, scale only when red or yellow (max 10)",
+       "source": "estimate"
+      },
+      {
+       "agent": "briefing-writer",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "engagement-drafter",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per open action in the digest (up to 7); a failed check sends it back once",
+       "source": "estimate"
+      },
+      {
+       "agent": "evidence-verifier",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per draft, again after a fix",
+       "source": "estimate"
+      },
+      {
+       "agent": "send-gatekeeper",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only when a send request exists; nothing sends by default",
+       "source": "estimate"
+      },
+      {
+       "agent": "systems-scribe",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      }
+     ],
+     "total": {
+      "floor": 16,
+      "most": 48,
+      "tokens_floor": 320000,
+      "tokens_most": 2976000,
+      "all_measured": false
+     }
+    },
+    "full": {
+     "profile": "full",
+     "facts": {
+      "accounts": 28,
+      "white_glove": 11,
+      "digest": 7
+     },
+     "rows": [
+      {
+       "agent": "signal-triage",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only candidates a rule left small",
+       "source": "estimate"
+      },
+      {
+       "agent": "adoption-monitor",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "1 call(s) for 28 accounts",
+       "source": "estimate"
+      },
+      {
+       "agent": "transcript-reader",
+       "floor": 0,
+       "most": 3,
+       "tokens_floor": 0,
+       "tokens_most": 186000,
+       "note": "up to 40 new records; none when nothing is new",
+       "source": "estimate"
+      },
+      {
+       "agent": "risk-sentinel",
+       "floor": 2,
+       "most": 2,
+       "tokens_floor": 40000,
+       "tokens_most": 124000,
+       "note": "the risk review, plus the quiet-risk review",
+       "source": "estimate"
+      },
+      {
+       "agent": "expansion-scout",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "account-reviewer",
+       "floor": 11,
+       "most": 25,
+       "tokens_floor": 220000,
+       "tokens_most": 1550000,
+       "note": "one per account; white glove always, scale only when red or yellow (max 25)",
+       "source": "estimate"
+      },
+      {
+       "agent": "briefing-writer",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      },
+      {
+       "agent": "engagement-drafter",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per open action in the digest (up to 7); a failed check sends it back once",
+       "source": "estimate"
+      },
+      {
+       "agent": "evidence-verifier",
+       "floor": 0,
+       "most": 14,
+       "tokens_floor": 0,
+       "tokens_most": 868000,
+       "note": "one per draft, again after a fix",
+       "source": "estimate"
+      },
+      {
+       "agent": "send-gatekeeper",
+       "floor": 0,
+       "most": 1,
+       "tokens_floor": 0,
+       "tokens_most": 62000,
+       "note": "only when a send request exists; nothing sends by default",
+       "source": "estimate"
+      },
+      {
+       "agent": "systems-scribe",
+       "floor": 1,
+       "most": 1,
+       "tokens_floor": 20000,
+       "tokens_most": 62000,
+       "note": "",
+       "source": "estimate"
+      }
+     ],
+     "total": {
+      "floor": 17,
+      "most": 64,
+      "tokens_floor": 340000,
+      "tokens_most": 3968000,
+      "all_measured": false
+     }
+    }
+   },
+   "stored_run": {
+    "run_date": "2026-11-25",
+    "read_findings": [],
+    "reviews": [
+     {
+      "account": "Acme Corp",
+      "computed": "yellow",
+      "proposed": "yellow",
+      "agrees": true,
+      "reason": "Agrees with computed yellow. Usage stop may be a broken feed, so not red; silence and the renewal gate keep it above green."
+     },
+     {
+      "account": "Cobalt Health GmbH",
+      "computed": "green_expansion",
+      "proposed": "green_expansion",
+      "agrees": true,
+      "reason": "Agree with computed: usage is over allowance and rising, no exit language or ticket pain. Doubt: no contacts or opportunity on file, so renewal engagement is unconfirmed."
+     },
+     {
+      "account": "Harborview Insurance",
+      "computed": "yellow",
+      "proposed": "yellow",
+      "agrees": true,
+      "reason": "Agree with computed yellow. Red is plausible (champion left, silence, no renewal conversation) but the silence may be a feed fault and usage was flat before it, so I take the lower severity."
+     },
+     {
+      "account": "Pinecrest Bank",
+      "computed": "yellow",
+      "proposed": "red",
+      "agrees": false,
+      "reason": "Two independent sources (telemetry and a customer ticket) agree on disengagement, with renewal inside the T-90 gate and no renewal record. Computed yellow understates it. Doubt: the Gatewright context is not yet classified."
+     }
+    ],
+    "drafts": 6
+   }
+  }
+ }
+}

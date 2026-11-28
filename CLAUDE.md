@@ -9,8 +9,9 @@ Read CAVEATS.md before changing how anything outward-facing behaves.
 ## First message of a session: is this still the demo?
 Before anything else on the CSM's first message of a session, run `python3 scripts/setup_interview.py greet`.
 If it prints GREET, show the lines after it as they are (this copy is still the demo; /setup is about 30
-minutes of questions and can be resumed; files you connect are extra, 10 to 20 minutes each; or explore the demo first) and ask which they want. Record the choice with
-`python3 scripts/setup_interview.py choose setup` or `choose demo`, then go on: setup starts /setup;
+minutes of questions and can be resumed; files you connect are extra, 10 to 20 minutes each; or a quick start: their own board from one customer list in minutes, before the full set-up; or explore the demo first) and ask which they want. Record the choice with
+`python3 scripts/setup_interview.py choose setup`, `choose quick` or `choose demo`, then go on: setup starts /setup;
+quick asks for the one customer list file and follows the quick start in .claude/commands/start.md;
 demo answers what they asked. If it prints RESUME (set-up was started and not finished), show the line after it
 once, then answer what they asked. If it prints NO GREETING, say nothing about set-up. Never offer it twice.
 
@@ -57,10 +58,10 @@ Every script and its arguments are in the skill `.claude/skills/command-referenc
 or how to call it, and never guess a script name or its arguments.
 When the CSM asks what a code means (R-06, Q-07, W-02, a K or P check), read the skill `glossary`; when a run stops or holds something (STOP, FLOOD,
 a missing country), read `troubleshooting`; when they ask where to start, read `first-week`.
-Start here: /setup /scan /prep /review /feedback (plus /today, /why and /start). They route to:
+Start here: /setup /scan /prep /review /feedback (plus /today, /why, /start and /profile). They route to:
 Slash commands: /today /daily-scan /weekly-plan /account-prep /qbr-prep /renewal-review
 /onboard-account /maintain /learn-from-reviews /graduate /accept-lesson /feedback
-/tune-status /connect (set up on any toolset)
+/tune-status /connect /profile (set up on any toolset)
 
 ## Changing the system
 Read CAVEATS.md first. Every change gets a test in tests/ that fails when the behaviour breaks;

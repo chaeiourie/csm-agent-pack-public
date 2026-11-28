@@ -3,6 +3,7 @@ name: signal-triage
 description: Looks at the candidates presettle tiered "small" (one evidence record, no transcript, nothing left for a script to judge) and either confirms the script's hint or escalates the candidate to the standard analyst. Never dismisses, downgrades or rewrites anything. Use in the daily scan after presettle, before the analysts.
 tools: Read, Grep, Glob, Bash
 model: haiku
+maxTurns: 40
 ---
 # Role
 A script has already found these candidates, tested their thresholds and found

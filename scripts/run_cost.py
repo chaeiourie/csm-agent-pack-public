@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """What a run used, from the figures each agent call reports. Tokens and minutes only; no money.
 
-Usage: python3 scripts/run_cost.py record --agent <name> --model <m> --tokens <n> --seconds <s> [--accounts <k>] [--day <date>]
+Usage: python3 scripts/run_cost.py check [--day <date>]     against the spending cap (config/run_profile.local.json, set with scripts/run_profile.py cap): exit 2 and STOP when reached
+       python3 scripts/run_cost.py record --agent <name> --model <m> --tokens <n> --seconds <s> [--accounts <k>] [--day <date>]
        python3 scripts/run_cost.py summary [--day <date>]
 
 record appends one line to state/run_costs.jsonl; the orchestrator calls it after each agent with what the call reported.
@@ -36,6 +37,16 @@ def summary(day=None):
     tot = {"calls": sum(a["calls"] for a in out), "tokens": sum(a["tokens"] for a in out), "minutes": round(sum(r["seconds"] for r in rows) / 60, 1)}
     return {"day": day, "agents": sorted(out, key=lambda a: -a["tokens"]), "total": tot}
 
+def cap_status(day=None):
+    """{cap, calls, tokens, reached: [plain reasons]} for the run date against the CSM's cap; None when no cap is set. Tokens and calls only: no money is worked out here."""
+    from common import run_choice
+    cap = run_choice()["cap"]; cap = {k: v for k, v in cap.items() if k in ("max_tokens", "max_agent_calls")}
+    if not cap: return None
+    s = summary(day) or {"total": {"calls": 0, "tokens": 0}}; t = s["total"]; why = []
+    if cap.get("max_agent_calls") and t["calls"] >= cap["max_agent_calls"]: why.append(f"{t['calls']} agent calls recorded, cap {cap['max_agent_calls']}")
+    if cap.get("max_tokens") and t["tokens"] >= cap["max_tokens"]: why.append(f"{t['tokens']:,} tokens recorded, cap {cap['max_tokens']:,}")
+    return {"cap": cap, "calls": t["calls"], "tokens": t["tokens"], "reached": why}
+
 def lines(s):
     """The digest's "What this run cost" lines: tokens and minutes as each call reported them."""
     L = [f"- {a['agent']} ({', '.join(a['models'])}): {a['tokens']:,} tokens, {a['minutes']} min" + (f", {a['accounts']} accounts" if a["accounts"] else "") for a in s["agents"]]
@@ -45,6 +56,13 @@ def lines(s):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["record"]: record(a[1:])
+    elif a[:1] == ["check"]:
+        c = cap_status(flag(a, "--day"))
+        if c is None: print("no spending cap set (python3 scripts/run_profile.py cap): nothing to check")
+        elif c["reached"]:
+            print("STOP: your spending cap is reached (" + "; ".join(c["reached"]) + "). Make no further agent call in this run. Report what finished and what did not, "
+                  "run python3 scripts/scribe.py only if drafts are already verified, and tell the CSM to raise the cap (python3 scripts/run_profile.py cap) or choose a lighter profile to finish."); sys.exit(2)
+        else: print(f"within your cap: {c['calls']} agent call(s), {c['tokens']:,} tokens recorded against " + ", ".join(f"{k} {v:,}" for k, v in c["cap"].items()))
     elif a[:1] == ["summary"]:
         s = summary(flag(a, "--day"))
         if not s: print(f"nothing recorded for {flag(a, '--day') or today().isoformat()} in {LOG}"); sys.exit(0)
