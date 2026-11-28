@@ -124,6 +124,8 @@ Your own name, time zone, address and exports folder are saved in `config/person
 
 ## Your first week
 
+Short on time? **Quick start:** give `/start` one customer list (`/start <your-file.csv>`) and see your own accounts, what can and cannot be assessed, and a first board in minutes, before the 30-minute set-up. Until you run `/setup` it uses the demo company's wording and competitor list, so those checks are not yours yet. Then:
+
 1. Put your exports in `data/inbox` and run `/start` (if set-up told you to connect your files first with `/setup connect`, do that, then `/start`). It takes your customer list, works out the columns (anything it is unsure about is shown to you as a guess to confirm), and builds your first status board.
 2. Open the pages the run lists at the end.
 3. Read the drafts in `drafts/<date>/` (customer drafts, internal notes, prep sheets) and the digest in `outbox/slack/<date>/digest.md`. Edit, send or drop each one yourself.

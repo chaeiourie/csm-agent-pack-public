@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run profiles, the scan plan and the spending cap (scripts/run_profile.py, scan_plan.py, run_cost.py check, common.company()).
+"""Run profiles, the scan plan, the spending cap (scripts/run_profile.py, scan_plan.py, run_cost.py check, common.company()), the profiles page on the site, and the quick start (greet, /start <file.csv>).
 Run: python3 tests/test_run_profiles.py   (throwaway copies; reads the repository, writes nothing in it)
 """
 import json, os, shutil, subprocess, sys, tempfile
@@ -95,6 +95,26 @@ dev = S["companies"]["device"]["stored_run"]
 check("the stored-run facts come from the saved agent files: Marrowlake's reader finding and a reviewer disagreement are quoted", dev and dev["read_findings"] and dev["read_findings"][0]["quote"] in prof and any(not r["agrees"] and r["account"] in prof for r in dev["reviews"]))
 check("the page says the profile evidence is two stored runs and nobody has measured what Lite misses", "Nobody has yet measured" in prof)
 check("the profiles page makes no model call and loads no script", "<script" not in prof and "anthropic" not in prof.lower())
+
+# quick start (item 13)
+import re as _re
+sc = ROOT / "scripts/setup_interview.py"
+tmpq = make()
+for d in ("demo",): pass
+rc, out = run(tmpq, "scripts/setup_interview.py", "greet")
+check("greet offers the quick start in the same few lines, and still /setup, 30 minutes and the demo", out.startswith("GREET") and "/start <file.csv>" in out and "/setup" in out and "30 minutes" in out and "demo" in out and len(out.strip().splitlines()) <= 4, out)
+rc, out = run(tmpq, "scripts/setup_interview.py", "choose", "quick"); check("choose quick is recorded", rc == 0 and "recorded: quick" in out, out)
+rc, out = run(tmpq, "scripts/setup_interview.py", "greet"); check("after choosing quick the offer is not repeated", out.startswith("NO GREETING"), out)
+rc, out = run(tmpq, "scripts/setup_interview.py", "choose", "nope"); check("an unknown choice is refused", rc != 0)
+st = (ROOT / ".claude/commands/start.md").read_text()
+check("/start's quick start: one CSV, says the demo's wording applies until /setup, keeps the approval question, offers /setup after", "Quick start" in st and "one CSV file" in st and "demo company's wording" in st and "approval question first" in st and "offer /setup" in st)
+check("CLAUDE.md's first-message rule offers quick start and records choose quick", "choose quick" in (ROOT / "CLAUDE.md").read_text() and "quick start" in (ROOT / "CLAUDE.md").read_text())
+rc, out = run(tmpq, "scripts/start.py", "tests/fixtures/weekly_rich.csv") if (tmpq / "tests/fixtures/weekly_rich.csv").is_file() else (1, "no fixture")
+if rc == 1 and out == "no fixture":
+    shutil.copytree(ROOT / "tests/fixtures", tmpq / "tests/fixtures"); rc, out = run(tmpq, "scripts/start.py", "tests/fixtures/weekly_rich.csv")
+check("start.py on one CSV runs the weekly path in the demo copy and prints the page and the agent steps", rc == 0 and "Accounts read: 12" in out and "Next, in this order" in out and "Your week is ready" in out, out[-300:])
+check("the set-up page shows the quick start card, with the honest demo-wording caveat", "Quick start" in (SC / "setup.html").read_text() and "demo company&rsquo;s wording" in (SC / "setup.html").read_text())
+check("README's first week offers the quick start", "Quick start" in (ROOT / "README.md").read_text())
 
 # the commands carry it
 cmd = {p.stem: p.read_text() for p in (ROOT / ".claude/commands").glob("*.md")}
