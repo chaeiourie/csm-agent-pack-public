@@ -91,7 +91,7 @@ def trend_line(d, svg): return '<span class="trend">' + dir_marker(d) + (svg or 
 WINMARK = '<span class="winmark" title="Good news today">win</span>'
 def champion_line(w):
     """Green churn: the account is fine on its numbers but the champion or sponsor has left; the weight is the ARR at stake and its share of the portfolio's ARR."""
-    return ("Green churn watch: the champion or sponsor has left" + (f"; {w['arr']:,.0f} {w['currency'] or ''} ARR, {w['share_pct']}% of the portfolio's ARR (number {w['rank']} of the champion-left accounts)" if w.get("share_pct") is not None else "; ARR not available, so not weighed")
+    return ("Green churn watch: the champion or sponsor has left" + (f"; {w['arr']:,.0f} {w['currency'] or ''} ARR, {w['share_pct']}% of the portfolio's ARR, derived (number {w['rank']} of the champion-left accounts)" if w.get("share_pct") is not None else "; ARR not available, so not weighed")
             + (f"; renewal in {w['days_to_renewal']} days" if w.get("days_to_renewal") is not None else ""))
 WATCHMARK = '<span class="winmark watch" title="Green by the status rules, but several quiet signs from different areas of the relationship">Green, on watch</span>'
 INJMARK = '<span class="injmark" title="Text in this account\'s records reads like an instruction to an AI. It was not followed and changed no status.">instruction in the data, not followed</span>'
