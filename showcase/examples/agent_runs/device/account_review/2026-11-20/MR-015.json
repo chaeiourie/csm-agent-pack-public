@@ -1,0 +1,47 @@
+{
+ "date": "2026-11-20",
+ "account_id": "MR-015",
+ "account_name": "Pellcombe Ambulance",
+ "segment": "scale",
+ "written_by": "account-reviewer",
+ "computed_status": "yellow",
+ "proposed_status": "yellow",
+ "agrees": true,
+ "story": "Pellcombe Ambulance uses live tracking and trip reports steadily, but its champion's P1 ticket about a blank live map is still open, and renewal is close with no renewal record in the file.",
+ "main_concern": "The open P1 hits the core live-tracking feature while the renewal conversation has not visibly started.",
+ "status_reason": "Agree with computed yellow: usage is flat and healthy, but an open P1 on the core feature plus an unconfirmed renewal conversation justify caution. Not red: no exit language.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "tickets",
+   "record_id": "9009",
+   "date": "2026-11-10",
+   "quote": "Live map blank for all vehicles"
+  },
+  {
+   "source": "signals",
+   "record_id": "risk-R-09-MR-015-renewal-2026-11-20",
+   "date": "2026-11-20",
+   "quote": "no opportunities in this file"
+  }
+ ],
+ "what_would_change_my_mind": "Ticket 9009 resolved and a renewal conversation confirmed would move me to green; exit language or a silent champion would move me to red.",
+ "originated_action": null,
+ "lead": {
+  "action_id": "act-MR-015-R-07-2026-11-20",
+  "script_play": "support-escalation",
+  "script_rank": 3,
+  "play": "support-escalation",
+  "play_changed": false,
+  "fold": [],
+  "why": "The open P1 on the core feature is the live problem and must be settled before any renewal talk; script play fits.",
+  "evidence": [
+   {
+    "source": "tickets",
+    "record_id": "9009",
+    "date": "2026-11-10",
+    "quote": "Live map blank for all vehicles"
+   }
+  ]
+ }
+}

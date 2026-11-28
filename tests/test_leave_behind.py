@@ -23,6 +23,9 @@ cmd = (ROOT / ".claude/commands/leave-behind.md").read_text()
 prep = (ROOT / ".claude/commands/prep.md").read_text()
 drafter = (ROOT / ".claude/agents/engagement-drafter.md").read_text()
 
+import render_deck as _RD
+check("the skill tells the drafter the renderer's own shape words, so a pattern name is never put in the deck's shape field",
+      all(f"`{w}`" in skill for w in _RD.SHAPES) and "must be one of the renderer's seven words" in skill, sorted(_RD.SHAPES))
 check("the skill says kind leave_behind, three to six slides, a PDF, nothing sent, the CSM sends it", all(w in skill for w in ('"kind": "leave_behind"', "Three to six slides", "PDF", "Nothing schedules one and nothing sends one", "the CSM sends the PDF themselves")))
 check("the skill tells the drafter there is no record of meetings and names recap_source", "does not invent a meeting" in skill and '"recap_source": "csm"' in skill and "we discussed" in skill)
 check("the skill keeps commercial wording, status wording and competitor claims out", "No price, discount, contract term, renewal date, roadmap date" in skill and "no status, health score or risk wording" in skill and "competitor" in skill)

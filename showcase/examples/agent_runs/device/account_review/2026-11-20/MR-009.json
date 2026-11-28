@@ -7,24 +7,41 @@
  "computed_status": "yellow",
  "proposed_status": "yellow",
  "agrees": true,
- "story": "Jesmond Cabs is a small taxi fleet whose champion and fleet controller were active in late October and early November, but device readings stopped on 2026-10-15 while other accounts report up to 2026-11-19. The 90.0% activation figure is stale, so we cannot tell whether enrolment stopped or the feed broke.",
- "main_concern": "No device reading since 2026-10-15 and nothing explains it; adoption health cannot be assessed from stale data.",
- "status_reason": "Agree with computed yellow. The feed gap is unexplained and may be a data fault, not churn; contacts are active and the risk band is green, so red is not supported.",
+ "story": "Jesmond Cabs, a taxi fleet on Tracker Cloud, has had no device reading since 2026-10-15 while other accounts report up to 2026-11-19. The last reading showed 54 of 60 enrolled, so a broken feed is likelier than abandonment. Core features driver_scoring and trip_reports are unused. No CSM note, tickets or calls exist.",
+ "main_concern": "Cannot tell whether the account stopped using the product or its feed broke; telemetry is stale and device triggers were not assessed.",
+ "status_reason": "Agree with computed yellow. The silent feed is unexplained and needs checking, but the last reading showed enrolment at 90.0% and there is no exit language, so red is not supported.",
  "confidence": "medium",
  "evidence": [
   {
    "source": "signals",
    "record_id": "adoption-A-04-MR-009-2026-11-20-feed",
    "date": "2026-11-20",
-   "quote": "last device reading 2026-10-15; other accounts report up to 2026-11-19"
+   "quote": "No device reading since 2026-10-15: 35 days before the export's newest reading (2026-11-19)."
   },
   {
-   "source": "telemetry",
-   "record_id": "MR-009",
-   "date": "2026-10-15",
+   "source": "signals",
+   "record_id": "adoption-A-00-MR-009-2026-11-20",
+   "date": "2026-11-20",
    "quote": "enrolled 54 of 60 licensed (90.0%)"
   }
  ],
- "what_would_change_my_mind": "A fresh feed showing usage held would make it green; confirmed enrolment stopping or a contact leaving would make it red.",
- "originated_action": null
+ "what_would_change_my_mind": "A fresh reading showing steady use turns it green; confirmed enrolment stopping, or exit language from the customer, turns it red.",
+ "originated_action": null,
+ "lead": {
+  "action_id": "act-MR-009-A-04-2026-11-20",
+  "script_play": "usage-drop-check",
+  "script_rank": 15,
+  "play": "usage-drop-check",
+  "play_changed": false,
+  "fold": [],
+  "why": "The silent feed is the main open question and the high-severity action; keep the script's play and do not fold the lower-severity feature action, which is a different story.",
+  "evidence": [
+   {
+    "source": "signals",
+    "record_id": "adoption-A-04-MR-009-2026-11-20-feed",
+    "date": "2026-11-20",
+    "quote": "Enrolment may have stopped, or this account's feed broke; check which."
+   }
+  ]
+ }
 }

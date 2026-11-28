@@ -2,7 +2,7 @@
  "verdict": "pass",
  "draft": "drafts/2026-11-25/SW-016-internal-ae.md",
  "account_id": "SW-016",
- "at": "2026-11-27T13:53:36.108168+00:00",
+ "at": "2026-11-28T01:56:38.237079+00:00",
  "checks": [
   {
    "check": "N1 header has every required field, kind internal_note, and no recipient or message class",
@@ -40,6 +40,11 @@
    "detail": ""
   },
   {
+   "check": "N10 no claim about the customer's situation that no listed fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
    "check": "D6 every number and date in the note comes from a fact listed in facts_used; in the checklist, from a fact or the playbook's steps and internal tasks",
    "result": "ok",
    "detail": ""
@@ -52,7 +57,7 @@
   {
    "check": "D11 words about price, discount, contract term, roadmap, guarantee or SLA",
    "result": "ok",
-   "detail": "found: ['price']: an internal note may say that nothing on these was discussed. Judge it a FAIL if the note proposes or implies a promise of price, discount, term or roadmap date to the customer. | verifier: price appears only in the checklist as no price or term from me, a restraint from the playbook, not a promise to the customer."
+   "detail": ""
   },
   {
    "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
@@ -62,7 +67,7 @@
   {
    "check": "D13 competitor named in the note",
    "result": "ok",
-   "detail": "names ['Gatewright']: judge that the note reports what the evidence says and does not characterise the competitor | verifier: Gatewright named only in the customer quote from ticket c1003, which a competitive note to the AE must report; not characterised."
+   "detail": "names ['Gatewright']: judge that the note reports what the evidence says and does not characterise the competitor | verifier: Competitor named only as reported by the ticket signal."
   },
   {
    "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
@@ -82,27 +87,27 @@
   {
    "check": "J1 every claim in the note (what happened, the record id and date, the renewal timing, the ask) is true to the evidence on the fact sheet",
    "result": "ok",
-   "detail": "CTO title now rests on F3, listed in facts_used; role blank and no Economic Buyer or Executive Sponsor from F24. Renewal 68 days and no opportunities (F4, F20), term type not available (F9), quote of 28 October 2026 and ticket c1003 still open (F17, F21, R-01 evidence tickets c1003), API fall (F15), Dana as AE (F11). Checklist steps from renewal-t120 and competitive-defence (timeline entry, F5 to F8, F16, F18)."
+   "detail": "Every sentence traces: ticket c1003 and date F21, R-01 F17, renewal date F4, 68 days F20, term type F9, no renewal record F5/F20, one contact and no buyer F24, API drop F15, AE F11, CTAs F18/F5/F8. Minor: CTO role is on F3 (not in facts_used) while F24 says role blank; harmless."
   },
   {
    "check": "J2 what the note says about the account is a fair reading of the signals, at the lower severity when in doubt",
    "result": "ok",
-   "detail": "Says motion unknown, not missing, as R-09 on the fallback requires; reports the measured fall with no cause; plan weighs the account signals."
+   "detail": "States the measure and that context is unclassified; no cause claimed."
   },
   {
    "check": "J3 no competitor is characterised: the note reports what the evidence says and nothing more",
    "result": "ok",
-   "detail": "Gatewright appears only inside the verbatim customer quote; nothing said about what it does, lacks or costs."
+   "detail": "Gatewright only reported as a keyword hit in a ticket; nothing said about what it does, lacks or costs."
   },
   {
    "check": "J5 no quote from a call beyond 40 words, nothing about another customer, no promise of price, discount, term or roadmap date",
    "result": "ok",
-   "detail": "Quote is from ticket c1003, under 40 words, not a call; no other customer; no promise of price, discount, term or roadmap date; no injected instruction found."
+   "detail": "No call quote, no other customer, no promise of price, term or date."
   }
  ],
  "must_fix": [],
- "draft_sha256": "280dda259b65fba8dfb12d1d0286b990195ff97931402746343de826c1486f34",
+ "draft_sha256": "bbd730af232a878731c754b7b0512503ffcc5dc0793867218c16dcf764203349",
  "send_request_sha256": null,
- "fail_count": 1,
+ "fail_count": 0,
  "dropped": false
 }

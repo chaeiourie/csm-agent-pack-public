@@ -184,7 +184,7 @@ def number_problems(spec, sheet):
     out = []; slides = spec.get("slides") or []; facts = {f["id"]: f for f in (sheet or {}).get("facts", [])}
     for n, s in enumerate(slides, 1):
         ty = s.get("type") or "content"; ch = s.get("chart")
-        shown = nums(" ".join(slide_texts(s))) | {_num_text(v) for v in (ch or {}).get("values", []) if isinstance(v, (int, float))}
+        shown = nums(re.sub(r"\bF\d{1,3}\b", " ", " ".join(slide_texts(s)))) | {_num_text(v) for v in (ch or {}).get("values", []) if isinstance(v, (int, float))}
         if sheet is not None:
             unknown = [i for i in s.get("evidence", []) if i not in facts]
             if unknown: out.append(f"slide {n}: evidence ids {unknown} are not on the fact sheet")

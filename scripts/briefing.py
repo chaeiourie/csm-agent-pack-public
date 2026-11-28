@@ -87,7 +87,7 @@ def validate(b, acts, ctx):
                 if by[y]["severity"] == "low" and by[x]["severity"] == "high": errs.append(f"a high-severity action ({x}) may not be placed below a low-severity one ({y})")
         reasons = b.get("order_reasons") or {}
         for i, x in enumerate(order):
-            if x != ids[i] and not str(reasons.get(x) or "").strip(): errs.append(f"{x} moved from place {ids.index(x) + 1} to {i + 1}: give its reason in order_reasons")
+            if x != ids[i] and not str(reasons.get(x) or "").strip(): errs.append(f"{x} moved from place {ids.index(x) + 1} to {i + 1}: give its reason in order_reasons (every action that another move pushes down a place needs one too)")
         for x, r in reasons.items():
             if x not in by: errs.append(f"order_reasons names {x}, which is not a digest action")
             elif len(str(r).split()) > 25: errs.append(f"the reason for {x} is over 25 words")

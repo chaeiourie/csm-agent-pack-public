@@ -57,5 +57,7 @@ if __name__ == "__main__":
             "checks": checks, "must_fix": must, "draft_sha256": res.get("draft_sha256"), "send_request_sha256": res.get("send_request_sha256"),
             "fail_count": fails_before + (verdict == "fail"), "dropped": fails_before + (verdict == "fail") >= 2}
     out.write_text(json.dumps(data, indent=1) + "\n")
+    first = Path(str(p)[:-3] + ".verdict.first.json")      # the first fail is kept: the pass that follows a fix must not erase that it was needed
+    if verdict == "fail" and not first.is_file(): first.write_text(json.dumps(data, indent=1) + "\n")
     print(json.dumps({"verdict": verdict, "must_fix": must}, indent=1))
     if data["dropped"]: print("This draft has failed twice. It is dropped: the orchestrator tells the CSM and does not send it back again.")

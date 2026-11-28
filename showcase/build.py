@@ -1284,6 +1284,7 @@ def draft_card(dr):
 
 def drafts_section(ex, av):
     cards = "".join(draft_card(d) for d in av["drafts"])
+    if av["drafts"] and not any(d["first"] for d in av["drafts"]): cards = '<p class="small muted">This run kept no record of a draft failing its first check, so no first fail is shown.</p>' + cards
     return f"""<span class="eyebrow">Drafts</span>
 <h2>The drafts the engagement-drafter wrote, and what the checkers said</h2>
 <p class="lede">These were written by the engagement-drafter, a model agent, from the fact sheet and the account&rsquo;s signals, and then read by the evidence-verifier. Nothing was sent: an internal note is never sent, and the one email shows the gatekeeper&rsquo;s own review. Names and addresses are invented.</p>

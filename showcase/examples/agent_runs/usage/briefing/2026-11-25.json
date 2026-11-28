@@ -6,15 +6,15 @@
   "act-SW-012-R-10-2026-11-25",
   "act-SW-022-R-09-2026-11-25",
   "act-SW-003-R-09-2026-11-25",
-  "act-SW-016-A-04-2026-11-25",
   "act-SW-016-R-01-2026-11-25",
+  "act-SW-016-A-04-2026-11-25",
   "act-SW-008-A-04-2026-11-25"
  ],
- "headline": "Pinecrest Bank is the one that cannot wait: usage is falling and the new VP prefers Gatewright.",
+ "headline": "Pinecrest Bank is the one that cannot wait today: a ticket about Gatewright and a usage fall point the same way, 68 days before renewal.",
  "story": [
-  "Pinecrest Bank has two actions that are one story. API calls fell 38.0% (2,304,727 to 1,429,662), and on 2026-10-28 they wrote: \"Our new VP prefers Gatewright and wants a comparison by January.\" Renewal is 68 days away. Handle the drop and the competitor comparison together.",
-  "Harborview Insurance has no API calls reading since 2026-10-31 and nothing on record explains it. Ask the customer whether usage stopped or the feed broke. Lumen Freight said on 2026-09-20 they are moving the workload in-house; the renewal is 263 days away, so it is serious but not today's emergency.",
-  "Juniper Mobility's overage complaint dated 2026-11-21 is next. Vantage Clinics (56 days) and Cobalt Health GmbH (51 days) need only a check that the renewal conversation has started."
+  "Pinecrest Bank: on 2026-10-28 a ticket said \"Our new VP prefers Gatewright and wants a comparison by January.\" API calls fell 38.0% over the latest 30 days. The account review proposes red against the computed yellow; its doubt is that the Gatewright context is not yet classified. Treat the two actions as one story.",
+  "Harborview Insurance has no API calls reading since 2026-10-31. Either usage stopped or the feed broke, so check which first.",
+  "Lumen Freight said it is moving the workload in-house, and Juniper Mobility said it may not renew over overage charges. Vantage Clinics and Cobalt Health GmbH both have renewals inside the T-60 gate with no renewal record in the file. Those two are routine confirmations today."
  ],
  "order": [
   "act-SW-016-R-01-2026-11-25",
@@ -26,13 +26,13 @@
   "act-SW-003-R-09-2026-11-25"
  ],
  "order_reasons": {
-  "act-SW-016-R-01-2026-11-25": "Named competitor preference and a January comparison deadline, renewal 68 days away; lead with it.",
-  "act-SW-016-A-04-2026-11-25": "Same account and same story as the competitor action; the usage fall supports it.",
-  "act-SW-008-A-04-2026-11-25": "High severity: usage reading stopped 2026-10-31 with no explanation, and the customer can be asked today.",
-  "act-SW-012-R-10-2026-11-25": "High severity, but renewal is 263 days away and the statement dates from 2026-09-20; ranks below nearer risks.",
-  "act-SW-010-R-10-2026-11-25": "Medium severity, 217 days to renewal; a fresh complaint, handle after the high-severity actions.",
-  "act-SW-022-R-09-2026-11-25": "Routine check that the renewal conversation has started; medium severity, so it follows the high-severity risks.",
-  "act-SW-003-R-09-2026-11-25": "Routine check that the renewal conversation has started; medium severity, so it follows the high-severity risks."
+  "act-SW-016-R-01-2026-11-25": "Competitor ticket and usage fall on the same account; review proposes red; renewal is close.",
+  "act-SW-016-A-04-2026-11-25": "Same story as the Pinecrest competitor ticket; handle together.",
+  "act-SW-008-A-04-2026-11-25": "High severity, and a silent feed needs a quick check before anything else.",
+  "act-SW-012-R-10-2026-11-25": "High severity, customer said the workload is moving in-house; above the medium Juniper action.",
+  "act-SW-010-R-10-2026-11-25": "Medium severity; a real exit warning but less urgent than the high-severity items.",
+  "act-SW-022-R-09-2026-11-25": "Routine renewal confirmation; no sign of trouble beyond the missing record.",
+  "act-SW-003-R-09-2026-11-25": "Routine renewal confirmation; no sign of trouble beyond the missing record."
  },
  "merges": [
   {
@@ -40,7 +40,7 @@
     "act-SW-016-R-01-2026-11-25",
     "act-SW-016-A-04-2026-11-25"
    ],
-   "why": "Same account: usage fall and competitor preference ahead of the renewal."
+   "why": "Pinecrest Bank: a Gatewright comparison request and a usage fall are one disengagement story."
   }
  ]
 }

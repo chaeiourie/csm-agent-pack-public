@@ -120,6 +120,8 @@ def people_check(text, sheet, used_ids, recipient_email=None):
     for first in sorted(known_first - skip):
         for m in re.finditer(r"(?<![A-Za-z])" + re.escape(first) + r"(?:\s+([A-Z][A-Za-z'\u2019-]+))?(?![A-Za-z])", text):
             last = m.group(1); shown = f"{first} {last}" if last else first
+            before = re.search(r"([A-Za-z][A-Za-z'\u2019-]*)\s+$", text[:m.start()])
+            if not last and before and any(p[0] == before.group(1) and p[1] == first for p in people): continue      # the surname of a person on the sheet ("Rory Rudd"), though it is also another customer's first name
             same = [p for p in people if p[0] == first and (not last or not p[1] or p[1] == last)]
             if last and not same and any(p[0] == first for p in people): same = []      # a different surname: not the person on the sheet
             if not same: unknown.append(shown)

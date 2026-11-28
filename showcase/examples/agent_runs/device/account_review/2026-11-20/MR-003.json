@@ -1,0 +1,47 @@
+{
+ "date": "2026-11-20",
+ "account_id": "MR-003",
+ "account_name": "Dunmore Cold Chain",
+ "segment": "white_glove",
+ "written_by": "account-reviewer",
+ "computed_status": "yellow",
+ "proposed_status": "yellow",
+ "agrees": true,
+ "story": "Dunmore Cold Chain uses live tracking and trip reports steadily, with flat enrolment and active share over the history pack window. The one live problem is the telematics gateway certificate, which expires in 7 days. Driver scoring was never adopted. No tickets, calls or CSM notes add to it.",
+ "main_concern": "The telematics gateway certificate expires in 7 days and, if it lapses, tracking could stop for an otherwise healthy customer.",
+ "status_reason": "Agree with computed yellow: usage is steady and the band is green, but a high-severity certificate expiry is open and time-bound. It is a fixable operational risk, not a relationship risk.",
+ "confidence": "medium",
+ "evidence": [
+  {
+   "source": "signals",
+   "record_id": "adoption-A-14-MR-003-2026-11-20",
+   "date": "2026-11-20",
+   "quote": "Telematics gateway certificate expires in 7 days."
+  },
+  {
+   "source": "signals",
+   "record_id": "adoption-A-11-MR-003-2026-11-20",
+   "date": "2026-11-20",
+   "quote": "Core features not in use after day 90: driver_scoring."
+  }
+ ],
+ "what_would_change_my_mind": "Confirmation the certificate is renewed would move this to green. Any ticket or call showing tracking failures or exit language would move it toward red.",
+ "originated_action": null,
+ "lead": {
+  "action_id": "act-MR-003-A-14-2026-11-20",
+  "script_play": "telematics-gateway-certificate-renewal",
+  "script_rank": 2,
+  "play": "telematics-gateway-certificate-renewal",
+  "play_changed": false,
+  "fold": [],
+  "why": "The certificate expiry is the urgent, high-severity item and the script's play fits it. The driver scoring action is a different story and lower severity, so it stays separate.",
+  "evidence": [
+   {
+    "source": "gainsight",
+    "record_id": "G03",
+    "date": "2026-11-20",
+    "quote": "Telematics gateway certificate expires in 7 days"
+   }
+  ]
+ }
+}

@@ -2,27 +2,29 @@
 {
   "kind": "internal_note",
   "audience": "ae",
-  "subject": "Pinecrest Bank: renewal in 68 days, motion unknown",
+  "subject": "Pinecrest Bank: competitor mention, renewal date 68 days away",
   "account_id": "SW-016",
-  "action_ids": ["act-SW-016-R-09-2026-11-25", "act-SW-016-R-01-2026-11-25", "act-SW-016-A-04-2026-11-25"],
+  "action_ids": ["act-SW-016-R-01-2026-11-25", "act-SW-016-R-09-2026-11-25", "act-SW-016-A-04-2026-11-25"],
   "segment": "white_glove",
-  "play": "renewal-t120",
-  "facts_used": ["F4", "F5", "F6", "F7", "F8", "F9", "F3", "F11", "F15", "F17", "F20", "F21", "F24"],
-  "csm_must_check": ["Confirm with Dana whether a renewal record exists outside this file.", "Ticket c1003 subject is not available."]
+  "play": "competitive-defence",
+  "facts_used": ["F1", "F4", "F9", "F11", "F15", "F17", "F19", "F20", "F21", "F24"],
+  "csm_must_check": ["Context of the Gatewright mention in ticket c1003 is not yet classified: read the ticket.", "Renewal term type not available: confirm the 1 February 2027 date is the end of term.", "Discovery question: not available (no brief card)."]
 }
 ```
 ---
-Dana, renewal in 68 days, motion unknown: the export has no opportunities (F20). Date on record is 1 February 2027; whether it is the end of the term is not available (F9).
+Dana, a heads-up on Pinecrest Bank.
 
-Blockers on file: a competitor mention. On 28 October 2026 (ticket c1003) the customer said: "Our new VP prefers Gatewright and wants a comparison by January." That ticket is still open.
+What happened: ticket c1003 (opened 28 October 2026, open, subject not available) carries a keyword hit for Gatewright in an evaluating or replacing context, said by the customer (R-01, 2026-11-25). Context is not yet classified.
 
-Also: API calls fell 38.0% (2,304,727 to 1,429,662) in the 30 days to 25 November 2026. One contact is on record (title CTO, role field blank), and no Economic Buyer or Executive Sponsor (F3, F24).
+Why it matters now: renewal date 1 February 2027, 68 days away; term type not available, so please confirm it is the end of term. No renewal record in this file: motion unknown. One contact on record, a CTO, no economic buyer or sponsor. Also: API calls fell 38.0% (2,304,727 to 1,429,662) over the 30 days to 2026-11-25 against the 30 days before.
 
-Ask: please tell me today whether the renewal is in motion and who you expect signs.
+Ask: please tell me today whether the renewal is in motion and who signs.
+
+Discovery question: not available.
 
 Your next steps
-- [ ] Add a timeline entry (internal).
-- [ ] Open CTA 'Secure renewal', owner CSM with AE, due in 2 working days.
-- [ ] Tell the AE today; confirm whether the renewal is in motion.
-- [ ] This week: one check-in to confirm who signs and the purchase steps; no expansion, no price or term from me.
-- [ ] Now: a one-page value summary from the fact sheet for the AE; CTA 'Competitive risk' due in 3 days, 'API calls drop' due in 5 days.
+- [ ] Add a timeline entry (internal) for the competitive risk.
+- [ ] Open the CTA 'Competitive risk', owner you, due in 3 days.
+- [ ] Open the CTA 'Secure renewal', due in 2 working days.
+- [ ] Hold the usage check-in draft until Dana has replied.
+- [ ] Prepare the one-page value summary for Dana.

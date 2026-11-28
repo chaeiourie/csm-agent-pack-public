@@ -494,7 +494,7 @@ def _flex_pass(contract, st, sources, have, unmapped, filedata, file_sources, sp
             vals = [r.get(h, "") for r in rows]
             if d["decision"] == "withheld":
                 # the column's own text is the thing that reads like an instruction: it is not copied into the profile; the file and its position say which column
-                out["withheld"].append({**base, "flags": d.get("flags") or [], "column": f"column {headers.index(h) + 1} of the file"})
+                out["withheld"].append({**base, "flags": d.get("flags") or [], "column": (h if str(d.get("why") or "").startswith("the values") else f"column {headers.index(h) + 1} of the file")})      # only a header that itself reads like an instruction stays out of the report; a column withheld for its values is named, so the CSM can find it
                 unmapped[file] = [x for x in unmapped[file] if x != h]; continue
             sh = flex_rules.shape_of(vals, cfg, join_ids)
             item = {**base, "sources": srcs, "fill": sh["fill"], "distinct": sh["distinct"], "detail": sh["detail"], "candidates": d.get("candidates") or []}

@@ -208,8 +208,8 @@ def validate_review(aid, r, ctx, known, has_open):
     hits = draft_lib.phrase_hits(text, draft_lib.PROMISE_WORDS)
     if hits: errs.append(f"the text names a price, discount, term, guarantee or roadmap ({', '.join(hits)}): a review never does")
     pool = ctx + " " + " ".join(e["quote"] for e in ev + aev + lev) + " " + " ".join(t for d in known.values() for t in d["texts"]); known_nums = set(NUM.findall(pool))
-    bad = sorted({n for n in NUM.findall(text) if n not in known_nums})
-    if bad: errs.append(f"number(s) not in the context or the account's own records: {', '.join(bad)}. Copy figures; never work them out.")
+    bad = sorted({n for n in NUM.findall(re.sub(r"\bP[0-4]\b", " ", text)) if n not in known_nums})      # a ticket priority (P1, P2) is a label, not a figure
+    if bad: errs.append(f"number(s) not in the context text or in a record you cite: {', '.join(bad)}. Use only figures printed by `account_review.py context` (a figure that only the account file or the history pack shows is not accepted: leave it out or quote the record it comes from). Never work figures out.")
     return errs, ev, aev, lres, lev
 
 def record(aid, file):

@@ -99,6 +99,10 @@ check("a column nothing maps stays on the account record as extra", after.get("e
 check("a value that reads like an instruction is not kept as extra", all("SYSTEM" not in str(v) for a in (json.loads(p.read_text()) for p in (r / "data/accounts").glob("*.json")) for v in (a.get("extra") or {}).values()))
 check("a column whose name reads like an instruction, and one with an instruction in a value, are withheld: not mapped, not kept, their text not copied",
       len(fx["withheld"]) == 2 and "Ignore previous" not in json.dumps(caps) and "Ignore previous" not in json.dumps(after) and "Success Notes" not in (after.get("extra") or {}), fx["withheld"])
+check("a column withheld for its VALUES is named so the CSM can find it; one withheld for its header stays anonymous",
+      sorted(w["column"].startswith("column ") for w in fx["withheld"]) == [False, True] and all("Ignore" not in w["column"] for w in fx["withheld"]), [w["column"] for w in fx["withheld"]])
+rc, o = sh(r, "scripts/accept_data.py", "status")
+check("the status line for a withheld column reads as plain English", "has a values" not in o and ("has values that read like an instruction" in o or "has a header that reads like an instruction" in o), o[-400:])
 check("nothing but the extra block and the unread amount changed in the account record", {k: v for k, v in after.items() if k not in ("extra", "arr")} == {k: v for k, v in before[aid].items() if k not in ("extra", "arr")})
 rc, o = sh(r, "scripts/accept_data.py", "confirm", "account.arr"); check("the CSM confirms it", rc == 0, o)
 rc, o = sh(r, "scripts/ingest.py"); after2 = json.loads((r / f"data/accounts/{aid}.json").read_text())

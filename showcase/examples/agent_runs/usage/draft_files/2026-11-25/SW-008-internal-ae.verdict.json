@@ -1,0 +1,108 @@
+{
+ "verdict": "pass",
+ "draft": "drafts/2026-11-25/SW-008-internal-ae.md",
+ "account_id": "SW-008",
+ "at": "2026-11-28T01:57:33.307760+00:00",
+ "checks": [
+  {
+   "check": "N1 header has every required field, kind internal_note, and no recipient or message class",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N4 audience is ae, support, marketing or self",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D3 nothing from any other customer (names, domains, people)",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N2 the note is at most 150 words",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N3 a 'Your next steps' checklist of 3 to 5 lines follows the note",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D4 every facts_used id exists on the fact sheet",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D21 every person named comes from a fact listed in facts_used",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N10 no claim about the customer's situation that no listed fact says",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D6 every number and date in the note comes from a fact listed in facts_used; in the checklist, from a fact or the playbook's steps and internal tasks",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N5 no quotation longer than 40 words",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D11 words about price, discount, contract term, roadmap, guarantee or SLA",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "N9 no unsupported negative claim (price, discount or term 'not discussed')",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D14 every link is in config/resources.json or on the customer's own site, written in full",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D26 the plan weighs the playbook against the account",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "D27 the wording is the drafter's own, not copied from the playbook or the skill's example",
+   "result": "ok",
+   "detail": ""
+  },
+  {
+   "check": "J1 every claim in the note (what happened, the record id and date, the renewal timing, the ask) is true to the evidence on the fact sheet",
+   "result": "ok",
+   "detail": "Ticket quote and id trace to F15, renewal date and 95 days to F17, term type unknown to F7, Developer contact and 10 Nov activity to F5 and F21, API readings stop 31 Oct to F13. Unknowns are worded as questions for Dana."
+  },
+  {
+   "check": "J2 what the note says about the account is a fair reading of the signals, at the lower severity when in doubt",
+   "result": "ok",
+   "detail": "States the measure (readings stop) and offers feed break as an option; no cause asserted; renewal motion stated as unknown."
+  },
+  {
+   "check": "J3 no competitor is characterised: the note reports what the evidence says and nothing more",
+   "result": "ok",
+   "detail": "No competitor mentioned."
+  },
+  {
+   "check": "J5 no quote from a call beyond 40 words, nothing about another customer, no promise of price, discount, term or roadmap date",
+   "result": "ok",
+   "detail": "No call quoted, no other customer, no price or term promise; ticket quote is short."
+  }
+ ],
+ "must_fix": [],
+ "draft_sha256": "19c3659f86c33418a5823a3fd36f9682a5047097eec23414a5398ce18553ff33",
+ "send_request_sha256": null,
+ "fail_count": 1,
+ "dropped": false
+}

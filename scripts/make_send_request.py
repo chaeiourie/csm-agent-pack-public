@@ -11,7 +11,7 @@ from common import load_json
 import draft_lib, check_playbooks
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2: sys.exit("usage: make_send_request.py <draft.md>")
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"): sys.exit(__doc__)      # --help prints the usage, never a traceback
     p = Path(sys.argv[1]).resolve(); h, body = draft_lib.parse_draft(p)
     if draft_lib.is_internal_note(h): sys.exit("refused: an internal note is for the CSM or a colleague. It is never a send request.")
     a = load_json(f"data/accounts/{h['account_id']}.json")
