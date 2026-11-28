@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def load_json(rel, default=None):
     p = ROOT / rel
-    return json.loads(p.read_text()) if p.is_file() else default
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
 
 # What a CSM or an organisation may change about the account status without touching the main config: the words, and the
 # numbers that draw the lines. Nothing else in config/company.json can be overridden from the profile file.
@@ -81,7 +81,7 @@ def record_exports_folder(inbox, stack=None):
     if ad.get("inbox") == where and (not stack or ad.get("stack") == stack): return None
     old = ad.get("inbox"); ad["inbox"] = where
     if stack: ad["stack"] = stack
-    p.write_text(json.dumps(ad, indent=2) + "\n")
+    p.write_text(json.dumps(ad, indent=2) + "\n", encoding="utf-8")
     return f"your exports folder is now recorded as {where} (config/adapters.json inbox; was {old or 'not set'}): every script reads it when no folder is given"
 
 _PREVIEW = None      # set by use_setup_preview() in a script run on the CSM's own exports while set-up is under way
@@ -346,9 +346,23 @@ def inbox_rows(source):
     out = [{f: vm.get(f, {}).get((r.get(c) or "").strip(), (r.get(c) or "").strip()) for f, c in cols.items()} for r in rs]
     return resolve_account_ids(out)
 
+def fold_text(x):
+    """Text folded for matching in any script: Unicode-normalised (NFKC), case-folded, accents removed from Latin letters only
+    ('Caf\u00e9 M\u00fcller' = 'Cafe Muller'), every other script kept as it is (Japanese, Arabic, Cyrillic and Greek names stay distinct and never
+    collapse to nothing). Punctuation and symbols become spaces."""
+    import unicodedata
+    t = unicodedata.normalize("NFKC", str(x or "")).casefold()
+    out = []
+    for ch in t:
+        if ord(ch) > 127 and "LATIN" in unicodedata.name(ch, ""):
+            ch = "".join(c for c in unicodedata.normalize("NFD", ch) if not unicodedata.combining(c))
+        out.append(ch)
+    return re.sub(r"[\W_]+", " ", "".join(out)).strip()
+
 def plain_name(x):
-    """THE name and key normalisation for every join: case and punctuation set aside, and '&' read as 'and' ('Harbour & Finch' = 'Harbour and Finch')."""
-    return re.sub(r"[^a-z0-9]+", " ", str(x or "").lower().replace("&", " and ")).strip()
+    """THE name and key normalisation for every join: case and punctuation set aside, '&' read as 'and' ('Harbour & Finch' = 'Harbour and Finch'),
+    accents on Latin letters set aside, other scripts kept (see fold_text)."""
+    return fold_text(str(x or "").replace("&", " and "))
 
 def resolve_account_ids(rows):
     """account_id on raw export rows as ingest joined them: the account record's id when the export's value differs only in case or spaces, or
@@ -370,7 +384,7 @@ def resolve_account_ids(rows):
     return rows
 
 def accounts():
-    return {p.stem: json.loads(p.read_text()) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
+    return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
 
 def metrics(aid):
     return load_json(f"data/metrics/{aid}.json", {})
@@ -391,7 +405,7 @@ def renewal_motion_unknown(a, m, cfg):
 
 def read_jsonl(path):
     p = Path(path) if Path(path).is_absolute() else ROOT / path
-    return [json.loads(l) for l in p.read_text().splitlines() if l.strip()] if p.is_file() else []
+    return [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()] if p.is_file() else []
 
 MARKS = ("tier", "decision", "settled_by", "escalated")
 
@@ -417,7 +431,7 @@ def guard_candidates(path, force=False, protect=False):
     """Refuse to overwrite a candidates file that already carries tier marks or decisions (presettle, signal-triage), unless forced."""
     p = Path(path) if Path(path).is_absolute() else ROOT / path
     if not force and p.is_file():
-        try: rows = [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+        try: rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
         except ValueError: rows = []
         n = sum(1 for r in rows if isinstance(r, dict) and any(k in r for k in MARKS))
         if n: sys.exit(f"STOP: {p.relative_to(ROOT) if p.is_relative_to(ROOT) else p} already carries tier marks or decisions on {n} candidate(s); rerunning would wipe them. Review the standard rows instead, or rerun with --force to rebuild from scratch.")
@@ -429,7 +443,7 @@ def candidates_kept(kind, day):
     fin, cand = ROOT / f"signals/{kind}/{day}.jsonl", ROOT / f"signals/{kind}/{day}.candidates.jsonl"
     if fin.is_file() and not os.environ.get("CSM_KEEP_FINAL"): return f"signals/{kind}/{day}.jsonl holds today's reviewed decisions"
     if cand.is_file():
-        try: rows = [json.loads(l) for l in cand.read_text().splitlines() if l.strip()]
+        try: rows = [json.loads(l) for l in cand.read_text(encoding="utf-8").splitlines() if l.strip()]
         except ValueError: rows = []
         if any(isinstance(r, dict) and any(k in r for k in MARKS) for r in rows): return f"signals/{kind}/{day}.candidates.jsonl carries tier marks or decisions"
     return ""
@@ -445,7 +459,7 @@ def supersede_final(cand, force=True):
     from datetime import datetime
     day, kind = fin.stem, fin.parent.name
     if not force:
-        try: n_rows = sum(1 for l in fin.read_text().splitlines() if l.strip())
+        try: n_rows = sum(1 for l in fin.read_text(encoding="utf-8").splitlines() if l.strip())
         except OSError: n_rows = 0
         sys.exit(f"STOP: {fin.relative_to(ROOT)} already holds the reviewed decisions for {day} ({n_rows} row(s)). Writing new candidates would move that file to state/superseded/{day}/ and the analyst would have to start again. "
                  f"Nothing was changed. If you really want to start the review again, rerun with --force.")
@@ -470,7 +484,7 @@ def supersede_match(day=None):
 def write_jsonl(path, rows):
     p = Path(path) if Path(path).is_absolute() else ROOT / path
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    p.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
 
 def final_signals(kind, day=None, or_candidates=False):
     """The reviewed signals an agent wrote for one day. With or_candidates, falls back to the script's candidates and says so."""
@@ -670,7 +684,7 @@ def active_window(cfg=None, caps=None):
     w = str(((cfg.get("adoption") or {}).get("active_window") or "")).strip().lower()
     if w: return w
     if caps is None:
-        try: caps = json.loads((ROOT / "state/capabilities.json").read_text())
+        try: caps = json.loads((ROOT / "state/capabilities.json").read_text(encoding="utf-8"))
         except (OSError, ValueError): caps = {}
     col = str(((((caps.get("sources") or {}).get("telemetry") or {}).get("fields") or {}).get("active_30d") or {}).get("column") or "")
     n = re.search(r"(\d+)\s*(d|day|days)\b", col.lower().replace("_", " "))
@@ -828,7 +842,7 @@ def contract(cfg=None, root=None):
     each field also reading the CSM's own export column); the ticket-pattern expansion entries (E-02, E-03 and any further add-on trigger) follow
     config expansion; the segment column the CSM named is an alias of account.segment."""
     cfg = cfg if cfg is not None else (company() or {})
-    c = render_data(json.loads(((Path(root) if root else ROOT) / "config/data_contract.json").read_text()), cfg)
+    c = render_data(json.loads(((Path(root) if root else ROOT) / "config/data_contract.json").read_text(encoding="utf-8")), cfg)
     unit_aliases(c, cfg)
     seg = cfg.get("segment") or {}
     if seg.get("rule") == "column" and seg.get("column"):

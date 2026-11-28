@@ -131,7 +131,7 @@ def number_drift(path):
     path = Path(path); kind = path.parent.name
     cf = path.with_name(path.name.replace(".jsonl", ".candidates.jsonl"))
     if kind not in ("risk", "adoption", "expansion") or ".candidates." in path.name or not cf.is_file(): return []
-    rows = lambda p: [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+    rows = lambda p: [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
     cands = {c["signal_id"]: c for c in rows(cf)}; out = []
     # A shadow trend candidate is script output too: an analyst who cites one as supporting evidence may quote its figures.
     # (every analyst had to strip the trend's own numbers out of the summary to pass.)
@@ -144,11 +144,11 @@ def number_drift(path):
         a = cands[i]["account_id"]; mf, af = ROOT / "data/metrics" / f"{a}.json", ROOT / "data/accounts" / f"{a}.json"
         if not (mf.is_file() and af.is_file()): continue
         if kind == "expansion":
-            rec = json.loads(af.read_text())
-            calls = "".join((ROOT / c["transcript"]).read_text() for c in rec.get("calls") or [] if (ROOT / c["transcript"]).is_file())
-            ok = NUMS(json.dumps(cands[i]) + mf.read_text() + json.dumps(rec) + calls + trend.get(a, ""))
+            rec = json.loads(af.read_text(encoding="utf-8"))
+            calls = "".join((ROOT / c["transcript"]).read_text(encoding="utf-8") for c in rec.get("calls") or [] if (ROOT / c["transcript"]).is_file())
+            ok = NUMS(json.dumps(cands[i]) + mf.read_text(encoding="utf-8") + json.dumps(rec) + calls + trend.get(a, ""))
         else:
-            ok = NUMS("".join(json.dumps(c) for c in cands.values() if c["account_id"] == a) + mf.read_text() + af.read_text() + trend.get(a, ""))
+            ok = NUMS("".join(json.dumps(c) for c in cands.values() if c["account_id"] == a) + mf.read_text(encoding="utf-8") + af.read_text(encoding="utf-8") + trend.get(a, ""))
         extra = sorted(NUMS(str(s.get("summary", ""))) - ok)
         if extra: out.append((i, extra))
     return out
@@ -164,18 +164,18 @@ def main(paths):
         if not Path(path).is_file():
             near = sorted(p.name for p in Path(path).parent.glob("*.jsonl"))[:3] if Path(path).parent.is_dir() else []
             print(f"not found: {path}" + (f" (files there: {', '.join(near)})" if near else "")); return 1
-        for n, line in enumerate(Path(path).read_text().splitlines(), 1):
+        for n, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
             if not line.strip(): continue
             try: sig = json.loads(line)
             except ValueError as e: print(f"{path}:{n}: not JSON ({e})"); bad += 1; continue
             for err in check(sig, accounts, triggers): print(f"{path}:{n}: {err}"); bad += 1
             cfp = Path(path).with_name(Path(path).name.replace(".jsonl", ".candidates.jsonl"))
             if ".candidates." not in str(path) and cfp.is_file() and Path(path).parent.name in ("risk", "adoption", "expansion"):
-                if cfp not in _CANDS: _CANDS[cfp] = {json.loads(l)["signal_id"]: json.loads(l) for l in cfp.read_text().splitlines() if l.strip()}
+                if cfp not in _CANDS: _CANDS[cfp] = {json.loads(l)["signal_id"]: json.loads(l) for l in cfp.read_text(encoding="utf-8").splitlines() if l.strip()}
                 for err in rewrite_errors(sig, _CANDS[cfp].get(sig.get("signal_id"))): print(f"{path}:{n}: {err}"); bad += 1
             fc = sig.get("from_candidate"); cf = Path(path).with_name(Path(path).name.replace(".jsonl", ".candidates.jsonl"))
             if fc and ".candidates." not in str(path) and cf.is_file():       # a re-filed row must name a note-review candidate of the same account
-                src = {json.loads(l)["signal_id"]: json.loads(l) for l in cf.read_text().splitlines() if l.strip()}.get(fc)
+                src = {json.loads(l)["signal_id"]: json.loads(l) for l in cf.read_text(encoding="utf-8").splitlines() if l.strip()}.get(fc)
                 if not src or src["trigger_id"] != "X-NOTE" or src["account_id"] != sig.get("account_id"):
                     print(f"{path}:{n}: from_candidate {fc} is not an X-NOTE candidate of this account"); bad += 1
                 elif "scores" in sig:

@@ -29,14 +29,14 @@ for d in ("scripts", "config", "playbooks", "schemas", "data/inbox", ".claude/sk
 def run(*a):
     r = subprocess.run([sys.executable, *a], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
 cfgp = tmp / "config/company.json"
-ans = json.loads((ROOT / "config/company_answers.example.json").read_text())
-(tmp / "a.json").write_text(json.dumps(ans)); rc, out = run("scripts/setup_company.py", "a.json")
-cfg = json.loads(cfgp.read_text())
+ans = json.loads((ROOT / "config/company_answers.example.json").read_text(encoding="utf-8"))
+(tmp / "a.json").write_text(json.dumps(ans), encoding="utf-8"); rc, out = run("scripts/setup_company.py", "a.json")
+cfg = json.loads(cfgp.read_text(encoding="utf-8"))
 check("answers without edit capture leave it off", rc == 0 and cfg["edit_capture"]["enabled"] is False, out[-300:])
-ans["edit_capture"] = {"enabled": True, "source": "files"}; (tmp / "a.json").write_text(json.dumps(ans)); rc, out = run("scripts/setup_company.py", "a.json")
-cfg = json.loads(cfgp.read_text())
+ans["edit_capture"] = {"enabled": True, "source": "files"}; (tmp / "a.json").write_text(json.dumps(ans), encoding="utf-8"); rc, out = run("scripts/setup_company.py", "a.json")
+cfg = json.loads(cfgp.read_text(encoding="utf-8"))
 check("a yes turns it on with source files and keeps the other settings", rc == 0 and cfg["edit_capture"]["enabled"] is True and cfg["edit_capture"]["source"] == "files" and cfg["edit_capture"]["settle_days"] == 2, out[-300:])
-sg = (ROOT / "docs/SETUP_GUIDE.md").read_text()
+sg = (ROOT / "docs/SETUP_GUIDE.md").read_text(encoding="utf-8")
 check("the set-up guide lists the question", "should the system notice how you change its drafts" in sg)
 shutil.rmtree(tmp.parent)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")

@@ -28,7 +28,7 @@ def check(name, ok, detail=""):
     if not ok: fails.append(name)
 
 tmp = Path(tempfile.mkdtemp(prefix="imp_c5_"))
-BASE = json.loads((ROOT / "config/company.json").read_text())
+BASE = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
 RUN = "2026-11-27"      # a Friday
 
 def sandbox(name, edit=None):
@@ -45,8 +45,8 @@ def sandbox(name, edit=None):
     cfg["adoption"]["core_features"] = []; cfg["speaker_marker"] = "(Brightco)"
     cfg.pop("accounts", None)
     if edit: edit(cfg)
-    (root / "config/company.json").write_text(json.dumps(cfg, indent=1))
-    h = json.loads((root / "config/history.json").read_text()); h["enabled"] = False; (root / "config/history.json").write_text(json.dumps(h))
+    (root / "config/company.json").write_text(json.dumps(cfg, indent=1), encoding="utf-8")
+    h = json.loads((root / "config/history.json").read_text(encoding="utf-8")); h["enabled"] = False; (root / "config/history.json").write_text(json.dumps(h), encoding="utf-8")
     return root
 
 def run(root, *args):
@@ -55,10 +55,10 @@ def run(root, *args):
 
 def wcsv(path, head, rows):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", newline="") as f: w = csv.writer(f); w.writerow(head); w.writerows(rows)
+    with open(path, "w", newline="", encoding="utf-8") as f: w = csv.writer(f); w.writerow(head); w.writerows(rows)
 
-def cands(root, kind): return [json.loads(l) for f in sorted((root / "signals" / kind).glob("*.candidates.jsonl")) for l in f.read_text().splitlines() if l.strip()]
-def acc(root): return {p.stem: json.loads(p.read_text()) for p in (root / "data/accounts").glob("*.json")}
+def cands(root, kind): return [json.loads(l) for f in sorted((root / "signals" / kind).glob("*.candidates.jsonl")) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
+def acc(root): return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (root / "data/accounts").glob("*.json")}
 
 # ---------------------------------------------------------------- a, b, c, d: a CS-platform export keyed by name
 NAMES = ["Alder Foods", "Bracken Logistics", "Corvid Analytics", "Marlow Systems Ltd", "Marlow Systems Limited"]
@@ -77,16 +77,16 @@ def inbox_a(inbox, dup_id=False):
 
 ra = sandbox("a"); inbox = ra / "data/inbox_a"; inbox_a(inbox)
 rc, o = run(ra, "scripts/setup_stack.py", "data/inbox_a", "--name", "a")
-st = json.loads((ra / "config/stacks/a.json").read_text())
+st = json.loads((ra / "config/stacks/a.json").read_text(encoding="utf-8"))
 check("a: setup_stack names the timeline and tasks as joined on the account NAME", "gainsight/timeline.csv column \"Company Name\"" in o and "NOT JOINED" not in o, o[-900:])
 check("c: the typed column 'Key expiry' is offered as the nearest real header, not used, and no false 'no export has a column like it'",
       "nearest real column is \"API signing key expiry\"" in o and "no export has a column like it" not in o
       and (st.get("to_confirm") or {}).get("gs_company", {}).get("API signing key expiry") == "api_signing_key_expiry"
       and "api_signing_key_expiry" not in ((st["sources"].get("gs_company") or {}).get("aliases") or {}), o[-900:])
 (ra / "state/setup").mkdir(parents=True, exist_ok=True)
-(ra / "state/setup/answers.json").write_text(json.dumps({"version": 1, "answers": {"expiring": {"value": [{"name": "API signing key", "column": "Key expiry"}], "raw": "x"}}}))
+(ra / "state/setup/answers.json").write_text(json.dumps({"version": 1, "answers": {"expiring": {"value": [{"name": "API signing key", "column": "Key expiry"}], "raw": "x"}}}), encoding="utf-8")
 rc, o2 = run(ra, "scripts/setup_stack.py", "data/inbox_a", "--name", "a", "--force", "--accept-guesses")
-cfg = json.loads((ra / "config/company.json").read_text()); ans = json.loads((ra / "state/setup/answers.json").read_text())
+cfg = json.loads((ra / "config/company.json").read_text(encoding="utf-8")); ans = json.loads((ra / "state/setup/answers.json").read_text(encoding="utf-8"))
 check("c: once accepted, config and the stored set-up answer name the real header (the typed words kept as an alias)",
       cfg["adoption"]["expiring_dependencies"][0]["column"] == "API signing key expiry" and "Key expiry" in cfg["adoption"]["expiring_dependencies"][0]["aliases"]
       and ans["answers"]["expiring"]["value"][0]["column"] == "API signing key expiry" and "confirmed: your column for API signing key" in o2, (cfg["adoption"]["expiring_dependencies"], ans, o2[-500:]))
@@ -107,10 +107,10 @@ check("a: selfcheck's Joins section agrees with ingest (no 'joined' line above a
 rb = sandbox("b"); ib = rb / "data/inbox_b"; inbox_a(ib); (ib / "gainsight/timeline.csv").unlink(); (ib / "gainsight/ctas.csv").unlink()
 (ib / "gong").mkdir(); json.dump([{"id": "CALL-1", "account": "Bracken Logistics", "date": "2026-11-12", "title": "Check-in",
                                    "transcript": "Sam Rivera (Brightco): Thanks for joining. Dana Whit (Bracken): Our data lead, our champion for this, has left the company last month."}],
-                                  open(ib / "gong/calls.json", "w"))
+                                  open(ib / "gong/calls.json", "w", encoding="utf-8"))
 run(rb, "scripts/setup_stack.py", "data/inbox_b", "--name", "b", "--accept-guesses")
 for s in (["scripts/ingest.py", "data/inbox_b"], ["scripts/compute_metrics.py"], ["scripts/compute_risk.py", "candidates"]): rc, ob = run(rb, *s)
-caps = json.loads((rb / "state/capabilities.json").read_text()); r04 = next(u for u in caps["use_cases"] if u["id"] == "R-04")
+caps = json.loads((rb / "state/capabilities.json").read_text(encoding="utf-8")); r04 = next(u for u in caps["use_cases"] if u["id"] == "R-04")
 check("b: R-04 runs from text with no contact status and no timeline (degraded, labelled)", r04["status"] == "degraded" and "text only" in r04.get("fallback", ""), r04)
 check("b: the call's champion-left remark raises an R-04 candidate", any(c["trigger_id"] == "R-04" and c["account_id"] == "001A02" for c in cands(rb, "risk")),
       [(c["trigger_id"], c["account_id"]) for c in cands(rb, "risk")])
@@ -137,7 +137,7 @@ check("e: ingest runs without the Type column (only join keys block)", rc == 0 a
 run(re_, "scripts/compute_metrics.py")
 dr = re_ / "drafts/x"; dr.mkdir(parents=True); p = dr / "001A01-x.md"
 seg = acc(re_)["001A01"]["segment"]
-p.write_text("```json\n" + json.dumps({"account_id": "001A01", "segment": seg, "to": "not available", "subject": "Hello", "play": "x", "facts_used": []}) + "\n```\n---\nHi,\n\nA note.\n")
+p.write_text("```json\n" + json.dumps({"account_id": "001A01", "segment": seg, "to": "not available", "subject": "Hello", "play": "x", "facts_used": []}) + "\n```\n---\nHi,\n\nA note.\n", encoding="utf-8")
 rc, od_ = run(re_, "scripts/draft_checks.py", str(p))
 d2 = [l for l in od_.splitlines() if "D2 recipient" in l]
 check("e: with no contacts export, a draft with no recipient is an unaddressed draft (D2 warn, never a fail)", d2 and all("FAIL" not in l.upper().split("D2")[0] for l in d2) and "NO RECIPIENT YET" in od_, od_[-900:])
@@ -156,7 +156,7 @@ wcsv(fi / "tickets.csv", ["Id", "Subject", "Description", "Status", "Priority", 
       ["2", "Spend", "Finance is reviewing all software spend and we may cut host seats.", "Open", "Normal", "Pellmont Dental", "2026-11-21T09:00:00Z"]])
 run(rf, "scripts/setup_stack.py", "data/inbox_f", "--name", "f", "--accept-guesses", "--confirm-values")
 rc, of_ = run(rf, "scripts/start.py", "data/inbox_f")
-F = acc(rf); m = json.loads((rf / "data/metrics/001B01.json").read_text())
+F = acc(rf); m = json.loads((rf / "data/metrics/001B01.json").read_text(encoding="utf-8"))
 check("f: a week_start reading is dated by the week's end (start + 6)", F["001B01"]["telemetry"]["history"][-1]["date"] == "2026-11-22", F["001B01"]["telemetry"]["history"][-1])
 check("f: run on a Friday, the weekly export is not stale", not m.get("telemetry_stale"), {k: m.get(k) for k in ("telemetry_stale", "telemetry_age_days")})
 check("f: ARR 'AUD 96,000' is read as 96000 with its currency", F["001B01"]["arr"]["amount"] == 96000.0 and F["001B01"]["arr"]["currency"] == "AUD", F["001B01"]["arr"])
@@ -169,9 +169,9 @@ q05 = [c for c in cands(rf, "quiet") if c["trigger_id"] == "Q-05"]
 check("f: Q-05 never fires with no NPS column", not q05, q05[:1])
 qs = {}
 for f_ in (rf / "state").rglob("*quiet*.json"):
-    try: qs.update(json.loads(f_.read_text()))
+    try: qs.update(json.loads(f_.read_text(encoding="utf-8")))
     except (ValueError, TypeError): pass
-src_q = (ROOT / "scripts/quiet_risk.py").read_text()
+src_q = (ROOT / "scripts/quiet_risk.py").read_text(encoding="utf-8")
 check("f: an age estimated from the first usage reading never excludes an account", "account age not available" in src_q and "or guessed" in src_q)
 bud = [c for c in cands(rf, "risk") if c["trigger_id"] == "R-03" and c["account_id"] == "001B01"]
 check("f: 'reviewing all software spend ... cut host seats' is a budget hit", bud, [(c["trigger_id"], c["account_id"]) for c in cands(rf, "risk")])
@@ -192,12 +192,12 @@ wcsv(ig / "accounts.csv", ["Account ID", "Account Name", "Account Owner", "ARR"]
 rc, og = run(rg, "scripts/setup_stack.py", "data/inbox_g", "--name", "g")
 check("g: a guess says how to accept or reject it alone", "--accept \"Account Owner\"" in og, og[-600:])
 rc, og2 = run(rg, "scripts/setup_stack.py", "data/inbox_g", "--name", "g", "--force", "--reject", "Account Owner")
-sg = json.loads((rg / "config/stacks/g.json").read_text())
+sg = json.loads((rg / "config/stacks/g.json").read_text(encoding="utf-8"))
 check("g: --reject drops that guess and remembers it", (sg.get("rejected") or {}).get("account") == ["Account Owner"] and not (sg.get("to_confirm") or {}).get("account"), sg)
 rc, og3 = run(rg, "scripts/setup_stack.py", "data/inbox_g", "--name", "g", "--force")
 check("g: a rejected guess is not proposed again", "Account Owner\" may be" not in og3, og3[-600:])
 rc, og4 = run(rg, "scripts/setup_stack.py", "data/inbox_g", "--name", "g2", "--accept", "account.ae_owner")
-check("g: --accept maps that guess alone", json.loads((rg / "config/stacks/g2.json").read_text())["sources"]["account"]["aliases"].get("ae_owner") == ["Account Owner"], og4[-600:])
+check("g: --accept maps that guess alone", json.loads((rg / "config/stacks/g2.json").read_text(encoding="utf-8"))["sources"]["account"]["aliases"].get("ae_owner") == ["Account Owner"], og4[-600:])
 
 # ---------------------------------------------------------------- h: unit checks
 import common
@@ -208,11 +208,11 @@ import keyword_hits
 pn = keyword_hits.patterns(BASE)["new_entity"]
 check("h: 'new office manager' is not a new-entity hit; 'a new office in Perth' is", not pn.search("our new office manager starts Monday") and pn.search("we open a new office in Perth"))
 import quiet_risk
-h = json.loads((ROOT / "config/history.json").read_text())
+h = json.loads((ROOT / "config/history.json").read_text(encoding="utf-8"))
 check("h: quiet.min_licensed_units is the key (same value as before)", h["quiet"].get("min_licensed_units") == 10 and "min_fleet_seats" not in h["quiet"])
-src_h = (ROOT / "scripts/history_store.py").read_text()
+src_h = (ROOT / "scripts/history_store.py").read_text(encoding="utf-8")
 check("h: the 'already stored' line says which ingest stored it", "by an earlier ingest today" in src_h)
-src_dc = (ROOT / "config/data_contract.json").read_text()
+src_dc = (ROOT / "config/data_contract.json").read_text(encoding="utf-8")
 check("h: no device-management aliases in the data contract", not any(w in src_dc for w in ("enrolled_devices", "managed_seats", "checked_in_30d", "device_counts", "*enrol*")))
 
 shutil.rmtree(tmp, ignore_errors=True)

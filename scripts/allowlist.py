@@ -36,7 +36,7 @@ def main():
     cmd = sys.argv[1] if len(sys.argv) == 2 else ""
     if cmd == "propose":
         rec, left = propose()
-        PROPOSED.parent.mkdir(exist_ok=True); PROPOSED.write_text(json.dumps({"proposed_at": datetime.now(timezone.utc).isoformat(), "recipients": rec, "left_out": left}, indent=1) + "\n")
+        PROPOSED.parent.mkdir(exist_ok=True); PROPOSED.write_text(json.dumps({"proposed_at": datetime.now(timezone.utc).isoformat(), "recipients": rec, "left_out": left}, indent=1) + "\n", encoding="utf-8")
         print(f"Proposed {len(rec)} recipient(s) at scale accounts -> {PROPOSED.relative_to(ROOT)}; {len(left)} left out.")
         for why in sorted({x["reason"] for x in left}): print(f"  left out, {why}: {sum(1 for x in left if x['reason'] == why)}")
         print("Nothing has changed: no one can be sent to until you run  python3 scripts/allowlist.py confirm  at a terminal.")
@@ -49,7 +49,7 @@ def main():
         print(f"This replaces the approved list ({cur} now) with {n} recipient(s) at {len({v['account_id'] for v in p['recipients'].values()})} scale account(s). First five:")
         for e, v in list(p["recipients"].items())[:5]: print(f"  {e}  ({v['country']}, one message per {v['min_days_between_sends']} days)")
         if input(f"Type the number of recipients ({n}) to confirm: ").strip() != str(n): sys.exit("not confirmed; nothing changed")
-        FINAL.write_text(json.dumps({"recipients": p["recipients"], "confirmed_by": "the CSM at a terminal", "confirmed_at": datetime.now(timezone.utc).isoformat()}, indent=1) + "\n")
+        FINAL.write_text(json.dumps({"recipients": p["recipients"], "confirmed_by": "the CSM at a terminal", "confirmed_at": datetime.now(timezone.utc).isoformat()}, indent=1) + "\n", encoding="utf-8")
         print(f"Confirmed: {n} recipient(s) in {FINAL.relative_to(ROOT)}. Automatic sending is still off until a person starts it in config/send_policy.json.")
     else: sys.exit("usage: allowlist.py propose | confirm")
 

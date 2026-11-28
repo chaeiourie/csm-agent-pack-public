@@ -27,11 +27,11 @@ def run(repo, day, *args, ok=True):
     r = subprocess.run([sys.executable, *map(str, args)], cwd=repo, env={**os.environ, "CSM_KEEP_FINAL": "1", "CSM_TODAY": day}, capture_output=True, text=True)
     if ok and r.returncode: sys.exit(f"STOP: {' '.join(map(str, args))} on {day} failed:\n{(r.stdout + r.stderr)[-900:]}")
     return r.stdout + r.stderr
-def jl(p): return [json.loads(l) for l in Path(p).read_text().splitlines() if l.strip()] if Path(p).is_file() else []
+def jl(p): return [json.loads(l) for l in Path(p).read_text(encoding="utf-8").splitlines() if l.strip()] if Path(p).is_file() else []
 def edit_csv(p, fn):
-    with p.open(newline="") as fh: rd = csv.DictReader(fh); cols, rows = rd.fieldnames, list(rd)
-    with p.open("w", newline="") as fh: w = csv.DictWriter(fh, fieldnames=cols); w.writeheader(); w.writerows(fn(rows))
-def plan_of(repo, d): return json.loads((repo / f"state/review_plan/{d}.json").read_text())
+    with p.open(newline="", encoding="utf-8") as fh: rd = csv.DictReader(fh); cols, rows = rd.fieldnames, list(rd)
+    with p.open("w", newline="", encoding="utf-8") as fh: w = csv.DictWriter(fh, fieldnames=cols); w.writeheader(); w.writerows(fn(rows))
+def plan_of(repo, d): return json.loads((repo / f"state/review_plan/{d}.json").read_text(encoding="utf-8"))
 def add_days(d, n): return (date.fromisoformat(d) + timedelta(days=n)).isoformat()
 
 def copy(src, name, strip=True):
@@ -41,7 +41,7 @@ def copy(src, name, strip=True):
         for d in ("watch", "review_plan", "health", "risk", "risk_register"): shutil.rmtree(dst / "state" / d, ignore_errors=True)
     return dst
 def set_watch(repo, **kw):
-    p = repo / "config/company.json"; c = json.loads(p.read_text()); c["watch"].update(kw); p.write_text(json.dumps(c, indent=2) + "\n")
+    p = repo / "config/company.json"; c = json.loads(p.read_text(encoding="utf-8")); c["watch"].update(kw); p.write_text(json.dumps(c, indent=2) + "\n", encoding="utf-8")
 
 def last_signal_day(repo):
     days = sorted(p.name.split(".")[0] for p in (repo / "signals/risk").glob("*.jsonl") if ".candidates" not in p.name)
@@ -49,7 +49,7 @@ def last_signal_day(repo):
 
 def oracle(repo, d):
     """Per account: status, risk band and the (kind, trigger, severity) set of every candidate file of the day. Read from outputs, not from the watcher."""
-    h = json.loads((repo / f"state/health/{d}.json").read_text())["accounts"]; out = {}
+    h = json.loads((repo / f"state/health/{d}.json").read_text(encoding="utf-8"))["accounts"]; out = {}
     cands = {}
     for kind in (*KINDS, "quiet"):
         for s in jl(repo / f"signals/{kind}/{d}.candidates.jsonl"): cands.setdefault(s["account_id"], set()).add((kind, s["trigger_id"], s.get("severity")))
@@ -72,7 +72,7 @@ class Sim:
         for kind in KINDS:                                                     # stand in for the analysts: they re-affirm the last decisions of the accounts they were given
             rows = [{k: v for k, v in s.items() if k != "carried_from"} for s in jl(r / f"signals/{kind}/{prev}.jsonl")
                     if s["account_id"] in reviewed and s.get("status") != "candidate" and s["trigger_id"] != "R-BAND"]
-            if rows: (r / f"signals/{kind}/{d}.jsonl").write_text("".join(json.dumps(s) + "\n" for s in rows))
+            if rows: (r / f"signals/{kind}/{d}.jsonl").write_text("".join(json.dumps(s) + "\n" for s in rows), encoding="utf-8")
         run(r, d, "scripts/change_watch.py", "carry")
         for a in (["scripts/compute_risk.py", "score"], ["scripts/health_status.py"], ["scripts/risk_register.py"], ["scripts/build_board.py"]): run(r, d, *a)
         cur = oracle(r, d); changed = {a for a in cur if self.prev_oracle.get(a) != cur[a]}; self.prev_oracle = cur
@@ -83,7 +83,7 @@ def contact_file(repo):
     inbox = repo / "data/inbox"
     if (inbox / "salesforce/contacts.csv").is_file(): return inbox / "salesforce/contacts.csv", "AccountId", lambda a: a, "LastActivityDate", "Status__c", "Email", "Inactive"
     if (inbox / "hubspot_contacts.csv").is_file():
-        name = lambda a: json.loads((repo / f"data/accounts/{a}.json").read_text())["name"]
+        name = lambda a: json.loads((repo / f"data/accounts/{a}.json").read_text(encoding="utf-8"))["name"]
         return inbox / "hubspot_contacts.csv", "Company", name, "Last Activity Date", "Contact Status", "Email", "left"
     sys.exit("STOP: this copy has no contact export this test knows how to touch")
 
@@ -99,7 +99,7 @@ def tick(account):
     return f
 
 # ---- shipped default and docs
-cfg = json.loads((ROOT / "config/company.json").read_text())
+cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
 sys.path.insert(0, str(ROOT / "scripts")); import change_watch
 check("the shipped default is silent_days 5, shorter than the weekly sweep (a silent account is looked at sooner than an active one)", change_watch.DEFAULTS["silent_days"] == 5 < change_watch.DEFAULTS["max_carry_days"])
 
@@ -107,7 +107,7 @@ check("the shipped default is silent_days 5, shorter than the weekly sweep (a si
 sim = Sim("main", ARGS.silent_days)
 p1 = sim.plans[sim.day]
 cpath, ckc, ckey, _, _, _, _ = contact_file(sim.repo)
-contacts = {x[ckc] for x in csv.DictReader(cpath.open())}
+contacts = {x[ckc] for x in csv.DictReader(cpath.open(encoding="utf-8"))}
 with_contacts = [a for a in p1["accounts"] if ckey(a) in contacts]
 wg = next((a for a in with_contacts if p1["accounts"][a]["segment"] == "white_glove"), with_contacts[0])      # the ticker: touched every day
 d2 = add_days(sim.day, 1)
@@ -120,10 +120,10 @@ seeded_acc, silent_acc = carried2[0], carried2[1]
 def change_for(repo, aid, d):
     """One real change on an account: its contact marked as left (default and HubSpot-style exports), else a new open support conversation (Intercom-style export)."""
     path, kc, key, act, st, em, bad = contact_file(repo)
-    mine = [r for r in csv.DictReader(path.open()) if r[kc] == key(aid)]
+    mine = [r for r in csv.DictReader(path.open(encoding="utf-8")) if r[kc] == key(aid)]
     if mine: edit_csv(path, lambda rows: [{**x, st: bad} if x[em] == mine[0][em] else x for x in rows]); return "contact"
     ic = repo / "data/inbox/intercom_conversations.csv"
-    nm = json.loads((repo / f"data/accounts/{aid}.json").read_text())["name"].lower()
+    nm = json.loads((repo / f"data/accounts/{aid}.json").read_text(encoding="utf-8"))["name"].lower()
     edit_csv(ic, lambda rows: rows + [{**rows[-1], "conversation_id": "c9999", "company_name": nm, "created_at": f"{d}T09:00:00+00:00", "state": "open", "priority": "high", "tags": "outage", "body": "Our integration has been failing since this morning."}]); return "conversation"
 SEED_DAY = add_days(sim.start, 3)
 def seed(repo, d):
@@ -138,8 +138,8 @@ for i in range(ARGS.days):
     if "silent" in p["accounts"][silent_acc]["reasons"]: silent_hits[n] = p["accounts"][silent_acc]
     if d == SEED_DAY: seed_ok = (p["accounts"][seeded_acc]["review"], p["accounts"][seeded_acc]["reasons"])
     if not p["accounts"][silent_acc]["review"]:
-        h = json.loads((sim.repo / f"state/health/{d}.json").read_text())["accounts"]
-        board = (sim.repo / "site/board.html").read_text() if (sim.repo / "site/board.html").is_file() else ""
+        h = json.loads((sim.repo / f"state/health/{d}.json").read_text(encoding="utf-8"))["accounts"]
+        board = (sim.repo / "site/board.html").read_text(encoding="utf-8") if (sim.repo / "site/board.html").is_file() else ""
         tracked_ok.append((d, silent_acc in h, p["accounts"][silent_acc]["name"] in board and "Carried forward, not re-reviewed" in board, (sim.repo / f"data/metrics/quiet/{silent_acc}.json").is_file()))
 
 N = ARGS.silent_days
@@ -164,7 +164,7 @@ q = copy(sim.repo, "quiet", strip=False); qd = add_days(sim.day, 1)
 for a in (["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/change_watch.py", "plan"]): run(q, qd, *a)
 check("the plan builds today's quiet-risk candidates itself", (q / f"signals/quiet/{qd}.candidates.jsonl").is_file())
 base_quiet = plan_of(q, qd)["accounts"][silent_acc]
-with (q / f"signals/quiet/{qd}.candidates.jsonl").open("a") as fh: fh.write(json.dumps({"account_id": silent_acc, "trigger_id": "Q-01", "severity": "info", "kind": "watch"}) + "\n")
+with (q / f"signals/quiet/{qd}.candidates.jsonl").open("a", encoding="utf-8") as fh: fh.write(json.dumps({"account_id": silent_acc, "trigger_id": "Q-01", "severity": "info", "kind": "watch"}) + "\n")
 run(q, qd, "scripts/change_watch.py", "plan", "--no-build"); e = plan_of(q, qd)["accounts"][silent_acc]
 check("a new quiet-risk indicator on a carried account reviews it, reason quiet", e["review"] and "quiet" in e["reasons"] and e["changes"].get("quiet") == ["Q-01 new"], json.dumps(e)[:300])
 others = [(x["name"], x["changes"].get("quiet")) for a, x in plan_of(q, qd)["accounts"].items() if "quiet" in x["reasons"] and a != silent_acc]

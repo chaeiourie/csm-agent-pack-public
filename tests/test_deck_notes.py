@@ -18,8 +18,8 @@ try:
     (tmp / f"drafts/{day}").mkdir(parents=True); (tmp / f"decks/{day}").mkdir(parents=True)
     shutil.copy(cyc / "drafts/001LR17300000DUMMY.facts.json", tmp / f"drafts/{day}/")
     spec = tmp / f"decks/{day}/{stem}.deck.json"; shutil.copy(cyc / f"decks/{stem}.deck.json", spec)
-    sp = json.loads(spec.read_text()); sp.pop("footer", None)   # a stored fixture may predate the code-set footer: the renderer refuses a deck that carries one
-    spec.write_text(json.dumps(sp)); check("the fixture deck has notes and evidence", all(s.get("notes") and s.get("evidence") for s in sp["slides"]))
+    sp = json.loads(spec.read_text(encoding="utf-8")); sp.pop("footer", None)   # a stored fixture may predate the code-set footer: the renderer refuses a deck that carries one
+    spec.write_text(json.dumps(sp), encoding="utf-8"); check("the fixture deck has notes and evidence", all(s.get("notes") and s.get("evidence") for s in sp["slides"]))
     r = subprocess.run([sys.executable, "scripts/render_deck.py", str(spec)], cwd=tmp, capture_output=True, text=True)
     check("render_deck.py succeeds and names both files", r.returncode == 0 and f"{stem}.pptx" in r.stdout and f"{stem}.csm.pptx" in r.stdout and "customer copy" in r.stdout and "CSM copy" in r.stdout, r.stdout + r.stderr)
     cust, csm = spec.with_name(f"{stem}.pptx"), spec.with_name(f"{stem}.csm.pptx")

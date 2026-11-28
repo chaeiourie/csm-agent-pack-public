@@ -25,14 +25,14 @@ cluster_tickets.today = lambda: now
 cluster_tickets.ROOT = tmp
 cluster_tickets.labels_path = lambda n: tmp / "labels.json"
 cluster_tickets.prelabel()
-out = json.loads((tmp / "labels.json").read_text())
+out = json.loads((tmp / "labels.json").read_text(encoding="utf-8"))
 check("a ticket with no subject is guessed from its body", out["t1"]["suggested"] == cat, out)
 case["subject"] = "something unrelated entirely"
 cluster_tickets.prelabel()
-out = json.loads((tmp / "labels.json").read_text())
+out = json.loads((tmp / "labels.json").read_text(encoding="utf-8"))
 check("a ticket with a subject is still guessed from the subject, not the body", out["t1"]["suggested"] != cat or out["t1"]["suggested"] == cluster_tickets.guess("something unrelated entirely"), out)
 
-src = (ROOT / "scripts/compute_risk.py").read_text()
+src = (ROOT / "scripts/compute_risk.py").read_text(encoding="utf-8")
 check("the R-07 quote has a plain fallback when the export has no subject (never 'None')", "no subject in the export" in src)
 
 import profile_data, common

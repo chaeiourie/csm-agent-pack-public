@@ -19,7 +19,7 @@ for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/me
 for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / f, tmp / "state" / f)
 for d in ("risk", "health", "risk_register"):
     if (ROOT / "state" / d).is_dir(): shutil.copytree(ROOT / "state" / d, tmp / "state" / d)
-DAY = json.loads((tmp / "config/company.json").read_text())["today_override"]
+DAY = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
@@ -27,7 +27,7 @@ def run(*args):
 rc, out = run("scripts/rank_actions.py"); check("ranking runs in the copy", rc == 0, out[-300:])
 rc, out = run("scripts/health_status.py"); check("status runs in the copy", rc == 0, out[-300:])
 rc, out = run("scripts/risk_register.py"); check("the register builds in the copy", rc == 0, out[-300:])
-queue = json.loads((tmp / "actions/queue.json").read_text())
+queue = json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8"))
 sha = lambda p: hashlib.sha256((tmp / p).read_bytes()).hexdigest()
 before = {p: sha(p) for p in (f"state/health/{DAY}.json", "actions/queue.json")}
 
@@ -37,7 +37,7 @@ heads = re.findall(r"^## (\d+)\. (.+)$", out, re.M)
 check("ten sections, numbered in order", [n for n, _ in heads] == [str(i) for i in range(1, 11)], heads)
 want = ["Before anything else", "Accounts that need you", "Today's actions", "Drafts and decks", "Held messages", "Renewal risk register", "Good news", "Possible injected", "What could not be checked", "Where everything is"]
 check("the sections come in the order a CSM looks", all(h.startswith(w) for (_, h), w in zip(heads, want)), heads)
-check("it is written to state/today/<date>.md and not to site/", (tmp / f"state/today/{DAY}.md").read_text() == out and not list((tmp / "site").glob("today*")) if (tmp / "site").exists() else (tmp / f"state/today/{DAY}.md").read_text() == out)
+check("it is written to state/today/<date>.md and not to site/", (tmp / f"state/today/{DAY}.md").read_text(encoding="utf-8") == out and not list((tmp / "site").glob("today*")) if (tmp / "site").exists() else (tmp / f"state/today/{DAY}.md").read_text(encoding="utf-8") == out)
 
 def section(n, text=out):
     m = re.search(rf"^## {n}\. .*?\n(.*?)(?=^## |\Z)", text, re.M | re.S)
@@ -51,11 +51,11 @@ check("section 1 says nothing is stopped when nothing is", "No tracked run was o
 check("possible injected instructions are listed, and said not to be followed", "not followed" in section(8) or "None found" in section(8), section(8))
 check("what could not be checked is not hidden", "state/capabilities.md" in section(9) or "capabilities.md was not found" in section(9), section(9))
 check("it changed no status and no ranked action", before == {p: sha(p) for p in before})
-src = (ROOT / "scripts/today.py").read_text()
+src = (ROOT / "scripts/today.py").read_text(encoding="utf-8")
 check("it calls no outside system and no model (no subprocess, network or connector name in the script)", not re.search(r"subprocess|requests|urllib|mcp__|anthropic", src))
 
 # stop-the-line items come first
-(tmp / "state/KILL_SWITCH").write_text("x"); (tmp / "state/SEND_PAUSE").write_text("a message bounced\n")
+(tmp / "state/KILL_SWITCH").write_text("x", encoding="utf-8"); (tmp / "state/SEND_PAUSE").write_text("a message bounced\n", encoding="utf-8")
 rc, out2 = run("scripts/today.py", "--no-write")
 s1 = section(1, out2)
 check("the kill switch and the send pause are the first lines", s1.strip().splitlines()[0].startswith("- The kill switch") and "a message bounced" in s1, s1)
@@ -77,8 +77,8 @@ check("a finished run raises no stop line", "stopped before" not in section(1, o
 # drafts: checked first, a draft that is not ready is flagged
 (tmp / f"drafts/{DAY}").mkdir(parents=True)
 hdr = {"account_id": "001TR00010000DUMMY", "kind": "email", "segment": "white_glove", "play": "feature-adoption", "subject": "x", "to": ["a@example.com"]}
-(tmp / f"drafts/{DAY}/001TR00010000DUMMY-feature-adoption.md").write_text("```json\n" + json.dumps(hdr) + "\n```\n---\nHello.\n")
-(tmp / f"drafts/{DAY}/001TR00010000DUMMY.prep.md").write_text("# prep\n")
+(tmp / f"drafts/{DAY}/001TR00010000DUMMY-feature-adoption.md").write_text("```json\n" + json.dumps(hdr) + "\n```\n---\nHello.\n", encoding="utf-8")
+(tmp / f"drafts/{DAY}/001TR00010000DUMMY.prep.md").write_text("# prep\n", encoding="utf-8")
 rc, out5 = run("scripts/today.py", "--no-write"); s4 = section(4, out5)
 check("a draft with no passing verdict is listed as not ready, never as ready", "not ready" in s4 and "not checked yet" in s4, s4)
 check("the prep sheet is listed", "Prep sheet" in s4)
@@ -86,7 +86,7 @@ check("paths are absolute", str(tmp) in s4, s4)
 
 # held messages: waiting ones only
 (tmp / "state/review_ledger.jsonl").write_text(json.dumps({"at": "x", "ticket": "abcd1234abcd1234", "gatekeeper_verdict": "hold", "class_key": "service/x", "flags": ["P3 country missing"], "csm_decision": None}) + "\n"
-    + json.dumps({"at": "x", "ticket": "ffff0000ffff0000", "gatekeeper_verdict": "hold", "class_key": "service/x", "flags": [], "csm_decision": "sent_unchanged"}) + "\n")
+    + json.dumps({"at": "x", "ticket": "ffff0000ffff0000", "gatekeeper_verdict": "hold", "class_key": "service/x", "flags": [], "csm_decision": "sent_unchanged"}) + "\n", encoding="utf-8")
 rc, out6 = run("scripts/today.py", "--no-write"); s5 = section(5, out6)
 check("a held message waiting for the CSM is listed with the command to record the decision", "abcd1234abcd1234" in s5 and "record_decision.py abcd1234abcd1234" in s5, s5)
 check("a held message the CSM already decided is not listed", "ffff0000ffff0000" not in s5)
@@ -97,10 +97,10 @@ rc, out7 = run("scripts/today.py", "--no-write")
 check("with no ranked actions the view says so in section 1 and keeps going", rc == 0 and "No ranked actions" in section(1, out7) and len(re.findall(r"^## ", out7, re.M)) == 10, section(1, out7))
 
 # the commands
-cmd = (ROOT / ".claude/commands/today.md").read_text(); scan = (ROOT / ".claude/commands/scan.md").read_text()
+cmd = (ROOT / ".claude/commands/today.md").read_text(encoding="utf-8"); scan = (ROOT / ".claude/commands/scan.md").read_text(encoding="utf-8")
 check("/today runs the script and adds nothing of its own", "scripts/today.py" in cmd and "You add nothing of your own" in cmd and "Never send" in cmd)
 check("/scan reaches /today", "today.md" in scan)
-check("the command reference lists today.py", "scripts/today.py" in (ROOT / ".claude/skills/command-reference/SKILL.md").read_text())
+check("the command reference lists today.py", "scripts/today.py" in (ROOT / ".claude/skills/command-reference/SKILL.md").read_text(encoding="utf-8"))
 shutil.rmtree(tmp.parent)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)

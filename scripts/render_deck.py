@@ -54,7 +54,7 @@ def load_kinds(path=None):
     count that is not a sensible whole number makes the whole file refused, and the built-in counts are used with a note saying so."""
     p = Path(path) if path else ROOT / KINDS_FILE
     if not p.is_file(): return BUILTIN_KINDS, f"{p.name} not found: using the built-in slide counts"
-    try: raw = json.loads(p.read_text())
+    try: raw = json.loads(p.read_text(encoding="utf-8"))
     except ValueError as e: return BUILTIN_KINDS, f"{p.name} is not valid JSON ({e}): using the built-in slide counts"
     bad = []
     if not isinstance(raw, dict): bad.append("the file is not an object")
@@ -154,7 +154,7 @@ def footer_text(spec, sheet=None, cfg=None):
     if not cust and aid:
         rec = ROOT / f"data/accounts/{aid}.json"
         if rec.is_file():
-            try: cust = _clean(json.loads(rec.read_text()).get("name"))
+            try: cust = _clean(json.loads(rec.read_text(encoding="utf-8")).get("name"))
             except (ValueError, AttributeError): cust = ""
     out = []
     if csm.lower() in NO_NAME: out.append("no CSM name on file, so the footer cannot say who prepared the deck: add your name (run /setup and answer csm_name, or set csm.name in config/company.json) and run again. The footer reads 'Prepared by <your name> for <customer>'; it never uses the company's name instead")
@@ -275,7 +275,7 @@ def _brand_overlay(t, p):
     if src == "user_guide" and t.get("brand_guide"):
         g = ROOT / t["brand_guide"]
         if g.suffix.lower() == ".json" and g.is_file():
-            try: guide = json.loads(g.read_text())
+            try: guide = json.loads(g.read_text(encoding="utf-8"))
             except ValueError: guide = None
             if guide is not None: return {k: guide[k] for k in ("fonts", "colours", "accent") if isinstance(guide.get(k), dict)} | {"layout": LAYOUT | (t.get("default") or {}).get("layout", {})}, None
         note_extra = "the guide is not a JSON file the renderer can read (a PDF or image is applied in Canva by the CSM)" if g.is_file() else "the guide file is missing"
@@ -289,7 +289,7 @@ def load_theme(path=None):
     p = Path(path) if path else ROOT / THEME
     if not p.is_file(): return DEFAULT_THEME, f"deck theme {p.name} not found: using the default look"
     try:
-        t = json.loads(p.read_text()); ov, bnote = _brand_overlay(t, p); t = {**t, **{k: v for k, v in ov.items() if not k.startswith("_") and k != "values_status"}}; th = {k: ({**DEFAULT_THEME[k], **(t.get(k) or {})} if isinstance(DEFAULT_THEME[k], dict) else t.get(k, DEFAULT_THEME[k])) for k in DEFAULT_THEME}
+        t = json.loads(p.read_text(encoding="utf-8")); ov, bnote = _brand_overlay(t, p); t = {**t, **{k: v for k, v in ov.items() if not k.startswith("_") and k != "values_status"}}; th = {k: ({**DEFAULT_THEME[k], **(t.get(k) or {})} if isinstance(DEFAULT_THEME[k], dict) else t.get(k, DEFAULT_THEME[k])) for k in DEFAULT_THEME}
         bad = [f"fonts.{k}" for k, v in th["fonts"].items() if not isinstance(v, str) or not v.strip()] + [f"colours.{k}" for k, v in th["colours"].items() if not HEX.match(str(v))] \
             + [f"accent.{k}" for k, v in th["accent"].items() if not HEX.match(str(v))] \
             + (["template"] if th["template"] is not None and not isinstance(th["template"], str) else [])
@@ -412,11 +412,11 @@ def to_pdf(pptx):
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if a != "--pdf"]; want_pdf = "--pdf" in sys.argv[1:]
     if len(args) != 1: sys.exit("usage: render_deck.py <deck.json> [--pdf]")
-    src = Path(args[0]).resolve(); spec = json.loads(src.read_text())
+    src = Path(args[0]).resolve(); spec = json.loads(src.read_text(encoding="utf-8"))
     want_pdf = want_pdf or kind_of(spec) == "leave_behind"      # a leave-behind goes out as a PDF: always make it (PDF first)
     day = re.search(r"\d{4}-\d{2}-\d{2}", str(src)); aid = spec.get("account_id")
     sheet_path = ROOT / f"drafts/{day.group(0) if day else ''}/{aid}.facts.json"
-    sheet = json.loads(sheet_path.read_text()) if sheet_path.is_file() else None
+    sheet = json.loads(sheet_path.read_text(encoding="utf-8")) if sheet_path.is_file() else None
     if sheet is None: sys.exit(f"STOP: fact sheet {sheet_path.relative_to(ROOT)} not found; run scripts/fact_sheet.py --account {aid} first")
     risk = growth_closed(sheet)
     kinds, knote = load_kinds()

@@ -210,7 +210,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
             w = v["champion_watch"]
             L.append(f"- {v['account_name']}: {v['label']} on its numbers, but the champion or sponsor has left" + (f"; {w['arr']:,.0f} {w['currency'] or ''} ARR, {w['share_pct']}% of the portfolio's ARR" if w.get("share_pct") is not None else "; ARR not available, so not weighed") + (f"; renewal in {w['days_to_renewal']} days" if w.get("days_to_renewal") is not None else ""))
     reg, reg_note = risk_register.current(day); L += ["", "_" + risk_register.count_line(reg, reg_note) + "_"]      # the register is on the board; the digest carries only its stale count
-    rvs = [json.loads(f.read_text()) for f in sorted((ROOT / f"state/account_review/{day}").glob("*.json")) if f.name != "plan.json"] if (ROOT / f"state/account_review/{day}").is_dir() else []
+    rvs = [json.loads(f.read_text(encoding="utf-8")) for f in sorted((ROOT / f"state/account_review/{day}").glob("*.json")) if f.name != "plan.json"] if (ROOT / f"state/account_review/{day}").is_dir() else []
     if rvs:
         diff = [r for r in rvs if not r["agrees"] or r.get("originated_action")]
         L += ["", f"*Account reviews* (an LLM read of each whole account: {len(rvs)} reviewed, {len(diff)} worth your eye; it proposes, the status above is unchanged)"]
@@ -319,7 +319,7 @@ def watch_not_assessed():
     """One line: the quiet signs that could not be assessed, counted by reason across the portfolio (accounts per reason), from data/metrics/quiet/*.json. '' when there are none."""
     n = {}
     for f in sorted((ROOT / "data/metrics/quiet").glob("*.json")) if (ROOT / "data/metrics/quiet").is_dir() else []:
-        try: m = json.loads(f.read_text())
+        try: m = json.loads(f.read_text(encoding="utf-8"))
         except ValueError: continue
         for r in {str(x) for x in ((m or {}).get("not_assessed") or {}).values()}:
             base = r.split(" (")[0]; pr = plain.quiet_na(r); key = pr if pr != r else (r if " " not in base else base)      # field names become plain words; counted by the words
@@ -396,7 +396,7 @@ def main():
             sl = ROOT / f"outbox/slack/{day}"; sl.mkdir(parents=True, exist_ok=True)
             head = (f"_Nothing was written to your systems today: this run intends {len(records)} record writes, above the limit of {cap}. On a first run that is expected "
                     f"(every account gets its first entry). The list below is still today's; the owner can raise the limit for one run (python3 scripts/scribe.py --plan)._\n\n")
-            (sl / "digest.md").write_text(head + make_digest((0, 0, 0, dummy)))
+            (sl / "digest.md").write_text(head + make_digest((0, 0, 0, dummy)), encoding="utf-8")
             print(f"digest only -> outbox/slack/{day}/digest.md (no write was parked or made)")
         return 2
     def run_lines():      # for the agent and the log: printed after the digest in a dry run, never above its title
@@ -410,19 +410,19 @@ def main():
         print("\n".join(run_lines())); return 0
     print("\n".join(run_lines()))
     if shadow_lines:
-        with (ROOT / "state/shadow").mkdir(parents=True, exist_ok=True) or (ROOT / f"state/shadow/{day}.jsonl").open("a") as f:
+        with (ROOT / "state/shadow").mkdir(parents=True, exist_ok=True) or (ROOT / f"state/shadow/{day}.jsonl").open("a", encoding="utf-8") as f:
             for x in shadow_lines: f.write(json.dumps({k: x[k] for k in ("key", "capability", "kind", "account_id", "date", "payload")}) + "\n")
     sl = ROOT / f"outbox/slack/{day}"; sl.mkdir(parents=True, exist_ok=True)
     for x in writes:
-        if x["kind"] == "slack_alert" and x["effective_mode"] == "outbox": (sl / f"alert-{x['payload']['action_id']}.md").write_text(x["payload"]["text"] + "\n")
+        if x["kind"] == "slack_alert" and x["effective_mode"] == "outbox": (sl / f"alert-{x['payload']['action_id']}.md").write_text(x["payload"]["text"] + "\n", encoding="utf-8")
     if email_mode == "outbox":
         em = ROOT / f"outbox/email/{day}"; em.mkdir(parents=True, exist_ok=True)
         for s in drafts:
-            if s["file_it"]: (em / Path(s["draft"]).name).write_text((ROOT / s["draft"]).read_text())
+            if s["file_it"]: (em / Path(s["draft"]).name).write_text((ROOT / s["draft"]).read_text(encoding="utf-8"), encoding="utf-8")
     import deliver; c = deliver.counts(day)      # the digest ends with what is parked for the day, counted from the files just written
     digest = make_digest((c["slack_alerts"], c["email_drafts"], c["writes_rehearsed"], dummy))
-    (sl / "digest.md").write_text(digest)
-    with (ROOT / "state/scribe_writes.jsonl").open("a") as f:
+    (sl / "digest.md").write_text(digest, encoding="utf-8")
+    with (ROOT / "state/scribe_writes.jsonl").open("a", encoding="utf-8") as f:
         for x in writes:
             if x["effective_mode"] != "deny": f.write(json.dumps({"key": x["key"], "at": day, "capability": x["capability"], "mode": x["effective_mode"], "record_id": None}) + "\n")
     sent = load_json("state/alerts_sent.json", {}) or {}
@@ -430,13 +430,13 @@ def main():
         if a["state"] == "open": sent.setdefault(f"{a['account_id']}:{a['trigger_id']}", {}).update(date=day, severity=a["severity"], segment=a["segment"])
     for w in queue.get("watch") or []:      # the watch cooldown: an account shown in today's digest is not shown again inside quiet.cooldown_days
         if w.get("in_digest") and w.get("state") == "open": sent[f"{w['account_id']}:Q-WATCH"] = {"date": day, "severity": "info", "segment": w["segment"]}
-    (ROOT / "state/alerts_sent.json").write_text(json.dumps(sent, indent=1) + "\n")
+    (ROOT / "state/alerts_sent.json").write_text(json.dumps(sent, indent=1) + "\n", encoding="utf-8")
     st = load_json("state/scribe_state.json", {}) or {}
     for x in writes:
         if x["kind"] == "ai_fields" and x["effective_mode"] != "deny": st[x["account_id"]] = {"band": list(x["payload"]["fields"].values())[0], "date": day}
-    (ROOT / "state/scribe_state.json").write_text(json.dumps(st, indent=1) + "\n")
-    (ROOT / "state/scribe_plan").mkdir(exist_ok=True); (ROOT / f"state/scribe_plan/{day}.json").write_text(json.dumps(plan, indent=1) + "\n")
-    with (ROOT / "state/runs.jsonl").open("a") as f:
+    (ROOT / "state/scribe_state.json").write_text(json.dumps(st, indent=1) + "\n", encoding="utf-8")
+    (ROOT / "state/scribe_plan").mkdir(exist_ok=True); (ROOT / f"state/scribe_plan/{day}.json").write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
+    with (ROOT / "state/runs.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps({"date": day, "step": "scribe", "writes_new": len(writes), "skipped": skipped, "modes": plan["by_effective_mode"], "drafts_filed": sum(s["file_it"] for s in drafts), "connector_calls": len(plan["connector_calls"])}) + "\n")
     for d in decks: print(f"{d['deck']}: {d['route']}")
     if brand_setup.ask_line(brand_setup.theme(), day): brand_setup.mark_asked_state(day)     # the ask is in today's digest: not repeated daily

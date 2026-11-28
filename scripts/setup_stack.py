@@ -71,7 +71,7 @@ def known_names(contract):
     names = {s: {f: {norm(f)} | {norm(a) for a in v["aliases"]} for f, v in spec["fields"].items()} for s, spec in contract["sources"].items()}
     for f in sorted((ROOT / "config/stacks").glob("*.json")):
         if f.name.startswith("_"): continue
-        for s, over in json.loads(f.read_text()).get("sources", {}).items():
+        for s, over in json.loads(f.read_text(encoding="utf-8")).get("sources", {}).items():
             for field, al in over.get("aliases", {}).items():
                 if s in names and field in names[s]: names[s][field] |= {norm(a) for a in al}
     return names
@@ -297,20 +297,20 @@ def confirm_named_column(d, h):
     set-up answer (state/setup/answers.json) now name h, the typed words kept as an alias, so no later run asks again or shows the old name."""
     typed = (d.get("column") or "").strip()
     try:
-        cfg_p = ROOT / "config/company.json"; cfg = json.loads(cfg_p.read_text())
+        cfg_p = ROOT / "config/company.json"; cfg = json.loads(cfg_p.read_text(encoding="utf-8"))
         for e in ((cfg.get("adoption") or {}).get("expiring_dependencies") or []):
             if e.get("field") == d["field"] and e.get("column") != h:
                 e["column"] = h; e["aliases"] = list(dict.fromkeys([h] + [a for a in e.get("aliases") or [] if a] + ([typed] if typed else [])))
-                cfg_p.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n")
+                cfg_p.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     except (OSError, ValueError): pass
     try:
-        ans_p = ROOT / "state/setup/answers.json"; ans = json.loads(ans_p.read_text())
+        ans_p = ROOT / "state/setup/answers.json"; ans = json.loads(ans_p.read_text(encoding="utf-8"))
         items = ((ans.get("answers") or {}).get("expiring") or {}).get("value")
         hit = False
         for e in items if isinstance(items, list) else []:
             if isinstance(e, dict) and (e.get("name") or "").strip().lower() == (d.get("name") or "").strip().lower() and e.get("column") != h:
                 e["column"] = h; e["column_typed"] = typed; hit = True
-        if hit: ans_p.write_text(json.dumps(ans, indent=2, ensure_ascii=False) + "\n")
+        if hit: ans_p.write_text(json.dumps(ans, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     except (OSError, ValueError): pass
     print(f"  confirmed: your column for {d.get('name')} is \"{h}\" (you typed \"{typed}\"); your set-up answer now says so")
 
@@ -341,7 +341,7 @@ def main():
     if note: print(note)
     dest = ROOT / "config/stacks" / f"{name}.json"
     if dest.exists() and "--force" not in sys.argv: sys.exit(f"config/stacks/{name}.json exists. Use --force to rebuild it, or edit it by hand.")
-    prev = json.loads(dest.read_text()) if dest.exists() else None      # --force: rebuilt, then merged with what the CSM confirmed before
+    prev = json.loads(dest.read_text(encoding="utf-8")) if dest.exists() else None      # --force: rebuilt, then merged with what the CSM confirmed before
     contract = _contract(); names = known_names(contract)
     made = profile_data.prepare(inbox); files, chosen, score = detect(inbox, contract)
     if "account" not in chosen: sys.exit("STOP: no file looks like a list of customers (it needs an id and a name). Export your accounts or companies and run this again.")
@@ -481,7 +481,7 @@ def main():
     if ticket_offer and not ticket_confirmed: stack["offers"] = {"case": {"file": ticket_offer, "why": "conversations with a subject, priority or status: tickets if the CSM confirms"}}
     # what this script worked out, so selfcheck can tell a mapping edited by hand afterwards from one found in the files
     stack["built"] = {s_: {fld: al[0] for fld, al in v.get("aliases", {}).items() if al} for s_, v in stack["sources"].items() if v.get("file")}
-    dest.write_text(json.dumps(stack, indent=1) + "\n"); (inbox / "_stack").write_text(name + "\n")
+    dest.write_text(json.dumps(stack, indent=1) + "\n", encoding="utf-8"); (inbox / "_stack").write_text(name + "\n", encoding="utf-8")
     prof = profile_data.profile(inbox, name)
     print(f"Stack file written: config/stacks/{name}.json   (inbox marked with _stack = {name})")
     if prev:
@@ -545,7 +545,7 @@ def main():
     if prof["blockers"]: print(f"\nBLOCKED until fixed: required columns missing: {', '.join(prof['blockers'])}. Add the right header under \"aliases\" in the stack file.")
     try:
         import connector_lines
-        perms = json.loads((ROOT / "config/permissions.json").read_text())
+        perms = json.loads((ROOT / "config/permissions.json").read_text(encoding="utf-8"))
         todo = [x for x in connector_lines.servers_in(stack["connectors"].get("read") or []) if connector_lines.status(f"mcp__{x}__get_x", perms) == "blocked"]
         if todo:
             lines, _ = connector_lines.lines_for(todo, perms)

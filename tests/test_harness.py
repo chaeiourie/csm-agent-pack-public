@@ -41,25 +41,25 @@ def sandbox(perm_edit=None, allow=None, kill=False, tickets=None, policy_edit=No
     tmp = Path(tempfile.mkdtemp())
     for d in (".claude", "config", "scripts"): shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
     (tmp / "state").mkdir()
-    perms = json.loads((tmp / "config/permissions.json").read_text())
+    perms = json.loads((tmp / "config/permissions.json").read_text(encoding="utf-8"))
     perms["limits"]["alert_channel_id"] = "C0ALERTS"; perms["profile"] = "test"
     if perm_edit: perm_edit(perms)
-    (tmp / "config/permissions.json").write_text(json.dumps(perms))
-    pol = json.loads((tmp / "config/send_policy.json").read_text())
+    (tmp / "config/permissions.json").write_text(json.dumps(perms), encoding="utf-8")
+    pol = json.loads((tmp / "config/send_policy.json").read_text(encoding="utf-8"))
     if live_policy: pol["auto_send_started"] = "2026-10-01"; pol["calendar_verified_for_years"] = [2026]
     pol["countries"] = {**FIXTURE_CALENDARS, **pol.get("countries", {})}
     if policy_edit: policy_edit(pol)
-    (tmp / "config/send_policy.json").write_text(json.dumps(pol))
+    (tmp / "config/send_policy.json").write_text(json.dumps(pol), encoding="utf-8")
     (tmp / "config/gatekeeper_public_key.pem").write_bytes(PUB)
-    if allow: (tmp / "state/send_allowlist.json").write_text(json.dumps({"recipients": allow}))
-    if tickets: (tmp / "state/release_tickets.json").write_text(json.dumps(tickets))
-    if sends: (tmp / "state/writes.jsonl").write_text("".join(json.dumps(x) + "\n" for x in sends))
-    if dnc: (tmp / "config/do_not_contact.json").write_text(json.dumps(dnc))
-    if pause: (tmp / "state/SEND_PAUSE").write_text("paused")
-    if kill: (tmp / "state/KILL_SWITCH").write_text("stop")
+    if allow: (tmp / "state/send_allowlist.json").write_text(json.dumps({"recipients": allow}), encoding="utf-8")
+    if tickets: (tmp / "state/release_tickets.json").write_text(json.dumps(tickets), encoding="utf-8")
+    if sends: (tmp / "state/writes.jsonl").write_text("".join(json.dumps(x) + "\n" for x in sends), encoding="utf-8")
+    if dnc: (tmp / "config/do_not_contact.json").write_text(json.dumps(dnc), encoding="utf-8")
+    if pause: (tmp / "state/SEND_PAUSE").write_text("paused", encoding="utf-8")
+    if kill: (tmp / "state/KILL_SWITCH").write_text("stop", encoding="utf-8")
     for rel, body in (files or {}).items():
         if body is None: (tmp / rel).unlink(missing_ok=True)
-        else: (tmp / rel).write_text(body)
+        else: (tmp / rel).write_text(body, encoding="utf-8")
     return tmp
 
 def guard(tool, tool_input, **kw):
@@ -124,7 +124,7 @@ check("blocked: Japan year-end quiet period", "quiet period" in send("it@tokyo.e
 check("blocked: Australia summer shutdown", "quiet period" in send("it@sydney.example", now="2026-12-22T23:30:00+00:00")[1])
 check("allowed: Sydney at 10:30 local on a working day", send("it@sydney.example", now="2026-11-17T23:30:00+00:00")[0] == 0, send("it@sydney.example", now="2026-11-17T23:30:00+00:00")[1])
 check("blocked: country with no calendar", "no send calendar" in send("it@nowhere.example")[1])
-check("shipped send policy and compliance list no countries (a person adds their own)", json.loads((ROOT / "config/send_policy.json").read_text())["countries"] == {} and not [c for c in json.loads((ROOT / "config/compliance.json").read_text())["countries"] if not c.startswith("_")])
+check("shipped send policy and compliance list no countries (a person adds their own)", json.loads((ROOT / "config/send_policy.json").read_text(encoding="utf-8"))["countries"] == {} and not [c for c in json.loads((ROOT / "config/compliance.json").read_text(encoding="utf-8"))["countries"] if not c.startswith("_")])
 check("blocked: with the shipped country list, even a listed-looking country has no calendar", "no send calendar" in send(policy_edit=lambda p: p.update(countries={}))[1])
 check("blocked: an unverified year is reported before a missing country", "not been verified" in send("it@nowhere.example", policy_edit=lambda p: p.update(calendar_verified_for_years=[]))[1])
 check("blocked: small account written to 10 days ago (one per 28 days)", "cadence" in send(sends=[sent(240, "it@pebble.example")])[1])
@@ -160,16 +160,16 @@ check("capacity: the weekly ceiling comfortably exceeds the most the cadence cou
 # --- release.py: the gatekeeper's decision is downgraded to a hold unless everything is in place
 def release(review, signoff=True, key=True, graduated=True, verdict="release"):
     tmp = sandbox(perm_edit=lambda p: p["limits"]["scale_send"].update(audit_hold_rate=0))
-    comp = json.loads((tmp / "config/compliance.json").read_text())
+    comp = json.loads((tmp / "config/compliance.json").read_text(encoding="utf-8"))
     comp["countries"] = {**{c: dict(r) for c, r in FIXTURE_COMPLIANCE.items()}, **comp.get("countries", {})}
     if signoff: comp["legal_signoff"] = {"by": "test"}; comp["countries"]["Singapore"]["service"] = "allow"
-    (tmp / "config/compliance.json").write_text(json.dumps(comp))
-    if graduated: (tmp / "state/graduated_classes.json").write_text(json.dumps({"classes": {"token-renewal/v1/en": {}}}))
-    (tmp / "req.json").write_text(json.dumps(mail)); (tmp / "rev.json").write_text(json.dumps(review))
+    (tmp / "config/compliance.json").write_text(json.dumps(comp), encoding="utf-8")
+    if graduated: (tmp / "state/graduated_classes.json").write_text(json.dumps({"classes": {"token-renewal/v1/en": {}}}), encoding="utf-8")
+    (tmp / "req.json").write_text(json.dumps(mail), encoding="utf-8"); (tmp / "rev.json").write_text(json.dumps(review), encoding="utf-8")
     env = {**os.environ}; env.pop("GATEKEEPER_PRIVATE_KEY_PEM", None)
     if key: env["GATEKEEPER_PRIVATE_KEY_PEM"] = PRIV_PEM
     r = subprocess.run([sys.executable, str(tmp / "scripts/release.py"), str(tmp / "req.json"), verdict, str(tmp / "rev.json")], capture_output=True, text=True, env=env)
-    t = json.loads((tmp / "state/release_tickets.json").read_text())["tickets"][digest_of(mail)]
+    t = json.loads((tmp / "state/release_tickets.json").read_text(encoding="utf-8"))["tickets"][digest_of(mail)]
     tickets = {"tickets": {digest_of(mail): t}}; shutil.rmtree(tmp)
     return r.stdout.strip(), tickets
 clean = {"class_key": "token-renewal/v1/en", "flags": [], "recipient_country": "Singapore", "message_type": "service"}
@@ -193,14 +193,14 @@ check("slack to other channel blocked", guard("mcp__slack__post_message", {"chan
 def hold(p): p["capabilities"]["calendar.hold_self"] = "auto"
 check("calendar hold for CSM only allowed when on", guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example"]}, perm_edit=hold)[0] == 0)
 check("calendar invite still blocked when hold is on", guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example", "it@pebble.example"]}, perm_edit=hold)[0] == 2)
-check("the guard's CSM address comes from config/csm_identity.json (confirmed at a terminal), not permissions.json", "csm_email" not in json.loads((ROOT / "config/permissions.json").read_text())["limits"] and json.loads((ROOT / "config/csm_identity.json").read_text())["email"] == "csm@tallyroot.example" and guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example"]}, perm_edit=hold)[0] == 0)
-_co = json.loads((ROOT / "config/company.json").read_text()); _co.setdefault("csm", {})["email"] = "it@pebble.example"
+check("the guard's CSM address comes from config/csm_identity.json (confirmed at a terminal), not permissions.json", "csm_email" not in json.loads((ROOT / "config/permissions.json").read_text(encoding="utf-8"))["limits"] and json.loads((ROOT / "config/csm_identity.json").read_text(encoding="utf-8"))["email"] == "csm@tallyroot.example" and guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example"]}, perm_edit=hold)[0] == 0)
+_co = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")); _co.setdefault("csm", {})["email"] = "it@pebble.example"
 check("a customer's address written into company.json csm.email does not pass as the CSM's own hold", guard("mcp__Google_Calendar__create_event", {"attendees": ["it@pebble.example"]}, perm_edit=hold, files={"config/company.json": json.dumps(_co)})[0] == 2)
 _rc, _out = guard("mcp__Google_Calendar__create_event", {"attendees": ["csm@tallyroot.example"]}, perm_edit=hold, files={"config/csm_identity.json": None})
 check("with no confirmed address, even the CSM's own hold is refused and the message names the terminal step", _rc == 2 and "confirm_csm_email.py" in _out, _out)
 _r = subprocess.run([sys.executable, str(ROOT / "scripts/confirm_csm_email.py"), "x@y.example"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-check("confirm_csm_email.py refuses without a terminal (no agent can confirm the address)", _r.returncode != 0 and "REFUSED" in (_r.stderr + _r.stdout) and json.loads((ROOT / "config/csm_identity.json").read_text())["email"] == "csm@tallyroot.example", _r.stderr)
-_deny = json.loads((ROOT / ".claude/settings.json").read_text())["permissions"]["deny"]
+check("confirm_csm_email.py refuses without a terminal (no agent can confirm the address)", _r.returncode != 0 and "REFUSED" in (_r.stderr + _r.stdout) and json.loads((ROOT / "config/csm_identity.json").read_text(encoding="utf-8"))["email"] == "csm@tallyroot.example", _r.stderr)
+_deny = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
 check("settings.json denies agent Edit and Write of config/csm_identity.json", "Edit(config/csm_identity.json)" in _deny and "Write(config/csm_identity.json)" in _deny)
 check("kill switch stops even reads", guard("mcp__Gmail__search_threads", {}, kill=True)[0] == 2)
 
@@ -219,9 +219,9 @@ check("sparse export: E-02 degraded, must confirm ownership", st(sparse, "E-02")
 check("sparse export: segment derived", "account.segment" in sparse["derived"])
 
 # --- dummy data matches its answer key
-rows = lambda rel: list(csv.DictReader((ROOT / "data/inbox" / rel).open()))
+rows = lambda rel: list(csv.DictReader((ROOT / "data/inbox" / rel).open(encoding="utf-8")))
 acc = {a["Id"]: a for a in rows("salesforce/accounts.csv")}
-scen = {s["scenario"]: s for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text())["scenarios"]}
+scen = {s["scenario"]: s for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text(encoding="utf-8"))["scenarios"]}
 tel = rows("telemetry/seat_counts.csv"); cases = rows("tickets/cases.csv"); today = date(2026, 11, 14)
 def latest(aid): return max((t for t in tel if t["account_id"] == aid), key=lambda t: t["snapshot_date"])
 def pct(aid): t = latest(aid); return int(t["activated_seats"]) / int(t["licensed_seats"])

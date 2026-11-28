@@ -18,10 +18,10 @@ def check(name, ok, detail=""):
     global fails; fails += 0 if ok else 1
     print(("PASS  " if ok else "FAIL  ") + name + ("" if ok or not detail else f"  [{str(detail)[:400]}]"))
 
-skill = (ROOT / ".claude/skills/leave-behind/SKILL.md").read_text()
-cmd = (ROOT / ".claude/commands/leave-behind.md").read_text()
-prep = (ROOT / ".claude/commands/prep.md").read_text()
-drafter = (ROOT / ".claude/agents/engagement-drafter.md").read_text()
+skill = (ROOT / ".claude/skills/leave-behind/SKILL.md").read_text(encoding="utf-8")
+cmd = (ROOT / ".claude/commands/leave-behind.md").read_text(encoding="utf-8")
+prep = (ROOT / ".claude/commands/prep.md").read_text(encoding="utf-8")
+drafter = (ROOT / ".claude/agents/engagement-drafter.md").read_text(encoding="utf-8")
 
 import render_deck as _RD
 check("the skill tells the drafter the renderer's own shape words, so a pattern name is never put in the deck's shape field",
@@ -41,8 +41,8 @@ sec = drafter.split("# Leave-behind deck (requested", 1)[1].split("\n# ", 1)[0]
 proc = skill.split("## Drafter procedure", 1)[1]
 check("the drafter points at the skill's procedure, which keeps it unsent, the plan's four parts, no invented meeting and no commercial wording", "Drafter procedure" in sec and "Never send" in proc and "D26" in proc and "recap_source" in proc and "no price" in proc.lower() and "no record of meetings" in proc)
 check("the section does not let the request force a deck", "decline in the plan" in sec)
-check("D27b also guards the leave-behind skill's example", "leave-behind" in (ROOT / "scripts/draft_lib.py").read_text())
-loaders = [p.name for p in (ROOT / "scripts").glob("*.py") if ".claude/skills/leave-behind" in p.read_text() and p.name not in ("package_plugin.py", "draft_lib.py")]
+check("D27b also guards the leave-behind skill's example", "leave-behind" in (ROOT / "scripts/draft_lib.py").read_text(encoding="utf-8"))
+loaders = [p.name for p in (ROOT / "scripts").glob("*.py") if ".claude/skills/leave-behind" in p.read_text(encoding="utf-8") and p.name not in ("package_plugin.py", "draft_lib.py")]
 check("no script writes from the skill (it is guidance for the agent, not a template)", not loaders, loaders)
 
 # the renderer's rules
@@ -82,8 +82,8 @@ fx = Path(tempfile.mkdtemp()); sys.path.pop(0)
 try:
     d = deck(); d["slides"][1]["notes"] = "CSM only: do not raise the open ticket"
     for s in d["slides"]: s.setdefault("evidence", [])
-    spec = fx / "decks/2026-11-27/ACC-1-leave-behind.deck.json"; spec.parent.mkdir(parents=True); spec.write_text(json.dumps(d))
-    check("the renderer's main makes the PDF for a leave-behind without --pdf", 'want_pdf or kind_of(spec) == "leave_behind"' in (ROOT / "scripts/render_deck.py").read_text())
+    spec = fx / "decks/2026-11-27/ACC-1-leave-behind.deck.json"; spec.parent.mkdir(parents=True); spec.write_text(json.dumps(d), encoding="utf-8")
+    check("the renderer's main makes the PDF for a leave-behind without --pdf", 'want_pdf or kind_of(spec) == "leave_behind"' in (ROOT / "scripts/render_deck.py").read_text(encoding="utf-8"))
     from pptx import Presentation
     R.render(d, fx / "x.pptx", theme=R.load_theme()[0], notes=False, footer="Prepared by Sam Rivera for Acme Foods")
     check("the customer copy has no speaker notes", not any(s.has_notes_slide and s.notes_slide.notes_text_frame.text.strip() for s in Presentation(fx / "x.pptx").slides))
@@ -92,18 +92,18 @@ finally: shutil.rmtree(fx, ignore_errors=True)
 # the published sample (when there is one): the agent's plan, a pass verdict, the PDF, no CSM copy
 S = ROOT / "docs/samples/leave-behind"; W = ROOT / "showcase/examples/agent_runs/leave_behind"
 if (S / "RUN.json").is_file():
-    meta = json.loads((S / "RUN.json").read_text())
+    meta = json.loads((S / "RUN.json").read_text(encoding="utf-8"))
     check("the docs and site copies hold the same sample set", {p.name for p in S.rglob("*") if p.is_file()} == {p.name for p in W.rglob("*") if p.is_file()})
     for d in meta["decks"]:
-        stem = d["stem"]; spec = json.loads((S / f"decks/{stem}.deck.json").read_text())
+        stem = d["stem"]; spec = json.loads((S / f"decks/{stem}.deck.json").read_text(encoding="utf-8"))
         check(f"{stem}: a leave-behind valid under the renderer, a PDF and one preview per slide", spec["kind"] == "leave_behind" and nofoot(R.problems(spec)) == [] and (S / f"decks/{stem}.pdf").is_file() and all((S / f"decks/{stem}-{i}.png").is_file() for i in range(1, len(spec["slides"]) + 1)), nofoot(R.problems(spec)))
-        v = json.loads((S / f"drafts/{Path(d['draft']).stem}.verdict.json").read_text())
-        check(f"{stem}: a pass verdict and the agent's plan with D26's four parts", v["verdict"] == "pass" and all(h in (S / f"plans/{d['account_id']}.plan.md").read_text() for h in ("Playbook suggestion", "My read of the account", "Sources weighed", "Decision:")))
+        v = json.loads((S / f"drafts/{Path(d['draft']).stem}.verdict.json").read_text(encoding="utf-8"))
+        check(f"{stem}: a pass verdict and the agent's plan with D26's four parts", v["verdict"] == "pass" and all(h in (S / f"plans/{d['account_id']}.plan.md").read_text(encoding="utf-8") for h in ("Playbook suggestion", "My read of the account", "Sources weighed", "Decision:")))
     check("no .csm.pptx is published for the leave-behind", not list(S.rglob("*.csm.pptx")) and not list(W.rglob("*.csm.pptx")) and not list((ROOT / "showcase/samples/leave_behind_files").rglob("*.csm.pptx")))
-    page = (ROOT / "showcase/samples/leave-behind.html").read_text(); readme = (ROOT / "README.md").read_text()
+    page = (ROOT / "showcase/samples/leave-behind.html").read_text(encoding="utf-8"); readme = (ROOT / "README.md").read_text(encoding="utf-8")
     check("the site page shows the first fail, links its files, and carries neither the GitHub link nor the owner's login", "First check: fail" in page and "leave_behind_files/decks/" in page and "github.com" not in page and ("owner-" + "login") not in page and "<script" not in page)
     check("the README shows the leave-behind and every file it links exists", "## A leave-behind the agent drafts" in readme and all((ROOT / u).exists() for u in re.findall(r"\]\((docs/samples/leave-behind/[^)]+)\)", readme)))
     check("the site serves the same files, customer copy only", {p.name for p in (ROOT / "showcase/samples/leave_behind_files/decks").glob("*.pptx")} == {p.name for p in (S / "decks").glob("*.pptx")})
-    check("the page is linked from the samples index and the decks page", all("leave-behind.html" in (ROOT / "showcase/samples" / f).read_text() for f in ("index.html", "decks.html")))
+    check("the page is linked from the samples index and the decks page", all("leave-behind.html" in (ROOT / "showcase/samples" / f).read_text(encoding="utf-8") for f in ("index.html", "decks.html")))
 print("\nall passed" if not fails else f"\n{fails} FAILED")
 sys.exit(1 if fails else 0)

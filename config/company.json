@@ -3,7 +3,7 @@
   "company": "Tallyroot",
   "profile": "dummy",
   "today_override": "2026-11-14",
-  "csm": {"name": "Sam Rivera", "email": "csm@tallyroot.example", "timezone": "Asia/Singapore"},
+  "csm": {"name": "Sam Rivera", "email": "csm@tallyroot.example", "timezone": "Europe/London"},
   "segment": {"white_glove_top_n_by_arr_when_unknown": 10},
   "core_product": "Tallyroot Dispatch",
   "unit": {"singular": "seat", "plural": "seats", "live_word": "activated", "live_noun": "activation",

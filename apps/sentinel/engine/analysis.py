@@ -38,7 +38,7 @@ def week_label(week: str) -> str:
 
 def build(m=None, ingest=None) -> dict:
     m = m or mk.load()
-    ingest = ingest or json.loads((STATE / "latest_ingest.json").read_text())
+    ingest = ingest or json.loads((STATE / "latest_ingest.json").read_text(encoding="utf-8"))
     clock = datetime.fromisoformat(ingest["run_at"])
     clock = (clock if clock.tzinfo else clock.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
     scored = score.analyse(ingest, m, clock)
@@ -51,13 +51,13 @@ def build(m=None, ingest=None) -> dict:
 
 
 def load() -> dict:
-    return json.loads(OUT.read_text())
+    return json.loads(OUT.read_text(encoding="utf-8"))
 
 
 def main() -> int:
     m = mk.load()
     a = build(m)
-    OUT.write_text(json.dumps(a, indent=1, ensure_ascii=False))
+    OUT.write_text(json.dumps(a, indent=1, ensure_ascii=False), encoding="utf-8")
     rec = fs.record(a["week"], fs.findings(a["scored"]))
     print(f"  findings: {len(a['scored'])} scored, {len(a['cards'])} cards, {len(a['risks'])} risks, {len(a['wins'])} wins, "
           f"{len(a['battle']['battlecards'])} battlecards ({a['battle']['status']}); {len(rec)} recorded for {a['week']}")

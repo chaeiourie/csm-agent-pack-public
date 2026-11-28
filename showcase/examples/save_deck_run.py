@@ -29,25 +29,25 @@ SRC = Path(a.src).resolve() if a.src else ROOT
 drafts, decks = SRC / "drafts" / a.date, SRC / "decks" / a.date
 firsts = dict(x.split("=", 1) for x in a.first_fail)
 dests = [ROOT / "showcase/examples/agent_runs" / a.name, ROOT / "docs/samples" / a.name.replace("_", "-")]
-company = json.loads((SRC / "config/company.json").read_text()).get("company")
+company = json.loads((SRC / "config/company.json").read_text(encoding="utf-8")).get("company")
 company = company.get("name") if isinstance(company, dict) else company
 for d in dests:
     if d.exists(): shutil.rmtree(d)
     for sub in ("decks", "drafts", "plans"): (d / sub).mkdir(parents=True)
 kept = []
-name = lambda acc: json.loads((SRC / "data/accounts" / f"{acc}.json").read_text())["name"]
+name = lambda acc: json.loads((SRC / "data/accounts" / f"{acc}.json").read_text(encoding="utf-8"))["name"]
 for deck in sorted(decks.glob("*.deck.json")):
     stem = deck.name[:-len(".deck.json")]
     draft = None
     for p in sorted(drafts.glob("*.md")):
         if p.name.endswith((".plan.md", ".prep.md")): continue
-        m = re.match(r"^```json\s*(\{.*?\})\s*```", p.read_text(), re.S)
+        m = re.match(r"^```json\s*(\{.*?\})\s*```", p.read_text(encoding="utf-8"), re.S)
         if m and (json.loads(m.group(1)).get("deck") or "").endswith(deck.name): draft = p
     if not draft: sys.exit(f"no draft points at {deck.name}")
     verdict = drafts / (draft.stem + ".verdict.json")
-    v = json.loads(verdict.read_text()) if verdict.is_file() else {}
+    v = json.loads(verdict.read_text(encoding="utf-8")) if verdict.is_file() else {}
     if v.get("verdict") != "pass": sys.exit(f"{draft.name}: no pass verdict (found {v.get('verdict')!r}); a deck is published only when the verifier passed it")
-    spec = json.loads(deck.read_text()); acc = spec["account_id"]
+    spec = json.loads(deck.read_text(encoding="utf-8")); acc = spec["account_id"]
     for d in dests:
         shutil.copy(deck, d / "decks" / deck.name)
         shutil.copy(decks / (stem + ".pptx"), d / "decks" / (stem + ".pptx"))
@@ -63,6 +63,6 @@ for deck in sorted(decks.glob("*.deck.json")):
 for acc in a.declined:
     for d in dests: shutil.copy(drafts / f"{acc}.plan.md", d / "plans" / f"{acc}.plan.md")
 meta = {"run_date": a.date, "decks": kept, "declined": [{"account_id": x, "name": name(x)} for x in a.declined]}
-for d in dests: (d / "RUN.json").write_text(json.dumps(meta, indent=1) + "\n")
+for d in dests: (d / "RUN.json").write_text(json.dumps(meta, indent=1) + "\n", encoding="utf-8")
 for d in dests: assert not list(d.rglob("*.csm.pptx"))
 print(f"kept {len(kept)} deck(s) and {len(a.declined)} declined plan(s) in", ", ".join(str(d.relative_to(ROOT)) for d in dests))

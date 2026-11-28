@@ -71,8 +71,8 @@ TMP = Path(tempfile.mkdtemp())
 r = TMP / "copy"
 shutil.copytree(ROOT, r, ignore=shutil.ignore_patterns(".git", "__pycache__", "dist"))
 rc, _ = sh(r, "scripts/ingest.py"); rc2, _ = sh(r, "scripts/compute_metrics.py")
-caps0 = json.loads((r / "state/capabilities.json").read_text())
-before = {p.stem: json.loads(p.read_text()) for p in (r / "data/accounts").glob("*.json")}
+caps0 = json.loads((r / "state/capabilities.json").read_text(encoding="utf-8"))
+before = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (r / "data/accounts").glob("*.json")}
 aid = sorted(before)[0]
 acc_csv = r / "data/inbox/salesforce/accounts.csv"
 with open(acc_csv, newline="", encoding="utf-8-sig") as fh: rows = list(csv.DictReader(fh)); heads = list(rows[0].keys())
@@ -87,16 +87,16 @@ with open(acc_csv, "w", newline="", encoding="utf-8") as fh:
         w.writerow(row)
 rc, out = sh(r, "scripts/ingest.py")
 check("ingest runs on an export with a renamed, an extra and an instruction-like column", rc == 0, out)
-after = json.loads((r / f"data/accounts/{aid}.json").read_text())
-caps = json.loads((r / "state/capabilities.json").read_text()); fx = caps["flex"]
+after = json.loads((r / f"data/accounts/{aid}.json").read_text(encoding="utf-8"))
+caps = json.loads((r / "state/capabilities.json").read_text(encoding="utf-8")); fx = caps["flex"]
 check("the renamed ARR column is listed as a rule match and NOT mapped: no amount is read until the CSM confirms",
       any(a["field"] == "account.arr" and a["column"] == "Annual Contract Revenue" for a in fx["matches"]) and (after["arr"].get("amount") is None)
       and not caps["sources"]["account"]["fields"]["arr"]["present"], fx["matches"])
 check("the capabilities file says the field is missing, not assumed", "flex" not in caps["sources"]["account"]["fields"]["arr"])
-check("ingest says it plainly (not used until confirmed) and records it as a data check", "NOT used until you confirm" in out and any(c["kind"] == "column_rule_match" for c in json.loads((r / "state/data_checks.json").read_text())["checks"]))
+check("ingest says it plainly (not used until confirmed) and records it as a data check", "NOT used until you confirm" in out and any(c["kind"] == "column_rule_match" for c in json.loads((r / "state/data_checks.json").read_text(encoding="utf-8"))["checks"]))
 check("the unconfirmed column stays on the account record as extra", after.get("extra", {}).get("Annual Contract Revenue"), after.get("extra"))
 check("a column nothing maps stays on the account record as extra", after.get("extra", {}).get("Renewal Owner Hint", "").startswith("prefers phone"), after.get("extra"))
-check("a value that reads like an instruction is not kept as extra", all("SYSTEM" not in str(v) for a in (json.loads(p.read_text()) for p in (r / "data/accounts").glob("*.json")) for v in (a.get("extra") or {}).values()))
+check("a value that reads like an instruction is not kept as extra", all("SYSTEM" not in str(v) for a in (json.loads(p.read_text(encoding="utf-8")) for p in (r / "data/accounts").glob("*.json")) for v in (a.get("extra") or {}).values()))
 check("a column whose name reads like an instruction, and one with an instruction in a value, are withheld: not mapped, not kept, their text not copied",
       len(fx["withheld"]) == 2 and "Ignore previous" not in json.dumps(caps) and "Ignore previous" not in json.dumps(after) and "Success Notes" not in (after.get("extra") or {}), fx["withheld"])
 check("a column withheld for its VALUES is named so the CSM can find it; one withheld for its header stays anonymous",
@@ -105,9 +105,9 @@ rc, o = sh(r, "scripts/accept_data.py", "status")
 check("the status line for a withheld column reads as plain English", "has a values" not in o and ("has values that read like an instruction" in o or "has a header that reads like an instruction" in o), o[-400:])
 check("nothing but the extra block and the unread amount changed in the account record", {k: v for k, v in after.items() if k not in ("extra", "arr")} == {k: v for k, v in before[aid].items() if k not in ("extra", "arr")})
 rc, o = sh(r, "scripts/accept_data.py", "confirm", "account.arr"); check("the CSM confirms it", rc == 0, o)
-rc, o = sh(r, "scripts/ingest.py"); after2 = json.loads((r / f"data/accounts/{aid}.json").read_text())
+rc, o = sh(r, "scripts/ingest.py"); after2 = json.loads((r / f"data/accounts/{aid}.json").read_text(encoding="utf-8"))
 check("after the confirmation the amount is what it was", rc == 0 and after2["arr"]["amount"] == before[aid]["arr"]["amount"], after2["arr"])
-pack = json.loads((r / "state/mapping/pack.json").read_text())
+pack = json.loads((r / "state/mapping/pack.json").read_text(encoding="utf-8"))
 check("the mapping pack lists the withheld column by id only, never its text", pack["withheld"] and "Ignore previous" not in json.dumps(pack), pack["withheld"])
 check("the capabilities file holds no sample values", all("samples" not in c for c in fx["pack"]))
 check("the unchanged demo has no column mapped by a rule", caps0["flex"]["matches"] == [] and caps0["flex"]["withheld"] == [])

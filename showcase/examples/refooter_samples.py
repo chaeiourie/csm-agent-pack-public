@@ -20,15 +20,15 @@ from pptx import Presentation
 ap = argparse.ArgumentParser(); ap.add_argument("--csm", required=True); ap.add_argument("--set", required=True); ap.add_argument("--docs", required=True)
 a = ap.parse_args()
 dests = [ROOT / "showcase/examples/agent_runs" / a.set, ROOT / "docs/samples" / a.docs]
-run = json.loads((dests[0] / "RUN.json").read_text()) if (dests[0] / "RUN.json").is_file() else json.loads((dests[1] / "RUN.json").read_text())
+run = json.loads((dests[0] / "RUN.json").read_text(encoding="utf-8")) if (dests[0] / "RUN.json").is_file() else json.loads((dests[1] / "RUN.json").read_text(encoding="utf-8"))
 names = {d["stem"]: d["name"] for d in run["decks"]}
 def texts(p): return [sh.text_frame.text for s in Presentation(p).slides for sh in s.shapes if sh.has_text_frame and sh.text_frame.text.strip()]
 for stem, cust in names.items():
-    spec_path = dests[0] / "decks" / f"{stem}.deck.json"; spec = json.loads(spec_path.read_text()); old = dests[0] / "decks" / f"{stem}.pptx"
+    spec_path = dests[0] / "decks" / f"{stem}.deck.json"; spec = json.loads(spec_path.read_text(encoding="utf-8")); old = dests[0] / "decks" / f"{stem}.pptx"
     before = texts(old); spec.pop("footer", None)
     foot, why = R.footer_text(spec, {"account_name": cust}, {"csm": {"name": a.csm}})
     if foot is None: sys.exit("; ".join(why))
-    for d in dests: (d / "decks" / f"{stem}.deck.json").write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n")
+    for d in dests: (d / "decks" / f"{stem}.deck.json").write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     R.render(spec, old, theme=R.load_theme()[0], notes=False, footer=foot)
     after = texts(old)
     body = lambda t, f: [x for x in t if x != f and not (x.split(" / ")[0].isdigit() and " / " in x)]

@@ -45,7 +45,7 @@ def problems(day):
         v = load_json(rel.replace(".send_request.json", ".verdict.json"))
         if (v or {}).get("verdict") != "pass": continue      # a draft the verifier did not pass is never offered for sending; its request is inert
         if rv is None: out.append(f"{rel}: no gatekeeper review")
-        elif rv.get("request_sha256") != draft_lib.request_digest(json.loads(p.read_text())): out.append(f"{rel}: the gatekeeper reviewed different text")
+        elif rv.get("request_sha256") != draft_lib.request_digest(json.loads(p.read_text(encoding="utf-8"))): out.append(f"{rel}: the gatekeeper reviewed different text")
     return out
 
 if __name__ == "__main__":

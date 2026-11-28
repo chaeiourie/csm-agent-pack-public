@@ -54,7 +54,7 @@ def priority_of(cases, aid, rid):
 def plan():
     c = cfg(); out = {"date": day(), "enabled": c["enabled"], "accounts": {}, "deferred": 0, "skipped_old": 0, "skipped_scale": 0}
     if not c["enabled"]:
-        (state_dir() / f"{day()}.plan.json").write_text(json.dumps(out, indent=1) + "\n"); print("llm_read is switched off (config llm_read.enabled): nothing read"); return out
+        (state_dir() / f"{day()}.plan.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8"); print("llm_read is switched off (config llm_read.enabled): nothing read"); return out
     accs, cases, seen_ = accounts(), keyword_hits.cases_by_account(), seen()
     cutoff = today() - timedelta(days=c["lookback_days"]); pri = {p.upper() for p in c["scale_ticket_priorities"]}; rows = []
     for aid, a in accs.items():
@@ -73,7 +73,7 @@ def plan():
     rows.sort(key=lambda x: (x[0], -(parse_date(x[2]["date"]).toordinal() if parse_date(x[2]["date"]) else 0), x[1]))
     picked = rows[:c["max_records_per_run"]]; out["deferred"] = len(rows) - len(picked)
     for _, aid, r in picked: out["accounts"].setdefault(aid, []).append(r)
-    (state_dir() / f"{day()}.plan.json").write_text(json.dumps(out, indent=1) + "\n")
+    (state_dir() / f"{day()}.plan.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     n = sum(len(v) for v in out["accounts"].values())
     print(f"llm_read: {n} record(s) to read on {len(out['accounts'])} account(s); {out['deferred']} deferred to the next run (max_records_per_run {c['max_records_per_run']}); "
           f"{out['skipped_old']} older than {c['lookback_days']} day(s) never read; {out['skipped_scale']} scale record(s) not urgent enough to read")
@@ -153,7 +153,7 @@ def cmd_done(aid):
     s = seen(); s.setdefault(aid, [])
     for r in rs:
         if r["record_id"] not in s[aid]: s[aid].append(r["record_id"])
-    (state_dir() / "seen.json").write_text(json.dumps(s, indent=1) + "\n"); print(f"{aid}: {len(rs)} record(s) marked read")
+    (state_dir() / "seen.json").write_text(json.dumps(s, indent=1) + "\n", encoding="utf-8"); print(f"{aid}: {len(rs)} record(s) marked read")
 
 def cmd_status():
     p = load_json(f"state/llm_read/{day()}.plan.json")

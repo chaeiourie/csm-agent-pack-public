@@ -16,16 +16,16 @@ def check(name, ok, detail=""):
 tmp = Path(tempfile.mkdtemp()) / "repo"
 shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__", "deck", "site", "docs", "outbox", "drafts"))
 shutil.rmtree(tmp / "state/account_review", ignore_errors=True); shutil.rmtree(tmp / "signals/review", ignore_errors=True)
-day = json.loads((tmp / "config/company.json").read_text())["today_override"]
+day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
 subprocess.run([sys.executable, "scripts/bootstrap_state.py"], cwd=tmp, capture_output=True, text=True)
 run("scripts/rank_actions.py"); run("scripts/health_status.py")
-rows = lambda p: [json.loads(l) for l in p.read_text().splitlines() if l.strip()] if p.is_file() else []
-health0 = (tmp / f"state/health/{day}.json").read_text(); q0 = json.loads((tmp / "actions/queue.json").read_text())
-accs = {a["account_id"]: a for a in (json.loads(p.read_text()) for p in (tmp / "data/accounts").glob("*.json"))}
+rows = lambda p: [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()] if p.is_file() else []
+health0 = (tmp / f"state/health/{day}.json").read_text(encoding="utf-8"); q0 = json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8"))
+accs = {a["account_id"]: a for a in (json.loads(p.read_text(encoding="utf-8")) for p in (tmp / "data/accounts").glob("*.json"))}
 rc, out = run("scripts/account_review.py", "plan"); check("plan runs", rc == 0, out[-200:])
-plan = json.loads((tmp / f"state/account_review/{day}/plan.json").read_text())["accounts"]
+plan = json.loads((tmp / f"state/account_review/{day}/plan.json").read_text(encoding="utf-8"))["accounts"]
 check("every white-glove account is planned", all(a in plan for a, x in accs.items() if x["segment"] == "white_glove"))
 h = json.loads(health0)["accounts"]
 check("a green scale account is not planned", all(a in plan for a in plan) and not [a for a in plan if accs[a]["segment"] == "scale" and h[a]["status"] == "green"])
@@ -45,11 +45,11 @@ quote = next(t for t in known[rid]["texts"] if len(t.split()) >= 4 and len(t.spl
 good = {"story": "Quiet on the surface, but the customer is asking questions worth a human call.", "main_concern": "No trigger fired; the last call raises a question.", "proposed_status": "yellow",
         "status_reason": "The last customer record shows a question that no threshold covers.", "confidence": "low", "evidence": [{"record_id": rid, "quote": quote}], "what_would_change_my_mind": "A clear answer on the next call.", "originate_action": None}
 def attempt(r, aid=None, **kw):
-    f = tmp / "r.json"; f.write_text(json.dumps({**r, **kw})); return run("scripts/account_review.py", "record", "--account", aid or quiet, str(f))
+    f = tmp / "r.json"; f.write_text(json.dumps({**r, **kw}), encoding="utf-8"); return run("scripts/account_review.py", "record", "--account", aid or quiet, str(f))
 rc, out = attempt(good); check("a review with a verbatim quote is stored", rc == 0 and (tmp / f"state/account_review/{day}/{quiet}.json").is_file(), out[-300:])
-rec = json.loads((tmp / f"state/account_review/{day}/{quiet}.json").read_text())
+rec = json.loads((tmp / f"state/account_review/{day}/{quiet}.json").read_text(encoding="utf-8"))
 check("it records computed and proposed side by side", rec["computed_status"] == h[quiet]["status"] and rec["proposed_status"] == "yellow")
-check("the computed status file is untouched", (tmp / f"state/health/{day}.json").read_text() == health0)
+check("the computed status file is untouched", (tmp / f"state/health/{day}.json").read_text(encoding="utf-8") == health0)
 check("the log of computed vs proposed is kept for tuning", any(x["account_id"] == quiet for x in rows(tmp / "state/account_review/history.jsonl")))
 bad = lambda **kw: attempt(good, **kw)
 rc, out = bad(evidence=[{"record_id": rid, "quote": "They told us they are happy and will renew for five years"}]); check("a quote that is not in the record is refused", rc != 0 and "verbatim" in out, out[-200:])
@@ -71,15 +71,15 @@ check("an action is originated for an account where no trigger fired", rc == 0 a
 srow = rows(tmp / f"signals/review/{day}.jsonl"); check("it is one X-REVIEW row at half weight, downgraded, with evidence", len(srow) == 1 and srow[0]["trigger_id"] == "X-REVIEW" and srow[0]["confidence"] == 0.5 and srow[0]["status"] == "downgraded" and srow[0]["evidence"])
 rc, out = run("scripts/validate.py", f"signals/review/{day}.jsonl"); check("the row validates", rc == 0, out[-200:])
 rc, out = bad(originate_action={"play": play, "severity": "low", "why": "Second look.", "evidence": [{"record_id": rid, "quote": quote}]}); check("a second review replaces the first row, never adds a second", rc == 0 and len(rows(tmp / f"signals/review/{day}.jsonl")) == 1, out[-200:])
-rc, out = run("scripts/rank_actions.py"); q1 = json.loads((tmp / "actions/queue.json").read_text()); mine = [a for a in q1["actions"] if a["account_id"] == quiet and a["trigger_id"] == "X-REVIEW"]
+rc, out = run("scripts/rank_actions.py"); q1 = json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8")); mine = [a for a in q1["actions"] if a["account_id"] == quiet and a["trigger_id"] == "X-REVIEW"]
 check("the ranking turns it into an action like any other", rc == 0 and len(mine) == 1 and mine[0]["agent"] == "account-reviewer" and mine[0]["confidence"] == 0.5 and mine[0]["state"] in ("open", "queued"), out[-300:] + str(mine)[:200])
 check("the other actions are unchanged", {a["action_id"] for a in q0["actions"]} <= {a["action_id"] for a in q1["actions"]})
-rc, out = run("scripts/health_status.py"); check("the computed status is still the same after the action exists", json.loads((tmp / f"state/health/{day}.json").read_text())["accounts"][quiet]["status"] == h[quiet]["status"], out[-200:])
+rc, out = run("scripts/health_status.py"); check("the computed status is still the same after the action exists", json.loads((tmp / f"state/health/{day}.json").read_text(encoding="utf-8"))["accounts"][quiet]["status"] == h[quiet]["status"], out[-200:])
 rc, out = run("scripts/scribe.py", "--dry"); check("the digest lists the review beside the status", "Account reviews" in out and rec["account_name"] in out, out[-300:])
 rc, out = run("scripts/why.py", quiet); check("why shows the review", "Account review" in out and "proposed yellow" in out, out[-300:])
 rc, out = run("scripts/account_review.py", "show"); check("show lists today's reviews", rc == 0 and rec["account_name"] in out, out[-200:])
-ap = tmp / "data/accounts" / f"{quiet}.json"; aj = json.loads(ap.read_text()); aj["csm_notes"] = "Sponsor has been away for three weeks. Steering group meets without us."; ap.write_text(json.dumps(aj))
-rc, out = bad(evidence=[{"record_id": "csm-notes", "quote": "Steering group meets without us."}]); check("the standing note's id csm-notes is a record, and its evidence is not stamped with today's date", rc == 0 and json.loads((tmp / f"state/account_review/{day}/{quiet}.json").read_text())["evidence"][0]["date"] == "not available", out[-300:])
-(tmp / "state").mkdir(exist_ok=True); (tmp / "state/KILL_SWITCH").write_text("x"); rc, out = run("scripts/account_review.py", "plan"); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out, out[-200:]); (tmp / "state/KILL_SWITCH").unlink()
+ap = tmp / "data/accounts" / f"{quiet}.json"; aj = json.loads(ap.read_text(encoding="utf-8")); aj["csm_notes"] = "Sponsor has been away for three weeks. Steering group meets without us."; ap.write_text(json.dumps(aj), encoding="utf-8")
+rc, out = bad(evidence=[{"record_id": "csm-notes", "quote": "Steering group meets without us."}]); check("the standing note's id csm-notes is a record, and its evidence is not stamped with today's date", rc == 0 and json.loads((tmp / f"state/account_review/{day}/{quiet}.json").read_text(encoding="utf-8"))["evidence"][0]["date"] == "not available", out[-300:])
+(tmp / "state").mkdir(exist_ok=True); (tmp / "state/KILL_SWITCH").write_text("x", encoding="utf-8"); rc, out = run("scripts/account_review.py", "plan"); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out, out[-200:]); (tmp / "state/KILL_SWITCH").unlink()
 print("\nall passed" if not fails else f"\n{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)

@@ -35,7 +35,7 @@ MARKET = Path(os.environ.get("SENTINEL_MARKET") or (REPO_ROOT / "config" / "mark
 
 def _company_of(path: Path) -> str | None:
     try:
-        return json.loads(Path(path).read_text()).get("company")
+        return json.loads(Path(path).read_text(encoding="utf-8")).get("company")
     except (OSError, ValueError, AttributeError):
         return None
 

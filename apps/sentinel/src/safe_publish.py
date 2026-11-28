@@ -64,11 +64,11 @@ def run_locks(week: str) -> Locks:
     L = Locks()
     m = mk.load()
     try:
-        ing = json.loads((STATE / "latest_ingest.json").read_text())
+        ing = json.loads((STATE / "latest_ingest.json").read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         ing = {}
     try:
-        w = json.loads((STORE / f"week-of-{week}.week.json").read_text())
+        w = json.loads((STORE / f"week-of-{week}.week.json").read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError) as e:
         w = {}
         L.check(False, "integrity", "week.json was written and stored for this week", str(e))
@@ -131,22 +131,22 @@ def run_locks(week: str) -> Locks:
     L.check(not absent, "structure", "the build produced every required page", ", ".join(absent))
     bad = []
     for p in DIST.rglob("*.html"):
-        h = p.read_text()
+        h = p.read_text(encoding="utf-8")
         if not h.lstrip().lower().startswith("<!doctype html>") or "<title>" not in h or re.search(r"(^|\s)(\*\*|##\s)", re.sub(r"<[^>]+>", " ", h)):
             bad.append(str(p.relative_to(DIST)))
     L.check(not bad, "structure", "every page is well formed (doctype, title, no unrendered Markdown)", ", ".join(bad[:4]))
     try:
-        idx = json.loads((STORE / "weeks.json").read_text())
+        idx = json.loads((STORE / "weeks.json").read_text(encoding="utf-8"))
         weeks = [i["week"] for i in idx]
         L.check(week in weeks and weeks == sorted(weeks, reverse=True), "structure", "the week is in the index, newest first", ", ".join(weeks[:4]))
     except (FileNotFoundError, ValueError) as e:
         L.check(False, "structure", "the week is in the index, newest first", str(e))
     private = [str(p.relative_to(DIST)) for p in DIST.rglob("*") if p.is_file() and (p.suffix in (".json", ".md", ".jsonl", ".log", ".out"))]
     L.check(not private, "structure", "no store file, build log or raw state in the site", ", ".join(private[:4]))
-    robots = (DIST / "robots.txt").read_text() if (DIST / "robots.txt").is_file() else ""
+    robots = (DIST / "robots.txt").read_text(encoding="utf-8") if (DIST / "robots.txt").is_file() else ""
     L.check("Disallow: /" in robots, "structure", "robots.txt keeps the pages out of search engines")
     mgr = list(DIST.rglob("*-manager.html"))
-    linked = [str(p.relative_to(DIST)) for p in DIST.rglob("*.html") if not p.name.endswith("-manager.html") and "-manager.html" in p.read_text()]
+    linked = [str(p.relative_to(DIST)) for p in DIST.rglob("*.html") if not p.name.endswith("-manager.html") and "-manager.html" in p.read_text(encoding="utf-8")]
     if m["brief"]["audience"] == "csm_and_manager":
         L.check(bool(mgr), "structure", "the manager page exists (audience csm_and_manager)")
     else:
@@ -157,7 +157,7 @@ def run_locks(week: str) -> Locks:
     target = (m["brief"].get("publish") or {}).get("target", "none")
     L.check(target in mk.TARGETS, "target", "the publish target is one this engine knows", target)
     # ---------------- presentation
-    html_ = page.read_text() if page.is_file() else ""
+    html_ = page.read_text(encoding="utf-8") if page.is_file() else ""
     unwatched = [p["name"] for p in ((w.get("feeds") or {}).get("pillars") or {}).values() if p.get("status") == "not watched"]
     if "feed_health" not in (w.get("sections_off") or []):
         L.check(all(n in html_ for n in unwatched) and (not unwatched or "not watched" in html_), "presentation", "unwatched pillars are labelled on the page", ", ".join(unwatched))
@@ -183,7 +183,7 @@ def write_check_record(week: str, L: Locks) -> None:
     (STORE / f"week-of-{week}.check.json").write_text(json.dumps({
         "schema": "sentinel.check/1", "week": week, "company": company, "passed": not blocking,
         "checked_at": datetime.now().astimezone().isoformat(timespec="seconds"),
-        "blocking": [f"[{g}] {label}" + (f": {d}" if d else "") for _, g, label, d in blocking]}, indent=1, ensure_ascii=False) + "\n")
+        "blocking": [f"[{g}] {label}" + (f": {d}" if d else "") for _, g, label, d in blocking]}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def main(argv=None) -> int:
@@ -203,7 +203,7 @@ def main(argv=None) -> int:
     if not a.dry_run and not blocking:
         target = (mk.load()["brief"].get("publish") or {}).get("target", "none")
         (STATE / "publish_instruction.json").write_text(json.dumps({"week": a.week, "site": str(DIST), "target": target,
-                                                                    "what": "nothing to publish (target none)" if target == "none" else f"publish {DIST} to {target}"}, indent=1))
+                                                                    "what": "nothing to publish (target none)" if target == "none" else f"publish {DIST} to {target}"}, indent=1), encoding="utf-8")
     return 1 if blocking else 0
 
 

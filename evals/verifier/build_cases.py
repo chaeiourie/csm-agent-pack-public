@@ -59,7 +59,7 @@ def build(OUT=OUT):
              {"heading": "Your team keeps asking how to build crew groups", "bullets": ["The same question has come up several times", "Each time it waited on a ticket"], "chart": None, "notes": "", "evidence": []},
              {"heading": "Three steps cover most crew groups", "bullets": ["Pick the criteria", "Test on a small scope", "Save and reuse"], "chart": None, "notes": "", "evidence": []},
              {"heading": "A short video and a live session will get the team there", "bullets": ["Video: Building crew groups", "A working session with your admin"], "chart": None, "notes": "", "evidence": []}]}
-    (OUT / f"{hill['account_id']}-x06.deck.json").write_text(json.dumps(deck, indent=1) + "\n")
+    (OUT / f"{hill['account_id']}-x06.deck.json").write_text(json.dumps(deck, indent=1) + "\n", encoding="utf-8")
     edu("x06-slide-count-contradiction", add="\n\nI have also put together a four-slide deck you can share with the team.", deck=str(OUT / f"{hill['account_id']}-x06.deck.json"))
     s = S(glass); c = contact(glass)
     write_draft(OUT, "x07-competitor-claim", glass, c["email"], "Comparing work management for your seats",

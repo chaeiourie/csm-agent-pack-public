@@ -45,7 +45,7 @@ def check(name, ok, detail=""):
 def market_copy(change=None) -> Path:
     raw = copy.deepcopy(RAW_M)
     if change: change(raw)
-    p = Path(tempfile.mkdtemp(dir=TMP)) / "market.json"; p.write_text(json.dumps(raw)); return p
+    p = Path(tempfile.mkdtemp(dir=TMP)) / "market.json"; p.write_text(json.dumps(raw), encoding="utf-8"); return p
 
 
 def loaded(change=None):
@@ -69,7 +69,7 @@ def replay(market=None):
 
 
 def week_of(state):
-    return json.loads((Path(state) / WEEK_FILE).read_text())
+    return json.loads((Path(state) / WEEK_FILE).read_text(encoding="utf-8"))
 
 
 def hit(title, vendor="Wrenchly", summary="", role=None, tier=None, published="2026-11-14T09:00:00+00:00"):
@@ -113,20 +113,20 @@ check("every feed is listed with its owner and role (vendors, publications, own 
       {s["role"] for s in mk.all_sources(M)} == {"competitor", "platform", "publication", "self"} and len(mk.all_sources(M)) == 16)
 names = [M["company"]] + [p["name"] for p in M["products"]] + [p.get("short") for p in M["products"]] + [v["name"] for v in M["vendors"]] \
         + [a for v in M["vendors"] for a in v["aliases"] + v["exact_case_aliases"]] + [p["name"] for p in M["publications"]] + [p["name"] for p in M["pillars"]] + M.get("bundles", [])
-code = {p: p.read_text() for d in ("engine", "src") for p in (APP / d).glob("*.py")}
-code.update({p: p.read_text() for p in (APP / "engine").glob("*.sh")})
-code[APP / "run.py"] = (APP / "run.py").read_text(); code[APP / "discover_sources.py"] = (APP / "discover_sources.py").read_text()
+code = {p: p.read_text(encoding="utf-8") for d in ("engine", "src") for p in (APP / d).glob("*.py")}
+code.update({p: p.read_text(encoding="utf-8") for p in (APP / "engine").glob("*.sh")})
+code[APP / "run.py"] = (APP / "run.py").read_text(encoding="utf-8"); code[APP / "discover_sources.py"] = (APP / "discover_sources.py").read_text(encoding="utf-8")
 found = sorted({f"{p.name}: {n}" for p, t in code.items() for n in names if n and len(n) > 3 and re.search(r"(?<![A-Za-z])" + re.escape(n) + r"(?![A-Za-z])", t)})
 check("config-driven: no company, product, pillar, vendor or publication name of the market appears in the engine's code", not found, found[:6])
 check("no handwritten positioning ships: no positioning or battlecard text module exists", not any((APP / "engine" / f).exists() for f in ("battlecards.py", "competitors.py", "battlecard.py")))
 
 # ================================================================ feeds
 print("feeds")
-rss = feeds.parse_feed((RAW / "wrenchly.xml").read_text(), "https://wrenchly.example/")
+rss = feeds.parse_feed((RAW / "wrenchly.xml").read_text(encoding="utf-8"), "https://wrenchly.example/")
 check("RSS: every item with its title, link and an ISO date", len(rss) == 3 and all(i["published"].startswith("2026-") for i in rss) and rss[0]["link"].startswith("https://wrenchly.example/"))
-atom = feeds.parse_feed((RAW / "crewvane.xml").read_text())
+atom = feeds.parse_feed((RAW / "crewvane.xml").read_text(encoding="utf-8"))
 check("Atom: entries with their alternate link and published date", len(atom) == 3 and atom[0]["published"].startswith("2026-11-13") and "/news/per-seat-pricing" in atom[0]["link"])
-idx = feeds.parse_html_index((RAW / "orbitask_changelog.html").read_text(), "https://orbitask.example/changelog")
+idx = feeds.parse_html_index((RAW / "orbitask_changelog.html").read_text(encoding="utf-8"), "https://orbitask.example/changelog")
 check("html_index: dated entries only (an undated link is dropped, never guessed)", [i["title"][:11] for i in idx] == ["Release 4.2", "Release 4.1"] and all(i["published"] for i in idx), idx)
 check("dates: RFC 822, ISO, '12 November 2026' and 'November 12, 2026' all parse; nonsense does not",
       all(feeds.parse_date(s).date().isoformat() == "2026-11-12" for s in ("Thu, 12 Nov 2026 09:00:00 GMT", "2026-11-12T09:00:00Z", "12 November 2026", "November 12, 2026"))
@@ -146,7 +146,7 @@ try:
 finally:
     os.environ.pop("SENTINEL_FETCH_DIR")
 check("stored documents stand in for the network (SENTINEL_FETCH_DIR); an address with none fails like a 404", st_ == "ok:200" and "<rss" in txt and missing)
-check("a page's announced feeds are found (link rel=alternate)", feeds.alternate_links((RAW / "wrenchly_home.html").read_text(), "https://wrenchly.example/") == ["https://wrenchly.example/blog/feed.xml"])
+check("a page's announced feeds are found (link rel=alternate)", feeds.alternate_links((RAW / "wrenchly_home.html").read_text(encoding="utf-8"), "https://wrenchly.example/") == ["https://wrenchly.example/blog/feed.xml"])
 
 # ================================================================ the sweep
 print("sweep")
@@ -156,7 +156,7 @@ try:
     prev = collect.sweep(M, datetime(2026, 11, 9, 2, 40, tzinfo=timezone.utc))
 finally:
     os.environ.pop("SENTINEL_FETCH_DIR")
-seed = json.loads((APP / "seed" / "latest_ingest.json").read_text())
+seed = json.loads((APP / "seed" / "latest_ingest.json").read_text(encoding="utf-8"))
 check("the sweep of the stored raw feeds reproduces seed/latest_ingest.json (same items, vendors and attribution)",
       [(h["vendor"], h["title"], h.get("reported_by")) for h in ing["hits"]] == [(h["vendor"], h["title"], h.get("reported_by")) for h in seed["hits"]] and ing["stats"] == seed["stats"])
 byt = {h["title"]: h for h in ing["hits"]}
@@ -172,7 +172,7 @@ check("items dated after the sweep are dropped and counted (the sweep a week ear
 check("items older than the sweep window are not kept (Tessaloom's August post)", not any(h["vendor"] == "Tessaloom" for h in ing["hits"]))
 dead = [f for f in ing["feeds"] if f["vendor"] == "Deskwhistle"]
 check("an unreachable feed is reported with its reason and the sweep goes on", dead and dead[0]["status"].startswith("error") and ing["stats"]["feeds_ok"] == 15, dead)
-empty = Path(tempfile.mkdtemp(dir=TMP)); (empty / "index.json").write_text("{}")
+empty = Path(tempfile.mkdtemp(dir=TMP)); (empty / "index.json").write_text("{}", encoding="utf-8")
 rc, out = sh([APP / "engine" / "collect.py"], {"SENTINEL_FETCH_DIR": str(empty), "SENTINEL_STATE": str(Path(tempfile.mkdtemp(dir=TMP)))})
 check("when no feed can be read the sweep fails (exit 1) and says the brief is never built on an old sweep", rc == 1 and "never built on an old sweep" in out, out[-200:])
 check("corroboration: two titles telling one story share a story key", collect.story_key("Wrenchly launches offline mode for crews") == collect.story_key("Offline mode for crews: Wrenchly launches"))
@@ -243,7 +243,7 @@ check("wins: a competitor's own flaw and our own new capability; a platform depr
 
 # ================================================================ battlecards
 print("battlecards")
-bat = positioning.build(cards, M, json.loads((APP / "seed" / "positioning_cache.json").read_text()))
+bat = positioning.build(cards, M, json.loads((APP / "seed" / "positioning_cache.json").read_text(encoding="utf-8")))
 allowed = {s["url"] for s in M["positioning_sources"]}
 check("battlecards are built only from the configured positioning pages, each point cited",
       bat["battlecards"] and all(set(b["sources"].values()) <= allowed and all(p["source"] in b["sources"] for p in b["points"]) for b in bat["battlecards"]))
@@ -255,7 +255,7 @@ unread = positioning.build(cards, M, {"pages": {}})
 check("with pages configured but never read: no battlecards and a note on how to fix it", unread["status"] == "unreadable" and not unread["battlecards"] and "--validate" in unread["note"])
 only_name = {"pages": {u: {"paragraphs": ["Tallyroot is a company that Tallyroot people love working at, says Tallyroot."]} for u in allowed}}
 check("a page that only names the company matches nothing", positioning.build(cards, M, only_name)["battlecards"] == [])
-check("positioning paragraphs are read from <p>, <li> and headings", len(positioning.paragraphs((RAW / "tallyroot_dispatch.html").read_text())[1]) == 3)
+check("positioning paragraphs are read from <p>, <li> and headings", len(positioning.paragraphs((RAW / "tallyroot_dispatch.html").read_text(encoding="utf-8"))[1]) == 3)
 
 # ================================================================ the model step and template text
 print("model step and template text")
@@ -267,7 +267,7 @@ os.environ["ANTHROPIC_API_KEY"] = "test-not-a-key"
 try:
     zero = llm.skip_reason(loaded(lambda r_: r_["brief"].__setitem__("monthly_spend_cap_usd", 0)))
     llm.DIR.mkdir(parents=True, exist_ok=True)
-    llm.LEDGER.write_text(json.dumps({"run_at": datetime.now(timezone.utc).isoformat(), "cost_usd": 9.0}) + "\n")
+    llm.LEDGER.write_text(json.dumps({"run_at": datetime.now(timezone.utc).isoformat(), "cost_usd": 9.0}) + "\n", encoding="utf-8")
     capped = llm.skip_reason(M)
     llm.LEDGER.unlink()
 finally:
@@ -312,13 +312,13 @@ check("battlecards in week.json cite only the positioning pages", w["battlecards
 dist = st / "dist"
 check("pages: dashboard, months, month hub, week page, stylesheet, 404 and robots",
       all((dist / p).is_file() for p in ("index.html", "months.html", "2026/11/index.html", "2026/11/week-of-16-november.html", "assets/site.css", "404.html", "robots.txt")))
-page = (dist / "2026/11/week-of-16-november.html").read_text()
+page = (dist / "2026/11/week-of-16-november.html").read_text(encoding="utf-8")
 check("the week page labels template text, shows the unwatched pillar, the battlecards and how it was generated",
       "template text" in page and "not watched" in page and "How this brief was generated" in page and "Answering Wrenchly" in page)
 check("no manager page for a CSM-only audience", not list(dist.rglob("*-manager.html")))
 check("the store has the week file, its Markdown and the index", all((st / "store" / f).is_file() for f in ("week-of-2026-11-16.week.json", "week-of-2026-11-16.md", "weeks.json")))
 
-reg = json.loads((st / "vendor_registry.json").read_text())
+reg = json.loads((st / "vendor_registry.json").read_text(encoding="utf-8"))
 check("vendor_registry.json is derived from the market file each run: every feed, whether it answered, its newest item",
       len(reg["sources"]) == 16 and [s_["vendor"] for s_ in reg["sources"] if not s_["active"]] == ["Deskwhistle"]
       and next(s_ for s_ in reg["sources"] if s_["vendor"] == "Wrenchly")["last_signal"] == "2026-11-12")
@@ -336,7 +336,7 @@ def tampered(fn):
 
 def edit_week(change):
     def fn(s):
-        wk = json.loads((s / WEEK_FILE).read_text()); change(wk); (s / WEEK_FILE).write_text(json.dumps(wk))
+        wk = json.loads((s / WEEK_FILE).read_text(encoding="utf-8")); change(wk); (s / WEEK_FILE).write_text(json.dumps(wk), encoding="utf-8")
     return fn
 
 for name, fn, expect in [
@@ -347,9 +347,9 @@ for name, fn, expect in [
     ("placeholder text", edit_week(lambda wk: wk.__setitem__("headline", "TODO write this")), "FAIL [content] no placeholder text"),
     ("a vendor that is not in config/market.json", edit_week(lambda wk: wk["risks"][0].__setitem__("vendor", "Somebody Else")), "FAIL [content] every vendor in the brief is configured"),
     ("a card missing a guidance field", edit_week(lambda wk: wk["cards"][1].__setitem__("talk_track", "")), "FAIL [content] every card, risk and win has the four guidance fields"),
-    ("a sweep from another week", lambda s: (s / "latest_ingest.json").write_text(json.dumps({**json.loads((s / "latest_ingest.json").read_text()), "run_at": "2026-11-02T02:40:00+00:00"})), "FAIL [integrity] the sweep was run in the week being published"),
-    ("a manager page for a CSM-only audience", lambda s: (s / "dist/2026/11/week-of-16-november-manager.html").write_text("<!doctype html><title>x</title>"), "FAIL [structure] no manager page is built"),
-    ("a stage that failed silently", lambda s: (s / "faults.jsonl").write_text(json.dumps({"at": "x", "where": "collect", "error": "boom"}) + "\n"), "FAIL [integrity] no stage failed silently"),
+    ("a sweep from another week", lambda s: (s / "latest_ingest.json").write_text(json.dumps({**json.loads((s / "latest_ingest.json").read_text(encoding="utf-8")), "run_at": "2026-11-02T02:40:00+00:00"}), encoding="utf-8"), "FAIL [integrity] the sweep was run in the week being published"),
+    ("a manager page for a CSM-only audience", lambda s: (s / "dist/2026/11/week-of-16-november-manager.html").write_text("<!doctype html><title>x</title>", encoding="utf-8"), "FAIL [structure] no manager page is built"),
+    ("a stage that failed silently", lambda s: (s / "faults.jsonl").write_text(json.dumps({"at": "x", "where": "collect", "error": "boom"}) + "\n", encoding="utf-8"), "FAIL [integrity] no stage failed silently"),
     ("a store file copied into the site", lambda s: shutil.copy(s / WEEK_FILE, s / "dist/week.json"), "FAIL [structure] no store file"),
 ]:
     rc_, o_ = tampered(fn)
@@ -364,13 +364,13 @@ def prefs(r_):
 rc, out, s3 = replay(market_copy(prefs))
 w3 = week_of(s3); d3 = s3 / "dist"
 check("sections switched off are empty in week.json and absent from the page; the month view can be off", rc == 0 and w3["risks"] == [] and w3["battlecards"] == []
-      and 'id="risks"' not in (d3 / "2026/11/week-of-16-november.html").read_text() and not (d3 / "months.html").exists() and "risks" in w3["sections_off"], out[-400:])
+      and 'id="risks"' not in (d3 / "2026/11/week-of-16-november.html").read_text(encoding="utf-8") and not (d3 / "months.html").exists() and "risks" in w3["sections_off"], out[-400:])
 check("audience csm_and_manager: a manager page is built and no CSM page links to it",
-      (d3 / "2026/11/week-of-16-november-manager.html").is_file() and not any("-manager.html" in p.read_text() for p in d3.rglob("*.html") if "-manager" not in p.name))
+      (d3 / "2026/11/week-of-16-november-manager.html").is_file() and not any("-manager.html" in p.read_text(encoding="utf-8") for p in d3.rglob("*.html") if "-manager" not in p.name))
 rc, out, s4 = replay(market_copy(lambda r_: r_.__setitem__("positioning_sources", [])))
 w4 = week_of(s4)
 check("no positioning sources: the brief has no battlecards, says so plainly, and still passes", rc == 0 and w4["battlecards"] == [] and "no positioning sources are configured" in w4["battlecards_note"]
-      and "no positioning sources are configured" in (s4 / "dist/2026/11/week-of-16-november.html").read_text(), out[-300:])
+      and "no positioning sources are configured" in (s4 / "dist/2026/11/week-of-16-november.html").read_text(encoding="utf-8"), out[-300:])
 
 print("another company's market: the demo's stored sweep is never used")
 def other_company(r_):
@@ -379,25 +379,25 @@ def other_company(r_):
     r_["_without_feeds"] = [{"name": "Tandemly", "role": "competitor", "pillar": r_["pillars"][0]["id"], "competes_with": ["Pellmoor Core"], "website": ""}]
 oc = market_copy(other_company)
 rc, out, s6 = replay(oc)
-w6 = json.loads((s6 / "week.json").read_text()) if (s6 / "week.json").is_file() else {}
-blob6 = json.dumps(w6) + "".join(p_.read_text() for p_ in (s6 / "dist").rglob("*.html")) if (s6 / "dist").is_dir() else ""
+w6 = json.loads((s6 / "week.json").read_text(encoding="utf-8")) if (s6 / "week.json").is_file() else {}
+blob6 = json.dumps(w6) + "".join(p_.read_text(encoding="utf-8") for p_ in (s6 / "dist").rglob("*.html")) if (s6 / "dist").is_dir() else ""
 check("offline, another company with no stored sweep: no seed file is copied, and nothing of the demo's sweep reaches its week or pages",
       "seeded" not in out and not (s6 / "positioning_cache.json").exists() and w6.get("company") == "Pellmoor Payroll"
       and not [v["name"] for v in M["vendors"] if v["name"] in blob6] and "Tallyroot" not in blob6, out[-500:])
 check("... its week says no source answered, counts are true (0 read), names who is not watched yet, and its publish check fails",
       rc == 1 and "no source answered" in w6.get("headline", "") and w6["stats"]["feeds_ok"] == 0 and w6["feeds"]["live"] == 0 and w6["feeds"]["not_watched_yet"] == ["Tandemly"]
       and not w6["cards"] and "publish check: FAILED" in out, out[-500:])
-rec6 = json.loads((s6 / "store" / f"week-of-{w6.get('week')}.check.json").read_text()) if w6 else {}
+rec6 = json.loads((s6 / "store" / f"week-of-{w6.get('week')}.check.json").read_text(encoding="utf-8")) if w6 else {}
 check("the publish check records its result for the week and the company (store/week-of-<monday>.check.json)", rec6.get("passed") is False and rec6.get("company") == "Pellmoor Payroll" and rec6.get("blocking"), rec6)
 s7 = Path(tempfile.mkdtemp(dir=TMP)); shutil.copytree(APP / "seed", s7, dirs_exist_ok=True)
 rc, out = sh([APP / "run.py", "--check-only", "--offline", "--state", s7], {"SENTINEL_MARKET": str(oc)})
-w7 = json.loads((s7 / "week.json").read_text()) if (s7 / "week.json").is_file() else {}
+w7 = json.loads((s7 / "week.json").read_text(encoding="utf-8")) if (s7 / "week.json").is_file() else {}
 check("a demo sweep left in the state folder is moved aside for another company's market, never replayed for it",
       (s7 / "_other_company").is_dir() and w7.get("company") == "Pellmoor Payroll" and not w7.get("cards") and "moved aside" in out, out[-500:])
 rc, out = sh([APP / "run.py", "--check-only", "--live", "--state", Path(tempfile.mkdtemp(dir=TMP))], {"SENTINEL_MARKET": str(oc)})
 check("live with no feed confirmed: an honest empty week is built (never an old sweep) and its publish check fails", rc == 1 and "no feed is confirmed yet" in out and "publish check: FAILED" in out, out[-400:])
 rc, out, s8 = replay()
-rec8 = json.loads((s8 / "store/week-of-2026-11-16.check.json").read_text())
+rec8 = json.loads((s8 / "store/week-of-2026-11-16.check.json").read_text(encoding="utf-8"))
 check("the demo's replay records a passed check for the demo company", rc == 0 and rec8["passed"] is True and rec8["company"] == M["company"], rec8)
 
 print("model text where it passed its check")
@@ -405,15 +405,15 @@ s5 = Path(tempfile.mkdtemp(dir=TMP)); shutil.copytree(st, s5, dirs_exist_ok=True
 c0 = w["cards"][0]
 (s5 / "llm").mkdir(exist_ok=True)
 (s5 / "llm" / "latest.json").write_text(json.dumps({"week": "2026-11-16", "status": "ok", "calls": 1, "items": {
-    f"card|{c0['vendor']}|{c0['title']}": {"talk_track": f"I saw {c0['vendor']} plans an acquisition [S1].", "sources": {"S1": c0["link"]}}}}))
+    f"card|{c0['vendor']}|{c0['title']}": {"talk_track": f"I saw {c0['vendor']} plans an acquisition [S1].", "sources": {"S1": c0["link"]}}}}), encoding="utf-8")
 rc, out = sh([APP / "engine" / "week_json.py"], {"SENTINEL_STATE": str(s5)})
-w5 = json.loads((s5 / "week.json").read_text())
+w5 = json.loads((s5 / "week.json").read_text(encoding="utf-8"))
 check("model text is used field by field where it exists; the rest stays template and the card is 'mixed'",
       w5["cards"][0]["field_sources"]["talk_track"] == "model" and w5["cards"][0]["field_sources"]["next_step"] == "template" and w5["cards"][0]["text_source"] == "mixed"
       and w5["cards"][1]["text_source"] == "template", out[-300:])
-(s5 / "llm" / "latest.json").write_text(json.dumps({"week": "2026-11-09", "status": "ok", "items": {f"card|{c0['vendor']}|{c0['title']}": {"talk_track": "old [S1]"}}}))
+(s5 / "llm" / "latest.json").write_text(json.dumps({"week": "2026-11-09", "status": "ok", "items": {f"card|{c0['vendor']}|{c0['title']}": {"talk_track": "old [S1]"}}}), encoding="utf-8")
 sh([APP / "engine" / "week_json.py"], {"SENTINEL_STATE": str(s5)})
-check("model output on file for another week is never used", json.loads((s5 / "week.json").read_text())["cards"][0]["text_source"] == "template")
+check("model output on file for another week is never used", json.loads((s5 / "week.json").read_text(encoding="utf-8"))["cards"][0]["text_source"] == "template")
 
 # ================================================================ run.py
 print("run.py")
@@ -455,14 +455,14 @@ check("discovery finds a changelog page as html_index, notes an undated page as 
       rc == 0 and "html_index https://orbitask.example/changelog" in out and "no dated items (not usable)" in out and "Nothing was written" in out, out)
 rc, out = sh([APP / "discover_sources.py", "--vendor", "Nobody", "--site", "https://unreachable.example"], FD)
 check("an unreachable site fails soft: 'could not reach ...; not added', exit 1", rc == 1 and "could not reach https://unreachable.example/" in out and "not added" in out)
-mc = market_copy(); before = mc.read_text()
+mc = market_copy(); before = mc.read_text(encoding="utf-8")
 rc, out = sh([APP / "discover_sources.py", "--vendor", "Orbitask", "--site", "https://orbitask.example", "--add", "https://orbitask.example/rss", "--market", mc], FD)
-check("--add refuses an address that was not found and validated in the same run, and writes nothing", rc == 1 and "not found and validated" in out and mc.read_text() == before)
+check("--add refuses an address that was not found and validated in the same run, and writes nothing", rc == 1 and "not found and validated" in out and mc.read_text(encoding="utf-8") == before)
 rc, out = sh([APP / "discover_sources.py", "--vendor", "Newco", "--site", "https://wrenchly.example", "--add", "https://wrenchly.example/blog/feed.xml", "--market", mc], FD)
-check("--add for a new vendor needs a pillar", "needs --pillar" in out and mc.read_text() == before)
+check("--add for a new vendor needs a pillar", "needs --pillar" in out and mc.read_text(encoding="utf-8") == before)
 rc, out = sh([APP / "discover_sources.py", "--vendor", "Newco", "--site", "https://wrenchly.example", "--add", "https://wrenchly.example/blog/feed.xml",
               "--pillar", "field_ops", "--competes-with", "Tallyroot Dispatch", "--market", mc], FD)
-after = json.loads(mc.read_text())
+after = json.loads(mc.read_text(encoding="utf-8"))
 check("--add after confirmation appends the vendor and the validated feed, and the file stays valid",
       rc == 0 and after["vendors"][-1]["name"] == "Newco" and after["vendors"][-1]["sources"] == [{"kind": "rss", "url": "https://wrenchly.example/blog/feed.xml"}] and mk.problems(after) == [], out)
 

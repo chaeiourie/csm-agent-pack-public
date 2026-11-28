@@ -91,7 +91,7 @@ def small_left(day):
     for kind in ("adoption", "risk"):
         p = ROOT / f"signals/{kind}/{day}.candidates.jsonl"
         if not p.is_file(): continue
-        for line in p.read_text().splitlines():
+        for line in p.read_text(encoding="utf-8").splitlines():
             if not line.strip(): continue
             try: c = json.loads(line)
             except ValueError: continue
@@ -133,7 +133,7 @@ def find(day, mode=None):
 
 def save(run):
     p = _path(run["day"], run["mode"]); p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(run, indent=1) + "\n")
+    p.write_text(json.dumps(run, indent=1) + "\n", encoding="utf-8")
 
 def _ids(mode): return [s[0] for s in MODES[mode]]
 def _rule(mode, step): return next(s[2] for s in MODES[mode] if s[0] == step)

@@ -13,7 +13,7 @@ counter-arguments.
 Usage: python3 scripts/battlecard.py --account <id>     the prep-sheet section for one account (from the current brief)
 """
 import html as _html, re, sys
-from common import ROOT, load_json, flag
+from common import ROOT, load_json, flag, fold_text
 
 LABEL = "Market context from the sentinel brief. Not a fact about this customer. For your preparation, not for customer text."
 FIELDS = ("customer_question", "talk_track", "counter_arguments", "why_it_matters", "next_step", "link", "sources", "source_map", "text_source")
@@ -21,7 +21,7 @@ FYI_LABEL = "Market context from the sentinel brief. Not about any of your custo
 FYI_TITLE = "For your information: this week's market"
 FYI_KIND = {"card": "card", "risk_line": "risk line", "win_line": "win line"}
 FYI_FIELDS = ("customer_question", "why_it_matters", "talk_track", "counter_arguments", "next_step")
-norm = lambda s: re.sub(r"[^a-z0-9]+", " ", str(s or "").lower()).strip()
+norm = fold_text
 
 def _excluded(vendor):
     import brief_match

@@ -10,7 +10,7 @@ fails = []
 def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail and not ok else ""))
     if not ok: fails.append(name)
-def rd(p): return (ROOT / p).read_text()
+def rd(p): return (ROOT / p).read_text(encoding="utf-8")
 
 cl = rd("CLAUDE.md")
 # CLAUDE.md keeps every rule and the first-message greeting; the command list is a pointer
@@ -57,12 +57,12 @@ check("the expansion-scout keeps its derived-trend line", "labelled derived" in 
 # every skill path anyone reads exists, and every skill has a valid header
 refs = set()
 for d in (".claude/agents", ".claude/commands", ".claude/skills"):
-    for f in (ROOT / d).rglob("*.md"): refs |= set(re.findall(r"\.claude/skills/([a-z0-9-]+)/SKILL\.md", f.read_text()))
+    for f in (ROOT / d).rglob("*.md"): refs |= set(re.findall(r"\.claude/skills/([a-z0-9-]+)/SKILL\.md", f.read_text(encoding="utf-8")))
 refs |= set(re.findall(r"\.claude/skills/([a-z0-9-]+)/SKILL\.md", cl))
 check("every skill an agent, command or skill names exists", all((ROOT / ".claude/skills" / r / "SKILL.md").is_file() for r in refs), ", ".join(sorted(r for r in refs if not (ROOT / ".claude/skills" / r / "SKILL.md").is_file())))
 bad = []
 for f in sorted((ROOT / ".claude/skills").glob("*/SKILL.md")):
-    h = f.read_text().split("---")
+    h = f.read_text(encoding="utf-8").split("---")
     m = re.search(r"^name: (.+)$", h[1], re.M) if len(h) > 2 else None
     d = re.search(r"^description: (.+)$", h[1], re.M) if len(h) > 2 else None
     if not (m and d and m.group(1).strip() == f.parent.name and 20 < len(d.group(1)) < 1024): bad.append(f.parent.name)

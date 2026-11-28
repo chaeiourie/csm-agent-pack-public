@@ -28,9 +28,9 @@ def fact(sheet, *needles, kind=None):
 
 def write_draft(folder, name, a, to, subject, body, play, facts, sheet, deck=None, must=None, segment=None, extra=None):
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{a['account_id']}.facts.json").write_text(json.dumps(sheet, indent=1) + "\n")
+    (folder / f"{a['account_id']}.facts.json").write_text(json.dumps(sheet, indent=1) + "\n", encoding="utf-8")
     h = {"to": to, "cc": [], "subject": subject, "account_id": a["account_id"], "action_ids": [f"act-{a['account_id']}-case"], "segment": segment or a["segment"],
          "play": play, "message_class": f"{play}/v1/en", "deck": deck, "facts_used": facts, "web_facts": [], "assumptions": [], "csm_must_check": must or [], **(extra or {})}
     p = folder / f"{a['account_id']}-{name}.md"
-    p.write_text("```json\n" + json.dumps(h, indent=2) + "\n```\n---\n" + body.strip() + "\n")
+    p.write_text("```json\n" + json.dumps(h, indent=2) + "\n```\n---\n" + body.strip() + "\n", encoding="utf-8")
     return p, h

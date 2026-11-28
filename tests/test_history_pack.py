@@ -17,20 +17,20 @@ def check(name, ok, detail=""):
 def run(*args):
     r = subprocess.run([sys.executable, *map(str, args)], cwd=ROOT, capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
-def rows(p): return list(csv.DictReader(Path(p).open(newline="")))
-def head(p): return next(csv.reader(Path(p).open(newline="")))
+def rows(p): return list(csv.DictReader(Path(p).open(newline="", encoding="utf-8")))
+def head(p): return next(csv.reader(Path(p).open(newline="", encoding="utf-8")))
 def tree(base): return {str(p.relative_to(base)): p.read_bytes() for p in sorted(Path(base).rglob("*")) if p.is_file()}
 
 TMP = Path(tempfile.mkdtemp())
-cfg = json.loads((ROOT / "config/company.json").read_text())
+cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
 TODAY = date.fromisoformat(cfg["today_override"])
 def gen(name, shape, seed, *more):
     out = TMP / name; rc, txt = run(GEN, out, "--shape", shape, "--seed", seed, *more); assert rc == 0, txt; return out
-def key(out): return json.loads((out / "ANSWER_KEY.json").read_text())
+def key(out): return json.loads((out / "ANSWER_KEY.json").read_text(encoding="utf-8"))
 
 tab, spl, dly = gen("tab", "tableau", 7), gen("spl", "split", 7), gen("dly", "daily", 7)
 check("three shapes generate", all((p / "ANSWER_KEY.json").is_file() and (p / "README.md").is_file() for p in (tab, spl, dly)))
-check("README says the data is fictional and names seed and shape", all(("fictional" in (p / "README.md").read_text() and "seed 7" in (p / "README.md").read_text()) for p in (tab, spl, dly)))
+check("README says the data is fictional and names seed and shape", all(("fictional" in (p / "README.md").read_text(encoding="utf-8") and "seed 7" in (p / "README.md").read_text(encoding="utf-8")) for p in (tab, spl, dly)))
 
 # ---- deterministic per seed, different across seeds
 again = gen("tab_again", "tableau", 7); other = gen("tab_other", "tableau", 8)
@@ -119,7 +119,7 @@ for name, out, days in (("daily, 21 days", dly, 21), ("daily, 35 days", dly35, 3
           str({x: sc.get(x) for x in ("win_trigger", "win_trigger_when_assessable")}))
 
 # ---- fictional
-src = (ROOT / "tests/test_fictional.py").read_text()
+src = (ROOT / "tests/test_fictional.py").read_text(encoding="utf-8")
 DENY = ast.literal_eval(re.search(r"^DENY = (\[.*?\])", src, re.S | re.M).group(1))
 pat = re.compile(r"(?<![A-Za-z])(" + "|".join(re.escape(d) for d in DENY) + r")(?![A-Za-z])", re.I)
 bad = set(); addrs = set(); urls = set()
@@ -127,20 +127,20 @@ for seed in (1, 2, 3, 7, 11, 42):
     o = gen(f"names{seed}", "split", seed, "--accounts", "40")
     bad |= {a["name"] for a in key(o)["accounts"] if pat.search(a["name"])}
 for p in [q for o in (tab, spl, dly) for q in o.rglob("*") if q.is_file()]:
-    t = p.read_text(); addrs |= set(re.findall(r"[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", t)); urls |= set(re.findall(r"https?://[^\s\"',)]+", t))
+    t = p.read_text(encoding="utf-8"); addrs |= set(re.findall(r"[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", t)); urls |= set(re.findall(r"https?://[^\s\"',)]+", t))
     bad |= {m.group(0) for m in pat.finditer(t)}
 check("no company name or text matches the real-name deny-list (six seeds)", not bad, str(sorted(bad)))
 check("every email and website is on .example", addrs and all(a.endswith(".example") for a in addrs) and all(re.match(r"https?://[^/]*\.example(/|$)", u) for u in urls), str(sorted(addrs)[:3]))
 sfa = rows(spl / "salesforce/accounts.csv")
 check("account ids are 18 characters ending DUMMY; countries are from the base set", all(len(a["Id"]) == 18 and a["Id"].endswith("DUMMY") for a in sfa)
-      and {a["BillingCountry"] for a in sfa} <= {a["BillingCountry"] for a in rows(ROOT / "data/inbox/salesforce/accounts.csv")} | {"Hong Kong"})
+      and {a["BillingCountry"] for a in sfa} <= {a["BillingCountry"] for a in rows(ROOT / "data/inbox/salesforce/accounts.csv")} | set(__import__("re").findall(r'"([A-Za-z ]+)', next(l for l in (ROOT / "scripts/generate_history_pack.py").read_text(encoding="utf-8").splitlines() if l.startswith("COUNTRIES")))))
 
 # ---- the numbers behind each seeded case (tableau shape, several seeds)
 def pct_series(out, aid, sub="tableau"):
     pts = sorted((r["Snapshot Date"], int(r["Activated Seats"]) / int(r["Licensed Seats"]) * 100, int(r["Licensed Seats"])) for r in rows(out / sub / "adoption_daily.csv") if r["Account ID"] == aid)
     return [(date.fromisoformat(d), p, l) for d, p, l in pts]
 TR = {"window_days": 91, "flat_within": 2.0, "sustained_fall_min_points": 5.0, "recovery_min_points": 5.0}
-TR.update({k: v for k, v in (json.loads((ROOT / "config/history.json").read_text()).get("trend", {}) if (ROOT / "config/history.json").is_file() else {}).items() if k in TR})
+TR.update({k: v for k, v in (json.loads((ROOT / "config/history.json").read_text(encoding="utf-8")).get("trend", {}) if (ROOT / "config/history.json").is_file() else {}).items() if k in TR})
 for seed in (7, 8, 9):
     o = tab if seed == 7 else gen(f"tab{seed}", "tableau", seed); k = key(o); c = k["cases"]; asof = None
     tag = f"seed {seed}"
@@ -299,15 +299,15 @@ check("split promoter: not applicable with the reason 'the split shape has no NP
 check("tableau and daily promoter stay applicable (not in not_applicable)", "promoter" not in K["tableau"]["not_applicable"] and "promoter" not in K["daily"]["not_applicable"])
 rc, out = run("scripts/ingest.py", dly / f"day-{last}", "--out", TMP / "acc")
 check("a day folder ingests with scripts/ingest.py --out <tmp>", rc == 0 and len(list((TMP / "acc").glob("*.json"))) == 30, out[-300:])
-rec = json.loads(next((TMP / "acc").glob("*.json")).read_text())
+rec = json.loads(next((TMP / "acc").glob("*.json")).read_text(encoding="utf-8"))
 check("the ingested record has telemetry, tickets, open CTAs and a timeline", rec["telemetry"]["history"] and rec["tickets"] is not None and rec["open_ctas"] is not None and rec["timeline"])
 rc, out = run("scripts/ingest.py", dly / dd[0].name, "--out", TMP / "acc2"); check("the first day folder ingests too", rc == 0, out[-200:])
 
 # ---- refusals
 rc, out = run(GEN, ROOT / "data/inbox", "--shape", "tableau", "--seed", 1); check("refuses data/inbox", rc != 0 and "refused" in out, out[-200:])
 rc, out = run(GEN, ROOT / "data/inbox/sub", "--shape", "tableau", "--seed", 1); check("refuses a folder inside data/inbox", rc != 0 and "refused" in out and not (ROOT / "data/inbox/sub").exists(), out[-200:])
-busy = TMP / "busy"; busy.mkdir(); (busy / "mine.txt").write_text("keep")
-rc, out = run(GEN, busy, "--shape", "tableau", "--seed", 1); check("refuses a non-empty folder without an ANSWER_KEY.json and leaves it alone", rc != 0 and (busy / "mine.txt").read_text() == "keep" and not (busy / "tableau").exists(), out[-200:])
+busy = TMP / "busy"; busy.mkdir(); (busy / "mine.txt").write_text("keep", encoding="utf-8")
+rc, out = run(GEN, busy, "--shape", "tableau", "--seed", 1); check("refuses a non-empty folder without an ANSWER_KEY.json and leaves it alone", rc != 0 and (busy / "mine.txt").read_text(encoding="utf-8") == "keep" and not (busy / "tableau").exists(), out[-200:])
 rc, out = run(GEN, tab, "--shape", "tableau", "--seed", 7); check("an earlier pack (with ANSWER_KEY.json) may be regenerated, identically", rc == 0 and tree(tab) == tree(again))
 rc, out = run(GEN, TMP / "few", "--shape", "tableau", "--seed", 1, "--accounts", 10); check("refuses too few accounts to keep five controls", rc != 0 and "controls" in out)
 rc, out = run(GEN, TMP / "min24", "--shape", "tableau", "--seed", 1, "--accounts", 24)

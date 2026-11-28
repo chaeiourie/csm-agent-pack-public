@@ -81,7 +81,7 @@ def _brand_overlay(t, p):
     if src == "user_guide" and t.get("brand_guide"):
         g = ROOT / t["brand_guide"]
         if g.suffix.lower() == ".json" and g.is_file():
-            try: guide = json.loads(g.read_text())
+            try: guide = json.loads(g.read_text(encoding="utf-8"))
             except ValueError: guide = None
             if guide is not None: return {k: guide[k] for k in ("fonts", "colours", "accent") if isinstance(guide.get(k), dict)} | {"layout": LAYOUT | (t.get("default") or {}).get("layout", {})}, None
         note_extra = "the guide is not a JSON file the renderer can read (a PDF or image is applied in Canva by the CSM)" if g.is_file() else "the guide file is missing"
@@ -94,7 +94,7 @@ def load_theme(path=None):
     p = Path(path) if path else ROOT / THEME
     if not p.is_file(): return DEFAULT_THEME, f"deck theme {p.name} not found: using the default look"
     try:
-        t = json.loads(p.read_text()); ov, bnote = _brand_overlay(t, p); t = {**t, **{k: v for k, v in ov.items() if not k.startswith("_") and k != "values_status"}}; th = {k: ({**DEFAULT_THEME[k], **(t.get(k) or {})} if isinstance(DEFAULT_THEME[k], dict) else t.get(k, DEFAULT_THEME[k])) for k in DEFAULT_THEME}
+        t = json.loads(p.read_text(encoding="utf-8")); ov, bnote = _brand_overlay(t, p); t = {**t, **{k: v for k, v in ov.items() if not k.startswith("_") and k != "values_status"}}; th = {k: ({**DEFAULT_THEME[k], **(t.get(k) or {})} if isinstance(DEFAULT_THEME[k], dict) else t.get(k, DEFAULT_THEME[k])) for k in DEFAULT_THEME}
         bad = [f"fonts.{k}" for k, v in th["fonts"].items() if not isinstance(v, str) or not v.strip()] + [f"colours.{k}" for k, v in th["colours"].items() if not HEX.match(str(v))] \
             + [f"accent.{k}" for k, v in th["accent"].items() if not HEX.match(str(v))] + (["footer"] if not isinstance(th["footer"], str) else []) \
             + (["template"] if th["template"] is not None and not isinstance(th["template"], str) else [])
@@ -156,10 +156,10 @@ def render(spec, dest, account_name=None, theme=None, notes=True):
 
 if __name__ == "__main__":
     if len(sys.argv) != 2: sys.exit("usage: render_deck.py <deck.json>")
-    src = Path(sys.argv[1]).resolve(); spec = json.loads(src.read_text())
+    src = Path(sys.argv[1]).resolve(); spec = json.loads(src.read_text(encoding="utf-8"))
     day = re.search(r"\d{4}-\d{2}-\d{2}", str(src)); aid = spec.get("account_id")
     sheet_path = ROOT / f"drafts/{day.group(0) if day else ''}/{aid}.facts.json"
-    sheet = json.loads(sheet_path.read_text()) if sheet_path.is_file() else None
+    sheet = json.loads(sheet_path.read_text(encoding="utf-8")) if sheet_path.is_file() else None
     if sheet is None: sys.exit(f"STOP: fact sheet {sheet_path.relative_to(ROOT)} not found; run scripts/fact_sheet.py --account {aid} first")
     risk = growth_closed(sheet)
     bad = problems(spec, sheet, risk)

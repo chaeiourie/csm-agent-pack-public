@@ -18,9 +18,9 @@ def check(name, ok, detail=""):
 
 final_file = sorted(p for p in (ROOT / "signals/adoption").glob("*.jsonl") if ".candidates" not in p.name)[-1]
 cand_file = final_file.with_name(final_file.stem + ".candidates.jsonl")
-load = lambda p: {s["signal_id"]: s for s in map(json.loads, p.read_text().splitlines()) if s["trigger_id"] not in ("X-NEW", "X-INJECTION")}
+load = lambda p: {s["signal_id"]: s for s in map(json.loads, p.read_text(encoding="utf-8").splitlines()) if s["trigger_id"] not in ("X-NEW", "X-INJECTION")}
 final, cands = load(final_file), load(cand_file)
-key = json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text())["scenarios"]
+key = json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text(encoding="utf-8"))["scenarios"]
 rank = ["info", "low", "medium", "high"]
 
 check("every candidate appears in the final file", set(cands) <= set(final), str(set(cands) - set(final)))
@@ -37,7 +37,7 @@ def allowed(i):
     """Numbers the agent may quote: any candidate for the same account, that account's metrics file, and its record."""
     aid = cands[i]["account_id"]
     text = "".join(json.dumps(c) for c in cands.values() if c["account_id"] == aid)
-    return nums(text + (ROOT / "data/metrics" / f"{aid}.json").read_text() + (ROOT / "data/accounts" / f"{aid}.json").read_text())
+    return nums(text + (ROOT / "data/metrics" / f"{aid}.json").read_text(encoding="utf-8") + (ROOT / "data/accounts" / f"{aid}.json").read_text(encoding="utf-8"))
 drift = {i: sorted(nums(final[i]["summary"]) - allowed(i)) for i in cands if i in final and nums(final[i]["summary"]) - allowed(i)}
 check("rewritten summaries contain no number that is absent from the script's output and the account's data", not drift, str(drift))
 

@@ -26,10 +26,10 @@ import atexit; atexit.register(lambda: [f.write_bytes(b) for f, b in _kept.items
 rc, out = run("scripts/compute_risk.py", "candidates", "--force"); check("risk candidates run", rc == 0, out)
 cand_file = sorted((ROOT / "signals/risk").glob("*.candidates.jsonl"))[-1]
 rc, v = run("scripts/validate.py", str(cand_file)); check("every risk candidate passes validation", rc == 0, v)
-cands = [json.loads(l) for l in cand_file.read_text().splitlines()]
+cands = [json.loads(l) for l in cand_file.read_text(encoding="utf-8").splitlines()]
 fired = {}
 for c in cands: fired.setdefault(c["account_id"], {}).setdefault(c["trigger_id"], []).append(c)
-key = {s["scenario"]: s for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text())["scenarios"]}
+key = {s["scenario"]: s for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text(encoding="utf-8"))["scenarios"]}
 
 for s in key.values():
     got = fired.get(s["account_id"], {})
@@ -147,7 +147,7 @@ check("brief: the by-vendor view lists each vendor once with the accounts it tou
 check("brief: a vendor missing from the competitor list is flagged as not known", brief_match.competitor("Some New Vendor", cfg) is None and brief_match.competitor("Moorwatch", cfg)["name"] == "Brightmoor")
 check("real feed: a card with no tests raises nothing", not brief_match.matches({"competitors_present": ["Wrenchly"], "products_owned": []}, cfg, real))
 import fetch_brief
-check("fetch_brief: a file in the sentinel's schema has no problems", fetch_brief.problems(json.loads((ROOT / "data/inbox/brief/week.json").read_text()), "sentinel.week/1") == [])
+check("fetch_brief: a file in the sentinel's schema has no problems", fetch_brief.problems(json.loads((ROOT / "data/inbox/brief/week.json").read_text(encoding="utf-8")), "sentinel.week/1") == [])
 check("fetch_brief: a changed schema or a card missing its tests is reported, not copied", len(fetch_brief.problems({"schema": "other", "week": "2026-11-09", "cards": [{"vendor": "x", "title": "t", "modules": []}]}, "sentinel.week/1")) == 2)
 
 # validate.py carries the evals' number rule, so the daily "send it back once" step catches a summary with an invented number
@@ -158,9 +158,9 @@ for kind in ("risk", "adoption", "expansion"):
     (d / stored.name).write_bytes(_kept[stored]); shutil.copy(stored.with_name(stored.stem + ".candidates.jsonl"), d / (stored.stem + ".candidates.jsonl"))
     f = d / stored.name
     check(f"validate: the stored {kind} file passes the number rule", validate.main([str(f)]) == 0)
-    rows = [json.loads(l) for l in f.read_text().splitlines() if l.strip()]
+    rows = [json.loads(l) for l in f.read_text(encoding="utf-8").splitlines() if l.strip()]
     rows[0]["summary"] += " About 987654 staff were mentioned."
-    f.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    f.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     check(f"validate: a {kind} summary with a number absent from the data is refused", validate.main([str(f)]) == 1)
 
 print(f"\n{len(fails)} failed" if fails else "\nall passed")

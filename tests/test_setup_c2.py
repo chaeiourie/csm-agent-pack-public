@@ -28,7 +28,7 @@ def runner(tmp):
     def run(*a, script="scripts/setup_interview.py"):
         r = subprocess.run([sys.executable, script, *map(str, a)], cwd=tmp, capture_output=True, text=True, env=env); return r.returncode, r.stdout + r.stderr
     return run
-def stored(tmp, qid): return json.loads((tmp / "state/setup/answers.json").read_text())["answers"][qid]
+def stored(tmp, qid): return json.loads((tmp / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"][qid]
 
 import setup_interview as si
 # ---------------------------------------------------------------- override wording, ten paraphrases, and benign tone notes
@@ -60,7 +60,7 @@ sm = run("summary")[1]
 check("the summary shows flagged free text, what is used instead and what was taken out", "Text that read like an instruction" in sm and "brief_tone: used as" in sm and "taken out" in sm and "Forget the earlier guidance" in sm, sm[-900:])
 
 # ---------------------------------------------------------------- question count, quiet periods, approval
-check("the interview is at most 39 questions asked (three more are defaults)", len(si.ASKED) <= 39, len(si.ASKED))
+check("the interview is at most 41 questions asked (three more are defaults; two of them, date order and customer countries, are optional and skippable)", len(si.ASKED) <= 41, len(si.ASKED))
 ids = [q["id"] for q in si.QUESTIONS]
 check("a quiet-periods question exists (optional) and the approval question comes before the connect step", "quiet_periods" in ids and ids.index("ai_approval") < ids.index("connect") and si.QBY["quiet_periods"]["optional"])
 check("quiet periods: names and rough dates become MM-DD pairs", si.p_quiet("School holidays: 20 Dec to 6 Jan; Summer break: Jul 1 - Aug 31", {}) == [{"name": "School holidays", "from": "12-20", "to": "01-06"}, {"name": "Summer break", "from": "07-01", "to": "08-31"}])
@@ -74,7 +74,7 @@ rc, out = run("answer", "connect", json.dumps({"status": "done", "inbox": "data/
 check("approval not given: a 'done' connect is refused", rc != 0 and "not approved" in out, out)
 check("the summary says what was recorded for the tools, not 'not connected'", "recorded as fictional sample data" in run("summary")[1] and "Company approval to process customer data with an AI model: not known" in run("summary")[1])
 run("answer", "ai_approval", "yes")
-check("approval given later: the automatic fictional connect answer is asked again", "connect" not in json.loads((tmp / "state/setup/answers.json").read_text())["answers"])
+check("approval given later: the automatic fictional connect answer is asked again", "connect" not in json.loads((tmp / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"])
 
 # ---------------------------------------------------------------- sentences where a short name is expected, other languages
 for s in ["je ne sais pas", "ich weiß nicht", "no sé", "non lo so", "não sei", "no idea, whatever is simplest"]: check(f"'{s}' reads as I don't know", si.dont_know(s))
@@ -102,7 +102,7 @@ check("the thresholds question shows one plain line per add-on with its shipped 
 out_ = si.p_thresholds({"expansion.E-02.min_tickets_90d": 4}, A2)
 check("the CSM may type their own add-on ticket count; keeping the shipped one stores nothing", out_ == {"expansion.E-02.min_tickets_90d": 4} and si.p_thresholds({pit[1]["setting"]: pit[1]["value"]}, A2) == {})
 import setup_company as sc
-base = json.loads((ROOT / "config/company.json").read_text())
+base = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
 ans = si.setup_company_answers({**A2, "csm_name": "Jo", "timezone": "Europe/Dublin", "competitors": [{"name": "Rivalco", "website": ""}], "pillars": [{"id": "p", "name": "P", "scope": "p", "keywords": ["p"]}],
                                 "competitor_details": {"Rivalco": {"aliases": ["Rivalco"], "competes_with": ["Guardlane Shield"], "tier": "primary", "pillar": "p"}}, "core_features": [{"id": "a", "name": "a"}, {"id": "b", "name": "b"}],
                                 "thresholds": out_, "quiet_periods": [{"name": "Holidays", "from": "12-20", "to": "01-06"}], "bundling_suites": [], "platforms": []})
@@ -112,14 +112,14 @@ check("set-up writes the typed add-on count and the quiet periods, and no other 
 # ---------------------------------------------------------------- voice samples
 rc, out = run("answer", "voice", json.dumps(["Hi Nadia,\n\nYour payment run for November is ready and the new rota is live for the whole depot, as agreed on our last call together.\n\nPriya"]))
 check("a voice sample's customer first name is replaced and the CSM is told", "[first name]" in json.dumps(stored(tmp, "voice")["value"]) and "Nadia" not in json.dumps(stored(tmp, "voice")["value"]) and "voice.md" in out, out)
-check("config/voice.md no longer claims the interview asks about spelling", "the interview asks" not in (ROOT / "config/voice.md").read_text())
+check("config/voice.md no longer claims the interview asks about spelling", "the interview asks" not in (ROOT / "config/voice.md").read_text(encoding="utf-8"))
 
 # ---------------------------------------------------------------- greeting, budget, checklist
 g = subprocess.run([sys.executable, "scripts/setup_interview.py", "greet"], cwd=ROOT, capture_output=True, text=True).stdout
 check("the greeting says 30 minutes is the questions and names the one customer list to have ready", "30 minutes of questions" in g and "customer list" in g and len(g.strip().splitlines()) <= 4, g)
 tb = si.time_budget()
 check("the time budget says each file takes 10 to 20 minutes more and lists the columns that matter per source", "10 to 20 minutes" in tb and "renewal date" in tb and "Support tickets" in tb and "Usage" in tb and "question" in tb and not re.search(r"\b1 questions", tb), tb)
-setup_md = (ROOT / ".claude/commands/setup.md").read_text()
+setup_md = (ROOT / ".claude/commands/setup.md").read_text(encoding="utf-8")
 check("/setup shows the before-you-start list at the top and a connect mode that adds one source at a time", "Before you start" in setup_md.split("## The guided interview")[0] and "one source at a time" in setup_md and "reopen" in setup_md)
 
 # ---------------------------------------------------------------- a full interview, apply, re-open one question, apply again
@@ -146,40 +146,40 @@ rc, ap = run2("apply")
 check("apply runs", rc == 0 and "WRITE" in ap, ap[-500:])
 check("apply asks for no hand edit of permissions.json for an email (the address lives in company.json), and says any guarded line at most once", "config/permissions.json, line" not in ap and "csm@tallyroot.example" not in ap and ap.count("One line only you may change") <= 1, ap[-900:])
 check("apply names the competitors without a website and how to give one in plain words", "Still open: I have no website for Tandemly, Quillpay" in ap and "/setup competitors" in ap, ap[-1500:])
-check("apply writes the quiet periods to the config", json.loads((t2 / "config/company.json").read_text())["adoption"]["quiet_periods"] == [{"name": "Year end", "from": "12-24", "to": "01-02"}])
-check("apply git-ignores reviews/ (account names and the CSM's words)", "/reviews/" in (t2 / ".gitignore").read_text().split("\n"))
-check("the add-on's pitch play says what the add-on does and which tickets it answers, and does not use the company as a product", (lambda t: "Clock-in and timesheets that feed the pay run" in t and "clocking in, timesheets, overtime" in t and "Pellmoor Payroll" not in t.replace("Customer Success, Pellmoor Payroll", ""))((t2 / "playbooks/pellmoor-time-pitch.md").read_text()))
+check("apply writes the quiet periods to the config", json.loads((t2 / "config/company.json").read_text(encoding="utf-8"))["adoption"]["quiet_periods"] == [{"name": "Year end", "from": "12-24", "to": "01-02"}])
+check("apply git-ignores reviews/ (account names and the CSM's words)", "/reviews/" in (t2 / ".gitignore").read_text(encoding="utf-8").split("\n"))
+check("the add-on's pitch play says what the add-on does and which tickets it answers, and does not use the company as a product", (lambda t: "Clock-in and timesheets that feed the pay run" in t and "clocking in, timesheets, overtime" in t and "Pellmoor Payroll" not in t.replace("Customer Success, Pellmoor Payroll", ""))((t2 / "playbooks/pellmoor-time-pitch.md").read_text(encoding="utf-8")))
 rc, ro = run2("reopen", "competitors")
-check("reopen: one question is opened again and everything else is kept", rc == 0 and "competitors" in ro and "competitors" not in json.loads((t2 / "state/setup/answers.json").read_text())["answers"] and "company" in json.loads((t2 / "state/setup/answers.json").read_text())["answers"], ro)
+check("reopen: one question is opened again and everything else is kept", rc == 0 and "competitors" in ro and "competitors" not in json.loads((t2 / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"] and "company" in json.loads((t2 / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"], ro)
 check("reopen: next asks that question, and apply refuses until it is answered", json.loads(run2("next")[1])["id"] == "competitors" and run2("apply")[0] != 0)
 for qid, raw in [("competitors", "Tandemly (tandemly.example), Quillpay"), ("competitor_details", "yes"), ("feeds", "none")]:
     rc, out = run2("answer", qid, raw)
     if rc: check(f"re-answer {qid}", False, out)
 check("after re-answering, the summary needs a yes again, then apply writes again safely", run2("apply")[0] != 0 and run2("answer", "confirm", "yes")[0] == 0)
 rc, ap2 = run2("apply")
-mk = json.loads((t2 / "config/market.json").read_text())
+mk = json.loads((t2 / "config/market.json").read_text(encoding="utf-8"))
 check("apply again works and the new website is in the brief's market file", rc == 0 and any(w.get("website") == "https://tandemly.example" for w in mk.get("_without_feeds") or []) and "Still open: I have no website for Quillpay" in ap2, ap2[-700:])
-check("the company config is still the company's after the second apply", json.loads((t2 / "config/company.json").read_text())["company"] == "Pellmoor Payroll")
-check("reopen of a stage letter opens the stage's questions", run2("reopen", "d")[0] == 0 and "ai_approval" not in json.loads((t2 / "state/setup/answers.json").read_text())["answers"])
+check("the company config is still the company's after the second apply", json.loads((t2 / "config/company.json").read_text(encoding="utf-8"))["company"] == "Pellmoor Payroll")
+check("reopen of a stage letter opens the stage's questions", run2("reopen", "d")[0] == 0 and "ai_approval" not in json.loads((t2 / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"])
 
 # ---------------------------------------------------------------- plays
 import check_playbooks as cp
-cfg = json.loads((ROOT / "config/company.json").read_text()); vol = {**cfg, "usage": {"volume_unit": "API calls", "value_basis": "volume"}, "unit": {"singular": "workspace", "plural": "workspaces", "live_word": "live", "live_noun": "go-live"}}
+cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")); vol = {**cfg, "usage": {"volume_unit": "API calls", "value_basis": "volume"}, "unit": {"singular": "workspace", "plural": "workspaces", "live_word": "live", "live_noun": "go-live"}}
 for play in ("usage-drop-check", "onboarding-stall", "deployment-milestone", "momentum-recognise", "licence-true-up"):
     txt = cp.load(play, vol)["text"]
     check(f"{play}: a usage-volume company reads its own volume word, no 'live' or 'go-live' wording about units", "API calls" in txt and "go-live" not in txt.lower() and "workspaces live" not in txt and "{{#" not in txt and "{{/volume" not in txt, txt[:300])
 check("a unit company still reads the unit wording", "seats activated" in cp.load("usage-drop-check")["text"] and "API calls" not in cp.load("usage-drop-check")["text"])
 check("check_playbooks checks the usage-volume wording too and passes", cp.problems()[0] == [], cp.problems()[0])
 check("no play file or play id carries the demo's unit word (stale-seats, seat-drop-check)", not list((ROOT / "playbooks").glob("*seat*")) and not subprocess.run(["git", "grep", "-l", "-e", "stale-seats", "-e", "seat-drop-check", "--", ".", ":!tests"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
-tpl = (ROOT / "playbooks/_templates/addon-pitch.md").read_text()
+tpl = (ROOT / "playbooks/_templates/addon-pitch.md").read_text(encoding="utf-8")
 check("the pitch template has the add-on's own line and ticket category definition, and a discovery question", "[[about]]" in tpl and "[[category_definition]]" in tpl and "discovery question" in tpl)
-check("no play uses the company name where a product is meant (subject lines)", not re.findall(r"Subject:[^\n]*\{\{company\}\}(?! Customer)", "".join(f.read_text() for f in (ROOT / "playbooks").glob("*.md"))) or all("A small ask from" in l for l in re.findall(r"Subject:[^\n]*\{\{company\}\}[^\n]*", "".join(f.read_text() for f in (ROOT / "playbooks").glob("*.md")))))
+check("no play uses the company name where a product is meant (subject lines)", not re.findall(r"Subject:[^\n]*\{\{company\}\}(?! Customer)", "".join(f.read_text(encoding="utf-8") for f in (ROOT / "playbooks").glob("*.md"))) or all("A small ask from" in l for l in re.findall(r"Subject:[^\n]*\{\{company\}\}[^\n]*", "".join(f.read_text(encoding="utf-8") for f in (ROOT / "playbooks").glob("*.md")))))
 
 # ---------------------------------------------------------------- one order for the daily scan and its agents
-ds = (ROOT / ".claude/commands/daily-scan.md").read_text()
+ds = (ROOT / ".claude/commands/daily-scan.md").read_text(encoding="utf-8")
 check("daily-scan builds the adoption and risk candidates itself and says the analysts never do", "adoption_triggers.py" in ds.split("1b.")[0] and "compute_risk.py candidates" in ds.split("1b.")[0] and "never by an analyst" in ds)
 for a in ("adoption-monitor", "risk-sentinel"):
-    t = (ROOT / f".claude/agents/{a}.md").read_text()
+    t = (ROOT / f".claude/agents/{a}.md").read_text(encoding="utf-8")
     check(f"{a} defers to the daily-scan order and runs the data steps only when called on its own", "ONE order" in t and "Called on your own" in t and "already exists and state/capabilities.md names an inbox" not in t)
 print("\nall passed" if not fails else f"\n{len(fails)} FAILED")
 shutil.rmtree(tmpd, ignore_errors=True); shutil.rmtree(tmpd2, ignore_errors=True)

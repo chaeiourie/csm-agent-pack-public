@@ -55,7 +55,7 @@ for d in ("scripts", "config", "schemas", "playbooks", "data/inbox"):
 (tmp / "tests").mkdir(); shutil.copy(ROOT / "tests/analyst_stub.py", tmp / "tests/analyst_stub.py")
 
 # ---- the other company: config
-cfg = json.loads((tmp / "config/company.json").read_text())
+cfg = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))
 cfg = swap_values(cfg)
 cfg["unit"] = {"singular": "device", "plural": "devices", "live_word": "enrolled", "live_noun": "enrolment"}
 cfg["products"]["addons"] = ["Brightwell Shield"]
@@ -63,13 +63,13 @@ cfg["adoption"]["expiring_dependencies"] = []
 cfg["expansion"]["E-02"]["play"] = "shield-pitch"
 cfg["expansion"].pop("E-03")
 for c in cfg["competitors"]: c["competes_with"] = [p for p in c["competes_with"] if p != "Brightwell Insight"]
-(tmp / "config/company.json").write_text(json.dumps(cfg, indent=1))
-(tmp / "config/resources.json").write_text(swap(json.dumps(swap_values(json.loads((tmp / "config/resources.json").read_text())), indent=1)))
+(tmp / "config/company.json").write_text(json.dumps(cfg, indent=1), encoding="utf-8")
+(tmp / "config/resources.json").write_text(swap(json.dumps(swap_values(json.loads((tmp / "config/resources.json").read_text(encoding="utf-8"))), indent=1)), encoding="utf-8")
 (tmp / "playbooks/access-pitch.md").rename(tmp / "playbooks/shield-pitch.md"); (tmp / "playbooks/assure-pitch.md").unlink()
-(tmp / "playbooks/shield-pitch.md").write_text((tmp / "playbooks/shield-pitch.md").read_text().replace("# access-pitch:", "# shield-pitch:", 1))
+(tmp / "playbooks/shield-pitch.md").write_text((tmp / "playbooks/shield-pitch.md").read_text(encoding="utf-8").replace("# access-pitch:", "# shield-pitch:", 1), encoding="utf-8")
 # ---- the other company: exports (same accounts, relabelled; headers included)
 for p in sorted((tmp / "data/inbox").rglob("*")):
-    if p.is_file() and p.suffix in (".csv", ".txt", ".json"): p.write_text(swap(p.read_text()))
+    if p.is_file() and p.suffix in (".csv", ".txt", ".json"): p.write_text(swap(p.read_text(encoding="utf-8")), encoding="utf-8")
 (tmp / "data/inbox/telemetry/seat_counts.csv").rename(tmp / "data/inbox/telemetry/device_counts.csv")
 day = cfg["today_override"]
 
@@ -81,23 +81,23 @@ def step(label, script, *args, ok=True):
     check(f"pipeline: {label} runs on the other company's data", (rc == 0) == ok, out[-400:]); return out
 
 step("ingest", "ingest.py"); step("metrics", "compute_metrics.py"); step("trends", "compute_trends.py"); step("trend candidates", "trend_triggers.py"); step("account memory", "account_history.py")
-caps = json.loads((tmp / "state/capabilities.json").read_text())
+caps = json.loads((tmp / "state/capabilities.json").read_text(encoding="utf-8"))
 ids = {u["id"]: u for u in caps["use_cases"]}
 check("the company with no expiring credentials has no A-14, A-15 or A-16 use case", not ({"A-14", "A-15", "A-16"} & set(ids)))
-check("the telemetry columns named devices and enrolled map to the canonical fields", all(f in json.loads((tmp / "state/capabilities.json").read_text())["sources"]["telemetry"]["fields"] and caps["sources"]["telemetry"]["fields"][f]["present"] for f in ("licensed", "activated")))
+check("the telemetry columns named devices and enrolled map to the canonical fields", all(f in json.loads((tmp / "state/capabilities.json").read_text(encoding="utf-8"))["sources"]["telemetry"]["fields"] and caps["sources"]["telemetry"]["fields"][f]["present"] for f in ("licensed", "activated")))
 step("adoption candidates", "adoption_triggers.py", "--force"); step("risk candidates", "compute_risk.py", "candidates", "--force")
 step("ticket labels", "cluster_tickets.py", "prelabel"); step("expansion candidates", "expansion_triggers.py", "--force")
 step("win candidates", "win_triggers.py"); step("quiet-risk candidates", "quiet_risk.py")
 for k in ("adoption", "risk", "expansion"): run("presettle.py", k)
 import analyst_stub; analyst_stub.stand_in(tmp)
-sigs = {k: [json.loads(l) for l in (tmp / f"signals/{k}/{day}.candidates.jsonl").read_text().splitlines() if l.strip()] for k in ("adoption", "risk", "expansion")}
+sigs = {k: [json.loads(l) for l in (tmp / f"signals/{k}/{day}.candidates.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()] for k in ("adoption", "risk", "expansion")}
 check("the adoption triggers fire with the other company's words (devices, enrolment)", any("device" in s["summary"] and "enrol" in s["summary"].lower() for s in sigs["adoption"]), str([s["summary"] for s in sigs["adoption"]][:3]))
 check("no expiring-credential trigger fires for a company that has none", not any(s["trigger_id"] in ("A-14", "A-15", "A-16") for s in sigs["adoption"]))
 check("E-02 names the one add-on and its play from config; there is no E-03", any(s["trigger_id"] == "E-02" and s["product"] == "Brightwell Shield" and s["recommended_play"] == "shield-pitch" for s in sigs["expansion"]) and not any(s["trigger_id"] == "E-03" for s in sigs["expansion"]), str({s["trigger_id"] for s in sigs["expansion"]}))
 step("risk score", "compute_risk.py", "score"); step("rank", "rank_actions.py"); step("health", "health_status.py", "--md"); step("board", "build_board.py")
 step("digest", "scribe.py", "--dry")
 aid = next(iter(sorted(p.stem for p in (tmp / "data/accounts").glob("*.json"))))
-name = json.loads((tmp / f"data/accounts/{aid}.json").read_text())["name"]
+name = json.loads((tmp / f"data/accounts/{aid}.json").read_text(encoding="utf-8"))["name"]
 step("why", "why.py", name); step("fact sheet", "fact_sheet.py", "--account", aid)
 step("playbook check", "check_playbooks.py")
 plays = sorted(p.stem for p in (tmp / "playbooks").glob("*.md"))
@@ -109,12 +109,12 @@ check("a play that counts units says devices and enrolled", "devices" in outputs
 check("a play that was never configured is not asked for", run("render_playbook.py", "no-such-play")[0] != 0)
 
 # ---- draft checks: a vocabulary placeholder left in a draft fails D18
-facts = json.loads((tmp / f"drafts/{day}/{aid}.facts.json").read_text())
+facts = json.loads((tmp / f"drafts/{day}/{aid}.facts.json").read_text(encoding="utf-8"))
 contact = next((f for f in facts["facts"] if f.get("kind") == "contact" and f.get("email")), None)
 def draft(body, stem):
     hdr = {"to": (contact or {}).get("email", "a@b.example"), "cc": [], "subject": "A quick check", "account_id": aid, "action_ids": [], "segment": "scale", "play": "stale-units",
            "message_class": "stale-units/v1/en", "deck": None, "facts_used": [], "web_facts": [], "assumptions": [], "csm_must_check": []}
-    p = tmp / f"drafts/{day}/{aid}-{stem}.md"; p.write_text("```json\n" + json.dumps(hdr, indent=1) + "\n```\n---\n" + body); return p
+    p = tmp / f"drafts/{day}/{aid}-{stem}.md"; p.write_text("```json\n" + json.dumps(hdr, indent=1) + "\n```\n---\n" + body, encoding="utf-8"); return p
 good = draft("Hi Sam,\n\nA share of the devices enrolled have not logged in recently.\n\nSam Rivera\nCustomer Success, Brightwell\n", "good")
 left = draft("Hi Sam,\n\nA share of the {{units}} {{live_word}} have not logged in recently.\n\nSam Rivera\nCustomer Success, {{company}}\n", "left")
 rc, out = run("draft_checks.py", str(left.relative_to(tmp))); outputs["draft check, placeholder left"] = out
@@ -135,7 +135,7 @@ def strings(node):
     elif isinstance(node, dict):
         for v in node.values(): yield from strings(v)         # values only: a key is a canonical name
 def texts(p):
-    t = p.read_text(errors="replace")
+    t = p.read_text(errors="replace", encoding="utf-8")
     if p.suffix == ".json":
         try: return list(strings(json.loads(t)))
         except ValueError: return [t]
@@ -156,12 +156,12 @@ for label, out in outputs.items():
     for m in DEMO.finditer(MASK.sub(" ", re.sub(r"allowed labels[^\n]*(?:\n  [a-z_]+: [^\n]*)*", " ", out))):      # the ticket category ids (and the lines that explain each id) are canonical names
         hits.append((f"[{label}]", out[max(0, m.start() - 40):m.end() + 40].replace("\n", " ")))
 check(f"no demo word (Tallyroot, Dispatch, Access, Assure, seat, activated, activation) in {len(produced)} produced files or any script output", not hits, "; ".join(f"{a}: {b}" for a, b in hits[:8]) + (f" ... {len(hits)} in all" if len(hits) > 8 else ""))
-alltext = "\n".join(p.read_text(errors="replace") for p in produced) + "\n".join(outputs.values())
+alltext = "\n".join(p.read_text(errors="replace", encoding="utf-8") for p in produced) + "\n".join(outputs.values())
 for word in ("Brightwell Console", "Brightwell Shield", "devices", "enrolled", "enrolment"):
     check(f"the new word appears in the output: {word}", word in alltext)
-board = (tmp / "site/board.html").read_text()
+board = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("the board speaks the other company's words", "Brightwell" in board and "device" in board.lower())
-caps_md = (tmp / "state/capabilities.md").read_text()
+caps_md = (tmp / "state/capabilities.md").read_text(encoding="utf-8")
 cases_md = "\n".join(l for l in caps_md.splitlines() if l.startswith("- **"))      # the use-case lines (the unrecognised-header list echoes the exports' own column names)
 _m = re.search(r"SSO signing|SCIM|mapping-service API key|Tallyroot", cases_md)
 check("capabilities.md names no demo credential and no demo product in its use cases", not _m and "A-17" in cases_md, cases_md[max(0, _m.start() - 80):_m.end() + 40] if _m else "")
@@ -182,7 +182,7 @@ def _literal_part(s):
 src_hits = []
 for f in sorted((ROOT / "scripts").glob("*.py")):
     if f.stem.startswith("generate_") or f.stem in OWNED_ELSEWHERE: continue
-    toks = list(tokenize.generate_tokens(io.StringIO(f.read_text()).readline)); prev = None
+    toks = list(tokenize.generate_tokens(io.StringIO(f.read_text(encoding="utf-8")).readline)); prev = None
     for t in toks:
         if t.type == tokenize.STRING or t.type == getattr(tokenize, "FSTRING_MIDDLE", -1):
             doc = (prev is None or prev.type in (tokenize.NEWLINE, tokenize.INDENT, tokenize.NL, tokenize.DEDENT)) and t.string[:3] in ('"""', "'''")
@@ -196,14 +196,14 @@ check("no script prints a demo word in a sentence (generators, tests and the scr
 # ---- the playbooks, skills, agents and commands hold no demo vocabulary outside labelled fictional examples
 raw = []
 for f in sorted((ROOT / "playbooks").glob("*.md")):
-    t = SLUG_TITLES.sub(" ", MASK.sub(" ", f.read_text()))
+    t = SLUG_TITLES.sub(" ", MASK.sub(" ", f.read_text(encoding="utf-8")))
     if DEMO.search(t): raw.append(f.name)
 check("no playbook holds a demo word (the play slugs in its title line aside)", not raw, str(raw))
 loose = []
 for f in sorted(list((ROOT / ".claude/skills").glob("*/SKILL.md")) + list((ROOT / ".claude/agents").glob("*.md")) + list((ROOT / ".claude/commands").glob("*.md"))):
     if f.parent.name == "brief-match" or f.name in ("market-sentinel.md", "setup.md", "start.md", "connect.md"): continue
     fence = False; state = "text"        # a line that names the fictional company opens a labelled example: it runs to the first blank line outside a code fence after its content
-    for n, line in enumerate(f.read_text().splitlines(), 1):
+    for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
         if line.strip().startswith("```"): fence = not fence
         if "fictional company" in line: state = "label"; continue
         if state == "label":
@@ -219,7 +219,7 @@ check("skills, agents and commands carry no demo vocabulary outside lines that n
 sys.path.insert(0, str(ROOT / "scripts"))
 import common, adoption_triggers
 from datetime import date
-base_cfg = json.loads((ROOT / "config/company.json").read_text())
+base_cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
 deps4 = [{"id": "A-14", "name": "licence key", "field": "licence_key_expiry", "playbook": "licence-key-renewal"},
          {"id": "A-15", "name": "webhook secret", "field": "webhook_secret_expiry", "playbook": "webhook-renewal", "severity_before_expiry": "medium"},
          {"id": "A-18", "name": "partner certificate", "field": "partner_cert_expiry", "playbook": "partner-cert-renewal"}]

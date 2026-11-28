@@ -32,7 +32,7 @@ def rows(p):
     t = p.read_bytes().decode("utf-8-sig"); return list(csv.DictReader(t.splitlines()))
 def write(p, rs, f):
     with open(p, "w", newline="", encoding="utf-8") as fh: w = csv.DictWriter(fh, fieldnames=f, extrasaction="ignore"); w.writeheader(); w.writerows(rs)
-def jl(p): return [json.loads(l) for l in Path(p).read_text().splitlines() if l.strip()] if Path(p).is_file() else []
+def jl(p): return [json.loads(l) for l in Path(p).read_text(encoding="utf-8").splitlines() if l.strip()] if Path(p).is_file() else []
 def col(f, *keys):
     for k in f:
         n = re.sub(r"[^a-z]", "", k.lower())
@@ -90,7 +90,7 @@ def one(cycle, i, seed, keep):
     pack = base / "pack"
     rc, o = sh(repo, "scripts/generate_history_pack.py", pack, "--shape", shape, "--seed", gseed, *(["--days", "35"] if shape == "daily" else []))
     if rc: return {"run": i, "shape": shape, "error": o[-500:]}
-    key = json.loads((pack / "ANSWER_KEY.json").read_text()); today = key["today"]
+    key = json.loads((pack / "ANSWER_KEY.json").read_text(encoding="utf-8")); today = key["today"]
     wins = {(c.get("win_trigger"), a) for c in key["cases"].values() for a in c.get("accounts", []) if c.get("win_trigger")}
     wins |= {(w, a) for c in key["cases"].values() for a in c.get("accounts", []) for w in c.get("also_wins", [])}
     controls = list(key.get("controls", [])); traps = {}; days = sorted(p for p in pack.iterdir() if p.name.startswith("day-"))
@@ -130,18 +130,18 @@ def one(cycle, i, seed, keep):
         run(*a)
     for k in ("adoption", "risk"):        # the simulated analyst: every candidate confirmed as it stands
         c = repo / f"signals/{k}/{today}.candidates.jsonl"
-        (repo / f"signals/{k}/{today}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(c)))
+        (repo / f"signals/{k}/{today}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(c)), encoding="utf-8")
     run("scripts/compute_risk.py", "score"); run("scripts/cluster_tickets.py", "prelabel"); run("scripts/expansion_triggers.py", "--force")
     ec = repo / f"signals/expansion/{today}.candidates.jsonl"
-    (repo / f"signals/expansion/{today}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(ec)))
+    (repo / f"signals/expansion/{today}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(ec)), encoding="utf-8")
     run("scripts/win_triggers.py")
     wc = repo / f"signals/wins/{today}.candidates.jsonl"
-    (repo / f"signals/wins/{today}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(wc)))
+    (repo / f"signals/wins/{today}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(wc)), encoding="utf-8")
     run("scripts/validate.py", f"signals/wins/{today}.jsonl")
     run("scripts/rank_actions.py"); run("scripts/health_status.py"); run("scripts/build_board.py"); rc, dg = run("scripts/scribe.py", "--dry")
-    q_first = json.loads((repo / "actions/queue.json").read_text()) if (repo / "actions/queue.json").is_file() else {}
+    q_first = json.loads((repo / "actions/queue.json").read_text(encoding="utf-8")) if (repo / "actions/queue.json").is_file() else {}
     run("scripts/win_triggers.py"); run("scripts/rank_actions.py")          # a rerun the same day must give the same wins
-    q_again = json.loads((repo / "actions/queue.json").read_text()) if (repo / "actions/queue.json").is_file() else {}
+    q_again = json.loads((repo / "actions/queue.json").read_text(encoding="utf-8")) if (repo / "actions/queue.json").is_file() else {}
     # ---- invariants
     P = []
     pick = lambda q: [(w["account_id"], w["trigger_id"], w.get("state"), w.get("in_digest")) for w in q.get("wins", [])]
@@ -155,9 +155,9 @@ def one(cycle, i, seed, keep):
     for w, a in sorted(wins):
         if w == "W-04" and capped: continue
         if a not in touched and w not in fired.get(a, set()): P.append(("I13", f"{w} expected on {a} ({shape}), fired {sorted(fired.get(a, set())) or 'nothing'}"))
-    q = json.loads((repo / "actions/queue.json").read_text()) if (repo / "actions/queue.json").is_file() else {}
-    risk = json.loads((repo / f"state/risk/{today}.json").read_text()) if (repo / f"state/risk/{today}.json").is_file() else {}
-    cfg = json.loads((repo / "config/company.json").read_text()); gated = set(cfg["expansion"]["gate"]["bands"])
+    q = json.loads((repo / "actions/queue.json").read_text(encoding="utf-8")) if (repo / "actions/queue.json").is_file() else {}
+    risk = json.loads((repo / f"state/risk/{today}.json").read_text(encoding="utf-8")) if (repo / f"state/risk/{today}.json").is_file() else {}
+    cfg = json.loads((repo / "config/company.json").read_text(encoding="utf-8")); gated = set(cfg["expansion"]["gate"]["bands"])
     high = {a["account_id"] for a in q.get("actions", []) if a.get("agent") == "risk-sentinel" and a.get("severity") == "high"}
     for w in q.get("wins", []):
         band = (risk.get(w["account_id"]) or {}).get("band")
@@ -170,9 +170,9 @@ def one(cycle, i, seed, keep):
         for r in jl(repo / f"signals/{k}/{today}.jsonl"):
             pl = r.get("recommended_play")
             if pl and not (repo / "playbooks" / f"{pl}.md").is_file(): P.append(("I21", f"{k} {r['trigger_id']} recommends '{pl}', which has no playbook"))
-    h1 = json.loads((repo / f"state/health/{today}.json").read_text()) if (repo / f"state/health/{today}.json").is_file() else {}
+    h1 = json.loads((repo / f"state/health/{today}.json").read_text(encoding="utf-8")) if (repo / f"state/health/{today}.json").is_file() else {}
     wf = repo / f"signals/wins/{today}.jsonl"; aside = wf.with_suffix(".aside"); wf.rename(aside)
-    sh(repo, "scripts/health_status.py", env=env(today)); h2 = json.loads((repo / f"state/health/{today}.json").read_text())
+    sh(repo, "scripts/health_status.py", env=env(today)); h2 = json.loads((repo / f"state/health/{today}.json").read_text(encoding="utf-8"))
     aside.rename(wf); sh(repo, "scripts/health_status.py", env=env(today))
     acc1 = h1.get("accounts", h1); acc2 = h2.get("accounts", h2)
     diff = [a for a in acc1 if isinstance(acc1[a], dict) and (acc1[a].get("state") or acc1[a].get("status")) != ((acc2.get(a) or {}).get("state") or (acc2.get(a) or {}).get("status"))]
@@ -187,7 +187,7 @@ def one(cycle, i, seed, keep):
     in_dg = [w for w in q.get("wins", []) if w.get("in_digest")]
     if bool(in_dg) != ("Good news" in dg): P.append(("I19", f"digest 'Good news' {'missing' if in_dg else 'shown with no win'}"))
     for aid, ws in fired.items():
-        m = json.loads((repo / f"data/metrics/{aid}.json").read_text()) if (repo / f"data/metrics/{aid}.json").is_file() else {}
+        m = json.loads((repo / f"data/metrics/{aid}.json").read_text(encoding="utf-8")) if (repo / f"data/metrics/{aid}.json").is_file() else {}
         if m.get("telemetry_stale") and ws & {"W-01", "W-02", "W-06"}: P.append(("I23", f"seat win {sorted(ws)} on {aid} with stale telemetry"))
     st = traps.get("stale_win")
     if st and fired.get(st, set()) & {"W-01", "W-02", "W-06"}: P.append(("I23", f"stale account {st} still got seat win(s) {sorted(fired[st] & {'W-01', 'W-02', 'W-06'})}"))
@@ -199,7 +199,7 @@ def one(cycle, i, seed, keep):
         store2 = base / "store-next-day"; shutil.copytree(store, store2, dirs_exist_ok=True)
         env = lambda d: {"CSM_HISTORY": "1", "CSM_HISTORY_DIR": str(store2), "CSM_TODAY": d}
         sent = repo / "state/alerts_sent.json"; d2 = rf["new_snapshot_date"]
-        (repo / "state").mkdir(exist_ok=True); (repo / "state/run_costs.jsonl").open("a").write(json.dumps({"date": today, "agent": "cycle", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses a day with no cost record
+        (repo / "state").mkdir(exist_ok=True); (repo / "state/run_costs.jsonl").open("a", encoding="utf-8").write(json.dumps({"date": today, "agent": "cycle", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses a day with no cost record
         sh(repo, "scripts/scribe.py", env=env(today))           # the real (not dry) scribe records what was surfaced, as the daily run does
         src = pack / rf["folder"]
         if shape == "split":
@@ -209,9 +209,9 @@ def one(cycle, i, seed, keep):
             prev = repo / f"signals/{k}/{today}.jsonl"
             if prev.is_file(): shutil.copy(prev, repo / f"signals/{k}/{d2}.jsonl")
         run("scripts/win_triggers.py", day=d2)
-        (repo / f"signals/wins/{d2}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(repo / f"signals/wins/{d2}.candidates.jsonl")))
+        (repo / f"signals/wins/{d2}.jsonl").write_text("".join(json.dumps(dict(r, status="confirmed")) + "\n" for r in jl(repo / f"signals/wins/{d2}.candidates.jsonl")), encoding="utf-8")
         run("scripts/rank_actions.py", day=d2)
-        q2 = json.loads((repo / "actions/queue.json").read_text())
+        q2 = json.loads((repo / "actions/queue.json").read_text(encoding="utf-8"))
         again = [(w["account_id"], w["trigger_id"]) for w in q2.get("wins", []) if w.get("in_digest") and (w["account_id"], w["trigger_id"]) in {(x["account_id"], x["trigger_id"]) for x in in_dg}]
         if again: P.append(("I26", f"the next day repeated {len(again)} win(s) in the digest: {again[:3]}"))
         repo = repo1
@@ -224,7 +224,7 @@ def one(cycle, i, seed, keep):
 if __name__ == "__main__":
     cyc, runs, seed, keep = int(flag("--cycle", "1")), int(flag("--runs", "3")), int(flag("--seed", "1")), flag("--keep")
     res = [one(cyc, i, seed, keep) for i in range(runs)]
-    out = ROOT / f"evals/runs/playbook_cycles/cycle{cyc}.json"; out.parent.mkdir(parents=True, exist_ok=True); out.write_text(json.dumps(res, indent=1) + "\n")
+    out = ROOT / f"evals/runs/playbook_cycles/cycle{cyc}.json"; out.parent.mkdir(parents=True, exist_ok=True); out.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     bad = 0
     for r in res:
         if "error" in r: print(f"run {r['run']} ({r['shape']}): ERROR {r['error'][-300:]}"); bad += 1; continue

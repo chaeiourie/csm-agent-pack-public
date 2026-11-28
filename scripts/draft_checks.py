@@ -12,7 +12,7 @@ import draft_lib
 
 def run(path):
     res = draft_lib.check_draft(path)
-    Path(str(path)[:-3] + ".checks.json").write_text(json.dumps(res, indent=1) + "\n")
+    Path(str(path)[:-3] + ".checks.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     return res
 
 if __name__ == "__main__":

@@ -55,7 +55,7 @@ def contact_check(a, caps):
 def tel_counts(a, now):
     """{iso date: (activated, licensed)} from the store's telemetry (else the account record's history): the counts behind a W-05 reading."""
     sf = store_root() / "accounts" / f"{a['account_id']}.json"
-    raw = raw_from_store(json.loads(sf.read_text())) if history_on() and sf.is_file() else raw_from_record(a, now)
+    raw = raw_from_store(json.loads(sf.read_text(encoding="utf-8"))) if history_on() and sf.is_file() else raw_from_record(a, now)
     return {r["date"].isoformat(): (r["activated"], r["licensed"]) for r in raw["tel"] if r["activated"] is not None and r["licensed"]}
 
 NPS_DATE_FIELDS = ("nps_date", "nps_survey_date")      # a response date in the Gainsight export; without one the evidence date is only the export date
@@ -221,7 +221,7 @@ def cooled(sigs, wdir, wc, now):
         d = parse_date(f.stem)
         if not d or d >= now: continue
         age = (now - d).days
-        for line in f.read_text().splitlines():
+        for line in f.read_text(encoding="utf-8").splitlines():
             try: r = json.loads(line)
             except ValueError: continue
             if r.get("status") in ("confirmed", "downgraded") and r.get("trigger_id") in PLAYS and age < cool_days(wc, r["trigger_id"]): seen.add((r.get("account_id"), r["trigger_id"]))
@@ -242,20 +242,20 @@ def main():
     nps_max = (company().get("risk") or {}).get("nps_detractor_max", 6)
     if not tdir.is_dir(): sys.exit(f"STOP: no trend files in {tdir}. Run python3 scripts/compute_trends.py first.")
     rf = next((p for p in (rdir / f"{now.isoformat()}.jsonl", rdir / f"{now.isoformat()}.candidates.jsonl") if p.is_file()), None)
-    risk_rows = [json.loads(l) for l in rf.read_text().splitlines() if l.strip()] if rf else None
+    risk_rows = [json.loads(l) for l in rf.read_text(encoding="utf-8").splitlines() if l.strip()] if rf else None
     sigs = []
     for f in sorted(tdir.glob("*.json")):
         if not (adir / f.name).is_file(): continue
         mf, mm = mdir / f.name, memdir / f.name
-        sigs += evaluate(json.loads(f.read_text()), json.loads((adir / f.name).read_text()), json.loads(mf.read_text()) if mf.is_file() else {},
-                         json.loads(mm.read_text()) if mm.is_file() else None, risk_rows, cfg, ad, wc, nps_max, now, caps,
-                         tel_counts(json.loads((adir / f.name).read_text()), now))
+        sigs += evaluate(json.loads(f.read_text(encoding="utf-8")), json.loads((adir / f.name).read_text(encoding="utf-8")), json.loads(mf.read_text(encoding="utf-8")) if mf.is_file() else {},
+                         json.loads(mm.read_text(encoding="utf-8")) if mm.is_file() else None, risk_rows, cfg, ad, wc, nps_max, now, caps,
+                         tel_counts(json.loads((adir / f.name).read_text(encoding="utf-8")), now))
     out = arg("--out", f"signals/wins/{now.isoformat()}.candidates.jsonl")
     sigs, held = cooled(sigs, out.parent, wc, now)
     sigs, capped = cap_advocacy(sigs, wc)
     for x in sigs: x.pop("_rank", None)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("".join(json.dumps(s) + "\n" for s in label_evidence(sigs)))
+    out.write_text("".join(json.dumps(s) + "\n" for s in label_evidence(sigs)), encoding="utf-8")
     by = Counter(s["trigger_id"] for s in sigs)
     print(f"{len(sigs)} win candidates -> {out}: {dict(sorted(by.items()))}"
           + (f"; {held} skipped inside the cooldown ({wc['cooldown_days']} days, {wc['advocacy_cooldown_days']} for W-04)" if held else "")

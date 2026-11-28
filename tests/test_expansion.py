@@ -18,14 +18,14 @@ def check(name, ok, detail=""):
 import cluster_tickets, roi, expansion_triggers, keyword_hits
 from common import company, caps, accounts, load_json, final_signals, brief
 cfg = company(); now = date.fromisoformat(cfg["today_override"]); ex = cfg["expansion"]
-key = {s["scenario"]: s for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text())["scenarios"]}
+key = {s["scenario"]: s for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text(encoding="utf-8"))["scenarios"]}
 aid = lambda s: key[s]["account_id"]
 
 # keyword labels only, held in memory: point the labels path at a file that does not exist
 real_path = cluster_tickets.labels_path
 cluster_tickets.labels_path = lambda n: Path(tempfile.gettempdir()) / "no-such-labels.json"
 cl = cluster_tickets.clusters(now, cfg)
-answers = json.loads((ROOT / "data/dummy/ticket_labels_answer_key.json").read_text())
+answers = json.loads((ROOT / "data/dummy/ticket_labels_answer_key.json").read_text(encoding="utf-8"))
 guesses = {c["id"]: cluster_tickets.guess(c.get("subject")) for c in cluster_tickets.recent_cases(now)}
 agree = sum(1 for i, g in guesses.items() if answers[i] == g) / len(guesses)
 check("keyword guesses agree with the label answer key on at least 85% of tickets (the agent then reads every one)", agree >= 0.85, f"{agree:.2f}")
@@ -85,16 +85,16 @@ for a in (("scripts/generate_brief_pack.py", str(pack)), ("scripts/ingest.py", s
 for f in (tmp / "signals/expansion").glob(f"{day}.*"): f.unlink()
 sh("scripts/cluster_tickets.py", "prelabel"); sh("scripts/presettle.py", "tickets")
 want = {("Banyan Tree Plumbing", "E-02"), ("Kumquat Home Services", "E-02"), ("Heron Lake Water Services", "E-03")}
-got = lambda: {(r["account_name"], r["trigger_id"]) for r in map(json.loads, (tmp / f"signals/expansion/{day}.candidates.jsonl").read_text().splitlines())}
+got = lambda: {(r["account_name"], r["trigger_id"]) for r in map(json.loads, (tmp / f"signals/expansion/{day}.candidates.jsonl").read_text(encoding="utf-8").splitlines())}
 rc, out = sh("scripts/expansion_triggers.py", "--force")
 warn = [l for l in out.splitlines() if l.startswith("WARNING:")]
 check("candidates built with unlabelled tickets print a WARNING with the count and what to do", len(warn) == 1 and "ticket(s) not yet labelled" in warn[0] and "rerun with --force" in warn[0] and warn[0].split()[1].isdigit() and int(warn[0].split()[1]) > 0, out[:300])
 check("pack: with the uncertain tickets unlabelled, the three expected signals do not exist (the reason for the warning)", not want & got(), str(want & got()))
-lp = tmp / f"signals/expansion/{day}.ticket_labels.json"; L = json.loads(lp.read_text())
+lp = tmp / f"signals/expansion/{day}.ticket_labels.json"; L = json.loads(lp.read_text(encoding="utf-8"))
 import generate_brief_pack as gbp
 for v in L.values():       # what a reader of the subject and first words would set
     if v.get("label_source") != "script": v.update(label="customer_bookings" if v["subject"] in gbp.PW else "safety_compliance" if v["subject"] in gbp.SEC else v["suggested"], label_source="agent")
-lp.write_text(json.dumps(L))
+lp.write_text(json.dumps(L), encoding="utf-8")
 rc, out = sh("scripts/expansion_triggers.py", "--force")
 check("after every ticket has a final label there is no warning", "WARNING" not in out, out[:300])
 check("pack: labelling first, then building, produces E-02 Banyan Tree, E-02 Kumquat Home Services and E-03 Heron Lake", want <= got(), str(want - got()))

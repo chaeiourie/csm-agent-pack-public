@@ -36,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 def _default_source():
     """config/adapters.json brief_page.mirror_from (relative to this repository), else this repository's own sentinel output."""
-    try: rel = (json.loads((ROOT / "config/adapters.json").read_text()).get("brief_page") or {}).get("mirror_from") or ""
+    try: rel = (json.loads((ROOT / "config/adapters.json").read_text(encoding="utf-8")).get("brief_page") or {}).get("mirror_from") or ""
     except (OSError, ValueError): rel = ""
     return (ROOT / rel) if rel else ROOT / "apps/sentinel/state"
 DEFAULT_SOURCE = _default_source()
@@ -46,7 +46,7 @@ def _csm_zone():
     """The CSM's time zone from config/company.json csm.timezone (UTC when unset)."""
     try:
         from zoneinfo import ZoneInfo
-        return ZoneInfo((json.loads((ROOT / "config/company.json").read_text()).get("csm") or {}).get("timezone") or "UTC")
+        return ZoneInfo((json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")).get("csm") or {}).get("timezone") or "UTC")
     except Exception: return timezone.utc
 SGT = _csm_zone()
 MONTHS = {m: i for i, m in enumerate("january february march april may june july august september october november december".split(), 1)}
@@ -117,12 +117,12 @@ def state_weeks(src):
             add(re.match(r"week-of-(\d{4}-\d{2}-\d{2})", f.name).group(1), f"{sub}/{f.name}")
     wj = src / "pipeline/sentinel/week.json"
     if wj.is_file():
-        try: add(json.loads(wj.read_text()).get("week"), "pipeline/sentinel/week.json")
+        try: add(json.loads(wj.read_text(encoding="utf-8")).get("week"), "pipeline/sentinel/week.json")
         except ValueError: pass
     idx = src / "store/weeks.json"
     if idx.is_file():
         try:
-            for w in json.loads(idx.read_text()): add(w.get("week"), "store/weeks.json")
+            for w in json.loads(idx.read_text(encoding="utf-8")): add(w.get("week"), "store/weeks.json")
         except (ValueError, AttributeError): pass
     return found
 
@@ -168,7 +168,7 @@ def current_report(p, manifest_path):
     probs = []
     if not manifest_path.is_file():
         return [f"no {MANIFEST} in {shown(OUT)}: nothing has been mirrored yet"], []
-    try: old = json.loads(manifest_path.read_text())
+    try: old = json.loads(manifest_path.read_text(encoding="utf-8"))
     except ValueError: return [f"{MANIFEST} is not valid JSON"], []
     have = {f["path"]: f for f in old.get("files", [])}
     want = {f["path"]: f for f in p["files"]}
@@ -189,7 +189,7 @@ def write(p, info, src):
     old_manifest = None
     mp = OUT / MANIFEST
     if mp.is_file():
-        try: old_manifest = json.loads(mp.read_text())
+        try: old_manifest = json.loads(mp.read_text(encoding="utf-8"))
         except ValueError: pass
     keep = {f["path"] for f in p["files"]}
     for f in (old_manifest or {}).get("files", []):
@@ -208,7 +208,7 @@ def write(p, info, src):
         a = {k: v for k, v in old_manifest.items() if k != "mirrored_at"}; b = {k: v for k, v in doc.items() if k != "mirrored_at"}
         if a == b: return doc, False
     mp.parent.mkdir(parents=True, exist_ok=True)
-    mp.write_text(json.dumps(doc, indent=2) + "\n")
+    mp.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
     return doc, True
 
 
@@ -224,13 +224,13 @@ def refusal(src, week):
     """Why the built site must not be mirrored, or None: its newest week was built for another company than
     config/company.json names (the demo's, after set-up), or failed its publish check (store/week-of-<monday>.check.json)."""
     if not week: return None
-    try: company = json.loads((ROOT / "config/company.json").read_text()).get("company")
+    try: company = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")).get("company")
     except (OSError, ValueError): company = None
-    try: built_for = json.loads((src / "store" / f"week-of-{week}.week.json").read_text()).get("company")
+    try: built_for = json.loads((src / "store" / f"week-of-{week}.week.json").read_text(encoding="utf-8")).get("company")
     except (OSError, ValueError): built_for = None
     if built_for and company and _norm(built_for) != _norm(company):
         return f"the newest built week ({week}) is a brief for {built_for}, but config/company.json is {company}."
-    try: rec = json.loads((src / "store" / f"week-of-{week}.check.json").read_text())
+    try: rec = json.loads((src / "store" / f"week-of-{week}.check.json").read_text(encoding="utf-8"))
     except OSError: rec = None
     except ValueError: rec = {"passed": False, "blocking": ["the check record is not valid JSON"]}
     if rec is not None and not rec.get("passed"):

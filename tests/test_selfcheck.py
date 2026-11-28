@@ -26,15 +26,15 @@ def sandbox(name):
     for d in ("scripts", "config", "schemas", "playbooks"): shutil.copytree(ROOT / d, root / d, ignore=shutil.ignore_patterns("__pycache__"))
     for d in ("data", "signals", "state"): (root / d).mkdir(parents=True, exist_ok=True)
     shutil.copytree(FIX / "sheet_monthly_names", root / "data/inbox_brindle")
-    c = json.loads((ROOT / "config/company.json").read_text())
+    c = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
     c.update(profile="own", today_override="2026-11-24", company="Brindle", core_product="Brindle Gateway",
              unit={"singular": "merchant", "plural": "merchants", "live_word": "live", "live_noun": "go-live"})
     c["products"] = {"core": "Brindle Gateway", "addons": [], "bundles": []}
     c["expansion"] = {k: v for k, v in c["expansion"].items() if not k.startswith("E-")}
     c["adoption"].update(expiring_dependencies=[], core_features=[], telemetry_cadence="monthly")
     c["usage"] = {"volume_unit": "transactions", "value_basis": "volume", "has_allowance": True}
-    (root / "config/company.json").write_text(json.dumps(c, indent=1))
-    h = json.loads((root / "config/history.json").read_text()); h["enabled"] = False; (root / "config/history.json").write_text(json.dumps(h))
+    (root / "config/company.json").write_text(json.dumps(c, indent=1), encoding="utf-8")
+    h = json.loads((root / "config/history.json").read_text(encoding="utf-8")); h["enabled"] = False; (root / "config/history.json").write_text(json.dumps(h), encoding="utf-8")
     return root
 
 def run(root, *args):
@@ -51,7 +51,7 @@ def tree_hash(root, dirs):
 r = sandbox("recorded")
 rc, o = run(r, "scripts/setup_stack.py", "data/inbox_brindle", "--name", "brindle")
 check("stack worked out for a name-only customer list", rc == 0, o[-500:])
-ad = json.loads((r / "config/adapters.json").read_text()); ad.update(inbox="data/inbox_brindle", stack="brindle"); (r / "config/adapters.json").write_text(json.dumps(ad))
+ad = json.loads((r / "config/adapters.json").read_text(encoding="utf-8")); ad.update(inbox="data/inbox_brindle", stack="brindle"); (r / "config/adapters.json").write_text(json.dumps(ad), encoding="utf-8")
 rc, o = run(r, "scripts/ingest.py")
 check("a plain ingest.py (no folder) reads the folder recorded at set-up", rc == 0 and "from data/inbox_brindle" in o and len(list((r / "data/accounts").glob("*.json"))) == 6, o[-600:])
 rc, o = run(r, "scripts/profile_data.py")
@@ -72,27 +72,27 @@ check("selfcheck on an empty exports folder says what to fix, exit 1", rc == 1 a
 # start.py: the recorded folder; a confirmed stack that no longer fits is never replaced
 r2 = sandbox("start")
 run(r2, "scripts/setup_stack.py", "data/inbox_brindle", "--name", "brindle")
-ad = json.loads((r2 / "config/adapters.json").read_text()); ad.update(inbox="data/inbox_brindle", stack="brindle"); (r2 / "config/adapters.json").write_text(json.dumps(ad))
+ad = json.loads((r2 / "config/adapters.json").read_text(encoding="utf-8")); ad.update(inbox="data/inbox_brindle", stack="brindle"); (r2 / "config/adapters.json").write_text(json.dumps(ad), encoding="utf-8")
 rc, o = run(r2, "scripts/start.py")
 check("start.py with no folder runs on the recorded exports", "First day on the exports in data/inbox_brindle" in o and "[x] stack: brindle fits these files" in o and "[x] ingest: 6 accounts" in o, o[-1500:])
-stf = r2 / "config/stacks/brindle.json"; st = json.loads(stf.read_text())
-st["sources"]["account"]["file"] = "crm/customers_old_name.csv"; stf.write_text(json.dumps(st, indent=1)); before = stf.read_text()
+stf = r2 / "config/stacks/brindle.json"; st = json.loads(stf.read_text(encoding="utf-8"))
+st["sources"]["account"]["file"] = "crm/customers_old_name.csv"; stf.write_text(json.dumps(st, indent=1), encoding="utf-8"); before = stf.read_text(encoding="utf-8")
 rc, o = run(r2, "scripts/start.py")
 check("a confirmed stack that does not fit: start.py stops, says why and replaces nothing", rc != 0 and "does not fit these files" in o and "nothing was replaced" in o
-      and stf.read_text() == before and (r2 / "data/inbox_brindle/_stack").read_text().strip() == "brindle" and not (r2 / "config/stacks/inbox-brindle.json").exists(), o[-900:])
+      and stf.read_text(encoding="utf-8") == before and (r2 / "data/inbox_brindle/_stack").read_text(encoding="utf-8").strip() == "brindle" and not (r2 / "config/stacks/inbox-brindle.json").exists(), o[-900:])
 
 # a usage file with no date column: one undated snapshot, not a blocker
 r3 = sandbox("undated")
-u = r3 / "data/inbox_brindle/usage.csv"; rows = u.read_text().splitlines()
-u.write_text("\n".join(["Account name,Transactions"] + [",".join([l.split(",")[0], l.split(",")[2]]) for l in rows[1:] if ",2026-10," in l]) + "\n")
+u = r3 / "data/inbox_brindle/usage.csv"; rows = u.read_text(encoding="utf-8").splitlines()
+u.write_text("\n".join(["Account name,Transactions"] + [",".join([l.split(",")[0], l.split(",")[2]]) for l in rows[1:] if ",2026-10," in l]) + "\n", encoding="utf-8")
 rc, o = run(r3, "scripts/setup_stack.py", "data/inbox_brindle", "--name", "brindle")
 rc2, o2 = run(r3, "scripts/ingest.py", "data/inbox_brindle")
-caps = json.loads((r3 / "state/capabilities.json").read_text()) if (r3 / "state/capabilities.json").is_file() else {}
+caps = json.loads((r3 / "state/capabilities.json").read_text(encoding="utf-8")) if (r3 / "state/capabilities.json").is_file() else {}
 check("a usage file with no date column is one undated snapshot (said), not a blocker", rc == 0 and rc2 == 0 and not caps.get("blockers")
       and "undated snapshot" in json.dumps(caps.get("derived")), (o[-300:], o2[-500:], caps.get("derived")))
 
 # a history-store stop names the history fix
-src = (ROOT / "scripts/start.py").read_text()
+src = (ROOT / "scripts/start.py").read_text(encoding="utf-8")
 check("start.py: a history-store stop names the history fix (choose folder --start-empty), not /connect", "the history folder is the problem" in src and "--start-empty" in src)
 
 shutil.rmtree(tmp, ignore_errors=True)

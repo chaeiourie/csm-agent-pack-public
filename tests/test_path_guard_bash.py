@@ -121,10 +121,10 @@ check("the file tools still behave as before", run(None, raw=json.dumps({"tool_n
       and run(None, raw=json.dumps({"tool_name": "Write", "tool_input": {"file_path": str(ROOT / "signals/x.jsonl")}, **A}))[0] == 0)
 
 # Wiring: settings.json runs the hook on Bash, and CAVEATS no longer claims Bash is uncovered.
-st = json.loads((ROOT / ".claude/settings.json").read_text())
+st = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
 pre = [h for h in st["hooks"]["PreToolUse"] if any("path_guard.py" in x["command"] for x in h["hooks"])]
 check("settings.json runs the path guard on Bash", pre and "Bash" in pre[0]["matcher"].split("|"), str(pre))
-cav = (ROOT / "CAVEATS.md").read_text()
+cav = (ROOT / "CAVEATS.md").read_text(encoding="utf-8")
 check("CAVEATS says what the Bash check cannot catch", "command text" in cav and "computes" in cav)
 
 print(f"\n{len(fails)} failed" if fails else "\nall passed")

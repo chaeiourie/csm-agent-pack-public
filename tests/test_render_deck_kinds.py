@@ -52,8 +52,8 @@ kinds, note = R.load_kinds()
 check("the shipped deck_kinds.json is accepted and says nothing", note is None and kinds == R.BUILTIN_KINDS, note)
 check("counts: engagement 2-4, review 8-12 (appendix up to 4), meeting 5-8, leave_behind 3-6", [kinds[k]["slides"] for k in ("engagement", "review", "meeting", "leave_behind")] == [[2, 4], [8, 12], [5, 8], [3, 6]] and kinds["review"]["appendix_max"] == 4)
 def kfile(obj, name="k.json"):
-    p = tmp / name; p.write_text(obj if isinstance(obj, str) else json.dumps(obj)); return p
-base = json.loads((ROOT / "config/deck_kinds.json").read_text())
+    p = tmp / name; p.write_text(obj if isinstance(obj, str) else json.dumps(obj), encoding="utf-8"); return p
+base = json.loads((ROOT / "config/deck_kinds.json").read_text(encoding="utf-8"))
 for label, mut in (("a rule other than counts (max_bullets)", lambda b: b["kinds"]["review"].update(max_bullets=99)),
                    ("a top-level rule key", lambda b: b.update(evidence_required=False)),
                    ("an unknown kind", lambda b: b["kinds"].update(webinar={"slides": [1, 2]})),
@@ -98,7 +98,7 @@ check("problems() refuses a deck when the CSM name is missing", any("no CSM name
 try: R.render({k: v for k, v in n_slides("engagement", 2).items()}, tmp / "nf.pptx", theme=R.DEFAULT_THEME); ok = False
 except ValueError as e: ok = "footer cannot be set" in str(e)
 check("render() with no customer name on record refuses and writes nothing", ok and not (tmp / "nf.pptx").exists())
-th, tnote = R.load_theme(); check("the shipped theme carries no footer setting", "footer" not in json.loads((ROOT / "config/deck_theme.json").read_text()) and "footer" not in json.loads((ROOT / "config/deck_theme.json").read_text()).get("default", {}) and "footer" not in th)
+th, tnote = R.load_theme(); check("the shipped theme carries no footer setting", "footer" not in json.loads((ROOT / "config/deck_theme.json").read_text(encoding="utf-8")) and "footer" not in json.loads((ROOT / "config/deck_theme.json").read_text(encoding="utf-8")).get("default", {}) and "footer" not in th)
 
 # ---- slide types
 check("engagement: a title slide is refused (no room in two to four slides)", refused(n_slides("engagement", 3, slides=[{"type": "title", "heading": "Review", "evidence": []}, content(), content()]), "engagement deck has no title slide"))
@@ -235,9 +235,9 @@ repo = tmp / "repo"
 for d in ("scripts", "config"): shutil.copytree(ROOT / d, repo / d, ignore=shutil.ignore_patterns("__pycache__"))
 DAY, AID = "2026-11-14", "ACC-1"
 (repo / f"drafts/{DAY}").mkdir(parents=True); (repo / f"decks/{DAY}").mkdir(parents=True)
-(repo / f"drafts/{DAY}/{AID}.facts.json").write_text(json.dumps(SHEET))
+(repo / f"drafts/{DAY}/{AID}.facts.json").write_text(json.dumps(SHEET), encoding="utf-8")
 def cli(spec, name, *flags, cwd=repo):
-    p = repo / f"decks/{DAY}/{AID}-{name}.deck.json"; p.write_text(json.dumps(spec))
+    p = repo / f"decks/{DAY}/{AID}-{name}.deck.json"; p.write_text(json.dumps(spec), encoding="utf-8")
     r = subprocess.run([sys.executable, "scripts/render_deck.py", str(p), *flags], cwd=cwd, capture_output=True, text=True); return r, p.with_name(p.name.replace(".deck.json", ".pptx"))
 r, f = cli(review(), "rev")
 check("command line: a review deck renders both copies and says what each is", r.returncode == 0 and "rendered 8 slides (review deck)" in r.stdout and "customer copy" in r.stdout and "1 appendix slide(s)" in r.stdout and f.is_file() and f.with_name(f.stem + ".csm.pptx").is_file(), r.stdout + r.stderr)
@@ -246,13 +246,13 @@ r, f = cli(review() | {"footer": "Prepared for the Acme team"}, "ownfoot")
 check("command line: a deck that carries its own footer is refused with the reason and nothing is written", r.returncode == 1 and "deck problem: the deck carries a 'footer'" in r.stdout and not f.exists(), r.stdout)
 r, f = cli(n_slides("review", 4), "short")
 check("command line: a four-slide review deck is refused and nothing is written", r.returncode == 1 and "review deck has 8 to 12 slides; this has 4" in r.stdout and not f.exists(), r.stdout)
-kp_ = json.loads((repo / "config/deck_kinds.json").read_text()); kp_["kinds"]["review"]["slides"] = [3, 4]; (repo / "config/deck_kinds.json").write_text(json.dumps(kp_))
+kp_ = json.loads((repo / "config/deck_kinds.json").read_text(encoding="utf-8")); kp_["kinds"]["review"]["slides"] = [3, 4]; (repo / "config/deck_kinds.json").write_text(json.dumps(kp_), encoding="utf-8")
 r, f = cli(n_slides("review", 4), "short2")
 check("command line: a count changed in config/deck_kinds.json is honoured", r.returncode == 0 and "rendered 4 slides (review deck)" in r.stdout, r.stdout + r.stderr)
-kp_["kinds"]["review"]["max_bullets"] = 99; (repo / "config/deck_kinds.json").write_text(json.dumps(kp_))
+kp_["kinds"]["review"]["max_bullets"] = 99; (repo / "config/deck_kinds.json").write_text(json.dumps(kp_), encoding="utf-8")
 r, f = cli(n_slides("review", 4), "short3")
 check("command line: a deck_kinds.json that tries to change another rule is refused whole, with a note, and the built-in counts apply", r.returncode == 1 and "note: deck_kinds.json is refused" in r.stdout and "review deck has 8 to 12" in r.stdout, r.stdout)
-(repo / "config/deck_kinds.json").write_text((ROOT / "config/deck_kinds.json").read_text())
+(repo / "config/deck_kinds.json").write_text((ROOT / "config/deck_kinds.json").read_text(encoding="utf-8"), encoding="utf-8")
 
 # ---- PDF
 import shutil as _sh

@@ -52,7 +52,7 @@ def series(lic, kind, role, i):
     return rows
 
 def w(rel, text):
-    p = out / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text)
+    p = out / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text, encoding="utf-8")
 
 acc = ["Id,Name,Type,Industry,BillingCountry,Website,NumberOfEmployees,OwnerName,ARR__c,CurrencyIsoCode,Contract_Start_Date__c,Contract_End_Date__c,Contract_Term_Months__c,Auto_Renew__c,Channel_Model__c,Contract_Year__c"]
 con = ["Id,AccountId,FirstName,LastName,Title,Email,Role__c,Status__c,LastActivityDate"]

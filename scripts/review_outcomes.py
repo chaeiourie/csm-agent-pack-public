@@ -49,7 +49,7 @@ if __name__ == "__main__":
     need = load_json("config/permissions.json")["limits"]["scale_send"]["unedited_approvals_to_graduate"]
     graduated = (load_json("state/graduated_classes.json") or {}).get("classes", {})
     res = analyse(ledger, need, graduated)
-    (ROOT / "state").mkdir(exist_ok=True); (ROOT / "state/graduation_proposals.json").write_text(json.dumps(res, indent=1) + "\n")
+    (ROOT / "state").mkdir(exist_ok=True); (ROOT / "state/graduation_proposals.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     print(f"{len(ledger)} gatekeeper decision(s) on the ledger; {sum(1 for e in ledger if not e.get('csm_decision'))} still waiting for the CSM.")
     for cls, c in res["classes"].items():
         print(f"  {cls}: {c['decisions']} held; sent unchanged {c['sent_unchanged']}, sent after edits {c['sent_edited']}, discarded {c['discarded']}, waiting {c['waiting_for_csm']}; unchanged streak {c['unchanged_streak']} of {need}" + (" [graduated]" if cls in graduated else ""))

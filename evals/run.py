@@ -29,6 +29,6 @@ for kind, name in SUITES + [("tests", e) for e in extra]:
     for x in rows[-1]["failing"]: print(f"        - {x}")
 print(f"\n{total_p} checks passed, {total_f} failed, across {len(rows)} suites")
 (ROOT / "state").mkdir(exist_ok=True)
-with (ROOT / "state/health.jsonl").open("a") as fh:
+with (ROOT / "state/health.jsonl").open("a", encoding="utf-8") as fh:
     fh.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), "passed": total_p, "failed": total_f, "suites": rows}) + "\n")
 sys.exit(1 if total_f else 0)

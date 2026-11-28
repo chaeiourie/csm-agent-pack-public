@@ -245,7 +245,7 @@ def plan(build=True, market_all=False):
         p["notes"].append(f"this week's market brief (week of {week.get('week')}) has changed: read it yourself. {week.get('headline') or ''}".strip())
     finish(p)
     for d, obj in (("state/watch", snap), ("state/review_plan", p)):
-        (ROOT / d).mkdir(parents=True, exist_ok=True); (ROOT / d / f"{day}.json").write_text(json.dumps(obj, indent=1) + "\n")
+        (ROOT / d).mkdir(parents=True, exist_ok=True); (ROOT / d / f"{day}.json").write_text(json.dumps(obj, indent=1) + "\n", encoding="utf-8")
     print(f"watch {'on' if w['enabled'] else 'off (watch.enabled is false: every account reviewed)'}; previous run {prev or 'none'}")
     print(f"{p['summary']} -> state/review_plan/{day}.json")
     for agent, ids in p["analysts"].items(): print(f"{agent}: {len(ids)} account(s)")
@@ -266,7 +266,7 @@ def show(aid):
             for rid in d.get(what, []):
                 r = rows.get(src, {}).get(rid); print(f"[{src} {what}] {rid}: {json.dumps(r, default=str)}")
                 if isinstance(r, dict) and r.get("transcript") and (ROOT / r["transcript"]).is_file():
-                    print("\n".join("    " + x for x in (ROOT / r["transcript"]).read_text().splitlines()[:60]))
+                    print("\n".join("    " + x for x in (ROOT / r["transcript"]).read_text(encoding="utf-8").splitlines()[:60]))
         for rid in d.get("removed", []): print(f"[{src} removed] {rid}")
     if not rec: print("no changed record")
 
@@ -277,7 +277,7 @@ def mark(aid, call, why):
     e = p["accounts"].get(aid) or sys.exit(f"unknown account {aid}")
     if e["reasons"] != ["record"]: sys.exit(f"not marked: {aid} is reviewed for {', '.join(e['reasons']) or 'nothing'}, not only for a record change")
     e.update(triage=call, triage_why=first_words(why, 25), review=call == "material")
-    path.write_text(json.dumps(finish(p), indent=1) + "\n"); print(f"{aid}: {call}. {p['summary']}")
+    path.write_text(json.dumps(finish(p), indent=1) + "\n", encoding="utf-8"); print(f"{aid}: {call}. {p['summary']}")
 
 def carry(kinds):
     day = today().isoformat(); p = load_json(f"state/review_plan/{day}.json") or sys.exit("STOP: no review plan for today. Run change_watch.py plan first.")

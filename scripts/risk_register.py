@@ -167,7 +167,7 @@ def update(args):
         except ValueError: raise SystemExit(f"STOP: --due must be a date like 2026-12-15, not {given['due']!r}. Nothing was recorded.")
     entry = {"date": day(), "account_id": aid, "account_name": name, **given}
     p = ROOT / ENTRIES; p.parent.mkdir(parents=True, exist_ok=True)
-    with p.open("a") as f: f.write(json.dumps(entry) + "\n")
+    with p.open("a", encoding="utf-8") as f: f.write(json.dumps(entry) + "\n")
     print(f"recorded for {name} ({', '.join(given)}) -> {ENTRIES}")
     return entry
 
@@ -177,7 +177,7 @@ def main(a):
     if a and a != ["--md"]: sys.exit(__doc__)
     reg, note = build()
     if reg is None: sys.exit("STOP: " + note)
-    p = out_path(); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(reg, indent=1) + "\n")
+    p = out_path(); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(reg, indent=1) + "\n", encoding="utf-8")
     print(md(reg) if "--md" in a else count_line(reg) + f" -> {p.relative_to(ROOT)}")
 
 if __name__ == "__main__": main(sys.argv[1:])

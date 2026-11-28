@@ -62,7 +62,7 @@ check("'Zorvik' the vendor is found; 'zorvik the crew' is not", comp_hits("We ar
 
 # --- brief openers and the decision list, on the stored brief snapshot
 from common import normalise_brief
-week = normalise_brief(json.loads((ROOT / "data/brief_pack/week-of-2026-11-09.week.json").read_text()))
+week = normalise_brief(json.loads((ROOT / "data/brief_pack/week-of-2026-11-09.week.json").read_text(encoding="utf-8")))
 acc = lambda tools, owned: {"account_id": "a", "name": "A", "segment": "scale", "competitors_present": tools, "products_owned": [{"product": p} for p in owned]}
 ops = brief_match.openers(acc(["Keypost ID"], ["Tallyroot Dispatch"]), "Tallyroot Access", cfg, week)
 check("opener: a Keypost ID account with an Access signal gets the Keypost ID items that name Access", len(ops) == 1 and all("Tallyroot Access" in o["modules"] for o in ops))
@@ -76,11 +76,11 @@ check("decision list: only accounts that own what the vendor competes with", [x[
 with tempfile.TemporaryDirectory() as t:
     r = subprocess.run([sys.executable, str(ROOT / "scripts/generate_brief_pack.py"), t + "/inbox"], capture_output=True, text=True)
     check("brief pack: builds a full inbox copy elsewhere", r.returncode == 0 and (Path(t) / "inbox/brief/week.json").is_file(), r.stderr[-200:])
-    n = sum(1 for _ in open(Path(t) / "inbox/salesforce/accounts.csv")) - 1
+    n = sum(1 for _ in open(Path(t) / "inbox/salesforce/accounts.csv", encoding="utf-8")) - 1
     check("brief pack: 36 base accounts plus 24 pack accounts", n == 60, str(n))
 r = subprocess.run([sys.executable, str(ROOT / "scripts/generate_brief_pack.py"), "data/inbox"], capture_output=True, text=True)
 check("brief pack: refuses to write into data/inbox", r.returncode != 0 and "refusing" in (r.stderr + r.stdout))
-key = json.loads((ROOT / "data/dummy/BRIEF_PACK.json").read_text())["accounts"]
+key = json.loads((ROOT / "data/dummy/BRIEF_PACK.json").read_text(encoding="utf-8"))["accounts"]
 check("brief pack: the answer key covers all four states, with at least eight expansion accounts",
       {a["built_to_show"] for a in key} >= {"red", "yellow", "green", "green_expansion"} and sum(a["built_to_show"] == "green_expansion" for a in key) >= 8)
 print(f"\n{fails} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)

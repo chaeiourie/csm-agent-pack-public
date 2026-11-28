@@ -80,7 +80,7 @@ def ddays(a, b):
 # ---- the store
 def load_store(aid):
     p = store_root() / "accounts" / f"{aid}.json"
-    return json.loads(p.read_text()) if p.is_file() else None
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
 
 # ---- past signals (all accounts indexed once per process)
 _SIG = {}
@@ -181,7 +181,7 @@ def said_before(aid):
     if not em.is_dir() and not wl.is_file(): return "not available: no outbox or write log"
     out = []
     for f in sorted(em.glob("*/*.md")) if em.is_dir() else []:
-        m = re.search(r"```json\s*(\{.*?\})\s*```", f.read_text(), re.S)
+        m = re.search(r"```json\s*(\{.*?\})\s*```", f.read_text(encoding="utf-8"), re.S)
         try: h = json.loads(m.group(1)) if m else {}
         except ValueError: h = {}
         if h.get("account_id") == aid or (not h and f.name.startswith(aid)):
@@ -215,7 +215,7 @@ def build(aid, acc):
 
 def write(aid, acc):
     m = build(aid, acc); p = ROOT / "data" / "memory" / f"{aid}.json"
-    p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(m, indent=1) + "\n")
+    p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
     return m
 
 def main():

@@ -25,18 +25,18 @@ for s in steps:
     if rc: check(f"setup: {' '.join(s)}", False, out[-300:]); sys.exit(1)
 cfg = company(); day = cfg["today_override"]; lab = H.labels(cfg); L = tune_status.current(cfg)
 hp = tmp / f"state/health/{day}.json"; rp = tmp / f"state/risk/{day}.json"
-h, risk = json.loads(hp.read_text()), json.loads(rp.read_text())
+h, risk = json.loads(hp.read_text(encoding="utf-8")), json.loads(rp.read_text(encoding="utf-8"))
 
 # red: no fictional account is red, so one yellow account is pushed over the line in the copy (status file and risk file alike)
 red = next(k for k, v in h["accounts"].items() if v["status"] == "yellow" and "risk" in v["reasons"] and not v["features"]["p1_open"])
 v = h["accounts"][red]; v.update(status="red", label=lab["red"], risk_band="orange", risk_score=55.0, why=["risk band orange (score 55.0)"]); v["features"]["risk_score"] = 55.0
 risk["accounts"][red].update(score=55.0, band="orange")
-hp.write_text(json.dumps(h)); rp.write_text(json.dumps(risk))
+hp.write_text(json.dumps(h), encoding="utf-8"); rp.write_text(json.dumps(risk), encoding="utf-8")
 
 def scoring_ids(aid, v):
     ids = [s for c in risk["accounts"].get(aid, {}).get("contributions", []) for s in c["signals"]] + [p["signal_id"] for p in v["expansion_parts"]]
     if v["features"]["high_adoption"]:
-        ids += [s["signal_id"] for s in map(json.loads, (tmp / f"signals/adoption/{day}.jsonl").read_text().splitlines()) if s["account_id"] == aid and s["severity"] == "high" and s.get("status") != "dismissed"]
+        ids += [s["signal_id"] for s in map(json.loads, (tmp / f"signals/adoption/{day}.jsonl").read_text(encoding="utf-8").splitlines()) if s["account_id"] == aid and s["severity"] == "high" and s.get("status") != "dismissed"]
     return ids
 
 for state in H.ORDER:
@@ -63,14 +63,14 @@ for state in H.ORDER:
         check(f"{state}: the distance to the next line ({mv['to']}) is the one decide finds, and is printed", abs(round(x, 1) - mv["at"]) < 0.05 and f"{mv['gap']} " in out, f"{x} vs {mv}")
     check(f"{state}: says how to disagree", f"/feedback {v['account_name']}" in out)
     check(f"{state}: says what the status does not count, so it is never read as 'nothing else to worry about'", "What the status does not count" in out and "not assessed" in out.split("What the status does not count", 1)[1].split("If you see it differently")[0], out[-600:])
-    m_ = json.loads((tmp / f"data/metrics/{aid}.json").read_text()); nonp1 = (m_.get("tickets_open") or 0) - (m_.get("p1_open") or 0)
+    m_ = json.loads((tmp / f"data/metrics/{aid}.json").read_text(encoding="utf-8")); nonp1 = (m_.get("tickets_open") or 0) - (m_.get("p1_open") or 0)
     check(f"{state}: open tickets that are not P1 are named as not counted", nonp1 <= 0 or "not P1" in out, out[-500:])
 
 rc, out = run("scripts/why.py", "Nowhere Ltd"); check("an unknown account stops with the reason", rc != 0 and "no account called" in out, out)
 first = h["accounts"][red]["account_name"].split()[0]
 rc, out = run("scripts/why.py", first); check("a unique first word finds the account", rc == 0 and h["accounts"][red]["account_name"] in out, out[:200])
 check("two accounts that start the same way are listed, not guessed", why.find_account("Blue", {"a": "Blue Gum", "b": "Blue Sky"})[0] is None)
-(tmp / "state/KILL_SWITCH").write_text("stop"); rc, out = run("scripts/why.py", first); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out)
+(tmp / "state/KILL_SWITCH").write_text("stop", encoding="utf-8"); rc, out = run("scripts/why.py", first); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out)
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print(f"\n{'all passed' if not fails else f'{fails} failed'}")
 sys.exit(1 if fails else 0)

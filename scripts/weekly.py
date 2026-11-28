@@ -200,7 +200,7 @@ def product(p):
 
 def write(path, cols, rows):
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="") as fh:
+    with path.open("w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=cols); w.writeheader(); w.writerows(rows)
 
 def build_inbox(src):
@@ -254,7 +254,7 @@ def build_inbox(src):
     brief_src = ROOT / load_json("config/adapters.json")["inbox"] / "brief/week.json"
     if brief_src.is_file(): (WORK / "brief").mkdir(); shutil.copyfile(brief_src, WORK / "brief/week.json")
     unmapped = [h for h in heads if h not in mapped]
-    (ROOT / "state").mkdir(exist_ok=True); (ROOT / "state/unmapped_headers.json").write_text(json.dumps({src.name: unmapped} if unmapped else {}, indent=1) + "\n")
+    (ROOT / "state").mkdir(exist_ok=True); (ROOT / "state/unmapped_headers.json").write_text(json.dumps({src.name: unmapped} if unmapped else {}, indent=1) + "\n", encoding="utf-8")
     return {"accounts": len(acc), "mapped": mapped, "unmapped": unmapped, "guesses": guesses, "notes": notes, "brief": brief_src.is_file(), "ids_made": made_ids}
 
 def run(script, *args):
@@ -278,7 +278,7 @@ def segment_line():
     from collections import Counter
     segs, why = Counter(), Counter()
     for f in sorted((ROOT / "data/accounts").glob("*.json")):
-        try: a = json.loads(f.read_text())
+        try: a = json.loads(f.read_text(encoding="utf-8"))
         except ValueError: continue
         segs[a.get("segment") or "unknown"] += 1; why[str(a.get("segment_source") or "not recorded")] += 1
     if not segs: return "Segments: not available (no accounts were read)"
@@ -298,7 +298,7 @@ def main():
     day = today().isoformat(); from common import supersede_match; supersede_match(day); info = build_inbox(src); out = [f"Weekly run on {src.name} (as of {day})"]
     rc, text = run("ingest.py", str(WORK), "--stack", STACK)
     if rc: sys.exit("STOP: ingest failed.\n" + "\n".join(text.splitlines()[-4:]))
-    (ROOT / "state/unmapped_headers.json").write_text(json.dumps({src.name: info["unmapped"]} if info["unmapped"] else {}, indent=1) + "\n")
+    (ROOT / "state/unmapped_headers.json").write_text(json.dumps({src.name: info["unmapped"]} if info["unmapped"] else {}, indent=1) + "\n", encoding="utf-8")
     caps = load_json("state/capabilities.json"); rc, text = run("compute_metrics.py")
     out.append(f"Accounts read: {info['accounts']}" + ("; ids made from the names" if info["ids_made"] else ""))
     out.append(segment_line())

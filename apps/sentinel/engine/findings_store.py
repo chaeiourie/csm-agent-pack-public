@@ -18,7 +18,7 @@ KEEP_WEEKS = 26
 
 def load() -> dict:
     try:
-        d = json.loads(STORE.read_text())
+        d = json.loads(STORE.read_text(encoding="utf-8"))
         return d if isinstance(d.get("weeks"), dict) else {"schema": "sentinel.findings/1", "weeks": {}}
     except (FileNotFoundError, ValueError):
         return {"schema": "sentinel.findings/1", "weeks": {}}
@@ -35,7 +35,7 @@ def record(week: str, rows: list[dict]) -> list[dict]:
     d["weeks"][week] = rows
     for old in sorted(d["weeks"])[:-KEEP_WEEKS]:
         del d["weeks"][old]
-    STORE.write_text(json.dumps(d, indent=1, ensure_ascii=False))
+    STORE.write_text(json.dumps(d, indent=1, ensure_ascii=False), encoding="utf-8")
     return rows
 
 

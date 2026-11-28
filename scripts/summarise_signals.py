@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 if len(sys.argv) != 2: sys.exit("usage: summarise_signals.py <signals file>")
-rows = [json.loads(l) for l in Path(sys.argv[1]).read_text().splitlines() if l.strip()]
+rows = [json.loads(l) for l in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines() if l.strip()]
 main = [r for r in rows if r["trigger_id"] not in ("R-BAND",)]
 by = lambda k, rs=main: dict(sorted(Counter(r.get(k) or "none" for r in rs).items()))
 print(f"file: {sys.argv[1]}")
@@ -33,4 +33,4 @@ bands = [r for r in rows if r["trigger_id"] == "R-BAND"]
 if bands: print(f"band changes written by the scorer: {len(bands)}: " + "; ".join(f"{r.get('account_name')} -> {r.get('band')}" for r in bands))
 lab = Path(sys.argv[1]).with_name(Path(sys.argv[1]).stem + ".ticket_labels.json")
 if lab.is_file():
-    L = json.loads(lab.read_text()); print(f"tickets labelled: {len(L)}; labelled by the agent: {sum(1 for v in L.values() if v['label_source'] == 'agent')}; label differs from the keyword guess: {sum(1 for v in L.values() if v['label'] != v['suggested'])}")
+    L = json.loads(lab.read_text(encoding="utf-8")); print(f"tickets labelled: {len(L)}; labelled by the agent: {sum(1 for v in L.values() if v['label_source'] == 'agent')}; label differs from the keyword guess: {sum(1 for v in L.values() if v['label'] != v['suggested'])}")

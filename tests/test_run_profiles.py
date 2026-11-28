@@ -21,7 +21,7 @@ def cfg_in(tmp, env=None):
     rc, out = run(tmp, "-c", "import sys; sys.path.insert(0,'scripts'); import json, common; c=common.company(); print(json.dumps({'lr': c.get('llm_read'), 'ar': c.get('account_review'), 'dg': c['ranking']['daily_digest'], 'name': c['company']}))", env=env)
     return json.loads(out.strip().splitlines()[-1])
 
-P = json.loads((ROOT / "config/run_profiles.json").read_text())
+P = json.loads((ROOT / "config/run_profiles.json").read_text(encoding="utf-8"))
 check("three profiles, in order lite, standard, full; unset means full", P["order"] == ["lite", "standard", "full"] and P["default_when_unset"] == "full")
 need = ("title", "summary", "settings", "keeps", "skips", "best_for", "trade_off")
 check("every profile names what it runs, what it skips and its trade-off", all(all(P["profiles"][n].get(k) for k in need) for n in P["order"]))
@@ -70,7 +70,7 @@ tmp2 = make(); rc, out = run(tmp2, "scripts/scan_plan.py"); check("with no accou
 
 # the cap
 rc, out = run(tmp, "scripts/run_profile.py", "cap", "--tokens", "100000", "--calls", "3", "--usd", "5")
-check("cap stores tokens, calls and dollars", rc == 0 and json.loads((tmp / "config/run_profile.local.json").read_text())["cap"] == {"max_tokens": 100000, "max_agent_calls": 3, "max_usd": 5.0}, out)
+check("cap stores tokens, calls and dollars", rc == 0 and json.loads((tmp / "config/run_profile.local.json").read_text(encoding="utf-8"))["cap"] == {"max_tokens": 100000, "max_agent_calls": 3, "max_usd": 5.0}, out)
 rc, out = run(tmp, "scripts/run_profile.py", "cap", "--tokens", "0"); check("a zero or non-number cap is refused", rc != 0)
 rc, out = run(tmp, "scripts/run_cost.py", "check"); check("check: within the cap while little is recorded", rc == 0 and "within your cap" in out, out)
 for _ in range(2): run(tmp, "scripts/run_cost.py", "record", "--agent", "risk-sentinel", "--model", "sonnet", "--tokens", "1000", "--seconds", "5")
@@ -82,10 +82,10 @@ rc, out = run(tmp, "scripts/scan_plan.py", "--brief"); check("the plan notes whe
 run(tmp, "scripts/run_profile.py", "cap", "--clear"); rc, out = run(tmp, "scripts/run_cost.py", "check"); check("cleared cap: nothing to check", rc == 0 and "no spending cap" in out)
 
 # the showcase page
-SC = ROOT / "showcase"; prof = (SC / "profiles.html").read_text(); home = (SC / "index.html").read_text()
-S = json.loads((SC / "examples/profile_samples.json").read_text())
+SC = ROOT / "showcase"; prof = (SC / "profiles.html").read_text(encoding="utf-8"); home = (SC / "index.html").read_text(encoding="utf-8")
+S = json.loads((SC / "examples/profile_samples.json").read_text(encoding="utf-8"))
 check("the main page features the profiles and links to the page", "Lite, standard or full" in home and 'href="profiles.html"' in home and home.index("Choose how deep it goes") < home.index("The system in two halves"))
-check("set-up and what's new link to it", all('href="profiles.html"' in (SC / f).read_text() for f in ("setup.html", "improvements.html")))
+check("set-up and what's new link to it", all('href="profiles.html"' in (SC / f).read_text(encoding="utf-8") for f in ("setup.html", "improvements.html")))
 check("the page shows all three profiles with what each skips and its trade-off, from config/run_profiles.json", all(P["profiles"][n]["title"] in prof and P["profiles"][n]["trade_off"].split(".")[0].replace("'", "&#x27;") in prof for n in P["order"]))
 check("token figures on the page are labelled estimate, speed is not claimed, and there is no money figure", prof.count("(estimate)") >= 9 and "estimates" in prof and "$" not in prof and "USD" not in prof)
 check("the page names all three sample companies and only them", all(c in prof for c in ("Tallyroot", "Marrowlake", "Streamwell")))
@@ -109,18 +109,18 @@ check("greet offers the quick start in the same few lines, and still /setup, 30 
 rc, out = run(tmpq, "scripts/setup_interview.py", "choose", "quick"); check("choose quick is recorded", rc == 0 and "recorded: quick" in out, out)
 rc, out = run(tmpq, "scripts/setup_interview.py", "greet"); check("after choosing quick the offer is not repeated", out.startswith("NO GREETING"), out)
 rc, out = run(tmpq, "scripts/setup_interview.py", "choose", "nope"); check("an unknown choice is refused", rc != 0)
-st = (ROOT / ".claude/commands/start.md").read_text()
+st = (ROOT / ".claude/commands/start.md").read_text(encoding="utf-8")
 check("/start's quick start: one CSV, says the demo's wording applies until /setup, keeps the approval question, offers /setup after", "Quick start" in st and "one CSV file" in st and "demo company's wording" in st and "approval question first" in st and "offer /setup" in st)
-check("CLAUDE.md's first-message rule offers quick start and records choose quick", "choose quick" in (ROOT / "CLAUDE.md").read_text() and "quick start" in (ROOT / "CLAUDE.md").read_text())
+check("CLAUDE.md's first-message rule offers quick start and records choose quick", "choose quick" in (ROOT / "CLAUDE.md").read_text(encoding="utf-8") and "quick start" in (ROOT / "CLAUDE.md").read_text(encoding="utf-8"))
 rc, out = run(tmpq, "scripts/start.py", "tests/fixtures/weekly_rich.csv") if (tmpq / "tests/fixtures/weekly_rich.csv").is_file() else (1, "no fixture")
 if rc == 1 and out == "no fixture":
     shutil.copytree(ROOT / "tests/fixtures", tmpq / "tests/fixtures"); rc, out = run(tmpq, "scripts/start.py", "tests/fixtures/weekly_rich.csv")
 check("start.py on one CSV runs the weekly path in the demo copy and prints the page and the agent steps", rc == 0 and "Accounts read: 12" in out and "Next, in this order" in out and "Your week is ready" in out, out[-300:])
-check("the set-up page shows the quick start card, with the honest demo-wording caveat", "Quick start" in (SC / "setup.html").read_text() and "demo company&rsquo;s wording" in (SC / "setup.html").read_text())
-check("README's first week offers the quick start", "Quick start" in (ROOT / "README.md").read_text())
+check("the set-up page shows the quick start card, with the honest demo-wording caveat", "Quick start" in (SC / "setup.html").read_text(encoding="utf-8") and "demo company&rsquo;s wording" in (SC / "setup.html").read_text(encoding="utf-8"))
+check("README's first week offers the quick start", "Quick start" in (ROOT / "README.md").read_text(encoding="utf-8"))
 
 # the commands carry it
-cmd = {p.stem: p.read_text() for p in (ROOT / ".claude/commands").glob("*.md")}
+cmd = {p.stem: p.read_text(encoding="utf-8") for p in (ROOT / ".claude/commands").glob("*.md")}
 check("daily-scan plans first and checks the cap after every record", "scan_plan.py --brief" in cmd["daily-scan"] and "run_cost.py check" in cmd["daily-scan"] and "STOP" in cmd["daily-scan"])
 check("/scan plan makes no agent call; /profile and /setup profile exist", "scan_plan.py --all" in cmd["scan"] and "Make no agent call" in cmd["scan"] and "run_profile.py set" in cmd["profile"] and "profile.md" in cmd["setup"])
 check("the profile command never picks for the CSM and never turns tokens into money", "never pick a profile or a cap for them" in cmd["profile"] and "do not turn tokens into money" in cmd["profile"])

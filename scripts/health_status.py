@@ -204,7 +204,7 @@ def watch_for(aid, state, rows, reviewed, qc):
 def history_runs(aid):
     """The recorded runs of one account from state/health/history.json, oldest first; [] when there is no history or it cannot be read."""
     p = ROOT / HISTORY
-    try: h = json.loads(p.read_text()) if p.is_file() else {}
+    try: h = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     except (ValueError, OSError): return []
     r = (h.get(aid) or {}).get("runs") if isinstance(h, dict) else None
     return [x for x in r if isinstance(x, dict) and x.get("date")] if isinstance(r, list) else []
@@ -257,19 +257,19 @@ HISTORY = "state/health/history.json"
 
 def record_history(day, out, keep=90):
     """Append today's state per account to the history; never two entries for one account on one day."""
-    p = ROOT / HISTORY; hist = json.loads(p.read_text()) if p.is_file() else {}
+    p = ROOT / HISTORY; hist = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     for aid, v in out.items():
         runs = [r for r in hist.get(aid, {}).get("runs", []) if r["date"] != day]
         runs.append({"date": day, "status": v["status"], "reasons": v["reasons"], "score": v["risk_score"], "points": v["expansion_points"],
                      **({"watch": {"points": v["watch"]["points"], "indicators": [i["trigger_id"] for i in v["watch"]["indicators"]]}} if v.get("watch") else {})})
         hist[aid] = {"account_name": v["account_name"], "runs": sorted(runs, key=lambda r: r["date"])[-keep:]}
-    p.write_text(json.dumps(hist, indent=1) + "\n")
+    p.write_text(json.dumps(hist, indent=1) + "\n", encoding="utf-8")
 
 def main():
     day, out, notes = run()
     (ROOT / "state/health").mkdir(parents=True, exist_ok=True)
     counts = {k: sum(1 for v in out.values() if v["status"] == k) for k in ORDER}
-    (ROOT / f"state/health/{day}.json").write_text(json.dumps({"date": day, "counts": counts, "notes": notes, "accounts": out}, indent=1) + "\n")
+    (ROOT / f"state/health/{day}.json").write_text(json.dumps({"date": day, "counts": counts, "notes": notes, "accounts": out}, indent=1) + "\n", encoding="utf-8")
     record_history(day, out)
     md = "--md" in sys.argv
     if md: print("| Status | Account | Segment | Direction | Why |\n|---|---|---|---|---|")

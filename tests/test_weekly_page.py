@@ -20,10 +20,10 @@ def runner(tmp):
     def run(*args):
         r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
     return run
-def js(tmp, rel): p = tmp / rel; return json.loads(p.read_text()) if p.is_file() else None
+def js(tmp, rel): p = tmp / rel; return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
 
 # ---------------------------------------------------------------- the one-CSV weekly path
-tmp = make(); run = runner(tmp); day = json.loads((tmp / "config/company.json").read_text())["today_override"]
+tmp = make(); run = runner(tmp); day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 for k in ("risk", "adoption", "expansion"):
     for p in (tmp / f"signals/{k}").glob(f"{day}*"): p.unlink()
 rc, out = run("scripts/weekly.py", str(ROOT / "tests/fixtures/weekly_rich.csv"))
@@ -39,8 +39,8 @@ for a in sorted((a for a in q["actions"] if a["state"] == "open"), key=lambda a:
     if a["account_id"] not in order_accts: order_accts.append(a["account_id"])
 first = order_accts[0]
 hdr = lambda f: "```json\n" + json.dumps({"account_id": first, "subject": "s", **f}) + "\n```\n---\nbody\n"
-(nd / f"{first}-internal-ae.md").write_text(hdr({"kind": "internal_note", "audience": "ae"})); (nd / f"{first}.prep.md").write_text("INTERNAL")
-rc, out = run("scripts/weekly_page.py"); page = (tmp / "site/weekly.html").read_text() if (tmp / "site/weekly.html").is_file() else ""; pj = js(tmp, f"state/weekly/{day}.page.json")
+(nd / f"{first}-internal-ae.md").write_text(hdr({"kind": "internal_note", "audience": "ae"}), encoding="utf-8"); (nd / f"{first}.prep.md").write_text("INTERNAL", encoding="utf-8")
+rc, out = run("scripts/weekly_page.py"); page = (tmp / "site/weekly.html").read_text(encoding="utf-8") if (tmp / "site/weekly.html").is_file() else ""; pj = js(tmp, f"state/weekly/{day}.page.json")
 check("page: it runs and writes state/weekly/<date>.page.json and site/weekly.html", rc == 0 and pj and page, out[-300:])
 inorder = [a["account_id"] for a in pj["in_order"]]
 check("page: section (a) lists ACCOUNTS (each once) in the order of their top action, at most 7", inorder == order_accts[:7] and len(set(inorder)) == len(inorder) <= 7, str(inorder))
@@ -62,11 +62,11 @@ theirs = json.loads(subprocess.run([sys.executable, "-c", "import sys; sys.path.
 check("page: 'What I could not check' is weekly.py's own gap block, from the same table", [l.strip() for l in theirs if "full list" not in l] == gap and gap and all(g.replace("'", "&#x27;") in page for g in gap))
 check("page: the same page also written for a re-run, no traceback", run("scripts/weekly_page.py")[0] == 0)
 (tmp / f"state/brief/{day}.match.json").unlink()
-rc, out = run("scripts/weekly_page.py"); page2 = (tmp / "site/weekly.html").read_text()
+rc, out = run("scripts/weekly_page.py"); page2 = (tmp / "site/weekly.html").read_text(encoding="utf-8")
 check("page: with no brief match it says 'not available' instead of inventing cards", rc == 0 and "not available: no brief match" in page2)
 (tmp / f"actions/queue.json").unlink()
 rc, out = run("scripts/weekly_page.py"); pj2 = js(tmp, f"state/weekly/{day}.page.json")
-check("page: with no ranked action list section (a) says so and everyone is in the table", rc == 0 and pj2["in_order"] == [] and "not available: no ranked action list" in (tmp / "site/weekly.html").read_text() and len(pj2["everyone_else"]) == len(health["accounts"]))
+check("page: with no ranked action list section (a) says so and everyone is in the table", rc == 0 and pj2["in_order"] == [] and "not available: no ranked action list" in (tmp / "site/weekly.html").read_text(encoding="utf-8") and len(pj2["everyone_else"]) == len(health["accounts"]))
 
 # ---------------------------------------------------------------- wording (f7)
 import plain
@@ -86,19 +86,19 @@ rc, out = r2("scripts/weekly_page.py"); p2 = js(t2, f"state/weekly/{day}.page.js
 check("daily export: the page builds with more accounts and never more than seven in order", rc == 0 and p2 and 0 < len(p2["in_order"]) <= 7 and len(p2["everyone_else"]) > 5, out[-300:])
 
 # ---------------------------------------------------------------- the CSM's note is a fact
-sc = [a for a in (tmp / "data/accounts").glob("*.json") if json.loads(a.read_text()).get("csm_notes")]
-aid = sc[0].stem; acc = json.loads(sc[0].read_text())
+sc = [a for a in (tmp / "data/accounts").glob("*.json") if json.loads(a.read_text(encoding="utf-8")).get("csm_notes")]
+aid = sc[0].stem; acc = json.loads(sc[0].read_text(encoding="utf-8"))
 sheet = subprocess.run([sys.executable, "scripts/fact_sheet.py", "--account", aid], cwd=tmp, capture_output=True, text=True)
-fs = json.loads((tmp / f"drafts/{day}/{aid}.facts.json").read_text()); cf = [f for f in fs["facts"] if f["kind"] == "csm_note"]
+fs = json.loads((tmp / f"drafts/{day}/{aid}.facts.json").read_text(encoding="utf-8")); cf = [f for f in fs["facts"] if f["kind"] == "csm_note"]
 check("fact sheet: the CSM's note is a numbered fact with source csm_note, record id and date", cf and cf[0]["id"].startswith("F") and cf[0]["source"] == "csm_note" and cf[0]["record_id"] and cf[0]["date"] == day and not cf[0]["customer_safe"], str(cf))
 check("fact sheet: the printed list shows the CSM's note", "CSM's note" in sheet.stdout)
 note = cf[0]["note_text"]; words = note.split(); quote = " ".join(words[:5])
 base = {"kind": "internal_note", "audience": "self", "subject": "s", "account_id": aid, "action_ids": ["x"], "segment": acc["segment"], "play": "competitive-defence", "facts_used": [cf[0]["id"]], "csm_must_check": ["x"]}
 def note_file(name, body, **over):
-    p = tmp / f"drafts/{day}/{name}.md"; p.write_text("```json\n" + json.dumps({**base, **over}) + "\n```\n---\n" + body + "\n\nYour next steps\n- [ ] one\n- [ ] two\n- [ ] three\n"); return p
+    p = tmp / f"drafts/{day}/{name}.md"; p.write_text("```json\n" + json.dumps({**base, **over}) + "\n```\n---\n" + body + "\n\nYour next steps\n- [ ] one\n- [ ] two\n- [ ] three\n", encoding="utf-8"); return p
 def res(p, code):
     subprocess.run([sys.executable, "scripts/draft_checks.py", str(p)], cwd=tmp, capture_output=True, text=True)
-    return next((c for c in json.loads(Path(str(p)[:-3] + ".checks.json").read_text())["checks"] if c["check"].startswith(code)), None)
+    return next((c for c in json.loads(Path(str(p)[:-3] + ".checks.json").read_text(encoding="utf-8"))["checks"] if c["check"].startswith(code)), None)
 ok = note_file(f"{aid}-internal-self", f'Reported in the CSM\'s note: "{quote}".')
 r = res(ok, "N8"); check("draft_checks: a short quote from the CSM's note beside 'reported in the CSM's note' passes N8", r and r["result"] == "ok", str(r))
 bad = note_file(f"{aid}-internal-zz", f'Look at this: "{quote}".')

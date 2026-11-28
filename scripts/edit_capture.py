@@ -84,7 +84,7 @@ def ticket_for(draft_path):
     """The held-message ticket for a draft that has a send request (the 16 characters release.py records), else None."""
     r = Path(str(draft_path)[:-3] + ".send_request.json")
     if not r.is_file(): return None
-    try: return draft_lib.request_digest(json.loads(r.read_text()))[:16]
+    try: return draft_lib.request_digest(json.loads(r.read_text(encoding="utf-8")))[:16]
     except (ValueError, OSError): return None
 
 def cmd_snapshot(args):
@@ -110,7 +110,7 @@ def record(day, name, res, source, header, draft_path):
     key = ("outcome", "words_added", "words_removed", "subject_changed")
     if prev and all(prev.get(k) == row.get(k) for k in key): return False
     p = ROOT / LOG; p.parent.mkdir(parents=True, exist_ok=True)
-    with p.open("a") as f: f.write(json.dumps(row) + "\n")
+    with p.open("a", encoding="utf-8") as f: f.write(json.dumps(row) + "\n")
     return True
 
 def _age_days(day):
@@ -150,7 +150,7 @@ def cmd_compare(args):
     if not o.is_file(): sys.exit(f"STOP: no kept copy of {name} for {day}. Run snapshot after the drafts are verified (python3 scripts/edit_capture.py snapshot --day {day}).")
     f = Path(fin)
     if not f.is_file(): sys.exit(f"STOP: {fin} is not a file.")
-    hb, bb = draft_lib.parse_draft(o); text = f.read_text()
+    hb, bb = draft_lib.parse_draft(o); text = f.read_text(encoding="utf-8")
     subj = flag(args, "--final-subject")
     res = compare_text(hb.get("subject"), bb, subj, text)
     if res["outcome"] == "unchanged" and _age_days(day) < s["settle_days"]:

@@ -19,9 +19,9 @@ for d in ("scripts", "config", "schemas", "signals", "data/inbox", "playbooks"):
 def run(*args, env=None):
     import os
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True, env={**os.environ, **(env or {})}); return r.returncode, r.stdout + r.stderr
-def js(rel): p = tmp / rel; return json.loads(p.read_text()) if p.is_file() else None
-def put(rel, obj): (tmp / rel).write_text(json.dumps(obj))
-cfgp = tmp / "config/company.json"; D = json.loads(cfgp.read_text())["today_override"]
+def js(rel): p = tmp / rel; return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+def put(rel, obj): (tmp / rel).write_text(json.dumps(obj), encoding="utf-8")
+cfgp = tmp / "config/company.json"; D = json.loads(cfgp.read_text(encoding="utf-8"))["today_override"]
 for step in (["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/compute_risk.py", "score"], ["scripts/health_status.py"]):
     rc, out = run(*step); check("set-up step runs: " + step[0], rc == 0, out[-200:])
 
@@ -55,9 +55,9 @@ setup(b, status="yellow", reasons=["risk"], dtr=179); r = enrolled(b)
 check("a risk reason with renewal inside 180 days enrols", r and r["enrolled_by"] == ["risk_renewal"], r)
 setup(b, dtr=180); check("... 180 days is inside", enrolled(b) is not None)
 setup(b, dtr=181); check("... 181 days is outside: not enrolled", enrolled(b) is None)
-cfg = json.loads(cfgp.read_text()); cfg["risk"]["register"]["enrol_risk_within_days"] = 200; cfgp.write_text(json.dumps(cfg))
+cfg = json.loads(cfgp.read_text(encoding="utf-8")); cfg["risk"]["register"]["enrol_risk_within_days"] = 200; cfgp.write_text(json.dumps(cfg), encoding="utf-8")
 check("... the window is read from config (200)", enrolled(b) is not None)
-cfg["risk"]["register"]["enrol_risk_within_days"] = 180; cfgp.write_text(json.dumps(cfg))
+cfg["risk"]["register"]["enrol_risk_within_days"] = 180; cfgp.write_text(json.dumps(cfg), encoding="utf-8")
 setup(b, reasons=["adoption"], dtr=10); check("an adoption reason alone does not enrol, however near the renewal", enrolled(b) is None)
 setup(b, reasons=["champion"], dtr=100); check("a champion reason with renewal near enrols", enrolled(b) is not None)
 reset(b)
@@ -67,18 +67,18 @@ check("a listed trigger open at the minimum severity enrols, renewal far away", 
 setup(c, open_risk=risk("R-10", "low")); check("a listed trigger below the minimum severity does not", enrolled(c) is None)
 setup(c, open_risk=risk("R-02", "high")); check("a trigger not in enrol_triggers does not", enrolled(c) is None)
 setup(c, open_risk=risk("R-10", "high", scores=False)); check("a context-only signal that does not score does not", enrolled(c) is None)
-cfg["risk"]["register"]["enrol_triggers"] = ["R-02"]; cfgp.write_text(json.dumps(cfg))
+cfg["risk"]["register"]["enrol_triggers"] = ["R-02"]; cfgp.write_text(json.dumps(cfg), encoding="utf-8")
 setup(c, open_risk=risk("R-02", "high")); check("the trigger list is read from config", enrolled(c) is not None)
-cfg["risk"]["register"]["enrol_triggers"] = ["R-01", "R-04", "R-10"]; cfgp.write_text(json.dumps(cfg))
+cfg["risk"]["register"]["enrol_triggers"] = ["R-01", "R-04", "R-10"]; cfgp.write_text(json.dumps(cfg), encoding="utf-8")
 reset(c)
 
 cw = {"arr": 1000.0, "currency": "USD", "share_pct": 1.0, "days_to_renewal": 100, "rank": 1}
 setup(d, champion=cw, dtr=100); r = enrolled(d)
 check("green churn (champion left, still green) with the renewal near enrols", r and r["enrolled_by"] == ["green_churn"] and r["status"] == "green", r)
 setup(d, dtr=400); check("... with the renewal far away it does not", enrolled(d) is None)
-cfg["risk"]["register"]["enrol_green_churn"] = False; cfgp.write_text(json.dumps(cfg)); setup(d, dtr=100)
+cfg["risk"]["register"]["enrol_green_churn"] = False; cfgp.write_text(json.dumps(cfg), encoding="utf-8"); setup(d, dtr=100)
 check("... and the switch enrol_green_churn false turns it off", enrolled(d) is None)
-cfg["risk"]["register"]["enrol_green_churn"] = True; cfgp.write_text(json.dumps(cfg))
+cfg["risk"]["register"]["enrol_green_churn"] = True; cfgp.write_text(json.dumps(cfg), encoding="utf-8")
 reset(d)
 setup(e, watch={"points": 8, "families": 2}, dtr=100); check("a quiet-risk watch account is not enrolled by the watch", enrolled(e) is None)
 reset(e)
@@ -98,7 +98,7 @@ check("days to renewal and the renewal date come from data/metrics and the accou
 check("a row has no main risk when nothing is open: said, not invented", r["main_risk"] is None and "no open risk signal on record" in run("scripts/risk_register.py", "--md")[1])
 
 # main risk with evidence ids, from a reviewed signal that is really in the file
-real = json.loads((tmp / f"signals/risk/{D}.jsonl").read_text().splitlines()[0]); want = list(dict.fromkeys(f"{x['source']} {x['record_id']} {x['date']}" for x in real["evidence"]))
+real = json.loads((tmp / f"signals/risk/{D}.jsonl").read_text(encoding="utf-8").splitlines()[0]); want = list(dict.fromkeys(f"{x['source']} {x['record_id']} {x['date']}" for x in real["evidence"]))
 setup(a, open_risk=[{"trigger_id": "R-01", "severity": "high", "status": "confirmed", "signal_id": real["signal_id"], "points": 10.0, "scores": True},
                     {"trigger_id": "R-03", "severity": "medium", "status": "confirmed", "signal_id": "s-other", "points": 99.0, "scores": True}])
 mr = enrolled(a)["main_risk"]
@@ -108,20 +108,20 @@ check("main risk is the highest severity, with its evidence ids once each", mr["
 def upd(*args, day=None): return run("scripts/risk_register.py", "update", *args, env={"CSM_TODAY": day} if day else None)
 store = tmp / "reviews/risk_register.jsonl"
 name = acc["name"]
-rc, out = upd(name, "--owner", "the CSM", day="2026-11-01"); lines = store.read_text().splitlines()
+rc, out = upd(name, "--owner", "the CSM", day="2026-11-01"); lines = store.read_text(encoding="utf-8").splitlines()
 ent = json.loads(lines[0])
 check("update records only the fields given", rc == 0 and set(ent) == {"date", "account_id", "account_name", "owner"} and ent["date"] == "2026-11-01" and ent["owner"] == "the CSM", ent)
-before = store.read_text()
+before = store.read_text(encoding="utf-8")
 for label, args in (("no field given", (name,)), ("a bad due date", (name, "--due", "tomorrow")), ("an unknown account", ("No Such Customer", "--note", "x")),
                     ("an unknown option", (name, "--colour", "red")), ("an option with no value", (name, "--plan")), ("no account", ())):
-    rc, out = upd(*args); check(f"update refuses {label} and records nothing", rc != 0 and store.read_text() == before, out[-150:])
-rc, out = upd("a", "--note", "x"); check("update refuses an ambiguous account name and records nothing", rc != 0 and store.read_text() == before and "matches" in out, out[-150:])
+    rc, out = upd(*args); check(f"update refuses {label} and records nothing", rc != 0 and store.read_text(encoding="utf-8") == before, out[-150:])
+rc, out = upd("a", "--note", "x"); check("update refuses an ambiguous account name and records nothing", rc != 0 and store.read_text(encoding="utf-8") == before and "matches" in out, out[-150:])
 r = enrolled(a); check("13 days since the update (the CSM's entry of 1 Nov, run date 14 Nov): not stale; owner shown; plan not set", not r["stale"] and r["owner"] == "the CSM" and r["plan"] is None and r["days_since_update"] == 13, r)
 upd(name, "--plan", "Executive call, then a value review", "--due", "2026-12-01", "--note", "call booked", day="2026-10-31")
 r = enrolled(a)
 check("the latest entry of each field wins and an earlier owner stays; the newest entry date is the last update", r["owner"] == "the CSM" and r["plan"].startswith("Executive call") and r["due"] == "2026-12-01" and r["last_update"] == "2026-11-01", r)
 upd(name, "--note", "fresh", day="2026-10-31"); upd(name, "--owner", "x", day="2026-10-31")
-store.write_text("\n".join(l for l in store.read_text().splitlines() if '"2026-11-01"' not in l) + "\n")      # leave only entries dated 31 Oct: 14 days before the run date
+store.write_text("\n".join(l for l in store.read_text(encoding="utf-8").splitlines() if '"2026-11-01"' not in l) + "\n", encoding="utf-8")      # leave only entries dated 31 Oct: 14 days before the run date
 r = enrolled(a); check("14 days with no update is stale", r["stale"] and r["days_since_update"] == 14 and r["stale_reason"] == "no update in 14 days", r)
 check("a row with no entry at all is stale as 'no entry yet'", all(x["stale_reason"] == "no entry yet" for x in register()[2]["rows"] if x["account_id"] != a) or len(register()[2]["rows"]) == 1)
 upd(name, "--note", "x", day="2026-11-14"); check("an entry on the run date clears the flag", not enrolled(a)["stale"])
@@ -134,13 +134,13 @@ snap = lambda: hashlib.sha256(json.dumps(js(f"state/health/{D}.json"), sort_keys
 h0 = snap(); run("scripts/risk_register.py", "--md"); upd(name, "--note", "again", day="2026-11-14")
 check("the register changes no status", snap() == h0)
 check("the register sends nothing and writes nothing outward", not (tmp / "outbox").exists() and not (tmp / "state/writes.jsonl").exists())
-src = (ROOT / "scripts/risk_register.py").read_text()
+src = (ROOT / "scripts/risk_register.py").read_text(encoding="utf-8")
 check("the script holds no connector, mail or network call", not any(w in src for w in ("urllib", "requests", "smtplib", "mcp__", "subprocess", "socket")))
-check("generic wording: no company or product name in the script or the config block", json.loads((ROOT / "config/company.json").read_text())["company"].lower() not in (src + json.dumps(json.loads((ROOT / "config/company.json").read_text())["risk"]["register"])).lower())
+check("generic wording: no company or product name in the script or the config block", json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))["company"].lower() not in (src + json.dumps(json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))["risk"]["register"])).lower())
 
 # the board, the digest, the briefing
 (tmp / "state/KILL_SWITCH").unlink(missing_ok=True)
-rc, out = run("scripts/rank_actions.py"); check("ranking runs in the copy", rc == 0, out[-300:]); rc2, out2 = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text() if (tmp / "site/board.html").is_file() else ""
+rc, out = run("scripts/rank_actions.py"); check("ranking runs in the copy", rc == 0, out[-300:]); rc2, out2 = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8") if (tmp / "site/board.html").is_file() else ""
 check("the board builds with the register", rc2 == 0, out2[-300:])
 check("the board shows the register section after the top list and before the rest", page.find('id="h-top"') < page.find('id="h-reg"') < page.find('id="h-states"'))
 check("the board lists the enrolled account with its owner, plan and ARR", f'data-register="{a}"' in page and "Owner: x" in page and "96,000 AUD" in page)

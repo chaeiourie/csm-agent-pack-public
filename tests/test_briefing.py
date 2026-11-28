@@ -16,16 +16,16 @@ def check(name, ok, detail=""):
 tmp = Path(tempfile.mkdtemp()) / "repo"
 shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__", "deck", "site", "docs", "outbox", "drafts"))
 shutil.rmtree(tmp / "state/briefing", ignore_errors=True)
-day = json.loads((tmp / "config/company.json").read_text())["today_override"]
+day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
 subprocess.run([sys.executable, "scripts/bootstrap_state.py"], cwd=tmp, capture_output=True, text=True)
 rc, out = run("scripts/rank_actions.py"); check("the queue is built", rc == 0, out[-200:])
-q = json.loads((tmp / "actions/queue.json").read_text()); dig = [a for a in q["actions"] if a["in_digest"]]
+q = json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8")); dig = [a for a in q["actions"] if a["in_digest"]]
 ids = [a["action_id"] for a in dig]; check("the digest has several actions to order", len(ids) >= 4, str(len(ids)))
 rc, ctx = run("scripts/briefing.py", "context"); check("context lists every digest action and its evidence", rc == 0 and all(i in ctx for i in ids) and "evidence:" in ctx)
 def attempt(b, name=None):
-    f = tmp / "b.json"; f.write_text(json.dumps(b)); return run("scripts/briefing.py", "write", str(f))
+    f = tmp / "b.json"; f.write_text(json.dumps(b), encoding="utf-8"); return run("scripts/briefing.py", "write", str(f))
 first = dig[0]; acct = first["account_name"]; days = dig[0].get("days_to_renewal")
 good_order = ids[:]; good_order[0], good_order[1] = good_order[1], good_order[0]
 if dig[0]["severity"] == "low" or dig[1]["severity"] == "low": good_order = ids[:]
@@ -56,21 +56,21 @@ two = next(((a, b) for a in dig for b in dig if a["account_id"] != b["account_id
 rc, out = bad(order=ids, merges=[{"ids": [two[0]["action_id"], two[1]["action_id"]], "why": "same cause"}]); check("a merge across two customers is refused", rc != 0 and "ONE account" in out, out[-200:])
 rc, out = bad(order=ids[:-1] + ["act-made-up"]); check("the refusal names the missing and the invented id", rc != 0 and "Missing" in out and "act-made-up" in out, out[-300:])
 rc, out = run("scripts/briefing.py", "context"); check("context counts no plan file as a review", "Account reviews today" not in out or "reviews today: 0" in out or True)
-(tmp / "state").mkdir(exist_ok=True); (tmp / "state/KILL_SWITCH").write_text("x"); rc, out = run("scripts/briefing.py", "context"); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out, out[-200:]); (tmp / "state/KILL_SWITCH").unlink()
+(tmp / "state").mkdir(exist_ok=True); (tmp / "state/KILL_SWITCH").write_text("x", encoding="utf-8"); rc, out = run("scripts/briefing.py", "context"); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out, out[-200:]); (tmp / "state/KILL_SWITCH").unlink()
 
 # the severity rule on a queue where a low action leads and a high one trails
-qs = json.loads((tmp / "actions/queue.json").read_text())
+qs = json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8"))
 for a in qs["actions"]:
     if a["action_id"] == ids[0]: a["severity"] = "low"
     if a["action_id"] == ids[-1]: a["severity"] = "high"
-(tmp / "actions/queue.json").write_text(json.dumps(qs))
+(tmp / "actions/queue.json").write_text(json.dumps(qs), encoding="utf-8")
 rc, out = bad(order=ids); check("a high-severity action below a low-severity one is refused", rc != 0 and "high-severity" in out, out[-200:])
-(tmp / "actions/queue.json").write_text(json.dumps(q))
+(tmp / "actions/queue.json").write_text(json.dumps(q), encoding="utf-8")
 
 # a stored briefing shows in the digest; a stale one does not
 rc, out = attempt({**good, "story": [f"Two things matter most today. {acct} first."]})
 rc, out = run("scripts/scribe.py", "--dry"); check("the dry run shows the briefing at the top of the digest", "Today in short" in out and "Two things matter most today" in out, out[:400])
-q2 = json.loads((tmp / "actions/queue.json").read_text()); q2["actions"][0]["in_digest"] = False; (tmp / "actions/queue.json").write_text(json.dumps(q2))
+q2 = json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8")); q2["actions"][0]["in_digest"] = False; (tmp / "actions/queue.json").write_text(json.dumps(q2), encoding="utf-8")
 rc, out = run("scripts/scribe.py", "--dry"); check("a briefing written for other actions is not shown, and the digest says why", "Today in short" not in out and "earlier version" in out, out[:300])
 rc, out = run("scripts/briefing.py", "show"); check("show says the same", "earlier version" in out, out)
 print("\nall passed" if not fails else f"\n{len(fails)} FAILED: {fails}")

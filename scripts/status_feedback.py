@@ -18,7 +18,7 @@ import health_status as H
 LOG = ROOT / "reviews/status_feedback.jsonl"
 
 def read():
-    return [json.loads(l) for l in LOG.read_text().splitlines() if l.strip()] if LOG.is_file() else []
+    return [json.loads(l) for l in LOG.read_text(encoding="utf-8").splitlines() if l.strip()] if LOG.is_file() else []
 
 def main():
     if "--list" in sys.argv:
@@ -35,7 +35,7 @@ def main():
         sys.exit(f"account {sys.argv[1]!r} not found in today's status." + (f" Did you mean {near}?" if near else " Run python3 scripts/health_status.py --md to list the accounts."))
     v = h["accounts"][aid]; call = v["status"] if sys.argv[2] == "agree" else sys.argv[2]
     LOG.parent.mkdir(exist_ok=True)
-    with LOG.open("a") as f:
+    with LOG.open("a", encoding="utf-8") as f:
         f.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), "date": day, "account_id": aid, "account_name": v["account_name"], "segment": v["segment"],
                             "script_status": v["status"], "csm_status": call, "why": " ".join(sys.argv[3:]) or None, "features": v["features"], "reasons": v["reasons"]}) + "\n")
     print(f"recorded: {v['account_name']}: script said {v['status']}, CSM says {call}. {len(read())} call(s) on record; tune with python3 scripts/tune_status.py")

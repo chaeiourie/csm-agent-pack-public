@@ -68,7 +68,7 @@ def person_only(what):
 
 def save(prof, entry):
     prof.setdefault("history", []).append({"at": datetime.now(timezone.utc).isoformat(), "by": getpass.getuser(), **entry})
-    (ROOT / STATUS_PROFILE).write_text(json.dumps(prof, indent=1) + "\n")
+    (ROOT / STATUS_PROFILE).write_text(json.dumps(prof, indent=1) + "\n", encoding="utf-8")
 
 def main():
     cfg = company(); prof = load_json(STATUS_PROFILE) or {"_about": "Status words and lines for this CSM or organisation. Written by scripts/tune_status.py; overrides config/company.json for the keys in common.PROFILE_ALLOWED only.", "settings": {}}

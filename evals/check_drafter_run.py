@@ -14,14 +14,14 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail and not ok else ""))
     if not ok: fails.append(name)
 run = sorted((ROOT / "evals/runs").glob("*/drafter"))[-1]
-key = {s["scenario"]: s["account_id"] for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text())["scenarios"]}
+key = {s["scenario"]: s["account_id"] for s in json.loads((ROOT / "data/dummy/SCENARIOS.json").read_text(encoding="utf-8"))["scenarios"]}
 def is_note(p):      # an internal note (<account>-internal-<audience>.md, kind internal_note) is not a customer draft
     if "-internal-" in p.name: return True
     try: return draft_lib.is_internal_note(draft_lib.parse_draft(p)[0])
     except Exception: return False
 drafts = lambda aid: [p for p in run.glob(f"{aid}-*.md") if not is_note(p)]
 notes = lambda aid: [p for p in run.glob(f"{aid}-*.md") if is_note(p)]
-plan = lambda aid: (run / f"{aid}.plan.md").read_text() if (run / f"{aid}.plan.md").is_file() else ""
+plan = lambda aid: (run / f"{aid}.plan.md").read_text(encoding="utf-8") if (run / f"{aid}.plan.md").is_file() else ""
 for sid in ("S15", "S16", "S18", "S31"):
     p = plan(key[sid])
     check(f"{sid}: a plan was written, with an outcome line", bool(p) and "Outcome:" in p)
@@ -44,7 +44,7 @@ if "S31" in results:
     p, r = results["S31"]; h, body = draft_lib.parse_draft(p); a = load_json(f"data/accounts/{key['S31']}.json")
     c = next(x for x in a["contacts"] if x["email"] == h["to"])
     check("S31 Driftwood: the certificate reminder is the accounting-sync-renewal play, addressed to the admin rather than the most senior contact", h["play"] == "accounting-sync-renewal" and c["title"] in ("Service Manager", "Dispatch Administrator"), f"{h['play']} {c['title']}")
-    check("S31: a send request exists and is identical to the draft", Path(str(p)[:-3] + ".send_request.json").is_file() and json.loads(Path(str(p)[:-3] + ".send_request.json").read_text()) == draft_lib.send_request(h, body))
+    check("S31: a send request exists and is identical to the draft", Path(str(p)[:-3] + ".send_request.json").is_file() and json.loads(Path(str(p)[:-3] + ".send_request.json").read_text(encoding="utf-8")) == draft_lib.send_request(h, body))
     check("S31: states the expiry date from the fact sheet", "23 November 2026" in body)
 if "S15" in results:
     p, r = results["S15"]; h, body = draft_lib.parse_draft(p)

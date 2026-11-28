@@ -162,13 +162,13 @@ def main() -> int:
     ing = sweep(m)
     if not ing["stats"]["feeds_polled"]:     # no feed confirmed yet: an honest empty week (its publish check fails), never an old sweep
         ing = no_sweep(m, datetime.fromisoformat(ing["run_at"]), "no feed is confirmed yet for this company")
-        (STATE / "latest_ingest.json").write_text(json.dumps(ing, indent=1, ensure_ascii=False))
+        (STATE / "latest_ingest.json").write_text(json.dumps(ing, indent=1, ensure_ascii=False), encoding="utf-8")
         print("  ! no feed is confirmed yet in config/market.json: the week is built empty and says so; its publish check fails")
         return 0
     if not ing["stats"]["feeds_ok"]:
         print(f"  ! no feed could be read ({ing['stats']['feeds_polled']} tried). Stopping: the brief is never built on an old sweep.")
         return 1
-    (STATE / "latest_ingest.json").write_text(json.dumps(ing, indent=1, ensure_ascii=False))
+    (STATE / "latest_ingest.json").write_text(json.dumps(ing, indent=1, ensure_ascii=False), encoding="utf-8")
     s = ing["stats"]
     print(f"  sweep: {s['feeds_ok']}/{s['feeds_polled']} feeds answered, {s['items_scanned']} items scanned, {s['keyword_hits']} kept")
     for f in ing["feeds"]:

@@ -25,10 +25,10 @@ def weekly(t, csv, day, **env):
 def tree(t, sub): return {str(p.relative_to(t)): p.read_bytes() for p in (t / sub).rglob("*") if p.is_file()} if (t / sub).is_dir() else {}
 
 week1, week2 = "2026-11-02", "2026-11-09"
-src = (FIX / "weekly_rich.csv").read_text()
+src = (FIX / "weekly_rich.csv").read_text(encoding="utf-8")
 assert ",2100,1850," in src
-(base / "week1.csv").write_text(src)
-(base / "week2.csv").write_text(src.replace("2400,2100,1850", "2400,1900,1850", 1))     # BHF-01: activated 2100 -> 1900
+(base / "week1.csv").write_text(src, encoding="utf-8")
+(base / "week2.csv").write_text(src.replace("2400,2100,1850", "2400,1900,1850", 1), encoding="utf-8")     # BHF-01: activated 2100 -> 1900
 AID = "BHF-01"
 repo_files = lambda: {p: p.stat().st_mtime_ns for p in (ROOT / "config").glob("*.json")}
 before = repo_files(); had_store = (ROOT / "data/history").exists()

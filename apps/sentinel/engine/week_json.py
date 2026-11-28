@@ -37,7 +37,7 @@ SCHEMA = "sentinel.week/1"
 def feed_health(ingest: dict, m) -> dict:
     rows = ingest.get("feeds") or []
     try:
-        hist = json.loads(FEED_HISTORY.read_text())
+        hist = json.loads(FEED_HISTORY.read_text(encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         hist = {"runs": []}
     earlier = [r for r in hist.get("runs") or [] if r.get("run_at") != ingest.get("run_at")]
@@ -51,7 +51,7 @@ def feed_health(ingest: dict, m) -> dict:
         pillars[p["id"]] = {"name": p["name"], "feeds": len(mine), "live": len(live), "status": "watched" if live else "not watched"}
     if not hist.get("runs") or hist["runs"][-1].get("run_at") != ingest.get("run_at"):
         hist["runs"] = earlier[-11:] + [{"run_at": ingest.get("run_at"), "items": now}]
-        FEED_HISTORY.write_text(json.dumps(hist, indent=1))
+        FEED_HISTORY.write_text(json.dumps(hist, indent=1), encoding="utf-8")
     not_read = sorted({f["vendor"] for f in rows if str(f.get("status", "")).startswith("not read")})
     out = {"configured": len(rows), "live": sum(1 for c in now.values() if c),
             "empty": sorted({f["vendor"] for f in rows if not f.get("items")}), "went_empty": went_empty,
@@ -81,7 +81,7 @@ def write_registry(ingest: dict, m) -> dict:
         srcs.append({"vendor": s["vendor"], "role": s["role"], "pillar": s.get("pillar"), "tier": s["tier"], "kind": s["kind"], "url": s["url"],
                      "active": str(f.get("status", "")).startswith("ok"), "last_signal": newest.get(sid, "")[:10] or None})
     reg = {"schema": "sentinel.registry/1", "from": "config/market.json", "run_at": ingest.get("run_at"), "sources": srcs}
-    (STATE / "vendor_registry.json").write_text(json.dumps(reg, indent=1, ensure_ascii=False))
+    (STATE / "vendor_registry.json").write_text(json.dumps(reg, indent=1, ensure_ascii=False), encoding="utf-8")
     return reg
 
 
@@ -101,7 +101,7 @@ def _guidance(m, model: dict, vendor, title, tests, products, pillar) -> dict:
 def build(m=None) -> dict:
     m = m or mk.load()
     a = analysis.load()
-    ingest = json.loads((STATE / "latest_ingest.json").read_text())
+    ingest = json.loads((STATE / "latest_ingest.json").read_text(encoding="utf-8"))
     rec = llm.load_latest()
     if rec.get("week") not in (None, a["week"]):
         rec = {"status": "model step skipped: the model output on file is for another week"}
@@ -158,7 +158,7 @@ def build(m=None) -> dict:
                   "month_spend_usd": llm.month_spend()},
         "sections_off": sorted(k for k, v in on.items() if not v),
     }
-    OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False))
+    OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     write_registry(ingest, m)
     return out
 

@@ -18,12 +18,12 @@ def check(name, ok, detail=""):
 import setup_guide, setup_interview as si
 
 fresh = setup_guide.md(); fresh += "" if fresh.endswith("\n") else "\n"
-committed = (ROOT / "docs/SETUP_GUIDE.md").read_text() if (ROOT / "docs/SETUP_GUIDE.md").is_file() else ""
+committed = (ROOT / "docs/SETUP_GUIDE.md").read_text(encoding="utf-8") if (ROOT / "docs/SETUP_GUIDE.md").is_file() else ""
 check("docs/SETUP_GUIDE.md equals a fresh generation (run python3 scripts/setup_guide.py after changing the interview, the contract or the settings)", committed == fresh)
 r = subprocess.run([sys.executable, "scripts/setup_guide.py", "--check"], cwd=ROOT, capture_output=True, text=True)
 check("setup_guide.py --check passes now and writes nothing", r.returncode == 0 and "current" in r.stdout, r.stdout + r.stderr)
 check("every interview question id appears in the guide", all(f"`{q['id']}`" in committed for q in si.QUESTIONS), [q["id"] for q in si.QUESTIONS if f"`{q['id']}`" not in committed])
-con = json.loads((ROOT / "config/data_contract.json").read_text())
+con = json.loads((ROOT / "config/data_contract.json").read_text(encoding="utf-8"))
 missing = [f"{s}.{f}" for s, sp in con["sources"].items() for f, v in sp["fields"].items() if v.get("need") in ("required", "core", "useful") and f"`{f}`" not in committed]
 check("every required, core and useful field of the data contract appears in the guide", not missing, missing[:5])
 check("the guide says who pays for the model, where the personal file is, and that the guard's address is confirmed separately",
@@ -37,7 +37,7 @@ rows = setup_guide.sources_rows()
 check("the showcase set-up page lists every source and field the guide lists (one function feeds both)", all(s in page for s, _, _, _ in rows) and all(f"<code>{f}</code>" in page for _, _, _, fs in rows for f, *_ in fs))
 import re
 norm = lambda s: re.sub(r"pack commit <code>[^<]*</code>", "pack commit", s)      # the build stamps the commit it ran on
-check("the committed showcase/setup.html equals the page the site build would write now (apart from the commit stamp)", norm((ROOT / "showcase/setup.html").read_text()) == norm(page))
+check("the committed showcase/setup.html equals the page the site build would write now (apart from the commit stamp)", norm((ROOT / "showcase/setup.html").read_text(encoding="utf-8")) == norm(page))
 
 # the optional-field report
 before = hashlib.sha256(b"".join(p.read_bytes() for p in sorted((ROOT / "config").glob("*.json")))).hexdigest()
@@ -46,7 +46,7 @@ from common import default_inbox
 rep = of.build(default_inbox())
 after = hashlib.sha256(b"".join(p.read_bytes() for p in sorted((ROOT / "config").glob("*.json")))).hexdigest()
 check("the report is read-only (config unchanged) and says nothing is required", before == after and rep["never_required"] is True)
-cap = json.loads((ROOT / "state/capabilities.json").read_text()) if (ROOT / "state/capabilities.json").is_file() else None
+cap = json.loads((ROOT / "state/capabilities.json").read_text(encoding="utf-8")) if (ROOT / "state/capabilities.json").is_file() else None
 fs = rep["fields"]
 check("it lists absent optional fields only: none required, none present", fs and all(x["field"] for x in fs))
 import profile_data

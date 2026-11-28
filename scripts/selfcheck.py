@@ -36,7 +36,7 @@ def main():
     seg = cfg.get("segment") or {}
     say(f"  segment rule: {seg.get('rule') or 'top N by revenue (not chosen)'}" + (f" (column {seg.get('column')})" if seg.get("rule") == "column" else ""))
     if prof != "dummy" and "tallyroot.example" in ((cfg.get("csm") or {}).get("email") or ""): fix.append("config/company.json still names the demo address (csm.email): answer it with /setup csm_email")
-    try: _ident = str((json.loads((ROOT / "config/csm_identity.json").read_text()) or {}).get("email") or "").strip().lower()
+    try: _ident = str((json.loads((ROOT / "config/csm_identity.json").read_text(encoding="utf-8")) or {}).get("email") or "").strip().lower()
     except (OSError, ValueError): _ident = ""
     _mine = str(((cfg.get("csm") or {}).get("email")) or "").strip().lower()
     if _mine and _mine != _ident: fix.append("the safety guard does not yet trust your address (config/csm_identity.json): run python3 scripts/confirm_csm_email.py yourself in a terminal, once")
@@ -54,7 +54,7 @@ def main():
                    f"python3 scripts/setup_stack.py {other[0]} --name <a name> --force once (after set-up it records that folder as yours)" if other else
                    ": put your exports there (/connect), or record the right folder by running /connect again"))
         return finish(lines, fix, blocked=True)
-    stack = (inbox / "_stack").read_text().strip() if (inbox / "_stack").is_file() else (load_json("config/adapters.json") or {}).get("stack")
+    stack = (inbox / "_stack").read_text(encoding="utf-8").strip() if (inbox / "_stack").is_file() else (load_json("config/adapters.json") or {}).get("stack")
     if not stack or not (ROOT / "config/stacks" / f"{stack}.json").is_file():
         fix.append(f"no stack file says how to read {rel}: run python3 scripts/setup_stack.py {rel} --name <a name> and confirm its guesses (/connect step 5)")
         return finish(lines, fix, blocked=True)
@@ -128,7 +128,7 @@ def main():
         else: say(f"\n  {len(accts)} account record(s) from the last run")
         # ---- brief
         say("\nWeekly brief")
-        wk = load_json(f"{rel}/brief/week.json") if not Path(rel).is_absolute() else (json.loads((inbox / 'brief/week.json').read_text()) if (inbox / 'brief/week.json').is_file() else None)
+        wk = load_json(f"{rel}/brief/week.json") if not Path(rel).is_absolute() else (json.loads((inbox / 'brief/week.json').read_text(encoding="utf-8")) if (inbox / 'brief/week.json').is_file() else None)
         if not wk: say("  not in the folder yet: brief matches are not assessed (python3 scripts/fetch_brief.py --check)")
         elif brief_for_other_company(wk): fix.append(f"the brief in {rel}/brief/week.json was built for {brief_for_other_company(wk)}, not you: fetch this week's (python3 scripts/fetch_brief.py)")
         else: say(f"  week {wk.get('week') or 'not available'}, {len(wk.get('cards') or [])} card(s)")

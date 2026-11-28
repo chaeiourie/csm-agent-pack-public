@@ -292,8 +292,8 @@ def build(out=None):
             .replace("__OPTS__", opts).replace("__ROPTS__", ropts).replace("__NOTES__", (f'<ul class="notes">{notes}</ul>' if notes else "") + dc_html)
             .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if fictional else "")
             .replace("__DATA__", json.dumps(data).replace("</", "<\\/")))
-    jp = ROOT / f"state/board/{day}.json"; jp.parent.mkdir(parents=True, exist_ok=True); jp.write_text(json.dumps(data, indent=1) + "\n")
-    dest = ROOT / (out or "site/board.html"); dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(page)
+    jp = ROOT / f"state/board/{day}.json"; jp.parent.mkdir(parents=True, exist_ok=True); jp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    dest = ROOT / (out or "site/board.html"); dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(page, encoding="utf-8")
     return dest, day, len(accs), prev, since, week
 
 PAGE = r"""<!doctype html>

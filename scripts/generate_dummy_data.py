@@ -25,44 +25,45 @@ require_demo("scripts/generate_dummy_data.py")      # before anything below can 
 TODAY = date(2026, 11, 14)
 R = random.Random(20261114)
 
-# name, industry, country, segment, employees
+# name, industry, country, segment, employees. The demo spreads its customers over Asia-Pacific, Europe, the Americas and Africa and the Middle East;
+# Japan, South Korea, Sri Lanka and Thailand stay where they are because the channel scenarios below are tied to them.
 COMPANIES = [
  ("Harbourline Facilities Services","Facilities Maintenance","Singapore","white_glove",5200),
  ("Kestrel Grounds and Landscaping","Landscaping","Australia","white_glove",1900),
- ("Meridian Quay Building Services","Facilities Maintenance","Singapore","white_glove",8800),
+ ("Meridian Quay Building Services","Facilities Maintenance","United Kingdom","white_glove",8800),
  ("Tanjong Air Conditioning Group","HVAC","Malaysia","white_glove",6400),
  ("Aozora Elevator Works","Elevator Servicing","Japan","white_glove",2100),
- ("Southern Cross Refrigeration","Refrigeration Services","Australia","white_glove",11500),
- ("Pebble Lane Plumbing","Plumbing","New Zealand","scale",140),
+ ("Southern Cross Refrigeration","Refrigeration Services","South Africa","white_glove",11500),
+ ("Pebble Lane Plumbing","Plumbing","Ireland","scale",140),
  ("Lumen Kite Electrical","Electrical","Singapore","scale",320),
- ("Ridgeback Engineering","Mechanical Services","Australia","scale",410),
+ ("Ridgeback Engineering","Mechanical Services","Canada","scale",410),
  ("Saffron Street Cleaning","Cleaning Services","","scale",95),          # no country on record: nothing may be sent automatically to it
- ("Tidewater Pool Services","Pool Maintenance","Australia","scale",180),
+ ("Tidewater Pool Services","Pool Maintenance","United States","scale",180),
  ("Banyan Row Roofing","Roofing","Singapore","scale",260),
  ("Quillfeather Fire Protection","Fire Safety","India","scale",150),
- ("Orchid Bay Pest Control","Pest Control","Philippines","scale",540),
- ("Granite Fern Landscapes","Landscaping","New Zealand","scale",120),
- ("Kopi Lane Facilities","Facilities Maintenance","Indonesia","scale",380),
+ ("Orchid Bay Pest Control","Pest Control","Brazil","scale",540),
+ ("Granite Fern Landscapes","Landscaping","Germany","scale",120),
+ ("Kopi Lane Facilities","Facilities Maintenance","Netherlands","scale",380),
  ("Wattlebird Gas Fitting","Plumbing","Australia","scale",210),
  ("Hinoki Lift Services","Elevator Servicing","Japan","scale",460),
  ("Monsoon Peak Drainage","Plumbing","Thailand","scale",230),
- ("Blue Gum Solar","Solar Installation","Australia","scale",170),
+ ("Blue Gum Solar","Solar Installation","Spain","scale",170),
  ("Paper Crane Security Systems","Security Systems Installation","Japan","scale",300),
  ("Sandalwood Property Maintenance","Facilities Maintenance","India","scale",110),
- ("Coral Shelf Marine","Marine Servicing","Australia","scale",250),
+ ("Coral Shelf Marine","Marine Servicing","Norway","scale",250),
  ("Lantern Hill Electrical","Electrical","Hong Kong","scale",190),
- ("Teak and Tin Appliance Repair","Appliance Repair","Vietnam","scale",620),
+ ("Teak and Tin Appliance Repair","Appliance Repair","Mexico","scale",620),
  ("Silver Fern Gas Services","Gas Services","New Zealand","scale",280),
- ("Jacaranda Home Services","Home Services","Australia","scale",700),
- ("Mangrove Fibre Installs","Telecom Installation","Malaysia","scale",480),
+ ("Jacaranda Home Services","Home Services","United States","scale",700),
+ ("Mangrove Fibre Installs","Telecom Installation","Kenya","scale",480),
  ("Ironbark Construction","Building Maintenance","Australia","scale",350),
  ("Plum Blossom Garden Care","Landscaping","South Korea","scale",410),
- ("Kingfisher Home Repairs","Home Services","India","scale",560),
- ("Hilltop Window Cleaning","Cleaning Services","Singapore","scale",85),
- ("Driftwood Heating","HVAC","Australia","scale",160),
+ ("Kingfisher Home Repairs","Home Services","Nigeria","scale",560),
+ ("Hilltop Window Cleaning","Cleaning Services","Saudi Arabia","scale",85),
+ ("Driftwood Heating","HVAC","Sweden","scale",160),
  ("Cinnamon Quay Kitchen Services","Commercial Kitchen Servicing","Sri Lanka","scale",900),
- ("Glasshouse Glazing","Glazing","Singapore","scale",70),
- ("Wombat Burrow Irrigation","Irrigation","Australia","scale",130),
+ ("Glasshouse Glazing","Glazing","United Arab Emirates","scale",70),
+ ("Wombat Burrow Irrigation","Irrigation","Argentina","scale",130),
 ]
 FIRST = ["Aiko","Ben","Chitra","Daniel","Eun-ji","Farah","Gavin","Hana","Imran","Jia","Kiri","Liam",
          "Mei","Nikhil","Olivia","Priya","Quentin","Rahul","Siti","Tom","Uma","Vikram","Wei","Yuki"]
@@ -487,14 +488,14 @@ def write(base, rel, rows, drop=()):
     if not rows: return
     p = base / rel; p.parent.mkdir(parents=True, exist_ok=True)
     cols = [c for c in rows[0] if not c.startswith("_") and c not in drop]
-    with p.open("w", newline="") as f:
+    with p.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(rows)
 
 full, sparse, dummy = ROOT/"data/inbox", ROOT/"data/inbox_sparse", ROOT/"data/dummy"
-_keep = (dummy/"BRIEF_PACK.json").read_text() if (dummy/"BRIEF_PACK.json").is_file() else None      # the brief pack's answer key is not this script's to delete
+_keep = (dummy/"BRIEF_PACK.json").read_text(encoding="utf-8") if (dummy/"BRIEF_PACK.json").is_file() else None      # the brief pack's answer key is not this script's to delete
 for p in (full, sparse, dummy):
     shutil.rmtree(p, ignore_errors=True); p.mkdir(parents=True)
-if _keep: (dummy/"BRIEF_PACK.json").write_text(_keep)
+if _keep: (dummy/"BRIEF_PACK.json").write_text(_keep, encoding="utf-8")
 
 all_contacts = [c for a in accounts for c in a["_contacts"]]
 write(full, "salesforce/accounts.csv", accounts)
@@ -509,10 +510,10 @@ write(full, "telemetry/seat_counts.csv", telemetry)
 write(full, "telemetry/feature_usage.csv", features)
 write(full, "tickets/cases.csv", cases)
 write(full, "transcripts/index.csv", calls)
-for cid, text in transcripts.items(): (full/"transcripts"/f"{cid}.txt").write_text(text + "\n")
+for cid, text in transcripts.items(): (full/"transcripts"/f"{cid}.txt").write_text(text + "\n", encoding="utf-8")
 (full/"web").mkdir()
-for aid, text in web.items(): (full/"web"/f"{aid}.md").write_text(text)
-(full/"brief").mkdir(); (full/"brief"/"week.json").write_text(json.dumps(BRIEF, indent=1) + "\n")
+for aid, text in web.items(): (full/"web"/f"{aid}.md").write_text(text, encoding="utf-8")
+(full/"brief").mkdir(); (full/"brief"/"week.json").write_text(json.dumps(BRIEF, indent=1) + "\n", encoding="utf-8")
 
 # Sparse set: no Gainsight, no transcripts, no web, no subscriptions; thinner columns; headers renamed the way real exports vary.
 write(sparse, "salesforce/accounts.csv", [{"Account ID": a["Id"], "Account Name": a["Name"], "Industry": a["Industry"], "Country": a["BillingCountry"],
@@ -521,7 +522,7 @@ write(sparse, "salesforce/contacts.csv", all_contacts, drop=("Role__c", "Status_
 write(sparse, "telemetry/seat_counts.csv", telemetry, drop=("active_30d_seats", "web_app", "mobile_app"))
 write(sparse, "tickets/cases.csv", cases, drop=("Description", "Product"))
 
-(dummy/"SCENARIOS.json").write_text(json.dumps({"generated_for": TODAY.isoformat(), "note": "All data is fictional.", "scenarios": scenarios}, indent=2) + "\n")
-(dummy/"ticket_labels_answer_key.json").write_text(json.dumps({str(c["CaseNumber"]): c["_category"] for c in cases}, indent=1) + "\n")
+(dummy/"SCENARIOS.json").write_text(json.dumps({"generated_for": TODAY.isoformat(), "note": "All data is fictional.", "scenarios": scenarios}, indent=2) + "\n", encoding="utf-8")
+(dummy/"ticket_labels_answer_key.json").write_text(json.dumps({str(c["CaseNumber"]): c["_category"] for c in cases}, indent=1) + "\n", encoding="utf-8")
 print(f"accounts {len(accounts)} (white glove {sum(a['Segment__c']=='white_glove' for a in accounts)}), contacts {len(all_contacts)}, "
       f"telemetry rows {len(telemetry)}, tickets {len(cases)}, calls {len(calls)}, web profiles {len(web)}, scenarios {len(scenarios)}")

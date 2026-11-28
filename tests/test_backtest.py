@@ -107,7 +107,7 @@ check("report: the printed table has a row per variant and cutoff", sum(1 for l 
 
 # ---------------------------------------------------------------- 4 the guard
 pack = TMP / "g"; rc, o = gen(pack, 5, 16); check("guard: pack generated", rc == 0, o[-200:])
-key = json.loads((pack / "ANSWER_KEY.json").read_text())
+key = json.loads((pack / "ANSWER_KEY.json").read_text(encoding="utf-8"))
 outs = {r["account_id"]: r for r in bw.load_outcomes(pack / "outcomes.csv")}
 pick = next((a for a, v in key["accounts"].items() if not {"two_way_silence", "competitor"} & set(v["signs"])), None)
 check("guard: an account without a competitor or two-way silence exists to plant them on", pick is not None)
@@ -120,12 +120,12 @@ if pick:
             if X - timedelta(days=28) <= fd <= X + timedelta(days=35):
                 shutil.copytree(src, d / src.name)
                 if (plant_after and fd > X) or (plant_at is not None and fd == plant_at):
-                    f = d / src.name / "salesforce/accounts.csv"; rows = list(csv.DictReader(f.read_text().splitlines())); fn = list(rows[0])
+                    f = d / src.name / "salesforce/accounts.csv"; rows = list(csv.DictReader(f.read_text(encoding="utf-8").splitlines())); fn = list(rows[0])
                     for r in rows: r["Competitors__c"] = "Crewvane"
-                    with f.open("w", newline="") as fh: w = csv.DictWriter(fh, fieldnames=fn); w.writeheader(); w.writerows(rows)
-                    f = d / src.name / "salesforce/contacts.csv"; rows = list(csv.DictReader(f.read_text().splitlines())); fn = list(rows[0])
+                    with f.open("w", newline="", encoding="utf-8") as fh: w = csv.DictWriter(fh, fieldnames=fn); w.writeheader(); w.writerows(rows)
+                    f = d / src.name / "salesforce/contacts.csv"; rows = list(csv.DictReader(f.read_text(encoding="utf-8").splitlines())); fn = list(rows[0])
                     for r in rows: r["LastActivityDate"] = "2001-01-01"
-                    with f.open("w", newline="") as fh: w = csv.DictWriter(fh, fieldnames=fn); w.writeheader(); w.writerows(rows)
+                    with f.open("w", newline="", encoding="utf-8") as fh: w = csv.DictWriter(fh, fieldnames=fn); w.writeheader(); w.writerows(rows)
         return d
     def replay(d):
         r = bw.run_replay(d, [outs[pick]], [180], ["current"], log=lambda m: None)
@@ -139,9 +139,9 @@ if pick:
     check("guard: a competitor and a silent contact planted AFTER the cutoff are not seen", strip(future) == strip(clean), f"{strip(future)} vs {strip(clean)}")
     check("guard: the same sign planted AT the cutoff is seen (the test can fail)", {"Q-06", "Q-12"} <= set((control["fired"] or {}).get("ids", [])) and strip(control) != strip(clean), str(control["fired"]))
     store = TMP / "store"; (store / "accounts").mkdir(parents=True)
-    (store / "accounts/X1.json").write_text(json.dumps({"series": {"telemetry": [{"date": (X + timedelta(days=1)).isoformat()}]}}))
+    (store / "accounts/X1.json").write_text(json.dumps({"series": {"telemetry": [{"date": (X + timedelta(days=1)).isoformat()}]}}), encoding="utf-8")
     check("guard: a store row dated after the cutoff is found", bool(bw.future_rows(store, X)) and not bw.future_rows(store, X + timedelta(days=1)))
-    (store / "accounts/X1.json").write_text(json.dumps({"series": {"telemetry": [{"date": X.isoformat()}]}, "events": {"tickets": [{"id": 1, "first_seen": (X + timedelta(days=3)).isoformat()}]}}))
+    (store / "accounts/X1.json").write_text(json.dumps({"series": {"telemetry": [{"date": X.isoformat()}]}, "events": {"tickets": [{"id": 1, "first_seen": (X + timedelta(days=3)).isoformat()}]}}), encoding="utf-8")
     check("guard: a ticket first seen after the cutoff is found", bool(bw.future_rows(store, X)))
     try: bw.analyse(TMP / "nowhere", store, X, ["current"], False); check("guard: analyse stops when the store holds a later row", False)
     except RuntimeError: check("guard: analyse stops when the store holds a later row", True)
@@ -153,8 +153,8 @@ check("generator: the same seed gives the same pack, byte for byte", tree_hash(a
 check("generator: another seed gives another pack", tree_hash(a1) != tree_hash(a3))
 rc, o = subprocess.run([sys.executable, str(ROOT / "scripts/generate_backtest_pack.py"), str(ROOT / "data/inbox/never"), "--seed", "1"], capture_output=True, text=True).returncode, ""
 check("generator: refuses data/inbox", rc != 0 and not (ROOT / "data/inbox/never").exists())
-big = TMP / "big"; rc, o = gen(big, 3, 200); bk = json.loads((big / "ANSWER_KEY.json").read_text())
-world = json.loads((ROOT / "evals/green_churn/backtest_world.json").read_text())
+big = TMP / "big"; rc, o = gen(big, 3, 200); bk = json.loads((big / "ANSWER_KEY.json").read_text(encoding="utf-8"))
+world = json.loads((ROOT / "evals/green_churn/backtest_world.json").read_text(encoding="utf-8"))
 accs = bk["accounts"]; churn = [v for v in accs.values() if v["outcome"] != "renewed"]; ren = [v for v in accs.values() if v["outcome"] == "renewed"]
 check("generator: 200 accounts, some churned, some downsized, most renewed", len(accs) == 200 and 30 <= len(churn) <= 70 and any(v["outcome"] == "downsized" for v in churn), f"{len(churn)}")
 signs = [s for s in world["sign_probability"] if not s.startswith("_")]
@@ -172,15 +172,15 @@ check("generator: churn more often shows each sign than renewal, in the world fi
 check("generator: the world file is labelled assumed throughout", world["_label"] == "assumed" and all(world[k].get("_label") == "assumed" for k in ("outcome_rates", "archetype_mix", "onset", "sign_probability", "loud", "background")))
 first_seen, last_seen = {}, {}
 for fd, p in bw.export_folders(big):
-    for r in csv.DictReader((p / "salesforce/accounts.csv").read_text().splitlines()):
+    for r in csv.DictReader((p / "salesforce/accounts.csv").read_text(encoding="utf-8").splitlines()):
         first_seen.setdefault(r["Id"], fd); last_seen[r["Id"]] = fd; ren_date = r["Contract_End_Date__c"]
 outs_big = {r["account_id"]: r for r in bw.load_outcomes(big / "outcomes.csv")}
 check("generator: every renewal has at least 270 days of exports before it", all((o["renewal_date"] - first_seen[a]).days >= 270 for a, o in outs_big.items()), str(min((o["renewal_date"] - first_seen[a]).days for a, o in outs_big.items())))
 check("generator: exports run to the renewal and no further (weekly)", all(0 <= (o["renewal_date"] - last_seen[a]).days <= 6 for a, o in outs_big.items()))
 check("generator: renewals fall in the last nine months before today", all(0 < (date.fromisoformat(bk["today"]) - o["renewal_date"]).days <= 280 for o in outs_big.values()))
-check("generator: the optional fields are written by default", (big / bw.export_folders(big)[-1][1].name / "finance/invoices.csv").is_file() and "active_7d" in (bw.export_folders(big)[-1][1] / "telemetry/seat_counts.csv").read_text().splitlines()[0])
+check("generator: the optional fields are written by default", (big / bw.export_folders(big)[-1][1].name / "finance/invoices.csv").is_file() and "active_7d" in (bw.export_folders(big)[-1][1] / "telemetry/seat_counts.csv").read_text(encoding="utf-8").splitlines()[0])
 noopt = TMP / "noopt"; gen(noopt, 7, 10, "--optional", "no"); lastf = bw.export_folders(noopt)[-1][1]
-check("generator: --optional no leaves them out", not (lastf / "finance").exists() and "active_7d" not in (lastf / "telemetry/seat_counts.csv").read_text().splitlines()[0] and "Email Bounced" not in (lastf / "salesforce/contacts.csv").read_text().splitlines()[0])
+check("generator: --optional no leaves them out", not (lastf / "finance").exists() and "active_7d" not in (lastf / "telemetry/seat_counts.csv").read_text(encoding="utf-8").splitlines()[0] and "Email Bounced" not in (lastf / "salesforce/contacts.csv").read_text(encoding="utf-8").splitlines()[0])
 check("generator: no real organisation name is used", not any(w in json.dumps(bk) for w in ("Telstra", "Singtel", "Samsung")))
 
 # ---------------------------------------------------------------- 6 a small replay end to end

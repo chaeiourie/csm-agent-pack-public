@@ -17,8 +17,8 @@ for d in ("scripts", "config", "schemas", "signals", "data/inbox", "playbooks"):
     shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
-def js(rel): p = tmp / rel; return json.loads(p.read_text()) if p.is_file() else None
-cfgp = tmp / "config/company.json"; D1 = json.loads(cfgp.read_text())["today_override"]; D2 = "2026-11-15"
+def js(rel): p = tmp / rel; return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+cfgp = tmp / "config/company.json"; D1 = json.loads(cfgp.read_text(encoding="utf-8"))["today_override"]; D2 = "2026-11-15"
 rc, out = run("scripts/ingest.py"); rc2, out2 = run("scripts/compute_metrics.py"); rc3, out3 = run("scripts/compute_risk.py", "score")
 check("day 1: ingest, metrics and risk score run in the copy", rc == rc2 == rc3 == 0, (out + out2 + out3)[-300:])
 
@@ -32,31 +32,31 @@ e = next(iter(hist.values()))["runs"][0]
 check("history entry: date, status, reasons, score, points", set(e) == {"date", "status", "reasons", "score", "points"} and e["date"] == D1)
 run("scripts/health_status.py"); hist = js("state/health/history.json")
 check("history: a second run on the same day adds nothing", all(len(v["runs"]) == 1 for v in hist.values()))
-rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text()
+rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("first day: the board says there is no earlier run instead of inventing movement", rc == 0 and "No earlier run on record" in page and "data-move=" not in page, out)
 
 # an older history: the account moved green -> red on day-13 (outside seven days) and red -> its day-1 state on day 1 (inside)
 acc = h1["accounts"]; aid_old = sorted(acc)[0]
 hist[aid_old]["runs"] = [{"date": "2026-11-01", "status": "green", "reasons": [], "score": 0, "points": 0}, {"date": "2026-11-05", "status": "red", "reasons": ["risk"], "score": 60, "points": 0}] + hist[aid_old]["runs"]
 if hist[aid_old]["runs"][-1]["status"] == "red": hist[aid_old]["runs"][-1]["status"] = "yellow"
-(tmp / "state/health/history.json").write_text(json.dumps(hist))
+(tmp / "state/health/history.json").write_text(json.dumps(hist), encoding="utf-8")
 
 # day 2: the same reviewed signals, one yellow account's band raised to red and one green account's to yellow
-cfgp.write_text(cfgp.read_text().replace(f'"today_override": "{D1}"', f'"today_override": "{D2}"'))
+cfgp.write_text(cfgp.read_text(encoding="utf-8").replace(f'"today_override": "{D1}"', f'"today_override": "{D2}"'), encoding="utf-8")
 for p in list((tmp / "signals").rglob(f"{D1}*")): shutil.copy(p, p.with_name(p.name.replace(D1, D2)))
 run("scripts/compute_metrics.py"); rc, out = run("scripts/compute_risk.py", "score")
 risk = js(f"state/risk/{D2}.json")
 up = sorted(a for a, v in acc.items() if v["status"] == "yellow" and v["reasons"] == ["risk"] and a != aid_old)[0]
 gr = sorted(a for a, v in acc.items() if v["status"] == "green" and a != aid_old)[0]
 risk["accounts"][up].update(band="red", pending_band=None); risk["accounts"][gr].update(band="yellow", pending_band=None)
-(tmp / f"state/risk/{D2}.json").write_text(json.dumps(risk))
+(tmp / f"state/risk/{D2}.json").write_text(json.dumps(risk), encoding="utf-8")
 rc, out = run("scripts/health_status.py"); h2 = js(f"state/health/{D2}.json"); hist = js("state/health/history.json")
 check("day 2: the changed accounts change state", rc == 0 and h2["accounts"][up]["status"] == "red" and h2["accounts"][gr]["status"] == "yellow", out[-300:])
 check("history: one more entry per account on the second day, in date order", all([r["date"] for r in v["runs"]][-2:] == [D1, D2] for v in hist.values()) and len(hist[gr]["runs"]) == 2)
 run("scripts/health_status.py")
 check("history: never two entries for one day", all(len({r["date"] for r in v["runs"]}) == len(v["runs"]) for v in js("state/health/history.json").values()))
 
-rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text()
+rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("the board builds", rc == 0, out)
 moves = {(m.group(1), m.group(2)): m for m in re.finditer(r'<li data-move="(since|week)" data-account="([^"]+)" data-from="([^"]*)" data-to="([^"]*)">(.*?)</li>', page)}
 lab = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', page, re.S).group(1))["labels"]
@@ -88,8 +88,8 @@ for a_ in allq:      # the top 5 lists ACCOUNTS, each led by its highest-ranked 
     if a_["account_id"] not in [x["account_id"] for x in openq]: openq.append(a_)
 openq = openq[:7]      # config ranking.daily_digest: the same number as the digest
 first = openq[0]; (tmp / f"drafts/{D2}").mkdir(parents=True, exist_ok=True)
-(tmp / f"drafts/{D2}/{first['account_id']}-reminder.md").write_text("x"); (tmp / f"drafts/{D2}/{openq[1]['account_id']}.prep.md").write_text("INTERNAL")
-rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(); bj = js(f"state/board/{D2}.json")
+(tmp / f"drafts/{D2}/{first['account_id']}-reminder.md").write_text("x", encoding="utf-8"); (tmp / f"drafts/{D2}/{openq[1]['account_id']}.prep.md").write_text("INTERNAL", encoding="utf-8")
+rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8"); bj = js(f"state/board/{D2}.json")
 check("the board also writes state/board/<day>.json with the top five, accounts and glossary", rc == 0 and bj and bj["day"] == D2 and {"top5", "accounts", "glossary", "movement", "counts"} <= set(bj), out[-200:])
 top = bj["top5"]; sec = re.search(r'<ol class="top5">(.*?)</ol>', page, re.S)
 check("top list: up to daily_digest (7) accounts, each once, in the order of their top open in-digest action; each account's other actions are short lines under it", [t["account_id"] for t in top] == [a["account_id"] for a in openq] and sec and sec.group(1).count("<li ") == len(openq) <= 7 and all(len(t["also"]) == sum(x["account_id"] == t["account_id"] for x in allq) - 1 for t in top)
@@ -104,22 +104,22 @@ check("top 5 line: a link to the draft or prep sheet when the file exists, 'no d
 # labels by kind, verdict beside a draft or note
 nd = tmp / f"drafts/{D2}"; a0, a1 = first["account_id"], openq[1]["account_id"]
 hdr = lambda kind_fields: "```json\n" + json.dumps({"account_id": "x", "subject": "s", **kind_fields}) + "\n```\n---\nbody\n"
-(nd / f"{a0}-reminder.md").write_text(hdr({"to": "a@b.example", "message_class": "m/v1/en"}))
-(nd / f"{a1}-internal-competitive-defence.md").write_text(hdr({"kind": "internal_note", "audience": "ae"}))
+(nd / f"{a0}-reminder.md").write_text(hdr({"to": "a@b.example", "message_class": "m/v1/en"}), encoding="utf-8")
+(nd / f"{a1}-internal-competitive-defence.md").write_text(hdr({"kind": "internal_note", "audience": "ae"}), encoding="utf-8")
 import hashlib
 for nm, vd in ((f"{a0}-reminder", "pass"), (f"{a1}-internal-competitive-defence", "fail")):
-    (nd / f"{nm}.verdict.json").write_text(json.dumps({"verdict": vd, "draft_sha256": hashlib.sha256((nd / f"{nm}.md").read_bytes()).hexdigest()}))
-rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(); li = re.findall(r'<li data-top="[^"]+">(.*?)</li>', page, re.S)
+    (nd / f"{nm}.verdict.json").write_text(json.dumps({"verdict": vd, "draft_sha256": hashlib.sha256((nd / f"{nm}.md").read_bytes()).hexdigest()}), encoding="utf-8")
+rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8"); li = re.findall(r'<li data-top="[^"]+">(.*?)</li>', page, re.S)
 check("top 5 labels a draft by kind: 'Draft email' for a customer email, 'Internal note (for the AE)' for a note", ">Draft email</a>" in li[0] and ">Internal note (for the AE)</a>" in li[1] and "Prep sheet" not in li[0], li[0][-300:] + li[1][-300:])
 check("top 5 shows the verifier's verdict next to a draft or note: checked, failed check", 'data-verdict="checked">(checked)' in li[0] and 'data-verdict="failed check">(failed check)' in li[1])
-(nd / f"{a0}-reminder.md").write_text(hdr({"to": "a@b.example", "message_class": "m/v1/en"}) + "edited")
-rc, out = run("scripts/build_board.py"); li = re.findall(r'<li data-top="[^"]+">(.*?)</li>', (tmp / "site/board.html").read_text(), re.S)
+(nd / f"{a0}-reminder.md").write_text(hdr({"to": "a@b.example", "message_class": "m/v1/en"}) + "edited", encoding="utf-8")
+rc, out = run("scripts/build_board.py"); li = re.findall(r'<li data-top="[^"]+">(.*?)</li>', (tmp / "site/board.html").read_text(encoding="utf-8"), re.S)
 check("a draft edited after its check reads 'not checked yet'", 'data-verdict="not checked yet">(not checked yet)' in li[0])
 for aud, word in (("support", "for support"), ("self", "for you")):
-    (nd / f"{a1}-internal-competitive-defence.md").write_text(hdr({"kind": "internal_note", "audience": aud}))
-    rc, out = run("scripts/build_board.py"); check(f"an internal note for audience {aud} reads 'Internal note ({word})'", f">Internal note ({word})</a>" in (tmp / "site/board.html").read_text())
+    (nd / f"{a1}-internal-competitive-defence.md").write_text(hdr({"kind": "internal_note", "audience": aud}), encoding="utf-8")
+    rc, out = run("scripts/build_board.py"); check(f"an internal note for audience {aud} reads 'Internal note ({word})'", f">Internal note ({word})</a>" in (tmp / "site/board.html").read_text(encoding="utf-8"))
 (nd / f"{a1}-internal-competitive-defence.md").unlink(); (nd / f"{a1}-internal-competitive-defence.verdict.json").unlink()
-(nd / f"{a0}-reminder.md").write_text("x"); (nd / f"{a0}-reminder.verdict.json").unlink()
+(nd / f"{a0}-reminder.md").write_text("x", encoding="utf-8"); (nd / f"{a0}-reminder.verdict.json").unlink()
 rc, out = run("scripts/build_board.py")
 plain_text = lambda x: re.sub(r"<[^>]+>", " ", re.sub(r"<span class=\"tag\"[^>]*>.*?</span>", "", x))
 check("top 5 sentences carry no trigger codes; the code is only a small tag", all(not re.search(r"\b[ARE]-\d\d\b", plain_text(x)) for x in li) and all('class="tag"' in x for x in li))
@@ -141,8 +141,8 @@ check("plain.summary strips codes and scores", P.summary("Risk band is yellow (w
       and P.summary("one open signal, A-04: activation fell 13.0 points") == "one open signal: activation fell 13.0 points")
 check("plain.renewal_text says 'not available' for a missing record", P.renewal_text({"date": None, "date_text": None, "days": None}) == "renewal date not available" and P.verb("nope") == "Review this signal")
 
-(tmp / "config/status_profile.json").write_text(json.dumps({"settings": {"health": {"labels": {"yellow": "Watch", "green_expansion": "Grow now"}}}}))
-rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text()
+(tmp / "config/status_profile.json").write_text(json.dumps({"settings": {"health": {"labels": {"yellow": "Watch", "green_expansion": "Grow now"}}}}), encoding="utf-8")
+rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("a status profile that renames a state: the page uses the new word everywhere", rc == 0 and '<span class="badge warn">Watch</span>' in page and ">Yellow<" not in page and ">Green + expansion<" not in page and ">Grow now<" in page
       and '<option value="yellow">Watch</option>' in page and "Watch · Risk" in page)
 m = re.search(rf'<li data-move="since" data-account="{up}".*?</li>', page)

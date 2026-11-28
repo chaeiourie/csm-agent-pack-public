@@ -102,7 +102,7 @@ check("every=True keeps every period", len(compute_trends.monthly_readings(win, 
 a_ = {"tickets": None}
 out = []; review_facts.support_facts("X", a_, {}, "2026-11-14", today(), lambda text, src, safe=True, why="", kind="fact", **e: out.append({"text": text, "customer_safe": safe, "kind": kind}))
 check("no ticket export: 'not available'", len(out) == 1 and out[0]["text"].startswith("Support summary: not available") and not out[0]["customer_safe"])
-src = (ROOT / "scripts/review_facts.py").read_text()
+src = (ROOT / "scripts/review_facts.py").read_text(encoding="utf-8")
 import ast
 imported = {n.split(".")[0] for t in ast.walk(ast.parse(src)) for n in ([a.name for a in t.names] if isinstance(t, ast.Import) else [t.module or ""] if isinstance(t, ast.ImportFrom) else [])}
 check("the module imports only the pack's own scripts and the date library: no model client, no network", imported <= {"datetime", "common", "cluster_tickets"} and "api_key" not in src.lower(), imported)

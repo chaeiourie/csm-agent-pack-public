@@ -16,11 +16,11 @@ shutil.copy(ROOT / ".gitignore", tmp / ".gitignore")
 env = {k: v for k, v in os.environ.items() if k != "SETUP_DISCOVER_FIXTURE"}
 def run(*a):
     r = subprocess.run([sys.executable, "scripts/setup_interview.py", *map(str, a)], cwd=tmp, capture_output=True, text=True, env=env); return r.returncode, r.stdout + r.stderr
-def stored(q): return json.loads((tmp / "state/setup/answers.json").read_text())["answers"][q]
+def stored(q): return json.loads((tmp / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"][q]
 import setup_interview as si
 
 run("choose", "setup")
-pre = [("company", "Quillhive"), ("csm_name", "Dana Ferreira"), ("csm_email", "dana@quillhive.example"), ("timezone", "America/Denver"),
+pre = [("company", "Quillhive"), ("csm_name", "Dana Ferreira"), ("csm_email", "dana@quillhive.example"), ("timezone", "America/Denver"), ("date_order", "skip"), ("customer_countries", "skip"),
        ("core_product", "Quillhive Mail: bulk email sending for small shops"), ("addons", json.dumps([{"name": "Quillhive SMS", "what": "Text messages to customers"}, {"name": "Quillhive Expenses", "what": "Staff expense claims and receipts"}])),
        ("plan_tiers", "Starter, Growth and Enterprise"), ("bundles", "none"), ("unit", "contact"), ("live", "active"), ("value_basis", "units"), ("telemetry_cadence", "daily"),
        ("segment", "top 5"), ("speaker_marker", "none"), ("core_features", "campaigns, segments, templates"), ("ticket_categories", "yes")]
@@ -36,7 +36,7 @@ rc, out = run("answer", "addon_categories", "skip")
 check("skip is accepted for add-on categories and says the plain consequence", rc == 0 and "no growth signal for Quillhive SMS until you name a category" in out, out)
 run("reopen", "addon_categories")
 rc, out = run("answer", "addon_categories", "I don't know")
-check("I don't know on add-on categories gives a suggestion, stores nothing", rc != 0 and out.startswith("SUGGEST") and "Quillhive Expenses" in out and "addon_categories" not in json.loads((tmp / "state/setup/answers.json").read_text())["answers"], out)
+check("I don't know on add-on categories gives a suggestion, stores nothing", rc != 0 and out.startswith("SUGGEST") and "Quillhive Expenses" in out and "addon_categories" not in json.loads((tmp / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"], out)
 rc, out = run("answer", "addon_categories", json.dumps({"Quillhive Expenses": "new"}))
 cats = stored("ticket_categories")["value"]
 check("'new' makes a category from the add-on's own line and merges it into the ticket categories", rc == 0 and stored("addon_categories")["value"] == {"Quillhive Expenses": "quillhive_expenses_questions"} and "quillhive_expenses_questions" in cats and "no growth signal for Quillhive SMS" in out, out)
@@ -57,7 +57,7 @@ check("competitors given as {name: {website}} are accepted", [c["name"] for c in
 
 for q, a in [("approval_dummy", "")]: pass
 # the questions not asked
-check("brief_tone, brief_spend and platform_phrases are defaults, not asked", all(x not in [p["id"] for p in si.ASKED] for x in ("brief_tone", "brief_spend", "platform_phrases")) and len(si.ASKED) <= 39, len(si.ASKED))
+check("brief_tone, brief_spend and platform_phrases are defaults, not asked", all(x not in [p["id"] for p in si.ASKED] for x in ("brief_tone", "brief_spend", "platform_phrases")) and len(si.ASKED) <= 41, len(si.ASKED))
 check("the stage minutes add up to the 30 the docs say", sum(m for _, _, m in si.STAGES) == 30)
 # approval keeps the storage words
 rc, out = run("answer", "ai_approval", "yes, approved, stored in our EU tenant")

@@ -50,14 +50,14 @@ if __name__ == "__main__":
             ok = ans.get("result") == "ok"; checks.append({"check": f"{code} {what}", "result": "ok" if ok else "fail", "detail": ans.get("detail", "")})
             if not ok: must.append(f"{code}: {ans.get('detail', '')}")
     out = Path(str(p)[:-3] + ".verdict.json")
-    prior = json.loads(out.read_text()) if out.is_file() else {}
+    prior = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
     fails_before = prior.get("fail_count", 0)
     verdict = "pass" if not must else "fail"
     data = {"verdict": verdict, "draft": res.get("draft"), "account_id": res.get("account_id"), "at": datetime.now(timezone.utc).isoformat(),
             "checks": checks, "must_fix": must, "draft_sha256": res.get("draft_sha256"), "send_request_sha256": res.get("send_request_sha256"),
             "fail_count": fails_before + (verdict == "fail"), "dropped": fails_before + (verdict == "fail") >= 2}
-    out.write_text(json.dumps(data, indent=1) + "\n")
+    out.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     first = Path(str(p)[:-3] + ".verdict.first.json")      # the first fail is kept: the pass that follows a fix must not erase that it was needed
-    if verdict == "fail" and not first.is_file(): first.write_text(json.dumps(data, indent=1) + "\n")
+    if verdict == "fail" and not first.is_file(): first.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"verdict": verdict, "must_fix": must}, indent=1))
     if data["dropped"]: print("This draft has failed twice. It is dropped: the orchestrator tells the CSM and does not send it back again.")

@@ -260,7 +260,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.json"): old.unlink()
     files = sorted(acc_dir.glob("*.json"))
-    recs = {f: json.loads(f.read_text()) for f in files}
+    recs = {f: json.loads(f.read_text(encoding="utf-8")) for f in files}
     tdates = sorted({d for a in recs.values() for h in ((a.get("telemetry") or {}).get("history") or []) if (d := parse_date(h.get("date"))) and d <= now})
     INFERRED["cadence"] = cadence_of([(b - c).days for c, b in zip(tdates, tdates[1:])])
     ends = [parse_date(h["date"]) for a in recs.values() for h in ((a.get("telemetry") or {}).get("history") or []) if h.get("usage_volume") not in (None, "") and parse_date(h.get("date"))]
@@ -269,7 +269,7 @@ def main():
     seat_end = max((d for d in sends if d <= now), default=None)      # the newest seat or device reading in the export: an account whose own readings stopped well before it went quiet
     for f in files:
         m = metrics_for(recs[f], cfg, now, export_end, seat_end)
-        (out / f.name).write_text(json.dumps(m, indent=1) + "\n")
+        (out / f.name).write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
     print(f"metrics for {len(files)} accounts as of {now} -> {out}")
 
 if __name__ == "__main__":

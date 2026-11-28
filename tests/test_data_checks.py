@@ -38,8 +38,8 @@ def run_all(r):
     return rc == 0, dg
 
 def parts(r):
-    j = json.loads((r / "state/data_checks.json").read_text())
-    return j, (r / "state/capabilities.md").read_text(), (r / "site/board.html").read_text(), json.loads(next((r / "state/board").glob("*.json")).read_text())
+    j = json.loads((r / "state/data_checks.json").read_text(encoding="utf-8"))
+    return j, (r / "state/capabilities.md").read_text(encoding="utf-8"), (r / "site/board.html").read_text(encoding="utf-8"), json.loads(next((r / "state/board").glob("*.json")).read_text(encoding="utf-8"))
 
 # ---- dirty data
 r = make("dirty")
@@ -59,15 +59,15 @@ check("board JSON export carries them", len(bjson.get("data_checks", [])) == len
 
 # ---- more than 8 lines in the digest
 f = r / "state/data_checks.json"
-f.write_text(json.dumps({"date": "2026-11-14", "checks": [{"kind": "out_of_range", "text": f"out of range: x{i}", "fix_in": "export"} for i in range(11)]}))
+f.write_text(json.dumps({"date": "2026-11-14", "checks": [{"kind": "out_of_range", "text": f"out of range: x{i}", "fix_in": "export"} for i in range(11)]}), encoding="utf-8")
 rc, dg2 = sh(r, "scripts/scribe.py", "--dry")
 check("digest shows 8 lines then 'and 3 more'", dg2.count("out of range: x") == 8 and "and 3 more in `state/data_checks.json`" in dg2, dg2)
 
 # ---- another day's file is ignored
-f.write_text(json.dumps({"date": "2026-11-01", "checks": [{"kind": "conflict", "text": "stale line", "fix_in": "export"}]}))
+f.write_text(json.dumps({"date": "2026-11-01", "checks": [{"kind": "conflict", "text": "stale line", "fix_in": "export"}]}), encoding="utf-8")
 rc, dg3 = sh(r, "scripts/scribe.py", "--dry")
 check("a file dated another day is ignored by the digest", "stale line" not in dg3 and "*Data checks*" not in dg3, dg3)
-rc, o = sh(r, "scripts/build_board.py"); check("and by the board", "stale line" not in (r / "site/board.html").read_text(), o)
+rc, o = sh(r, "scripts/build_board.py"); check("and by the board", "stale line" not in (r / "site/board.html").read_text(encoding="utf-8"), o)
 
 # ---- clean data
 c = make("clean"); ok, dgc = run_all(c); check("pipeline runs on clean data", ok, dgc)

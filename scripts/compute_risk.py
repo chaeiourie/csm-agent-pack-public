@@ -365,7 +365,7 @@ def run_score(only=None):
             t = rk["triggers"].get(s["trigger_id"])
             if t and t["decay_days"] and s.get("dedupe_key") not in keys: earlier.append(s); keys.add(s.get("dedupe_key"))
     hist_path = ROOT / "state/risk/history.json"
-    hist = json.loads(hist_path.read_text()) if hist_path.is_file() else {}
+    hist = json.loads(hist_path.read_text(encoding="utf-8")) if hist_path.is_file() else {}
     accs = accounts(); result, bands = {}, []
     for aid, a in accs.items():
         m = load_json(f"data/metrics/{aid}.json", {}); dtr = m.get("days_to_renewal")
@@ -393,8 +393,8 @@ def run_score(only=None):
                           "band": band, "previous_band": old, "score": score, "related": [i for p in parts for i in p["signals"]]})
     write_jsonl(final_path, todays + bands)
     (ROOT / "state/risk").mkdir(parents=True, exist_ok=True)
-    (ROOT / f"state/risk/{day}.json").write_text(json.dumps({"date": day, "accounts": result}, indent=1) + "\n")
-    hist_path.write_text(json.dumps(hist, indent=1) + "\n")
+    (ROOT / f"state/risk/{day}.json").write_text(json.dumps({"date": day, "accounts": result}, indent=1) + "\n", encoding="utf-8")
+    hist_path.write_text(json.dumps(hist, indent=1) + "\n", encoding="utf-8")
     for aid, r in result.items():
         if only and aid != only: continue
         if only or r["score"] > 0:

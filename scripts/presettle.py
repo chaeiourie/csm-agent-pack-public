@@ -142,12 +142,12 @@ def paths(kind, day):
 def load(kind, day):
     p = paths(kind, day)
     if not p.is_file(): raise SystemExit(f"STOP: {p.relative_to(ROOT)} is missing. Run the candidate script first.")
-    return json.loads(p.read_text()) if kind == "tickets" else read_jsonl(p)
+    return json.loads(p.read_text(encoding="utf-8")) if kind == "tickets" else read_jsonl(p)
 
 def save(kind, day, rows):
     """Write to a temp file in the same folder, then rename: a reader never sees half a file."""
     p = paths(kind, day); tmp = p.with_name(p.name + f".tmp{os.getpid()}")
-    tmp.write_text(json.dumps(rows, indent=1) + "\n" if kind == "tickets" else "".join(json.dumps(r) + "\n" for r in rows))
+    tmp.write_text(json.dumps(rows, indent=1) + "\n" if kind == "tickets" else "".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
     os.replace(tmp, p)
 
 AUDIT_DEFAULT = {"pct": 10, "max_per_kind": 3}
@@ -237,7 +237,7 @@ def audit(action, kind, ids, why, day):
         log.append({"day": day, "kind": kind, "signal_id": rid, "rule": rule, "outcome": action + "d" if action == "agree" else "disagreed", "why": why if action == "disagree" else ""})
     save(kind, day, rows)
     d = ROOT / "state/presettle_audit"; d.mkdir(parents=True, exist_ok=True)
-    with open(d / f"{day}.jsonl", "a") as f: f.write("".join(json.dumps(r) + "\n" for r in log))
+    with open(d / f"{day}.jsonl", "a", encoding="utf-8") as f: f.write("".join(json.dumps(r) + "\n" for r in log))
     pend = sum(1 for c in rows if c.get("audit_status") == "pending")
     print(f"{kind}: {sum(1 for c in rows if c.get('audit_status') == 'agreed')} audit rows agreed, {sum(1 for c in rows if c.get('audit_status') == 'disagreed')} rule disagreement(s), {pend} still to audit")
 
@@ -299,7 +299,7 @@ if __name__ == "__main__":
     if a[:1] == ["confirm"] and len(a) >= 3 and a[1] in KINDS: triage([("confirm", i, "") for i in a[2:]], a[1], day)
     elif a[:1] == ["escalate"] and len(a) >= 3 and a[1] in KINDS: triage([("escalate", a[2], " ".join(a[3:]))], a[1], day)
     elif a[:1] == ["batch"] and len(a) == 3 and a[1] in KINDS:
-        try: items = json.loads(open(a[2]).read()); todo = [(x["action"], x["id"], x.get("why", "")) for x in items]
+        try: items = json.loads(open(a[2], encoding="utf-8").read()); todo = [(x["action"], x["id"], x.get("why", "")) for x in items]
         except (OSError, ValueError, KeyError, TypeError): sys.exit("STOP: the batch file must be a JSON list of {id, action, why}.")
         if any(t[0] not in ("confirm", "escalate") for t in todo): sys.exit("STOP: action must be confirm or escalate.")
         triage(todo, a[1], day)

@@ -41,11 +41,11 @@ def make(aid, tel=None, scores=None, tickets=None, notes=None, commercial=None, 
     """One synthetic account: its record under data/accounts and, optionally, its store file."""
     rec = {"account_id": aid, "name": f"Fictional {aid}", "segment": "scale", "segment_source": "export", "contract_start": contract_start,
            "telemetry": {"history": []}, "tickets": [], "timeline": [], "gainsight": None, "features": None, "opportunities": None, **(record or {})}
-    (REPO / "data/accounts" / f"{aid}.json").write_text(json.dumps(rec))
+    (REPO / "data/accounts" / f"{aid}.json").write_text(json.dumps(rec), encoding="utf-8")
     if store:
         sf = {"account_id": aid, "series": {"telemetry": tel or [], "scores": scores or [], "features": [], "commercial": commercial or []},
               "events": {"tickets": tickets or [], "tasks": [], "notes": notes or []}, "excluded": {"ai_tagged": 0}}
-        (HIST / "accounts" / f"{aid}.json").write_text(json.dumps(sf))
+        (HIST / "accounts" / f"{aid}.json").write_text(json.dumps(sf), encoding="utf-8")
 
 def steps(a, b, n=13): return [round(a + (b - a) * i / (n - 1), 1) for i in range(n)]
 
@@ -87,11 +87,11 @@ make("NOSTORE", record={"telemetry": {"history": rec_hist[-6:]}}, store=False)  
 # ---- compute and read back
 rc, out = run("compute_trends.py"); check("compute_trends runs with history on", rc == 0 and "trends for" in out, out)
 print("      " + out.strip().splitlines()[-1])
-T = {p.stem: json.loads(p.read_text()) for p in (REPO / "data/trends").glob("*.json")}
+T = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (REPO / "data/trends").glob("*.json")}
 check("one trends file per account", set(T) == {p.stem for p in (REPO / "data/accounts").glob("*.json")}, sorted(T))
 rc, out = run("trend_triggers.py"); check("trend_triggers runs", rc == 0 and "shadow trend candidates" in out, out)
 sig_file = REPO / "signals/trend/2026-11-14.candidates.jsonl"
-S = [json.loads(l) for l in sig_file.read_text().splitlines() if l.strip()]
+S = [json.loads(l) for l in sig_file.read_text(encoding="utf-8").splitlines() if l.strip()]
 ids = lambda aid: sorted(s["trigger_id"] for s in S if s["account_id"] == aid)
 one = lambda aid, tid: next((s for s in S if s["account_id"] == aid and s["trigger_id"] == tid), None)
 
@@ -163,17 +163,17 @@ check("hole: the three-week hole is reported as a 28-day gap", ho["points"] == 1
 check("hole: nothing is interpolated", len(ho["spark"]) == 10 and ho["span_days"] == 84, ho["spark"])
 # 13. history off
 rc, out = run("compute_trends.py", "--account", "OFFREC", env={"CSM_HISTORY": "0"})
-o = json.loads((REPO / "data/trends/OFFREC.json").read_text())
+o = json.loads((REPO / "data/trends/OFFREC.json").read_text(encoding="utf-8"))
 check("history off: falls back to the account record and says so", rc == 0 and o["history"] == "off" and o["series"]["activation_pct"]["points"] == 13 and o["series"]["activation_pct"]["direction"] == "falling" and o["direction"] == "worsening", out)
 check("history off: Gainsight scores and tickets are single points, not assessed", o["series"]["health_score"]["status"].startswith("not assessed: 1 point") and o["series"]["nps"]["status"].startswith("not assessed: 1 point") and o["series"]["tickets_opened"]["status"].startswith("not assessed"), o["series"]["health_score"])
 check("history on, no store file for the account: record used, history off, noted", T["NOSTORE"]["history"] == "off" and "no store file" in T["NOSTORE"].get("history_note", "") and T["NOSTORE"]["series"]["activation_pct"]["points"] == 6, T["NOSTORE"]["history"])
 check("--account writes that one file only", len(list((REPO / "data/trends").glob("*.json"))) == len(T), len(list((REPO / "data/trends").glob("*.json"))))
 rc, out = run("compute_trends.py", env={"CSM_HISTORY": "0"})
-check("history off for all: the store is not read (DECLINE has the record's empty history)", json.loads((REPO / "data/trends/DECLINE.json").read_text())["history"] == "off" and json.loads((REPO / "data/trends/DECLINE.json").read_text())["direction"] == "not assessed", out)
+check("history off for all: the store is not read (DECLINE has the record's empty history)", json.loads((REPO / "data/trends/DECLINE.json").read_text(encoding="utf-8"))["history"] == "off" and json.loads((REPO / "data/trends/DECLINE.json").read_text(encoding="utf-8"))["direction"] == "not assessed", out)
 # the empty file when nothing fires
 (REPO / "empty_trends").mkdir(); shutil.copy(REPO / "data/trends/CONTROL.json", REPO / "empty_trends/CONTROL.json")   # an account with nothing to report
 rc, out = run("trend_triggers.py", "--trends", "empty_trends", "--out", "signals/trend/empty.jsonl")
-check("nothing fires: an empty candidates file is written and counts say 0", rc == 0 and (REPO / "signals/trend/empty.jsonl").read_text() == "" and out.startswith("0 shadow"), out)
+check("nothing fires: an empty candidates file is written and counts say 0", rc == 0 and (REPO / "signals/trend/empty.jsonl").read_text(encoding="utf-8") == "" and out.startswith("0 shadow"), out)
 
 # ---- every candidate: valid, two dated evidence entries, the shadow fields
 rc, out = run("validate.py", "signals/trend/2026-11-14.candidates.jsonl")
@@ -185,10 +185,10 @@ check("signal ids are unique", len({s["signal_id"] for s in S}) == len(S))
 check("every summary names a date or a number", all(any(ch.isdigit() for ch in s["summary"]) for s in S))
 check("a candidate's id carries its own account only", all(s["account_id"] in s["signal_id"] for s in S))
 # validate still refuses what it should
-bad = dict(S[0], evidence=S[0]["evidence"][:1]); (REPO / "bad.jsonl").write_text(json.dumps(bad) + "\n" + json.dumps(dict(S[0], **{"for": "everyone"})) + "\n" + json.dumps(dict(S[0], shadow="yes")) + "\n")
+bad = dict(S[0], evidence=S[0]["evidence"][:1]); (REPO / "bad.jsonl").write_text(json.dumps(bad) + "\n" + json.dumps(dict(S[0], **{"for": "everyone"})) + "\n" + json.dumps(dict(S[0], shadow="yes")) + "\n", encoding="utf-8")
 rc, out = run("validate.py", "bad.jsonl")
 check("validate rejects a T- signal with one evidence entry, a bad 'for' and a non-boolean shadow", rc == 1 and "two dated evidence" in out and "'for' must be" in out and "'shadow' must be" in out, out)
-(REPO / "bad.jsonl").write_text(json.dumps(dict(S[0], trigger_id="T-10")) + "\n" + json.dumps(dict(S[0], trigger_id="Z-01")) + "\n")
+(REPO / "bad.jsonl").write_text(json.dumps(dict(S[0], trigger_id="T-10")) + "\n" + json.dumps(dict(S[0], trigger_id="Z-01")) + "\n", encoding="utf-8")
 rc, out = run("validate.py", "bad.jsonl"); check("validate still rejects unknown trigger ids (T-10, Z-01)", rc == 1 and out.count("unknown trigger_id") == 2, out)
 
 # ---- the signals already in the repository still validate (read-only, against the repository's own account records)

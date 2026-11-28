@@ -27,7 +27,7 @@ rc, o = run("scripts/trend_triggers.py")
 check("P02 trend candidates with no trend files: STOP line, exit 1", rc == 1 and "STOP: no trend files in data/trends. Run python3 scripts/compute_trends.py first." in o and "Traceback" not in o, o)
 
 for s in ("ingest.py", "compute_metrics.py", "compute_trends.py", "account_history.py"): run("scripts/" + s)
-accs = {p.stem: json.loads(p.read_text()) for p in (tmp / "data/accounts").glob("*.json")}
+accs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (tmp / "data/accounts").glob("*.json")}
 aid = "001TR00030000DUMMY"; name = accs[aid]["name"]
 
 # P03
@@ -47,14 +47,14 @@ check("P03 account_history with a correct id is unchanged", rc == 0 and o.starts
 # P14
 d = tmp / "drafts/2026-11-14"; d.mkdir(parents=True)
 for kind, word in (("prep", "prep sheet"), ("plan", "plan")):
-    (d / f"x.{kind}.md").write_text("INTERNAL: for the CSM only.\n")
+    (d / f"x.{kind}.md").write_text("INTERNAL: for the CSM only.\n", encoding="utf-8")
     rc, o = run("scripts/draft_checks.py", d / f"x.{kind}.md")
     check(f"P14 a {word} is not checked as a draft: one line, exit 0, no FAIL", rc == 0 and f"this is a {word}, not a draft" in o and "FAIL" not in o and not (d / f"x.{kind}.checks.json").exists(), o)
 
 # P15
 rc, o = run("scripts/validate.py", "signals/adoption/2026-11-15.jsonl")
 check("P15 missing signal file: not found, exit 1, no traceback", rc == 1 and "not found: signals/adoption/2026-11-15.jsonl" in o and "Traceback" not in o, o)
-(tmp / "signals/adoption").mkdir(parents=True, exist_ok=True); (tmp / "signals/adoption/2026-11-14.jsonl").write_text("")
+(tmp / "signals/adoption").mkdir(parents=True, exist_ok=True); (tmp / "signals/adoption/2026-11-14.jsonl").write_text("", encoding="utf-8")
 rc, o = run("scripts/validate.py", "signals/adoption/2026-11-15.jsonl")
 check("P15 names the files that are there", rc == 1 and "files there: 2026-11-14.jsonl" in o, o)
 rc, o = run("scripts/validate.py", "signals/adoption/2026-11-14.jsonl")
@@ -69,7 +69,7 @@ for script in ("weekly.py", "start.py"):
 b = tmp / "data.csv"; b.write_bytes(bytes(range(128, 256)) * 4)
 rc, o = run("scripts/weekly.py", b)
 check("P17 a file that is not text is refused even when named .csv", rc == 1 and "is an Excel file, not a CSV" in o, o)
-n = tmp / "q.numbers"; n.write_text("Account\nA\n")
+n = tmp / "q.numbers"; n.write_text("Account\nA\n", encoding="utf-8")
 rc, o = run("scripts/weekly.py", n)
 check("P17 a .numbers file is refused by its extension", rc == 1 and "is an Excel file, not a CSV" in o, o)
 

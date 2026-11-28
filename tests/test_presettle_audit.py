@@ -29,12 +29,12 @@ tmp = Path(tempfile.mkdtemp()) / "repo"
 shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__", "deck", "site", "docs", "outbox", "drafts"))
 (tmp / "state/run_costs.jsonl").unlink(missing_ok=True); shutil.rmtree(tmp / "state/risk", ignore_errors=True); shutil.rmtree(tmp / "state/presettle_audit", ignore_errors=True)
 cfgp = tmp / "config/company.json"
-day = json.loads(cfgp.read_text())["today_override"]
+day = json.loads(cfgp.read_text(encoding="utf-8"))["today_override"]
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
 def setaudit(**kw):
-    c = json.loads(cfgp.read_text()); c.setdefault("presettle", {})["audit"] = kw; cfgp.write_text(json.dumps(c, indent=1))
-rows = lambda p: [json.loads(l) for l in p.read_text().splitlines() if l.strip()]
+    c = json.loads(cfgp.read_text(encoding="utf-8")); c.setdefault("presettle", {})["audit"] = kw; cfgp.write_text(json.dumps(c, indent=1), encoding="utf-8")
+rows = lambda p: [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
 cand = lambda k: tmp / f"signals/{k}/{day}.candidates.jsonl"
 KINDS = ("risk", "adoption", "expansion")
 def mark_all():
@@ -42,7 +42,7 @@ def mark_all():
         rc, out = run("scripts/presettle.py", k); assert rc == 0, out
     return {k: rows(cand(k)) for k in KINDS}
 run("scripts/bootstrap_state.py")
-conf = json.loads(cfgp.read_text()); check("the shipped config names the audit with defaults", conf.get("presettle", {}).get("audit") == {"pct": 10, "max_per_kind": 3})
+conf = json.loads(cfgp.read_text(encoding="utf-8")); check("the shipped config names the audit with defaults", conf.get("presettle", {}).get("audit") == {"pct": 10, "max_per_kind": 3})
 
 setaudit(pct=0, max_per_kind=3); base = mark_all()
 check("pct 0: no row is sampled", not [c for k in KINDS for c in base[k] if c.get("audit_of_rule")])
@@ -86,7 +86,7 @@ check("the outcome is logged", log.is_file() and any(l["signal_id"] == rid2 and 
 
 # merge: the disagreed row is undecided until the analyst writes it; unaudited samples are warned about, not blocked
 for kk in KINDS:
-    fin = tmp / f"signals/{kk}/{day}.jsonl"; fin.write_text("")
+    fin = tmp / f"signals/{kk}/{day}.jsonl"; fin.write_text("", encoding="utf-8")
 rc, out = run("scripts/presettle.py", "merge", k)
 check("merge lists the disagreed row as undecided for the analyst", rc == 1 and rid2 in out.split("undecided")[-1], out[-300:])
 k2 = next((kk for kk in KINDS if kk != k and aud[kk]), None)

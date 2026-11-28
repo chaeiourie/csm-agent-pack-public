@@ -18,14 +18,14 @@ from zoneinfo import ZoneInfo
 
 def csm_zone():
     """The CSM's own time zone, from config/company.json csm.timezone (UTC when unset)."""
-    try: return ZoneInfo((json.loads((Path(__file__).resolve().parents[1] / "config/company.json").read_text()).get("csm") or {}).get("timezone") or "UTC")
+    try: return ZoneInfo((json.loads((Path(__file__).resolve().parents[1] / "config/company.json").read_text(encoding="utf-8")).get("csm") or {}).get("timezone") or "UTC")
     except Exception: return ZoneInfo("UTC")
 
 ROOT = Path(__file__).resolve().parents[1]
 DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 
 def load_policy(root=ROOT):
-    return json.loads((root / "config/send_policy.json").read_text())
+    return json.loads((root / "config/send_policy.json").read_text(encoding="utf-8"))
 
 def cadence_tiers(accounts, policy):
     """accounts: [{account_id, arr, segment}]. Scale accounts only; ranked by ARR, largest first."""
@@ -101,7 +101,7 @@ if __name__ == "__main__":
     pol = load_policy(); now = datetime.now(timezone.utc)
     accounts = []
     for f in sorted((ROOT / "data/accounts").glob("*.json")):
-        a = json.loads(f.read_text()); accounts.append({"account_id": a["account_id"], "arr": (a.get("arr") or {}).get("amount"), "segment": a["segment"], "name": a["name"]})
+        a = json.loads(f.read_text(encoding="utf-8")); accounts.append({"account_id": a["account_id"], "arr": (a.get("arr") or {}).get("amount"), "segment": a["segment"], "name": a["name"]})
     tiers = cadence_tiers(accounts, pol)
     print(f"auto-send started: {pol.get('auto_send_started') or 'no (cap is 0 until a person sets auto_send_started)'}")
     print(f"today's cap: {daily_cap(now.astimezone(csm_zone()).date(), pol)}")

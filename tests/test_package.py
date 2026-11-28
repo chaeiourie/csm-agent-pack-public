@@ -15,11 +15,11 @@ def run(root, *args):
     return r.returncode, r.stdout + r.stderr
 def listing(d): return sorted(p.relative_to(d).as_posix() for p in d.rglob("*") if p.is_file())
 
-tmp = Path(tempfile.mkdtemp()); m = json.loads((ROOT / "plugin/plugin.json").read_text()); name = m["name"]
+tmp = Path(tempfile.mkdtemp()); m = json.loads((ROOT / "plugin/plugin.json").read_text(encoding="utf-8")); name = m["name"]
 rc, out = run(ROOT, tmp / "a"); pkg = tmp / "a" / name; files = listing(pkg) if pkg.is_dir() else []
 check("the package builds", rc == 0, out[-400:])
 check("the manifest sits at .claude-plugin/plugin.json and nothing else is inside .claude-plugin/", [f for f in files if f.startswith(".claude-plugin/")] == [".claude-plugin/plugin.json"])
-pm = json.loads((pkg / ".claude-plugin/plugin.json").read_text()) if pkg.is_dir() else {}
+pm = json.loads((pkg / ".claude-plugin/plugin.json").read_text(encoding="utf-8")) if pkg.is_dir() else {}
 check("manifest: kebab-case name, not one of Anthropic's reserved names, with version, description and author",
       re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", pm.get("name", "")) and not re.match(r"(claude|anthropic)", pm.get("name", "")) and all(pm.get(k) for k in ("version", "description")) and pm.get("author", {}).get("name"))
 check("manifest: no component keys, so the documented default folders (skills/, agents/, commands/) are scanned", not set(pm) & {"skills", "agents", "commands", "hooks", "mcpServers"})
@@ -33,11 +33,11 @@ check("nothing else: no data/, state/, reviews/, config/, scripts/ or settings; 
 
 # the guards ride in the plugin: hooks.json names files the package carries, they are the repository's own hooks, and run from the
 # plugin folder they find the project through CLAUDE_PROJECT_DIR and still block (fail closed with no project)
-hj = json.loads((pkg / "hooks/hooks.json").read_text()) if (pkg / "hooks/hooks.json").is_file() else {}
+hj = json.loads((pkg / "hooks/hooks.json").read_text(encoding="utf-8")) if (pkg / "hooks/hooks.json").is_file() else {}
 named = re.findall(r"hooks/([A-Za-z_]+\.py)", json.dumps(hj))
 check("hooks/hooks.json wires the connector guard and the path guard, both files in the package", sorted(named) == ["guard.py", "path_guard.py"] and all(f"hooks/{n}" in files for n in named) and "hooks/bash_check.py" in files, str(named))
 check("plugin hooks are byte-for-byte the repository's hooks", all((pkg / f"hooks/{h}").read_bytes() == (ROOT / ".claude/hooks" / h).read_bytes() for h in ("guard.py", "path_guard.py", "bash_check.py")))
-check("the plugin's hook matchers equal the project settings' matchers", [g["matcher"] for g in hj.get("hooks", {}).get("PreToolUse", [])] == [g["matcher"] for g in json.loads((ROOT / ".claude/settings.json").read_text())["hooks"]["PreToolUse"]])
+check("the plugin's hook matchers equal the project settings' matchers", [g["matcher"] for g in hj.get("hooks", {}).get("PreToolUse", [])] == [g["matcher"] for g in json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]])
 proj = tmp / "proj"; shutil.copytree(ROOT / "config", proj / "config")
 def hook(script, payload, project=True):
     env = {k: v for k, v in __import__("os").environ.items() if k != "CLAUDE_PROJECT_DIR"}
@@ -56,13 +56,13 @@ rc3, _ = run(ROOT, tmp / "a"); check("rebuilding into the same folder replaces i
 # a copy of the repo with a planted secret, then a planted data file: the package is refused and removed
 cp = tmp / "repo"
 for d in ("scripts", "plugin", ".claude/agents", ".claude/skills", ".claude/commands", ".claude/hooks", "data/inbox/salesforce"): shutil.copytree(ROOT / d, cp / d, ignore=shutil.ignore_patterns("__pycache__"))
-leak = cp / ".claude/skills/evidence-rules/notes.md"; leak.write_text("key: -----BEGIN RSA PRIVATE KEY-----\nabc\n")
+leak = cp / ".claude/skills/evidence-rules/notes.md"; leak.write_text("key: -----BEGIN RSA PRIVATE KEY-----\nabc\n", encoding="utf-8")
 rc, out = run(cp, tmp / "c"); check("a skill holding a private key is refused and nothing is left behind", rc != 0 and "looks like a key" in out and not (tmp / "c" / name).exists(), out[-300:])
 leak.write_bytes((cp / "data/inbox/salesforce/accounts.csv").read_bytes())
 rc, out = run(cp, tmp / "c"); check("a file copied from data/ is refused", rc != 0 and "is a copy of data/inbox/salesforce/accounts.csv" in out, out[-300:])
-leak.unlink(); (cp / ".claude/skills/evidence-rules/.env").write_text("X=1\n")
+leak.unlink(); (cp / ".claude/skills/evidence-rules/.env").write_text("X=1\n", encoding="utf-8")
 rc, out = run(cp, tmp / "c"); check("a .env file is refused", rc != 0 and "secret-looking" in out, out[-300:])
-bad = json.loads((cp / "plugin/plugin.json").read_text()); (cp / ".claude/skills/evidence-rules/.env").unlink(); bad["name"] = "claude-csm"; (cp / "plugin/plugin.json").write_text(json.dumps(bad))
+bad = json.loads((cp / "plugin/plugin.json").read_text(encoding="utf-8")); (cp / ".claude/skills/evidence-rules/.env").unlink(); bad["name"] = "claude-csm"; (cp / "plugin/plugin.json").write_text(json.dumps(bad), encoding="utf-8")
 rc, out = run(cp, tmp / "c"); check("a reserved plugin name is refused", rc != 0 and "reserved" in out, out[-300:])
 
 claude = shutil.which("claude")

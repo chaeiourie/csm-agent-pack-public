@@ -2,3 +2,6 @@
 cryptography>=42      # Ed25519 signing of gatekeeper releases (guard hook, release.py, tests)
 python-pptx>=1.0      # building the leadership deck and, later, customer decks
 # Optional, not pip-installable: LibreOffice (soffice) to render decks to PDF for a visual check.
+
+# Windows has no time zone database of its own; Python needs this package for every ZoneInfo call there.
+tzdata; platform_system == "Windows"

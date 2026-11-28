@@ -22,7 +22,7 @@ def record(args):
     except (TypeError, ValueError): raise SystemExit("STOP: record needs --agent, --model, --tokens <whole number> and --seconds <number>.")
     if not row["agent"] or not row["model"] or row["tokens"] < 0 or row["seconds"] < 0: raise SystemExit("STOP: agent and model must be named; tokens and seconds cannot be negative.")
     p = ROOT / LOG; p.parent.mkdir(parents=True, exist_ok=True)
-    with p.open("a") as f: f.write(json.dumps(row) + "\n")
+    with p.open("a", encoding="utf-8") as f: f.write(json.dumps(row) + "\n")
     print(f"recorded: {row['agent']} {row['model']} {row['tokens']} tokens, {row['seconds']} s")
 
 def usage_from_transcript(path):
@@ -30,7 +30,7 @@ def usage_from_transcript(path):
     A reply written in several blocks repeats its usage on every block, so each API message counts once (by message id).
     new_tokens = input + output + cache-creation tokens; cache reads are kept apart because the same cached context is re-read on every turn."""
     seen, stamps, model = {}, [], None
-    with open(path, errors="replace") as f:
+    with open(path, errors="replace", encoding="utf-8") as f:
         for line in f:
             try: r = json.loads(line)
             except ValueError: continue
@@ -62,7 +62,7 @@ def from_transcript(args):
     row = {"date": flag(args, "--day") or today().isoformat(), "agent": agent, "model": model, "tokens": new_d, "cache_read_tokens": max(cached_d, 0), "seconds": round(secs_d, 1), "source": "hook"}
     if aid: row["agent_id"] = aid
     p = ROOT / LOG; p.parent.mkdir(parents=True, exist_ok=True)
-    with p.open("a") as f: f.write(json.dumps(row) + "\n")
+    with p.open("a", encoding="utf-8") as f: f.write(json.dumps(row) + "\n")
     print(f"recorded: {agent} {model} {new_d} tokens (+{row['cache_read_tokens']} cache reads), {row['seconds']} s")
 
 def summary(day=None):

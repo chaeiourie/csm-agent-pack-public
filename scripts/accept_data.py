@@ -22,7 +22,7 @@ def col_id(file, column):
     return "c" + hashlib.sha1(f"{file}|{column}".encode("utf-8")).hexdigest()[:8]
 
 def _load(p, default):
-    try: return json.loads(Path(p).read_text())
+    try: return json.loads(Path(p).read_text(encoding="utf-8"))
     except (OSError, ValueError): return default
 
 def decisions():
@@ -70,7 +70,7 @@ def find_conflicts(prof, cols, open_fields, cfg):
     out, by_field = [], {}
     confirmed = set()       # fields the CSM confirmed earlier (state/mapping/log.jsonl): a column that looks like one of them is a conflict; a field the contract already names is not
     try:
-        for ln in (MAP / "log.jsonl").read_text().splitlines():
+        for ln in (MAP / "log.jsonl").read_text(encoding="utf-8").splitlines():
             e = json.loads(ln)
             if e.get("confirm") and "." in str(e["confirm"]): confirmed.add(e["confirm"])
     except (OSError, ValueError): pass
@@ -114,7 +114,7 @@ def all_conflicts(pack, checked=None):
 def write_pack(prof, day=None):
     MAP.mkdir(parents=True, exist_ok=True)
     pack = build_pack(prof, day)
-    (MAP / "pack.json").write_text(json.dumps(pack, indent=1, ensure_ascii=False) + "\n")
+    (MAP / "pack.json").write_text(json.dumps(pack, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return pack
 
 def lines(pack, checked=None):
@@ -196,7 +196,7 @@ def do_check():
     if props is None: sys.exit("no proposals: state/mapping/proposals.json is missing or is not JSON (the data-mapper writes it)")
     out = check_proposals(pack, props, _contract())
     out["date"] = today().isoformat(); out["conflicts"] = agent_conflicts(pack, out)
-    (MAP / "checked.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
+    (MAP / "checked.json").write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     for r in out["results"]:
         what = {"map": f"map to {r['field']}", "ask_owner": "ask the owner", "extra": "leave as extra"}.get(r["decision"], str(r["decision"]))
         print(f"{r['status'].upper():7} {r['column'] or r['id']!r} ({r['id']}): {what}" + (f"  -> {'; '.join(r['refusals'])}" if r["refusals"] else ""))
@@ -208,23 +208,23 @@ def do_check():
 # ------------------------------------------------------------------ the CSM's confirmation
 def _log(entry):
     MAP.mkdir(parents=True, exist_ok=True)
-    with open(MAP / "log.jsonl", "a") as fh: fh.write(json.dumps({"date": today().isoformat(), **entry}, ensure_ascii=False) + "\n")
+    with open(MAP / "log.jsonl", "a", encoding="utf-8") as fh: fh.write(json.dumps({"date": today().isoformat(), **entry}, ensure_ascii=False) + "\n")
 
 def _stack_path(name): return ROOT / "config/stacks" / f"{name}.json"
 
 def _write_alias(prof, source, field, header):
-    p = _stack_path(prof["stack"]); st = json.loads(p.read_text())
+    p = _stack_path(prof["stack"]); st = json.loads(p.read_text(encoding="utf-8"))
     al = st.setdefault("sources", {}).setdefault(source, {}).setdefault("aliases", {}).setdefault(field, [])
     if header not in al: al.insert(0, header)
     for lst in ((st.get("rejected") or {}).get(source) or [],):
         if header in lst: lst.remove(header)
-    p.write_text(json.dumps(st, indent=2, ensure_ascii=False) + "\n")
+    p.write_text(json.dumps(st, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 def _reject_header(prof, source, header):
-    p = _stack_path(prof["stack"]); st = json.loads(p.read_text())
+    p = _stack_path(prof["stack"]); st = json.loads(p.read_text(encoding="utf-8"))
     lst = st.setdefault("rejected", {}).setdefault(source, [])
     if header not in lst: lst.append(header)
-    p.write_text(json.dumps(st, indent=2, ensure_ascii=False) + "\n")
+    p.write_text(json.dumps(st, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 def _choose(prof, pack, cid, c, field, done):
     """confirm <id>=<source.field>: the CSM's own choice of field for one column, where a conflict leaves it open."""
@@ -277,7 +277,7 @@ def do_decide(kind, targets, inbox):
                 print(f"confirmed: {c['column']!r} is {r['field']} (proposed by the data-mapper, confirmed by you). Rerun python3 scripts/ingest.py to read it.")
             elif r["decision"] == "ask_owner":
                 done[t] = {"decision": "owner", "question": r["question"], "column": c["column"], "file": c["file"], "date": today().isoformat()}
-                with open(MAP / "owner_questions.md", "a") as fh: fh.write(f"- {c['column']!r} in {c['file']}: {r['question']}\n")
+                with open(MAP / "owner_questions.md", "a", encoding="utf-8") as fh: fh.write(f"- {c['column']!r} in {c['file']}: {r['question']}\n")
                 _log({"ask_owner": t, "column": c["column"]}); print(f"recorded: ask the owner of the export about {c['column']!r}: {r['question']} (state/mapping/owner_questions.md)")
             else:
                 done[t] = {"decision": "extra", "column": c["column"], "date": today().isoformat()}; _log({"extra": t, "column": c["column"]})
@@ -286,7 +286,7 @@ def do_decide(kind, targets, inbox):
             s_, f = rr["field"].split(".", 1); _write_alias(prof, s_, f, c["column"]); _log({"confirm": rr["field"], "column": c["column"], "by": "rule match"})
             print(f"confirmed: {c['column']!r} is {rr['field']} (a rule's reading, confirmed by you). Rerun python3 scripts/ingest.py to read it.")
         else: print(f"refused: {t} has no proposal that passed `accept_data.py check`"); bad += 1; continue
-    MAP.mkdir(parents=True, exist_ok=True); (MAP / "decisions.json").write_text(json.dumps(done, indent=1, ensure_ascii=False) + "\n")
+    MAP.mkdir(parents=True, exist_ok=True); (MAP / "decisions.json").write_text(json.dumps(done, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     if bad: sys.exit(1)
 
 def main():

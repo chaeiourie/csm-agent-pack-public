@@ -13,7 +13,7 @@ import draft_lib
 if __name__ == "__main__":
     aid = flag(sys.argv, "--account")
     if len(sys.argv) < 4 or not aid: sys.exit("usage: leak_check.py <file> --account <id>")
-    hits = draft_lib.leak_check(Path(sys.argv[1]).read_text(), aid)
+    hits = draft_lib.leak_check(Path(sys.argv[1]).read_text(encoding="utf-8"), aid)
     for h in hits: print(f"LEAK: {h}")
     print("clean: nothing from any other account" if not hits else f"{len(hits)} hit(s): this is a fail")
     sys.exit(1 if hits else 0)

@@ -52,13 +52,13 @@ check("every message names its reason, not just 'invalid'", all(len(e) > 25 for 
 
 # the wiring: validate.main refuses the rewrite in a signals file, and accepts it once script_summary is there
 tmp = Path(tempfile.mkdtemp())
-(tmp / "data/accounts").mkdir(parents=True); (tmp / "data/accounts/ACC1.json").write_text("{}")
+(tmp / "data/accounts").mkdir(parents=True); (tmp / "data/accounts/ACC1.json").write_text("{}", encoding="utf-8")
 (tmp / "signals/adoption").mkdir(parents=True)
 full = {"segment": "scale", "trigger_id": "A-02", "severity": "medium", "confidence": 1.0, "status": "confirmed"}
-(tmp / "signals/adoption/2026-11-14.candidates.jsonl").write_text(json.dumps({**cand, **full, "status": "candidate"}) + "\n")
+(tmp / "signals/adoption/2026-11-14.candidates.jsonl").write_text(json.dumps({**cand, **full, "status": "candidate"}) + "\n", encoding="utf-8")
 fin = tmp / "signals/adoption/2026-11-14.jsonl"
 def run(r):
-    fin.write_text(json.dumps({**row(r["summary"]), **full, **r}) + "\n")
+    fin.write_text(json.dumps({**row(r["summary"]), **full, **r}) + "\n", encoding="utf-8")
     old = validate.ROOT; validate.ROOT = tmp; validate._CANDS.clear(); validate.RUN_DATE = lambda: "2026-11-14"
     buf = io.StringIO()
     try:
@@ -74,17 +74,17 @@ rc, out = run({"summary": SCRIPT}); check("validate.py accepts an unchanged summ
 import plain
 check("the board's plain-words step keeps a clean rewrite as written", plain.summary(CLEAN) == CLEAN, plain.summary(CLEAN))
 readers = ["build_board.py", "why.py", "briefing.py", "account_review.py", "draft_lib.py", "rank_actions.py"]
-check("no reader shows script_summary instead of the rewrite", not [r for r in readers if "script_summary" in (ROOT / "scripts" / r).read_text()])
+check("no reader shows script_summary instead of the rewrite", not [r for r in readers if "script_summary" in (ROOT / "scripts" / r).read_text(encoding="utf-8")])
 
 # every analyst file tells the analyst the rules and the field name; the contracts page names them
 for a in ("adoption-monitor", "risk-sentinel", "expansion-scout"):
-    t = (ROOT / f".claude/agents/{a}.md").read_text()
+    t = (ROOT / f".claude/agents/{a}.md").read_text(encoding="utf-8")
     check(f"{a}.md names script_summary and the 60-word limit", "script_summary" in t and "60 words" in t)
-check("AGENT_CONTRACTS.md has the rewrite rules", "script_summary" in (ROOT / "docs/AGENT_CONTRACTS.md").read_text())
+check("AGENT_CONTRACTS.md has the rewrite rules", "script_summary" in (ROOT / "docs/AGENT_CONTRACTS.md").read_text(encoding="utf-8"))
 
 # stored example rows follow the rule (needs the dummy exports to be ingested; skipped when they are not)
 if any((ROOT / "data/accounts").glob("*.json")):
-    day = json.loads((ROOT / "config/company.json").read_text())["today_override"]
+    day = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))["today_override"]
     for k in ("risk", "adoption", "expansion"):
         p = ROOT / f"signals/{k}/{day}.jsonl"
         if p.is_file(): check(f"stored {k} signals validate", validate.main([str(p)]) == 0)

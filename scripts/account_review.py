@@ -111,14 +111,14 @@ def health():
 def plan():
     c = cfg(); out = {"date": day(), "enabled": c["enabled"], "accounts": []}
     if not c["enabled"]:
-        print("account_review is switched off (config account_review.enabled)"); sdir().mkdir(parents=True, exist_ok=True); (sdir() / "plan.json").write_text(json.dumps(out) + "\n"); return
+        print("account_review is switched off (config account_review.enabled)"); sdir().mkdir(parents=True, exist_ok=True); (sdir() / "plan.json").write_text(json.dumps(out) + "\n", encoding="utf-8"); return
     rows = []
     for aid, v in health()["accounts"].items():
         wg = v.get("segment") == "white_glove"
         if wg or v["status"] in ("red", "yellow"):
             rows.append((STATUSES.index(v["status"]) if v["status"] in STATUSES else 9, 0 if wg else 1, v["account_name"], aid))
     rows.sort(); chosen = rows[:c["max_accounts"]]; out["accounts"] = [r[3] for r in chosen]; out["deferred"] = len(rows) - len(chosen)
-    sdir().mkdir(parents=True, exist_ok=True); (sdir() / "plan.json").write_text(json.dumps(out, indent=1) + "\n")
+    sdir().mkdir(parents=True, exist_ok=True); (sdir() / "plan.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     print(f"account_review: {len(chosen)} account(s) to review; {out['deferred']} deferred (max_accounts {c['max_accounts']}); green scale accounts are not reviewed unless a signal moves them")
     for r in chosen: print(f"  {r[3]} {r[2]} ({'white_glove' if r[1] == 0 else 'scale'}, {STATUSES[r[0]] if r[0] < 9 else 'other'})")
 
@@ -151,7 +151,7 @@ def context_text(aid):
     if any(eff_state(x) == "open" for x in mine): L += ["You may name the lead action (lead_action.action_id), change its play to one whose trigger is on this account today, and fold same-story open actions into it (lead_action.fold). Never a higher severity into a lower lead, never across message types, never ahead of exit language (R-10). Give the reason and evidence."]
     prev = sorted(p for p in (ROOT / "state/account_review").glob(f"*/{aid}.json") if p.parent.name < day())
     if prev:
-        r = json.loads(prev[-1].read_text()); L += ["", f"Previous review ({r['date']}): proposed {r.get('proposed_status')}; story: {r.get('story')}"]
+        r = json.loads(prev[-1].read_text(encoding="utf-8")); L += ["", f"Previous review ({r['date']}): proposed {r.get('proposed_status')}; story: {r.get('story')}"]
     ids = [f"{k} ({d['source']})" for k, d in known_records(aid).items()]
     L += ["", "Record ids you may cite in evidence (a signal id above, or one of these; the quote must be verbatim in it):", "  " + (", ".join(ids) if ids else "none")]
     L += ["", "Also read: data/accounts/<id>.json (csm_notes first: a note from the CSM outranks everything else), data/metrics/<id>.json,",
@@ -216,7 +216,7 @@ def record(aid, file):
     accs = accounts()
     if aid not in accs: raise SystemExit(f"STOP: unknown account {aid}")
     planned(aid)
-    try: r = json.loads(open(file).read())
+    try: r = json.loads(open(file, encoding="utf-8").read())
     except OSError: raise SystemExit(f"STOP: cannot read {file}.")
     except ValueError: raise SystemExit("STOP: the review file must be JSON.")
     if not isinstance(r, dict): raise SystemExit("STOP: the review file must hold one JSON object.")
@@ -229,7 +229,7 @@ def record(aid, file):
            "agrees": r["proposed_status"] == v["status"], "story": norm(r["story"]), "main_concern": norm(r["main_concern"]), "status_reason": norm(r["status_reason"]), "confidence": r["confidence"],
            "evidence": ev, "what_would_change_my_mind": norm(r.get("what_would_change_my_mind") or ""), "originated_action": ({"play": act["play"], "severity": act["severity"], "why": norm(act["why"])} if act else None),
            "lead": ({**lres, "evidence": lev} if lres else None)}
-    d = sdir(); d.mkdir(parents=True, exist_ok=True); (d / f"{aid}.json").write_text(json.dumps(out, indent=1) + "\n")
+    d = sdir(); d.mkdir(parents=True, exist_ok=True); (d / f"{aid}.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     hp = ROOT / "state/account_review/history.jsonl"; hist = [x for x in (read_jsonl(hp) if hp.is_file() else []) if not (x.get("date") == day() and x.get("account_id") == aid)]
     hist.append({"date": day(), "account_id": aid, "computed_status": v["status"], "proposed_status": r["proposed_status"], "confidence": r["confidence"], "originated_action": bool(act), "lead_play_changed": bool(lres and lres["play_changed"]), "folded": len(lres["fold"]) if lres else 0}); write_jsonl(str(hp), hist)
     sp = f"signals/review/{day()}.jsonl"; rows = [x for x in read_jsonl(sp) if x.get("account_id") != aid]
@@ -244,7 +244,7 @@ def record(aid, file):
     print(f"review stored -> state/account_review/{day()}/{aid}.json: proposed {r['proposed_status']} (computed {v['status']})" + (f"; action added: {act['play']} ({act['severity']}, half weight)" if act else "") + (f"; lead {lres['action_id']}: play {lres['play']}" + (f" (script's: {lres['script_play']})" if lres["play_changed"] else "") + (f", folds {len(lres['fold'])}" if lres["fold"] else "") if lres else ""))
 
 def todays():
-    d = sdir(); return [json.loads(f.read_text()) for f in sorted(d.glob("*.json")) if f.name != "plan.json"] if d.is_dir() else []
+    d = sdir(); return [json.loads(f.read_text(encoding="utf-8")) for f in sorted(d.glob("*.json")) if f.name != "plan.json"] if d.is_dir() else []
 
 def show(aid=None):
     rs = [r for r in todays() if not aid or r["account_id"] == aid]

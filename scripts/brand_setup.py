@@ -51,9 +51,9 @@ OPEN_IN_CANVA = "Open in Canva: run /prep <account> deck while you are at the sc
 
 def theme(root=ROOT):
     p = Path(root) / THEME
-    return json.loads(p.read_text()) if p.is_file() else {}
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
 
-def save(t, root=ROOT): (Path(root) / THEME).write_text(json.dumps(t, indent=1) + "\n")
+def save(t, root=ROOT): (Path(root) / THEME).write_text(json.dumps(t, indent=1) + "\n", encoding="utf-8")
 
 def choose_brand(t, root=ROOT):
     """The drafter's checklist, no model. Order: 1 the CSM's brand guide, 2 the Canva brand template, 3 the neutral default look.
@@ -75,14 +75,14 @@ def asked_on(t, root=ROOT):
     """The day the ask first went out: the config key (set by --asked or by answering) or, for a scribe run, state/brand_asked.json."""
     if t.get("brand_guide_requested_on"): return t["brand_guide_requested_on"]
     p = Path(root) / STATE_ASKED
-    try: return json.loads(p.read_text()).get("date") if p.is_file() else None
+    try: return json.loads(p.read_text(encoding="utf-8")).get("date") if p.is_file() else None
     except ValueError: return None
 
 def mark_asked_state(day, root=ROOT):
     """The scribe's record that today's digest carried the ask. It writes under state/ only; config/ is changed by a person's or the CSM's brand_setup.py call."""
     p = Path(root) / STATE_ASKED
     if p.is_file(): return False
-    p.parent.mkdir(exist_ok=True); p.write_text(json.dumps({"date": str(day)}) + "\n"); return True
+    p.parent.mkdir(exist_ok=True); p.write_text(json.dumps({"date": str(day)}) + "\n", encoding="utf-8"); return True
 
 def ask_line(t, day=None, weekly=False, root=ROOT):
     """The one-line ask, or ''. Due when the look is still the default, the CSM has not chosen the default themselves, and the ask has not gone out;
@@ -132,7 +132,7 @@ def permissions_lines():
             "  See docs/CANVA_SETUP.md.")
 
 def check(root=ROOT):
-    t = theme(root); src, why = choose_brand(t, root); perms = json.loads((Path(root) / "config/permissions.json").read_text())
+    t = theme(root); src, why = choose_brand(t, root); perms = json.loads((Path(root) / "config/permissions.json").read_text(encoding="utf-8"))
     print(f"brand source in use: {src} ({why}); recorded brand_source: {t.get('brand_source', 'not set')}")
     print(f"brand_guide: {t.get('brand_guide') or 'none'}; canva_brand_template_id: {t.get('canva_brand_template_id') or 'none'}; ask went out on: {t.get('brand_guide_requested_on') or 'not yet'}")
     usable, bad = canva_mapping(perms)

@@ -73,7 +73,7 @@ def candidates(site: str) -> tuple[list[dict], list[str]]:
 
 
 def add(vendor: str, confirmed: list[dict], a, market_path: Path) -> list[str]:
-    raw = json.loads(market_path.read_text())
+    raw = json.loads(market_path.read_text(encoding="utf-8"))
     v = next((x for x in raw.get("vendors", []) if mk.norm(x.get("name")) == mk.norm(vendor)), None)
     out = []
     if v is None:
@@ -91,7 +91,7 @@ def add(vendor: str, confirmed: list[dict], a, market_path: Path) -> list[str]:
     probs = mk.problems(raw)
     if probs:
         return [f"not added: the result would have problems: {'; '.join(probs[:3])}"]
-    market_path.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n")
+    market_path.write_text(json.dumps(raw, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return out
 
 

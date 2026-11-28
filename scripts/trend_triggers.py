@@ -124,10 +124,10 @@ def main():
     for f in sorted(tdir.glob("*.json")):
         if not (adir / f.name).is_file(): continue   # no account record, no segment: nothing is written for it
         mf = mdir / f.name
-        sigs += evaluate(json.loads(f.read_text()), json.loads((adir / f.name).read_text()), json.loads(mf.read_text()) if mf.is_file() else {}, cfg, ad, now)
+        sigs += evaluate(json.loads(f.read_text(encoding="utf-8")), json.loads((adir / f.name).read_text(encoding="utf-8")), json.loads(mf.read_text(encoding="utf-8")) if mf.is_file() else {}, cfg, ad, now)
     out = arg("--out", f"signals/trend/{now.isoformat()}.candidates.jsonl")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("".join(json.dumps(s) + "\n" for s in sigs))
+    out.write_text("".join(json.dumps(s) + "\n" for s in sigs), encoding="utf-8")
     by = Counter(s["trigger_id"] for s in sigs)
     print(f"{len(sigs)} shadow trend candidates -> {out}: {dict(sorted(by.items()))}")
     return sigs

@@ -13,7 +13,7 @@ def pairs_from(accs):
     if accs is None:
         import json
         from common import ROOT
-        accs = {p.stem: json.loads(p.read_text()) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
+        accs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
     return [(k, (v or {}).get("name") or "") for k, v in accs.items()]
 
 def resolve(text, pairs):

@@ -27,9 +27,9 @@ def inside_repo(p):
     return p == ROOT or ROOT in p.parents
 
 def write_config(update):
-    f = ROOT / hs.CONFIG; cfg = json.loads(f.read_text()) if f.is_file() else dict(hs.DEFAULTS)
+    f = ROOT / hs.CONFIG; cfg = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else dict(hs.DEFAULTS)
     cfg.update({k: v for k, v in update.items() if k != "store"}); cfg["store"] = {**cfg.get("store", {}), **update.get("store", {})}; cfg["store"].pop("started_on", None)   # a new choice starts a new store
-    f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps(cfg, indent=1) + "\n")
+    f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
 
 def cmd_status():
     s = hs.status()
@@ -102,7 +102,7 @@ def adopt_store(demo_ids=()):
     Returns (True adopted | False left | None nothing to do, plain message). Deletes nothing."""
     root = hs.configured_root(); mf = root / "manifest.json"
     if not mf.is_file(): return None, "no history store yet"
-    m = json.loads(mf.read_text()); prof = (hs.company() or {}).get("profile")
+    m = json.loads(mf.read_text(encoding="utf-8")); prof = (hs.company() or {}).get("profile")
     if m.get("profile") in (None, prof): return None, f"the store at {root} already belongs to profile {prof}"
     ids = {p.stem for p in (root / "accounts").glob("*.json")} if (root / "accounts").is_dir() else set()
     demo = sorted(i for i in ids if i in set(demo_ids) or i.upper().endswith("DUMMY"))

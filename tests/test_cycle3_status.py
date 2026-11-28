@@ -75,7 +75,7 @@ env = {"PATH": "/usr/bin:/bin:/usr/local/bin", "HOME": str(tmp)}
 def run(*a): p = subprocess.run([sys.executable, *a], cwd=cp, capture_output=True, text=True, env=env); return p.returncode, p.stdout + p.stderr
 run("scripts/ingest.py"); run("scripts/compute_metrics.py")
 fin = cp / f"signals/risk/{day}.jsonl"; fin.parent.mkdir(parents=True, exist_ok=True)
-if not fin.is_file(): fin.write_text('{"signal_id":"x"}\n')
+if not fin.is_file(): fin.write_text('{"signal_id":"x"}\n', encoding="utf-8")
 rc, out = run("scripts/compute_risk.py", "candidates")
 check("candidates refuses when a reviewed file exists and says why", rc != 0 and "--force" in out and fin.is_file() and not (cp / "state/superseded").exists(), out[-200:])
 rc, out = run("scripts/compute_risk.py", "candidates", "--force")

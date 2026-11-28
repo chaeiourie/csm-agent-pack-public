@@ -12,7 +12,7 @@ import json, shutil, sys
 from pathlib import Path
 kind, run = sys.argv[1], Path(sys.argv[2]).resolve()
 firsts = dict(a.split("=", 1) for a in sys.argv[3:])
-day = json.loads((run / "EXAMPLE_CONFIG.json").read_text())["run_date"]
+day = json.loads((run / "EXAMPLE_CONFIG.json").read_text(encoding="utf-8"))["run_date"]
 dst = Path(__file__).resolve().parent / "agent_runs" / kind
 if dst.exists(): shutil.rmtree(dst)
 dst.mkdir(parents=True)
@@ -32,5 +32,5 @@ for p in sorted((run / f"drafts/{day}").glob("*.verdict.first.json")):      # wr
     firsts.setdefault(p.name[:-len(".verdict.first.json")], p)
 for name, v in firsts.items():
     (dst / "first_verdicts").mkdir(exist_ok=True); shutil.copy(v, dst / "first_verdicts" / f"{name}.json")
-(dst / "RUN.json").write_text(json.dumps({"kind": kind, "run_date": day}) + "\n")
+(dst / "RUN.json").write_text(json.dumps({"kind": kind, "run_date": day}) + "\n", encoding="utf-8")
 print("saved", sum(1 for _ in dst.rglob("*") if _.is_file()), "files to", dst)
