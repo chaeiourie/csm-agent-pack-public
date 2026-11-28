@@ -103,11 +103,43 @@ def use_setup_preview(inbox=None):
             f"({_PREVIEW['unit'].get('plural', 'units')}, {_PREVIEW['unit'].get('live_word', 'live')}"
             + (f", {_PREVIEW['usage']['volume_unit']}" if _PREVIEW.get("usage") else "") + "). config/company.json changes only when you apply.")
 
+RUN_PROFILES = "config/run_profiles.json"      # the shipped lite / standard / full sets
+RUN_CHOICE = "config/run_profile.local.json"   # the CSM's own choice and spending cap; git ignores it
+
+def run_choice():
+    """The CSM's own run profile and cap: {"run_profile": name or None, "cap": {...}}. CSM_RUN_PROFILE (a profile name) overrides the file;
+    CSM_IGNORE_PERSONAL=1 (run_tests.sh, the evals) ignores the file, so no check depends on one person's choice."""
+    out = {"run_profile": None, "cap": {}}
+    env = (os.environ.get("CSM_RUN_PROFILE") or "").strip().lower()
+    if not os.environ.get("CSM_IGNORE_PERSONAL"):
+        try: d = load_json(RUN_CHOICE)
+        except (OSError, ValueError): d = None
+        if isinstance(d, dict):
+            if isinstance(d.get("run_profile"), str): out["run_profile"] = d["run_profile"].strip().lower() or None
+            if isinstance(d.get("cap"), dict): out["cap"] = {k: v for k, v in d["cap"].items() if k in ("max_tokens", "max_agent_calls", "max_usd") and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0}
+    if env: out["run_profile"] = env
+    return out
+
+def apply_run_profile(cfg, name=None):
+    """Overlay the chosen run profile's settings (dotted keys, from config/run_profiles.json only) onto the config. Returns the profile name applied, or None."""
+    name = name or run_choice()["run_profile"]
+    if not name or cfg is None: return None
+    prof = ((load_json(RUN_PROFILES) or {}).get("profiles") or {}).get(name)
+    if not prof: return None
+    for dotted, v in (prof.get("settings") or {}).items():
+        tgt = cfg; parts = dotted.split(".")
+        for part in parts[:-1]:
+            if not isinstance(tgt.get(part), dict): tgt[part] = {}
+            tgt = tgt[part]
+        tgt[parts[-1]] = v
+    return name
+
 def company():
     if _PREVIEW is not None: return json.loads(json.dumps(_PREVIEW))
     cfg = load_json("config/company.json")
     prof = load_json(STATUS_PROFILE)
     if cfg is not None and prof: apply_profile(cfg, prof)
+    apply_run_profile(cfg)
     if cfg is not None and personal().get("csm"): cfg["csm"] = {**(cfg.get("csm") or {}), **personal()["csm"]}      # the person's own file wins, so an upstream merge of company.json never undoes it
     return cfg
 

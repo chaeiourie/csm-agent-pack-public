@@ -9,8 +9,9 @@ Read CAVEATS.md before changing how anything outward-facing behaves.
 ## First message of a session: is this still the demo?
 Before anything else on the CSM's first message of a session, run `python3 scripts/setup_interview.py greet`.
 If it prints GREET, show the lines after it as they are (this copy is still the demo; /setup is about 30
-minutes of questions and can be resumed; files you connect are extra, 10 to 20 minutes each; or explore the demo first) and ask which they want. Record the choice with
-`python3 scripts/setup_interview.py choose setup` or `choose demo`, then go on: setup starts /setup;
+minutes of questions and can be resumed; files you connect are extra, 10 to 20 minutes each; or a quick start: their own board from one customer list in minutes, before the full set-up; or explore the demo first) and ask which they want. Record the choice with
+`python3 scripts/setup_interview.py choose setup`, `choose quick` or `choose demo`, then go on: setup starts /setup;
+quick asks for the one customer list file and follows the quick start in .claude/commands/start.md;
 demo answers what they asked. If it prints RESUME (set-up was started and not finished), show the line after it
 once, then answer what they asked. If it prints NO GREETING, say nothing about set-up. Never offer it twice.
 
@@ -94,7 +95,9 @@ python3 scripts/risk_register.py [--md]      the renewal risk register: accounts
 python3 scripts/risk_register.py update "<account>" [--owner] [--plan] [--due] [--note]   the CSM's own words -> reviews/risk_register.jsonl, only the fields given
 python3 scripts/change_watch.py plan | show | mark | carry   which accounts need review today (six reasons); carry the rest forward
 python3 scripts/presettle.py <kind> | merge <kind>   settle clear-cut candidates by rule, tier the rest small or standard
-python3 scripts/run_cost.py record ... | summary     tokens and minutes per agent (no money)
+python3 scripts/run_cost.py record ... | summary | check     tokens and minutes per agent (no money); check stops a run at the CSM's spending cap
+python3 scripts/run_profile.py show | compare | set <lite|standard|full> | clear | cap   run profiles: how deep a scan goes; the choice and cap are the CSM's own, in config/run_profile.local.json
+python3 scripts/scan_plan.py [--all] [--brief] [--command]   the agent calls and tokens a scan would ask for on your accounts before a first run (estimates until a run is recorded); the claude -p line with your cap
 python3 scripts/run_tracker.py start <daily|weekly> | begin|done|skip <step> | next | status   the run tracker: refuses a daily or weekly step taken out of order and names the next one; scribe.py stops while an earlier step is open (state/run_tracker/)
 python3 scripts/today.py [--no-write]   the morning view: one page, in the order to look, of what the last run left that needs the CSM (stops, Red accounts, actions, drafts to review, held messages, risk register rows, good news, injected text, what could not be checked) -> state/today/<date>.md; reads only, no model
 python3 scripts/edit_capture.py status | snapshot | collect | compare <draft> --final <file> | summary | suggest   edit capture: OPTIONAL, off by default (config/company.json edit_capture.enabled); how the CSM changed each draft, kept under state/edit_capture/ as evidence for the learning review; never records a decision, never edits permissions
@@ -125,10 +128,10 @@ python3 evals/playbook_cycles/run_pb_cycle.py --cycle <n> --runs <k> --seed <s> 
 python3 evals/edge_cases/fuzz.py --runs <n> --seed <n> --days <n> [--save]   random mixes of bad data and skipped steps, checked against fixed invariants
 ./run_tests.sh                              every check
 python3 scripts/selfcheck.py [inbox]         a read-only check of YOUR set-up on YOUR exports: files, dates, what runs and why, what to fix next
-Start here: /setup /scan /prep /review /feedback (plus /today, /why and /start). They route to:
+Start here: /setup /scan /prep /review /feedback (plus /today, /why, /start and /profile). They route to:
 Slash commands: /today /daily-scan /weekly-plan /account-prep /qbr-prep /renewal-review
 /onboard-account /maintain /learn-from-reviews /graduate /accept-lesson /feedback
-/tune-status /connect (set up on any toolset)
+/tune-status /connect /profile (set up on any toolset)
 
 ## Changing the system
 Read CAVEATS.md first. Every change gets a test in tests/ that fails when the behaviour breaks;
