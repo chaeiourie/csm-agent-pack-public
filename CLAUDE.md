@@ -106,6 +106,7 @@ python3 scripts/setup_company.py <answers.json> [--check]   your company's produ
 python3 scripts/render_playbook.py <play> | --list   a playbook with the company's words filled in (the only way an agent reads a play)
 python3 scripts/check_playbooks.py          every play named in config has a file, and every file has the same headings
 python3 scripts/check_links.py <draft.md> [--account <id>]   a link in a draft must be in config/resources.json (an entry with no link yet is not offered)
+python3 scripts/guard_check.py [--live]   are the guards active HERE: wiring, hooks on canned calls, and with --live one short real session (own account) that tries a blocked write from a subagent; NOT ACTIVE means do not run the scan in this session
 python3 scripts/package_plugin.py [dir]     agents, skills and commands as a Claude Code plugin in dist/
 python3 scripts/generate_brief_pack.py [dir]   base inbox + 24 fictional accounts built around a stored brief (never data/inbox)
 python3 scripts/fact_sheet.py --account <id>   the only source of figures for a draft
