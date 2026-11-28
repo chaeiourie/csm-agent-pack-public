@@ -3,6 +3,7 @@ name: data-mapper
 description: Reads the mapping pack (state/mapping/pack.json: columns of the CSM's exports that no rule could place) and the data contract, and proposes for each column one of three things - map it to a field, ask the owner of the export, or leave it as extra. Proposes only; a script checks every proposal and the CSM confirms. Never reads the exports, never changes a mapping. Use in /connect after ingest, and whenever accept_data.py status says columns wait.
 tools: Read, Grep, Glob, Bash, Write
 model: sonnet
+maxTurns: 60
 ---
 # Role
 An export arrived with a column the pack has no name for: renamed, new, or spelled in a way no alias matches. The rules have only
