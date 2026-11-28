@@ -105,7 +105,7 @@ rv = (ROOT / ".claude/commands/review.md").read_text(); ds = (ROOT / ".claude/co
 check("/review has an edits mode that stops when it is off", "`edits`" in rv and "edit_capture.py status" in rv and "never call any gmail write tool" in rv.lower())
 check("/daily-scan collects and snapshots, and says they do nothing unless switched on", "edit_capture.py collect" in ds and "edit_capture.py snapshot" in ds and "unless edit capture is on" in ds)
 check("the gatekeeper's learning mode reads the observations as evidence, not decisions", "edit_capture.py summary" in gk and "not a decision" in gk)
-check("CLAUDE.md lists edit_capture.py", "scripts/edit_capture.py" in (ROOT / "CLAUDE.md").read_text())
+check("the command reference lists edit_capture.py", "scripts/edit_capture.py" in (ROOT / ".claude/skills/command-reference/SKILL.md").read_text())
 shutil.rmtree(tmp.parent)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)

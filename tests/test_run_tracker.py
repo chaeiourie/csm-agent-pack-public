@@ -101,7 +101,7 @@ for mode, f in (("daily", "daily-scan"), ("weekly", "weekly-plan")):
     missing = [s for s in rt._ids(mode) if f"[tracker: {s}]" not in t]
     check(f"/{f} tells the orchestrator to record every {mode} step", not missing, missing)
     check(f"/{f} opens the tracker and says how to record a step", f"run_tracker.py start {mode}" in t and "run_tracker.py begin" in t and "run_tracker.py done" in t and "run_tracker.py skip" in t)
-claude = (ROOT / "CLAUDE.md").read_text()
+claude = (ROOT / ".claude/skills/command-reference/SKILL.md").read_text()
 check("CLAUDE.md lists run_tracker.py", "scripts/run_tracker.py" in claude)
 shutil.rmtree(tmp.parent)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")

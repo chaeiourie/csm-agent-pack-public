@@ -22,11 +22,15 @@ python3 tests/test_path_guard.py
 python3 tests/test_path_guard_bash.py
 python3 tests/test_guard_check.py       # guard_check.py: wiring, canned hook calls, live-probe verdict (no model session)
 python3 tests/test_connector_lines.py
+python3 tests/test_skills_split.py        # skills that load only when used: the moved content is all there, every pointer resolves
 python3 tests/test_showcase.py
 python3 tests/test_deck_samples.py
 python3 tests/test_render_deck_kinds.py
 python3 tests/test_meeting_deck.py        # meeting decks: skill, /prep meeting <purpose>, drafter section, purpose rules
+python3 tests/test_agent_limits.py        # every agent has a turn ceiling; verifier and gatekeeper stay on opus
+python3 tests/test_cost_hook.py          # the SubagentStop hook writes one cost row per pack agent from its transcript, and never blocks
 python3 tests/test_leave_behind.py        # leave-behind decks: skill, /prep leave-behind, drafter section, readable-alone rules, the published sample
+python3 tests/test_run_profiles.py        # run profiles, the scan plan and the spending cap
 python3 tests/test_risk.py
 python3 tests/test_expansion.py
 python3 tests/test_ranking.py
@@ -42,6 +46,7 @@ python3 tests/test_scribe.py
 python3 tests/test_stacks.py
 python3 tests/test_health.py
 python3 tests/test_watch.py
+python3 tests/test_watch_silence.py
 python3 tests/test_api_since.py
 python3 tests/test_presettle.py
 python3 tests/test_presettle_audit.py

@@ -4,7 +4,7 @@
 Usage (Claude runs these for the CSM through /setup; a person can run them too):
   python3 scripts/setup_interview.py reopen <id|stage>  open one question (or stage) again, even after apply; answer it, confirm, apply again (safe to repeat)
   python3 scripts/setup_interview.py greet              first message of a session: GREET and the offer while this copy is the demo
-  python3 scripts/setup_interview.py choose setup|demo  record the CSM's choice, so the offer is not repeated
+  python3 scripts/setup_interview.py choose setup|demo|quick  record the CSM's choice, so the offer is not repeated
   python3 scripts/setup_interview.py status             stages done, the next question, minutes left
   python3 scripts/setup_interview.py next               the next question as JSON (id, question, why, default, answer shape)
   python3 scripts/setup_interview.py answer <id> <json-or-text>   validate and store one answer ("yes" takes the default)
@@ -1236,17 +1236,17 @@ def cmd_greet():
         print(f"Set-up for {A.get('company') or 'your company'} is half done: {done} of {len(ASKED)} questions answered, about {minutes_left(d)} minutes left. "
               "/setup carries on where you stopped; until then this copy still runs the demo.")
         return
-    if st.get("choice") in ("demo", "setup") or st.get("applied_at"): print(f"NO GREETING: the CSM chose '{st.get('choice')}' on {st.get('at')}"); return
+    if st.get("choice") in ("demo", "setup", "quick") or st.get("applied_at"): print(f"NO GREETING: the CSM chose '{st.get('choice')}' on {st.get('at')}"); return
     c = baseline().get("company")
     print("GREET")
     print(f"This copy still runs the {c} demo: an invented company with fictional customers.")
     print("/setup sets it up for your company: about 30 minutes of questions if you accept the defaults, up to 45 if you think each one through (one at a time; stop and resume any time). Have ready if you can: one customer list (account name, renewal date, revenue); usage, tickets and contacts are optional and follow one at a time, 10 to 20 minutes each.")
-    print("Or explore the demo first. Which would you like?")
+    print("Or see your own board first, in minutes, from one customer list (/start <file.csv>; it uses the demo's wording until you run /setup), or explore the demo. Which would you like?")
 
 def cmd_choose(args):
-    if not args or args[0] not in ("setup", "demo"): sys.exit("usage: setup_interview.py choose setup|demo")
+    if not args or args[0] not in ("setup", "demo", "quick"): sys.exit("usage: setup_interview.py choose setup|demo|quick")
     st = rj(STATUS, {}) or {}; st.update({"choice": args[0], "at": now()}); wj(STATUS, st)
-    print(f"recorded: {args[0]}" + (" (the offer is not repeated; /setup starts the interview whenever you like)" if args[0] == "demo" else ""))
+    print(f"recorded: {args[0]}" + (" (the offer is not repeated; /setup starts the interview whenever you like)" if args[0] in ("demo", "quick") else ""))
 
 def cmd_status():
     d = load(); A = values(d); st = rj(STATUS, {}) or {}
@@ -1736,7 +1736,7 @@ def restore_demo(root):
         (shutil.copytree if src.is_dir() else shutil.copy)(src, dst)
     shutil.rmtree(demo, ignore_errors=True)
 
-SANDBOX_SKIP = {".git", "config/personal.local.json", "dist", "worktrees", "state", "actions", "drafts", "decks", "outbox", "reviews", "signals", "site/weekly.html", "site/board.html", "site/brief",
+SANDBOX_SKIP = {".git", "config/personal.local.json", "config/run_profile.local.json", "dist", "worktrees", "state", "actions", "drafts", "decks", "outbox", "reviews", "signals", "site/weekly.html", "site/board.html", "site/brief",
                 "data/accounts", "data/metrics", "data/history", "data/trends", "data/memory", "apps/sentinel/state", "demo/_runtime"}
 
 def cmd_sandbox(args):
