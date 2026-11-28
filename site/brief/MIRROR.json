@@ -37,8 +37,8 @@
     {
       "path": "assets/site.css",
       "source": "dist/assets/site.css",
-      "source_sha256": "114eb9bfd48611433dc7ec52e5a7a31390a0ea92f436c462f01fdbc63a6163fb",
-      "mirrored_sha256": "114eb9bfd48611433dc7ec52e5a7a31390a0ea92f436c462f01fdbc63a6163fb",
+      "source_sha256": "2d01776dbeb445fe82367eeaceface9bcc9dae52a3885f914a1694649bd1f5be",
+      "mirrored_sha256": "2d01776dbeb445fe82367eeaceface9bcc9dae52a3885f914a1694649bd1f5be",
       "mode": "copied_unchanged"
     },
     {
