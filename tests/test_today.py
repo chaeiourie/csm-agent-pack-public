@@ -100,7 +100,7 @@ check("with no ranked actions the view says so in section 1 and keeps going", rc
 cmd = (ROOT / ".claude/commands/today.md").read_text(); scan = (ROOT / ".claude/commands/scan.md").read_text()
 check("/today runs the script and adds nothing of its own", "scripts/today.py" in cmd and "You add nothing of your own" in cmd and "Never send" in cmd)
 check("/scan reaches /today", "today.md" in scan)
-check("CLAUDE.md lists today.py", "scripts/today.py" in (ROOT / "CLAUDE.md").read_text())
+check("the command reference lists today.py", "scripts/today.py" in (ROOT / ".claude/skills/command-reference/SKILL.md").read_text())
 shutil.rmtree(tmp.parent)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)
