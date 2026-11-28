@@ -25,9 +25,10 @@ P = json.loads((ROOT / "config/run_profiles.json").read_text())
 check("three profiles, in order lite, standard, full; unset means full", P["order"] == ["lite", "standard", "full"] and P["default_when_unset"] == "full")
 need = ("title", "summary", "settings", "keeps", "skips", "best_for", "trade_off")
 check("every profile names what it runs, what it skips and its trade-off", all(all(P["profiles"][n].get(k) for k in need) for n in P["order"]))
-allowed = {"llm_read.enabled", "llm_read.max_records_per_run", "account_review.enabled", "account_review.max_accounts", "ranking.daily_digest"}
+allowed = {"watch.enabled", "llm_read.enabled", "llm_read.max_records_per_run", "account_review.enabled", "account_review.max_accounts", "ranking.daily_digest"}
 check("a profile sets only cost-driving keys, never a guard, send or permission key", all(set(p["settings"]) <= allowed for p in P["profiles"].values()), str({n: sorted(set(p["settings"]) - allowed) for n, p in P["profiles"].items()}))
 full = P["profiles"]["full"]["settings"]
+check("every profile keeps the change-watcher on, so none skips an account untracked", all(P["profiles"][n]["settings"].get("watch.enabled") is True for n in P["order"]) and all("change-watcher" in " ".join(P["profiles"][n]["keeps"]) for n in P["order"]))
 check("full equals the shipped defaults (llm_read 40, account_review 25, digest 7)", full["llm_read.max_records_per_run"] == 40 and full["account_review.max_accounts"] == 25 and full["ranking.daily_digest"] == 7 and full["llm_read.enabled"] is True and full["account_review.enabled"] is True)
 lite, std = P["profiles"]["lite"]["settings"], P["profiles"]["standard"]["settings"]
 check("lite is cheaper than standard, standard than full", lite["llm_read.enabled"] is False and lite["account_review.enabled"] is False and lite["ranking.daily_digest"] < std["ranking.daily_digest"]
@@ -93,6 +94,8 @@ check("the saved counts rise with depth for every company", all(c["plans"]["lite
 check("the saved estimates carry no measured figure (repeatable)", all(not p["total"]["all_measured"] for c in S["companies"].values() for p in c["plans"].values()))
 dev = S["companies"]["device"]["stored_run"]
 check("the stored-run facts come from the saved agent files: Marrowlake's reader finding and a reviewer disagreement are quoted", dev and dev["read_findings"] and dev["read_findings"][0]["quote"] in prof and any(not r["agrees"] and r["account"] in prof for r in dev["reviews"]))
+check("the page says every profile keeps the change-watcher on and accounts are still tracked", prof.count("The change-watcher: an unchanged account is carried forward") == 3 and "watch.enabled = True" in prof)
+check("the plan counts the change-watcher call under every profile", all(any(r["agent"] == "change-watcher" for r in c["plans"][n]["rows"]) for c in S["companies"].values() for n in P["order"]))
 check("the page says the profile evidence is two stored runs and nobody has measured what Lite misses", "Nobody has yet measured" in prof)
 check("the profiles page makes no model call and loads no script", "<script" not in prof and "anthropic" not in prof.lower())
 
