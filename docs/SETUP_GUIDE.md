@@ -40,7 +40,7 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 |---|---|---|
 | A: You and your company | 10 min | 19 |
 | B: How your customers succeed and fail | 7 min | 8 |
-| C: Your market and the weekly brief | 7 min | 11 |
+| C: Your market and the weekly brief | 7 min | 12 |
 | D: Your tools and data | 2 min | 2 |
 | E: Voice and brand | 2 min | 3 |
 | F: Confirm and apply | 2 min | 1 |
@@ -91,6 +91,7 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 - `brief_delivery`: Which day and time should the weekly brief be ready, in your time zone, and who reads it: just you, or you and your manager? *Why it asks:* It is built before then. A manager page is built only when you say so; it is never linked from yours.
 - `brief_tone`: Any notes on tone for the brief? Keep the default or say yours. *Why it asks:* Model-written lines follow it; the rules against promises stay whatever you say.
 - `brief_spend`: What is the most the brief may spend on the model each month, in US dollars? 0 means it never calls a model and uses plain template text. *Why it asks:* A hard cap; the brief falls back to template text when it is reached.
+- `brief_layout`: How big should the brief be: the most vendor cards in a week (1 to 20), and any section to leave out? Sections: headline, decision, summary, risks, wins, vendor_cards, battlecards, week_over_week, feed_health, month_view. Say yes to keep 8 cards and every section. *Why it asks:* A smaller brief is read faster; a section left out is not built.
 
 ### Stage D: Your tools and data (about 2 min)
 

@@ -74,8 +74,10 @@ blank to start from. `run.py --validate` names every problem in plain words (a v
 4. Platform vendors whose releases your product depends on, if any (role platform).
 5. News or review sites you trust (publications), and your own company's release notes or blog (own_sources).
 6. Your company's own public pages that state its positioning (positioning_sources). With none, there are no battlecards.
-7. Brief preferences: who reads it (CSMs, or CSMs and their manager), which sections, how many cards, delivery day
-   and time zone, tone notes, the monthly model spend cap, and whether the pages are published anywhere.
+7. Brief preferences. Asked: who reads it (CSMs, or CSMs and their manager) and the delivery day and time; apply writes
+   them into `.github/workflows/sentinel-weekly.yml` (the cron runs one hour before, in UTC). Defaults the CSM can change
+   with `reopen`: `brief_layout` (most cards, sections to leave out), `brief_tone`, `brief_spend` (monthly model cap).
+   Publishing the pages anywhere stays a separate, deliberate step.
 
 ## Offline replay and the seed
 
