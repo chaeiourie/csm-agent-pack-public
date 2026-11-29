@@ -40,7 +40,7 @@ def page(title, body, depth=0, current="", desc="", scripts="", company=""):
 <title>{E(title if title.startswith("Stuey") else title + " · Stuey")}</title>
 <meta name="description" content="{E(desc or 'A team of Claude agents for Customer Success Managers: what it does, what set-up takes, and real sample outputs on a fictional company.')}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Nunito:wght@700;800&display=swap">
 {ICONS.format(r=root)}
 <link rel="stylesheet" href="{root}assets/site.css">
 </head>
@@ -154,7 +154,7 @@ Your browser cannot play this video. The same words are in the transcript below.
 
 def index_page():
     body = """
-<section class="hero"><div class="wrap">
+<section class="hero hero-band"><div class="wrap">
 <span class="eyebrow">Stuey, a CSM agent pack, for Customer Success Managers and their leads</span>
 <h1>Start the day knowing which customers need you, and why.</h1>
 <p class="lede">A team of Claude agents reads every ticket, call note and usage line across your named accounts, ranks who needs you today, and drafts the follow-up for you to edit and send yourself. A second half watches the market each week and sets every competitor move beside the accounts it touches. Every claim carries its source, record and date.</p>
@@ -172,6 +172,12 @@ def index_page():
 <a class="btn" href="setup.html">What set-up involves</a>
 </div>
 <p class="notice"><b>Read this first:</b> everything on this site is invented companies, run on fictional data: Tallyroot (seat-priced), Marrowlake (device-priced) and Streamwell (usage-priced). It shows that the machinery works. It is not evidence that the judgement is right on real customers; that needs a shadow period on yours. <a href="limits.html">The honest limits are on one page.</a></p>
+<aside class="peek" aria-label="Sample of the morning list">
+<div class="peek-h"><span>Morning list</span><em>sample, invented data</em></div>
+<div class="peek-r high"><b class="dot"></b><div><strong>Brief the AE on the exit signal</strong><small>Sandalwood Property Maintenance &middot; ticket 48057, 9 November 2026</small></div><i>R-10</i></div>
+<div class="peek-r high"><b class="dot"></b><div><strong>Get the accounting-sync connection renewed</strong><small>Driftwood Heating &middot; expires in 9 days</small></div><i>A-14</i></div>
+<div class="peek-r"><b class="dot t"></b><div><strong>Find out why activation dropped</strong><small>Tanjong Air Conditioning Group &middot; 90.5% to 77.5%</small></div><i>A-04</i></div>
+<p class="peek-f">From the demo digest of 14 November 2026. Every line names its record. Nothing is sent: you edit and send.</p></aside>
 </div></section>
 
 <section id="halves"><div class="wrap">

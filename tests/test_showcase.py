@@ -17,6 +17,14 @@ check("home page: the two-halves section sits near the top, right after the hero
 check("home page: the hero names both halves (market and customers)", "watches the market each week" in home)
 check("home page: the three company types link to their samples", all(x in home for x in ("samples/index.html", "samples/device/index.html", "samples/usage/index.html")))
 
+# the Stuey look: navy hero band with a sample morning list, rounded type, white base kept for every other section
+css = (SC / "assets" / "site.css").read_text(encoding="utf-8"); build_src = (SC / "build.py").read_text(encoding="utf-8")
+check("look: the home hero carries the hero-band class and the sample morning list (hero stays switchable to white by removing the class)", 'class="hero hero-band"' in home and 'class="peek"' in home and "sample, invented data" in home)
+check("look: the generator emits the same hero, so a rebuild keeps the look", 'class="hero hero-band"' in build_src and 'class="peek"' in build_src)
+check("look: every page loads the rounded font and the sheet has the scoped Stuey block", all("family=Nunito" in p.read_text(encoding="utf-8") for p in SC.glob("*.html") if "fonts.googleapis.com" in p.read_text(encoding="utf-8")) and "Stuey look" in css and ".hero-band" in css)
+check("look: the morning list card names no real person and no link out", "<a " not in home[home.index('class="peek"'):home.index("</aside>", home.index('class="peek"'))])
+check("look: the demo video section is kept on the home page", 'id="demo"' in home and "stuey-onboarding.mp4" in home)
+
 pages = ["index", "digest", "board", "drafts", "brief"]
 sample_pages = [SC / "samples" / f"{p}.html" for p in pages] + [SC / "samples" / k / f"{p}.html" for k in ("device", "usage") for p in ("index", "digest", "board")]
 check("every sample page exists", all(p.exists() for p in sample_pages), [str(p) for p in sample_pages if not p.exists()])
