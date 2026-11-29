@@ -209,3 +209,5 @@ A missing field is a finding. Whatever cannot be assessed is listed in `state/ca
 | For people who maintain the pack | [`docs/FOR_BUILDERS.md`](docs/FOR_BUILDERS.md) |
 
 Tests run on every pull request (Python 3.11) and on every push to `main` (3.11 and 3.12); `.github/workflows/tests.yml` runs `./run_tests.sh`. This keeps the repository well inside GitHub's free Actions minutes.
+
+The showcase site is plain HTML in `showcase/`, served by Cloudflare Workers static assets with no build step.
