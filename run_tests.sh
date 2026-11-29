@@ -30,6 +30,7 @@ python3 tests/test_guard_check.py       # guard_check.py: wiring, canned hook ca
 python3 tests/test_connector_lines.py
 python3 tests/test_skills_split.py        # skills that load only when used: the moved content is all there, every pointer resolves
 python3 tests/test_showcase.py
+python3 tests/test_demo_video.py          # the onboarding demo video on the site: controls, no autoplay, captions, transcript, size
 python3 tests/test_deck_samples.py
 python3 tests/test_render_deck_kinds.py
 python3 tests/test_meeting_deck.py        # meeting decks: skill, /prep meeting <purpose>, drafter section, purpose rules

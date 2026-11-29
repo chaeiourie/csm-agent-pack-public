@@ -136,6 +136,22 @@ def split_draft(text):
 def rj(p): return json.loads(Path(p).read_text(encoding="utf-8"))
 
 # ------------------------------------------------------------------ pages
+def demo_video(root=""):
+    """The onboarding walkthrough as a labelled demo: poster, player controls, no autoplay, captions track and a transcript."""
+    steps = ["This is Stuey. Here is how you get started, from a fresh copy to your first board. It runs in your own Claude Code, on your own Claude account. Nothing sends on its own.", "Before you start, get your company's written yes. Real customer data should not go near an AI model without it. The demo uses invented data, so it needs none.", "Step one. Get the pack and run the first-run check. It only reads. It tells you in plain words what is missing, and the one line that fixes it.", "Step two. Open the folder in Claude Code and accept the trust prompt. The guards start working. Your Claude account pays for every call, never the author's.", "Step three. Choose your way in. You can do the full set-up, which takes about thirty minutes and can be paused. Or get a quick board from one customer list. Or just explore the demo.", "For the quick start, you only need one customer list. Only the account name is required. Anything the file does not have is shown as not available.", "Step four. Connect your data, one source at a time. If a column is not recognised, it is only proposed. It is never used until you confirm it. A missing source is named, never guessed.", "Step five. Choose how deep each scan goes. Every agent call is billed to your own Claude account, so depth is your cost control. The preview runs no agent.", "Step six. Run your first scan. Each account lands on the board as red, yellow, green, or green with expansion, with the evidence behind it.", "Every line shows its source, record and date. You mark each one right, wrong or unsure, and the system learns from you.", "The daily digest ranks seven actions, each with evidence, so you start the day knowing who needs you, and why.", "Emails are only drafts. You edit them and send them yourself. Two checkers review each draft, and anything flagged is held back.", "Step seven. Automatic sending, writes to your systems and Slack posts all stay off, until you switch them on yourself, at a terminal.", "Your data. Your Claude account. Your call. Nothing sends on its own. Every example here comes from three invented demo companies."]
+    tr = "".join(f"<li>{t}</li>" for t in steps)
+    return f"""<section id="demo"><div class="wrap">
+<span class="eyebrow">Demo video, about 2 minutes 40 seconds</span>
+<h2>See getting started, from a fresh copy to your first board.</h2>
+<p class="lede">A walkthrough of the seven steps below with captions and a plain English voiceover. Every screen is real output from the invented demo companies. The voice is computer-made, not a person.</p>
+<figure class="demo-video"><video controls preload="none" playsinline poster="{root}assets/video/stuey-onboarding-poster.jpg" aria-label="Stuey onboarding walkthrough">
+<source src="{root}assets/video/stuey-onboarding.mp4" type="video/mp4">
+<track kind="captions" srclang="en" label="English" src="{root}assets/video/stuey-onboarding.en.vtt">
+Your browser cannot play this video. The same words are in the transcript below.</video></figure>
+<details class="demo-transcript"><summary>Read the transcript</summary><ol>{tr}</ol></details>
+</div></section>
+"""
+
 def index_page():
     body = """
 <section class="hero"><div class="wrap">
@@ -202,6 +218,7 @@ def index_page():
 <div class="meet"><b>Where they meet.</b> The pack matches each brief card to accounts that own a product the vendor competes with and run that vendor. The card appears beside the account in the digest, board and prep sheet, labelled as market context. It counts toward risk only beside the customer&rsquo;s own words, and never appears in customer copy.</div>
 </div></section>
 
+""" + demo_video() + """
 <section><div class="wrap">
 <span class="eyebrow">Why it exists</span>
 <h2>The accounts that leave are often the quiet ones</h2>
@@ -634,6 +651,7 @@ def start_page():
 <p class="lede">Each step says what you do, what it means for you, what a sample input looks like and what comes out. Every example is from the invented demo companies. The longer detail is on the <a href="setup.html">set-up page</a>.</p>
 <div class="aud"><b>Before you start</b><ul><li>A Claude account you are happy to have the usage charged to</li><li>Python 3.11 or later</li><li>At least one customer list you are allowed to use</li><li>About 30 minutes for the questions, then 10 to 20 minutes per data file</li></ul></div>
 </div></section>
+{demo_video()}
 <section><div class="wrap">
 <ol class="onboard">{"".join(steps)}</ol>
 <p class="notice"><b>Read this too:</b> everything shown here ran on invented companies. It shows the machinery works, not that the judgement is right on your customers. <a href="limits.html">The honest limits.</a></p>
