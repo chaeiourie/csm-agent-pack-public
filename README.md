@@ -1,6 +1,6 @@
-# CSM agent pack
+# Stuey
 
-A team of Claude agents for one Customer Success Manager at a B2B technology company. You give it your customers' records (a spreadsheet export is enough to start). It tells you which accounts need you today and why, drafts the messages for you to send yourself, and prepares your calls.
+Stuey is a CSM agent pack: a team of Claude agents for one Customer Success Manager at a B2B technology company. You give it your customers' records (a spreadsheet export is enough to start). It tells you which accounts need you today and why, drafts the messages for you to send yourself, and prepares your calls.
 
 ## What it does
 

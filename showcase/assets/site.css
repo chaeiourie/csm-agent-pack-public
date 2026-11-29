@@ -393,3 +393,13 @@ details.play summary { cursor: pointer; }
 .iolabel { display: block; font: 600 .74rem/1 var(--font); letter-spacing: .08em; text-transform: uppercase; opacity: .85; margin-bottom: 4px; }
 @media (max-width: 520px) { .onb { grid-template-columns: 34px minmax(0, 1fr); gap: 0 10px; } .onb-n { width: 34px; height: 34px; font-size: .95rem; } .onb::before { left: 16px; top: 34px; } .onb-b { padding: 14px; } }
 .cmd code { padding: 0; background: none; }
+
+/* Stuey bird: dark blue body on white, white-cream body on the dark base; turquoise wing and eye, beige belly and beak. */
+.brand { gap: 10px; }
+.brand-bird { height: 36px; width: auto; flex: none; }
+.brand-bird .b-body { fill: var(--ink); }
+.brand-bird .b-wing, .brand-bird .b-eye { fill: #06acd3; }
+.brand-bird .b-belly, .brand-bird .b-beak { fill: #e1ccb1; }
+.brand-word { font-family: var(--font); font-weight: 600; font-size: 1.5rem; letter-spacing: -.02em; line-height: 1; }
+.foot-brand { display: flex; align-items: center; gap: 10px; }
+.foot-bird { height: 24px; }
