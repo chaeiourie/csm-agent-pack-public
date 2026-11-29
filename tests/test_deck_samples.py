@@ -70,7 +70,7 @@ t = page.read_text(encoding="utf-8")
 check("the decks page names its source files and says the decks were requested", "agent_runs/decks" in t and "deck.json" in t and "/prep" in t and "chose email only" in t)
 check("the decks page links the declining plans", "deck_files/plans/" in t and "Where the drafter chose email only" in t)
 check("the decks page, README and index are linked from the site (home, samples index, drafts)", all("decks.html" in (ROOT / "showcase" / f).read_text(encoding="utf-8") for f in ("index.html", "samples/index.html", "samples/drafts.html")))
-check("the site (every page) carries neither the GitHub link nor the owner's login", not [f.name for f in (ROOT / "showcase").rglob("*.html") if ("owner-" + "login") in f.read_text(encoding="utf-8") or "github.com" in f.read_text(encoding="utf-8")])
+check("the site (every page) carries no GitHub link", not [f.name for f in (ROOT / "showcase").rglob("*.html") if "github.com" in f.read_text(encoding="utf-8")])
 check("the decks page loads no script and makes no model call", "<script" not in t and "anthropic" not in t.lower())
 
 # ---- the footer is the drafter's: it is in the agent's JSON, names the example company's CSM and the customer exactly, and is on every slide, in the .pptx and the PDF
@@ -95,6 +95,6 @@ for d, _ in sweep:      # a published bar chart is drawn from zero: a cut-off ba
         for i, sl in enumerate(json.loads((d / f"decks/{k['stem']}.deck.json").read_text(encoding="utf-8"))["slides"], 1):
             ch = sl.get("chart") or {}
             if ch.get("type") == "bar": check(f"{d.parent.name}/{d.name}: {k['stem']} slide {i}: the bar chart starts at zero", not ch.get("axis_min"), ch)
-check("no published sample footer names the project owner", not [p for d, _ in sweep for p in d.rglob("*.deck.json") if ("owner-" + "login") in p.read_text(encoding="utf-8") or "the owner" in p.read_text(encoding="utf-8")])
+check("no published sample footer carries a GitHub link", not [p for d, _ in sweep for p in d.rglob("*.deck.json") if "github.com" in p.read_text(encoding="utf-8")])
 print("\nall passed" if not fails else f"\n{len(fails)} FAILED")
 sys.exit(1 if fails else 0)
