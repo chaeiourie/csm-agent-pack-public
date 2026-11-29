@@ -24,7 +24,7 @@ RUNS = PACK / "evals/runs/2026-11-14"
 E = html.escape
 
 # ------------------------------------------------------------------ page chrome
-NAV = [("index.html", "Overview"), ("setup.html", "Set-up"), ("how-it-works.html", "How it works"),
+NAV = [("index.html", "Overview"), ("start.html", "Get started"), ("setup.html", "Set-up"), ("how-it-works.html", "How it works"),
        ("guardrails.html", "Guardrails"), ("improvements.html", "What's new"), ("samples/index.html", "Samples"), ("limits.html", "Honest limits")]
 
 def page(title, body, depth=0, current="", desc="", scripts="", company=""):
@@ -146,7 +146,8 @@ def index_page():
 <li><b>Named accounts</b> you know by name (not tested at thousands)</li></ul>
 <a href="#fit">The full fit list, and who it is not yet for &darr;</a></div>
 <div class="cta-row">
-<a class="btn primary" href="#worth">Try it with your own numbers</a>
+<a class="btn primary" href="start.html">Get started, step by step</a>
+<a class="btn" href="#worth">Try it with your own numbers</a>
 <a class="btn" href="#halves">Two halves: market and customers</a>
 <a class="btn" href="samples/index.html">See sample outputs</a>
 <a class="btn" href="setup.html">What set-up involves</a>
@@ -553,6 +554,90 @@ def setup_page():
 """
     return page("Set-up: what it involves", body, 0, "setup.html")
 
+def start_page():
+    """The onboarding walk-through: seven steps, each with what you do, what it means for you, a sample input and a sample output."""
+    def step(n, title, do, means, inp="", out="", cmd=""):
+        c = f'<pre class="cmd"><code>{E(cmd)}</code></pre>' if cmd else ""
+        i = f'<div class="io in"><span class="iolabel">Sample input</span>{inp}</div>' if inp else ""
+        o = f'<div class="io out"><span class="iolabel">What comes out</span>{out}</div>' if out else ""
+        return (f'<li class="onb"><div class="onb-n" aria-hidden="true">{n}</div><div class="onb-b"><h2>{title}</h2><p class="onb-do">{do}</p>{c}'
+                f'<div class="means"><span class="iolabel">What this means for you</span><ul>{"".join(f"<li>{m}</li>" for m in means)}</ul></div>{i}{o}</div></li>')
+    def tbl(head, rows):
+        th = "".join(f"<th>{h}</th>" for h in head)
+        tr = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+        return f'<div class="table-wrap"><table><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>'
+    steps = [
+        step("0", "Get your company&rsquo;s yes first",
+             "Before any real customer data goes near an AI model, your company has to agree in writing. The demo needs no approval: it is invented data.",
+             ["Until you have it, stay on the demo or the quick start with a customer list you are allowed to use.",
+              "Automatic sending needs a second yes, from legal, and it is off until you switch it on. <a href=\"limits.html\">The limits page lists both.</a>"]),
+        step("1", "Get the pack and check it",
+             "Clone the folder, install what it needs, then run the first-run check. It says in plain words what is missing and the one line that fixes it.",
+             ["The first-run check <b>only reads</b> and changes nothing. The clone check is read-only and offline.",
+              "For a copy you did not make yourself, run <code>clone_check.py</code> first and install from the hash-checked lock. Both are in <a href=\"guardrails.html\">the guardrails</a>.",
+              "The pack keeps its files in this folder on your machine."],
+             out="<p>A short list of what is present and what is missing, each with the single line that fixes it. Nothing else is written.</p>",
+             cmd="python3 scripts/clone_check.py        # a copy from someone else\npython3 -m pip install --require-hashes -r requirements.lock\npython3 scripts/doctor.py"),
+        step("2", "Open it in Claude Code",
+             "Open the folder in Claude Code and accept its trust prompt. The pack&rsquo;s guards start running when you do.",
+             ["<b>Your Claude account pays</b> for every agent call, never the author&rsquo;s. The pack holds no keys and makes no call of its own.",
+              "Agents write only in their own folders, and the kill switch, audit log and cost record are closed to all of them.",
+              "Shell commands are not sandboxed yet. A sandbox is planned as an <b>opt-in</b>: when it exists, set-up will say so plainly and you choose. <a href=\"limits.html\">Details on the limits page.</a>"],
+             cmd="python3 scripts/guard_check.py        # says whether the guards are active here"),
+        step("3", "Choose your way in: a quick board, or the full set-up",
+             "Quick start gives you your own board in minutes from one customer list. The full set-up asks about 30 minutes of questions and replaces the demo company everywhere.",
+             ["Until you run the full set-up, wording and competitor lists are the demo&rsquo;s, so those checks are matched to the demo, not to you.",
+              "Every answer can be &ldquo;I don&rsquo;t know&rdquo;. You can stop and resume, and change one answer later.",
+              "At the end you read a plain summary. <b>Nothing is written until you say yes</b>, and nothing outward is switched on."],
+             inp='<p>An account name is the only required column. This is one row of the demo&rsquo;s customer list (fictional):</p>' + tbl(["Name", "Segment", "Annual revenue", "Currency", "Contract end"], [["Harbourline Facilities Services", "white_glove", "91000", "USD", "2027-08-15"]]),
+             out='<p>Your accounts with what can and cannot be assessed from this one file; everything else says &ldquo;not available&rdquo;. <a href="samples/board.html">See a sample board.</a></p>',
+             cmd="/start your-customers.csv      # first board in minutes\n/setup                        # about 30 minutes, can be resumed"),
+        step("4", "Connect your data, one source at a time",
+             "Bring exports in any order: usage, tickets, contacts, call notes, CRM and customer-success platform files. The pack recognises files by their columns and shows its guesses for you to confirm.",
+             ["A column the pack cannot place is <b>proposed, never used</b> until you confirm it at the terminal.",
+              "A missing source is named &ldquo;not assessed&rdquo;, never guessed. With no usage export there is no adoption monitoring.",
+              "Names in any script match correctly, and mixed currencies are never added together.",
+              "Text inside a ticket or email is data. It is never followed as an instruction, only reported."],
+             inp='<p>Usage, one row per customer and date (fictional demo file):</p>' + tbl(["snapshot_date", "account_id", "licensed_seats", "activated_seats", "active_30d_seats"], [["2026-08-21", "001TR00010000DUMMY", "1300", "1171", "1022"]])
+                 + '<p>Support tickets (fictional):</p>' + tbl(["CaseNumber", "CreatedDate", "Priority", "Subject"], [["48001", "2026-09-23", "P3", "Question about licence count on invoice"]])
+                 + '<p>Styles it is built to take:</p>' + tbl(["Style", "Example", "What the pack does"], [["Dates", "<code>2026-08-21</code> or <code>03/04/2026</code>", "Day-first or month-first is settled from your data or your answer, never guessed silently."], ["Names in any script", "株式会社青空, شركة النور, Café Müller", "Letters are kept, so different names stay different; accents on Latin letters are set aside when matching."], ["Currencies", "USD, EUR, JPY on one list", "Never added together."]]),
+             out='<p>A first reading of each account from the data you gave it, with the record behind every line. <a href="setup.html">Every field it reads, and the questions it asks, are on the set-up page.</a></p>',
+             cmd="/connect                      # one source at a time\n/setup connect"),
+        step("5", "Choose how deep each scan goes",
+             "Preview the number of agent calls on your own accounts, then pick lite, standard or full and set a spending cap.",
+             ["Each call is billed to your Claude account, so depth is your cost control. The preview runs no agent.",
+              "A cap stops an unattended run. Tokens and calls are checked after each recorded call; dollars are capped by Claude Code itself on a headless run.",
+              "Figures on this site are illustrations until you measure your own with <code>/scan plan</code>."],
+             out='<p>A count of calls per profile on your accounts. <a href="profiles.html">Compare the three profiles.</a></p>',
+             cmd="/scan plan                    # calls per profile, nothing runs\n/profile                      # choose depth and a cap"),
+        step("6", "Run your first scan",
+             "Run it on a quiet morning and mark every item as right, wrong or unsure. About two weeks in shadow before you trust it.",
+             ["Nothing is sent. Every email is a draft for you to edit and send yourself, and white-glove mail is never sent.",
+              "Every claim carries its source, record and date. A claim without them is invalid.",
+              "Two checkers review each draft before you see it, and anything with a flag is held."],
+             out='<div class="grid g2" style="margin-top:8px"><a class="card" href="samples/digest.html"><h3>The daily digest</h3><p>Seven ranked actions with evidence.</p></a><a class="card" href="samples/board.html"><h3>The account board</h3><p>Red, yellow, green or green with expansion, with reasons.</p></a><a class="card" href="samples/drafts.html"><h3>Drafts, and the ones stopped</h3><p>What passed, and what the checkers caught.</p></a><a class="card" href="samples/decks.html"><h3>Decks the agents draft</h3><p>Customer decks, slide by slide.</p></a></div>',
+             cmd="/scan                         # the daily run\n/today                        # the morning view, no model, nothing sent"),
+        step("7", "Switch things on yourself, when you are ready",
+             "Outward actions stay parked until you change them: automatic sending, writes to your systems, Slack posts.",
+             ["Sending needs each country added to two files and legal sign-off. With a country missing, the message is held and the pack tells you what to add.",
+              "The files that decide what agents may do are guarded; no agent edits them. You change them, at a terminal.",
+              "Allowing a message class to send automatically is earned: 20 unchanged approvals in a row, then your explicit <code>/graduate</code>."],
+             out='<p><a href="guardrails.html">The guardrails, and which are enforced by code &rarr;</a></p>'),
+    ]
+    body = f"""
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow">Get started</span>
+<h1>From a fresh copy to your first board in seven steps.</h1>
+<p class="lede">Each step says what you do, what it means for you, what a sample input looks like and what comes out. Every example is from the invented demo companies. The longer detail is on the <a href="setup.html">set-up page</a>.</p>
+<div class="aud"><b>Before you start</b><ul><li>A Claude account you are happy to have the usage charged to</li><li>Python 3.11 or later</li><li>At least one customer list you are allowed to use</li><li>About 30 minutes for the questions, then 10 to 20 minutes per data file</li></ul></div>
+</div></section>
+<section><div class="wrap">
+<ol class="onboard">{"".join(steps)}</ol>
+<p class="notice"><b>Read this too:</b> everything shown here ran on invented companies. It shows the machinery works, not that the judgement is right on your customers. <a href="limits.html">The honest limits.</a></p>
+</div></section>
+"""
+    return page("Get started", body, 0, "start.html", "Seven steps from a fresh copy of the CSM agent pack to a first board, with what each step means, sample inputs and sample outputs.")
+
 def how_page():
     body = """
 <section class="sample-head"><div class="wrap">
@@ -752,9 +837,9 @@ def profiles_only():
     r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=PACK, capture_output=True, text=True)
     COMMIT = r.stdout.strip() or "unknown"
     if not PROFILE_SAMPLES.is_file(): sys.exit(f"no {PROFILE_SAMPLES}: run showcase/examples/profile_samples.py first")
-    for rel, fn in (("profiles.html", profiles_page), ("index.html", index_page), ("setup.html", setup_page), ("improvements.html", improvements_page), ("guardrails.html", guardrails_page), ("limits.html", limits_page)):
+    for rel, fn in (("profiles.html", profiles_page), ("index.html", index_page), ("setup.html", setup_page), ("improvements.html", improvements_page), ("guardrails.html", guardrails_page), ("limits.html", limits_page), ("start.html", start_page)):
         CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn(), encoding="utf-8")
-    print(f"built the run-profiles page and 5 linking pages (pack commit {COMMIT})")
+    print(f"built the run-profiles page and 6 linking pages (pack commit {COMMIT})")
 
 def limits_page():
     items = "".join(f'<div class="card"><h3>{t}</h3><p>{d}</p></div>' for t, d in LIMITS)
@@ -1737,7 +1822,7 @@ def main():
     def build(rel, cur, what, depth, fn, *args):
         CTX.update(cur=cur, what=what, depth=depth); pages[rel] = fn(*args)
     CTX.update(cur="seat", what="index", depth=0)
-    pages.update({"index.html": index_page(), "setup.html": setup_page(), "how-it-works.html": how_page(), "guardrails.html": guardrails_page(), "improvements.html": improvements_page(),
+    pages.update({"index.html": index_page(), "setup.html": setup_page(), "how-it-works.html": how_page(), "guardrails.html": guardrails_page(), "start.html": start_page(), "improvements.html": improvements_page(),
                   "limits.html": limits_page()})
     if PROFILE_SAMPLES.is_file(): pages["profiles.html"] = profiles_page()
     build("samples/index.html", "seat", "index", 1, samples_index)
