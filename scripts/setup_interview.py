@@ -821,6 +821,19 @@ def p_cards(v, A):
     except ValueError: raise Bad("give a whole number of cards, for example 8")
     if not 1 <= n <= 20: raise Bad("between 1 and 20 cards")
     return n
+def p_layout(v, A):
+    """How much the brief shows: the most vendor cards and any section to leave out. 'yes' keeps the shipped layout (8 cards, every section)."""
+    if isinstance(v, dict):
+        cards = p_cards(v.get("cards", "yes"), A); secs = p_sections({"off": v.get("off") or []} if v.get("off") else "all", A)
+        return {"cards": cards, "sections": secs}
+    s = str(v or "").strip()
+    if s.lower() in YES: return {"cards": d_cards(A), "sections": {x: True for x in SECTIONS}}
+    m = re.search(r"(\d+)\s*(?:vendor\s*)?cards?|cards?\s*[:=]?\s*(\d+)|^(\d+)$", s, re.I)
+    cards = p_cards(next(g for g in m.groups() if g), A) if m else d_cards(A)
+    rest = re.split(r"\b(?:without|off|drop|leave out|turn off)\b\s*:?", s, maxsplit=1, flags=re.I)
+    secs = p_sections(rest[1], A) if len(rest) > 1 and rest[1].strip() else {x: True for x in SECTIONS}
+    if not m and len(rest) == 1: raise Bad("give a number of cards and any sections to leave out, for example '5 cards, without: wins, battlecards' (sections: " + ", ".join(SECTIONS) + "), or yes to keep the shipped layout")
+    return {"cards": cards, "sections": secs}
 DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 def zone_in(s, own):
     """A time zone the CSM wrote next to the time ('9am London', '09:00 Europe/London'), or None; the CSM's own zone is not counted."""
@@ -966,6 +979,13 @@ def d_comp_details(A):
     return {c["name"]: {"aliases": [c["name"]], "competes_with": [core] if core else [], "tier": "secondary", "pillar": pills[0]["id"] if pills else None} for c in A.get("competitors") or []}
 def d_cards(A): return (baseline_market().get("brief") or {}).get("max_cards", 8)
 def d_spend(A): return (baseline_market().get("brief") or {}).get("monthly_spend_cap_usd", 5.0)
+def wordless(A):
+    """Products the CSM gave no customer wording for: the brief cannot match news to them."""
+    return [p["name"] for p in products_full(A) if not (p.get("words") or [])]
+def products_full(A): return [x for x in [A.get("core_product")] + list(A.get("addons") or []) if x]
+def layout_off(A):
+    off = [k for k, v in ((A.get("brief_layout") or {}).get("sections") or {}).items() if not v]
+    return (", without " + ", ".join(off)) if off else ""
 def d_tone(A): return "Plain words, short sentences. Never promise a price, discount, contract term or roadmap date."
 
 # ---------------------------------------------------------------- the questions
@@ -1062,6 +1082,8 @@ QUESTIONS = [
     Q("brief_tone", "c", "Any notes on tone for the brief? Keep the default or say yours.", "Model-written lines follow it; the rules against promises stay whatever you say.", p_tone, default=d_tone),
     Q("brief_spend", "c", "What is the most the brief may spend on the model each month, in US dollars? 0 means it never calls a model and uses plain template text.",
       "A hard cap; the brief falls back to template text when it is reached.", p_spend, default=d_spend, shape="a number"),
+    Q("brief_layout", "c", "How big should the brief be: the most vendor cards in a week (1 to 20), and any section to leave out? Sections: " + ", ".join(SECTIONS) + ". Say yes to keep 8 cards and every section.",
+      "A smaller brief is read faster; a section left out is not built.", p_layout, default=lambda A: {"cards": d_cards(A), "sections": {x: True for x in SECTIONS}}, shape='"5 cards, without: wins, battlecards" or yes'),
     Q("ai_approval", "d", "Before I read any real customer data: has your company approved processing it with an AI model, and where may it be stored? Answer yes, no, or I don't know.",
       "Real exports are never read without that approval. With no or don't know, set-up carries on with your answers only and the fictional sample data; you can connect real data later (/setup connect).", p_approval, shape='"yes", "no" or "I don\'t know"'),
     Q("connect", "d", "Do you want to connect your files now, or finish the questions first and connect later with /setup connect? Now means the /connect steps 0 to 6, one source at a time, starting with the customer list (usage, tickets and contacts can follow later). Record what it found, or say later.", "So the agents read your customers, usage and tickets. Nothing is lost by connecting after apply.",
@@ -1130,7 +1152,7 @@ def values(d=None):
     return out
 # Questions with a safe shipped default that are not asked: they are used as they are, listed in the summary, and any can be answered later with reopen.
 # (Testers measured 35 to 45 minutes for 40 questions; these three were the ones nobody had an opinion on.)
-DEFAULTED = ("brief_tone", "brief_spend", "platform_phrases")
+DEFAULTED = ("brief_tone", "brief_spend", "brief_layout", "platform_phrases")
 ASKED = [q for q in QUESTIONS if q["id"] not in DEFAULTED]
 def pending(d=None):
     d = d or load(); return [q for q in ASKED if q["id"] not in d["answers"]]
@@ -1369,6 +1391,8 @@ def cmd_answer(args):
         if qid == "core_product" and not (val.get("words") or []):
             sug = derive_keywords(val["name"] + " " + val["what"])[:3]; DERIVED.clear()
             note.append("no words customers use for it were given; the weekly brief matches news to your product by them. Ask the CSM: what do your customers call it? " + (f"From your line I would suggest: {', '.join(sug)}. Show them and store the confirmed ones with answer core_product {{\"name\": ..., \"what\": ..., \"words\": [...]}}" if sug else "Store them with answer core_product {\"name\": ..., \"what\": ..., \"words\": [...]}"))
+        if qid == "addons" and any(not (x.get("words") or []) for x in val):
+            note.append("no words customers use were given for " + ", ".join(x["name"] for x in val if not (x.get("words") or [])) + "; the weekly brief matches news to a product by them, so until they are added it cannot match news to it. Ask the CSM what customers call each, show your suggestions, and store them with answer addons [{\"name\", \"what\", \"words\": [...]}]")
         if qid == "live" and not (isinstance(v, dict) or re.search(r"[/,]", str(v))):
             note.append(f"I worked out the noun '{val['live_noun']}' for '{val['live_word']}' (used in lines such as '<noun> fell'). Ask the CSM if that is the word they use; if not, answer again as \"{val['live_word']}/<noun>\"")
         if qid == "company":
@@ -1531,12 +1555,34 @@ def build_market(A):
         m["_without_feeds_note"] = ("Named during set-up, but no feed was found and confirmed yet, so the brief does not watch them. Competitors here are still searched for in calls and tickets "
                                     "(config/company.json). To add a feed: python3 apps/sentinel/discover_sources.py --vendor \"<name>\" --site <url> --add <feed> --pillar <id>")
     b = copy.deepcopy(base.get("brief") or {})
-    b.update({"audience": (A.get("brief_delivery") or {}).get("audience") or A.get("brief_audience") or "csm", "sections": A.get("brief_sections") or {s: True for s in SECTIONS}, "max_cards": A.get("brief_cards", d_cards(A)),
+    b.update({"audience": (A.get("brief_delivery") or {}).get("audience") or A.get("brief_audience") or "csm", "sections": (A.get("brief_layout") or {}).get("sections") or A.get("brief_sections") or {s: True for s in SECTIONS}, "max_cards": (A.get("brief_layout") or {}).get("cards", A.get("brief_cards", d_cards(A))),
               "delivery": {**{k: v for k, v in (A.get("brief_delivery") or {"day": "monday", "time": "07:30"}).items() if k in ("day", "time")}, "timezone": A["timezone"]}, "tone": A.get("brief_tone") or d_tone(A),
               "monthly_spend_cap_usd": A.get("brief_spend", d_spend(A)), "publish": {"target": "none"}})
     m["brief"] = b
     if base.get("scoring"): m["scoring"] = copy.deepcopy(base["scoring"])
     return m
+
+def schedule_for(delivery, tz, today=None):
+    """The weekly workflow's cron line (UTC) for a brief that must be ready on the CSM's delivery day and time: it runs one hour earlier.
+    Returns (cron, plain words). GitHub cron has no time zone: a daylight-saving change moves the local time by an hour."""
+    from datetime import timedelta
+    d = delivery or {"day": "monday", "time": "07:30"}; day = DAYS.index(d["day"]); hh, mm = map(int, d["time"].split(":"))
+    ref = datetime.strptime(today or os.environ.get("CSM_TODAY") or datetime.now(timezone.utc).strftime("%Y-%m-%d"), "%Y-%m-%d")
+    ref = ref + timedelta(days=(day - ref.weekday()) % 7)
+    local = ref.replace(hour=hh, minute=mm, tzinfo=ZoneInfo(tz)) - timedelta(hours=1)
+    u = local.astimezone(timezone.utc)
+    cron = f"{u.minute} {u.hour} * * {(u.weekday() + 1) % 7}"
+    return cron, f"{DAYS[u.weekday()].title()} {u.hour:02d}:{u.minute:02d} UTC, one hour before {d['day'].title()} {d['time']} {tz}"
+
+WORKFLOW = ROOT / ".github/workflows/sentinel-weekly.yml"
+def write_schedule(A):
+    """Put the CSM's delivery day and time into the weekly workflow (the one place that schedules the brief). Returns plain lines."""
+    cron, words = schedule_for(A.get("brief_delivery"), A["timezone"])
+    if not WORKFLOW.is_file(): return [f"Weekly schedule: this copy has no {WORKFLOW.relative_to(ROOT)}; if you run the brief elsewhere, schedule it for {words} (cron {cron})"]
+    t = WORKFLOW.read_text(encoding="utf-8"); n, c = re.subn(r'(- cron: )"[^"]*"', lambda m: f'{m.group(1)}"{cron}"', t, count=1)
+    t2 = re.sub(r"# The default below is [^\n]*", "# Set by the set-up from your delivery answer (change the answer with reopen brief_delivery, then apply).", n, count=1)
+    if c: WORKFLOW.write_text(t2, encoding="utf-8")
+    return [f"Weekly brief schedule: {words} (cron {cron} in {WORKFLOW.relative_to(ROOT)})" + ("" if c else ": the cron line was not found, set it yourself")]
 
 def market_problems(m):
     """The brief engine's own checks (apps/sentinel/run.py --validate) on a market dict, in a temporary file."""
@@ -1585,6 +1631,7 @@ def summary_md(A):
     def _cat_name(a): return ((A.get('ticket_categories') or default_categories(A)).get((A.get('addon_categories') or {}).get(a['name'])) or {}).get('name', (A.get('addon_categories') or {}).get(a['name']))
     L += [f"- Add-on: **{a['name']}**: {a['what']}" + (f" (pitched when {tickets_of(_cat_name(a))} pile up)" if (A.get('addon_categories') or {}).get(a['name']) else " (listed only: no ticket category, so no growth signal for it)") for a in A.get("addons") or []]
     if not A.get("addons"): L += ["- Add-ons: none, so there are no add-on growth signals"]
+    if wordless(A): L += [f"- **Still to add:** the words customers use for {', '.join(wordless(A))}. The weekly brief matches news to a product by them, so without them it cannot match news to it. Add them with reopen core_product or reopen addons"]
     if A.get("addons"): L += [f"- Bundles: {', '.join(A.get('bundles') or []) or 'none'}"]
     L += [{"direct": "- You sell direct: an account with no channel information is treated as direct.",
            "partner_led": "- You sell through partners, resellers or distributors: an account with no channel information is treated as partner-led, so anything commercial is aligned with the partner first.",
@@ -1616,7 +1663,7 @@ def summary_md(A):
           f"- Battlecards: " + (f"from {len(A['positioning'])} of your own public pages" if A.get("positioning") else "none (no positioning pages given; the brief says so)"),
           f"- Brief tone: {A.get('brief_tone') or d_tone(A)}" + ("" if "brief_tone" in A else " (default, not asked; change it with reopen brief_tone)"),
           f"- The most the brief may spend on the model: ${A.get('brief_spend', d_spend(A))} a month" + ("" if "brief_spend" in A else " (default, not asked; change it with reopen brief_spend; 0 means plain template text only)"),
-          f"- Brief: for {'you and your manager' if ((A.get('brief_delivery') or {}).get('audience') or A.get('brief_audience')) == 'csm_and_manager' else 'you'}; up to {A.get('brief_cards', d_cards(A))} cards; ready {((A.get('brief_delivery') or {}).get('day') or 'monday').title()} {(A.get('brief_delivery') or {}).get('time') or '07:30'} your time; model cap {A.get('brief_spend', d_spend(A))} US dollars a month",
+          f"- Brief: for {'you and your manager' if ((A.get('brief_delivery') or {}).get('audience') or A.get('brief_audience')) == 'csm_and_manager' else 'you'}; up to {(A.get('brief_layout') or {}).get('cards', A.get('brief_cards', d_cards(A)))} cards{layout_off(A)}{'' if 'brief_layout' in A else ' (default, not asked; change it with reopen brief_layout)'}; ready {((A.get('brief_delivery') or {}).get('day') or 'monday').title()} {(A.get('brief_delivery') or {}).get('time') or '07:30'} your time; model cap {A.get('brief_spend', d_spend(A))} US dollars a month",
           "", "## Tools, voice and outward actions",
           f"- Company approval to process customer data with an AI model: {({'yes': 'yes', 'no': 'no (real data is not read)', 'unknown': 'not known (real data is not read)'}).get(A.get('ai_approval'), 'not asked')}" + (f"; may be stored: {A['ai_approval_storage']}" if A.get("ai_approval_storage") else ""),
           f"- Tools: " + {"done": f"connected from {con.get('inbox')} (stack {con.get('stack')}); {con.get('use_cases') or ''}",
@@ -1837,6 +1884,7 @@ def cmd_apply(args):
           f"{len(new['adoption'].get('expiring_dependencies') or [])} expiring item(s); profile {new['profile']}; pinned demo date removed; thresholds you changed: {sca['threshold_changes'] or 'none'}")
     print(f"  config/market.json: {len(m['products'])} product(s), {len(m['pillars'])} categor(ies), {len(m['vendors'])} vendor(s) with feeds, {len(m.get('_without_feeds') or [])} named without a feed yet, "
           f"{len(m['publications'])} publication(s), {len(m['positioning_sources'])} positioning page(s); market check passed")
+    if wordless(A): print(f"  STILL TO ADD: the words customers use for {', '.join(wordless(A))}. The weekly brief matches news to a product by them: until they are added it cannot match news to it (reopen core_product / addons, then apply again)")
     if check: print("\nNothing was written (--check)."); return
     # write
     (ROOT / "config/company.json").write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -1870,6 +1918,7 @@ def cmd_apply(args):
     for l in write_personal(A): print(f"  {l}")
     st = rj(STATUS, {}) or {}; st.update({"choice": "setup", "applied_at": now(), "company": A["company"]}); st.pop("dirty", None); wj(STATUS, st)
     # report
+    for l in write_schedule(A): print(l)
     for l in brief_report(A): print(l)
     for l in history_report(): print(l)
     left_ = leftovers(A)
@@ -1950,6 +1999,12 @@ WEEKLY_BRIEF_KEY_NOTE = [
     "  To turn it off again: delete that secret. Details: docs/WEEKLY_BRIEF_KEY.md.",
 ]
 
+def key_note_for(A, note=None):
+    cap = A.get("brief_spend", d_spend(A))
+    if float(cap) == 0: tail = "capped at 0 USD a month, as you set it, so the text step never runs even with a key (change it with reopen brief_spend)"
+    else: tail = f"capped at {cap:g} USD a month, as set in config/market.json (change it with reopen brief_spend)"
+    return [l.replace("capped at the monthly amount in config/market.json, 5 USD unless you change it", tail) for l in (note or WEEKLY_BRIEF_KEY_NOTE)]
+
 def brief_report(A):
     """Whether this company's weekly brief really builds and passes its publish check today, in a throwaway state folder."""
     L = []
@@ -1972,7 +2027,7 @@ def brief_report(A):
         has_site = any(c.get("website") for c in A.get("competitors") or [])
         L.append("  Next: " + ("ask me to run the live brief check (python3 apps/sentinel/run.py --check-only --live; it needs the network)" if n_feeds or has_site else
                               "give me a competitor's website (/setup competitors), then ask me to run the live brief check (python3 apps/sentinel/run.py --check-only --live)"))
-    L += [""] + WEEKLY_BRIEF_KEY_NOTE
+    L += [""] + key_note_for(A, WEEKLY_BRIEF_KEY_NOTE)
     return L
 
 def history_report():
