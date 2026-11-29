@@ -37,21 +37,23 @@ def page(title, body, depth=0, current="", desc="", scripts="", company=""):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{E(title)}</title>
+<title>{E(title if title.startswith("Stuey") else title + " · Stuey")}</title>
 <meta name="description" content="{E(desc or 'A team of Claude agents for Customer Success Managers: what it does, what set-up takes, and real sample outputs on a fictional company.')}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+{ICONS.format(r=root)}
 <link rel="stylesheet" href="{root}assets/site.css">
 </head>
 <body>
 <header class="site-head"><div class="wrap">
-<a class="brand" href="{root}index.html"><span class="brand-mark" aria-hidden="true">&#10003;</span>CSM agent pack</a>
+<a class="brand" href="{root}index.html"><svg class="brand-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><span class="brand-word">Stuey</span></a>
 <nav class="nav" aria-label="Main">{nav}</nav>
 </div></header>
 <main>
 {body}
 </main>
 <footer class="site-foot"><div class="wrap">
+<p class="foot-brand"><svg class="brand-bird foot-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip2"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip2)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><b>Stuey</b>, a CSM agent pack. A team of Claude agents for customer success. Every call is billed to your own Claude account.</p>
 <p>{foot_a}</p>
 <p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source. Built from pack commit <code>{COMMIT}</code>.</p>
 </div></footer>
@@ -61,6 +63,7 @@ def page(title, body, depth=0, current="", desc="", scripts="", company=""):
 """
 
 COMMIT = "unknown"
+ICONS = '<link rel="icon" href="{r}favicon.svg" type="image/svg+xml"><link rel="icon" href="{r}favicon.ico" sizes="48x48"><link rel="icon" href="{r}favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="{r}apple-touch-icon.png">'
 
 # ------------------------------------------------------------------ tiny markdown helpers
 def inline(s):
@@ -136,7 +139,7 @@ def rj(p): return json.loads(Path(p).read_text(encoding="utf-8"))
 def index_page():
     body = """
 <section class="hero"><div class="wrap">
-<span class="eyebrow">For Customer Success Managers and their leads</span>
+<span class="eyebrow">Stuey, a CSM agent pack, for Customer Success Managers and their leads</span>
 <h1>Start the day knowing which customers need you, and why.</h1>
 <p class="lede">A team of Claude agents reads every ticket, call note and usage line across your named accounts, ranks who needs you today, and drafts the follow-up for you to edit and send yourself. A second half watches the market each week and sets every competitor move beside the accounts it touches. Every claim carries its source, record and date.</p>
 <div class="aud"><b>Who it is for, in beta</b><ul>
@@ -341,7 +344,7 @@ def index_page():
 </div>
 </div></section>
 """
-    return page("CSM agent pack", body, 0, "index.html", "Start the day knowing which customers need you, and why: a team of Claude agents for Customer Success Managers, with a calculator for your own time and model cost.", scripts='<script defer src="assets/calc.js"></script>')
+    return page("Stuey, a CSM agent pack", body, 0, "index.html", "Start the day knowing which customers need you, and why: a team of Claude agents for Customer Success Managers, with a calculator for your own time and model cost.", scripts='<script defer src="assets/calc.js"></script>')
 
 def improvements_page():
     agents = [
@@ -445,7 +448,7 @@ def improvements_page():
 <p>Arithmetic and dates, scores and bands, export parsing, the send rules, the guard on files and addresses, the kill switch, and the verifier&rsquo;s hard checks. A model supplies judgement; the code supplies the consequence and the final stop, so a model is never the last line of defence for anything that leaves the building.</p></div>
 </div></section>
 """
-    return page("What's new", body, 0, "improvements.html", "What the CSM agent pack is worth, the two sentinels, the agents, and what is released versus still being built.")
+    return page("What's new", body, 0, "improvements.html", "What Stuey is worth, the two sentinels, the agents, and what is released versus still being built.")
 
 def setup_page():
     from setup_interview import QUESTIONS, STAGES, ASKED
@@ -636,7 +639,7 @@ def start_page():
 <p class="notice"><b>Read this too:</b> everything shown here ran on invented companies. It shows the machinery works, not that the judgement is right on your customers. <a href="limits.html">The honest limits.</a></p>
 </div></section>
 """
-    return page("Get started", body, 0, "start.html", "Seven steps from a fresh copy of the CSM agent pack to a first board, with what each step means, sample inputs and sample outputs.")
+    return page("Get started", body, 0, "start.html", "Seven steps from a fresh copy of Stuey to a first board, with what each step means, sample inputs and sample outputs.")
 
 def how_page():
     body = """

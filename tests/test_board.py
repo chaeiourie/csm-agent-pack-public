@@ -72,7 +72,7 @@ check("each account's row shows its state as a word", all(re.search(rf'data-acco
 y = [a for a, v in h2["accounts"].items() if v["status"] == "yellow"]
 check("yellow is grouped by reason with counts", all(f'data-set-reason="{r}">' in page for r in ("risk", "risk-pending", "support", "adoption"))
       and re.search(rf'data-set-reason="risk">Risk <b>{sum("risk" in h2["accounts"][a]["reasons"] for a in y)}</b>', page))
-check("one self-contained file: no external script or stylesheet but the fonts", not re.search(r"<script[^>]+src=", page) and all("fonts.googleapis.com" in l for l in re.findall(r"<link[^>]+>", page)))
+check("one self-contained file: no external script or stylesheet but the fonts", not re.search(r"<script[^>]+src=", page) and all("fonts.googleapis.com" in l or re.search(r'rel="icon" href="data:image/svg\+xml,', l) for l in re.findall(r"<link[^>]+>", page)))
 check("the embedded data cannot close its script tag", page.count("</script>") == 2)
 check("feedback controls build status_feedback.py commands", "python3 scripts/status_feedback.py ${id} ${c.call}" in page and 'id="copy"' in page and 'download:' in page)
 rc, out = run("scripts/status_feedback.py", up, "agree")
