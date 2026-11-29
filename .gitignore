@@ -30,3 +30,5 @@ data/inbox_brief_pack/
 dist/
 # Files scripts/profile_data.py builds from an inbox (JSON lists, wide columns, a notes folder): rebuilt on every run
 _derived/
+# The owner's own list of terms to keep out of the repository (tests/test_no_trace.py): never committed
+config/no_trace_terms.local.txt

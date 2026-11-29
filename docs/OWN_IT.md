@@ -122,7 +122,7 @@ Writing back to your own system: add the connector's real write-tool names to `t
 
 ## What does not change between companies
 
-The fourteen agents (their contracts: [`AGENT_CONTRACTS.md`](AGENT_CONTRACTS.md)), the checks, the guard and the tests. What changes is configuration: the company pack, the market, the stack file, the playbooks, the voice, the resources and the permissions.
+The fifteen agents (their contracts: [`AGENT_CONTRACTS.md`](AGENT_CONTRACTS.md)), the checks, the guard and the tests. What changes is configuration: the company pack, the market, the stack file, the playbooks, the voice, the resources and the permissions.
 
 ## Before real customer data
 
