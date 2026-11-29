@@ -62,7 +62,7 @@
 </div>
 <div class="card half int">
 <span class="who script">Internal: your data and agents</span>
-<h3>Your customer records, fourteen agents and the scripts</h3>
+<h3>Your customer records, fifteen agents and the scripts</h3>
 <p><b>What it is.</b> Your exports (a customer list is enough to start; usage, tickets, contacts and call notes add depth), read by scripts and reviewed by agents with narrow jobs.</p>
 <p><b>How it works.</b></p>
 <ol class="steps">
@@ -180,8 +180,8 @@
 <div class="stats">
 <div class="stat"><b>7</b><span>actions in the daily digest, ranked</span></div>
 <div class="stat"><b>0</b><span>emails sent without your approval</span></div>
-<div class="stat"><b>14</b><span>specialist agents, each with a narrow job</span></div>
-<div class="stat"><b>38</b><span>set-up questions at most, about 30 minutes</span></div>
+<div class="stat"><b>15</b><span>specialist agents, each with a narrow job</span></div>
+<div class="stat"><b>41</b><span>set-up questions at most, about 30 minutes</span></div>
 </div>
 </div></section>
 
@@ -194,6 +194,19 @@
 <div class="card"><h3>Two checkers before any draft reaches you</h3><p>An independent verifier and a send-gatekeeper review each draft. Anything with even a minor flag is held.</p></div>
 </div>
 <p style="margin-top:20px"><a href="guardrails.html">The guardrails, and which are enforced by code &rarr;</a></p>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">Safe to clone, and checked before it acts</span>
+<h2>What you can check before you run it, and what stops an agent mid-run</h2>
+<p class="lede">The pack is code you run on your own machine, so it ships the checks a careful person would want before trusting a copy from someone else.</p>
+<div class="grid g2">
+<div class="card"><span class="who script">Before you open it</span><h3>A five-minute clone check</h3><p>One read-only script lists every hook, permission, connector, dependency source and workflow that is not one the pack ships, in plain words, and opens no network connection. Dependencies install from a hash-locked file, and every GitHub Action the pack uses is pinned to a commit id.</p></div>
+<div class="card"><span class="who script">While it runs</span><h3>Each agent writes only where its job needs</h3><p>The kill switch, audit log, cost record and capability file are closed to every agent. Agents that read outside text (emails, transcripts, tickets) may write only their own folders. A hook enforces both, so the agent&rsquo;s own instructions are not the only thing in the way.</p></div>
+<div class="card"><span class="who script">Before a draft reaches you</span><h3>Stronger link and address checks</h3><p>Drafts are checked for links and addresses that point somewhere the account record does not support, with five gaps closed in the checks that run on every draft.</p></div>
+<div class="card"><span class="who script">Before anything is filed</span><h3>A guard health gate</h3><p>The guard hook stamps a small file each time it runs. A real filing run stops if there is no fresh stamp, so a guard that is switched off or broken is noticed instead of silently skipped.</p></div>
+</div>
+<p class="small muted" style="margin-top:14px">These are tested by the pack&rsquo;s own allow-and-refuse checks. They do not make a copy of unknown origin safe to run: <a href="limits.html">what is not covered is on the limits page</a>.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -211,7 +224,7 @@
 </main>
 <footer class="site-foot"><div class="wrap">
 <p>All customers, contacts and data shown on this site belong to three invented companies with fictional data: <b>Tallyroot</b> (seat-priced), <b>Marrowlake</b> (device-priced) and <b>Streamwell</b> (usage-priced). Every address ends in <code>.example</code>. Nothing on this site was sent to anyone.</p>
-<p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source. Built from pack commit <code>8b816a5</code>.</p>
+<p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source. Built from pack commit <code>2e435e6</code>.</p>
 </div></footer>
 <script defer src="assets/calc.js"></script>
 </body>

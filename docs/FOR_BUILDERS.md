@@ -22,7 +22,7 @@ A Customer Success Manager owns three things: customers reaching the value they 
 | Check their own work twice before a person sees it | Thresholds, playbooks, the voice |
 | Park every outward action until a person switches it on | The off switch |
 
-### The fourteen agents
+### The fifteen agents
 
 | Agent | Its job | Model | Acts outside the repository |
 |---|---|---|---|
@@ -34,6 +34,7 @@ A Customer Success Manager owns three things: customers reaching the value they 
 | `send-gatekeeper` | May this message go out unread? Holds on any flag | Opus | No: it issues or withholds a release |
 | `systems-scribe` | The only agent that may write outward, within the permission file | Sonnet | Yes, when a person switches it on |
 | `system-maintainer` | Keeps the code healthy: fixes plain bugs, proposes everything else | Opus | A branch only |
+| `data-mapper` | In `/connect`: proposes where each unplaced export column belongs; a script checks every proposal and you confirm | Sonnet | No |
 | `transcript-reader` | Reads new call and ticket text for churn language no keyword list matches; findings carry the customer's exact words and count at half weight | Sonnet | No |
 | `account-reviewer` | Reads one whole account, tells its story and proposes a status beside the computed one; may add one action where no trigger fired | Sonnet | No |
 | `briefing-writer` | Writes the plain-words opening of the daily digest and may re-order its actions, each move with a reason | Sonnet | No |
@@ -150,7 +151,7 @@ Every action that leaves the repository passes a hook that reads one permissions
 ### Layout
 
 ```
-.claude/agents/        the fourteen agent definitions
+.claude/agents/        the fifteen agent definitions
 .claude/skills/        reference procedures the agents load
 .claude/commands/      /daily-scan, /weekly-plan, /connect, /account-prep and more
 .claude/hooks/         guard.py (before every connector call), audit_log.py

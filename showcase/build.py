@@ -181,7 +181,7 @@ def index_page():
 </div>
 <div class="card half int">
 <span class="who script">Internal: your data and agents</span>
-<h3>Your customer records, fourteen agents and the scripts</h3>
+<h3>Your customer records, fifteen agents and the scripts</h3>
 <p><b>What it is.</b> Your exports (a customer list is enough to start; usage, tickets, contacts and call notes add depth), read by scripts and reviewed by agents with narrow jobs.</p>
 <p><b>How it works.</b></p>
 <ol class="steps">
@@ -299,8 +299,8 @@ def index_page():
 <div class="stats">
 <div class="stat"><b>7</b><span>actions in the daily digest, ranked</span></div>
 <div class="stat"><b>0</b><span>emails sent without your approval</span></div>
-<div class="stat"><b>14</b><span>specialist agents, each with a narrow job</span></div>
-<div class="stat"><b>38</b><span>set-up questions at most, about 30 minutes</span></div>
+<div class="stat"><b>15</b><span>specialist agents, each with a narrow job</span></div>
+<div class="stat"><b>41</b><span>set-up questions at most, about 30 minutes</span></div>
 </div>
 </div></section>
 
@@ -313,6 +313,19 @@ def index_page():
 <div class="card"><h3>Two checkers before any draft reaches you</h3><p>An independent verifier and a send-gatekeeper review each draft. Anything with even a minor flag is held.</p></div>
 </div>
 <p style="margin-top:20px"><a href="guardrails.html">The guardrails, and which are enforced by code &rarr;</a></p>
+</div></section>
+
+<section><div class="wrap">
+<span class="eyebrow">Safe to clone, and checked before it acts</span>
+<h2>What you can check before you run it, and what stops an agent mid-run</h2>
+<p class="lede">The pack is code you run on your own machine, so it ships the checks a careful person would want before trusting a copy from someone else.</p>
+<div class="grid g2">
+<div class="card"><span class="who script">Before you open it</span><h3>A five-minute clone check</h3><p>One read-only script lists every hook, permission, connector, dependency source and workflow that is not one the pack ships, in plain words, and opens no network connection. Dependencies install from a hash-locked file, and every GitHub Action the pack uses is pinned to a commit id.</p></div>
+<div class="card"><span class="who script">While it runs</span><h3>Each agent writes only where its job needs</h3><p>The kill switch, audit log, cost record and capability file are closed to every agent. Agents that read outside text (emails, transcripts, tickets) may write only their own folders. A hook enforces both, so the agent&rsquo;s own instructions are not the only thing in the way.</p></div>
+<div class="card"><span class="who script">Before a draft reaches you</span><h3>Stronger link and address checks</h3><p>Drafts are checked for links and addresses that point somewhere the account record does not support, with five gaps closed in the checks that run on every draft.</p></div>
+<div class="card"><span class="who script">Before anything is filed</span><h3>A guard health gate</h3><p>The guard hook stamps a small file each time it runs. A real filing run stops if there is no fresh stamp, so a guard that is switched off or broken is noticed instead of silently skipped.</p></div>
+</div>
+<p class="small muted" style="margin-top:14px">These are tested by the pack&rsquo;s own allow-and-refuse checks. They do not make a copy of unknown origin safe to run: <a href="limits.html">what is not covered is on the limits page</a>.</p>
 </div></section>
 
 <section><div class="wrap">
@@ -333,6 +346,7 @@ def improvements_page():
     agents = [
         ("change-watcher", "Decides which accounts get a review today and whether a text change matters.", "Effort goes to accounts that moved, not to all of them every day."),
         ("signal-triage", "Confirms or escalates the small, clear-cut candidates. Never dismisses or downgrades.", "Cheap checks stay cheap; anything doubtful goes to a full analyst."),
+        ("data-mapper", "In /connect: proposes where each unplaced export column belongs, to map, ask the export's owner or leave as extra.", "Proposes only. A script checks every proposal and nothing is used until you confirm."),
         ("adoption-monitor", "Judges adoption candidates: known reasons, seasonality, CSM notes, wins.", "Catches under-use before the renewal conversation, without crying wolf."),
         ("risk-sentinel", "Classifies leaving, competitor, budget and champion language in calls, tickets and notes; links signals with one cause.", "The early-warning reader. Customers&rsquo; own words, with the quote and record."),
         ("expansion-scout", "Labels support tickets and reviews growth candidates, with a script-computed ROI case.", "Growth that the customer&rsquo;s own data supports, never for an account in trouble."),
@@ -383,7 +397,7 @@ def improvements_page():
 <p class="lede">The system also has two halves: one watches the market, the other knows your customers, and they meet beside each account. <a href="index.html#halves">See the two halves on the overview.</a></p>
 <div class="grid g3">
 <div class="card"><span class="who script">Code</span><h3>Counts, scores, gates</h3><p>Every number, date, score, status and ranking, and every rule about sending. Reproducible and testable, so a model is never the only thing between a customer and a mistake.</p></div>
-<div class="card"><span class="who agent">Agents</span><h3>Read, weigh, write</h3><p>Fourteen agents with narrow jobs read what a script cannot judge, such as what a customer meant, whether a note explains a drop, or what would help most, and they write drafts and summaries that cite their evidence.</p></div>
+<div class="card"><span class="who agent">Agents</span><h3>Read, weigh, write</h3><p>Fifteen agents with narrow jobs read what a script cannot judge, such as what a customer meant, whether a note explains a drop, or what would help most, and they write drafts and summaries that cite their evidence.</p></div>
 <div class="card"><span class="who you">You</span><h3>Decide and send</h3><p>You read the ranked list, edit the drafts and send your own emails. <code>/feedback</code> and <code>/why</code> let you disagree in your own words, and the system uses that to tune.</p></div>
 </div>
 <div class="grid g4" style="margin-top:16px">
@@ -412,7 +426,7 @@ def improvements_page():
 
 <section><div class="wrap">
 <span class="eyebrow">The agents</span>
-<h2>Fourteen agents, each with one narrow job</h2>
+<h2>Fifteen agents, each with one narrow job</h2>
 <div class="table-wrap"><table><thead><tr><th>Agent</th><th>What it does</th><th>What it is for</th></tr></thead><tbody>{rows}</tbody></table></div>
 </div></section>
 
@@ -433,7 +447,7 @@ def improvements_page():
     return page("What's new", body, 0, "improvements.html", "What the CSM agent pack is worth, the two sentinels, the agents, and what is released versus still being built.")
 
 def setup_page():
-    from setup_interview import QUESTIONS, STAGES
+    from setup_interview import QUESTIONS, STAGES, ASKED
     cond = {"volume_name": "only if value is shown by usage volume", "volume_allowance": "only if value is shown by usage volume",
             "addon_categories": "only if you sell add-ons", "bundles": "only if you sell add-ons", "connect": "skipped if AI approval is no or unknown",
             "telemetry_cadence": "optional", "feeds": "shown for confirmation"}
@@ -470,7 +484,7 @@ def setup_page():
 <section class="sample-head"><div class="wrap">
 <span class="eyebrow">Set-up</span>
 <h1>About 30 minutes of questions. Then your files, one at a time.</h1>
-<p class="lede">Type <code>/setup</code> in Claude Code. It asks one short question at a time, in plain words: 38 at most, fewer when some do not apply. Most have a default you can accept with &ldquo;yes&rdquo;, and &ldquo;I don&rsquo;t know&rdquo; is always an answer. You can stop and pick up later, and change one answer afterwards (for example <code>/setup competitors</code>).</p>
+<p class="lede">Type <code>/setup</code> in Claude Code. It asks one short question at a time, in plain words: 41 at most, fewer when some do not apply. Most have a default you can accept with &ldquo;yes&rdquo;, and &ldquo;I don&rsquo;t know&rdquo; is always an answer. You can stop and pick up later, and change one answer afterwards (for example <code>/setup competitors</code>).</p>
 </div></section>
 
 <section><div class="wrap">
@@ -522,7 +536,7 @@ def setup_page():
 
 <section><div class="wrap">
 <h2>The questions, by stage</h2>
-<p class="lede">These are the actual questions the interview asks, read from the pack&rsquo;s set-up script. Six stages, {len(QUESTIONS)} defined, 38 at most asked.</p>
+<p class="lede">These are the actual questions the interview asks, read from the pack&rsquo;s set-up script. Six stages, {len(QUESTIONS)} defined, {len(ASKED)} at most asked.</p>
 {"".join(stages_html)}
 </div></section>
 
@@ -616,6 +630,10 @@ def guardrails_page():
         rail("&#128683;", "No promises", "No price, discount, contract term, roadmap date or legal position appears in any draft. The verifier caught a seeded 10% discount offer (see the <a href='samples/drafts.html'>drafts sample</a>).", "code"),
         rail("&#128100;", "One customer per output", "The drafter handles one account per call, and every draft is checked for another customer&rsquo;s name, data or situation.", "code"),
         rail("&#8203;&#128721;", "A kill switch", "Create <code>state/KILL_SWITCH</code> and every connector call stops, reads included. <code>state/SEND_PAUSE</code> stops only automatic sending.", "code"),
+        rail("&#128193;", "Agents write only where their job needs", "The kill switch, audit log, cost record and capability file are closed to every agent. An agent that reads text from outside (customer emails, transcripts, tickets, notes) may write only the folders listed for it. A hook checks each write.", "code"),
+        rail("&#128279;", "Links and addresses in drafts are checked", "Every draft is checked for links and addresses the account record does not support, including five gaps that earlier checks missed.", "code"),
+        rail("&#128230;", "Check a clone before you trust it", "<code>scripts/clone_check.py</code> lists what a copy changed in hooks, permissions, connectors, dependencies and workflows, read-only and offline. Dependencies install from a hash-locked file and the pack&rsquo;s GitHub Actions are pinned to commit ids.", "code"),
+        rail("&#129655;", "The guard has to be seen working", "The guard hook stamps a file each time it runs, and a real filing run stops without a stamp under ten minutes old.", "code"),
         rail("&#128196;", "Evidence or &ldquo;not available&rdquo;", "A signal without source, record id, date and a quote of 40 words or fewer is invalid. Estimated, derived and assumed labels stay on the value. A missing source is a finding.", "code"),
         rail("&#127891;", "Earned, per message class", "Automatic sending is earned for one message class only after 20 consecutive held messages were sent unchanged by you, with an explicit <code>/graduate</code> at a terminal. A single correction demotes the class.", "code"),
     ])
@@ -634,6 +652,7 @@ def guardrails_page():
     return page("Guardrails", body, 0, "guardrails.html")
 
 LIMITS = [
+    ("Shell commands are not sandboxed", "The path guard cannot see a Python command that builds its own file path, and the pack does not yet limit the network an agent&rsquo;s shell can reach. Claude Code&rsquo;s own sandbox would close both. It is planned as an opt-in, to be offered clearly during set-up once it has been piloted on Mac and Linux; on native Windows it needs WSL2."),
     ("Fictional data proves the plumbing, not the judgement", "Everything here ran on invented data. Real exports will have messier headers, duplicates, mixed date formats and currencies. Expect the first real ingest to need fixes."),
     ("Nothing has been approved by any company", "Processing real customer data with an AI model, and any automatic sending, need your company&rsquo;s written approval first. The compliance checklist is model-written and is not legal advice."),
     ("Nothing is really sent", "Everything outward is a draft or a parked write. Deliverability, bounce handling and the mail connector are untested against a real mailbox, and bounce and complaint detection is specified but not built."),
@@ -733,9 +752,9 @@ def profiles_only():
     r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=PACK, capture_output=True, text=True)
     COMMIT = r.stdout.strip() or "unknown"
     if not PROFILE_SAMPLES.is_file(): sys.exit(f"no {PROFILE_SAMPLES}: run showcase/examples/profile_samples.py first")
-    for rel, fn in (("profiles.html", profiles_page), ("index.html", index_page), ("setup.html", setup_page), ("improvements.html", improvements_page)):
+    for rel, fn in (("profiles.html", profiles_page), ("index.html", index_page), ("setup.html", setup_page), ("improvements.html", improvements_page), ("guardrails.html", guardrails_page), ("limits.html", limits_page)):
         CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn(), encoding="utf-8")
-    print(f"built the run-profiles page and 3 linking pages (pack commit {COMMIT})")
+    print(f"built the run-profiles page and 5 linking pages (pack commit {COMMIT})")
 
 def limits_page():
     items = "".join(f'<div class="card"><h3>{t}</h3><p>{d}</p></div>' for t, d in LIMITS)
