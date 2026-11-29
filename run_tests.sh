@@ -22,6 +22,10 @@ python3 tests/test_paths.py
 python3 tests/test_guard_default_deny.py
 python3 tests/test_path_guard.py
 python3 tests/test_path_guard_bash.py
+python3 tests/test_path_guard_allowlist.py  # control files closed to agents; reader agents write only their own folders
+python3 tests/test_link_gaps.py            # draft link check: outside links, images and web addresses in any spelling
+python3 tests/test_guard_proof.py          # hook-health gate: the path guard stamps, the scribe of a real run needs a fresh stamp
+python3 tests/test_clone_check.py          # clone_check.py: a fresh clone or fork is read for hooks, permissions, connectors, dependencies, workflows
 python3 tests/test_guard_check.py       # guard_check.py: wiring, canned hook calls, live-probe verdict (no model session)
 python3 tests/test_connector_lines.py
 python3 tests/test_skills_split.py        # skills that load only when used: the moved content is all there, every pointer resolves

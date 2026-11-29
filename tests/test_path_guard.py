@@ -6,6 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / ".claude/hooks/path_guard.py"
+sys.path.insert(0, str(ROOT / ".claude/hooks"))
+from path_guard import READER_WRITES, CONTROL_FILES
 fails = []
 def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail and not ok else ""))
@@ -39,14 +41,15 @@ check("a look-alike name is not the maintainer", run(abs_("scripts/x.py"), agent
 for agent in ("risk-sentinel", "adoption-monitor", "account-reviewer", "briefing-writer", "engagement-drafter", "send-gatekeeper", "systems-scribe", "general-purpose", "transcript-reader"):
     A = {"agent_type": agent, "agent_id": "x9"}
     check(f"{agent}: blocked on every protected path", all(run(abs_(p), **A)[0] == 2 for p in PROTECTED))
-    check(f"{agent}: allowed on run output", all(run(abs_(p), **A)[0] == 0 for p in OUTPUT))
+    own = [p for p in OUTPUT if not (agent in READER_WRITES) or any(p.startswith(r) for r in READER_WRITES[agent])]   # a reader writes its own folders only: tests/test_path_guard_allowlist.py
+    check(f"{agent}: allowed on run output" + (" (its own folders)" if agent in READER_WRITES else ""), all(run(abs_(p), **A)[0] == 0 for p in own))
 code, msg = run(abs_("scripts/validate.py"), agent_type="risk-sentinel", agent_id="x")
 check("the block message names the agent and the path and says who may change it", code == 2 and "risk-sentinel" in msg and "scripts/validate.py" in msg and "person" in msg, msg)
 check("agent_id without agent_type is blocked on protected paths, allowed on output", run(abs_("scripts/x.py"), agent_id="x")[0] == 2 and run(abs_("signals/x.jsonl"), agent_id="x")[0] == 0)
 check("a --agent session (agent_type, no agent_id) that is not the maintainer is blocked", run(abs_("config/x.json"), agent_type="risk-sentinel")[0] == 2)
 check("empty-string agent fields count as absent only when both are empty", run(abs_("scripts/x.py"), agent_type="", agent_id="")[0] == 0 and run(abs_("scripts/x.py"), agent_type="", agent_id="x")[0] == 2)
 # how the path is written
-A = {"agent_type": "risk-sentinel", "agent_id": "x"}
+A = {"agent_type": "engagement-drafter", "agent_id": "x"}
 check("relative path resolved against cwd", run("scripts/x.py", cwd=ROOT, **A)[0] == 2 and run("x.py", cwd=ROOT / "scripts", **A)[0] == 2 and run("x.jsonl", cwd=ROOT / "signals", **A)[0] == 0)
 check("dot-dot cannot walk out of an output directory into a protected one", run(abs_("signals/../scripts/x.py"), **A)[0] == 2 and run("../config/x.json", cwd=ROOT / "state", **A)[0] == 2)
 tmp = Path(tempfile.mkdtemp())
@@ -71,13 +74,13 @@ check("settings.json wires path_guard.py to Write, Edit and NotebookEdit", len(w
 check("the connector guard is still wired", any("guard.py" in c and "path_guard" not in c for _, c in hooks))
 mentioned = set()
 for f in (ROOT / ".claude/agents").glob("*.md"):
-    if f.stem == "system-maintainer": continue
+    if f.stem == "system-maintainer" or f.stem in READER_WRITES: continue      # readers: tests/test_path_guard_allowlist.py checks their write targets
     text = f.read_text(encoding="utf-8")
     tools = re.search(r"^tools:(.*)$", text, re.M).group(1)
     if re.search(r"\b(Write|Edit)\b", tools):
         for m in re.findall(r"`?((?:signals|state|drafts|decks|actions|data|reviews)/[\w./<>{}-]+)", text): mentioned.add((f.stem, m))
 _denied = {d[d.index("(") + 1:-1] for d in json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["deny"] if "*" not in d}   # named to be read, or to say "never write"
-leaks = [(a, m) for a, m in mentioned if m not in _denied and run(abs_(re.sub(r"<[^>]*>", "x", m)), agent_type=a, agent_id="z")[0] != 0]
+leaks = [(a, m) for a, m in mentioned if m not in _denied and re.sub(r"[.>]+$", "", m) not in CONTROL_FILES and run(abs_(re.sub(r"<[^>]*>", "x", m)), agent_type=a, agent_id="z")[0] != 0]
 check("every run-output path a writing agent's prompt names stays writable for that agent", not leaks and len(mentioned) > 10, str(leaks))
 # single files settings.json denies: the Write and Edit tools are refused for every agent by the hook too (settings.json alone is not live-tested), the person's main session is not
 _deny = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]

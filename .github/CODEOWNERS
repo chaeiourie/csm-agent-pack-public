@@ -1,0 +1,19 @@
+# Who must review a change to the files that decide what runs on a CSM's machine or what an agent may do.
+# GitHub applies this when branch protection requires a code owner's review. Setting it up is a repository setting, not a file:
+#   Settings > Branches > a rule for main > "Require a pull request before merging" > "Require review from Code Owners".
+# With a single maintainer, allow that person to bypass the rule, or the maintainer cannot merge their own pull requests.
+/.claude/                      @owner-login
+/config/permissions.json       @owner-login
+/config/do_not_contact.json    @owner-login
+/config/compliance.json        @owner-login
+/config/csm_identity.json      @owner-login
+/config/send_policy.json       @owner-login
+/plugin/                       @owner-login
+/scripts/clone_check.py        @owner-login
+/scripts/guard_check.py        @owner-login
+/scripts/guard_proof.py        @owner-login
+/requirements.txt              @owner-login
+/requirements.lock             @owner-login
+/.github/                      @owner-login
+/SECURITY.md                   @owner-login
+/CAVEATS.md                    @owner-login
