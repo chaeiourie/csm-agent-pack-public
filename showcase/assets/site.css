@@ -1,30 +1,30 @@
 /* CSM agent pack showcase. One stylesheet, no build step. */
-/* Palette: Dark Blue #1F2130, Beige #E1CCB1, Scallop Seashell #DC5318, Turquoise #06ACD3.
-   Text is dark blue on beige tints; orange and turquoise are accents. Where a palette colour
+/* Palette: Dark Blue #1F2130, Beige #E1CCB1, Orange #DC5318, Turquoise #06ACD3.
+   White base with dark blue text, headings and buttons; beige and turquoise are accents; orange marks negative states only. Where a palette colour
    is too light for small text on its surface, a darker shade of it is used (checked to WCAG AA). */
 :root {
   --navy: #1f2130; --beige: #e1ccb1; --orange: #dc5318; --turq: #06acd3;
-  --bg: #f8f1e7;
-  --surface: #fffaf3;
-  --surface-2: #efe3d0;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f5eee2;
   --ink: #1f2130;
   --ink-2: #4a4d5e;
   --muted: #655f55;
   --line: #e1ccb1;
-  --accent: #a83e0e;
+  --accent: #1f2130;
   --accent-ink: #ffffff;
-  --accent-soft: #fbe8db;
+  --accent-soft: #f1e7d6;
   --btn-bg: #1f2130;
   --btn-ink: #f3e6d3;
-  --red: #b4372f;
-  --red-soft: #f8e4e1;
+  --red: #b8430f;
+  --red-soft: #fbe8db;
   --amber: #8f5a00;
   --amber-soft: #fbefd6;
   --green: #2c7a4b;
   --green-soft: #e1f2e7;
   --blue: #0b6f8a;
   --blue-soft: #d8eef4;
-  --code-bg: #efe3d0;
+  --code-bg: #f5eee2;
   --shadow: 0 1px 2px rgba(31, 33, 48, .05), 0 4px 16px rgba(31, 33, 48, .07);
   --radius: 14px;
   --max: 1120px;
@@ -36,17 +36,17 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #1f2130; --surface: #272a3d; --surface-2: #30344a; --ink: #f3e9da; --ink-2: #e1ccb1;
-    --muted: #b9ae9e; --line: #3d4158; --accent: #f2845a; --accent-ink: #1f2130; --accent-soft: #3a2c33;
+    --muted: #b9ae9e; --line: #3d4158; --accent: #e1ccb1; --accent-ink: #1f2130; --accent-soft: #2f3350;
     --btn-bg: #e1ccb1; --btn-ink: #1f2130;
-    --red: #f08a80; --red-soft: #432529; --amber: #f0b955; --amber-soft: #3b3022; --green: #7fd29e; --green-soft: #213a36;
+    --red: #f2845a; --red-soft: #3a2c33; --amber: #f0b955; --amber-soft: #3b3022; --green: #7fd29e; --green-soft: #213a36;
     --blue: #8fd3e6; --blue-soft: #1c3447; --code-bg: #30344a; --shadow: none; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #1f2130; --surface: #272a3d; --surface-2: #30344a; --ink: #f3e9da; --ink-2: #e1ccb1;
-  --muted: #b9ae9e; --line: #3d4158; --accent: #f2845a; --accent-ink: #1f2130; --accent-soft: #3a2c33;
+  --muted: #b9ae9e; --line: #3d4158; --accent: #e1ccb1; --accent-ink: #1f2130; --accent-soft: #2f3350;
   --btn-bg: #e1ccb1; --btn-ink: #1f2130;
-  --red: #f08a80; --red-soft: #432529; --amber: #f0b955; --amber-soft: #3b3022; --green: #7fd29e; --green-soft: #213a36;
+  --red: #f2845a; --red-soft: #3a2c33; --amber: #f0b955; --amber-soft: #3b3022; --green: #7fd29e; --green-soft: #213a36;
   --blue: #8fd3e6; --blue-soft: #1c3447; --code-bg: #30344a; --shadow: none; color-scheme: dark;
 }
 
@@ -69,7 +69,7 @@ p { margin: 0 0 1em; }
 .site-head { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .site-head .wrap { display: flex; align-items: center; gap: 16px; min-height: 60px; flex-wrap: wrap; }
 .brand { font-family: var(--display); font-weight: 600; color: var(--ink); text-decoration: none; display: flex; gap: 10px; align-items: center; font-size: 1.05rem; }
-.brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--orange); display: grid; place-items: center; color: var(--navy); font-size: 14px; }
+.brand-mark { width: 28px; height: 28px; border-radius: 8px; background: var(--turq); display: grid; place-items: center; color: var(--navy); font-size: 14px; }
 .nav { display: flex; gap: 4px 18px; flex-wrap: wrap; margin-left: auto; font-size: .95rem; }
 .nav a { color: var(--ink-2); text-decoration: none; padding: 4px 0; }
 .nav a:hover, .nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; }
@@ -78,7 +78,7 @@ p { margin: 0 0 1em; }
 /* sections */
 section { padding: 56px 0; }
 section + section { border-top: 1px solid var(--line); }
-.eyebrow { font: 600 .78rem/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 12px; display: block; }
+.eyebrow { font: 600 .78rem/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: var(--blue); margin-bottom: 12px; display: block; }
 .lede { font-size: 1.15rem; color: var(--ink-2); max-width: 60ch; }
 .muted { color: var(--muted); }
 .small { font-size: .9rem; }
@@ -89,7 +89,7 @@ section + section { border-top: 1px solid var(--line); }
 .hero .lede { font-size: 1.25rem; }
 .cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-.btn.primary { background: var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-bg); box-shadow: inset 0 -3px 0 var(--orange); }
+.btn.primary { background: var(--btn-bg); color: var(--btn-ink); border-color: var(--btn-bg); box-shadow: inset 0 -3px 0 var(--turq); }
 .btn:hover { text-decoration: none; filter: brightness(1.05); }
 .notice { margin-top: 28px; padding: 12px 16px; border-radius: 10px; background: var(--amber-soft); color: var(--ink); font-size: .93rem; border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent); max-width: 760px; }
 
@@ -126,7 +126,7 @@ a.card:hover { border-color: var(--accent); }
 /* guardrails */
 .rails { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: 24px; }
 .rail { display: flex; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
-.rail .ico { flex: 0 0 34px; height: 34px; border-radius: 9px; background: var(--red-soft); color: var(--red); display: grid; place-items: center; font-size: 16px; }
+.rail .ico { flex: 0 0 34px; height: 34px; border-radius: 9px; background: var(--blue-soft); color: var(--blue); display: grid; place-items: center; font-size: 16px; }
 .rail h3 { font-size: 1.02rem; margin-bottom: .25em; }
 .rail p { margin: 0; font-size: .93rem; color: var(--ink-2); }
 .tag { display: inline-block; font-size: .72rem; font-weight: 600; padding: 2px 7px; border-radius: 6px; margin-left: 6px; vertical-align: 2px; }
@@ -224,7 +224,7 @@ details .inner ul { padding-left: 1.2em; }
 [hidden] { display: none !important; }
 .dg-top { padding: 28px 0 24px; border-top: 0; }
 .dg-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px; margin: 0 0 18px; }
-.dg-tile { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; text-decoration: none; color: inherit; border-top: 3px solid var(--orange); }
+.dg-tile { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; text-decoration: none; color: inherit; border-top: 3px solid var(--turq); }
 a.dg-tile:hover { border-color: var(--accent); }
 .dg-tile b { display: block; font: 600 1.9rem/1.1 var(--display); }
 .dg-tile span { font-size: .86rem; color: var(--muted); }
@@ -306,7 +306,7 @@ a.dg-tile:hover { border-color: var(--accent); }
 section[id$="-s"] { padding: 40px 0; }
 
 /* home: the two halves, and who the beta is for */
-.half { display: flex; flex-direction: column; gap: 0; border-top: 4px solid var(--orange); }
+.half { display: flex; flex-direction: column; gap: 0; border-top: 4px solid var(--turq); }
 .half.int { border-top-color: var(--turq); }
 .half h3 { font-size: 1.35rem; }
 .half p { font-size: .95rem; color: var(--ink-2); }
@@ -370,7 +370,7 @@ details.play summary { cursor: pointer; }
 .calc select { width: 13rem; }
 .calc input:focus-visible, .calc select:focus-visible { outline: 2px solid var(--turq); outline-offset: 1px; }
 .calc-out .stats { margin-top: 0; }
-.calc-net { font-size: .98rem; color: var(--ink); border-left: 4px solid var(--orange); padding: 4px 0 4px 12px; margin: 12px 0; }
+.calc-net { font-size: .98rem; color: var(--ink); border-left: 4px solid var(--turq); padding: 4px 0 4px 12px; margin: 12px 0; }
 
 /* Onboarding steps (start.html) */
 .onboard { list-style: none; margin: 0; padding: 0; counter-reset: none; }
