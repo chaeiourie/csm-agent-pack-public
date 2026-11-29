@@ -8,11 +8,11 @@ For a CSM who wants the detail behind the README. Nothing here is needed to use 
 |---|---|---|
 | Weekdays 05:20 | Health check by the system-maintainer (`/maintain`) | Its report |
 | Weekdays 06:40 | Daily scan (`/scan`): ingest, compute, three analysts, quiet-risk watch, rank, draft, verify, gatekeep, scribe | Digest, drafts, board, parked outbox |
-| Mondays 07:00, then 08:10 | The weekly brief is published; the weekly plan (`/scan weekly`) matches it to your accounts | `site/weekly.html` |
+| Your brief day (the demo's is Monday), at the time you gave in set-up, then the weekly plan | The weekly brief is published; the weekly plan (`/scan weekly`) matches it to your accounts | `site/weekly.html` |
 | Fridays 16:10 | Learning review of held messages (`/review`) | Proposed lessons, for you to accept |
 | 1st of the month | Renewal review for accounts inside 180 days of renewal | Gate status and risk band per account |
 
-All times are in your time zone (`config/company.json` `csm.timezone`). Nothing runs if `state/KILL_SWITCH` exists.
+All times are in your time zone (`config/company.json` `csm.timezone`); the brief's day and time are your set-up answer (`config/market.json` `brief.delivery`). Nothing runs if `state/KILL_SWITCH` exists.
 
 ### What the four statuses mean, in detail
 

@@ -1,5 +1,5 @@
 ---
-description: Run the scan - daily (the default), weekly (Monday plan) or renewals (monthly renewal review) - or preview what a scan would cost (plan). One entry point for the scheduled runs.
+description: Run the scan - daily (the default), weekly (the plan after your weekly brief) or renewals (monthly renewal review) - or preview what a scan would cost (plan). One entry point for the scheduled runs.
 argument-hint: [daily|weekly|renewals|plan|morning]
 ---
 Mode: $ARGUMENTS

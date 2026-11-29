@@ -1,5 +1,5 @@
 ---
-description: Monday plan after the weekly brief publishes - brief matches across the portfolio, expansion review, the week's actions, renewals at each gate. Monday 08:10 in your time zone (config/company.json csm.timezone).
+description: Weekly plan after the weekly brief publishes - brief matches across the portfolio, expansion review, the week's actions, renewals at each gate. Run it after your brief is ready: the slot is your set-up answer (config/market.json brief.delivery, in config/company.json csm.timezone); the demo's is Monday 07:30.
 ---
 Follow these steps in order. You do no arithmetic and you judge no account yourself.
 
