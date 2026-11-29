@@ -72,7 +72,7 @@ for agent in READERS:
     check(f"{agent}: has an agent file", f.is_file())
     if not f.is_file(): continue
     bad = []
-    for line in f.read_text().splitlines():
+    for line in f.read_text(encoding="utf-8").splitlines():
         if not re.search(r"\b[Ww]rite\b|\bwrite ONLY\b|\bsave\b", line) or re.search(r"never|n't|\bnot\b|\bno\b|only account_review|NOT|do not", line, re.I) and "write ONLY" not in line:
             continue
         for m in PATH.findall(line):
