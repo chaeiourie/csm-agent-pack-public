@@ -13,6 +13,10 @@ The pack runs in your own Claude Code. It reads customer data you give it, and i
 
 Read [docs/BEFORE_YOU_TRUST_A_CLONE.md](docs/BEFORE_YOU_TRUST_A_CLONE.md) and run `python3 scripts/clone_check.py` before you accept Claude Code's trust prompt. Install with `python3 -m pip install --require-hashes -r requirements.lock`.
 
+## If you run your own copy
+
+Copy `.github/CODEOWNERS.example` to `.github/CODEOWNERS`, put your own GitHub name in it, and turn on "Require review from Code Owners" for your main branch. Then a change to the hooks, settings, permissions, plugin or dependency files needs your review.
+
 ## Reporting a problem
 
 If you find a way past a guard, a leak of customer data, or a way a clone could be turned against its user:

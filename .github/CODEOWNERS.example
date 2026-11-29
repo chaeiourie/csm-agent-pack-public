@@ -1,0 +1,21 @@
+# EXAMPLE, not active: GitHub only reads a file named CODEOWNERS. To use it, copy this file to .github/CODEOWNERS and replace @your-github-name
+# with your own GitHub name (or a team, @your-org/your-team) in every line.
+# Who must review a change to the files that decide what runs on a CSM's machine or what an agent may do.
+# GitHub applies this when branch protection requires a code owner's review. Setting it up is a repository setting, not a file:
+#   Settings > Branches > a rule for main > "Require a pull request before merging" > "Require review from Code Owners".
+# With a single maintainer, allow that person to bypass the rule, or the maintainer cannot merge their own pull requests.
+/.claude/                      @your-github-name
+/config/permissions.json       @your-github-name
+/config/do_not_contact.json    @your-github-name
+/config/compliance.json        @your-github-name
+/config/csm_identity.json      @your-github-name
+/config/send_policy.json       @your-github-name
+/plugin/                       @your-github-name
+/scripts/clone_check.py        @your-github-name
+/scripts/guard_check.py        @your-github-name
+/scripts/guard_proof.py        @your-github-name
+/requirements.txt              @your-github-name
+/requirements.lock             @your-github-name
+/.github/                      @your-github-name
+/SECURITY.md                   @your-github-name
+/CAVEATS.md                    @your-github-name
