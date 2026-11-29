@@ -38,6 +38,7 @@ check("the showcase set-up page lists every source and field the guide lists (on
 import re
 norm = lambda s: re.sub(r"pack commit <code>[^<]*</code>", "pack commit", s)      # the build stamps the commit it ran on
 check("the committed showcase/setup.html equals the page the site build would write now (apart from the commit stamp)", norm((ROOT / "showcase/setup.html").read_text(encoding="utf-8")) == norm(page))
+check("no page of the showcase site carries a 'Built from pack commit' stamp", not [str(f) for f in (ROOT / "showcase").rglob("*.html") if "pack commit" in f.read_text(encoding="utf-8")] and "pack commit" not in page)
 
 # the optional-field report
 before = hashlib.sha256(b"".join(p.read_bytes() for p in sorted((ROOT / "config").glob("*.json")))).hexdigest()
