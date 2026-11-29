@@ -13,7 +13,7 @@ Every claim comes with its source, record and date. A script does all the counti
 
 ## Start here
 
-1. Clone this folder and install what it needs: `python3 -m pip install -r requirements.txt` (on Windows the command is `python` or `py`).
+1. Clone this folder and install what it needs: `python3 -m pip install -r requirements.txt` (on Windows the command is `python` or `py`). For a clone you did not make yourself, install from the hash-checked lock instead, `python3 -m pip install --require-hashes -r requirements.lock`, and first run `python3 scripts/clone_check.py` and read [docs/BEFORE_YOU_TRUST_A_CLONE.md](docs/BEFORE_YOU_TRUST_A_CLONE.md) before you accept Claude Code's trust prompt.
 2. Check the machine: `python3 scripts/doctor.py`. It says in plain words what is missing and the one line that fixes it. It changes nothing.
 3. Open the folder in Claude Code and say `/setup` (about 30 minutes, can be resumed), or `/start` with one customer list for a first board in minutes. Until then you are looking at a fictional demo company.
 

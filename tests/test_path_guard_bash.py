@@ -17,7 +17,7 @@ def run(cmd, cwd=None, raw=None, **agent):
     r = subprocess.run([sys.executable, str(HOOK)], input=payload, capture_output=True, text=True)
     return r.returncode, r.stderr
 
-A = {"agent_type": "risk-sentinel", "agent_id": "x1"}
+A = {"agent_type": "engagement-drafter", "agent_id": "x1"}
 M = {"agent_type": "system-maintainer", "agent_id": "m1"}
 
 # Each of these changes a protected path (relative to the repo root) in a different way.
@@ -109,7 +109,7 @@ check("a path outside the repository is not protected", run("echo x > " + str(Pa
 
 # The message says what was blocked, why, and what to do.
 code, msg = run("echo x > config/permissions.json", **A)
-check("the block message names the agent, the command and the path, and says a person decides", code == 2 and "risk-sentinel" in msg and "config/permissions.json" in msg and "person" in msg and "Bash" in msg, msg)
+check("the block message names the agent, the command and the path, and says a person decides", code == 2 and "engagement-drafter" in msg and "config/permissions.json" in msg and "person" in msg and "Bash" in msg, msg)
 code, msg = run("rm $TARGET", **A)
 check("an unresolvable target says so and asks for the path in full", code == 2 and "cannot be resolved" in msg and "full" in msg, msg)
 

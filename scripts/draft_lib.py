@@ -608,10 +608,31 @@ def leak_check(text, aid):
     low = text.lower()
     return sorted({f"'{t}' ({why})" for t, why in other_account_terms(aid).items() if t and re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", low)})
 
+# Link and address gaps closed on 29 Nov 2026 (a draft is the one place customer data legitimately leaves; a link, image or address to an outside host
+# is how it would leak). Beyond http(s) URLs, these are also findings: another scheme (ftp:, data:, javascript:, mailto: ...), a protocol-relative
+# //host/path, HTML markup or a markdown image, a bare domain with a path or query (evil.example/x?d=...), a bare domain under a common top-level domain
+# that is not the customer's own site or a configured resource, a known link shortener, and a query string, fragment or login part on the customer's
+# own site. Plain-text drafts have no markup, so any HTML tag is a finding. A bare domain is a pattern match: a word the pattern cannot tell from a
+# domain still needs the verifier's eye (CAVEATS.md, link check line).
+ODD_SCHEME = re.compile(r"(?<![A-Za-z0-9+.-])(?:ftps?|sftp|file|data|javascript|vbscript|mailto|wss?)\s*:(?!\s)", re.I)
+PROTO_REL = re.compile(r"(?<![:\w/.])//[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?=[/?#\s\"')\]>]|$)")
+HTML_TAG = re.compile(r"<\s*/?\s*(?:img|a|iframe|script|link|form|object|embed|source|video|audio|svg|style|meta|base|input|button)\b", re.I)
+MD_IMAGE = re.compile(r"!\[[^\]]*\]\(")
+RESERVED_TLD = ["example", "test", "invalid", "local"]                                # the demo data's domains end in .example
+COMMON_TLD = ("com net org io co ai app dev xyz info biz me ly gl to cc tk ml ga cf gq top site online link click page cloud tech store shop live "
+              "ru cn us uk de fr jp sg au in br nl se no fi dk es it pl ch at be ie nz za kr hk tw mx ar il ae sa tr ua").split()
+SHORTENERS = ("bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly", "rebrand.ly", "cutt.ly", "shorturl.at", "rb.gy", "t.ly", "lnkd.in")
+BARE = re.compile(r"(?<![\w@.-])((?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+([A-Za-z]{2,24}))(?::\d+)?([/?#][^\s<>\"')\]]*)?(?![\w-])")
+
+def _host_of(u):
+    return re.sub(r"^https?://(www\.)?", "", u.strip(), flags=re.I).split("/")[0].split("?")[0].split("#")[0].lower()
+
 def link_check(text, aid, cfg=None):
     cfg = cfg or company(); a = load_json(f"data/accounts/{aid}.json") or {}
     res = {r["url"]: r for r in resources()["resources"] if r.get("url")}
     host = re.sub(r"^https?://(www\.)?", "", a.get("website") or "").strip("/").lower()
+    csm_domain = str((cfg.get("csm") or {}).get("email") or "").lower().rpartition("@")[2]      # the CSM's own company domain may be named
+    known_hosts = ({host} if host else set()) | {_host_of(u) for u in res} | ({csm_domain} if csm_domain else set())
     bad = []
     for u in URL.findall(text):
         u = u.rstrip(".,;")
@@ -619,10 +640,22 @@ def link_check(text, aid, cfg=None):
         if r:
             if r.get("broken"): bad.append(f"{u}: marked broken in config/resources.json")
             elif r.get("dummy") and cfg.get("profile") != "dummy": bad.append(f"{u}: a placeholder link; replace it in config/resources.json with the real URL")
-        elif host and re.match(r"https?://(www\.)?" + re.escape(host) + r"(/|$)", u.lower()): pass
+        elif host and re.match(r"https?://(www\.)?" + re.escape(host) + r"(/|$)", u.lower()):
+            if re.search(r"[?#]", u): bad.append(f"{u}: a link on the customer's own site may not carry a query string or fragment")
         else: bad.append(f"{u}: not in config/resources.json and not on the customer's own site")
     if re.search(r"\]\(https?://", text) or re.search(r"(?<![/\w.])(www\.|bit\.ly)", text): bad.append("a link is not written out in full")
-    return bad
+    for m in ODD_SCHEME.finditer(text): bad.append(f"'{m.group(0).strip()}' is a link scheme a customer draft may not use")
+    for m in PROTO_REL.finditer(text): bad.append(f"{m.group(0)}: a protocol-relative link")
+    if HTML_TAG.search(text): bad.append("HTML markup in a plain-text draft")
+    if MD_IMAGE.search(text): bad.append("an image (a draft carries no images)")
+    rest = EMAIL.sub(" ", URL.sub(" ", text))                                        # addresses are D15's; full URLs are checked above
+    for m in BARE.finditer(rest):
+        name, tld, tail = m.group(1).lower(), m.group(2).lower(), m.group(3)
+        if name in known_hosts or name.removeprefix("www.") in known_hosts: continue
+        if name in SHORTENERS: bad.append(f"{name}: a link shortener")
+        elif tail and not re.fullmatch(r"[./]*", tail) and tld in COMMON_TLD + RESERVED_TLD: bad.append(f"{name}{tail}: a link not in config/resources.json and not on the customer's own site, written without https://")
+        elif not tail and tld in COMMON_TLD + RESERVED_TLD and name.count(".") <= 3 and not re.fullmatch(r"(?:[a-z]\.)+[a-z]+", name): bad.append(f"{name}: a web address not in config/resources.json and not the customer's own site")
+    return sorted(set(bad), key=bad.index)
 
 def do_not_contact(email, aid):
     d = load_json("config/do_not_contact.json") or {}

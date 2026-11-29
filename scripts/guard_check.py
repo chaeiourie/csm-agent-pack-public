@@ -13,7 +13,7 @@ carries the connector and path guards as plugin hooks, which do run there. This 
 
 Exit 0: nothing found wrong (a NOTE about the plugin is not a failure). Exit 1: a guard is missing or the live probe saw none. Exit 2: the live probe could not decide.
 """
-import json, os, re, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from common import ROOT
 
@@ -32,6 +32,15 @@ def wiring(settings):
     for script in sorted({s for _, s in WANT}):
         if not (HOOKS / script).is_file(): out.append(f".claude/hooks/{script} is missing")
     return out
+
+def command_findings(settings):
+    """Every hook command starts with `python3`. Where that command does not exist (a Windows machine that only has `python` or `py`), Claude Code cannot
+    start the hook, a hook that cannot start does not block (its docs: only exit code 2 blocks), and every guard is silently off."""
+    cmds = [h.get("command", "") for g in (settings.get("hooks") or {}).get("PreToolUse") or [] for h in g.get("hooks", [])]
+    if any(c.lstrip().startswith("python3") for c in cmds) and not shutil.which("python3"):
+        return ["the hooks call `python3` and no `python3` command was found on this machine's PATH, so Claude Code cannot start them and every guard is off "
+                "(on Windows install Python from python.org and tick 'add to PATH', then check `python3 --version` in the same terminal)"]
+    return []
 
 def run_hook(script, payload, cwd=None):
     r = subprocess.run([sys.executable, str(HOOKS / script)], input=json.dumps(payload), capture_output=True, text=True, cwd=cwd or ROOT,
@@ -87,9 +96,13 @@ def main():
     problems = []
     sj = ROOT / ".claude/settings.json"
     problems += wiring(json.loads(sj.read_text(encoding="utf-8"))) if sj.is_file() else [".claude/settings.json is missing"]
+    if sj.is_file(): problems += command_findings(json.loads(sj.read_text(encoding="utf-8")))
     problems += direct_calls()
     for p in problems: print(f"NOT ACTIVE: {p}")
     for p in plugin_findings(): print(f"NOTE: {p}")
+    import guard_proof
+    why = guard_proof.problem()
+    print("NOTE: " + ("a guard hook has run here in the last 10 minutes (the scribe of a real run needs this)." if why is None else f"{why}. The scribe of a real run needs a guard hook to have run in the last 10 minutes; it does so on any Bash or file-write call in a session where the hooks are active."))
     if not problems: print("Wiring and hook code look right in this folder (offline check; it cannot show that Claude Code runs the hooks).")
     print("Hooks in .claude/settings.json run only in a trusted folder. A cloud session, or a headless run that ignores saved trust, runs "
           "none of them and says nothing. Run with --live in the session you will really use.")

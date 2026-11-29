@@ -369,6 +369,10 @@ def main():
                      "  The SubagentStop hook records each agent call; if hooks are not active in this session, record by hand: python3 scripts/run_cost.py record --agent <name> --model <model> --tokens <n> --seconds <s> [--accounts <k>]\n"
                      "  (use the figures each call reported; if a call reported none, record 0 and say so in the summary). Then run python3 scripts/scribe.py again.")
     queue, writes, skipped, notes, risk = build(cfg, now, perms); dummy = cfg.get("profile") == "dummy" or perms.get("profile") == "dummy"
+    if not dummy and "--dry" not in sys.argv and "--plan" not in sys.argv:      # a real run writes only while a guard hook has shown it is alive (scripts/guard_proof.py)
+        import guard_proof
+        why = guard_proof.problem()
+        if why: sys.exit(guard_proof.stop_message(why))
     cap = min(cfg["writes"]["max_per_run"], perms["limits"]["writes_per_run"])
     records = [x for x in writes if is_record(x)]      # the limit is on system-of-record writes
     if "--plan" in sys.argv: return plan_report(cfg, now, perms, writes, skipped, cap)

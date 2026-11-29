@@ -68,6 +68,8 @@ python3 scripts/render_playbook.py <play> | --list   a playbook with the company
 python3 scripts/check_playbooks.py          every play named in config has a file, and every file has the same headings
 python3 scripts/check_links.py <draft.md> [--account <id>]   a link in a draft must be in config/resources.json (an entry with no link yet is not offered)
 python3 scripts/guard_check.py [--live]   are the guards active HERE: wiring, hooks on canned calls, and with --live one short real session (own account) that tries a blocked write from a subagent; NOT ACTIVE means do not run the scan in this session
+python3 scripts/guard_proof.py [--minutes <n>]   has a guard hook run in this folder in the last 10 minutes (state/guard_heartbeat.json); the scribe of a real run asks the same; STOP means open the folder in Claude Code and accept trust, or install the plugin
+python3 scripts/clone_check.py [--list]   read before you trust a clone or fork: hooks, permissions, connectors, dependency files and workflows against what the pack ships; read-only, offline; exit 1 lists what to read
 python3 scripts/package_plugin.py [dir]     agents, skills and commands as a Claude Code plugin in dist/
 python3 scripts/generate_brief_pack.py [dir]   base inbox + 24 fictional accounts built around a stored brief (never data/inbox)
 python3 scripts/fact_sheet.py --account <id>   the only source of figures for a draft
