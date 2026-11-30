@@ -17,6 +17,8 @@ Every claim comes with its source, record and date. A script does all the counti
 2. Check the machine: `python3 scripts/doctor.py`. It says in plain words what is missing and the one line that fixes it. It changes nothing.
 3. Open the folder in Claude Code and say `/setup` (about 30 minutes, can be resumed), or `/start` with one customer list for a first board in minutes. Until then you are looking at a fictional demo company.
 
+Personal notes for Claude about how you work (not about customers' data) can go in a file named `CLAUDE.local.md` in this folder. Git ignores it, so it stays on your machine.
+
 Dates, names and currencies from any country are handled: `03/04/2026` is settled from your data or your answer, never guessed silently; Japanese, Arabic, Cyrillic and accented names match correctly; mixed currencies are never added together.
 
 ## Decks the agents draft

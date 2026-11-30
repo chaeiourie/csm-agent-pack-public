@@ -1,5 +1,6 @@
 ---
 description: CSM only. Adopt one of the gatekeeper's proposed lessons.
+disable-model-invocation: true
 argument-hint: <proposal number>
 ---
 Proposal: $ARGUMENTS

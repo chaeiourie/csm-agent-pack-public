@@ -22,6 +22,12 @@ check(f"every command file has a description ({len(files)} files)", not no_desc,
 check("every old command still exists, so the old names keep working", all(n in files for n in OLD), str([n for n in OLD if n not in files]))
 check("the five entry points and the two new commands exist", all(n in files for n in ENTRY + ["why", "start"]))
 
+# commands only the CSM may start: the model must not start them itself (graduating a class, accepting a lesson, set-up, connecting data)
+CSM_ONLY = ["accept-lesson", "graduate", "review", "setup", "connect", "start", "profile", "feedback", "tune-status"]
+check("CSM-only commands carry disable-model-invocation, so the model cannot start them on its own",
+      all(front(files[n]).get("disable-model-invocation", "").strip() == "true" for n in CSM_ONLY), str([n for n in CSM_ONLY if front(files[n]).get("disable-model-invocation", "").strip() != "true"]))
+check("the scan, prep and report commands stay available to the model", not any("disable-model-invocation" in front(files[n]) for n in ["scan", "prep", "today", "why"] if n in files))
+
 missing = []
 for n, t in files.items():
     for line in t.splitlines():

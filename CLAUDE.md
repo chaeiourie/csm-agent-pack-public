@@ -8,12 +8,11 @@ Read CAVEATS.md before changing how anything outward-facing behaves.
 
 ## First message of a session: is this still the demo?
 Before anything else on the CSM's first message of a session, run `python3 scripts/setup_interview.py greet`.
-If it prints GREET, show the lines after it as they are (this copy is still the demo; /setup is about 30
-minutes of questions and can be resumed; files you connect are extra, 10 to 20 minutes each; or a quick start: their own board from one customer list in minutes, before the full set-up; or explore the demo first) and ask which they want. Record the choice with
+If it prints GREET, show the lines after it as they are and ask which they want. Record the choice with
 `python3 scripts/setup_interview.py choose setup`, `choose quick` or `choose demo`, then go on: setup starts /setup;
-quick asks for the one customer list file and follows the quick start in .claude/commands/start.md;
-demo answers what they asked. If it prints RESUME (set-up was started and not finished), show the line after it
-once, then answer what they asked. If it prints NO GREETING, say nothing about set-up. Never offer it twice.
+quick start asks for the one customer list file and follows .claude/commands/start.md; demo answers what they asked.
+If it prints RESUME (set-up was started and not finished), show the line after it once, then answer what they
+asked. If it prints NO GREETING, say nothing about set-up. Never offer it twice.
 
 ## Never
 1. Never send, reply to or forward an email unless you are the systems-scribe
