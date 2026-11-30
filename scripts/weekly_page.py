@@ -273,6 +273,17 @@ a{color:var(--accent)}
 .rest{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);font-size:15px}
 .rest td:nth-child(2){white-space:nowrap}.rest th,.rest td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
 @media (max-width:640px){.rest thead{display:none}.rest,.rest tbody,.rest tr,.rest td{display:block;width:100%}.rest tr{padding:8px 4px;border-bottom:1px solid var(--line)}.rest td{border:0;padding:2px 10px}.rest td::before{content:attr(data-l) ": ";color:var(--muted);font-size:13px}}
+/* Stuey look (30 Nov 2026), CSS only: navy header panel, rounded type, turquoise markers, soft panels. Delete this block to go back. */
+h1,h2,h3{font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+header{background:#1f2130;color:#f3e9da;border-radius:20px;padding:26px 28px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-90px;bottom:-130px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(6,172,211,.28),transparent 65%);pointer-events:none}
+header .chip{color:#e1ccb1;border-color:rgba(225,204,177,.45);background:transparent}header h1{color:#fff;font-size:clamp(26px,4.4vw,36px)}header .muted{color:#e1ccb1}header p{position:relative;z-index:1}
+section>h2{padding-left:12px;border-left:4px solid #06acd3}
+.acct,.cards>li,.rest{box-shadow:0 8px 28px rgba(31,33,48,.07)}.acct,.cards>li{border-radius:16px}.rest{border-radius:14px;border-collapse:separate;border-spacing:0;overflow:hidden}
+.rest th{background:#f5eee2;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.bcard{border-left-color:#06acd3;border-radius:12px}
+.badge.red::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;background:#dc5318;transform:rotate(45deg)}
+@media (prefers-color-scheme:dark){header{background:#171925;border:1px solid #3d4158}.acct,.cards>li,.rest{box-shadow:none}.rest th{background:#30344a}}
 </style></head><body><main>
 <header><h1>This week <span class="muted">as of __DAY__</span> __FICTIONAL__</h1><p class="muted">One page: who to look at first and why. Nothing here is sent to anyone.</p></header>
 <section aria-labelledby="h-a"><h2 id="h-a">This week, in order</h2><p class="muted">Ordered by what needs doing first, not by status: a green account can rank high because its renewal is near.</p>__ORDER__</section>
