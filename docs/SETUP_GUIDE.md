@@ -24,6 +24,7 @@ Weekly market brief: the text step is OFF until you add your own key.
   Every week the brief checks your competitors' public news and pages and builds the cards your agents match to your accounts. That part always runs and needs no key.
   An optional extra step lets Claude write the card and headline wording. Without it the brief uses plain standard wording, which still works. It is off, and it stays off, until you add a key from your own Claude account.
   If you turn it on, the cost goes to your own Claude account (capped at the monthly amount in config/market.json, 5 USD unless you change it). Nothing is ever charged to anyone else.
+  To turn it on you need your own copy of this repository on GitHub (a clone you pushed there): the weekly job runs in GitHub Actions, which a plugin-only folder does not have. A plugin-only folder keeps the standard wording, and nothing else is lost.
   To turn it on: in your own copy of this repository on GitHub, open Settings, Secrets and variables, Actions, New repository secret, name it MODEL_API_KEY and paste your key there. Never paste a key into this chat or into a file in the repository.
   To turn it off again: delete that secret. Details: docs/WEEKLY_BRIEF_KEY.md.
 ```

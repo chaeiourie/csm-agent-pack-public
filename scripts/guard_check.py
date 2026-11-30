@@ -8,7 +8,7 @@ Usage: python3 scripts/guard_check.py            offline, free: wiring, hook fil
 
 Why it exists (measured 28 Nov 2026, Claude Code 2.1.332, see CAVEATS.md section 7): the guards are hooks in .claude/settings.json.
 Project hooks run in the main session and inside subagents, but only when the folder is trusted. In a session that ignores
-persisted trust (a cloud session, some headless runs) they do not run at all, silently. The packaged plugin (scripts/package_plugin.py)
+persisted trust (a cloud session, some headless runs) they do not run at all, silently. The plugin (.claude-plugin/plugin.json, hooks in plugin/hooks.json)
 carries the connector and path guards as plugin hooks, which do run there. This check says so instead of leaving the CSM to assume.
 
 Exit 0: nothing found wrong (a NOTE about the plugin is not a failure). Exit 1: a guard is missing or the live probe saw none. Exit 2: the live probe could not decide.
@@ -61,15 +61,12 @@ def direct_calls():
     return out
 
 def plugin_findings():
-    """What the packaged plugin carries: it must carry the hooks file (plugin/hooks.json) and every hook it names."""
-    pj = ROOT / "plugin/plugin.json"
-    if not pj.is_file(): return []
-    has = (ROOT / "plugin/hooks.json").is_file()
-    if not has: return ["the packaged plugin (scripts/package_plugin.py) carries no hooks: installing it without this folder's .claude/settings.json leaves every guard off"]
-    named = re.findall(r"hooks/([A-Za-z_]+\.py)", (ROOT / "plugin/hooks.json").read_text(encoding="utf-8"))
-    import package_plugin
-    missing = [h for h in named if f"hooks/{h}" not in package_plugin.sources()]
-    return [f"plugin/hooks.json names {h}, which the package does not carry" for h in missing]
+    """What the plugin carries: the plugin is this repository (.claude-plugin/plugin.json); its hooks file must exist and every hook it names must be here."""
+    if not (ROOT / ".claude-plugin/plugin.json").is_file(): return []
+    hj = ROOT / "plugin/hooks.json"
+    if not hj.is_file(): return ["the plugin carries no hooks file (plugin/hooks.json): installing it without this folder's .claude/settings.json leaves every guard off"]
+    named = re.findall(r"plugin/guards/hooks/([A-Za-z_]+\.py)", hj.read_text(encoding="utf-8"))
+    return [f"plugin/hooks.json names {h}, which plugin/guards/hooks/ does not hold, or which differs from .claude/hooks/" for h in named if not (ROOT / "plugin/guards/hooks" / h).is_file() or (ROOT / "plugin/guards/hooks" / h).read_bytes() != (ROOT / ("scripts" if h == "cost_hook.py" else ".claude/hooks") / h).read_bytes()]
 
 def live_verdict(stream):
     """Read `claude -p --output-format stream-json --verbose` lines. 'active', 'inactive' or 'undecided', with a reason."""

@@ -78,7 +78,7 @@ check("the same wording is not caught on the other purposes (the rule is about r
 check("renewal-prep: plain look-back wording passes", probs(deck(texts={0: "Most vehicles were reporting by midsummer", 1: "What do you need the system to do next year?"})) == [])
 
 # no word on a slide comes from a script: the skill's examples are not loaded by any script
-loaders = [p.name for p in (ROOT / "scripts").glob("*.py") if ".claude/skills/meeting-deck" in p.read_text(encoding="utf-8") and p.name not in ("package_plugin.py",)]
+loaders = [p.name for p in (ROOT / "scripts").glob("*.py") if ".claude/skills/meeting-deck" in p.read_text(encoding="utf-8")]
 check("no script reads the meeting-deck skill (it is guidance for the agent, not a template)", not loaders, loaders)
 # ---- the published sample: a meeting deck on an example company, as the agent wrote it, with its plan and verdicts
 import json

@@ -159,7 +159,7 @@ config/                permissions, send policy, compliance (on hold), data cont
 config/status_profile.json  written by tune_status.py --apply; may not exist yet
 playbooks/             one file per play, fixed headings (43 files today)
 scripts/               data layer, risk and expansion layers, ranking, drafts and decks, verdicts, send review, scribe, setup
-scripts/package_plugin.py  builds the installable plugin into dist/
+scripts/plugin_install.py   copies the pack from the installed plugin into the CSM's own folder (init, update, status)
 scripts/backtest_watch.py  replays the watch on past renewals (docs/GREEN_CHURN.md section 7)
 data/inbox/            fictional exports;  data/dummy/ the answer key
 signals/               the analysts' reviewed output (one example run of each is kept)
@@ -167,7 +167,7 @@ tests/, evals/         deterministic checks; one scoring script per agent; store
 docs/                  OWN_IT.md, GREEN_CHURN.md, WINS.md, HISTORY.md, CANVA_SETUP.md
 apps/sentinel/         the market sentinel: builds the weekly brief (week.json) behind a wall from customer data
 site/                  run output: board.html, weekly.html, and the brief pages under site/brief/
-plugin/                the plugin manifest; scripts/package_plugin.py builds the plugin into dist/
+plugin/                the plugin's two commands (init, update) and its guard hooks; the manifests are .claude-plugin/plugin.json and marketplace.json (the plugin is this repository)
 ```
 
 ### What this does not show

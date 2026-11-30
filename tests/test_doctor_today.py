@@ -36,6 +36,14 @@ readme = (ROOT / "README.md").read_text(encoding="utf-8")
 check("README has Start here with install and doctor before the deck gallery", "## Start here" in readme and readme.index("## Start here") < readme.index("## Decks the agents draft") and "scripts/doctor.py" in readme and "pip install -r requirements.txt" in readme)
 check("the command reference lists doctor.py", "scripts/doctor.py" in (ROOT / ".claude/skills/command-reference/SKILL.md").read_text(encoding="utf-8"))
 
+# a folder set up from the plugin (state/plugin_install.json): doctor says so, says there are no tests, and the missing-file fix is /csm-agent-pack:update
+import tempfile, json as _json
+pf = Path(tempfile.mkdtemp()); (pf / "state").mkdir(); (pf / "state/plugin_install.json").write_text(_json.dumps({"version": "9.9.9", "files": {}}), encoding="utf-8")
+pl = doctor.checks(version=(3, 12, 1), system="Linux", have=lambda m: True, root=str(pf))
+check("a plugin folder is named, with its pack version, and told it holds no tests", any(l == doctor.OK and "plugin" in w and "9.9.9" in w for l, w, f in pl) and any(l == doctor.WARN and "no tests" in w for l, w, f in pl), pl)
+check("a plugin folder with no company.json is told to run /csm-agent-pack:update, not git checkout", any(l == doctor.FAIL and "/csm-agent-pack:update" in f and "git checkout" not in f for l, w, f in pl), pl)
+check("a clone is not told anything about the plugin", not any("plugin" in w for l, w, f in good))
+
 # /today: one line per ticket
 import today
 rows = [{"ticket": "t1", "class_key": "a/v1/en", "gatekeeper_verdict": "hold", "flags": ["C3 not judged"], "csm_decision": None},

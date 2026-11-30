@@ -16,15 +16,16 @@ from common import ROOT
 
 # What the pack ships. A new hook or permission is added here, with a test, when it is added to the pack (tests/test_clone_check.py runs this on the pack itself).
 HOOK = re.compile(r'^python3 "(?:\$CLAUDE_PROJECT_DIR|\$\{CLAUDE_PLUGIN_ROOT\})/(?:\.claude/hooks|hooks|scripts)/(?:guard|path_guard|audit_log|cost_hook)\.py"$')
-# The packaged plugin carries exactly three hooks: the connector guard, the path guard and the cost counter (no audit log).
-PLUGIN_HOOK = re.compile(r'^python3 "\$\{CLAUDE_PLUGIN_ROOT\}/hooks/(?:guard|path_guard|cost_hook)\.py"$')
+# The plugin carries exactly three hooks: the connector guard, the path guard and the cost counter (no audit log), run from copies under plugin/guards/hooks.
+PLUGIN_HOOK = re.compile(r'^python3 "\$\{CLAUDE_PLUGIN_ROOT\}/plugin/guards/hooks/(?:guard|path_guard|cost_hook)\.py"$')
 SETTINGS_KEYS = {"permissions", "hooks"}
 PERMISSION_KEYS = {"deny", "ask", "allow"}
 ALLOW = {"Bash(python3 scripts/*)", "Bash(python3 tests/*)", "Bash(python3 -m pytest*)", "Bash(git status*)", "Bash(git diff*)", "Bash(git add*)", "Bash(git commit*)"}
 RISKY = re.compile(r"curl|wget|\bnc\b|ncat|netcat|ssh|scp|sudo|\bsh\b|bash -c|eval|base64|powershell|Invoke-|pip install|npm |npx|http", re.I)
 NETWORK_IMPORT = re.compile(r"^\s*(?:import|from)\s+(?:socket|urllib|http|requests|ftplib|smtplib|telnetlib|xmlrpc|asyncio|ssl|websockets?|aiohttp|httpx)\b", re.M)
 CODE_RUN = re.compile(r"\b(?:subprocess|os\.system|os\.popen|os\.exec\w*|eval\(|exec\(|__import__|importlib|pickle|marshal|ctypes)\b")
-HOOK_FILES = (".claude/hooks/guard.py", ".claude/hooks/path_guard.py", ".claude/hooks/audit_log.py", ".claude/hooks/bash_check.py", "scripts/cost_hook.py")
+HOOK_FILES = (".claude/hooks/guard.py", ".claude/hooks/path_guard.py", ".claude/hooks/audit_log.py", ".claude/hooks/bash_check.py", "scripts/cost_hook.py",
+              "plugin/guards/hooks/guard.py", "plugin/guards/hooks/path_guard.py", "plugin/guards/hooks/bash_check.py", "plugin/guards/hooks/cost_hook.py")
 
 def load(rel):
     p = ROOT / rel
@@ -67,6 +68,32 @@ def plugin_findings(listing):
     for event, matcher, typ, cmd in hook_commands(h):
         if listing: print(f"  hook  plugin/hooks.json  {event} [{matcher}] {typ}: {cmd}")
         if typ != "command" or not PLUGIN_HOOK.match(cmd): out.append(f"plugin/hooks.json: a {event} hook runs something the pack does not ship: {cmd}")
+    return out
+
+PLUGIN_KEYS = {"$schema", "name", "displayName", "version", "description", "author", "homepage", "repository", "license", "keywords", "metadata", "commands", "hooks"}
+
+def plugin_manifest_findings(listing):
+    """The plugin is this repository, so a fork's manifest decides what Claude Code loads at install. It may load the two plugin commands and the guard hooks file, nothing else."""
+    out = []
+    for rel in ("hooks/hooks.json", ".mcp.json", "settings.json", "agents", "skills", "commands", "bin", "monitors", "workflows", "output-styles"):
+        if (ROOT / rel).exists(): out.append(f"{rel} sits at the repository root, which is the plugin root: Claude Code would load it when the plugin is installed")
+    for h, orig in (("guard.py", ".claude/hooks"), ("path_guard.py", ".claude/hooks"), ("bash_check.py", ".claude/hooks"), ("cost_hook.py", "scripts")):
+        a, b = ROOT / "plugin/guards/hooks" / h, ROOT / orig / h
+        if a.is_file() and b.is_file() and a.read_bytes() != b.read_bytes(): out.append(f"plugin/guards/hooks/{h} is not the same file as {orig}/{h}: the plugin would run a different hook than the folder's own")
+    m = load(".claude-plugin/plugin.json")
+    if m is None: return out
+    if m == "unreadable" or not isinstance(m, dict): return out + [".claude-plugin/plugin.json cannot be read"]
+    if listing: print(f"  plugin .claude-plugin/plugin.json  commands {m.get('commands')} hooks {m.get('hooks')}")
+    for k in sorted(set(m) - PLUGIN_KEYS): out.append(f".claude-plugin/plugin.json sets '{k}', which the pack's plugin does not use (it can load code or servers)")
+    if m.get("hooks") != "./plugin/hooks.json": out.append(f".claude-plugin/plugin.json loads hooks from {m.get('hooks')!r}, not ./plugin/hooks.json")
+    if m.get("commands") != ["./plugin/commands"]: out.append(f".claude-plugin/plugin.json loads commands from {m.get('commands')!r}, not ['./plugin/commands']")
+    mk = load(".claude-plugin/marketplace.json")
+    if isinstance(mk, dict):
+        for pl in mk.get("plugins") or []:
+            if listing: print(f"  plugin .claude-plugin/marketplace.json  {pl.get('name')} from {pl.get('source')}")
+            if pl.get("source") not in ("./", "."): out.append(f".claude-plugin/marketplace.json lists plugin '{pl.get('name')}' from {pl.get('source')!r}: the pack's marketplace offers only this repository")
+            if set(pl) & {"hooks", "mcpServers", "commands", "agents", "skills", "lspServers", "settings"}: out.append(f".claude-plugin/marketplace.json entry '{pl.get('name')}' adds components of its own")
+    elif mk == "unreadable": out.append(".claude-plugin/marketplace.json cannot be read")
     return out
 
 def mcp_findings(listing):
@@ -123,7 +150,7 @@ def workflow_findings():
 def run(listing=False):
     out = []
     for rel in (".claude/settings.json", ".claude/settings.local.json"): out += settings_findings(rel, listing)
-    out += plugin_findings(listing) + mcp_findings(listing) + hook_code_findings() + dependency_findings() + workflow_findings()
+    out += plugin_findings(listing) + plugin_manifest_findings(listing) + mcp_findings(listing) + hook_code_findings() + dependency_findings() + workflow_findings()
     return out
 
 if __name__ == "__main__":

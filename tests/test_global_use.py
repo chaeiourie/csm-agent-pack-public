@@ -48,7 +48,7 @@ def text_open(c):
         a0 = c.args[0] if c.args else None
         return a0 is None or (isinstance(a0, ast.Constant) and isinstance(a0.value, str) and set(a0.value) <= set("rwaxt+"))
     return False
-tracked = [f for f in subprocess.check_output(["git", "ls-files", "*.py"], cwd=ROOT, text=True).split() if not f.startswith(".claude/")]
+tracked = [f for f in subprocess.check_output(["git", "ls-files", "*.py"], cwd=ROOT, text=True).split() if not f.startswith((".claude/", "plugin/guards/"))]  # the plugin copies are byte-for-byte the .claude hooks
 bad = []
 for f in tracked:
     tree = ast.parse((ROOT / f).read_text(encoding="utf-8"))

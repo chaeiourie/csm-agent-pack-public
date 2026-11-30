@@ -102,7 +102,7 @@ python3 tests/test_seam3.py            # cycle 3 seams: tool names, first board 
 python3 tests/test_cycle4_wording.py     # cycle 4 (i2): licence or allowance words by measure, one plural rule, list answers, Red sentence, keyword groups
 python3 tests/test_cycle5_reading.py     # cycle 5 (j2): quiet-period line everywhere, tool names, play title by measure, no device words
 python3 tests/test_no_trace.py        # no trace of the owner's own listed terms (config/no_trace_terms.local.txt, never committed)
-python3 tests/test_package.py
+python3 tests/test_plugin_install.py     # plugin route: manifest, marketplace entry, guard hooks, init and update into a folder of your own
 # History, trends and account memory (docs/HISTORY.md)
 python3 tests/test_history_store.py
 python3 tests/test_trends.py

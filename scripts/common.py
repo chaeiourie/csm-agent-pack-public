@@ -156,7 +156,7 @@ def require_demo(what):
     if cfg.get("profile") != "dummy":
         sys.exit(f"STOP: {what} writes fictional exports into the folders a run reads, and this copy is set up for {cfg.get('company') or 'a real company'} "
                  f"(profile {cfg.get('profile')!r}, not the demo). Running it here could overwrite your own exports, so it refuses. "
-                 "To work with the demo data, use a fresh clone of the pack, or let ./run_tests.sh do it in its throwaway copy.")
+                 "To work with the demo data, use a fresh clone of the pack or a new folder set up from the plugin (/csm-agent-pack:init), or let ./run_tests.sh do it in its throwaway copy.")
 
 MONTHS_ABBR = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
 _EPOCH = re.compile(r"^-?\d{9,13}(\.\d+)?$")

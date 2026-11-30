@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Is this machine ready to run the pack? Run it first, after cloning. It reads and reports; it changes nothing and needs no network.
 
+Works the same in a clone and in a folder set up from the plugin (/csm-agent-pack:init).
+
 Usage: python3 scripts/doctor.py          (exit 0 when nothing blocks a run, 1 when something does)
 
 Checks, each with the one line that fixes it: Python 3.11 or newer; the two packages in requirements.txt; a time zone database (Windows has none
@@ -39,6 +41,14 @@ def checks(version=None, system=None, have=None, root=None):
         out.append((WARN, "the terminal prints %s, so some names may show as ? (files are always read and written as UTF-8)" % enc, "optional: set PYTHONUTF8=1 (Windows: setx PYTHONUTF8 1) and open a new terminal"))
     if system == "Windows":
         out.append((WARN, "Windows: ./run_tests.sh needs bash", "run the checks from WSL or Git Bash; the scripts and /commands themselves run with plain python"))
+    rec = os.path.join(root, "state", "plugin_install.json"); plugin = os.path.isfile(rec)
+    if plugin:
+        try:
+            import json
+            with open(rec, encoding="utf-8") as f: v = json.load(f).get("version", "unknown")
+        except Exception: v = "unknown"
+        out.append((OK, "this folder was set up from the plugin (pack version %s)" % v, ""))
+        out.append((WARN, "a plugin folder holds no tests, so ./run_tests.sh and /maintain have nothing to run here", "optional: use a clone of the pack for that; to update this folder run /csm-agent-pack:update"))
     cfg = os.path.join(root, "config", "company.json")
     try:
         import json
@@ -48,7 +58,7 @@ def checks(version=None, system=None, have=None, root=None):
         else:
             out.append((OK, "set up for %s" % (c.get("company") or "your company"), ""))
     except Exception:
-        out.append((FAIL, "config/company.json is missing or not valid JSON", "restore it from the repository: git checkout config/company.json"))
+        out.append((FAIL, "config/company.json is missing or not valid JSON", ("run /csm-agent-pack:update, which puts back any missing file" if plugin else "restore it from the repository: git checkout config/company.json")))
     return out
 
 def _importable(mod):

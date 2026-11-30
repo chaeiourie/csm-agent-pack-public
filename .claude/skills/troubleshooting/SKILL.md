@@ -18,6 +18,7 @@ For the CSM. Read the message the script printed first; every STOP line says wha
 | `STOP: state/health/<date>.json is missing` | A step ran before health status was computed. | Run `python3 scripts/health_status.py`, then the step again. |
 | `STOP: ... already carries tier marks or decisions` | Running candidates again would erase decisions already made. | Do not rerun it. Review the existing file; a rerun is a person's decision. |
 | `not assessed: <field>` | The data a check needs is not in your exports; nothing was guessed. | `python3 scripts/optional_fields.py` shows where each field could come from and which checks it switches on. |
+| A file is missing, or a script is not found (a folder set up from the plugin) | The folder's copy of the pack lost a file, or the pack was updated and this folder was not. | Run `/csm-agent-pack:update` (outside Claude Code: `python3 scripts/plugin_install.py status --into .`). It adds missing files and never replaces one the CSM changed. A clone uses `git status` and `git pull` instead. |
 | Columns renamed or new | A rule matched a new column name; it is not used until you confirm. | `python3 scripts/accept_data.py status`, then `confirm <id>` or `reject <id>`. |
 | An email or draft is "held" | The verifier or gatekeeper flagged something, or the class is not graduated. Nothing is sent automatically by default. | Open the held item; each flag names its check (codes: `.claude/skills/glossary/SKILL.md`). Fix it, or record what you did with `/feedback`. |
 

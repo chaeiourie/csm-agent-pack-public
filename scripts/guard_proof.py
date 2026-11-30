@@ -38,8 +38,8 @@ def problem(minutes=DEFAULT_MINUTES, now=None):
 def stop_message(why):
     return (f"STOP: the guards have not shown they are running in this session: {why}. Nothing was written. A guard that is not running protects nothing.\n"
             "  Check: python3 scripts/guard_check.py (it says where the hooks wire up and whether `python3` is found by the hooks).\n"
-            "  Fix: open the folder in Claude Code and accept the trust prompt, or in a cloud or headless session install the packaged plugin, whose hooks run there "
-            "(python3 scripts/package_plugin.py). Then run the scribe again.")
+            "  Fix: open the folder in Claude Code and accept the trust prompt, or in a cloud or headless session install the plugin (/plugin marketplace add, then /plugin install), whose hooks run there "
+            "(see docs/INSTALL.md). Then run the scribe again.")
 
 if __name__ == "__main__":
     m = flag(sys.argv, "--minutes"); minutes = int(m) if m and m.isdigit() else DEFAULT_MINUTES

@@ -347,7 +347,7 @@ def index_page():
 <h2>What you can check before you run it, and what stops an agent mid-run</h2>
 <p class="lede">The pack is code you run on your own machine, so it ships the checks a careful person would want before trusting a copy from someone else.</p>
 <div class="grid g2">
-<div class="card"><span class="who script">Before you open it</span><h3>A five-minute clone check</h3><p>One read-only script lists every hook, permission, connector, dependency source and workflow that is not one the pack ships, in plain words, and opens no network connection. Dependencies install from a hash-locked file, and every GitHub Action the pack uses is pinned to a commit id.</p></div>
+<div class="card"><span class="who script">Before you open it</span><h3>A five-minute clone or plugin check</h3><p>One read-only script lists every hook, permission, connector, dependency source, workflow and plugin setting that is not one the pack ships, in plain words, and opens no network connection. Dependencies install from a hash-locked file, and every GitHub Action the pack uses is pinned to a commit id.</p></div>
 <div class="card"><span class="who script">While it runs</span><h3>Each agent writes only where its job needs</h3><p>The kill switch, audit log, cost record and capability file are closed to every agent. Agents that read outside text (emails, transcripts, tickets) may write only their own folders. A hook enforces both, so the agent&rsquo;s own instructions are not the only thing in the way.</p></div>
 <div class="card"><span class="who script">Before a draft reaches you</span><h3>Stronger link and address checks</h3><p>Drafts are checked for links and addresses that point somewhere the account record does not support, with five gaps closed in the checks that run on every draft.</p></div>
 <div class="card"><span class="who script">Before anything is filed</span><h3>A guard health gate</h3><p>The guard hook stamps a small file each time it runs. A real filing run stops if there is no fresh stamp, so a guard that is switched off or broken is noticed instead of silently skipped.</p></div>
@@ -582,11 +582,11 @@ def setup_page():
 
 def start_page():
     """The onboarding walk-through: seven steps, each with what you do, what it means for you, a sample input and a sample output."""
-    def step(n, title, do, means, inp="", out="", cmd=""):
+    def step(n, title, do, means, inp="", out="", cmd="", extra=""):
         c = f'<pre class="cmd"><code>{E(cmd)}</code></pre>' if cmd else ""
         i = f'<div class="io in"><span class="iolabel">Sample input</span>{inp}</div>' if inp else ""
         o = f'<div class="io out"><span class="iolabel">What comes out</span>{out}</div>' if out else ""
-        return (f'<li class="onb"><div class="onb-n" aria-hidden="true">{n}</div><div class="onb-b"><h2>{title}</h2><p class="onb-do">{do}</p>{c}'
+        return (f'<li class="onb"><div class="onb-n" aria-hidden="true">{n}</div><div class="onb-b"><h2>{title}</h2><p class="onb-do">{do}</p>{c}{extra}'
                 f'<div class="means"><span class="iolabel">What this means for you</span><ul>{"".join(f"<li>{m}</li>" for m in means)}</ul></div>{i}{o}</div></li>')
     def tbl(head, rows):
         th = "".join(f"<th>{h}</th>" for h in head)
@@ -597,15 +597,25 @@ def start_page():
              "Before any real customer data goes near an AI model, your company has to agree in writing. The demo needs no approval: it is invented data.",
              ["Until you have it, stay on the demo or the quick start with a customer list you are allowed to use.",
               "Automatic sending needs a second yes, from legal, and it is off until you switch it on. <a href=\"limits.html\">The limits page lists both.</a>"]),
-        step("1", "Get the pack and check it",
-             "Clone the folder, install what it needs, then run the first-run check. It says in plain words what is missing and the one line that fixes it.",
+        step("1", "Get the pack, one of two ways, and check it",
+             "Stuey comes two ways, and they give you the same working folder. <b>Clone</b> it if you use git or want to change the pack itself. <b>Install it as a Claude Code plugin</b> if you want it in two commands, with no git and an easy update. Either way, the next step is a folder of your own that holds your data.",
              ["The first-run check <b>only reads</b> and changes nothing. The clone check is read-only and offline.",
               "For a copy you did not make yourself, run <code>clone_check.py</code> first and install from the hash-checked lock. Both are in <a href=\"guardrails.html\">the guardrails</a>.",
-              "The pack keeps its files in this folder on your machine."],
+              "The pack keeps its files in this folder on your machine. A plugin never holds your data: the plugin folder is replaced on every update, so the first command copies the pack into your own folder.",
+              "The plugin&rsquo;s address, and the exact install lines, are in the pack&rsquo;s README and in the message from whoever gave you the pack."],
              out="<p>A short list of what is present and what is missing, each with the single line that fixes it. Nothing else is written.</p>",
-             cmd="python3 scripts/clone_check.py        # a copy from someone else\npython3 -m pip install --require-hashes -r requirements.lock\npython3 scripts/doctor.py"),
+             extra=tbl(["", "Clone", "Plugin"],
+                       [["How you get it", "Copy the folder with git", "Add the pack&rsquo;s address as a Claude Code marketplace, then install"],
+                        ["Where your data lives", "In the folder you cloned", "In a folder you open; <code>/csm-agent-pack:init</code> copies the pack into it"],
+                        ["What you can do", "Everything: commands, agents, scripts, demo, set-up, run profiles, cost record", "The same, from that folder"],
+                        ["Updating", "<code>git pull</code>", "<code>/plugin marketplace update</code>, then <code>/csm-agent-pack:update</code>; files you changed are never replaced"],
+                        ["Change the pack itself, run its tests, <code>/maintain</code>", "Yes", "No: the plugin folder has no tests. Use a clone for that"],
+                        ["Needs git", "Yes", "No"],
+                        ["Best for", "People who change the pack, or want it in their own repository", "A CSM who wants to use it and keep it current"]])
+                   + '<p class="small muted">Install the plugin for one folder only (the &ldquo;for you, in this repository only&rdquo; choice), not for every project. Details and the exact lines: the README and <code>docs/INSTALL.md</code> in the pack.</p>',
+             cmd="# clone route\npython3 scripts/clone_check.py        # a copy from someone else\npython3 -m pip install --require-hashes -r requirements.lock\npython3 scripts/doctor.py\n\n# plugin route, in Claude Code, in a folder of your own\n/csm-agent-pack:init                  # copies the pack here, then runs the first-run check"),
         step("2", "Open it in Claude Code",
-             "Open the folder in Claude Code and accept its trust prompt. The pack&rsquo;s guards start running when you do.",
+             "Open the folder in Claude Code and accept its trust prompt. The pack&rsquo;s guards start running when you do. (On the plugin route, restart Claude Code in the folder after the first command so it loads the commands.)",
              ["<b>Your Claude account pays</b> for every agent call, never the author&rsquo;s. The pack holds no keys and makes no call of its own.",
               "Agents write only in their own folders, and the kill switch, audit log and cost record are closed to all of them.",
               "Shell commands are not sandboxed yet. A sandbox is planned as an <b>opt-in</b>: when it exists, set-up will say so plainly and you choose. <a href=\"limits.html\">Details on the limits page.</a>"],
@@ -744,7 +754,7 @@ def guardrails_page():
         rail("&#8203;&#128721;", "A kill switch", "Create <code>state/KILL_SWITCH</code> and every connector call stops, reads included. <code>state/SEND_PAUSE</code> stops only automatic sending.", "code"),
         rail("&#128193;", "Agents write only where their job needs", "The kill switch, audit log, cost record and capability file are closed to every agent. An agent that reads text from outside (customer emails, transcripts, tickets, notes) may write only the folders listed for it. A hook checks each write.", "code"),
         rail("&#128279;", "Links and addresses in drafts are checked", "Every draft is checked for links and addresses the account record does not support, including five gaps that earlier checks missed.", "code"),
-        rail("&#128230;", "Check a clone before you trust it", "<code>scripts/clone_check.py</code> lists what a copy changed in hooks, permissions, connectors, dependencies and workflows, read-only and offline. Dependencies install from a hash-locked file and the pack&rsquo;s GitHub Actions are pinned to commit ids.", "code"),
+        rail("&#128230;", "Check a clone or a plugin before you trust it", "<code>scripts/clone_check.py</code> lists what a copy changed in hooks, permissions, connectors, dependencies, workflows and the plugin&rsquo;s own manifest, read-only and offline. It runs the same on a clone and on a plugin folder. Dependencies install from a hash-locked file and the pack&rsquo;s GitHub Actions are pinned to commit ids.", "code"),
         rail("&#129655;", "The guard has to be seen working", "The guard hook stamps a file each time it runs, and a real filing run stops without a stamp under ten minutes old.", "code"),
         rail("&#128196;", "Evidence or &ldquo;not available&rdquo;", "A signal without source, record id, date and a quote of 40 words or fewer is invalid. Estimated, derived and assumed labels stay on the value. A missing source is a finding.", "code"),
         rail("&#127891;", "Earned, per message class", "Automatic sending is earned for one message class only after 20 consecutive held messages were sent unchanged by you, with an explicit <code>/graduate</code> at a terminal. A single correction demotes the class.", "code"),

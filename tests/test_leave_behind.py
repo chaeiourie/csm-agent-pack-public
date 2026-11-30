@@ -42,7 +42,7 @@ proc = skill.split("## Drafter procedure", 1)[1]
 check("the drafter points at the skill's procedure, which keeps it unsent, the plan's four parts, no invented meeting and no commercial wording", "Drafter procedure" in sec and "Never send" in proc and "D26" in proc and "recap_source" in proc and "no price" in proc.lower() and "no record of meetings" in proc)
 check("the section does not let the request force a deck", "decline in the plan" in sec)
 check("D27b also guards the leave-behind skill's example", "leave-behind" in (ROOT / "scripts/draft_lib.py").read_text(encoding="utf-8"))
-loaders = [p.name for p in (ROOT / "scripts").glob("*.py") if ".claude/skills/leave-behind" in p.read_text(encoding="utf-8") and p.name not in ("package_plugin.py", "draft_lib.py")]
+loaders = [p.name for p in (ROOT / "scripts").glob("*.py") if ".claude/skills/leave-behind" in p.read_text(encoding="utf-8") and p.name != "draft_lib.py"]
 check("no script writes from the skill (it is guidance for the agent, not a template)", not loaders, loaders)
 
 # the renderer's rules

@@ -4,6 +4,8 @@
 
 Once a week a scheduled job in your own copy of this repository (the GitHub Actions workflow `sentinel-weekly.yml`) checks your competitors' public news and pages and builds a short brief. Your agents match its cards to your accounts. This part always runs and needs no key.
 
+The scheduled job is a GitHub Actions workflow, so it exists only if you cloned the pack and pushed your own copy to GitHub. If you installed Stuey as a plugin there is no such job: `/weekly-plan` builds the brief on your own machine (`python3 apps/sentinel/run.py --check-only --live`), and the optional text step stays off, with the standard wording, which loses nothing else.
+
 ## What is off until you switch it on
 
 An optional extra step lets Claude write the card and headline wording. Until you add a key, the brief uses plain standard wording instead. Nothing is broken and nothing fails when it is off; each weekly run says so in its summary, with these steps.

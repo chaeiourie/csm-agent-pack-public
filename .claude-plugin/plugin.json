@@ -1,0 +1,15 @@
+{
+  "name": "csm-agent-pack",
+  "displayName": "Stuey, the CSM agent team",
+  "version": "0.2.0",
+  "description": "A team of Claude agents for one Customer Success Manager: adoption, risk and expansion review, drafts, verification and a send gatekeeper. Nothing is sent or written without the CSM. Install it, run /csm-agent-pack:init in a folder of your own, and that folder works like a clone: your data, config and run state stay in it, not in the plugin.",
+  "author": {"name": "csm-agent-pack maintainers"},
+  "keywords": ["customer-success", "csm", "agents", "renewals", "adoption"],
+  "commands": ["./plugin/commands"],
+  "hooks": "./plugin/hooks.json",
+  "metadata": {
+    "format_checked_against": ["https://code.claude.com/docs/en/plugins", "https://code.claude.com/docs/en/plugins/components.md", "https://code.claude.com/docs/en/plugins/install.md", "https://code.claude.com/docs/en/plugins/marketplace-reference.md"],
+    "format_checked_on": "2026-11-30",
+    "layout": "The plugin is the repository itself (marketplace source '.'). It loads two commands (plugin/commands: init and update) and the guard hooks (plugin/hooks.json). The agents, skills, commands, scripts, config and demo data are not loaded from the plugin: /csm-agent-pack:init copies them into the CSM's own folder (scripts/plugin_install.py), because the plugin folder is replaced on every update and cannot hold the CSM's data."
+  }
+}
