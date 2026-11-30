@@ -1,0 +1,34 @@
+{
+ "schema": "sentinel.positioning/1",
+ "pages": {
+  "https://tallyroot.example/why-tallyroot": {
+   "title": "Why Tallyroot",
+   "paragraphs": [
+    "Tallyroot is built for crews who work where the signal is weak: the mobile app keeps every work order, checklist and signature on the device until it can sync.",
+    "One platform for dispatch, customer bookings and inspections, so field teams do not switch between tools during a job.",
+    "Our customer success team helps every customer plan the move from paper or from another dispatch tool."
+   ],
+   "status": "ok:200",
+   "read_at": "2026-11-16T02:40:00+00:00"
+  },
+  "https://tallyroot.example/products/dispatch": {
+   "title": "Tallyroot Dispatch",
+   "paragraphs": [
+    "Tallyroot Dispatch schedules and dispatches work orders to the right technician, using skills, location and route.",
+    "Dispatchers see every crew on one board and can move a job with drag and drop; technicians get the change on their mobile app at once.",
+    "Works offline: work orders, notes and photos are kept on the device and sync when the signal returns."
+   ],
+   "status": "ok:200",
+   "read_at": "2026-11-16T02:40:00+00:00"
+  },
+  "https://tallyroot.example/products/access-assure": {
+   "title": "Tallyroot Access and Assure",
+   "paragraphs": [
+    "Tallyroot Access gives your customers a portal: they book jobs, see the technician's ETA and pay invoices online, so fewer calls reach the office.",
+    "Tallyroot Assure turns every inspection into evidence: checklists, photos and signatures are kept in an audit trail you can export for compliance reviews."
+   ],
+   "status": "ok:200",
+   "read_at": "2026-11-16T02:40:00+00:00"
+  }
+ }
+}

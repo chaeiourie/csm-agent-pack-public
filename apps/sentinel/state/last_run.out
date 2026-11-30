@@ -1,0 +1,5 @@
+=== MARKET BRIEF WEEKLY RUN 2026-11-30T18:30:13Z ===
+  market: Tallyroot: 3 product(s), 4 pillar(s), 14 vendor(s), 1 publication(s), 16 feed(s), 3 positioning page(s)
+[1/5] sweep the configured feeds
+  ! no feed could be read (16 tried). Stopping: the brief is never built on an old sweep.
+  ! sweep FAILED. Stopping: the brief must not be built on a previous sweep.

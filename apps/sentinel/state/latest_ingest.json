@@ -1,0 +1,672 @@
+{
+ "schema": "sentinel.ingest/1",
+ "run_at": "2026-11-16T02:40:00+00:00",
+ "company": "Tallyroot",
+ "window_days": 35,
+ "feeds": [
+  {
+   "name": "wrenchly-bc9001",
+   "vendor": "Wrenchly",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "primary",
+   "kind": "rss",
+   "url": "https://wrenchly.example/blog/feed.xml",
+   "items": 3,
+   "in_window": 3,
+   "status": "ok:200"
+  },
+  {
+   "name": "crewvane-cac70f",
+   "vendor": "Crewvane",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "primary",
+   "kind": "atom",
+   "url": "https://crewvane.example/atom.xml",
+   "items": 3,
+   "in_window": 3,
+   "status": "ok:200"
+  },
+  {
+   "name": "orbitask-d6115b",
+   "vendor": "Orbitask",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "secondary",
+   "kind": "html_index",
+   "url": "https://orbitask.example/changelog",
+   "items": 2,
+   "in_window": 2,
+   "status": "ok:200"
+  },
+  {
+   "name": "tessaloom-fdbf4f",
+   "vendor": "Tessaloom",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "secondary",
+   "kind": "rss",
+   "url": "https://tessaloom.example/news/rss",
+   "items": 1,
+   "in_window": 0,
+   "status": "ok:200"
+  },
+  {
+   "name": "zorvik-8271ce",
+   "vendor": "Zorvik",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "watch",
+   "kind": "rss",
+   "url": "https://zorvik.example/rss.xml",
+   "items": 1,
+   "in_window": 1,
+   "status": "ok:200"
+  },
+  {
+   "name": "hopframe-98c04e",
+   "vendor": "Hopframe",
+   "role": "competitor",
+   "pillar": "bookings",
+   "tier": "secondary",
+   "kind": "rss",
+   "url": "https://hopframe.example/blog/rss.xml",
+   "items": 2,
+   "in_window": 1,
+   "status": "ok:200"
+  },
+  {
+   "name": "keypost-id-47bd9f",
+   "vendor": "Keypost ID",
+   "role": "competitor",
+   "pillar": "bookings",
+   "tier": "primary",
+   "kind": "rss",
+   "url": "https://keypostid.example/feed",
+   "items": 3,
+   "in_window": 3,
+   "status": "ok:200"
+  },
+  {
+   "name": "corvane-bookings-5291ea",
+   "vendor": "Corvane Bookings",
+   "role": "competitor",
+   "pillar": "bookings",
+   "tier": "primary",
+   "kind": "rss",
+   "url": "https://corvanebookings.example/blog/feed",
+   "items": 1,
+   "in_window": 1,
+   "status": "ok:200"
+  },
+  {
+   "name": "corvane-shield-6e0a18",
+   "vendor": "Corvane Shield",
+   "role": "competitor",
+   "pillar": "assurance",
+   "tier": "primary",
+   "kind": "rss",
+   "url": "https://corvaneshield.example/blog/feed",
+   "items": 1,
+   "in_window": 1,
+   "status": "ok:200"
+  },
+  {
+   "name": "brightmoor-294da7",
+   "vendor": "Brightmoor",
+   "role": "competitor",
+   "pillar": "assurance",
+   "tier": "primary",
+   "kind": "atom",
+   "url": "https://brightmoor.example/atom.xml",
+   "items": 2,
+   "in_window": 2,
+   "status": "ok:200"
+  },
+  {
+   "name": "wardloop-5bf236",
+   "vendor": "Wardloop",
+   "role": "competitor",
+   "pillar": "assurance",
+   "tier": "secondary",
+   "kind": "rss",
+   "url": "https://wardloop.example/feed",
+   "items": 1,
+   "in_window": 1,
+   "status": "ok:200"
+  },
+  {
+   "name": "yantrel-a4ba63",
+   "vendor": "Yantrel",
+   "role": "competitor",
+   "pillar": "service_desk",
+   "tier": "secondary",
+   "kind": "rss",
+   "url": "https://yantrel.example/rss",
+   "items": 0,
+   "in_window": 0,
+   "status": "ok:200"
+  },
+  {
+   "name": "deskwhistle-9fad72",
+   "vendor": "Deskwhistle",
+   "role": "competitor",
+   "pillar": "service_desk",
+   "tier": "watch",
+   "kind": "rss",
+   "url": "https://deskwhistle.example/blog/feed",
+   "items": 0,
+   "in_window": 0,
+   "status": "error: not found (404)"
+  },
+  {
+   "name": "arbolux-6a96cf",
+   "vendor": "Arbolux",
+   "role": "platform",
+   "pillar": "field_ops",
+   "tier": "primary",
+   "kind": "rss",
+   "url": "https://arbolux.example/developer/releases.rss",
+   "items": 1,
+   "in_window": 1,
+   "status": "ok:200"
+  },
+  {
+   "name": "field-ops-weekly-b45b38",
+   "vendor": "Field Ops Weekly",
+   "role": "publication",
+   "pillar": null,
+   "tier": "watch",
+   "kind": "rss",
+   "url": "https://fieldopsweekly.example/feed",
+   "items": 4,
+   "in_window": 4,
+   "status": "ok:200"
+  },
+  {
+   "name": "tallyroot-15e61d",
+   "vendor": "Tallyroot",
+   "role": "self",
+   "pillar": null,
+   "tier": "primary",
+   "kind": "rss",
+   "url": "https://tallyroot.example/release-notes/feed.xml",
+   "items": 3,
+   "in_window": 3,
+   "status": "ok:200"
+  }
+ ],
+ "hits": [
+  {
+   "title": "Wrenchly launches offline mode for crew scheduling in its mobile app",
+   "summary": "Technicians can now view and update work orders without signal. Included at no extra cost for Corvane ERP suite customers.",
+   "link": "https://wrenchly.example/blog/offline-crew-scheduling",
+   "published": "2026-11-12T09:00:00+00:00",
+   "vendor": "Wrenchly",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "primary",
+   "feed": "wrenchly-bc9001",
+   "source_url": "https://wrenchly.example/blog/feed.xml",
+   "keywords": [
+    "crew",
+    "mobile app",
+    "offline",
+    "scheduling"
+   ],
+   "story_id": "b1ecb2f0e364",
+   "sources": 1
+  },
+  {
+   "title": "Wrenchly route planning is now generally available",
+   "summary": "Route planning for field service teams is now available to every Wrenchly customer.",
+   "link": "https://wrenchly.example/blog/route-planning-ga",
+   "published": "2026-11-03T09:00:00+00:00",
+   "vendor": "Wrenchly",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "primary",
+   "feed": "wrenchly-bc9001",
+   "source_url": "https://wrenchly.example/blog/feed.xml",
+   "keywords": [
+    "field service",
+    "route"
+   ],
+   "story_id": "777653c1a149",
+   "sources": 1
+  },
+  {
+   "title": "Join us: webinar on field service trends",
+   "summary": "Register now for our webinar with industry analysts.",
+   "link": "https://wrenchly.example/blog/webinar-field-trends",
+   "published": "2026-10-20T09:00:00+00:00",
+   "vendor": "Wrenchly",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "primary",
+   "feed": "wrenchly-bc9001",
+   "source_url": "https://wrenchly.example/blog/feed.xml",
+   "keywords": [
+    "field service"
+   ],
+   "story_id": "240b867c65ea",
+   "sources": 1
+  },
+  {
+   "title": "Crewvane introduces per-seat pricing for small crews",
+   "summary": "A new free plan for up to five technicians, then per-seat pricing.",
+   "link": "https://crewvane.example/news/per-seat-pricing",
+   "published": "2026-11-13T09:00:00+00:00",
+   "vendor": "Crewvane",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "primary",
+   "feed": "crewvane-cac70f",
+   "source_url": "https://crewvane.example/atom.xml",
+   "keywords": [],
+   "story_id": "67c332c9bff5",
+   "sources": 1
+  },
+  {
+   "title": "Crewvane adds a migration tool to move work orders from other dispatch tools",
+   "summary": "Import jobs, crews and schedules from another dispatch tool in one step.",
+   "link": "https://crewvane.example/news/migration-tool",
+   "published": "2026-11-10T09:00:00+00:00",
+   "vendor": "Crewvane",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "primary",
+   "feed": "crewvane-cac70f",
+   "source_url": "https://crewvane.example/atom.xml",
+   "keywords": [
+    "dispatch"
+   ],
+   "story_id": "5590446a9877",
+   "sources": 1
+  },
+  {
+   "title": "Customer story: a utility crew goes paperless",
+   "summary": "A case study from one of our customers.",
+   "link": "https://crewvane.example/news/customer-story-utility",
+   "published": "2026-10-15T09:00:00+00:00",
+   "vendor": "Crewvane",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "primary",
+   "feed": "crewvane-cac70f",
+   "source_url": "https://crewvane.example/atom.xml",
+   "keywords": [
+    "crew"
+   ],
+   "story_id": "104555fb4572",
+   "sources": 1
+  },
+  {
+   "title": "Release 4.2: technician skills matching in dispatch",
+   "summary": "Match jobs to technicians by certificate and skill.",
+   "link": "https://orbitask.example/changelog/4-2",
+   "published": "2026-11-11T00:00:00+00:00",
+   "vendor": "Orbitask",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "secondary",
+   "feed": "orbitask-d6115b",
+   "source_url": "https://orbitask.example/changelog",
+   "keywords": [
+    "dispatch",
+    "technician"
+   ],
+   "story_id": "1cf1ddfbc87d",
+   "sources": 1
+  },
+  {
+   "title": "Release 4.1: bug fixes",
+   "summary": "Small fixes to the job board.",
+   "link": "https://orbitask.example/changelog/4-1",
+   "published": "2026-10-28T00:00:00+00:00",
+   "vendor": "Orbitask",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "secondary",
+   "feed": "orbitask-d6115b",
+   "source_url": "https://orbitask.example/changelog",
+   "keywords": [],
+   "story_id": "9326f4c714b2",
+   "sources": 1
+  },
+  {
+   "title": "Zorvik 3.0 is here: an open-source dispatch board",
+   "summary": "Self-hosted scheduling and dispatch for small field teams.",
+   "link": "https://zorvik.example/blog/zorvik-3",
+   "published": "2026-11-14T09:00:00+00:00",
+   "vendor": "Zorvik",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "watch",
+   "feed": "zorvik-8271ce",
+   "source_url": "https://zorvik.example/rss.xml",
+   "keywords": [
+    "dispatch",
+    "scheduling"
+   ],
+   "story_id": "0bb6b06ba532",
+   "sources": 1
+  },
+  {
+   "title": "Hopframe adds live arrival times for customers",
+   "summary": "Customers follow the arrival time on a map and get a text when the van is on its way.",
+   "link": "https://hopframe.example/blog/live-eta",
+   "published": "2026-11-12T09:00:00+00:00",
+   "vendor": "Hopframe",
+   "role": "competitor",
+   "pillar": "bookings",
+   "tier": "secondary",
+   "feed": "hopframe-98c04e",
+   "source_url": "https://hopframe.example/blog/rss.xml",
+   "keywords": [
+    "arrival time"
+   ],
+   "story_id": "f9dc41a25a1c",
+   "sources": 1
+  },
+  {
+   "title": "Keypost ID adds text-message appointment reminders",
+   "summary": "Customers get a text the day before a visit and can confirm or move the appointment from the message.",
+   "link": "https://keypostid.example/blog/appointment-reminders",
+   "published": "2026-11-09T09:00:00+00:00",
+   "vendor": "Keypost ID",
+   "role": "competitor",
+   "pillar": "bookings",
+   "tier": "primary",
+   "feed": "keypost-id-47bd9f",
+   "source_url": "https://keypostid.example/feed",
+   "keywords": [
+    "appointment"
+   ],
+   "story_id": "bfbbf4f765a4",
+   "sources": 1
+  },
+  {
+   "title": "Keypost ID outage report: online booking degraded for four hours",
+   "summary": "Online booking was degraded for some customers. A full report follows.",
+   "link": "https://keypostid.example/status/2026-11-15",
+   "published": "2026-11-15T09:00:00+00:00",
+   "vendor": "Keypost ID",
+   "role": "competitor",
+   "pillar": "bookings",
+   "tier": "primary",
+   "feed": "keypost-id-47bd9f",
+   "source_url": "https://keypostid.example/feed",
+   "keywords": [
+    "booking",
+    "online booking"
+   ],
+   "story_id": "f090d0232a62",
+   "sources": 1
+  },
+  {
+   "title": "Keypost ID online booking update",
+   "summary": "Small update to the online booking page.",
+   "link": "https://keypostid.example/blog/booking-update",
+   "published": "2026-10-30T09:00:00+00:00",
+   "vendor": "Keypost ID",
+   "role": "competitor",
+   "pillar": "bookings",
+   "tier": "primary",
+   "feed": "keypost-id-47bd9f",
+   "source_url": "https://keypostid.example/feed",
+   "keywords": [
+    "booking",
+    "online booking"
+   ],
+   "story_id": "b255c77d8b3d",
+   "sources": 1
+  },
+  {
+   "title": "Corvane Bookings bundles online booking into Corvane ERP suite plans at no extra cost",
+   "summary": "Every Corvane ERP suite plan now includes online booking for the customers of field teams.",
+   "link": "https://corvanebookings.example/blog/booking-bundled",
+   "published": "2026-11-10T09:00:00+00:00",
+   "vendor": "Corvane Bookings",
+   "role": "competitor",
+   "pillar": "bookings",
+   "tier": "primary",
+   "feed": "corvane-bookings-5291ea",
+   "source_url": "https://corvanebookings.example/blog/feed",
+   "keywords": [
+    "booking",
+    "online booking"
+   ],
+   "story_id": "dc4c75a77e24",
+   "sources": 1
+  },
+  {
+   "title": "Corvane Shield adds inspection evidence capture",
+   "summary": "Photos and signatures from site inspections are kept as audit evidence.",
+   "link": "https://corvaneshield.example/blog/inspection-evidence",
+   "published": "2026-11-12T09:00:00+00:00",
+   "vendor": "Corvane Shield",
+   "role": "competitor",
+   "pillar": "assurance",
+   "tier": "primary",
+   "feed": "corvane-shield-6e0a18",
+   "source_url": "https://corvaneshield.example/blog/feed",
+   "keywords": [
+    "audit",
+    "evidence",
+    "inspection"
+   ],
+   "story_id": "4a83f999e29f",
+   "sources": 1
+  },
+  {
+   "title": "CVE-2026-41234: Brightmoor inspection app flaw exposes job photos",
+   "summary": "A vulnerability in the Brightmoor inspection app lets another user see job photos. Update to the fixed version.",
+   "link": "https://brightmoor.example/advisories/cve-2026-41234",
+   "published": "2026-11-11T09:00:00+00:00",
+   "vendor": "Brightmoor",
+   "role": "competitor",
+   "pillar": "assurance",
+   "tier": "primary",
+   "feed": "brightmoor-294da7",
+   "source_url": "https://brightmoor.example/atom.xml",
+   "keywords": [
+    "cve",
+    "inspection",
+    "vulnerability"
+   ],
+   "story_id": "09e8a541122b",
+   "sources": 1
+  },
+  {
+   "title": "Brightmoor to acquire Lantern Audit",
+   "summary": "Brightmoor will acquire an audit and compliance reporting start-up.",
+   "link": "https://brightmoor.example/news/lantern-audit",
+   "published": "2026-11-13T09:00:00+00:00",
+   "vendor": "Brightmoor",
+   "role": "competitor",
+   "pillar": "assurance",
+   "tier": "primary",
+   "feed": "brightmoor-294da7",
+   "source_url": "https://brightmoor.example/atom.xml",
+   "keywords": [
+    "audit",
+    "compliance"
+   ],
+   "story_id": "ac767d7acd66",
+   "sources": 1
+  },
+  {
+   "title": "Wardloop compliance reporting update",
+   "summary": "New compliance reports for safety audits.",
+   "link": "https://wardloop.example/blog/compliance-reporting",
+   "published": "2026-11-02T09:00:00+00:00",
+   "vendor": "Wardloop",
+   "role": "competitor",
+   "pillar": "assurance",
+   "tier": "secondary",
+   "feed": "wardloop-5bf236",
+   "source_url": "https://wardloop.example/feed",
+   "keywords": [
+    "compliance",
+    "safety"
+   ],
+   "story_id": "71c865e2760e",
+   "sources": 1
+  },
+  {
+   "title": "Arbolux Maps API 19.2 retires the legacy route optimisation endpoint",
+   "summary": "Route planning tools that call the legacy optimisation endpoint must move to the new routes API. The legacy endpoint is removed in a later release.",
+   "link": "https://arbolux.example/developer/releases/19-2",
+   "published": "2026-11-12T09:00:00+00:00",
+   "vendor": "Arbolux",
+   "role": "platform",
+   "pillar": "field_ops",
+   "tier": "primary",
+   "feed": "arbolux-6a96cf",
+   "source_url": "https://arbolux.example/developer/releases.rss",
+   "keywords": [
+    "route"
+   ],
+   "story_id": "a8ce1c097c50",
+   "sources": 1
+  },
+  {
+   "title": "Orbitask raises new funding to expand its field dispatch platform",
+   "summary": "The company will hire in sales and expand its dispatch product.",
+   "link": "https://fieldopsweekly.example/news/orbitask-funding",
+   "published": "2026-11-14T09:00:00+00:00",
+   "vendor": "Orbitask",
+   "role": "competitor",
+   "pillar": "field_ops",
+   "tier": "secondary",
+   "feed": "field-ops-weekly-b45b38",
+   "source_url": "https://fieldopsweekly.example/feed",
+   "keywords": [
+    "dispatch"
+   ],
+   "reported_by": "Field Ops Weekly",
+   "attributed": true,
+   "story_id": "193bce865084",
+   "sources": 1
+  },
+  {
+   "title": "Survey: crews want offline-first mobile apps",
+   "summary": "Most technicians say signal is the biggest problem on site.",
+   "link": "https://fieldopsweekly.example/news/offline-survey",
+   "published": "2026-11-13T09:00:00+00:00",
+   "vendor": "Industry news",
+   "role": "news",
+   "pillar": null,
+   "tier": "watch",
+   "feed": "field-ops-weekly-b45b38",
+   "source_url": "https://fieldopsweekly.example/feed",
+   "keywords": [
+    "offline"
+   ],
+   "reported_by": "Field Ops Weekly",
+   "attributed": false,
+   "story_id": "e9c2b4200f22",
+   "sources": 1
+  },
+  {
+   "title": "How to zorvik the crew for winter storms",
+   "summary": "Planning ahead for storm season.",
+   "link": "https://fieldopsweekly.example/news/winter-storms",
+   "published": "2026-11-12T09:00:00+00:00",
+   "vendor": "Industry news",
+   "role": "news",
+   "pillar": null,
+   "tier": "watch",
+   "feed": "field-ops-weekly-b45b38",
+   "source_url": "https://fieldopsweekly.example/feed",
+   "keywords": [
+    "crew"
+   ],
+   "reported_by": "Field Ops Weekly",
+   "attributed": false,
+   "story_id": "5b6d26339da8",
+   "sources": 1
+  },
+  {
+   "title": "Tallyroot Assure adds automated audit trail export",
+   "summary": "Export a complete audit trail for an inspection with one click, for compliance reporting.",
+   "link": "https://tallyroot.example/release-notes/audit-trail-export",
+   "published": "2026-11-13T09:00:00+00:00",
+   "vendor": "Tallyroot",
+   "role": "self",
+   "pillar": null,
+   "tier": "primary",
+   "feed": "tallyroot-15e61d",
+   "source_url": "https://tallyroot.example/release-notes/feed.xml",
+   "keywords": [
+    "audit",
+    "audit trail",
+    "compliance",
+    "inspection"
+   ],
+   "story_id": "01114a1d796a",
+   "sources": 1
+  },
+  {
+   "title": "Tallyroot Dispatch adds a crew reporting API",
+   "summary": "Pull job and crew reporting into your own analytics tools.",
+   "link": "https://tallyroot.example/release-notes/crew-reporting-api",
+   "published": "2026-11-04T09:00:00+00:00",
+   "vendor": "Tallyroot",
+   "role": "self",
+   "pillar": null,
+   "tier": "primary",
+   "feed": "tallyroot-15e61d",
+   "source_url": "https://tallyroot.example/release-notes/feed.xml",
+   "keywords": [
+    "crew",
+    "dispatch"
+   ],
+   "story_id": "f52109d7f4bf",
+   "sources": 1
+  },
+  {
+   "title": "Known issue: Tallyroot Dispatch sync delay on older mobile app versions",
+   "summary": "Crews on older mobile app versions may see work orders arrive late. Update the app to fix it.",
+   "link": "https://tallyroot.example/release-notes/known-issue-sync",
+   "published": "2026-11-10T09:00:00+00:00",
+   "vendor": "Tallyroot",
+   "role": "self",
+   "pillar": null,
+   "tier": "primary",
+   "feed": "tallyroot-15e61d",
+   "source_url": "https://tallyroot.example/release-notes/feed.xml",
+   "keywords": [
+    "dispatch",
+    "mobile app"
+   ],
+   "story_id": "e0402060891e",
+   "sources": 1
+  }
+ ],
+ "stats": {
+  "sources_registered": 16,
+  "feeds_polled": 16,
+  "feeds_ok": 15,
+  "feeds_dead": 1,
+  "sources_quiet": 2,
+  "items_scanned": 28,
+  "keyword_hits": 25,
+  "undated_items": 0,
+  "future_dated_items": 0,
+  "by_pillar": {
+   "assurance": 4,
+   "bookings": 5,
+   "field_ops": 11,
+   "none": 5
+  },
+  "by_role": {
+   "competitor": 19,
+   "news": 2,
+   "platform": 1,
+   "self": 3
+  }
+ }
+}
