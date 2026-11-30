@@ -329,6 +329,19 @@
       "Last Contacted"
      ]
     },
+    "language": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Language",
+      "Preferred Language",
+      "Language__c",
+      "Preferred_Language__c",
+      "Contact Language",
+      "Language Preference",
+      "Email Language"
+     ]
+    },
     "email_bounced": {
      "need": "useful",
      "sparse_ok": true,

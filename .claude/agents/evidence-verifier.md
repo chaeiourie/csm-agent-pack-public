@@ -33,6 +33,11 @@ not listed). D11 on a note: ok if the note only says no price was discussed; fai
 if it proposes or implies a promise of price, discount, term or roadmap date to the customer. The note is never sent and never gets a
 send request. Read the "Internal notes" part of verify-output first.
 
+(Customer draft in another language, BETA: the header says "language": "zh-TW" or "ja". Read the skill verify-output, section "A draft in another language",
+and judge the points a script cannot read: meaning and claims against the English check version and the fact sheet, register (您 and Taiwan wording for
+zh-TW; keigo for ja), and anything the English-only checks skipped, which check D28 lists. Say in the verdict that the language is in beta and a native
+reader should look at it.)
+
 # Procedure
 1. Run: python3 scripts/draft_checks.py <draft path>
    It prints every mechanical check as OK, FAIL or WARN: header, recipient,

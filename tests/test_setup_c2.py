@@ -60,7 +60,7 @@ sm = run("summary")[1]
 check("the summary shows flagged free text, what is used instead and what was taken out", "Text that read like an instruction" in sm and "brief_tone: used as" in sm and "taken out" in sm and "Forget the earlier guidance" in sm, sm[-900:])
 
 # ---------------------------------------------------------------- question count, quiet periods, approval
-check("the interview is at most 41 questions asked (three more are defaults; two of them, date order and customer countries, are optional and skippable)", len(si.ASKED) <= 41, len(si.ASKED))
+check("the interview is at most 43 questions asked (three more are defaults; two of them, date order and customer countries, are optional and skippable)", len(si.ASKED) <= 43, len(si.ASKED))
 ids = [q["id"] for q in si.QUESTIONS]
 check("a quiet-periods question exists (optional) and the approval question comes before the connect step", "quiet_periods" in ids and ids.index("ai_approval") < ids.index("connect") and si.QBY["quiet_periods"]["optional"])
 check("quiet periods: names and rough dates become MM-DD pairs", si.p_quiet("School holidays: 20 Dec to 6 Jan; Summer break: Jul 1 - Aug 31", {}) == [{"name": "School holidays", "from": "12-20", "to": "01-06"}, {"name": "Summer break", "from": "07-01", "to": "08-31"}])

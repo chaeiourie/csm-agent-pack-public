@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from common import ROOT, company, today, load_json, read_jsonl, parse_date
-import draft_lib, check_playbooks, send_policy, confirm_recipients
+import draft_lib, check_playbooks, send_policy, confirm_recipients, languages
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 DATE_TEXT = re.compile(rf"\b(\d{{1,2}}) ({MONTHS}) (\d{{4}})\b")
@@ -44,6 +44,8 @@ def check(req_path):
     # --- rendering
     raw = re.findall(r"\{\{.*?\}\}|\[CONFIRM[^\]]*\]|\[DRAFT[^\]]*\]|<[A-Za-z_ ]+>|\*\*|```|^#{1,4} |\]\(http|<!--", text, re.M)
     rec("R1", "flag" if raw else "ok", f"would show as raw text: {sorted(set(raw))}" if raw else "")
+    lang = languages.code_of(h)
+    rec("R9", "flag" if lang != "en" else "ok", f"the message is in {languages.NAMES.get(lang, lang)} (beta): the greeting, length and paragraph checks R2, R5 and R6 are written for English, and a language is only released after the CSM has read the first drafts in it and graduated its class. Held for the CSM." if lang != "en" else "")
     to = req.get("to") or []; contact = next((c for c in a.get("contacts") or [] if (c.get("email") or "").lower() == (to[0].lower() if to else "")), None)
     g = re.match(r"\s*(Hi|Hello|Dear) ([^,\n]+),", body)
     ok = bool(g and contact and g.group(2).strip() == contact.get("first_name"))

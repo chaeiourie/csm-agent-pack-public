@@ -113,7 +113,7 @@ Decks are handed to the CSM, never sent. `python3 scripts/deliver.py` ("Your wee
 
 The repository starts as an invented demo company, **Tallyroot**, with fictional customers, so you can look around before you change anything. Everything you see is about Tallyroot until you set it up.
 
-Open the folder in Claude Code and type **`/setup`**. It asks one short question at a time (41 at most, fewer when some do not apply), in plain words. Most have a default you can accept with "yes", and "I don't know" is always an answer. Plan on about 30 minutes if you accept the defaults where they fit, and up to 45 if you think each answer through. You can stop and pick up later, and change one answer afterwards (for example `/setup competitors`).
+Open the folder in Claude Code and type **`/setup`**. It asks one short question at a time (43 at most, fewer when some do not apply), in plain words. Most have a default you can accept with "yes", and "I don't know" is always an answer. Plan on about 30 minutes if you accept the defaults where they fit, and up to 45 if you think each answer through. You can stop and pick up later, and change one answer afterwards (for example `/setup competitors`).
 
 | Stage | About |
 |---|---|

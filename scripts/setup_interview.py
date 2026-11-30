@@ -46,6 +46,7 @@ from zoneinfo import ZoneInfo, available_timezones
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from common import tickets_of
+import languages as LANG
 STATE = ROOT / "state/setup"; ANS = STATE / "answers.json"; STATUS = STATE / "status.json"; DISC = STATE / "discovery.json"
 DEMO = ROOT / "demo"
 REAL_PROFILE = "own"
@@ -375,6 +376,21 @@ def p_countries(v, A):
     items = [text(x if not isinstance(x, dict) else x.get("name"), "A country", 60) for x in as_list(v) if str(x).strip().lower() not in NONE]
     if len(items) > 60: raise Bad("that is more than 60 countries; list the ones you write to, the rest can follow later")
     return list(dict.fromkeys(items))
+def p_languages(v, A):
+    out = []
+    for x in as_list(v):
+        if str(x).strip().lower() in NONE: continue
+        code = LANG.normalise(x if not isinstance(x, dict) else x.get("name") or x.get("code"))
+        if code is None: raise Bad(f"'{x}' is not a language the pack writes yet. Beta languages: English, Traditional Chinese for Taiwan (zh-TW) and Japanese (ja). Simplified Chinese is not supported: the pack writes Taiwan wording directly and never converts it. Name those you need, or say skip to keep English only")
+        if code and code != "en" and code not in out: out.append(code)
+    return out
+def p_draft_view(v, A):
+    s = re.sub(r"[^a-z0-9 ]+", " ", str(v or "").lower()).strip()
+    if not s: raise Bad("say 'language only', 'with English' or 'both'")
+    if any(x in s for x in ("both", "bilingual", "two language", "two languages", "side by side", "in each")): return "bilingual"
+    if any(x in s for x in ("only", "just", "alone", "no english", "without english")) and "english check" not in s: return "language_only"
+    if "english" in s or "check" in s or "with" in s: return "with_english_check"
+    raise Bad("say 'language only' (just the customer's language), 'with English' (the draft plus an English version for you to check, never sent) or 'both' (the email itself carries both languages)")
 def p_core(v, A):
     x = name_what(v if isinstance(v, dict) else v, "Your main product")
     if x["name"].lower() == str(baseline().get("core_product", "")).lower(): raise Bad("that is the demo product; give your own product's name")
@@ -1021,6 +1037,12 @@ QUESTIONS = [
     Q("customer_countries", "a", "Which countries are your customers in? List them as your CRM writes them, or say skip.",
       "Nothing is sent on its own, and each country you ever send to automatically needs its own working days and holidays set by you (config/send_policy.json) and legal's sign-off. This list tells you which ones are still missing. Your time zone is not assumed to be where your customers are.",
       p_countries, default=lambda A: [], optional=True, shape="list of countries, or skip"),
+    Q("customer_languages", "a", "Do any of your customers read a language other than English? Beta languages: Traditional Chinese for Taiwan and Japanese. Name them, or say skip to keep English only.",
+      "Drafts for those customers are written directly in their language (never translated from a template), checked by code for banned wording and length, and held for you the first time. The language is set per contact in your contacts export (a Language column) and you confirm it; it is never guessed from the country. Customer languages are in beta: have a native reader look at the first drafts.",
+      p_languages, default=lambda A: [], optional=True, shape='list of languages (Traditional Chinese Taiwan, Japanese), or skip'),
+    Q("draft_view", "a", "For those customers, what should a draft show you: just their language, their language with an English version to check, or both languages in the email itself?",
+      "The English version is for you only: it sits in the plan beside the draft, is never sent and is never filed as a draft. 'Both' puts the customer's language first and the same message in English below it in the email itself. Not asked when you named no other language.",
+      p_draft_view, default=lambda A: "with_english_check", optional=True, shape='"language only", "with English" or "both"'),
     Q("core_product", "a", "What is your main product called, and in one line, what does it do?", "Agents name it in drafts; the brief matches market news to it.",
       p_core, shape='{"name", "what", "words" (optional: words customers use for it)} or "Name: one line"', propose="the words customers use for it, from the one line (show them)"),
     Q("addons", "a", "Which separately bought add-on products do you sell on top of it? For each, one line on what it does. Say none if you sell none (a product that only comes in plan tiers has no add-ons).", "A growth signal pitches an add-on when a customer's tickets show the need for it; with none, there are no add-on growth signals.",
@@ -1314,7 +1336,8 @@ def cmd_next():
 YES_MEANS_YES = ("confirm", "volume_allowance", "ai_approval", "edit_capture")      # a yes/no question: "yes" is the answer, not "take the default"
 # questions that are not asked when an earlier answer makes them pointless: {answered id: [(skipped id, skipped when..., value stored instead)]}
 NOT_ASKED = "not asked: does not apply to your answers"
-AUTO = {"ai_approval": [("connect", lambda A: A.get("ai_approval") in ("no", "unknown"), {"status": "fictional"})],
+AUTO = {"customer_languages": [("draft_view", lambda A: not A.get("customer_languages"), "with_english_check")],
+        "ai_approval": [("connect", lambda A: A.get("ai_approval") in ("no", "unknown"), {"status": "fictional"})],
         "addons": [("addon_categories", lambda A: not A.get("addons"), {}), ("bundles", lambda A: not A.get("addons"), [])],
         "value_basis": [("volume_name", lambda A: A.get("value_basis") == "units", ""),
                         ("volume_allowance", lambda A: A.get("value_basis") == "units", False)]}
@@ -1521,6 +1544,7 @@ def extra_company_answers(A):
     if A.get("plan_tiers"): out["plan_tiers"] = list(A["plan_tiers"])
     if A.get("date_order") in ("dmy", "mdy"): out["date_order"] = A["date_order"]       # read by ingest when a column's own dates cannot settle day-first against month-first
     if A.get("customer_countries"): out["customer_countries"] = list(A["customer_countries"])
+    if A.get("customer_languages"): out["languages"] = {"customer": ["en"] + [c for c in A["customer_languages"] if c != "en"], "draft_view": A.get("draft_view") if A.get("draft_view") in LANG.DRAFT_VIEWS else LANG.DEFAULT_VIEW}      # beta: docs/LANGUAGES.md
     if A.get("telemetry_cadence"): out["telemetry_cadence"] = A["telemetry_cadence"]
     if A.get("edit_capture") is True: out["edit_capture"] = {"enabled": True, "source": "files"}      # optional; off unless the CSM said yes
     if A.get("quiet_periods"): out["quiet_periods"] = list(A["quiet_periods"])
@@ -1641,6 +1665,7 @@ def summary_md(A):
           f"- Usage export refreshes: {A['telemetry_cadence'] if A.get('telemetry_cadence') else usage_cadence_unset}",
           "- Dates like 03/04/2026: " + {"dmy": "day first (3 April), when a column's own dates do not say otherwise", "mdy": "month first (March 4), when a column's own dates do not say otherwise"}.get(A.get("date_order"), "not stated: the import reads them from each column and warns when it cannot tell"),
           "- Customer countries: " + (", ".join(A["customer_countries"]) + ". Nothing is sent on its own; each country you later send to automatically still needs its own entry in config/send_policy.json and legal's sign-off" if A.get("customer_countries") else "not stated: any country in your exports is held from automatic sending until you add it"),
+          "- Customer languages (beta): " + (", ".join(LANG.NAMES[c] for c in A["customer_languages"]) + " as well as English; a draft shows " + {"language_only": "just the customer's language", "with_english_check": "the customer's language with an English check version for you", "bilingual": "both languages in the email itself"}.get(A.get("draft_view"), "the customer's language with an English check version for you") + ". Language is set per contact in the contacts export and confirmed by you; nothing in another language is sent on its own, and a native reader should read the first drafts" if A.get("customer_languages") else "English only"),
           f"- White glove: {segline}",
           f"- Your colleagues in transcripts: " + (A["speaker_marker"] if A.get("speaker_marker") else ("none: no tag is looked for" if "speaker_marker" in A else f"not answered yet; {d_marker(A)} would be used")),
           f"- Quiet periods every year: " + ("; ".join(f"{x['name']} ({md_words(x['from'])} to {md_words(x['to'])}; " + (", ".join(x["accounts"]) if x.get("accounts") else (x["segment"].replace("_", " ") + " accounts" if x.get("segment") else "every account")) + ")" for x in A.get("quiet_periods") or []) or "none given (a fall in a holiday week will be flagged like any other)"), "", "## How customers succeed and fail",

@@ -22,7 +22,7 @@ import hashlib, json, re
 from datetime import date
 from pathlib import Path
 from common import ROOT, company, today, load_json, accounts, read_jsonl, parse_date, renewal_inside_no_motion, renewal_motion_unknown, expiring_deps, expansion_triggers, vocab, render_vocab, resources, VOCAB_TOKEN, active_in
-import check_playbooks, status_words as sw
+import check_playbooks, status_words as sw, languages as L
 
 V = vocab()
 
@@ -43,7 +43,7 @@ def fmt_date(d):
     return f"{d.day} {d.strftime('%B %Y')}" if d else None
 
 def nums(text):
-    return {n.replace(",", "").rstrip(".") for n in NUM.findall(URL.sub(" ", text or ""))}
+    return {n.replace(",", "").rstrip(".") for n in NUM.findall(URL.sub(" ", L.fold(text)))}      # full-width digits count as the digits they are
 
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
@@ -325,9 +325,11 @@ def fact_sheet(aid, day=None):
         _nm = " ".join(x for x in (c.get("first_name"), c.get("last_name")) if x) or "name not available"
         _role = f"({c['role']})" if c.get("role") else ""
         _who = " ".join(x for x in (c.get("title"), _role) if x)
-        _line = ", ".join(x for x in (_nm, _who, c.get("email") or "email not available") if x)
+        _lg = (c.get("language") or "").strip(); _lgn = L.normalise(_lg) if _lg else ""
+        _lang = (f"language on record: {L.NAMES[_lgn]} ({_lgn})" if _lgn else f"language on record: {_lg} (not a language the pack supports)") if _lg else ""
+        _line = ", ".join(x for x in (_nm, _who, c.get("email") or "email not available", _lang) if x)
         add(f"Contact: {_line}, status {c.get('status') or 'not available'}", f"data/accounts/{aid}.json contacts",
-            safe=ok, why="" if ok else "this contact is not active; never write to them", kind="contact", email=c.get("email"), first_name=c.get("first_name"), last_name=c.get("last_name"), title=c.get("title"))
+            safe=ok, why="" if ok else "this contact is not active; never write to them", kind="contact", email=c.get("email"), first_name=c.get("first_name"), last_name=c.get("last_name"), title=c.get("title"), **({"language": _lgn or _lg} if _lg else {}))
         if not ok:      # keep the date they were marked as gone apart from their last activity: the export has only the second
             marked = c.get("status_changed") or c.get("left_date")
             add(f"{c.get('first_name')} {c.get('last_name')} is marked {c.get('status')}. Last recorded activity: {fmt_date(c.get('last_activity')) or 'not available'} (this is the last-activity date, not the date they left). "
@@ -748,6 +750,48 @@ def _words(s): return re.findall(r"[a-z0-9']+", (s or "").lower())
 
 def _runs(words, n=COPY_WORDS): return {" ".join(words[i:i + n]) for i in range(len(words) - n + 1)}
 
+LANG_CODE_TAIL = re.compile(r"/([a-z]{2}(?:-[A-Za-z]{2,4})?)$")
+ENGLISH_ONLY_CHECKS = "D7b ('your <product>' wording), N9 (unsupported negative claim), N10 (claim about the customer's situation), D13 (a competitor written in the customer's script), D15 and D21 (a name written in the customer's script from a romanised fact), D26b-style trend wording not on the language list"
+
+def language_checks(h, body, text, lang, lb, cfg, a, contact, path, rec, aid):
+    """Beta: checks that only apply to a customer draft written in another language (docs/LANGUAGES.md). Code only: nothing here translates or judges quality.
+    The verifier reads the draft and the English check version for meaning, register and the claims the English-only checks cannot read."""
+    raw = h.get("language")
+    if lang is None or raw not in L.SUPPORTED:
+        rec("D29 the header's language is one the pack supports", "fail", f"language is {raw!r}; use one of {list(L.SUPPORTED)} (Simplified Chinese is not supported: Taiwan wording is written directly, never converted)"); return
+    st = L.settings(cfg)
+    rec("D29 the header's language is one the pack supports", "ok")
+    rec("D29b the language is turned on in set-up", "ok" if lang in st["customer"] else "fail",
+        "" if lang in st["customer"] else f"{lang} is not in config/company.json languages.customer ({st['customer']}); the CSM turns a language on at set-up (python3 scripts/setup_interview.py, question customer_languages)")
+    clang = L.normalise((contact or {}).get("language")) if contact else ""
+    if contact and (contact.get("language") or "").strip():
+        if clang is None: rec("D29c the draft is in the language the contacts export records for the recipient", "warn", f"the export says the recipient reads {contact.get('language')!r}, which the pack does not support: the CSM decides the language before anything is sent")
+        else: rec("D29c the draft is in the language the contacts export records for the recipient", "ok" if clang == lang else "fail", "" if clang == lang else f"the export records {clang} for this recipient and the draft is in {lang}")
+    else: rec("D29c the draft is in the language the contacts export records for the recipient", "warn", f"the contacts export has no language for this recipient: the language is not confirmed. The CSM confirms that {L.NAMES[lang]} is right before sending")
+    tail = LANG_CODE_TAIL.search(str(h.get("message_class") or ""))
+    if tail and tail.group(1) != lang: rec("D29d message_class ends with the draft's language", "fail", f"message_class ends /{tail.group(1)} and the draft is {lang}: the class is graduated per language")
+    elif not tail: rec("D29d message_class ends with the draft's language", "warn", f"message_class has no language ending: write it as <play>/v1/{lang} so the class is reviewed and graduated per language")
+    else: rec("D29d message_class ends with the draft's language", "ok")
+    if not lb.get("banned_phrases") or not lb.get("pressure_phrases"):
+        rec("D11L banned and pressure phrases are listed for this language", "fail", f"not assessed: config/company.json drafts.languages.{lang} has no banned or pressure list, so price, discount, roadmap and pressure wording cannot be checked. Add the lists, then re-run")
+    elif not lb.get("reviewed_by_csm"):
+        rec("D11L banned and pressure phrases are listed for this language", "warn", f"the {L.NAMES[lang]} lists are the pack's starter lists and nobody has reviewed them: the CSM (or a native colleague) reads and edits drafts.languages.{lang} and sets reviewed_by_csm to true. Until then nothing in this language may be sent on its own. {L.BETA_NOTE}")
+    else: rec("D11L banned and pressure phrases are listed for this language", "ok")
+    rec("D28 checks written for English text were not run on this draft", "warn", f"not assessed in {L.NAMES[lang]}: {ENGLISH_ONLY_CHECKS}. The verifier judges these from the draft and the English check version. {L.BETA_NOTE}")
+    if h.get("deck"): rec("D30 a customer deck is English only in the beta", "fail", f"the draft names a deck but is in {lang}: decks (and the checks K1 to K12) are not available in another language yet; write the email only")
+    aplan = path.parent / f"{aid}.plan.md"; view = st["draft_view"]
+    if view == "with_english_check":
+        if aplan.is_file():
+            m = re.search(r"(?ims)^#+\s*english check version\s*\n(.+?)(?=^#+\s|\Z)", aplan.read_text(encoding="utf-8"))
+            ok = bool(m and len(re.findall(r"[A-Za-z]{2,}", m.group(1))) >= 15)
+            rec("D31 the plan carries an English check version of the draft", "ok" if ok else "fail", "" if ok else "the CSM chose 'with an English check version': add a section 'English check version' to the plan, the draft's meaning in English for the CSM to read. It is never sent")
+        else: rec("D31 the plan carries an English check version of the draft", "warn", f"no plan beside the draft ({aplan.name}); the English check version could not be found")
+    elif view == "bilingual":
+        lat = len(re.findall(r"\b[a-z]{2,}\b", URL.sub(" ", body)))      # lower-case English words: product names and the sender's name are capitalised, so they do not count as the English half
+        cjk = len(re.findall(r"[\u3040-\u30ff\u3400-\u9fff]", body))
+        rec("D31 the email carries both languages, as the CSM chose", "ok" if lat >= 12 and cjk >= 20 else "fail", "" if lat >= 12 and cjk >= 20 else f"the CSM chose a two-language email: write the customer's language first and the same message in English below it ({cjk} Chinese or Japanese characters and {lat} English words found)")
+    else: rec("D31 the CSM chose the customer's language only", "ok")
+
 def judgement_checks(path, h, body, rec):
     """D26: the plan shows the drafter weighed the playbook's suggestion against its own read of the account, using internal signals and the
     outside sources, before writing. D27: the wording is the drafter's own, not a run of words copied from the playbook or from the skill's example.
@@ -765,6 +809,13 @@ def judgement_checks(path, h, body, rec):
     if ex: src += " " + ex.group(1)
     shared = sorted(_runs(_words(split_internal(body)[0] if is_internal_note(h) else body)) & _runs(_words(src)))
     rec("D27 the wording is the drafter's own, not copied from the playbook or the skill's example", "fail" if shared else "ok", f"{len(shared)} run(s) of {COPY_WORDS} or more words copied, e.g. '{shared[0]}'" if shared else "")
+    lang = L.code_of(h)
+    if lang in ("zh-TW", "ja") and not is_internal_note(h):      # words are not separated by spaces: compare runs of characters with the language guide, apart from its stock-phrase section
+        gf = ROOT / "docs/languages" / f"{lang}.md"
+        gtxt = re.sub(r"`[^`]*`", "", re.sub(r"(?ms)^## Stock phrases.*?(?=^## |\Z)", "", gf.read_text(encoding="utf-8"))) if gf.is_file() else ""      # the guide's code spans (the sign-off layout) are not examples
+        gshared = sorted(L.char_runs(body, L.COPY_CHARS) & L.char_runs(gtxt, L.COPY_CHARS))
+        rec(f"D27c the {L.NAMES[lang]} wording is the drafter's own, not copied from the language guide's examples", "fail" if gshared else "ok",
+            f"{len(gshared)} run(s) of {L.COPY_CHARS} or more characters copied from docs/languages/{lang}.md, e.g. '{gshared[0]}'" if gshared else "")
     if h.get("deck") and (ROOT / h["deck"]).is_file():      # the deck's own words: not a run copied from a deck skill's worked example
         import render_deck
         spec = json.loads((ROOT / h["deck"]).read_text(encoding="utf-8")); dwords = []
@@ -807,6 +858,8 @@ def check_draft(path):
     elif do_not_contact(h.get("to"), aid): rec("D2 recipient is a contact on this account", "fail", "recipient or account is on the do-not-contact list")
     else: rec("D2 recipient is an active contact on this account and not on the do-not-contact list", "ok")
     if h.get("segment") != a["segment"]: rec("D2b segment matches the account record", "fail", f"header says {h.get('segment')}, record says {a['segment']}")
+    lang = L.code_of(h); foreign = lang not in (None, "en")      # None: a language code the pack does not know (D29 fails it)
+    if lang is None: foreign = True
     leaks = leak_check(text + json.dumps(h.get("web_facts", [])), aid)
     rec("D3 nothing from any other customer (names, domains, people)", "fail" if leaks else "ok", "; ".join(leaks))
     # facts
@@ -827,8 +880,9 @@ def check_draft(path):
         rec("D5 every web fact cites a page in the saved public profile and its figures are on that page", "fail" if bad_web else "ok", "; ".join(bad_web))
         allowed = set().union(*[nums(f["text"]) for f in used]) if used else set()
         allowed |= set().union(*[nums(w.get("claim", "")) for w in h.get("web_facts", [])]) if h.get("web_facts") else set()
+        if foreign: allowed |= set().union(*[L.month_numbers(f["text"]) for f in used]) if used else set()      # 11月30日 is 30 November: the month number is the same date
         stray = sorted(nums(text) - allowed)
-        situation_claim_check(text, used, rec)
+        if not foreign: situation_claim_check(text, used, rec)
         rec("D6 every number and date in the subject and body comes from a fact listed in facts_used", "fail" if stray else "ok",
             f"not traced: {stray}. Copy figures from the fact sheet word for word and list the fact ids." if stray else "")
         owned = {f.get("product") for f in sheet["facts"] if f["kind"] == "product"}
@@ -836,7 +890,7 @@ def check_draft(path):
         ex = cfg["expansion"]; pitched = [ex[t]["product"] for t, _ in expansion_triggers(cfg) if ex[t]["play"] == h.get("play")]
         if any(p in owned for p in pitched): rec("D7 nothing pitched that the account already owns", "fail", f"{pitched} is owned")
         else: rec("D7 nothing pitched that the account already owns", "ok")
-        claimed = [p for p in cfg["products"]["addons"] if re.search(rf"\byour {re.escape(p)}\b", text, re.I) and p not in owned]
+        claimed = [p for p in cfg["products"]["addons"] if re.search(rf"\byour {re.escape(p)}\b", text, re.I) and p not in owned] if not foreign else []
         if claimed: rec("D7b nothing claimed as owned that is not", "fail", f"text says 'your {claimed[0]}' but it is not owned")
         gate = next((f for f in sheet["facts"] if f["kind"] == "gate"), None)
         pitch = pb.get("message_type") in ("promotional", "commercial")
@@ -848,19 +902,23 @@ def check_draft(path):
             rec("D9 a commercial draft on a partner-led, distributor or unknown-channel account tells the CSM to align with the partner first", "ok" if ok else "fail",
                 "" if ok else f"channel is {a.get('channel_model')}; csm_must_check must say to align with {a.get('partner_name') or 'the partner'} before sending")
         dtext = json.dumps(json.loads((ROOT / h["deck"]).read_text(encoding="utf-8"))) if h.get("deck") and (ROOT / h["deck"]).is_file() else ""
-        tp = trend_phrases(text + "\n" + dtext)
+        tp = trend_phrases(text + "\n" + dtext) if not foreign else sorted(L.phrase_hits(text, L.block(cfg, lang).get("trend_phrases") or []))
         if tp and not any(f.get("kind") in ("trend", "win") for f in used):
             rec("D23 a trend claim needs a trend fact with two dated points in facts_used", "fail", f"the text says {tp} but facts_used lists no fact of kind trend or win. A trend needs a trend fact with two dated points (a win fact also counts): list one, or state only today's figure.")
         elif tp: rec("D23 a trend claim needs a trend fact with two dated points in facts_used", "ok")
         calls = [f["id"] for f in used if f["from_call"]]
-        if calls and re.search(r"\b(on (our|the) call|you (said|mentioned|told)|as you said|in our (last )?meeting you)\b", text, re.I):
+        if calls and (re.search(r"\b(on (our|the) call|you (said|mentioned|told)|as you said|in our (last )?meeting you)\b", text, re.I) if not foreign else L.phrase_hits(text, L.block(cfg, lang).get("attribution_phrases") or [])):
             rec("D10 nothing learned on a call is quoted or attributed", "warn", f"facts {calls} come from a call and the text refers to what the customer said: judge whether it attributes or quotes the recording")
     banned = phrase_hits(text, cfg["drafts"]["banned_phrases"]); press = phrase_hits(text, cfg["drafts"]["pressure_phrases"])
+    lb = L.block(cfg, lang) if foreign else {}
+    if foreign:
+        banned += L.phrase_hits(text, lb.get("banned_phrases") or []); press += L.phrase_hits(text, lb.get("pressure_phrases") or [])
     rec("D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)", "fail" if banned else "ok", f"found: {banned}" if banned else "")
     rec("D12 no pressure language", "fail" if press else "ok", f"found: {press}" if press else "")
-    neg_claim_check(text, rec)
+    if foreign: language_checks(h, body, text, lang, lb, cfg, a, contact, path, rec, aid)
+    else: neg_claim_check(text, rec)
     if h.get("play") in WATCH_CUSTOMER_PLAYS:
-        wb = sorted({m.group(1).lower() for m in WATCH_WORDS_RE.finditer(text)})
+        wb = sorted({m.group(1).lower() for m in WATCH_WORDS_RE.finditer(text)}) if not foreign else sorted(L.phrase_hits(text, lb.get("watch_words") or []))
         rec("D25 a watch check-in never uses risk, churn, silent, silence, quiet, score or at risk (the customer hears a value check-in, nothing else)", "fail" if wb else "ok", f"found: {wb}" if wb else "")
     comps = phrase_hits(text, [x for c in cfg["competitors"] for x in c["aliases"]])
     if comps: rec("D13 competitor named in customer text", "warn", f"names {comps}: judge whether any claim about a competitor is made. A claim needs checked evidence; criticism is never allowed.")
@@ -874,9 +932,16 @@ def check_draft(path):
     people = [f"{c.get('first_name')} {c.get('last_name')}" for c in a.get("contacts") or [] if c is not contact]
     named = [p for p in people if p.lower() in body.lower()] + [e for e in EMAIL.findall(body) if e.lower() not in (cfg["csm"]["email"].lower(),)]
     rec("D15 no personal detail about any individual other than addressing the recipient", "fail" if named else "ok", f"names or addresses in the body: {named}" if named else "")
-    words = len(body.split()); cap = cfg["drafts"]["email_max_words"][a["segment"]]
-    rec(f"D16 length within {cap} words for {a['segment']}", "fail" if words > cap else "ok", f"{words} words" if words > cap else "")
-    rec(f"D17 subject present and at most {cfg['drafts']['subject_max_chars']} characters", "ok" if 0 < len(h.get("subject", "")) <= cfg["drafts"]["subject_max_chars"] else "fail", f"{len(h.get('subject', ''))} characters")
+    words = len(body.split()); cap = cfg["drafts"]["email_max_words"][a["segment"]]; subj_cap = cfg["drafts"]["subject_max_chars"]
+    if not foreign:
+        rec(f"D16 length within {cap} words for {a['segment']}", "fail" if words > cap else "ok", f"{words} words" if words > cap else "")
+    else:
+        chars = L.char_count(body); ccap = (lb.get("max_chars") or {}).get(a["segment"])
+        if ccap and L.settings(cfg)["draft_view"] == "bilingual": ccap += 6 * cap      # the English half of a two-language email may use the English allowance (about six characters a word)
+        if ccap: rec(f"D16 length within {ccap} characters for {a['segment']} ({L.NAMES.get(lang, lang)}, counted in characters)", "fail" if chars > ccap else "ok", f"{chars} characters" if chars > ccap else "")
+        else: rec(f"D16 length within a character cap for {a['segment']} ({L.NAMES.get(lang, lang)})", "fail", f"not assessed: config/company.json drafts.languages.{lang}.max_chars has no cap for {a['segment']}")
+        subj_cap = lb.get("subject_max_chars") or subj_cap
+    rec(f"D17 subject present and at most {subj_cap} characters", "ok" if 0 < len(h.get("subject", "")) <= subj_cap else "fail", f"{len(h.get('subject', ''))} characters")
     left = re.findall(r"\{\{.*?\}\}|\[CONFIRM[^\]]*\]|<[A-Za-z_ ]+>", text)
     unresolved = [x for x in left if VOCAB_TOKEN.fullmatch(x)]
     if unresolved: rec("D18 placeholders left in the text", "fail", f"{unresolved}: a vocabulary placeholder was not resolved; read the play through scripts/render_playbook.py")

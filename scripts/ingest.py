@@ -677,6 +677,7 @@ def main():
             "competitors_present": [c.strip() for c in a.get("competitors", "").split(";") if c.strip()] if "competitors" in a else None,
             "products_owned": products,
             "contacts": [{**{k: c.get(k) or None for k in ("first_name", "last_name", "email", "title", "role", "status", "last_activity")},
+                         **({"language": c["language"]} if c.get("language") else {}),
                          **({"email_bounced": bounce(c.get("email_bounced"))[0], "email_bounced_date": bounce(c.get("email_bounced"))[1]} if "email_bounced" in c else {})}
                         for c in contacts.get(aid, [])],
             "opportunities": None if opps is None else [{**strip(o, "opportunity"), **({"description": clean_text(o["description"])} if o.get("description") else {})} for o in opps_by.get(aid, [])],

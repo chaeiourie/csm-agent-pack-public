@@ -42,7 +42,7 @@ shutil.copytree(ROOT, tmp, ignore=lambda d, names: {n for n in names if n in SKI
 env = {**os.environ, "CSM_TODAY": "2026-11-02", "CSM_IGNORE_PERSONAL": "1"}
 def run(*a):
     r = subprocess.run([sys.executable, "scripts/setup_interview.py", *map(str, a)], cwd=tmp, capture_output=True, text=True, env=env); return r.returncode, r.stdout + r.stderr
-ANS = [("company", "Kestrel Freight"), ("csm_name", "Lee Tan"), ("csm_email", "skip"), ("timezone", "Asia/Singapore"), ("date_order", "skip"), ("customer_countries", "Singapore"),
+ANS = [("company", "Kestrel Freight"), ("csm_name", "Lee Tan"), ("csm_email", "skip"), ("timezone", "Asia/Singapore"), ("date_order", "skip"), ("customer_countries", "Singapore"), ("customer_languages", "skip"),
        ("core_product", json.dumps({"name": "Kestrel Route", "what": "Plans delivery routes for fleets"})), ("addons", "none"), ("plan_tiers", "none"), ("bundles", "none"),
        ("unit", "vehicle"), ("live", "active"), ("value_basis", "units"), ("telemetry_cadence", "weekly"), ("channel", "direct"), ("segment", "top 3"), ("speaker_marker", "none"),
        ("core_features", "route planning, driver app"), ("ticket_categories", "yes"), ("quiet_periods", "none"), ("expiring", "none"), ("bundling_suites", "none"), ("thresholds", "yes"),

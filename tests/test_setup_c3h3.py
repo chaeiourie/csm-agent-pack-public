@@ -20,7 +20,7 @@ def stored(q): return json.loads((tmp / "state/setup/answers.json").read_text(en
 import setup_interview as si
 
 run("choose", "setup")
-pre = [("company", "Quillhive"), ("csm_name", "Dana Ferreira"), ("csm_email", "dana@quillhive.example"), ("timezone", "America/Denver"), ("date_order", "skip"), ("customer_countries", "skip"),
+pre = [("company", "Quillhive"), ("csm_name", "Dana Ferreira"), ("csm_email", "dana@quillhive.example"), ("timezone", "America/Denver"), ("date_order", "skip"), ("customer_countries", "skip"), ("customer_languages", "skip"),
        ("core_product", "Quillhive Mail: bulk email sending for small shops"), ("addons", json.dumps([{"name": "Quillhive SMS", "what": "Text messages to customers"}, {"name": "Quillhive Expenses", "what": "Staff expense claims and receipts"}])),
        ("plan_tiers", "Starter, Growth and Enterprise"), ("bundles", "none"), ("unit", "contact"), ("live", "active"), ("value_basis", "units"), ("telemetry_cadence", "daily"),
        ("segment", "top 5"), ("speaker_marker", "none"), ("core_features", "campaigns, segments, templates"), ("ticket_categories", "yes")]
@@ -57,7 +57,7 @@ check("competitors given as {name: {website}} are accepted", [c["name"] for c in
 
 for q, a in [("approval_dummy", "")]: pass
 # the questions not asked
-check("brief_tone, brief_spend and platform_phrases are defaults, not asked", all(x not in [p["id"] for p in si.ASKED] for x in ("brief_tone", "brief_spend", "platform_phrases")) and len(si.ASKED) <= 41, len(si.ASKED))
+check("brief_tone, brief_spend and platform_phrases are defaults, not asked", all(x not in [p["id"] for p in si.ASKED] for x in ("brief_tone", "brief_spend", "platform_phrases")) and len(si.ASKED) <= 43, len(si.ASKED))
 check("the stage minutes add up to the 30 the docs say", sum(m for _, _, m in si.STAGES) == 30)
 # approval keeps the storage words
 rc, out = run("answer", "ai_approval", "yes, approved, stored in our EU tenant")

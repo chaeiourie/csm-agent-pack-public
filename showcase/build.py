@@ -327,7 +327,7 @@ def index_page():
 <div class="stat"><b>7</b><span>actions in the daily digest, ranked</span></div>
 <div class="stat"><b>0</b><span>emails sent without your approval</span></div>
 <div class="stat"><b>15</b><span>specialist agents, each with a narrow job</span></div>
-<div class="stat"><b>41</b><span>set-up questions at most, about 30 minutes</span></div>
+<div class="stat"><b>43</b><span>set-up questions at most, about 30 minutes</span></div>
 </div>
 </div></section>
 
@@ -511,7 +511,7 @@ def setup_page():
 <section class="sample-head"><div class="wrap">
 <span class="eyebrow">Set-up</span>
 <h1>About 30 minutes of questions. Then your files, one at a time.</h1>
-<p class="lede">Type <code>/setup</code> in Claude Code. It asks one short question at a time, in plain words: 41 at most, fewer when some do not apply. Most have a default you can accept with &ldquo;yes&rdquo;, and &ldquo;I don&rsquo;t know&rdquo; is always an answer. You can stop and pick up later, and change one answer afterwards (for example <code>/setup competitors</code>).</p>
+<p class="lede">Type <code>/setup</code> in Claude Code. It asks one short question at a time, in plain words: 43 at most, fewer when some do not apply. Most have a default you can accept with &ldquo;yes&rdquo;, and &ldquo;I don&rsquo;t know&rdquo; is always an answer. You can stop and pick up later, and change one answer afterwards (for example <code>/setup competitors</code>).</p>
 </div></section>
 
 <section><div class="wrap">

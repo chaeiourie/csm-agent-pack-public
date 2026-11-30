@@ -48,6 +48,18 @@ Customer Success, Ourco
 
 10. Words that sound harmless and still fail verification, because nothing you may cite supports them: "As your team plans for next year"; "Thank you for your time this week"; "the workflows you rely on, such as ..."; "this will save your team raising tickets". Offers, questions and courtesies about us ("I would be glad to", "Would a short session help?") are fine. Statements about them need a fact.
 
+## Writing in another language (beta)
+
+Customer languages are in beta (docs/LANGUAGES.md). Supported: Traditional Chinese as written in Taiwan (`zh-TW`) and Japanese (`ja`). A draft is in another language only when the recipient's contact fact says "language on record" with that language: the CSM's export records it per contact and the CSM confirms it. Never guess a language from the country, the name or the domain. When the fact is absent, write in English and put a line in `csm_must_check` saying the language is not on record.
+
+1. Read `docs/languages/<code>.md` first. It is guidance on register and wording, not text to copy; check D27c fails twelve or more characters in a row copied from its examples.
+2. Write the subject and body directly in the language, fresh for this account, from the fact sheet (which stays in English). Do not write English and translate it. Figures, dates and ids are copied from the facts: Arabic digits, no calculating, no kanji or Chinese numerals for numbers.
+3. Header: add `"language": "zh-TW"` or `"ja"`, and end `message_class` with `/zh-TW` or `/ja` (for example `onboarding-stall/v1/ja`). Greeting and sign-off follow the language guide; the sign-off still names the sender and `Customer Success, <company>` as on the fact sheet.
+4. Length is counted in characters (`drafts.languages.<code>.max_chars` in `config/company.json`) and the subject cap is the language's own. The banned and pressure lists are the language's own plus the English ones.
+5. The CSM's draft view (`languages.draft_view` in `config/company.json`, asked at set-up): `with_english_check` (the default) means the plan gets a section headed `English check version`: the draft's meaning in English for the CSM to read, never part of the email and never filed. `language_only` means no English version. `bilingual` means the email itself carries the customer's language first and the same message in English below it.
+6. No deck, leave-behind or internal note in another language yet (D30). Internal notes, the plan and the CSM's prep stay in English.
+7. In `csm_must_check` say the language is in beta and what a native reader should confirm (for ja, the family name and how it is written, whenever the export gives a name in Latin letters).
+
 ## Internal note
 
 When the outcome is an internal action (the playbook's message type is internal, or you chose "internal action only"), write `drafts/<today>/<account_id>-internal-<audience>.md` as well as the plan (the older name `<account_id>-internal-<play>.md` is still read everywhere). Same family as a draft (fenced json header, a line of three dashes, body) with `"kind": "internal_note"`. It is for a colleague or the CSM's own task list. It has no `to`, no `cc` and no `message_class`: it is never a send request, never a Gmail draft, never a customer email.

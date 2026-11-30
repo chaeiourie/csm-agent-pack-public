@@ -125,7 +125,7 @@ def nxt(): return json.loads(run("next")[1])
 
 stub = tmp / "data/inbox_marrowlake"; stub.mkdir(parents=True); (stub / "README.txt").write_text("exports go here\n", encoding="utf-8")
 ANS = [
-    ("company", "Marrowlake"), ("csm_name", "Jo Whitcombe"), ("csm_email", "jo.whitcombe@marrowlake.example"), ("timezone", "Europe/Dublin"), ("date_order", "skip"), ("customer_countries", "skip"),
+    ("company", "Marrowlake"), ("csm_name", "Jo Whitcombe"), ("csm_email", "jo.whitcombe@marrowlake.example"), ("timezone", "Europe/Dublin"), ("date_order", "skip"), ("customer_countries", "skip"), ("customer_languages", "skip"),
     ("core_product", json.dumps({"name": "Marrowlake Tracker Cloud", "what": "Vehicle tracking and management for the vehicle trackers an operator has installed", "words": ["vehicle tracking", "vehicle tracker"]})),
     ("addons", json.dumps([{"name": "Marrowlake Bulk Enrol", "what": "Guided bulk enrolment of new vehicle trackers"}])),
     ("plan_tiers", "none"), ("bundles", "none"), ("unit", "device"), ("live", "enrolled/enrolment"), ("value_basis", "units"), ("telemetry_cadence", "weekly"), ("channel", "direct"), ("segment", "list: Hollin Haulage, MR-003"), ("speaker_marker", "(Marrowlake)"),
@@ -147,7 +147,7 @@ for qid, raw in ANS:
     if q["id"] != qid: check(f"the interview asks {qid} next", False, q["id"]); ok = False; break
     rc, out = run("answer", qid, raw)
     if rc: check(f"answer {qid} is stored", False, out); ok = False; break
-check(f"all {len(ANS)} questions of the interview answered in order (one add-on, one expiring credential, a white-glove list, two competitors)", ok and len(ANS) == 42 and nxt().get("done"))
+check(f"all {len(ANS)} questions of the interview answered in order (one add-on, one expiring credential, a white-glove list, two competitors)", ok and len(ANS) == 43 and nxt().get("done"))
 rc, out = run("apply"); check("apply writes the set-up", rc == 0 and "WRITE" in out, out[-1500:])
 rc, _ = run("is-demo"); check("the copy is no longer the demo", rc != 0)
 c = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); m = json.loads((tmp / "config/market.json").read_text(encoding="utf-8"))

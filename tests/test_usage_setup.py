@@ -55,7 +55,7 @@ TAIL = [("voice", "skip"), ("edit_capture", "no"), ("brand", "default"), ("confi
 # ---------------------------------------------------------------- 1 a usage-priced company
 r1 = copy("veritrail")
 run(r1, "choose", "setup")
-A1 = [("company", "Veritrail"), ("csm_name", "Ari Lund"), ("csm_email", "skip"), ("timezone", "Europe/Oslo"), ("date_order", "skip"), ("customer_countries", "skip"),
+A1 = [("company", "Veritrail"), ("csm_name", "Ari Lund"), ("csm_email", "skip"), ("timezone", "Europe/Oslo"), ("date_order", "skip"), ("customer_countries", "skip"), ("customer_languages", "skip"),
       ("core_product", json.dumps({"name": "Veritrail Gateway", "what": "An API gateway that meters and routes payment API calls"})),
       ("addons", "none"), ("plan_tiers", "Developer, Business, Enterprise"), ("unit", "workspace"), ("live", "live/go-live"),
       ("value_basis", "volume"), ("volume_name", "API calls"), ("telemetry_cadence", "daily"), ("volume_allowance", "yes"),
@@ -118,7 +118,7 @@ check("the usage-growth win stays off without a rise line (none was typed; none 
 # ---------------------------------------------------------------- 2 a seat company with a monthly usage export
 r2 = copy("quillmere")
 run(r2, "choose", "setup")
-A2 = [("company", "Quillmere"), ("csm_name", "Bo Ferris"), ("csm_email", "skip"), ("timezone", "Europe/Lisbon"), ("date_order", "skip"), ("customer_countries", "skip"),
+A2 = [("company", "Quillmere"), ("csm_name", "Bo Ferris"), ("csm_email", "skip"), ("timezone", "Europe/Lisbon"), ("date_order", "skip"), ("customer_countries", "skip"), ("customer_languages", "skip"),
       ("core_product", json.dumps({"name": "Quillmere Payroll", "what": "Payroll and payslips for small firms"})),
       ("addons", "none"), ("plan_tiers", "none"), ("unit", "seat"), ("live", "active/activation"), ("value_basis", "units"), ("telemetry_cadence", "monthly"),
       ("channel", "direct"), ("segment", "column Account tier = Strategic"), ("speaker_marker", "none"), ("core_features", "payslips, tax filing"),

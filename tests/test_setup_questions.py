@@ -72,7 +72,7 @@ check("value by volume: the two usage lines are shown in the thresholds question
       [t["setting"] for t in ul] == ["usage.drop_pct_30d", "usage.rise_pct_30d"] and all("API calls" in t["plain"] and t["value"] is None for t in ul)
       and "a fall of 10% or more is flagged" in ul[0]["plain"] and "none is proposed" in ul[1]["plain"], ul)
 n_q = int(py("import setup_interview as s; print(len(s.ASKED))"))
-check("the interview stays at 41 questions or fewer (the usage lines are folded into the thresholds question)", n_q <= 41, n_q)
+check("the interview stays at 43 questions or fewer (the usage lines are folded into the thresholds question; the two customer-language questions, optional, were added on 30 Nov)", n_q <= 43, n_q)
 rc, out = run("answer", "thresholds", json.dumps({"usage.rise_pct_30d": 900})); check("a usage rise line above 500% is refused", rc != 0 and "between 1 and 500" in out, out)
 rc, out = run("answer", "thresholds", json.dumps({"usage.drop_pct_30d": 25, "rise_pct_30d": 40})); check("usage lines typed by the CSM are stored", rc == 0 and stored("thresholds")["value"] == {"usage.drop_pct_30d": 25, "usage.rise_pct_30d": 40}, out)
 A = json.loads(py("import setup_interview as s, json; print(json.dumps(s.extra_company_answers(s.values())))"))

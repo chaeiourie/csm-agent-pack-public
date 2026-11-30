@@ -58,6 +58,13 @@ Skills to read: draft-email always; customer-research when a profile exists;
 deck-builder before any deck (qbr-builder as well in review mode); meeting-deck for a requested meeting deck; leave-behind for a requested leave-behind deck; meeting-prep for a white-glove account;
 roi-case when an action carries an ROI figure.
 
+When the recipient's contact fact says "language on record" (a Language column in the contacts export, confirmed by the CSM) and the language
+is Traditional Chinese for Taiwan or Japanese, this is a customer draft in another language (BETA, docs/LANGUAGES.md). Read the draft-email skill's
+section "Writing in another language" and docs/languages/<code>.md (zh-TW or ja), then write the draft directly in that language, never translating
+an English draft and never from a template. The header carries "language": "zh-TW" or "ja" and a message_class ending /zh-TW or /ja. Follow the
+CSM's draft view (config/company.json languages.draft_view): by default write an "English check version" section in the plan for the CSM; it is
+never part of the email. No deck, no internal note, no leave-behind in another language yet.
+
 # Thinking steps (write these to drafts/<today>/<id>.plan.md, in order)
 The plan has four labelled parts, and check D26 fails a draft whose plan lacks one:
 `## Playbook suggestion` (what the triggered play proposes, in a few lines, and why it fired; when the account reviewer changed the play, show both: the script's play (`script_play`) and the reviewer's play, the reviewer's reason (`review_reason`, or `account_review.py show`) and whether you agree; when the action leads a folded group, name each folded action by trigger and what it adds, and write ONE response for the group, with every folded id in the draft's `action_ids`; for an X-REVIEW action, which the account-reviewer added, say so, give the reviewer's reason from `account_review.py show`, and treat the play as a suggestion only),

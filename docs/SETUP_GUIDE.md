@@ -38,7 +38,7 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 
 | Stage | About | Questions |
 |---|---|---|
-| A: You and your company | 10 min | 19 |
+| A: You and your company | 10 min | 21 |
 | B: How your customers succeed and fail | 7 min | 8 |
 | C: Your market and the weekly brief | 7 min | 12 |
 | D: Your tools and data | 2 min | 2 |
@@ -53,6 +53,8 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 - `timezone`: Which time zone do you work in? A city is fine. *Why it asks:* The daily scan, the digest and every 'today' follow it.
 - `date_order` (can skip): When a date in your exports reads 03/04/2026, is that 3 April (day first) or March 4 (month first)? Say skip if your exports write dates year first (2026-04-03). *Why it asks:* Day-first and month-first dates look the same; a wrong guess moves a renewal by months. The import settles it from the data when it can, and uses your answer when it cannot.
 - `customer_countries` (can skip): Which countries are your customers in? List them as your CRM writes them, or say skip. *Why it asks:* Nothing is sent on its own, and each country you ever send to automatically needs its own working days and holidays set by you (config/send_policy.json) and legal's sign-off. This list tells you which ones are still missing. Your time zone is not assumed to be where your customers are.
+- `customer_languages` (can skip): Do any of your customers read a language other than English? Beta languages: Traditional Chinese for Taiwan and Japanese. Name them, or say skip to keep English only. *Why it asks:* Drafts for those customers are written directly in their language (never translated from a template), checked by code for banned wording and length, and held for you the first time. The language is set per contact in your contacts export (a Language column) and you confirm it; it is never guessed from the country. Customer languages are in beta: have a native reader look at the first drafts.
+- `draft_view` (can skip): For those customers, what should a draft show you: just their language, their language with an English version to check, or both languages in the email itself? *Why it asks:* The English version is for you only: it sits in the plan beside the draft, is never sent and is never filed as a draft. 'Both' puts the customer's language first and the same message in English below it in the email itself. Not asked when you named no other language.
 - `core_product`: What is your main product called, and in one line, what does it do? *Why it asks:* Agents name it in drafts; the brief matches market news to it.
 - `addons` (can skip): Which separately bought add-on products do you sell on top of it? For each, one line on what it does. Say none if you sell none (a product that only comes in plan tiers has no add-ons). *Why it asks:* A growth signal pitches an add-on when a customer's tickets show the need for it; with none, there are no add-on growth signals.
 - `plan_tiers` (can skip): Does the product come in plan tiers, such as Starter, Team and Enterprise? Name them, or say none. *Why it asks:* Tiers are kept as context for drafts and the expansion talk; they are not add-ons and create no pitch playbook.
@@ -155,6 +157,7 @@ Usual file: `salesforce/contacts.csv`
 | `role` | Useful | Role__c, Role, Contact Role |
 | `status` | Useful | Status__c, Status, Active |
 | `last_activity` | Useful | LastActivityDate, Last Activity, Last Activity Date |
+| `language` | Useful | Language, Preferred Language, Language__c |
 | `email_bounced` | Useful | Email Bounced, EmailBounced, IsEmailBounced |
 
 ### subscription: Salesforce Subscription, Asset or Opportunity Product lines
