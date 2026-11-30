@@ -5,7 +5,7 @@ Usage: python3 scripts/package_plugin.py [out_dir]          default out: dist/
 Writes <out_dir>/<name>/ in the standard plugin layout (see code.claude.com/docs/en/plugins and its
 manifest reference): .claude-plugin/plugin.json (from plugin/plugin.json), skills/<name>/SKILL.md,
 agents/*.md, commands/*.md, README.md. The user's data, config and scripts stay in their own project folder; the
-guard hooks stay in that folder's .claude/settings.json and are not packaged.
+guards and the cost counter are carried as plugin hooks (hooks/); the folder's own .claude/settings.json keeps them too.
 Then checks: every agent, skill and command is in the package; no path or file content comes from data/, state/ or
 reviews/; nothing looks like a secret; the manifest follows the documented rules. Any failure removes the package
 and exits 1. Run twice, it produces the same files.
@@ -29,6 +29,7 @@ def sources():
         for p in sorted((ROOT / src).rglob("*")):
             if p.is_file() and "__pycache__" not in p.parts: out[f"{part}/{p.relative_to(ROOT / src).as_posix()}"] = p
     for h in GUARD_HOOKS: out[f"hooks/{h}"] = ROOT / ".claude/hooks" / h
+    out["hooks/cost_hook.py"] = ROOT / "scripts/cost_hook.py"      # the cost counter: one local row per finished agent, no network
     out["hooks/hooks.json"] = ROOT / "plugin/hooks.json"
     return out
 
@@ -53,10 +54,10 @@ def build(out):
     (pkg / ".claude-plugin").mkdir(parents=True); (pkg / ".claude-plugin/plugin.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     n = {p: sum(1 for r in files if r.startswith(p + "/") and (p != "skills" or r.endswith("/SKILL.md"))) for p in PARTS}
     (pkg / "README.md").write_text(f"# {manifest.get('displayName', name)}\n\n{manifest['description']}\n\n"
-        f"Contains {n['agents']} agents, {n['skills']} skills and {n['commands']} commands, plus the guard hooks. Nothing else.\n\n"
+        f"Contains {n['agents']} agents, {n['skills']} skills and {n['commands']} commands, plus three hooks: the connector guard, the path guard and the cost counter. Nothing else.\n\n"
         "The agents run the project's own `scripts/` and read its `config/` and `data/`: install the plugin in a project folder that holds those "
         "(a copy of the source repository), keep the guard hooks in that folder's `.claude/settings.json`, and read `CLAUDE.md` there. "
-        "The plugin carries the connector guard and the path guard as plugin hooks, which run in the main session and in every agent, including where a folder's own hooks do not (an untrusted folder, a cloud session). They find the project folder from CLAUDE_PROJECT_DIR. Run `python3 scripts/guard_check.py --live` in that folder before the first scan. "
+        "The plugin carries the connector guard and the path guard as plugin hooks, and the cost counter (one local row per finished agent, no network), which run in the main session and in every agent, including where a folder's own hooks do not (an untrusted folder, a cloud session). They find the project folder from CLAUDE_PROJECT_DIR. Run `python3 scripts/guard_check.py --live` in that folder before the first scan. "
         "Commands run as `/" + name + ":<command>`.\n", encoding="utf-8")
     return pkg, manifest, files
 

@@ -30,6 +30,6 @@ There is no bug bounty and no promised response time.
 ## Known limits (so you do not have to find them)
 
 - A shell command is checked by its text. A program that builds its own target path when it runs is not seen by the path guard (`CAVEATS.md` section 7).
-- Project hooks run only in a trusted folder. A cloud or headless session may run none of them; the packaged plugin carries the two guards there.
+- Project hooks run only in a trusted folder. A cloud or headless session may run none of them; the packaged plugin carries the two guards there, and the cost counter (one local row per finished agent, no network).
 - Anti-injection word lists are English patterns. The structural defence (agents that read outside text hold no outward-facing tool) is the one to rely on.
 - GitHub Actions in this repository are pinned by version tag, not by commit id.

@@ -8,8 +8,13 @@ Only the pack's own agents (the names in .claude/agents/) are recorded; a built-
 """
 import json, os, sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = Path(__file__).resolve().parents[1]
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+if not (ROOT / ".claude/agents").is_dir():
+    # Run from the plugin folder (hooks/cost_hook.py): the project is the folder Claude Code is working in, as the guards find it.
+    ROOT = Path(os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()).resolve()
+sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(HERE))
 
 def transcript(d):
     p = d.get("agent_transcript_path")

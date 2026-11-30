@@ -29,14 +29,15 @@ check(f"every agent is in agents/ ({len(agents)})", all(f"agents/{a}" in files f
 check(f"every skill is in skills/<name>/SKILL.md ({len(skills)})", all(f"skills/{s}/SKILL.md" in files for s in skills))
 check(f"every command is in commands/ ({len(commands)})", all(f"commands/{c}" in files for c in commands))
 check("packaged files are byte-for-byte the source files", all((pkg / f).read_bytes() == (ROOT / ".claude" / f).read_bytes() for f in files if f.split("/")[0] in ("agents", "skills", "commands")))
-check("nothing else: no data/, state/, reviews/, config/, scripts/ or settings; hooks/ only the three guard files and hooks.json", all(f.split("/")[0] in ("agents", "skills", "commands", "hooks", ".claude-plugin", "README.md") for f in files), str(files[:5]))
+check("nothing else: no data/, state/, reviews/, config/, scripts/ or settings; hooks/ only the guard files, the cost counter and hooks.json", all(f.split("/")[0] in ("agents", "skills", "commands", "hooks", ".claude-plugin", "README.md") for f in files), str(files[:5]))
 
 # the guards ride in the plugin: hooks.json names files the package carries, they are the repository's own hooks, and run from the
 # plugin folder they find the project through CLAUDE_PROJECT_DIR and still block (fail closed with no project)
 hj = json.loads((pkg / "hooks/hooks.json").read_text(encoding="utf-8")) if (pkg / "hooks/hooks.json").is_file() else {}
 named = re.findall(r"hooks/([A-Za-z_]+\.py)", json.dumps(hj))
-check("hooks/hooks.json wires the connector guard and the path guard, both files in the package", sorted(named) == ["guard.py", "path_guard.py"] and all(f"hooks/{n}" in files for n in named) and "hooks/bash_check.py" in files, str(named))
+check("hooks/hooks.json wires the connector guard, the path guard and the cost counter, all in the package", sorted(named) == ["cost_hook.py", "guard.py", "path_guard.py"] and all(f"hooks/{n}" in files for n in named) and "hooks/bash_check.py" in files, str(named))
 check("plugin hooks are byte-for-byte the repository's hooks", all((pkg / f"hooks/{h}").read_bytes() == (ROOT / ".claude/hooks" / h).read_bytes() for h in ("guard.py", "path_guard.py", "bash_check.py")))
+check("the plugin's cost counter is byte-for-byte scripts/cost_hook.py and runs on SubagentStop, with no audit log in the plugin", (pkg / "hooks/cost_hook.py").read_bytes() == (ROOT / "scripts/cost_hook.py").read_bytes() and list(hj.get("hooks", {}).get("SubagentStop", [{}])[0].get("hooks", [{}])[0].get("command", "").split("/")[-1:]) == ['cost_hook.py"'] and "audit_log" not in json.dumps(hj))
 check("the plugin's hook matchers equal the project settings' matchers", [g["matcher"] for g in hj.get("hooks", {}).get("PreToolUse", [])] == [g["matcher"] for g in json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["hooks"]["PreToolUse"]])
 proj = tmp / "proj"; shutil.copytree(ROOT / "config", proj / "config")
 def hook(script, payload, project=True):
@@ -49,6 +50,15 @@ r = hook("path_guard.py", {"tool_name": "Bash", "tool_input": {"command": "echo 
 check("from the plugin folder the path guard blocks a subagent's write into the project's config/", r.returncode == 2 and "path guard" in r.stderr, r.stderr[-200:])
 r = hook("guard.py", {"tool_name": "mcp__NoSuchServer__do_thing", "tool_input": {}}, project=False)
 check("with no project folder at all the connector guard still blocks (fails closed)", r.returncode == 2, str(r.returncode))
+# the cost counter run from the plugin folder finds the project through CLAUDE_PROJECT_DIR, writes its one row there, and never twice for one call
+proj2 = tmp / "proj2"; (proj2 / "scripts").mkdir(parents=True); (proj2 / ".claude/agents").mkdir(parents=True); (proj2 / "state").mkdir(); (proj2 / "data").mkdir()
+for f in ("run_cost.py", "common.py"): shutil.copy(ROOT / "scripts" / f, proj2 / "scripts" / f)
+shutil.copytree(ROOT / "config", proj2 / "config"); (proj2 / ".claude/agents/engagement-drafter.md").write_text("---\nname: engagement-drafter\n---\n", encoding="utf-8")
+trf = tmp / "agent-z.jsonl"; trf.write_text(json.dumps({"type": "assistant", "uuid": "u1", "timestamp": "2026-11-28T08:00:00.000Z", "message": {"id": "m1", "model": "claude-sonnet-5-5", "usage": {"input_tokens": 2, "output_tokens": 10, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 0}}}) + "\n", encoding="utf-8")
+env2 = {**__import__("os").environ, "CLAUDE_PROJECT_DIR": str(proj2), "CSM_IGNORE_PERSONAL": "1"}
+def cost(): return subprocess.run([sys.executable, str(pkg / "hooks/cost_hook.py")], input=json.dumps({"agent_type": "engagement-drafter", "agent_id": "z", "agent_transcript_path": str(trf)}), capture_output=True, text=True, cwd=str(tmp), env=env2)
+rr = cost(); cost(); rl = proj2 / "state/run_costs.jsonl"
+check("from the plugin folder the cost counter writes one row into the project's state/, and a second stop of the same call adds nothing (plugin and project hook together never double count)", rr.returncode == 0 and rl.is_file() and len(rl.read_text(encoding="utf-8").splitlines()) == 1, rr.stderr[-200:])
 rc2, out2 = run(ROOT, tmp / "b")
 check("a second run produces the same file list and the same bytes", rc2 == 0 and listing(tmp / "b" / name) == files and all((tmp / "b" / name / f).read_bytes() == (pkg / f).read_bytes() for f in files))
 rc3, _ = run(ROOT, tmp / "a"); check("rebuilding into the same folder replaces it with the same files", rc3 == 0 and listing(pkg) == files)

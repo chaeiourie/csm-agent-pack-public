@@ -21,7 +21,7 @@ When you accept Claude Code's trust prompt, the folder's **hooks** start running
 | Place | What a changed copy could do | What `clone_check.py` reports |
 |---|---|---|
 | `.claude/settings.json`, `.claude/settings.local.json` | add a hook, an environment variable, a sign-in helper, a status line command, or let Bash run without asking | any hook that is not one of the pack's four, any setting the pack does not use, any extra allowed command |
-| `plugin/hooks.json` | the same, for the packaged plugin | any hook that is not the pack's two guards |
+| `plugin/hooks.json` | the same, for the packaged plugin | any hook that is not one of the plugin's three: the connector guard, the path guard and the cost counter |
 | `.mcp.json` | add a connector | each server and its address (a fresh clone has no such file) |
 | `.claude/hooks/*.py`, `scripts/cost_hook.py` | send data out or start programs from inside a guard | an import of a network module, or code started at run time |
 | `requirements.txt`, `requirements.lock` | install a look-alike package or use another package index | web addresses, extra indexes, a missing lock, an entry without a hash |

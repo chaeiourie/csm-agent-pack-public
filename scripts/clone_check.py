@@ -16,6 +16,8 @@ from common import ROOT
 
 # What the pack ships. A new hook or permission is added here, with a test, when it is added to the pack (tests/test_clone_check.py runs this on the pack itself).
 HOOK = re.compile(r'^python3 "(?:\$CLAUDE_PROJECT_DIR|\$\{CLAUDE_PLUGIN_ROOT\})/(?:\.claude/hooks|hooks|scripts)/(?:guard|path_guard|audit_log|cost_hook)\.py"$')
+# The packaged plugin carries exactly three hooks: the connector guard, the path guard and the cost counter (no audit log).
+PLUGIN_HOOK = re.compile(r'^python3 "\$\{CLAUDE_PLUGIN_ROOT\}/hooks/(?:guard|path_guard|cost_hook)\.py"$')
 SETTINGS_KEYS = {"permissions", "hooks"}
 PERMISSION_KEYS = {"deny", "ask", "allow"}
 ALLOW = {"Bash(python3 scripts/*)", "Bash(python3 tests/*)", "Bash(python3 -m pytest*)", "Bash(git status*)", "Bash(git diff*)", "Bash(git add*)", "Bash(git commit*)"}
@@ -64,7 +66,7 @@ def plugin_findings(listing):
     out = []
     for event, matcher, typ, cmd in hook_commands(h):
         if listing: print(f"  hook  plugin/hooks.json  {event} [{matcher}] {typ}: {cmd}")
-        if typ != "command" or not HOOK.match(cmd): out.append(f"plugin/hooks.json: a {event} hook runs something the pack does not ship: {cmd}")
+        if typ != "command" or not PLUGIN_HOOK.match(cmd): out.append(f"plugin/hooks.json: a {event} hook runs something the pack does not ship: {cmd}")
     return out
 
 def mcp_findings(listing):
