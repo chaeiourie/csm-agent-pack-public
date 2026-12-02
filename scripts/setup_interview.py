@@ -10,7 +10,8 @@ Usage (Claude runs these for the CSM through /setup; a person can run them too):
   python3 scripts/setup_interview.py answer <id> <json-or-text>   validate and store one answer ("yes" takes the default)
   python3 scripts/setup_interview.py summary            "here is what I understood", as markdown
   python3 scripts/setup_interview.py apply [--check]    write config/company.json and config/market.json, archive the demo
-  python3 scripts/setup_interview.py reset [--yes]      forget the answers (config already written stays as it is)
+  python3 scripts/setup_interview.py reset [--yes]      forget the answers (config already written stays as it is; the copy is no longer marked applied)
+  python3 scripts/setup_interview.py restore-demo [--yes]   undo set-up: put the demo back as shipped; the CSM's own files are moved aside, never deleted
   python3 scripts/setup_interview.py is-demo            exit 0 while config/company.json is the demo profile
   python3 scripts/setup_interview.py sandbox [--append-back <file>] -- <command...>
                                                         run a command (the checks) in a throwaway copy with the demo restored
@@ -1543,7 +1544,12 @@ def cmd_reset(args):
     if "--yes" not in args: sys.exit("This forgets every answer (config already written stays as it is). Run again with --yes to do it.")
     for p in (ANS, DISC): p.unlink(missing_ok=True)
     if is_demo() and DEMO.is_dir() and not (rj(DEMO / "MANIFEST.json", {}) or {}).get("tracked"): shutil.rmtree(DEMO)
-    print("answers forgotten; /setup starts again from the first question")
+    st = rj(STATUS, {}) or {}; was = st.pop("applied_at", None); st.pop("dirty", None); wj(STATUS, st)      # status no longer says "applied" for answers that are gone
+    print("answers forgotten; /setup starts again from the first question.")
+    if was or not is_demo():
+        print(f"The settings set-up already wrote (config/company.json and the others, for {cfg().get('company')}) stay as they are until you apply again. "
+              "To change one answer, /setup <question> (for example /setup competitors) is quicker than starting over. "
+              "To go back to the demo instead: python3 scripts/setup_interview.py restore-demo")
 
 # ---------------------------------------------------------------- building the two config files
 def in_progress(root=ROOT):
@@ -1935,8 +1941,74 @@ def restore_demo(root):
         (shutil.copytree if src.is_dir() else shutil.copy)(src, dst)
     shutil.rmtree(demo, ignore_errors=True)
 
+KEPT = "setup_backup"      # restore-demo moves the CSM's own config and run output here (git-ignored), never deletes them
+def cmd_restore_demo(args):
+    """Undo set-up: put the shipped demo back from demo/ (kept there by apply). The CSM's own files are moved aside, never deleted:
+    their exports folder to data/inbox_<company>, their config, run output and history to setup_backup/<time>/. The guarded files are
+    left as they are (set-up never changed them). The answers are kept, so /setup and apply bring the set-up back."""
+    if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was changed.")
+    man = rj(DEMO / "MANIFEST.json", {}) or {}
+    if is_demo() and not man.get("tracked"): print("This copy already runs the demo; nothing to undo."); return
+    if not (DEMO / "config/company.json").is_file():
+        sys.exit("STOP: there is no demo/ folder with the shipped demo in it, so it cannot be put back from here. Nothing was changed. "
+                 "Get a fresh copy of the pack (a new clone, or install the plugin into a new folder) to see the demo; this copy stays as it is.")
+    co = cfg().get("company") or "your company"; stamp = now().replace(":", "").replace("-", "")[:15]
+    import common as _c
+    box = _c.default_inbox(); theirs = box.is_dir() and any(q.is_file() and q.name != "README.md" for q in box.rglob("*"))
+    keep_box = ROOT / "data" / f"inbox_{slug(co) or 'own'}"
+    while keep_box.exists(): keep_box = keep_box.with_name(keep_box.name + "_1")
+    kept = ROOT / KEPT / stamp
+    plan_ = [f"put back the {baseline_company()} demo exactly as shipped: its settings, customers, signals and pages (from demo/)",
+             (f"move your exports from {_c.inbox_setting()} to {keep_box.relative_to(ROOT)} (git ignores it; nothing in it is deleted)" if theirs and box.is_relative_to(ROOT) else
+              f"leave your exports where they are ({box})" if theirs else "your exports folder holds no file of yours"),
+             f"move your settings for {co} (config/), your run output (accounts, signals, pages, drafts) and your history to {KEPT}/{stamp}/ (git ignores it; nothing is deleted)",
+             "leave the guarded settings as they are (permissions, contacts not to contact, compliance, your confirmed address): set-up never changed them",
+             "keep your set-up answers, so /setup and apply bring your set-up back (or reset --yes to forget them)"]
+    if "--yes" not in args:
+        print("restore-demo would:\n" + "\n".join(f"  - {x}" for x in plan_) + "\nNothing was changed. Run again with --yes to do it.")
+        sys.exit(1)
+    kept.mkdir(parents=True, exist_ok=True)
+    # 1. the CSM's own files, moved aside
+    if theirs and box.is_relative_to(ROOT): shutil.move(str(box), str(keep_box))
+    shutil.copytree(ROOT / "config", kept / "config")
+    for rel in TRACKED_DEMO + RUNTIME_DEMO:
+        src = ROOT / rel
+        if src.exists():
+            (kept / rel).parent.mkdir(parents=True, exist_ok=True); shutil.move(str(src), str(kept / rel))
+    for name in man.get("generated_playbooks") or []:
+        f = ROOT / "playbooks" / f"{name}.md"
+        if f.is_file(): (kept / "playbooks").mkdir(parents=True, exist_ok=True); shutil.copy2(f, kept / "playbooks" / f.name)
+    if (ROOT / "state").is_dir():
+        for q in sorted((ROOT / "state").iterdir()):
+            if q.name in ("setup", "KILL_SWITCH"): continue
+            (kept / "state").mkdir(parents=True, exist_ok=True); shutil.move(str(q), str(kept / "state" / q.name))
+    # 2. the demo, put back (guarded files untouched)
+    guarded = {n: (ROOT / "config" / n).read_bytes() for n in GUARDED if (ROOT / "config" / n).is_file()}
+    wf_bak = WORKFLOW.with_name(WORKFLOW.name + ".bak")
+    restore_demo(ROOT)
+    for n, b in guarded.items(): (ROOT / "config" / n).write_bytes(b)
+    (ROOT / "config/personal.local.json").unlink(missing_ok=True)      # a copy is in the backup: the demo's own name, zone and folder apply again
+    if wf_bak.is_file(): shutil.copy2(wf_bak, WORKFLOW)
+    gi = ROOT / ".gitignore"; text_ = gi.read_text(encoding="utf-8") if gi.is_file() else ""
+    add = [l for l in ("/data/inbox_*/", "!/data/inbox_sparse/", f"/{KEPT}/", "*.bak") if l not in text_.split("\n")]
+    if add: gi.write_text(text_.rstrip("\n") + "\n# Kept by restore-demo: your own exports and your set-up's files, never committed.\n" + "\n".join(add) + "\n", encoding="utf-8")
+    if is_checkout():
+        for rel in TRACKED_DEMO: _git("reset", "-q", "--", rel)      # apply took the demo's paths out of git's index; put them back
+    for rel in REWRITTEN: (ROOT / (rel + ".bak")).unlink(missing_ok=True)      # the shipped versions are back; the next apply keeps new copies
+    st = rj(STATUS, {}) or {}; st.pop("applied_at", None); st.pop("dirty", None); st.update({"choice": "demo", "at": now(), "restored_demo_at": now()}); wj(STATUS, st)
+    print(f"Done: this copy runs the {cfg().get('company')} demo again, as shipped.")
+    print("Kept, not deleted:")
+    if theirs and box.is_relative_to(ROOT): print(f"  - your exports: {keep_box.relative_to(ROOT)}")
+    elif theirs: print(f"  - your exports: still in {box}")
+    print(f"  - your settings for {co}, your run output and your history: {KEPT}/{stamp}/")
+    print("  - your set-up answers: /setup and apply bring your set-up back; reset --yes forgets them")
+    print("  - the guarded settings (permissions, do-not-contact list, compliance, your confirmed address): left as they were")
+
+def baseline_company():
+    return (rj(DEMO / "config/company.json", {}) or {}).get("company") or "shipped"
+
 SANDBOX_SKIP = {".git", "config/personal.local.json", "config/run_profile.local.json", "dist", "worktrees", "state", "actions", "drafts", "decks", "outbox", "reviews", "signals", "site/weekly.html", "site/board.html", "site/brief",
-                "data/accounts", "data/metrics", "data/history", "data/trends", "data/memory", "apps/sentinel/state", "demo/_runtime"}
+                "data/accounts", "data/metrics", "data/history", "data/trends", "data/memory", "apps/sentinel/state", "demo/_runtime", KEPT}
 
 def cmd_sandbox(args):
     if "--" not in args: sys.exit("usage: setup_interview.py sandbox [--append-back <file>] -- <command...>")
@@ -2044,7 +2116,20 @@ def finish_report(A, details):
     print("\n----- Details (the same notes as in the admin file; show the CSM only the lines above) -----")
     print(details.rstrip("\n"))
 
+REWRITTEN = ["config/company.json", "config/market.json", "config/voice.md", "config/resources.json", "config/data_contract.json", "config/adapters.json",
+             "config/deck_theme.json", ".gitignore", ".github/workflows/sentinel-weekly.yml"]
+def keep_bak():
+    """Before apply first writes: a copy of each file it rewrites, as <file>.bak (git ignores *.bak), so undoing set-up needs no git. The copy is
+    the version from before set-up: a later apply never overwrites it. Returns the files copied now."""
+    out = []
+    for rel in REWRITTEN:
+        f = ROOT / rel; b = f.with_name(f.name + ".bak")
+        if f.is_file() and not b.exists(): shutil.copy2(f, b); out.append(rel)
+    return out
+
 def _write_and_report(A, new, m, sca, old, base, sc):
+    baks = keep_bak()
+    if baks: print(f"  a copy of each file set-up rewrites was kept beside it as <file>.bak ({len(baks)} files, as they were before set-up), so set-up can be undone without git (restore-demo)")
     (ROOT / "config/company.json").write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (ROOT / "config/market.json").write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     oldv = (ROOT / "config/voice.md").read_text(encoding="utf-8") if (ROOT / "config/voice.md").is_file() else ""
@@ -2264,9 +2349,10 @@ def main():
     elif c == "summary": print(summary_md(values()))
     elif c == "apply": cmd_apply(rest)
     elif c == "reset": cmd_reset(rest)
+    elif c == "restore-demo": cmd_restore_demo(rest)
     elif c == "is-demo": sys.exit(0 if is_demo() else 1)
     elif c == "sandbox": sys.exit(cmd_sandbox(rest))
-    else: sys.exit(f"unknown command '{c}'. Commands: greet, choose, status, next, answer, reopen, summary, apply, reset, is-demo, sandbox")
+    else: sys.exit(f"unknown command '{c}'. Commands: greet, choose, status, next, answer, reopen, summary, apply, reset, restore-demo, is-demo, sandbox")
 
 if __name__ == "__main__":
     main()

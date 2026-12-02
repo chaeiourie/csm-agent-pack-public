@@ -99,6 +99,7 @@ python3 tests/test_setup_c2.py        # cycle 2: override wording, quiet periods
 python3 tests/test_setup_c3h3.py      # cycle 3: add-on categories, answer parsing, quiet periods for accounts, approval storage, reopen
 python3 tests/test_setup_meant.py     # WI-38: the interview records only what the CSM meant (bare yes, questions back, countries, reopen, defaults marked)
 python3 tests/test_setup_finish.py    # WI-39: the end of set-up: For you now, For your admin (a file), data/inbox with a README, stages ticked, /start from anywhere
+python3 tests/test_setup_restore.py   # WI-48: undo set-up: restore-demo asks first, puts the demo back, moves the CSM's files aside (never deletes); .bak copies; reset clears applied
 python3 tests/test_brief_setup.py         # delivery slot reaches the weekly schedule, brief layout, real spend cap, products without customer wording
 python3 tests/test_seam3.py            # cycle 3 seams: tool names, first board order, plain missing fields, delivery, same-day reruns, duplicates in words, R-10, Red sentence, allowance words
 python3 tests/test_cycle4_wording.py     # cycle 4 (i2): licence or allowance words by measure, one plural rule, list answers, Red sentence, keyword groups
