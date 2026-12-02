@@ -35,7 +35,10 @@ def newest(store, pattern):
     return files[-1] if files else None          # week-of-YYYY-MM-DD sorts by date
 
 def git(*args, repo=None):
-    return subprocess.run(["git", *args], cwd=repo or ROOT, capture_output=True, text=True, encoding="utf-8")
+    """A read-only git call. A folder with no git (a plugin install, a copied folder) or no git program reads as "no branch": the local build is used."""
+    try: return subprocess.run(["git", *args], cwd=repo or ROOT, capture_output=True, text=True, encoding="utf-8")
+    except (FileNotFoundError, NotADirectoryError, PermissionError) as ex:
+        return subprocess.CompletedProcess(["git", *args], 127, "", f"git not available: {type(ex).__name__}")
 
 def branch_text(spec, rel, repo=None):
     """One file from the sentinel-state branch as text (read-only `git show <ref>:<rel>`), or None when the branch or file is absent.
@@ -99,6 +102,7 @@ def main():
         print("  Build this week's brief here: python3 apps/sentinel/run.py --check-only --live (reads your feeds; needs the network), or --offline (no network:"
               " the demo replays its stored sweep; your own company gets an honest empty week until a live sweep has run).")
         print("  If the scheduled weekly workflow runs in your repository, its weeks arrive with: git fetch origin sentinel-state.")
+        print("  Without git (a plugin install or a copied folder): schedule the local build an hour before your weekly plan: python3 scripts/schedule.py (the 'brief' line).")
         if have and have.get("company") and norm(have.get("company")) != norm(cfg.get("company")):
             print(f"  The brief in the inbox (week {have.get('week')}) was built for {have.get('company')}, not {cfg.get('company')}: not usable. R-12, R-13 and E-06 are not assessed."); return 1
         if have: print(f"  Using the brief already in the inbox: week {have.get('week')}. R-12, R-13 and E-06 run on that file and may be stale.")

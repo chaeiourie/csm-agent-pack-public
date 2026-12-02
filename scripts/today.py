@@ -150,6 +150,9 @@ def render(day, sections):
     out = [f"# This morning, {day}" + (" (fictional demo data)" if cfg.get("profile") == "dummy" else ""), ""]
     import run_date      # WI-05: say once where "today" comes from, so a pinned demo date never looks like a wrong count
     out[2:2] = [run_date.line(), ""]
+    try:      # how old this view is, first of all (scripts/schedule.py counts the days; WI-56)
+        import schedule; out += [schedule.last_scan_line(day), ""]
+    except Exception as ex: out += [f"Last scan: could not be read ({type(ex).__name__}).", ""]
     for i, (h, lines, empty) in enumerate(sections, 1):
         out.append(f"## {i}. {h}")
         out += [f"- {l}" for l in lines] if lines else [f"- {empty}"]
