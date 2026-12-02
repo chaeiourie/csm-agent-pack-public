@@ -10,15 +10,34 @@ scale 1) and scale accounts share a weekly budget; the top few go in the daily d
 rest stay in the queue with their rank. Medium and high severity rank ahead of low; within each,
 by priority. Without the cut, 70 accounts produce a list nobody reads.
 
+What never waits behind the cut (WI-06): an open action on an expiring credential that has expired or expires in under
+CREDENTIAL_EXEMPT_DAYS days, and the most severe action of an account that does not auto-renew and renews within
+RENEWAL_EXEMPT_DAYS days (days from data/metrics, worked out by compute_metrics.py; never an education-only or
+context-only action), is outside the daily digest limit, the weekly scale budget, the per-account limit and the cooldown:
+while the condition holds it is in the digest every day and uses no budget place (`budget_exempt` says why). At most
+ranking.exempt_max_per_day (default EXEMPT_MAX_PER_DAY) are exempt in one run, in rank order; the rest are ranked like any
+other action and carry `exempt_overflow`, and the digest says how many wait in the queue. This decides only what the CSM is
+shown: whether anything is sent is still decided by scripts/send_policy.py and the gatekeeper, independently of this.
+
+Renewal proximity (OQ-12): an open medium or high risk action on an account that does not auto-renew, whose date on record
+is the end of a term (is_final_term_year not false) and is 0 to 90 days away, has its priority multiplied by 1.25
+(RENEWAL_WEIGHT; config ranking.renewal_proximity {"days", "factor"} overrides it). It changes the order only, never a status,
+a severity or a budget. The action carries `renewal_weight` and its rank_reason says so.
+
+Carried forward: an action the scribe saw open but outside the digest is listed in state/actions_carried.json with the date
+it was first left out; on a later day it carries `carried_from` (that stored date) so the CSM sees how long it has waited.
+Only an action shown in a digest is put into the cooldown (scripts/scribe.py stamps state/alerts_sent.json).
+
 Usage: python3 scripts/rank_actions.py      -> actions/queue.json
 Reads signals/{adoption,risk,expansion}/<today>.jsonl (reviewed files only), data/metrics,
-state/risk/<today>.json and state/alerts_sent.json. Deterministic: a rerun writes the same file.
+state/risk/<today>.json, state/alerts_sent.json and state/actions_carried.json. Deterministic: a rerun writes the same file.
 """
 import status_words as sw
 import json, re, sys
 from datetime import date, timedelta
 from common import signal_measure, ROOT, company, today, load_json, accounts, read_jsonl, parse_date, expiring_deps, vocab
 import check_playbooks, plain, injection
+import renewals_ahead
 import health_status as H
 from win_triggers import headline_of
 
@@ -39,6 +58,33 @@ P2_WORDS = ("P2", "SEV2", "SEV-2", "HIGH")
 RENEWAL_HOLD_DAYS = 90      # W-04: a reference ask inside this many days of the renewal is held (not dismissed) until it is checked against the renewal
 HEADROOM_NOTE = {"play": "headroom-plan", "audience": "ae", "what": "a short internal note to the AE about capacity (headroom-plan)"}
 P1_WORDS = ("P1", "SEV1", "SEV-1", "CRITICAL", "URGENT")      # docs/WINS.md rule 6; config/history.json "wins" overrides
+CREDENTIAL_EXEMPT_DAYS = 14      # an expiring credential action with fewer days than this (or expired) is outside the digest and weekly budgets
+RENEWAL_EXEMPT_DAYS = 30         # the first open action of a non-auto-renewing account renewing within this many days is too
+RENEWAL_WEIGHT = {"days": 90, "factor": 1.25}      # OQ-12: open risk inside 90 days of a non-auto renewal ranks a little higher (order only)
+EXEMPT_MAX_PER_DAY = 5           # ranking.exempt_max_per_day overrides it: the most actions exempt from the limits in one run
+
+def renewal_facts(aid, accs):
+    """(days_to_renewal, is_final_term_year, auto_renew) from data/metrics and the account record; each None when not on record."""
+    m = load_json(f"data/metrics/{aid}.json", {}) or {}
+    return m.get("days_to_renewal"), m.get("is_final_term_year"), renewals_ahead.auto_renews(accs.get(aid))
+
+def renewal_weighted(a, accs, rw):
+    """True for an open-risk action (risk-sentinel, medium or high, not education) on an account that does not auto-renew, renewing at the end of a term
+    within rw["days"] days."""
+    if a["agent"] != "risk-sentinel" or a["severity"] == "low" or a.get("education_only") or a.get("context_only"): return False
+    dtr, final, auto = renewal_facts(a["account_id"], accs)
+    return auto is False and final is not False and isinstance(dtr, (int, float)) and 0 <= dtr <= rw["days"]
+
+def budget_exempt(a, accs, cred_ids):
+    """Why this action is outside the digest and weekly budgets, or "": an expired or nearly expired credential, or a non-auto renewal inside 30 days."""
+    if a.get("education_only") or a.get("context_only"): return ""
+    due = a.get("due_in_days")
+    if a["trigger_id"] in cred_ids and isinstance(due, (int, float)) and due < CREDENTIAL_EXEMPT_DAYS:
+        return "the credential has expired" if due < 0 else "the credential expires today" if due == 0 else f"the credential expires in {plain.days(due)}"
+    dtr, final, auto = renewal_facts(a["account_id"], accs)
+    if auto is False and final is not False and isinstance(dtr, (int, float)) and 0 <= dtr <= RENEWAL_EXEMPT_DAYS:
+        return f"renewal in {plain.days(dtr)} and the account does not auto-renew"
+    return ""
 
 def waiting_candidates(day, missing):
     """One line naming the candidates nobody has reviewed yet, or "" when every kind was reviewed."""
@@ -349,8 +395,9 @@ def apply_leads(acts, leads):
             f["folded_into"] = ld["action_id"]; f["script_state"] = "open"
     return notes
 
-def build(signals, accs, cfg, now, risk, sent, reviews=None):
+def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
     rk = cfg["ranking"]; q = quintiles(accs); acts = {}; meas = {}
+    rw = {**RENEWAL_WEIGHT, **(rk.get("renewal_proximity") or {})}; cred_ids = {d["id"] for d in expiring_deps(cfg)}
     for s in signals:
         tid, edu = s["trigger_id"], False
         if tid in SKIP or s["account_id"] not in accs: continue
@@ -386,6 +433,8 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None):
         else: acts[key] = act
     acts = list(acts.values())
     for a in acts: a["priority"] = round(a["impact"] * a["urgency"] * a["confidence"], 2)
+    for a in acts:      # OQ-12: open risk close to a renewal that will not renew by itself ranks a little higher (order only)
+        if renewal_weighted(a, accs, rw): a["renewal_weight"] = rw["factor"]; a["priority"] = round(a["priority"] * rw["factor"], 2)
     # Medium and high before low, then by priority. The formula alone let a low-severity nudge on a large
     # account outrank an exit signal on a small one and use up the weekly budget.
     # Ordering only (no budget or limit changes): an account in the red band, or exit language (R-10) at medium or high, goes first, so the weekly budget
@@ -405,15 +454,29 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None):
 
     notes = apply_leads(acts, reviews or {})
     risky = risky_accounts(acts, risk, cfg)
-    week_used = sum(1 for k, v in sent.items() if v.get("segment") == "scale" and (now - date.fromisoformat(v["date"])).days < 7 and v["date"] != now.isoformat())
-    per_account, scale_open = {}, 0
+    # an alert shown under the WI-06 exemption ("exempt" in its stamp) used no weekly place, so it does not count here either
+    week_used = sum(1 for k, v in sent.items() if v.get("segment") == "scale" and not v.get("exempt") and (now - date.fromisoformat(v["date"])).days < 7 and v["date"] != now.isoformat())
+    per_account, scale_open, n_exempt = {}, 0, 0
+    ex_cap = int(rk.get("exempt_max_per_day", EXEMPT_MAX_PER_DAY))
+    renewal_pick = {}      # one exempt renewal action per account: its most severe eligible action (rank breaks a tie)
+    for a in acts:
+        if a.get("folded_into") or (a["agent"] == "expansion-scout" and a["account_id"] in risky): continue
+        if not budget_exempt(a, accs, cred_ids).startswith("renewal"): continue
+        cur = renewal_pick.get(a["account_id"])
+        if cur is None or SEV.index(a["severity"]) > SEV.index(cur["severity"]): renewal_pick[a["account_id"]] = a
     for n, a in enumerate(acts, 1):
         a["rank"] = n; prev = sent.get(f"{a['account_id']}:{a['trigger_id']}")
         cap = rk["open_actions_per_account"][a["segment"]]
+        ex = budget_exempt(a, accs, cred_ids)
+        if ex.startswith("renewal") and renewal_pick.get(a["account_id"]) is not a: ex = ""
+        if ex and n_exempt >= ex_cap and not a.get("folded_into"): a["exempt_overflow"] = ex; ex = ""      # over the day's ceiling: ranked like any other action
         if a.get("folded_into"):
             a["state"], a["state_reason"] = "folded", f"folded into {a['folded_into']} by the account review: one response covers both"
         elif a["agent"] == "expansion-scout" and a["account_id"] in risky:
             a["state"], a["state_reason"] = "held", "open risk on this account: resolve risk first"
+        elif ex:      # outside the cooldown, the per-account limit, the weekly scale budget and the digest limit while the condition holds
+            a["state"], a["state_reason"], a["budget_exempt"] = "open", "", ex
+            per_account[a["account_id"]] = per_account.get(a["account_id"], 0) + 1; n_exempt += 1
         elif prev and prev["date"] != now.isoformat() and (now - date.fromisoformat(prev["date"])).days < rk["cooldown_days"] and SEV.index(a["severity"]) <= SEV.index(prev["severity"]):
             a["state"], a["state_reason"] = "cooldown", f"alerted on {prev['date']} at {prev['severity']}; not repeated inside {rk['cooldown_days']} days unless severity rises"
         elif per_account.get(a["account_id"], 0) >= cap:
@@ -424,6 +487,9 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None):
             a["state"], a["state_reason"] = "open", ""
             per_account[a["account_id"]] = per_account.get(a["account_id"], 0) + 1
             scale_open += a["segment"] == "scale"
+    for a in acts:      # an action the scribe saw open but left out of a digest: the date it was first left out, as stored
+        c = (carried or {}).get(f"{a['account_id']}:{a['trigger_id']}")
+        if c and c.get("date") and c["date"] != now.isoformat() and a["state"] == "open": a["carried_from"] = c["date"]
     for a in acts:
         if a.get("folded_into"): a["rank_reason"] = f"folded into {a['folded_into']}"; continue
         a["rank_reason"] = ("low severity: listed after every medium or high action, then by priority" if a["severity"] == "low"
@@ -432,15 +498,21 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None):
     for a in acts:
         if a.get("review_reason") and not a.get("folded_into"):
             a["rank_reason"] += f"; lead of the account chosen by the account review (script rank {a['script_rank']}" + (f", script play {a['script_play']}" if a.get("play_changed_by") else "") + ")"
+        if a.get("renewal_weight"): a["rank_reason"] += f"; priority x{a['renewal_weight']}: open risk inside {rw['days']} days of a renewal that does not auto-renew"
+        if a.get("budget_exempt"): a["rank_reason"] += f"; outside the digest and weekly limits: {a['budget_exempt']}"
+        if a.get("carried_from"): a["rank_reason"] += f"; carried from {a['carried_from']}: open then, not in that day's digest"
     # Reminders the score does not count (an R-09 renewal with no renewal record in the export) take at most a third of the digest places, so a portfolio
     # with no opportunity file is not a digest of renewal reminders above a champion who left; the rest stay queued and listed.
+    # An exempt action (budget_exempt) is always in the digest and takes none of its places.
     shown, ctx, ctx_cap = 0, 0, max(1, rk["daily_digest"] // 3)
     for a in acts:
+        if a["state"] == "open" and a.get("budget_exempt"): a["in_digest"] = True; continue
         a["in_digest"] = a["state"] == "open" and shown < rk["daily_digest"] and not (a.get("context_only") and ctx >= ctx_cap)
         shown += a["in_digest"]; ctx += bool(a["in_digest"] and a.get("context_only"))
         if a["state"] == "open" and not a["in_digest"] and a.get("context_only") and ctx >= ctx_cap and shown < rk["daily_digest"]:
             a["rank_reason"] += "; not in today's digest: renewal reminders the score does not count take at most a third of its places"
     build.notes = notes
+    build.exempt_overflow = sum(1 for a in acts if a.get("exempt_overflow") and not a.get("in_digest"))
     return acts
 
 def main():
@@ -450,12 +522,13 @@ def main():
     wcand = read_jsonl(f"signals/wins/{day}.candidates.jsonl") if not wins_reviewed else []
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts")
     sent = load_json("state/alerts_sent.json", {}) or {}
-    acts = build(signals, accs, cfg, now, risk, sent, review_leads(day))
+    acts = build(signals, accs, cfg, now, risk, sent, review_leads(day), load_json("state/actions_carried.json", {}) or {})
     for n in getattr(build, 'notes', []): print(f"note: {n}")
     wins = build_wins(read_jsonl(f"signals/wins/{day}.jsonl") if wins_reviewed else [], accs, cfg, now, risk, sent, acts)
     try: watch = build_watch(H.run()[1], accs, now, sent, acts=acts)      # the overlay is read from the status rows; a failure there leaves the watch empty, never the queue
     except Exception as ex: watch = []; print(f"note: watch not built ({type(ex).__name__}: {ex})")
-    notices = [{"trigger_id": s["trigger_id"], "account_id": s["account_id"], "account_name": s.get("account_name"), "summary": s["summary"], "signal_id": s["signal_id"]}
+    notices = [{"trigger_id": s["trigger_id"], "account_id": s["account_id"], "account_name": s.get("account_name"), "summary": s["summary"], "signal_id": s["signal_id"],
+                **({"first_run": bool(((risk or {}).get(s["account_id"]) or {}).get("first_run"))} if s["trigger_id"] == "R-BAND" else {})}      # the score file's own first-run field
                for s in signals if s["trigger_id"] in ("X-NEW", "R-BAND")]
     # a possible injected instruction is shown with its record, date and quote, once per record whichever analyst found it (never an action, never a status change)
     notices += [{"trigger_id": "X-INJECTION", "account_id": n["account_id"], "account_name": n["account_name"], "summary": f"Possible injected instruction in {n['kind']} {n['record_id']}. Not followed.",
@@ -469,6 +542,7 @@ def main():
            "not_assessed": [f"{k}: no reviewed signals file for {day}" for k in missing],
            # Skipped analysts must not read as "nothing to do": say how many candidates wait and who reviews them (edge case P24).
            "waiting": waiting_candidates(day, missing + (["wins"] if wcand else [])),
+           "exempt_overflow": getattr(build, "exempt_overflow", 0),      # urgent actions over ranking.exempt_max_per_day, waiting in the queue
            **({"order_note": ARR_NOTE} if any(not a["arr_available"] for a in acts) else {}), "notices": notices, "actions": acts,
            "wins": wins, "wins_counts": {"wins": len(wins), "in_digest": sum(w["in_digest"] for w in wins), **{st: sum(w["state"] == st for w in wins) for st in ("open", "held", "cooldown")}},
            "watch": watch, "watch_counts": {"watch": len(watch), "in_digest": sum(w["in_digest"] for w in watch), "open": sum(w["state"] == "open" for w in watch), "cooldown": sum(w["state"] == "cooldown" for w in watch)}}
@@ -479,8 +553,8 @@ def main():
     if watch: print(f"{len(watch)} green accounts on watch (outside the action budget): {out['watch_counts']['in_digest']} in today's digest")
     if out["waiting"]: print(out["waiting"])
     if out.get("order_note"): print(out["order_note"])
-    for a in acts:
-        if a["in_digest"]: print(f"  #{a['rank']} p={a['priority']} {a['account_name']} {a['trigger_id']} [{a['severity']}, {a['message_type']}] {a['play']} ({a['rank_reason']})")
+    for pos, a in enumerate((x for x in acts if x["in_digest"]), 1):      # a position, never the raw priority (the order rule is in rank_reason)
+        print(f"  {pos}. {a['account_name']} {a['trigger_id']} [{a['severity']}, {a['message_type']}] {a['play']} (position {a['rank']} of {len(acts)} in the queue; {a['rank_reason']})")
 
 if __name__ == "__main__":
     main()

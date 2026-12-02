@@ -88,7 +88,8 @@ check("--plan's counts equal what the real run intended", intends and f"{intends
 pp = tmp / "config/permissions.json"; perm = json.loads(pp.read_text(encoding="utf-8")); perm["limits"]["writes_per_run"] = 5; pp.write_text(json.dumps(perm), encoding="utf-8")
 (tmp / "state/scribe_writes.jsonl").unlink(); snap = tree(); rc, out = run("scripts/scribe.py"); after = tree()
 changed = sorted(k for k in after if after.get(k) != snap.get(k))
-check("the limit in permissions.json still stops the scribe: FLOOD, no write parked or made, only today's digest", rc == 2 and "FLOOD" in out and "limit 5" in out and changed == [f"outbox/slack/{day}/digest.md"], (out[:300], changed))
+check("the limit in permissions.json still stops the scribe: FLOOD, no write parked or made, only today's digest (and, WI-06, the local cooldown and carried-forward state)", rc == 2 and "FLOOD" in out and "limit 5" in out
+      and [k for k in changed if k not in ("state/alerts_sent.json", "state/actions_carried.json")] == [f"outbox/slack/{day}/digest.md"], (out[:300], changed))
 check("that digest says plainly that nothing was written and why", "Nothing was written to your systems today" in (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8"))
 rc, out = run("scripts/scribe.py", "--plan"); check("--plan names permissions.json in the owner's sentence when it is the one below", "set limits.writes_per_run in config/permissions.json to" in out, out[-300:])
 # the digest groups yellow accounts by reason code

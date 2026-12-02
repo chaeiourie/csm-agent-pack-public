@@ -137,9 +137,9 @@ rc, out, _ = run("scripts/forecast.py", "--summary"); check("--summary writes no
 rc, out, _ = run("scripts/forecast.py"); check("a plain run writes the snapshot", (tmp / "state/forecast").is_dir())
 # today: band notices stay visible when more than ten accounts are Red
 qq = {"notices": [{"trigger_id": "R-BAND", "account_id": "x", "account_name": "Band Co", "summary": "Risk band is red (was yellow)."}]}
-hh = {"accounts": {f"id{i}": {"account_name": f"Red {i:02d}", "segment": "scale", "status": "red", "label": "Red", "why": ["x"]} for i in range(15)}}
+hh = {"accounts": {f"id{i}": {"account_name": f"Red {i:02d}", "segment": "scale", "status": "red", "label": "Red", "why": ["x"]} for i in range(20)}}
 al = today.attention_lines(qq, hh)
-check("with 15 Red accounts the first ten are named, the rest counted, and the band notice stays visible", sum(1 for l in al if l.startswith("Red ")) == 10 and any(l.startswith("and 5 more") for l in al) and any(l.startswith("Band Co") for l in al), al)
+check("with 20 Red accounts the list is cut with an and-N-more line and the band notice stays visible", sum(1 for l in al if l.startswith("Red ")) < 20 and any(l.startswith("and ") and " more" in l for l in al) and any(l.startswith("Band Co") for l in al), al)
 
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)

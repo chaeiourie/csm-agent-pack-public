@@ -16,7 +16,7 @@ Scope: one CSM's book. Nothing is rolled up across CSMs (docs/TEAM_LEADS.md).
 import json, sys
 from datetime import date, timedelta
 from common import ROOT, today, load_json, accounts, metrics, flag
-import plain
+import plain, renewals_ahead
 
 NA = "not available"
 INSIDE = 30                      # renewals inside this many days go first in the list
@@ -57,7 +57,10 @@ def _money(tot):
 def renewal_list(rs, window=180):
     """Accounts with a renewal date passed or inside the window, soonest first; those inside INSIDE days (and passed dates) are marked
     `priority`. A multi-year account that is not in its last term year has an anniversary, not a renewal: marked `anniversary`."""
-    sel = [r for r in rs if r["days"] is not None and r["days"] <= window]
+    # ONE selection for the first 90 days: scripts/renewals_ahead.py decides which accounts are in it (the same function /today and the
+    # monthly renewal review use), so the weekly plan and the review can never list different accounts. Beyond 90 days it is the days alone.
+    ahead = {x["account_id"] for x in renewals_ahead.rows()}
+    sel = [r for r in rs if r["days"] is not None and r["days"] <= window and (r["days"] > 90 or r["account_id"] in ahead)]
     sel.sort(key=lambda r: (r["days"], r["name"]))
     for r in sel:
         r["priority"] = r["days"] <= INSIDE

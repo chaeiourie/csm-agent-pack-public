@@ -66,9 +66,10 @@ rc, out = run("scripts/forecast.py", "--json", "--no-write"); ch = json.loads(ou
 check("with an earlier snapshot the change is worked out by the script", ch.get("available") and ch["since"] == "2026-11-07" and ch["arr_total_change"] == {"USD": 1000.0} and ch["arr_at_risk_change"] == {"USD": 500.0} and len(ch["status_moves"]) == 1, ch)
 
 # the two command files copy this one list
-for cmd in ("weekly-plan", "renewal-review"):
-    t = (ROOT / f".claude/commands/{cmd}.md").read_text(encoding="utf-8")
-    check(f"/{cmd} takes its renewal list from forecast.py", "scripts/forecast.py --renewals" in t, cmd)
+t = (ROOT / ".claude/commands/weekly-plan.md").read_text(encoding="utf-8")
+check("/weekly-plan takes its renewal list from forecast.py --renewals", "scripts/forecast.py --renewals" in t)
+t = (ROOT / ".claude/commands/renewal-review.md").read_text(encoding="utf-8")
+check("/renewal-review shows the forecast (forecast.py and --summary)", "scripts/forecast.py" in t and "--summary" in t)
 check("the weekly plan no longer says the forecast is not built", "forecast: not available (not built)" not in (ROOT / ".claude/commands/weekly-plan.md").read_text(encoding="utf-8"))
 check("the renewal review no longer says forecast.py is not built", "is not built" not in (ROOT / ".claude/commands/renewal-review.md").read_text(encoding="utf-8"))
 check("docs/TEAM_LEADS.md states the one-CSM scope", "one CSM" in (ROOT / "docs/TEAM_LEADS.md").read_text(encoding="utf-8"))
@@ -76,6 +77,16 @@ check("docs/TEAM_LEADS.md states the one-CSM scope", "one CSM" in (ROOT / "docs/
 rc, out = run("scripts/forecast.py", "--no-write"); check("the change heading names the snapshot date it compares with", "## Change since 2026-11-07" in out, out[:60])
 rc, out = run("scripts/forecast.py", "--renewals", "--no-write"); n_before = len(list((tmp / "state/forecast").glob("*.json")))
 rc, out = run("scripts/forecast.py", "--renewals"); check("--renewals writes no snapshot", len(list((tmp / "state/forecast").glob("*.json"))) == n_before)
+
+
+# ONE renewal list: the weekly plan's list (forecast.py --renewals) and the renewal review (renewal_review.py / renewals_ahead.py) hold the same accounts
+(tmp / "actions").mkdir(exist_ok=True); shutil.copytree(ROOT / "actions", tmp / "actions", dirs_exist_ok=True)
+rc, out = run("scripts/forecast.py", "--json", "--no-write"); weekly = {r["name"] for r in json.loads(out)["renewals"] if r["days"] <= 90}
+rc, rev = run("scripts/renewal_review.py", "--print")
+ahead = [l for l in rev.split("## Renewals in the next 30, 60 and 90 days")[1].split("## Forecast")[0].splitlines() if l.startswith("- ")] if rc == 0 else []
+review = {n for n in weekly if any(l.split(": ", 1)[1].startswith(n) for l in ahead if ": " in l)}
+check("the weekly plan's renewals inside 90 days are exactly the renewal review's", rc == 0 and ahead and review == weekly and len(ahead) == len(weekly), (len(ahead), len(weekly), sorted(weekly - review)))
+check("the renewal review ends with the forecast summary", "Book as of" in rev and "Forecast: not available (scripts/forecast.py is not built)" not in rev)
 
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)
