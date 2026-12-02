@@ -35,3 +35,5 @@ _derived/
 config/no_trace_terms.local.txt
 # The CSM's own notes, calls, contacts and handovers (scripts/csm_notes.py): their data, never committed
 data/notes/
+# A larger synthetic book from generate_dummy_data.py --accounts N (its own folder; the demo folders are untouched)
+data/inbox_scale/

@@ -644,7 +644,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.json"): old.unlink()
     n = 0
-    for a in acc_rows:
+    import progress
+    for a in progress.track(acc_rows, "ingest accounts"):
         aid = a["id"]; g = gs_by.get(aid); gsid = g.get("gsid") if g else None
         history = sorted(({"date": parse_date(t["snapshot_date"]).isoformat(), "licensed": num(t.get("licensed")), "activated": num(t.get("activated")),
                            "active_30d": num(t.get("active_30d")), **tel_extra(t)} for t in tel_by.get(aid, []) if parse_date(t.get("snapshot_date"))), key=lambda x: x["date"])

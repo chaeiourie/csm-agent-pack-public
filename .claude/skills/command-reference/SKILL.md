@@ -59,6 +59,11 @@ python3 scripts/portfolio.py status <red|yellow|green|green_expansion|all> | cou
 python3 scripts/week.py [--days N] [--no-write]   /week: what you did and what is coming, from actions/history.jsonl, reviews/status_feedback.jsonl, state/review_ledger.jsonl, drafts, status moves, register updates and your logged notes, plus renewals in the next 7 days -> state/week/<date>.md; never the commit log; no model
 python3 scripts/today.py [--no-write]   the morning view: one page, in the order to look, of what the last run left that needs the CSM (stops, Red accounts, actions, drafts to review, held messages, risk register rows, good news, injected text, what could not be checked) -> state/today/<date>.md; reads only, no model
 python3 scripts/forecast.py [--renewals|--summary|--json|--no-write]   the renewal forecast (renewals by month with ARR, ARR by status and band, ARR at risk, change since last week or "not available"); --renewals is the ONE renewal list (inside 30 days first) the weekly plan and the renewal review copy; --summary is five lines for a VP update; no model
+python3 scripts/queue_view.py [--next 10] [--skip N] [--segment s]   the next open actions behind today's digest, ten at a time
+python3 scripts/list_accounts.py [filters] [--csv path]   /list: filter the book (segment, status, band, renewal-within, no-active-30d, ...) and export recipients to CSV; nothing sent
+python3 scripts/batch_draft.py plan --template f --list csv | show   /batch-draft: per-account draft requests from ONE approved template; drafts only, never sends
+python3 scripts/autosend_readiness.py [--owners]   the auto-send checklist (CAVEATS section 10) with an owner per step; reads only
+python3 scripts/generate_dummy_data.py --accounts N [--noise] [--out dir]   a larger fictional book in its own folder (default data/inbox_scale); the demo is untouched
 python3 scripts/handover.py "<account>" [--to "<name>"]   the account handover pack (never reads evals/ or showcase/) -> state/handover/<date>/<id>.md; no model
 python3 scripts/owners.py [--csm "<name>"]   accounts by CSM from an optional CSM column; "not available" without one
 python3 scripts/cover.py "<csm>" | --off   note "covering for <name>" and list that CSM's accounts; never changes the sending identity

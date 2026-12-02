@@ -156,6 +156,7 @@ python3 tests/test_sentinel_key_prompt.py   # the optional text step is off with
 python3 tests/test_no_secrets.py        # no key-like secret, no direct model call outside the sentinel's opt-in step: usage is on the runner's own account
 python3 tests/test_forecast.py         # forecast.py: renewals by month, ARR at risk, change since last week, one renewal list, VP summary
 python3 tests/test_csm_jobs.py        # handover pack, owner column and cover, renewal-plan facts, onboarding plan record, AE hand-off, seat-overage ROI
+python3 tests/test_volume.py          # working at volume: next-10 view, /list, /batch-draft, readiness checklist, progress, grouped notices, generator --accounts --noise
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py

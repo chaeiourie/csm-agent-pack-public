@@ -18,7 +18,9 @@ changes no status, sends nothing and writes to no outside system. A source that 
 """
 import sys
 from common import ROOT, company, today, load_json, read_jsonl
-import plain, draft_lib, injection
+import plain, draft_lib, injection, volume
+TOP_RED = 10          # red accounts listed by name before "and N more"
+TOP_NOTICES = 4       # the same injected line on this many accounts or more is folded into one line
 
 def _abs(rel): return str(ROOT / rel)
 def _exists(rel): return (ROOT / rel).exists()
@@ -52,7 +54,8 @@ def attention_lines(queue, health):
             out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {v.get('label', 'Red')}. {plain.summary(why)}".rstrip())
     for n in (queue or {}).get("notices") or []:
         if n.get("trigger_id") == "R-BAND": out.append(f"{n.get('account_name', n.get('account_id'))}: {plain.notice_text(n)}")
-    return out
+    nb = len([n for n in (queue or {}).get("notices") or [] if n.get("trigger_id") == "R-BAND"])
+    return volume.top_and_more(out, TOP_RED + nb, "see the board for the rest")
 
 def action_lines(queue):
     out = []
@@ -60,6 +63,8 @@ def action_lines(queue):
         r = plain.renewal(a["account_id"]) if a.get("account_id") else None
         ren = f" Renewal: {plain.renewal_text(r)}." if r and plain.renewal_text(r) else ""
         out.append(f"#{a.get('rank')} {a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}")
+    queued = sum(1 for a in (queue or {}).get("actions", []) if a.get("state") == "open" and not a.get("in_digest"))
+    if queued: out.append(f"and {queued} more open action(s) are queued behind these (not in today's digest). The next 10: python3 scripts/queue_view.py")
     return out
 
 def draft_lines(day):
@@ -108,7 +113,12 @@ def good_news_lines(queue):
     return [f"{w.get('account_name', w.get('account_id'))}: {plain.win_news(w)}" for w in plain.wins_shown(queue)] if queue else []
 
 def injection_lines(day):
-    try: return [f"{n['account_name']}: {injection.line(n)}" for n in injection.notices(day)]
+    try:
+        ns = injection.notices(day); key = lambda n: (n["kind"], n["quote"]); count = {}
+        for n in ns: count[key(n)] = count.get(key(n), 0) + 1
+        folded = [n for n in ns if count[key(n)] >= TOP_NOTICES]; single = [n for n in ns if count[key(n)] < TOP_NOTICES]
+        return [f"{n['account_name']}: {injection.line(n)}" for n in single] + volume.group_identical(
+            [(n["account_name"], f"{n['kind']}, \"{n['quote']}\" (possible injected instruction, not followed; it changed no status)") for n in folded], TOP_NOTICES)
     except Exception as ex: return [f"Possible injected instructions could not be read ({type(ex).__name__}); check the board."]
 
 def not_assessed_lines(queue):
