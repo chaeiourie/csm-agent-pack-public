@@ -44,26 +44,29 @@ def stop_lines(day, queue, health):
     if health and health.get("date") != day: out.append(f"The newest account statuses are from {health.get('date')}, not {day}.")
     return out
 
-FIRST_BAND = "first run, no earlier band"
+ATTENTION_MAX = 15      # lines of Red and Yellow accounts before "and N more"
 
 def attention_lines(queue, health):
-    """Every Red and every Yellow account with its top reason (the status's own words), worsening accounts first, then Red before Yellow;
-    then every account whose risk band moved today (R-BAND notices) that is not already listed. Band notices that only say this is the
-    first run are said once, as one line, not once per account."""
+    """Every Red and every Yellow account with its top reason (the status's own words), Red and worsening accounts first, at most
+    ATTENTION_MAX lines and then "and N more"; then every account whose risk band moved today (R-BAND notices) that is not already listed.
+    Band notices of a first scored run (the notice's first_run field, from the score file) are said once, as one line, not once per account."""
     out = []; listed = set()
     accts = (health or {}).get("accounts") or {}
     need = [(aid, v) for aid, v in accts.items() if v.get("status") in ("red", "yellow")]
-    need.sort(key=lambda kv: (kv[1].get("direction") != "worsening", kv[1].get("status") != "red", kv[1].get("account_name", "")))
+    need.sort(key=lambda kv: (not (kv[1].get("status") == "red" or kv[1].get("direction") == "worsening"), kv[1].get("status") != "red", kv[1].get("account_name", "")))
+    more = need[ATTENTION_MAX:]; need = need[:ATTENTION_MAX]
     for aid, v in need:
         why = (v.get("why") or [""])[0]
         worse = " Worsening." if v.get("direction") == "worsening" else ""
         out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {v.get('label', str(v.get('status', '')).capitalize())}.{worse} {plain.summary(why)}".rstrip())
         listed.add(aid)
+    if more:
+        out.append(f"and {len(more)} more: python3 scripts/health_status.py --md"); listed.update(aid for aid, _ in more)
     first = []
     for n in (queue or {}).get("notices") or []:
         if n.get("trigger_id") != "R-BAND": continue
         txt = plain.notice_text(n)
-        if FIRST_BAND in str(txt): first.append(n.get("account_name", n.get("account_id"))); continue
+        if n.get("first_run"): first.append(n.get("account_name", n.get("account_id"))); continue
         if n.get("account_id") in listed: continue
         out.append(f"{n.get('account_name', n.get('account_id'))}: {txt}")
     if first: out.append(f"First run, so no risk band moved: {len(first)} account(s) got their first band ({', '.join(first)}).")

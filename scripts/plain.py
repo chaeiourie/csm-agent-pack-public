@@ -124,7 +124,7 @@ def renewal_text(r):
     kind = r.get("kind") or "renewal"
     if r.get("date_text") and r.get("days") is not None and int(r["days"]) < 0:      # a date in the past is a record to fix, not a countdown (edge case D18)
         what = {"anniversary": "Contract anniversary", "unsure": "Renewal or anniversary date"}.get(kind, "Renewal date")
-        return f"{what} {r['date_text']} passed {-int(r['days'])} days ago: confirm it closed and update the CRM"
+        return f"{what} {r['date_text']} passed {days(-int(r['days']))} ago: confirm it closed and update the CRM"
     when = (f"{r['date_text']}, in {days(r['days'])}" if r.get("date_text") and r.get("days") is not None else
             f"{r['date_text']} (days to renewal not available)" if r.get("date_text") else f"in {days(r['days'])} (date not available)")
     if kind == "anniversary": t = f"Contract anniversary {when}, not the end of the term: confirm with the AE"

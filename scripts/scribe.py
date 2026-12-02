@@ -149,6 +149,25 @@ def decks_status(drafts, perms=None, dummy=None):
                     "canva_template_recorded": bool(t.get("canva_brand_template_id"))})
     return out
 
+def stamp_seen(queue, day):
+    """Local state only (never a system of record), written whenever today's digest is written, FLOOD included (WI-06):
+    state/alerts_sent.json gets only what the digest showed (the cooldown; an open action the CSM never saw stays eligible), and
+    state/actions_carried.json keeps every open action left out with the date it was first left out (kept while it waits in the queue;
+    dropped when its account is no longer in data/accounts)."""
+    sent = load_json("state/alerts_sent.json", {}) or {}
+    for a in queue["actions"]:
+        if a["state"] == "open" and a.get("in_digest"):
+            sent[f"{a['account_id']}:{a['trigger_id']}"] = {"date": day, "severity": a["severity"], "segment": a["segment"], **({"exempt": True} if a.get("budget_exempt") else {})}
+    live = set(accounts()); old_c = load_json("state/actions_carried.json", {}) or {}; carried = {}
+    for a in queue["actions"]:
+        k = f"{a['account_id']}:{a['trigger_id']}"
+        if a.get("in_digest") or a["state"] not in ("open", "queued") or a["account_id"] not in live: continue
+        if a["state"] == "open" or k in old_c: carried[k] = {"date": (old_c.get(k) or {}).get("date") or day, "severity": a["severity"]}
+    (ROOT / "state").mkdir(exist_ok=True); (ROOT / "state/actions_carried.json").write_text(json.dumps(carried, indent=1) + "\n", encoding="utf-8")
+    for w in queue.get("watch") or []:      # the watch cooldown: an account shown in today's digest is not shown again inside quiet.cooldown_days
+        if w.get("in_digest") and w.get("state") == "open": sent[f"{w['account_id']}:Q-WATCH"] = {"date": day, "severity": "info", "segment": w["segment"]}
+    (ROOT / "state/alerts_sent.json").write_text(json.dumps(sent, indent=1) + "\n", encoding="utf-8")
+
 def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, internal=(), decks=(), parked=None, plan=None):
     capsmd = load_json("state/capabilities.json") or {}; L = [f"*Daily digest for {cfg['csm']['name']}: {draft_lib.fmt_date(day)}*", f"_Every renewal date and every \"in N days\" below is as of {draft_lib.fmt_date(day)}, the run date._", ""]
     top = [a for a in queue["actions"] if a["in_digest"]]
@@ -163,6 +182,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     if cav: L += [f"_Renewal note: for {', '.join(cav)} there is no renewal record in this file, so the renewal date alone is used. Confirm the renewal conversation has started._", ""]
     n_ex = sum(1 for a in top if a.get("budget_exempt"))      # WI-06: shown outside the daily limit, said so in the header and on the line
     L.append(f"*Top {len(top) - n_ex} actions*" + (f" plus {n_ex} outside the daily limit (a credential about to expire or expired, or a renewal inside 30 days that does not auto-renew)" if n_ex else "") + f" (of {queue['counts']['actions']}; {queue['counts'].get('open', 0)} open, {queue['counts'].get('queued', 0)} queued, {queue['counts'].get('held', 0)} held, {queue['counts'].get('cooldown', 0)} in cooldown)")
+    if queue.get("exempt_overflow"): L.append(f"_{queue['exempt_overflow']} more urgent actions outside the daily limit are in the queue._")
     if queue.get("waiting"): L.append("_" + queue["waiting"] + "_")
     if queue.get("order_note"): L.append(queue["order_note"] + ".")
     wt = plain.listed_watch(queue); shown_w = [w for w in wt if w.get("in_digest")][:plain.watch_per_day()]
@@ -410,6 +430,7 @@ def main():
             head = (f"_Nothing was written to your systems today: this run intends {len(records)} record writes, above the limit of {cap}. On a first run that is expected "
                     f"(every account gets its first entry). The list below is still today's; the owner can raise the limit for one run (python3 scripts/scribe.py --plan)._\n\n")
             (sl / "digest.md").write_text(head + make_digest((0, 0, 0, dummy)), encoding="utf-8")
+            stamp_seen(queue, day)      # local state: what the digest showed goes into the cooldown, what it left out keeps its first-left-out date
             print(f"digest only -> outbox/slack/{day}/digest.md (no write was parked or made)")
         if dry: print("\nThe digest a run would still write (nothing written, --dry):\n" + make_digest((0, 0, 0, dummy)))
         return 2
@@ -439,19 +460,7 @@ def main():
     with (ROOT / "state/scribe_writes.jsonl").open("a", encoding="utf-8") as f:
         for x in writes:
             if x["effective_mode"] != "deny": f.write(json.dumps({"key": x["key"], "at": day, "capability": x["capability"], "mode": x["effective_mode"], "record_id": None}) + "\n")
-    sent = load_json("state/alerts_sent.json", {}) or {}
-    for a in queue["actions"]:      # only what today's digest showed goes into the cooldown (WI-06): an open action the CSM never saw stays eligible
-        if a["state"] == "open" and a.get("in_digest"):
-            sent[f"{a['account_id']}:{a['trigger_id']}"] = {"date": day, "severity": a["severity"], "segment": a["segment"], **({"exempt": True} if a.get("budget_exempt") else {})}
-    old_c = load_json("state/actions_carried.json", {}) or {}; carried = {}
-    for a in queue["actions"]:      # open but not shown: carried forward with the date it was first left out (kept while it waits in the queue)
-        k = f"{a['account_id']}:{a['trigger_id']}"
-        if a.get("in_digest") or a["state"] not in ("open", "queued"): continue
-        if a["state"] == "open" or k in old_c: carried[k] = {"date": (old_c.get(k) or {}).get("date") or day, "severity": a["severity"]}
-    (ROOT / "state/actions_carried.json").write_text(json.dumps(carried, indent=1) + "\n", encoding="utf-8")
-    for w in queue.get("watch") or []:      # the watch cooldown: an account shown in today's digest is not shown again inside quiet.cooldown_days
-        if w.get("in_digest") and w.get("state") == "open": sent[f"{w['account_id']}:Q-WATCH"] = {"date": day, "severity": "info", "segment": w["segment"]}
-    (ROOT / "state/alerts_sent.json").write_text(json.dumps(sent, indent=1) + "\n", encoding="utf-8")
+    stamp_seen(queue, day)
     st = load_json("state/scribe_state.json", {}) or {}
     for x in writes:
         if x["kind"] == "ai_fields" and x["effective_mode"] != "deny": st[x["account_id"]] = {"band": list(x["payload"]["fields"].values())[0], "date": day}

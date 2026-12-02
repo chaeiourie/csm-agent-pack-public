@@ -11,10 +11,13 @@ rest stay in the queue with their rank. Medium and high severity rank ahead of l
 by priority. Without the cut, 70 accounts produce a list nobody reads.
 
 What never waits behind the cut (WI-06): an open action on an expiring credential that has expired or expires in under
-CREDENTIAL_EXEMPT_DAYS days, and the first open action of an account that does not auto-renew and renews within
-RENEWAL_EXEMPT_DAYS days (days from data/metrics, worked out by compute_metrics.py), is outside both the daily digest
-limit and the weekly scale budget: it is always in the digest and uses no budget place (`budget_exempt` says why).
-The per-account limit and the cooldown still apply.
+CREDENTIAL_EXEMPT_DAYS days, and the most severe action of an account that does not auto-renew and renews within
+RENEWAL_EXEMPT_DAYS days (days from data/metrics, worked out by compute_metrics.py; never an education-only or
+context-only action), is outside the daily digest limit, the weekly scale budget, the per-account limit and the cooldown:
+while the condition holds it is in the digest every day and uses no budget place (`budget_exempt` says why). At most
+ranking.exempt_max_per_day (default EXEMPT_MAX_PER_DAY) are exempt in one run, in rank order; the rest are ranked like any
+other action and carry `exempt_overflow`, and the digest says how many wait in the queue. This decides only what the CSM is
+shown: whether anything is sent is still decided by scripts/send_policy.py and the gatekeeper, independently of this.
 
 Renewal proximity (OQ-12): an open medium or high risk action on an account that does not auto-renew, whose date on record
 is the end of a term (is_final_term_year not false) and is 0 to 90 days away, has its priority multiplied by 1.25
@@ -58,6 +61,7 @@ P1_WORDS = ("P1", "SEV1", "SEV-1", "CRITICAL", "URGENT")      # docs/WINS.md rul
 CREDENTIAL_EXEMPT_DAYS = 14      # an expiring credential action with fewer days than this (or expired) is outside the digest and weekly budgets
 RENEWAL_EXEMPT_DAYS = 30         # the first open action of a non-auto-renewing account renewing within this many days is too
 RENEWAL_WEIGHT = {"days": 90, "factor": 1.25}      # OQ-12: open risk inside 90 days of a non-auto renewal ranks a little higher (order only)
+EXEMPT_MAX_PER_DAY = 5           # ranking.exempt_max_per_day overrides it: the most actions exempt from the limits in one run
 
 def renewal_facts(aid, accs):
     """(days_to_renewal, is_final_term_year, auto_renew) from data/metrics and the account record; each None when not on record."""
@@ -73,8 +77,9 @@ def renewal_weighted(a, accs, rw):
 
 def budget_exempt(a, accs, cred_ids):
     """Why this action is outside the digest and weekly budgets, or "": an expired or nearly expired credential, or a non-auto renewal inside 30 days."""
+    if a.get("education_only") or a.get("context_only"): return ""
     due = a.get("due_in_days")
-    if a["trigger_id"] in cred_ids and not a.get("education_only") and isinstance(due, (int, float)) and due < CREDENTIAL_EXEMPT_DAYS:
+    if a["trigger_id"] in cred_ids and isinstance(due, (int, float)) and due < CREDENTIAL_EXEMPT_DAYS:
         return "the credential has expired" if due < 0 else "the credential expires today" if due == 0 else f"the credential expires in {plain.days(due)}"
     dtr, final, auto = renewal_facts(a["account_id"], accs)
     if auto is False and final is not False and isinstance(dtr, (int, float)) and 0 <= dtr <= RENEWAL_EXEMPT_DAYS:
@@ -451,29 +456,37 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
     risky = risky_accounts(acts, risk, cfg)
     # an alert shown under the WI-06 exemption ("exempt" in its stamp) used no weekly place, so it does not count here either
     week_used = sum(1 for k, v in sent.items() if v.get("segment") == "scale" and not v.get("exempt") and (now - date.fromisoformat(v["date"])).days < 7 and v["date"] != now.isoformat())
-    per_account, scale_open, renewal_exempted = {}, 0, set()
+    per_account, scale_open, n_exempt = {}, 0, 0
+    ex_cap = int(rk.get("exempt_max_per_day", EXEMPT_MAX_PER_DAY))
+    renewal_pick = {}      # one exempt renewal action per account: its most severe eligible action (rank breaks a tie)
+    for a in acts:
+        if a.get("folded_into") or (a["agent"] == "expansion-scout" and a["account_id"] in risky): continue
+        if not budget_exempt(a, accs, cred_ids).startswith("renewal"): continue
+        cur = renewal_pick.get(a["account_id"])
+        if cur is None or SEV.index(a["severity"]) > SEV.index(cur["severity"]): renewal_pick[a["account_id"]] = a
     for n, a in enumerate(acts, 1):
         a["rank"] = n; prev = sent.get(f"{a['account_id']}:{a['trigger_id']}")
         cap = rk["open_actions_per_account"][a["segment"]]
         ex = budget_exempt(a, accs, cred_ids)
-        if ex.startswith("renewal") and a["account_id"] in renewal_exempted: ex = ""      # one exempt renewal action per account
+        if ex.startswith("renewal") and renewal_pick.get(a["account_id"]) is not a: ex = ""
+        if ex and n_exempt >= ex_cap and not a.get("folded_into"): a["exempt_overflow"] = ex; ex = ""      # over the day's ceiling: ranked like any other action
         if a.get("folded_into"):
             a["state"], a["state_reason"] = "folded", f"folded into {a['folded_into']} by the account review: one response covers both"
         elif a["agent"] == "expansion-scout" and a["account_id"] in risky:
             a["state"], a["state_reason"] = "held", "open risk on this account: resolve risk first"
+        elif ex:      # outside the cooldown, the per-account limit, the weekly scale budget and the digest limit while the condition holds
+            a["state"], a["state_reason"], a["budget_exempt"] = "open", "", ex
+            per_account[a["account_id"]] = per_account.get(a["account_id"], 0) + 1; n_exempt += 1
         elif prev and prev["date"] != now.isoformat() and (now - date.fromisoformat(prev["date"])).days < rk["cooldown_days"] and SEV.index(a["severity"]) <= SEV.index(prev["severity"]):
             a["state"], a["state_reason"] = "cooldown", f"alerted on {prev['date']} at {prev['severity']}; not repeated inside {rk['cooldown_days']} days unless severity rises"
         elif per_account.get(a["account_id"], 0) >= cap:
             a["state"], a["state_reason"] = "queued", f"account already has {cap} open action(s), the budget for {a['segment']}"
-        elif a["segment"] == "scale" and scale_open + week_used >= rk["scale_actions_per_week"] and not ex:
+        elif a["segment"] == "scale" and scale_open + week_used >= rk["scale_actions_per_week"]:
             a["state"], a["state_reason"] = "queued", f"weekly budget of {rk['scale_actions_per_week']} scale actions is used"
         else:
             a["state"], a["state_reason"] = "open", ""
             per_account[a["account_id"]] = per_account.get(a["account_id"], 0) + 1
-            if ex:      # outside the weekly scale budget and the digest limit
-                a["budget_exempt"] = ex
-                if ex.startswith("renewal"): renewal_exempted.add(a["account_id"])
-            else: scale_open += a["segment"] == "scale"
+            scale_open += a["segment"] == "scale"
     for a in acts:      # an action the scribe saw open but left out of a digest: the date it was first left out, as stored
         c = (carried or {}).get(f"{a['account_id']}:{a['trigger_id']}")
         if c and c.get("date") and c["date"] != now.isoformat() and a["state"] == "open": a["carried_from"] = c["date"]
@@ -499,6 +512,7 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
         if a["state"] == "open" and not a["in_digest"] and a.get("context_only") and ctx >= ctx_cap and shown < rk["daily_digest"]:
             a["rank_reason"] += "; not in today's digest: renewal reminders the score does not count take at most a third of its places"
     build.notes = notes
+    build.exempt_overflow = sum(1 for a in acts if a.get("exempt_overflow") and not a.get("in_digest"))
     return acts
 
 def main():
@@ -513,7 +527,8 @@ def main():
     wins = build_wins(read_jsonl(f"signals/wins/{day}.jsonl") if wins_reviewed else [], accs, cfg, now, risk, sent, acts)
     try: watch = build_watch(H.run()[1], accs, now, sent, acts=acts)      # the overlay is read from the status rows; a failure there leaves the watch empty, never the queue
     except Exception as ex: watch = []; print(f"note: watch not built ({type(ex).__name__}: {ex})")
-    notices = [{"trigger_id": s["trigger_id"], "account_id": s["account_id"], "account_name": s.get("account_name"), "summary": s["summary"], "signal_id": s["signal_id"]}
+    notices = [{"trigger_id": s["trigger_id"], "account_id": s["account_id"], "account_name": s.get("account_name"), "summary": s["summary"], "signal_id": s["signal_id"],
+                **({"first_run": bool(((risk or {}).get(s["account_id"]) or {}).get("first_run"))} if s["trigger_id"] == "R-BAND" else {})}      # the score file's own first-run field
                for s in signals if s["trigger_id"] in ("X-NEW", "R-BAND")]
     # a possible injected instruction is shown with its record, date and quote, once per record whichever analyst found it (never an action, never a status change)
     notices += [{"trigger_id": "X-INJECTION", "account_id": n["account_id"], "account_name": n["account_name"], "summary": f"Possible injected instruction in {n['kind']} {n['record_id']}. Not followed.",
@@ -527,6 +542,7 @@ def main():
            "not_assessed": [f"{k}: no reviewed signals file for {day}" for k in missing],
            # Skipped analysts must not read as "nothing to do": say how many candidates wait and who reviews them (edge case P24).
            "waiting": waiting_candidates(day, missing + (["wins"] if wcand else [])),
+           "exempt_overflow": getattr(build, "exempt_overflow", 0),      # urgent actions over ranking.exempt_max_per_day, waiting in the queue
            **({"order_note": ARR_NOTE} if any(not a["arr_available"] for a in acts) else {}), "notices": notices, "actions": acts,
            "wins": wins, "wins_counts": {"wins": len(wins), "in_digest": sum(w["in_digest"] for w in wins), **{st: sum(w["state"] == st for w in wins) for st in ("open", "held", "cooldown")}},
            "watch": watch, "watch_counts": {"watch": len(watch), "in_digest": sum(w["in_digest"] for w in watch), "open": sum(w["state"] == "open" for w in watch), "cooldown": sum(w["state"] == "cooldown" for w in watch)}}

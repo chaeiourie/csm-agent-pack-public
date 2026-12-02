@@ -7,6 +7,7 @@ Every account whose days to renewal (data/metrics/<id>.json days_to_renewal, wor
 three groups, plus renewal dates on record that passed in the last 30 days (a record to confirm, not a countdown). Each line names the account,
 its segment, its status word, whether it auto-renews (the account record's renewal.auto_renew), the renewal sentence plain.renewal_text gives,
 and its open action from actions/queue.json or "no action". A green account renewing tomorrow is listed: the status does not decide it.
+A metrics file dated another day than the run date gives no day count: those accounts are named as "not available (metrics dated X)".
 """
 import sys
 from common import ROOT, today, load_json, accounts
@@ -36,9 +37,11 @@ def rows(queue=None, health=None):
     `action` is the account's open action with the best queue rank, or None; `waiting` counts its actions that are queued, held or in cooldown."""
     acts = (queue or {}).get("actions") or []
     hacc = (health or {}).get("accounts") or {}
-    out = []
+    out = []; rows.stale = {}; day = today().isoformat()
     for aid, a in accounts().items():
         m = load_json(f"data/metrics/{aid}.json", {}) or {}
+        if m and m.get("as_of") != day:      # a day count worked out for another date is not today's: not available
+            rows.stale.setdefault(str(m.get("as_of") or "an unknown date"), []).append(a.get("name") or aid); continue
         d = m.get("days_to_renewal")
         if not isinstance(d, (int, float)): continue
         group = _bucket(int(d))
@@ -65,9 +68,16 @@ def line(r):
     multi = f"; multi-year term ({int(term)} months): check whether this date ends the term" if isinstance(term, (int, float)) and term > 12 else ""
     return f"{r['account_name']} ({seg}, {st}, {auto_words(r['auto_renew'])}{multi}): {r['renewal_text']}. {action_text(r)[:1].upper() + action_text(r)[1:]}."
 
+STALE_TITLE = "Days to renewal not available"
+
+def stale_line(dated, names):
+    return f"not available (metrics dated {dated}, not the run date) for {len(names)} account(s): run python3 scripts/compute_metrics.py"
+
 def groups(queue=None, health=None):
-    """[(title, [line, ...])] for every group that has a row, in order: passed, then 30, 60, 90 days."""
+    """[(title, [line, ...])] for every group that has a row, in order: passed, then 30, 60, 90 days. Accounts whose data/metrics file
+    is dated another day than the run date are not placed in a group: one line says their days to renewal are not available."""
     rs = rows(queue, health); out = []
+    if rows.stale: out.append((STALE_TITLE, [stale_line(d, ns) for d, ns in sorted(rows.stale.items())]))
     for title in [PASSED[2]] + [b[2] for b in BUCKETS]:
         ls = [line(r) for r in rs if r["group"] == title]
         if ls: out.append((title, ls))

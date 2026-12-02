@@ -42,7 +42,8 @@ def main():
         if m.get("is_final_term_year") is False: term_txt += f", contract year {m.get('contract_year')}: the date on record may be an anniversary; check whether it ends the term"
         op = next((x for x in sorted(queue.get("actions") or [], key=lambda x: x.get("rank") or 10**6) if x.get("account_id") == aid and x.get("state") == "open"), None)
         act = f"open action #{op.get('rank')}: {plain.verb(op.get('play'), op)}" if op else "no action"
-        rows.append(f"- {r.get('account_name') or a.get('name') or aid} ({str(a.get('segment') or '').replace('_', ' ')}): {plain.renewal_text(plain.renewal(aid))}. "
+        ren_txt = plain.renewal_text(plain.renewal(aid)) if m.get("as_of") == day else f"Days to renewal not available (metrics dated {m.get('as_of') or 'unknown'})"
+        rows.append(f"- {r.get('account_name') or a.get('name') or aid} ({str(a.get('segment') or '').replace('_', ' ')}): {ren_txt}. "
                     f"Gates passed: {', '.join(str(g) for g in r['renewal_gates_passed'])}. Risk band {r.get('band')} (score {r.get('score')}); drivers: {drivers}. "
                     f"{renewals_ahead.auto_words(renewals_ahead.auto_renews(a)).capitalize()}; {term_txt}. Channel {ch}{partner}.{align} {act[:1].upper() + act[1:]}.")
     out = [f"# Renewal review, {day}", "", f"Read from state/risk/{day}.json (today's daily scan); nothing was re-run.", "",

@@ -147,6 +147,64 @@ check("the renewal review leaves no run tracker behind", not (tmp / "state/run_t
 cmd = (ROOT / ".claude/commands/renewal-review.md").read_text(encoding="utf-8")
 check("the /scan renewals procedure calls the script and no longer runs ingest, metrics or the analysts", "scripts/renewal_review.py" in cmd and "scripts/ingest.py`" not in cmd and "compute_metrics.py`" not in cmd and "risk-sentinel as in" not in cmd)
 
+# ---- review fixes (second WI-06 commit)
+check("day 1: at most ranking.exempt_max_per_day (default 5) actions are exempt", len(ex1) <= cfg["ranking"].get("exempt_max_per_day", 5), len(ex1))
+bands = [n for n in q1["notices"] if n["trigger_id"] == "R-BAND"]
+check("R-BAND notices carry the score file's first_run field (no string matching); /today says them once", bands and all("first_run" in n for n in bands)
+      and sum(n["first_run"] for n in bands) == len(bands) and need.count("First run, so no risk band moved") == 1, [(n["account_name"], n.get("first_run")) for n in bands][:3])
+lumen2 = by2.get(key(lumen)) if lumen else None
+check("an exempt action shown on day 1 is not in cooldown on day 2 while its condition holds (expired key)", lumen2 and lumen2["state"] == "open" and lumen2["in_digest"] and lumen2.get("budget_exempt"), lumen2 and (lumen2["state"], lumen2["state_reason"]))
+iron2 = [a for a in q2["actions"] if a["account_name"].startswith("Ironbark") and a.get("budget_exempt")]
+check("the same Ironbark action is exempt on both days (no new nudge each day)", len(iron2) == 1 and iron and iron2[0]["trigger_id"] == iron[0]["trigger_id"], [(a["trigger_id"]) for a in iron2])
+probe2 = """
+import json, sys
+from datetime import date
+sys.path.insert(0, 'scripts')
+import rank_actions
+from common import company, accounts
+cfg = company(); now = date.fromisoformat(sys.argv[1]); accs = accounts()
+iron = next(a for a in accs.values() if a['name'].startswith('Ironbark'))
+def sig(a, tid, sev, agent, play, **kw):
+    return {'signal_id': f'{tid}-{a["account_id"]}', 'account_id': a['account_id'], 'account_name': a['name'], 'agent': agent, 'trigger_id': tid, 'severity': sev,
+            'summary': 's', 'evidence': [{'source': 't', 'date': sys.argv[1], 'quote': 'q'}], 'confidence': 1.0, 'status': 'confirmed', 'recommended_play': play, **kw}
+sigs = [sig(iron, 'A-11', 'low', 'adoption-monitor', 'feature-adoption'), sig(iron, 'R-09', 'high', 'risk-sentinel', 'renewal-t120', scores=False),
+        sig(iron, 'R-02', 'medium', 'risk-sentinel', 'budget-defence')]
+acts = rank_actions.build(sigs, accs, cfg, now, None, {})
+pick = [a['trigger_id'] for a in acts if a.get('budget_exempt')]
+cfg2 = json.loads(json.dumps(cfg)); cfg2['ranking']['exempt_max_per_day'] = 1
+lumen = next(a for a in accs.values() if a['name'].startswith('Lumen Kite'))
+acts2 = rank_actions.build(sigs + [sig(lumen, 'A-15', 'high', 'adoption-monitor', 'payroll-key-renewal')], accs, cfg2, now, None, {})
+print(json.dumps([pick, sum(1 for a in acts2 if a.get('budget_exempt')), sum(1 for a in acts2 if a.get('exempt_overflow')), rank_actions.build.exempt_overflow]))
+"""
+rc, out = run("-c", probe2, D1)
+res = json.loads(out.strip().splitlines()[-1]) if rc == 0 else None
+check("the renewal exemption takes the account's most severe action and never a context-only one (R-09 with no renewal record)", res and res[0] == ["R-02"], out[-400:])
+check("over ranking.exempt_max_per_day the rest are not exempt, carry exempt_overflow and are counted for the digest line", res and res[1] == 1 and res[2] >= 1, out[-400:])
+check("the digest has the overflow line", "more urgent actions outside the daily limit are in the queue" in (ROOT / "scripts/scribe.py").read_text(encoding="utf-8"))
+probe3 = """
+import sys; sys.path.insert(0, 'scripts')
+import today
+h = {'accounts': {f'id{i}': {'account_name': f'Acct {i:02d}', 'segment': 'scale', 'status': 'yellow', 'label': 'Yellow', 'why': ['x']} for i in range(20)}}
+h['accounts']['id19'].update(status='red', label='Red'); h['accounts']['id18']['direction'] = 'worsening'
+ls = today.attention_lines({}, h); print(len(ls)); print(ls[0]); print(ls[1]); print(ls[-1])
+"""
+rc, out = run("-c", probe3, D1); o = out.strip().splitlines()
+check("'Accounts that need you' stops at 15 lines, Red and worsening first, then 'and N more'", rc == 0 and o[0] == "16" and o[1].startswith("Acct 19") and o[2].startswith("Acct 18") and o[3] == "and 5 more: python3 scripts/health_status.py --md", out[-400:])
+# stale metrics: day counts from another date are not shown as today's
+rc, out = run("scripts/renewals_ahead.py", day="2026-11-20")
+check("renewals block: metrics dated another day give 'not available (metrics dated X)', no day count", rc == 0 and f"not available (metrics dated {D2}" in out and "in 16 days" not in out, out[-400:])
+rc, out = run("-c", "import sys; sys.path.insert(0, 'scripts'); import plain; print(plain.renewal_text({'date_text': '15 November 2026', 'days': -1, 'date': '2026-11-15'}))", day=D2)
+check("a renewal that passed yesterday reads 'passed 1 day ago'", "passed 1 day ago" in out, out)
+# FLOOD: local state is still written; carried entries for removed accounts are dropped
+c = js("state/actions_carried.json"); c["GONE0000:A-01"] = {"date": D1, "severity": "high"}; (tmp / "state/actions_carried.json").write_text(json.dumps(c), encoding="utf-8")
+(tmp / "state/run_costs.jsonl").open("a", encoding="utf-8").write(json.dumps({"date": D2, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")
+pp = tmp / "config/permissions.json"; perm = json.loads(pp.read_text(encoding="utf-8")); perm["limits"]["writes_per_run"] = 1; pp.write_text(json.dumps(perm), encoding="utf-8")
+rc, out = run("scripts/scribe.py", day=D2)
+sent2 = js("state/alerts_sent.json"); c2 = js("state/actions_carried.json")
+check("under FLOOD the cooldown stamps for day 2's digest are still written", rc == 2 and "FLOOD" in out and any(v.get("date") == D2 for v in sent2.values()), out[:300])
+check("under FLOOD actions left out keep their first-left-out date (day 1)", any(v["date"] == D1 for v in c2.values()) and all(by2[k]["state"] in ("open", "queued") for k in c2 if k in by2))
+check("carried entries for an account no longer in data/accounts are dropped", "GONE0000:A-01" not in c2)
+
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)
