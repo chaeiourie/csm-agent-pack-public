@@ -70,6 +70,9 @@ def reasons(s, held_too=True):
     return out
 
 def main(argv):
+    if argv and argv[0] in ("-h", "--help", "help"):          # usage and a clean exit: no draft is read
+        print("\n".join(l for l in __doc__.splitlines() if l.startswith("Usage:") or l.startswith("       python3")))
+        return 0
     import scribe
     from common import company, today
     day = today().isoformat(); rows = scribe.drafts_status(day, company())

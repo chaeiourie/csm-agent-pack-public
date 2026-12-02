@@ -6,9 +6,14 @@
   conflict  could it cause friction with your product?  Deprecations, breaking changes, known issues.
   grow      does it open a conversation?  Adjacent capability, or a competitor's own flaw (a vulnerability, an outage).
 
-Points per test, marker words, tier weights and levels all come from config/market.json "scoring". A flaw in a
-competitor's or platform's own product (scoring.flaw_markers: a vulnerability, an outage, a breach) is never a
-replace: it is an opening (grow; a vulnerability also earns the vulnerability bonus).
+Points per test, marker words, tier weights and levels all come from config/market.json "scoring". A vendor's own
+incident (scoring.flaw_markers and scoring.incident_markers: a vulnerability, an outage, a breach, a regulator's warning
+letter, a recall, a lawsuit) is class "incident": internal context only. No test fires, so it is never a risk on your
+accounts and never an opening, and its card carries no talk track or customer question (guidance.py).
+A vendor's own compliance or certification claim (scoring.claim_markers) is listed under "claims" so every reader can
+label it "the vendor's own claim, not verified".
+Price moves and AI launches (scoring.move_markers) add points; pillar keywords add scoring.pillar_points to an item a
+test already fired on. Generic product keywords (GENERIC_WORDS: "support", "platform") never make an item a replace.
 A platform vendor (role platform) or your own company never "replaces" you either: their items read as conflict or grow.
 
 score = (sum of the points of the tests that fired, plus the bonus) times the vendor's tier weight (at least 0.6).
@@ -31,6 +36,15 @@ import feeds
 import market as mk
 
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,7}", re.I)
+# product keywords too generic to say an item is about a product: alone they made every competitor item a "replace"
+GENERIC_WORDS = {"support", "help", "helps", "better", "platform", "software", "solution", "solutions", "service", "services", "tool", "tools",
+                 "app", "apps", "customer", "customers", "team", "teams", "work", "business", "data", "cloud", "online", "digital", "management",
+                 "system", "systems", "product", "products", "new", "best", "easy", "simple", "fast"}
+
+
+def product_keywords(p: dict) -> list[str]:
+    """A product's keywords without the generic words (market.warnings names those at set-up)."""
+    return [k for k in p.get("keywords") or [] if k.strip().lower() not in GENERIC_WORDS]
 WHY = {"replace": "could displace {products}", "reduce": "could shrink seats or unbundle {products}",
        "conflict": "could cause friction with {products}", "grow": "opens a conversation about {products}"}
 
@@ -84,7 +98,7 @@ def is_movement(hit: dict, m) -> bool:
 def products_for(hit: dict, m) -> list[str]:
     """Your products an item touches: those whose keywords it uses; for a competitor with none, those it competes with."""
     t = text_of(hit)
-    named = [p["name"] for p in m["products"] if any(re.search(r"(?<![a-z0-9])" + re.escape(k.lower()) + r"(?![a-z0-9])", t) for k in p["keywords"])]
+    named = [p["name"] for p in m["products"] if any(re.search(r"(?<![a-z0-9])" + re.escape(k.lower()) + r"(?![a-z0-9])", t) for k in product_keywords(p))]
     named += [p["name"] for p in m["products"] if p["name"].lower() in t and p["name"] not in named]
     if named:
         return named
@@ -105,16 +119,29 @@ def priority(hit: dict, m) -> dict:
     prods = products_for(hit, m)
     base = {"modules": [mk.product_by_name(m, p)["short"] for p in prods], "products": prods}
     marketing = has(t, sc["marketing_only"])
-    substance = has(t, [k for tt in sc["tests"].values() for k in tt["markers"]] + [k for p in m["products"] for k in p["keywords"]])
+    substance = has(t, [k for tt in sc["tests"].values() for k in tt["markers"]] + [k for p in m["products"] for k in product_keywords(p)]
+                    + list((sc.get("move_markers") or {}).get("markers") or []))
     if marketing and not (substance and is_movement(hit, m)):
         return {**base, "level": "low", "score": 0, "tests": [], "why": f"marketing material with no product change ({marketing[0].strip()})"}
     tests = []
     is_cve = bool(CVE_RE.search(t))
-    flaw = is_cve or bool(has(t, sc.get("flaw_markers") or []))   # the vendor's own flaw: an opening, never a replace
+    incident = has(t, list(sc.get("flaw_markers") or []) + list(sc.get("incident_markers") or []))
+    claims = has(t, sc.get("claim_markers") or [])
+    weight = float(sc["tier_weights"].get(hit.get("tier") or (v or {}).get("tier") or "watch", 1.0))
+    lv = sc["levels"]
+    level_of = lambda n: "critical" if n >= lv["critical"] else "high" if n >= lv["high"] else "medium" if n >= lv["medium"] else "low"
+    cve = CVE_RE.search(t).group(0).upper() if is_cve else None
+    if is_cve or incident:
+        # a vendor's own incident, vulnerability, outage or regulatory action: internal context only. It is never a
+        # replace or reduce risk on your accounts and never an opening to talk about: no test fires.
+        sc_ = int(int(sc["tests"]["grow"]["points"]) * max(weight, 0.6))
+        return {**base, "level": level_of(sc_), "score": sc_, "tests": [], "class": "incident", "incident": incident or ["cve-"], "claims": claims,
+                "why": f"{(v or {}).get('name') or hit.get('vendor') or 'the vendor'}'s own incident or regulatory matter: internal context only, "
+                       "never a talking point, a customer question or a risk on your accounts", "cve": cve}
     competes = set(v["competes_with"]) if v else set()
-    own_kw = [k for p in m["products"] if p["name"] in competes for k in p["keywords"]]
-    if role == "competitor" and not flaw and (has(t, sc["tests"]["replace"]["markers"]) or
-                                                 any(re.search(r"(?<![a-z0-9])" + re.escape(k.lower()) + r"(?![a-z0-9])", t) for k in own_kw)):
+    own_kw = [k for p in m["products"] if p["name"] in competes for k in product_keywords(p)]
+    if role == "competitor" and (has(t, sc["tests"]["replace"]["markers"]) or
+                                 any(re.search(r"(?<![a-z0-9])" + re.escape(k.lower()) + r"(?![a-z0-9])", t) for k in own_kw)):
         tests.append("replace")
     if role in ("competitor", "platform") and has(t, sc["tests"]["reduce"]["markers"]):
         tests.append("reduce")
@@ -123,19 +150,21 @@ def priority(hit: dict, m) -> dict:
     if has(t, sc["tests"]["grow"]["markers"]):
         tests.append("grow")
     points = sum(int(sc["tests"][x]["points"]) for x in tests)
-    if flaw and role != "self":
-        if "grow" not in tests:
-            tests.append("grow")
-            points += int(sc["tests"]["grow"]["points"])
-        points += int(sc.get("vulnerability_bonus", 0)) if is_cve else 0
-    weight = float(sc["tier_weights"].get(hit.get("tier") or (v or {}).get("tier") or "watch", 1.0))
+    mv = sc.get("move_markers") or {}
+    moves = has(t, mv.get("markers") or [])
+    if moves:      # a price move or an AI launch: what customers ask about, even when no test word is in the title
+        points += int(mv.get("points") or 0)
+        if not tests:
+            tests.append("replace" if role == "competitor" else "grow")
+    pillar_kw = [k for p in m["pillars"] for k in p.get("keywords") or []]
+    if tests and pillar_kw and has(t, pillar_kw):
+        points += int(sc.get("pillar_points") or 0)
     score = int(points * max(weight, 0.6))
-    lv = sc["levels"]
-    level = "critical" if score >= lv["critical"] else "high" if score >= lv["high"] else "medium" if score >= lv["medium"] else "low"
+    level = level_of(score)
     tests = [x for x in mk.TESTS if x in tests]
     pr = " and ".join(prods) if prods else f"{mk.company(m)}'s products"
     why = " + ".join(WHY[x].format(products=pr) for x in tests) if tests else f"no effect found on {pr}"
-    return {**base, "level": level, "score": score, "tests": tests, "why": why, "cve": (CVE_RE.search(t).group(0).upper() if is_cve else None)}
+    return {**base, "level": level, "score": score, "tests": tests, "why": why, "cve": cve, "claims": claims, "class": "move"}
 
 
 def analyse(ingest: dict, m, now=None) -> list[dict]:

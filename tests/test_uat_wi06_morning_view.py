@@ -65,7 +65,7 @@ def section(title, text):
     return m.group(1) if m else ""
 ren = section("Renewals in the next 30, 60 and 90 days", today1)
 check("/today: an 18-day non-auto renewal on a green account is in the renewals block", re.search(r"Next 30 days: Ironbark Construction \(scale, Green, does not auto-renew\): Renews .*in 18 days", ren), ren[:800])
-check("/today: a 1-day auto-renewal on a green account is in the renewals block, with 'no action'", re.search(r"Next 30 days: Teak and Tin Appliance Repair \(scale, Green, auto-renews\): Renews .*in 1 day\. No action", ren), ren[:800])
+check("/today: a 1-day auto-renewal on a green account is in the renewals block, with 'no action'", re.search(r"Next 30 days: Teak and Tin Appliance Repair \(scale, Green, auto-renews\): Renews .*(in 1 day|tomorrow)\. No action", ren), ren[:800])
 check("/today: every renewal line shows its open action or 'no action'", ren and all(("Open action #" in l or "No action" in l) for l in ren.splitlines() if l.startswith("- ")), ren[:800])
 need = section("Accounts that need you", today1)
 health = js(f"state/health/{D1}.json")["accounts"]

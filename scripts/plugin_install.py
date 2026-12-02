@@ -133,6 +133,9 @@ def status(src, dst):
 
 def main(argv):
     args = argv[1:]; cmd = args[0] if args and not args[0].startswith("--") else ""
+    if "--help" in args or "-h" in args or cmd == "help":       # usage and a clean exit: no install, no status read
+        print("\n".join(l for l in __doc__.splitlines() if l.startswith("Usage:") or l.startswith("       python3")) or "usage: plugin_install.py init|update|status --into <folder>")
+        return 0
     def opt(name, default=None):
         return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else default
     src = os.path.abspath(opt("--from", os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
