@@ -1,5 +1,6 @@
 ---
 name: verify-output
+user-invocable: false
 description: The evidence-verifier's checks as a numbered procedure, what each mechanical check code means, how to judge the five judgement checks, and the verdict format. Used by evidence-verifier.
 ---
 # Verify output

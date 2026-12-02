@@ -30,6 +30,8 @@ python3 tests/test_clone_check.py          # clone_check.py: a fresh clone or fo
 python3 tests/test_guard_check.py       # guard_check.py: wiring, canned hook calls, live-probe verdict (no model session)
 python3 tests/test_connector_lines.py
 python3 tests/test_skills_split.py        # skills that load only when used: the moved content is all there, every pointer resolves
+python3 tests/test_menu.py                # slash menu: entry points first, advanced and used-by-scan marks, short descriptions, internal skills hidden
+python3 tests/test_errors.py              # error messages: require() and JSON STOPs, no tracebacks in the named scripts, /why suggestions, demo history way out, troubleshooting coverage
 python3 tests/test_showcase.py
 python3 tests/test_demo_video.py          # the onboarding demo video on the site: controls, no autoplay, captions, transcript, size
 python3 tests/test_deck_samples.py
@@ -72,6 +74,7 @@ python3 tests/test_uat_wi05_run_date.py      # WI-05: one run date for every scr
 python3 tests/test_uat_wi04_renewal_date.py   # WI-04: one renewal date, worked out from dates and the open Renewal opportunity, same words on every surface
 python3 tests/test_daily_loop.py           # the daily loop closes: decisions carry to the next day in ranking and /today (WI-07)
 python3 tests/test_uat_wi01_demo_out.py       # WI-01: a quick start moves the demo aside first; no demo account reaches the CSM's views; a second list says what it replaces
+python3 tests/test_uat_wi06_morning_view.py   # WI-06: unseen actions stay eligible, credential and near non-auto renewals outside the budgets, renewals block
 python3 tests/test_edit_capture.py       # edit capture: optional, off by default, never records a decision
 python3 tests/test_setup_edit_capture.py # the optional set-up question for edit capture, off by default
 python3 tests/test_fetch_brief_branch.py
@@ -156,6 +159,9 @@ python3 tests/test_personal_config.py   # the CSM's own settings in a git-ignore
 python3 tests/test_setup_guide.py       # the generated set-up guide and the optional-field report cannot drift
 python3 tests/test_sentinel_key_prompt.py   # the optional text step is off without a key and says so in plain words
 python3 tests/test_no_secrets.py        # no key-like secret, no direct model call outside the sentinel's opt-in step: usage is on the runner's own account
+python3 tests/test_install_doc.py      # WI-36: the install block, the venv recipe and doctor's externally-managed and PATH checks
+python3 tests/test_update_pack.py      # WI-37: updating a set-up clone (upstream config change, answers re-applied, own edits kept)
+python3 tests/test_team_rollout.py      # WI-45: one company set-up for several CSMs (interview answers via setup_company, personal name, team cap)
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py

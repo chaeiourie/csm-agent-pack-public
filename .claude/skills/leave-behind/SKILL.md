@@ -1,5 +1,6 @@
 ---
 name: leave-behind
+user-invocable: false
 description: How to write a leave-behind deck (kind leave_behind, 3 to 6 slides) - a PDF the customer reads alone, with nobody presenting - for one account. Guidance and one worked example, not a template. Used by engagement-drafter when the CSM asks for /prep <account> leave-behind.
 ---
 # Leave-behind

@@ -1,5 +1,6 @@
 ---
 name: adoption-triggers
+user-invocable: false
 description: What each adoption trigger means, why it matters to a customer, what commonly explains it, and worked examples of confirm, downgrade and dismiss decisions. Read before reviewing adoption candidates.
 ---
 # Adoption triggers

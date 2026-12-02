@@ -13,11 +13,30 @@ Every claim comes with its source, record and date. A script does all the counti
 
 ## Start here
 
-1. **Get the pack, one of two ways.** Both give you a folder of your own that holds the pack, your config and your data; [docs/INSTALL.md](docs/INSTALL.md) compares them and says how to choose.
-   - **Clone it** (you use git, or you want to change the pack or run its tests): clone this folder and install what it needs, `python3 -m pip install -r requirements.txt` (on Windows the command is `python` or `py`). For a clone you did not make yourself, install from the hash-checked lock instead, `python3 -m pip install --require-hashes -r requirements.lock`, and first run `python3 scripts/clone_check.py` and read [docs/BEFORE_YOU_TRUST_A_CLONE.md](docs/BEFORE_YOU_TRUST_A_CLONE.md) before you accept Claude Code's trust prompt.
-   - **Install it as a Claude Code plugin** (no git; easy to update): make an empty folder of your own, open a terminal in it, and run `claude plugin marketplace add <owner>/<repo>` then `claude plugin install csm-agent-pack@csm-agent-pack --scope local`, where `<owner>/<repo>` is this repository's address (the part after `github.com/`). Open Claude Code in that folder and say `/csm-agent-pack:init`: it copies the pack in, and from then on the folder works like a clone. Update later with `/plugin marketplace update csm-agent-pack`, then `/csm-agent-pack:update`. Install it for that folder only, not for every project.
-2. Check the machine: `python3 scripts/doctor.py`. It says in plain words what is missing and the one line that fixes it. It changes nothing.
-3. Open the folder in Claude Code and say `/setup` (about 30 minutes, can be resumed), or `/start` with one customer list for a first board in minutes. Until then you are looking at a fictional demo company.
+**What you need** (about 15 minutes the first time):
+
+- A Claude account that your company lets you use for customer work. It pays for every agent call.
+- Claude Code, installed from [claude.com/claude-code](https://claude.com/claude-code).
+- Python 3.11 or newer ([python.org](https://www.python.org/downloads/)).
+- git ([git-scm.com](https://git-scm.com)), only for the clone route below.
+- A terminal: Terminal on a Mac, or any terminal on Linux; on Windows use PowerShell or Git Bash.
+
+**Copy this block, one line at a time.** Lines marked "in your terminal" go into the terminal; lines marked "in Claude Code" go into Claude Code once it is open.
+
+```
+git clone https://github.com/chaeiourie/csm-agent-pack-public.git   # in your terminal
+cd csm-agent-pack-public                                            # in your terminal
+python3 -m venv .venv                                               # in your terminal (Windows: python -m venv .venv)
+source .venv/bin/activate                                           # in your terminal (Windows: .venv\Scripts\activate)
+python3 -m pip install -r requirements.txt                          # in your terminal
+python3 scripts/doctor.py                                           # in your terminal: says what is still missing
+claude                                                              # in your terminal: opens Claude Code in this folder
+/setup                                                              # in Claude Code: about 30 minutes, can be resumed
+```
+
+The private Python folder (`.venv`) must be switched on (the `source` line) in the same terminal where you type `claude`, every time you open a new terminal: the safety hooks call `python3` and need the packages you just installed. Plain `pip install` without it fails on most Macs and Linux machines with "externally-managed-environment"; `doctor.py` says so and prints this recipe. Accept the trust prompt when Claude Code asks. Until you set up, you are looking at a fictional demo company. If you would rather start with one customer list, say `/start` instead of `/setup`.
+
+Other ways in: **install it as a Claude Code plugin** (no git; easy to update) is described in [docs/INSTALL.md](docs/INSTALL.md), which also compares the two routes. **A copy someone else gave you** (a colleague's fork or clone): do not trust it yet. Install from the hash-checked lock (`python3 -m pip install --require-hashes -r requirements.lock`), run `python3 scripts/clone_check.py` first, and read [docs/BEFORE_YOU_TRUST_A_CLONE.md](docs/BEFORE_YOU_TRUST_A_CLONE.md) before you accept the trust prompt. **Keeping your copy current** after set-up: see "Update after set-up" in [docs/INSTALL.md](docs/INSTALL.md). **Rolling this out to a team:** [docs/TEAM_ROLLOUT.md](docs/TEAM_ROLLOUT.md).
 
 Personal notes for Claude about how you work (not about customers' data) can go in a file named `CLAUDE.local.md` in this folder. Git ignores it, so it stays on your machine.
 
@@ -159,6 +178,8 @@ After that, `/scan` runs the daily scan (weekdays) or the Monday plan. The weekl
 | `/review` | Held messages and what the system learns from them |
 | `/feedback` | What you did, or what you would call an account, in your own words |
 | `/why "<account>"` | Why an account has its status, in plain words |
+
+Never run Claude Code's built-in `/init` in this folder. It rewrites this pack's `CLAUDE.md`, the file that sets the rules for every agent. If Claude Code asks whether to create or change `CLAUDE.md`, answer No and type `/setup` instead.
 
 ## What each status means
 

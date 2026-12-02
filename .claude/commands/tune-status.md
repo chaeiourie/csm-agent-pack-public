@@ -1,5 +1,5 @@
 ---
-description: Show how well the account-status lines agree with the CSM's own calls and propose better ones. Proposes only; a person applies.
+description: (advanced) Compare status lines with your calls and propose fixes.
 disable-model-invocation: true
 argument-hint: [account <red|yellow|green|green_expansion|agree> why]
 ---

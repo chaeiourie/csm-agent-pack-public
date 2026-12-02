@@ -1,5 +1,6 @@
 ---
 name: wins-review
+user-invocable: false
 description: The adoption-monitor's review of win candidates W-01 to W-06: which reasons may dismiss each, and how to write the reviewed rows. Read only when signals/wins/<today>.candidates.jsonl exists.
 ---
 # Wins

@@ -1,5 +1,5 @@
 ---
-description: Record what the CSM did with an action or a held message, or what they would call an account, in their own words. Also reaches /why and /tune-status. Feeds threshold tuning and graduation.
+description: Tell the pack a call was wrong or what you decided. Not Claude Code's /feedback.
 disable-model-invocation: true
 argument-hint: <what you decided, in your own words> | undo | <action_id or ticket> <done|dismissed|wrong|snoozed|sent_unchanged|sent_edited|discarded> [note]
 ---
