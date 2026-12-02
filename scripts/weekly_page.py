@@ -144,7 +144,9 @@ def renewal_gates(day, queue):
         if not gates: continue
         mine = sorted((a for a in acts if a["account_id"] == aid and a.get("state") in ("open", "queued", "held", "folded")), key=lambda a: (a.get("state") != "open", a.get("rank") or 10**6))
         act = (("open: " if mine[0]["state"] == "open" else f"{mine[0]['state']}: ") + plain.verb(mine[0].get("play"), mine[0])) if mine else "no action"
-        groups.setdefault(min(gates), []).append({"account_id": aid, "account_name": v.get("account_name", aid), "segment": v.get("segment"), "days": v.get("days_to_renewal"), "action": act})
+        ren = plain.renewal(aid)      # the one renewal sentence every surface uses (WI-04): renewal, anniversary or unsure, with its date
+        groups.setdefault(min(gates), []).append({"account_id": aid, "account_name": v.get("account_name", aid), "segment": v.get("segment"), "days": v.get("days_to_renewal"),
+                                                  "renewal_text": plain.renewal_text(ren), "renewal_kind": ren.get("kind"), "action": act})
     return [{"gate": f"T-{g}", "accounts": sorted(groups[g], key=lambda x: (x["days"] if isinstance(x["days"], (int, float)) else 10**6, x["account_name"]))} for g in sorted(groups)]
 
 def queued_work(queue, day):
@@ -254,7 +256,7 @@ def only_html(o):
     g = o["renewal_gates"]
     if g is None: gl = '<p class="empty">not available: no renewal gates for today (the risk step has not run for this date)</p>'
     elif not g: gl = '<p class="empty">No account has passed a renewal gate.</p>'
-    else: gl = "".join(f'<p><b>{e(x["gate"])}</b> ({len(x["accounts"])})</p><ul>' + "".join(f'<li data-gate-account="{e(a["account_id"])}"><b>{e(a["account_name"])}</b>: renews in {e(a["days"] if a["days"] is not None else "not available")} days; {e(a["action"])}</li>' for a in x["accounts"]) + "</ul>" for x in g)
+    else: gl = "".join(f'<p><b>{e(x["gate"])}</b> ({len(x["accounts"])})</p><ul>' + "".join(f'<li data-gate-account="{e(a["account_id"])}"><b>{e(a["account_name"])}</b>: {e(a["renewal_text"])}; {e(a["action"])}</li>' for a in x["accounts"]) + "</ul>" for x in g)
     q = o["queued"]
     if q is None: ql = "not available: no ranked action list for today"
     else: ql = (f'{q["scale_open"]} scale action(s) open and {q["scale_queued"]} queued' + (f', {q["behind_budget"]} of them waiting only for the weekly budget of {q["budget"]} scale actions (a rolling 7 days, not a Monday reset; a slot frees when you mark an open scale action done with /feedback)' if q["behind_budget"] else "")

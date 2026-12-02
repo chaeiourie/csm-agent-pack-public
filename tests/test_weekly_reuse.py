@@ -109,6 +109,8 @@ gated = {aid for aid, v in risk.items() if v.get("renewal_gates_passed")}
 shown = {a["account_id"] for g in data["renewal_gates"] for a in g["accounts"]}
 check("every account past a renewal gate is listed, each with its action or 'no action'", shown == gated and all(a["action"] for g in data["renewal_gates"] for a in g["accounts"]), (len(shown), len(gated)))
 noact = [a for g in data["renewal_gates"] for a in g["accounts"] if a["action"] == "no action"]
+import plain
+check("each gate line uses the one renewal sentence (plain.renewal_text, WI-04)", all(a["renewal_text"] == plain.renewal_text(plain.renewal(a["account_id"])) and a["renewal_text"] in page.replace("&#x27;", "'") for g in data["renewal_gates"] for a in g["accounts"]))
 check("an account at a gate with no action is shown as 'no action', not left out", bool(noact) or all(a["action"] != "no action" for g in data["renewal_gates"] for a in g["accounts"]))
 q = json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8"))["actions"]
 check("queued scale work is counted from the ranked list", data["queued"]["scale_queued"] == sum(a["state"] == "queued" and a["segment"] == "scale" for a in q) and "data-queued" in page)
