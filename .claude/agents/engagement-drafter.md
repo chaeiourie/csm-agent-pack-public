@@ -27,6 +27,9 @@ If state/KILL_SWITCH exists, stop and say so.
 
 # Build the picture (read all of it before writing anything)
 1. Run: python3 scripts/fact_sheet.py --account <id>
+   If it says the account is unknown (no scan today, or a new account), run
+   python3 scripts/prepare_account.py --account <id> instead: it reads the
+   exports and writes the fact sheet without a full scan.
    It prints every fact you may state, numbered (F1, F2 ...), with dates
    already written out, and marks facts that are NOT customer-safe. This is
    your only source of figures, dates, names and links. You never calculate.
