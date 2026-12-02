@@ -22,7 +22,7 @@ I was looking at Tallyroot Dispatch for your team and saw that the number of act
 
 If that was planned, for example a seat return or a change in who needs access, just tell me and I will leave it there. If it was not planned, I would be glad to look into what changed with you.
 
-Separately, crew_groups shows as not yet in use on the account. If it is useful, this video covers building crew groups: https://learn.tallyroot.example/videos/crew-groups
+Separately, crew groups shows as not yet in use on the account. If it is useful, this video covers building crew groups: https://learn.tallyroot.example/videos/crew-groups
 
 Could you tell me what you know about the change, or suggest a short slot this week or next?
 
