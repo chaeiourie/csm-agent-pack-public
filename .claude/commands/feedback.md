@@ -7,7 +7,7 @@ Feedback: $ARGUMENTS
 
 Record exactly what the CSM stated; never infer a decision.
 - For an action (id starts with act-): `python3 scripts/feedback.py <action_id> <done|dismissed|wrong> [note]`
-- For a held message (a 16-character ticket from the digest): `python3 scripts/record_decision.py <ticket> <sent_unchanged|sent_edited|discarded> [note] [--addressed <check,...>]`. For sent_edited, ask once whether her edit fixed what the hold flagged; add `--addressed` with those check ids only when she says it did (a check she sent past without fixing counts as a false alarm in /review)
+- For a held message (a 16-character ticket from the digest): `python3 scripts/record_decision.py <ticket> <sent_unchanged|sent_edited|discarded> [note] [--addressed <check,...>|none]`. For sent_edited, ask once whether her edit fixed what the hold flagged: `--addressed <those check ids>` when it did, `--addressed none` when it fixed none of them, and leave it out when she does not say (that decision is then left out of the false-alarm rate in /review)
 Print the script's confirmation line.
 - For the status of an account ("I would call Larkspur yellow"): `python3 scripts/status_feedback.py "<account>" <red|yellow|green|green_expansion|agree> [their reason]`. Tuning from these calls is /tune-status.
 
