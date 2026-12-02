@@ -80,7 +80,12 @@ Example (invented): the company is "Ourco", it sells a work-management product "
 The three most likely mistakes:
 1. Scoring a word instead of a sentence. Read the lines either side before choosing.
 2. Treating "mentioned by us" as customer interest because the customer replied. Classify what the customer said, not what we said.
-3. Choosing `evaluating` when unsure. When two classes fit, take the one that scores less and say why in `judgement_reason`.
+3. Choosing `evaluating` when unsure. When two classes genuinely fit, take the one that scores less and say why in `judgement_reason`. This is for ambiguous wording only.
+   It never applies to an explicit exit, notice-period, data-export, contract-copy or budget-cut statement ("the termination notice period", "how we export our job and
+   seat data if we leave", "cash is tight and we may cut our seat count by half" are `evaluating`, not `unclear`), nor when the doubt comes from text flagged X-INJECTION
+   (hold the pre-review severity and ask the CSM to confirm with the customer). Sandalwood is the worked counter-example: five reviews proposed Yellow by this rule; the
+   correct reading is an exit request, at least Orange. The score has a floor for it (an R-10 that names a notice period, a data export or a contract copy is never below Orange)
+   and an open R-03 or R-10 gates expansion on the account whatever its band.
 
 ## Further rules
 

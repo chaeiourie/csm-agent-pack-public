@@ -118,10 +118,15 @@ def evaluate(a, m, status, cfg, now, cl, hits, week):
 
 RENEWAL_GATE, RENEWAL_REASON = "renewal_inside_no_motion", "renewal inside 90 days, not yet in motion"
 
-def gate_reasons(aid, m, risk, adoption, ex, acct=None, rk=None):
+def gate_reasons(aid, m, risk, adoption, ex, acct=None, rk=None, risk_rows=None):
     g, why = ex["gate"], []
     band = (risk or {}).get(aid, {}).get("band")
     if band in g["bands"]: why.append(f"risk band {band}")
+    if risk_rows:      # WI-11: an open budget (R-03) or exit (R-10) signal gates expansion for the account whatever its band
+        import health_status
+        op = health_status.open_risk_rows([x for x in risk_rows if x.get("account_id") == aid], (risk or {}).get(aid))
+        blk = health_status.blocking_open(op, {"expansion": ex})
+        if blk: why.append(f"open {', '.join(sorted({x['trigger_id'] for x in blk}))} (budget or exit signal): resolve it before any expansion")
     if g["open_p1"] and m.get("p1_open"): why.append(f"{m['p1_open']} open P1 ticket(s)")
     high = sorted({s["trigger_id"] for s in adoption if s["account_id"] == aid and s["severity"] == "high" and s.get("status") != "dismissed"})
     if g["open_high_adoption"] and high: why.append(f"open high-severity adoption signal(s) {', '.join(high)}")
@@ -136,11 +141,12 @@ def main():
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts")
     adoption, adoption_src = final_signals("adoption", day, or_candidates=True)
     week = brief()
+    risk_rows = final_signals("risk", day)[0]
     signals, gated = [], []
     for aid, a in accs.items():
         m = load_json(f"data/metrics/{aid}.json", {})
         found = evaluate(a, m, status, cfg, now, cl, keyword_hits.hits_for(a, cfg, cases, pats), week)
-        why = gate_reasons(aid, m, risk, adoption, cfg["expansion"], a, cfg["risk"])
+        why = gate_reasons(aid, m, risk, adoption, cfg["expansion"], a, cfg["risk"], risk_rows)
         if why:
             if found or any(w.startswith(RENEWAL_REASON) for w in why): gated.append({"account_id": aid, "account_name": a["name"], "segment": a["segment"], "reasons": why,
                                     "would_have_fired": sorted({s["trigger_id"] for s in found}), "instead": "resolve risk first",

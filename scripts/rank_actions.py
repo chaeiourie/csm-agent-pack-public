@@ -136,10 +136,32 @@ def collect(day):
     out += read_jsonl(f"signals/review/{day}.jsonl")      # an action the account-reviewer proposed (X-REVIEW, half weight): ranked and budgeted like any other, never a status
     return out, missing
 
-def risky_accounts(acts, risk, cfg):
-    """Accounts with an open high-severity risk action, or an orange or red risk band (the expansion gate bands)."""
+def risky_accounts(acts, risk, cfg, signals=None):
+    """Accounts with an open high-severity risk action, or an orange or red risk band (the expansion gate bands), or (WI-11) an open budget or exit
+    signal (expansion.gate.open_risk_triggers, default R-03 and R-10) whatever the band."""
     out = {a["account_id"] for a in acts if a["agent"] == "risk-sentinel" and a["severity"] == "high" and not a["education_only"]}
-    return out | {aid for aid, r in (risk or {}).items() if r.get("band") in cfg["expansion"]["gate"]["bands"]}
+    return out | {aid for aid, r in (risk or {}).items() if r.get("band") in cfg["expansion"]["gate"]["bands"]} | open_defence_accounts(signals, cfg)
+
+OPEN = ("confirmed", "downgraded")
+
+def open_defence_accounts(signals, cfg, triggers=None):
+    """Accounts with an open reviewed risk signal in `triggers` (default: the expansion gate's open_risk_triggers, R-03 and R-10) that the score counts."""
+    ids = set(triggers or H.gate_risk_ids(cfg))
+    return {s["account_id"] for s in signals or [] if s.get("trigger_id") in ids and s.get("status") in OPEN and s.get("scores") is not False and s.get("agent") == "risk-sentinel"}
+
+def exit_open_accounts(signals):
+    """Accounts with an open exit signal (R-10) or an open high-severity competitor signal (R-01): customer-facing adoption plays are held there until the CSM releases them."""
+    return {s["account_id"] for s in signals or [] if s.get("status") in OPEN and s.get("scores") is not False and s.get("agent") == "risk-sentinel"
+            and (s.get("trigger_id") == "R-10" or (s.get("trigger_id") == "R-01" and s.get("severity") == "high"))}
+
+AE_NOTE_PLAY = "adoption-ae-note"
+AE_FIRST = {"triggers": ("A-03", "A-04", "A-05"), "days": 90}
+RELEASE_FILE = "state/adoption_release.json"
+
+def adoption_released():
+    """{account id: date} the CSM released for customer-facing adoption plays despite an open exit or high competitor signal (state/adoption_release.json)."""
+    r = load_json(RELEASE_FILE, {}) or {}
+    return r if isinstance(r, dict) else {}
 
 def open_p1(a, m):
     """An open P1 ticket: data/metrics p1_open, else the account's own tickets (priority P1 and not closed)."""
@@ -158,7 +180,8 @@ def win_holds(acts, risk, cfg, accs):
     add = lambda aid, what, done, dev=False: out.setdefault(aid, []).append((what, done, dev))
     rnames = ((cfg.get("risk") or {}).get("triggers") or {})
     for a in acts:
-        if a.get("education_only") or a["severity"] not in ("medium", "high"): continue
+        # WI-50: a win is held while ANY problem is open on the account, so a low-severity or downgraded risk (a question about the account) holds it too
+        if a.get("education_only") or (a["severity"] not in ("medium", "high") and not (a["agent"] == "risk-sentinel" and not a.get("context_only"))): continue
         if a["agent"] == "risk-sentinel":
             tid_ = a.get("trigger_id") or ""; nm = str((rnames.get(tid_) or {}).get("name") or "").split(" (")[0]
             add(a["account_id"], f"the {nm.lower()} risk ({tid_})" if 0 < len(nm.split()) <= 3 else f"the risk {tid_}" + (f" ({nm})" if nm else ""), "resolved")
@@ -275,6 +298,8 @@ def build_wins(rows, accs, cfg, now, risk, sent, acts, wcfg=None):
     for st in ("open", "held"):          # an open win takes a digest place before a held one
         for w in out:
             if w["state"] == st and shown < wcfg["per_day"]: w["in_digest"] = True; shown += 1
+    for w in out:      # WI-50: the wins block lists at most wins.per_day (3) wins, all of them open; a held win stays in the queue with its reason but is not shown as good news
+        w["listed"] = bool(w["in_digest"] and w["state"] == "open")
     return out
 
 WATCH_KEY = "Q-WATCH"      # the cooldown store (state/alerts_sent.json) key suffix for a watched account: "<account>:Q-WATCH"
@@ -397,9 +422,10 @@ def apply_leads(acts, leads):
             f["folded_into"] = ld["action_id"]; f["script_state"] = "open"
     return notes
 
-def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None, decided=None):
+def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None, decided=None, released=None):
     rk = cfg["ranking"]; q = quintiles(accs); acts = {}; meas = {}
     rw = {**RENEWAL_WEIGHT, **(rk.get("renewal_proximity") or {})}; cred_ids = {d["id"] for d in expiring_deps(cfg)}
+    ae_first = {**AE_FIRST, **(rk.get("ae_first") or {})}
     for s in signals:
         tid, edu = s["trigger_id"], False
         if tid in SKIP or s["account_id"] not in accs: continue
@@ -422,6 +448,12 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None, decid
                "days_to_renewal": m.get("days_to_renewal"), "channel_model": a.get("channel_model"), "partner_name": a.get("partner_name"),
                "raise_with": s.get("raise_with"), "uncertainty": s.get("uncertainty", ""), "context_class": s.get("context_class"), "downgraded": s["status"] == "downgraded", "education_only": edu,
                "context_only": s.get("scores") is False}      # a reminder the score does not count (R-09 with no renewal record): at most a third of the digest places
+        if s["agent"] == "adoption-monitor" and tid in ae_first["triggers"] and (pb or {}).get("message_type") not in (None, "internal") and check_playbooks.load(AE_NOTE_PLAY) \
+                and m.get("is_final_term_year") is not False and isinstance(m.get("days_to_renewal"), (int, float)) and 0 <= m["days_to_renewal"] <= ae_first["days"]:
+            # an adoption drop this close to the renewal reaches the AE first: a cold email about falling use hands the customer a case to buy less (WI-11)
+            act.update({"script_play": play, "play": AE_NOTE_PLAY, "playbook_found": True, "message_type": "internal", "routed_via_ae": True,
+                        "route_note": f"renewal in {int(m['days_to_renewal'])} days: the AE hears about the drop first (play {AE_NOTE_PLAY}); the customer email is not drafted"})
+            play = AE_NOTE_PLAY
         if play == "licence-true-up":      # the AE owns it: the plain step names the AE (display code reads plain_step before the generic verb); the name is the account record's, else not named
             ae = ae_name(a)
             meas[key] = signal_measure(s); act["plain_step"] = true_up_step(meas[key], ae)
@@ -442,7 +474,8 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None, decid
     # Ordering only (no budget or limit changes): an account in the red band, or exit language (R-10) at medium or high, goes first, so the weekly budget
     # and the digest places reach it before feature nudges. Within each group the order is the one above.
     lead_bands = {"red"}
-    first = lambda a: 0 if not a["education_only"] and (((risk or {}).get(a["account_id"]) or {}).get("band") in lead_bands or (a["trigger_id"] == "R-10" and a["severity"] != "low")) else 1
+    first = lambda a: 0 if not a["education_only"] and (((risk or {}).get(a["account_id"]) or {}).get("band") in lead_bands or (a["trigger_id"] == "R-10" and a["severity"] != "low")
+                                                         or (a["trigger_id"] == "R-03" and a["agent"] == "risk-sentinel")) else 1      # an open budget signal leads even when the band is Green (WI-11)
     acts.sort(key=lambda a: (first(a), a["severity"] == "low", -a["priority"], -SEV.index(a["severity"]), (0 if a["arr_available"] else (a["days_to_renewal"] if a["days_to_renewal"] is not None else 10**6)), -((accs[a["account_id"]].get("arr") or {}).get("amount") or 0), a["account_id"], a["trigger_id"]))
 
     # Exit language (R-10) leads its own account: it takes the account's first slot, so the per-account budget can never queue it behind
@@ -455,7 +488,8 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None, decid
             for i, a in zip(idx, mine): acts[i] = a
 
     notes = apply_leads(acts, reviews or {})
-    risky = risky_accounts(acts, risk, cfg)
+    risky = risky_accounts(acts, risk, cfg, signals)
+    exit_open = exit_open_accounts(signals); released = released if released is not None else adoption_released()
     # an alert shown under the WI-06 exemption ("exempt" in its stamp) used no weekly place, so it does not count here either
     week_used = sum(1 for k, v in sent.items() if v.get("segment") == "scale" and not v.get("exempt") and (now - date.fromisoformat(v["date"])).days < 7 and v["date"] != now.isoformat())
     per_account, scale_open, n_exempt = {}, 0, 0
@@ -483,6 +517,9 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None, decid
             a["state"], a["state_reason"] = "closed", loop[a["action_id"]][1]
         elif a["agent"] == "expansion-scout" and a["account_id"] in risky:
             a["state"], a["state_reason"] = "held", "open risk on this account: resolve risk first"
+        elif a["agent"] == "adoption-monitor" and a["message_type"] not in ("internal", "none") and a["account_id"] in exit_open and a["account_id"] not in released:
+            a["state"], a["state_reason"] = "held", (f"an exit signal (R-10) or a high-severity competitor signal (R-01) is open on this account: a customer-facing adoption message is held "
+                                                    f"until the CSM releases it (python3 scripts/rank_actions.py release {a['account_id']})")
         elif ex:      # outside the cooldown, the per-account limit, the weekly scale budget and the digest limit while the condition holds
             a["state"], a["state_reason"], a["budget_exempt"] = "open", "", ex
             per_account[a["account_id"]] = per_account.get(a["account_id"], 0) + 1; n_exempt += 1
@@ -533,7 +570,7 @@ def main():
     wcand = read_jsonl(f"signals/wins/{day}.candidates.jsonl") if not wins_reviewed else []
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts")
     sent = load_json("state/alerts_sent.json", {}) or {}
-    acts = build(signals, accs, cfg, now, risk, sent, review_leads(day), load_json("state/actions_carried.json", {}) or {})
+    acts = build(signals, accs, cfg, now, risk, sent, review_leads(day), load_json("state/actions_carried.json", {}) or {}, adoption_released())
     for n in getattr(build, 'notes', []): print(f"note: {n}")
     wins = build_wins(read_jsonl(f"signals/wins/{day}.jsonl") if wins_reviewed else [], accs, cfg, now, risk, sent, acts)
     try: watch = build_watch(H.run()[1], accs, now, sent, acts=acts)      # the overlay is read from the status rows; a failure there leaves the watch empty, never the queue
@@ -573,5 +610,13 @@ def main():
     for pos, a in enumerate((x for x in acts if x["in_digest"]), 1):      # a position, never the raw priority (the order rule is in rank_reason)
         print(f"  {pos}. {a['account_name']} {a['trigger_id']} [{a['severity']}, {a['message_type']}] {a['play']} (position {a['rank']} of {len(acts)} in the queue; {a['rank_reason']})")
 
+def release(aid):
+    """The CSM lets customer-facing adoption plays through on one account despite an open exit or high competitor signal. Recorded in state/adoption_release.json."""
+    if aid not in accounts(): sys.exit(f"STOP: unknown account {aid}")
+    r = adoption_released(); r[aid] = today().isoformat()
+    p = ROOT / RELEASE_FILE; p.parent.mkdir(exist_ok=True); p.write_text(json.dumps(r, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"released: customer-facing adoption plays on {aid} are no longer held for an open exit or competitor signal (recorded {r[aid]} in {RELEASE_FILE}). Run rank_actions.py again.")
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["release"] and len(sys.argv) == 3: release(sys.argv[2])
+    else: main()

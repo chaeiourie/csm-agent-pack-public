@@ -161,6 +161,7 @@ python3 tests/test_generic_content.py
 python3 tests/test_wins.py
 python3 tests/test_wins_wiring.py
 python3 tests/test_quiet_risk.py
+python3 tests/test_exit_budget.py          # WI-11: explicit exit floors the band, open budget or exit gates expansion and holds adoption nudges
 python3 tests/test_watch_extras.py
 python3 tests/test_watch_facts.py
 python3 tests/test_green_watch.py

@@ -30,6 +30,13 @@ LEFT = re.compile(r"bounce|no longer|left the company|has left|departed|new empl
 
 NOTE_QUOTE_WORDS = 40
 
+# WI-11: an explicit exit request is never left below a band by a score. The wording that makes an R-10 explicit (a notice period, a data export, a contract copy)
+# is config/company.json risk.exit_floor.terms; these are the defaults for a company file written before the floor existed.
+EXIT_FLOOR_DEFAULT = {"band": "orange", "terms": [
+    "notice period", "termination", "terminate", "contract copy", "copy of our contract", "copy of the contract", "current contract", "export our", "export everything",
+    "export all", "data export", "export of our", "full export", "copy of our data", "if we leave", "data portability", "cancel our", "cancel the contract",
+    "not renew", "won't renew", "wont renew", "will not renew", "move off", "migrate away", "migrate off", "move away from", "so we can move"]}
+
 def slug_id(text):
     """A signal id with no spaces or other odd characters (a record id can come from a file name such as '2026-11-18 Harbourvale Bank')."""
     return re.sub(r"-{2,}", "-", re.sub(r"[^A-Za-z0-9._:-]+", "-", str(text))).strip("-")
@@ -361,6 +368,23 @@ def score_account(sigs, rk, now, dtr=None):
                            "held": f"brief item not scored ({held[0]} points withheld): no customer evidence of competitor, bundling, budget or exit talk beside it"})
     return min(100.0, round(sum(p["points"] for p in parts), 1)), sorted(parts, key=lambda p: -p["points"])
 
+def exit_floor_config(rk):
+    f = {**EXIT_FLOOR_DEFAULT, **(rk.get("exit_floor") or {})}
+    names = [b["band"] for b in rk["bands"]]
+    if f["band"] not in names: f["band"] = EXIT_FLOOR_DEFAULT["band"] if EXIT_FLOOR_DEFAULT["band"] in names else names[-1]
+    return f
+
+def exit_floor_signal(sigs, rk):
+    """The reviewed R-10 signal that sets the status floor, or None. It is an explicit exit request: an open (confirmed or downgraded) R-10 that the score counts
+    (not said only by us, not a negated or growth context) whose summary or quotes carry a notice-period, data-export or contract-copy phrase.
+    A downgrade does not lift the floor; only a dismissal does (CLAUDE.md Always 6)."""
+    terms = [t.lower() for t in exit_floor_config(rk)["terms"]]
+    for s in sorted(sigs, key=lambda x: x.get("signal_id") or ""):
+        if s.get("trigger_id") != "R-10" or factor_of(s, rk) <= 0: continue
+        text = " ".join([str(s.get("summary") or "")] + [str(e.get("quote") or "") for e in s.get("evidence") or []]).lower()
+        if any(t in text for t in terms): return s
+    return None
+
 def band_of(score, rk):
     return [b["band"] for b in rk["bands"] if score >= b["min"]][-1]
 
@@ -422,16 +446,25 @@ def run_score(only=None):
         m = load_json(f"data/metrics/{aid}.json", {}); dtr = m.get("days_to_renewal")
         score, parts = score_account([s for s in todays + earlier if s["account_id"] == aid], rk, now, dtr if m.get("is_final_term_year") is not False else None)
         raw = band_of(score, rk)
+        fl = exit_floor_signal([s for s in todays + earlier if s["account_id"] == aid], rk); floor_band = exit_floor_config(rk)["band"]; names = [b["band"] for b in rk["bands"]]
+        floored = bool(fl and names.index(raw) < names.index(floor_band))
+        if floored:
+            fmin = next(b["min"] for b in rk["bands"] if b["band"] == floor_band)
+            parts = parts + [{"triggers": ["R-10 floor"], "points": round(fmin - score, 1), "signals": [], "floor_for": fl["signal_id"], "scored_once": False,
+                              "floor": f"explicit exit request (R-10 {fl['signal_id']}): the status is at least {floor_band} whatever the points"}]
+            score, raw = float(fmin), floor_band
         runs = [r for r in hist.get(aid, {}).get("runs", []) if r["date"] < day]
         prev = runs[-1] if runs else None
         if prev is None: band, changed, pending, initial = raw, raw != rk["bands"][0]["band"], None, True
         elif raw == prev["band"]: band, changed, pending, initial = raw, False, None, False
         elif prev["raw_band"] == raw or rk["band_confirm_runs"] <= 1: band, changed, pending, initial = raw, True, None, False
         else: band, changed, pending, initial = prev["band"], False, raw, False
+        if floored and names.index(band) < names.index(floor_band):      # the floor needs no second run: an explicit exit request is not waited on
+            band, changed, pending = floor_band, (prev is None or prev["band"] != floor_band), None
         gates = [g for g in rk["renewal_gates_days"] if dtr is not None and 0 <= dtr <= g] if m.get("is_final_term_year") is not False else []
         result[aid] = {"account_name": a["name"], "segment": a["segment"], "score": score, "raw_band": raw, "band": band,
                        "previous_band": prev["band"] if prev else None, "band_changed": changed, "pending_band": pending, "first_run": initial,
-                       "contributions": parts, "days_to_renewal": dtr, "renewal_gates_passed": gates, **({"held_by_injection": held_inj[aid]} if aid in held_inj else {})}
+                       "contributions": parts, "days_to_renewal": dtr, "renewal_gates_passed": gates, **({"held_by_injection": held_inj[aid]} if aid in held_inj else {}), **({"floor": parts[-1]["floor"]} if floored else {})}
         hist[aid] = {"runs": (runs + [{"date": day, "score": score, "raw_band": raw, "band": band}])[-30:]}
         if changed:
             old = prev["band"] if prev else "none (first run)"

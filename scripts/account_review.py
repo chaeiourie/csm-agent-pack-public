@@ -113,7 +113,12 @@ def plan():
     if not c["enabled"]:
         print("account_review is switched off (config account_review.enabled)"); sdir().mkdir(parents=True, exist_ok=True); (sdir() / "plan.json").write_text(json.dumps(out) + "\n", encoding="utf-8"); return
     rows = []
-    for aid, v in health()["accounts"].items():
+    # WI-11: the plan is built from the status worked out NOW from today's risk scores, never from a health file an earlier run left behind,
+    # so a scale account that has just turned Yellow (or Red) in this run is reviewed.
+    if not (ROOT / f"state/risk/{day()}.json").is_file(): raise SystemExit(f"STOP: state/risk/{day()}.json is missing. Score the risk review first (python3 scripts/compute_risk.py score), then plan the account reviews.")
+    import health_status
+    accounts_now = health_status.run()[1]
+    for aid, v in accounts_now.items():
         wg = v.get("segment") == "white_glove"
         if wg or v["status"] in ("red", "yellow"):
             rows.append((STATUSES.index(v["status"]) if v["status"] in STATUSES else 9, 0 if wg else 1, v["account_name"], aid))

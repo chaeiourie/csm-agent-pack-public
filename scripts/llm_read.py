@@ -9,7 +9,7 @@ until the CSM or a second source confirms it. The score, band and decay are stil
 
 Usage: python3 scripts/llm_read.py plan                      which records to read today, per account; writes state/llm_read/<today>.plan.json
        python3 scripts/llm_read.py show --account <id>       the planned records of one account, printed as data
-       python3 scripts/llm_read.py record --account <id> --record <record id> --trigger R-01|R-02|R-03|R-04|R-10|R-11 --quote "<exact words>" --why "<25 words>"
+       python3 scripts/llm_read.py record --account <id> --record <record id> --trigger R-01|R-02|R-03|R-04|R-10|R-11 --quote "<exact words>" --why "<25 words>" [--severity low|medium|high]
                                                               one finding; the quote must be verbatim in the record, 40 words at most, and not said by our own staff
        python3 scripts/llm_read.py done --account <id>       mark every planned record of the account as read (also when nothing was found)
        python3 scripts/llm_read.py report-injection --account <id> --record <record id> --quote "<exact words>"
@@ -113,7 +113,8 @@ def customer_side(source, lines, quote, c):
     return any(q in norm(l) and (source != "transcript" or keyword_hits.speaker_guess(l, c)[0] != "us") for l in lines)
 
 def cmd_record(args):
-    aid, rid, trig = flag(args, "--account"), flag(args, "--record"), flag(args, "--trigger"); quote, why = flag(args, "--quote"), flag(args, "--why")
+    aid, rid, trig = flag(args, "--account"), flag(args, "--record"), flag(args, "--trigger"); quote, why = flag(args, "--quote"), flag(args, "--why"); proposed = flag(args, "--severity")
+    if proposed and proposed not in ("low", "medium", "high"): raise SystemExit("STOP: --severity must be low, medium or high.")
     if not all([aid, rid, trig, quote, why]): raise SystemExit("STOP: --account, --record, --trigger, --quote and --why are all required.")
     if trig not in ALLOWED: raise SystemExit(f"STOP: --trigger must be one of {', '.join(ALLOWED)}.")
     p = load_plan(); accs = accounts(); cases = keyword_hits.cases_by_account(); full = company(); rk = full["risk"]
@@ -137,6 +138,7 @@ def cmd_record(args):
     fin_rows = read_jsonl(ROOT / f"signals/risk/{day()}.jsonl")      # ids are counted over the part AND the merged day file, so a late finding never reuses an id
     n = 1 + sum(1 for r in rows + fin_rows if r.get("origin") == "llm_read" and r["account_id"] == aid and r["trigger_id"] == trig)
     pts = rk["triggers"][trig]["points"]; sev = next(s["severity"] for s in rk["severity_by_points"] if pts >= s["min"]); sev = SEV[max(1, SEV.index(sev) - 1)]
+    sev = proposed or sev      # WI-11: the reader may PROPOSE a severity with its quote; the row still counts at half weight (status downgraded) until the risk-sentinel confirms it in the same run
     a = accs[aid]; d = parse_date(date); name = rk["triggers"][trig]["name"]
     row = {"signal_id": re.sub(r"[^A-Za-z0-9._:-]+", "-", f"risk-{trig}-{aid}-{day()}-read-{rid}-{n}"), "account_id": aid, "account_name": a["name"], "segment": a["segment"], "segment_source": a.get("segment_source"),
            "agent": "risk-sentinel", "origin": "llm_read", "read_by": "transcript-reader", "trigger_id": trig, "severity": sev,
@@ -144,7 +146,7 @@ def cmd_record(args):
            "evidence": [{"source": "transcript" if source == "transcript" else "tickets", "record_id": str(rid), "date": d.isoformat() if d and d <= today() else "not available", "quote": norm(quote)}],
            "confidence": 0.5, "uncertainty": "Found by reading the text, not by a keyword: it counts at half weight until the CSM or a second source confirms it.",
            "needs_judgement": [], "data_freshness_ok": True, "recommended_play": rk["triggers"][trig].get("play"), "status": "downgraded",
-           "judgement_reason": "LLM read, not a keyword hit: " + norm(why), **({"context_class": "unclear"} if trig in KEYWORD_TRIGGERS else {})}
+           "judgement_reason": "LLM read, not a keyword hit: " + norm(why), **({"proposed_severity": proposed} if proposed else {}), **({"context_class": "unclear"} if trig in KEYWORD_TRIGGERS else {})}
     errs = validate.check(row, set(accs), set(rk["triggers"]))
     if errs: raise SystemExit("STOP: the row does not validate: " + "; ".join(errs))
     write_jsonl(str(target.relative_to(ROOT)), rows + [row]); print(f"recorded {row['signal_id']} ({sev}, downgraded, half weight) -> {target.relative_to(ROOT)} (joined into the day file by: python3 scripts/presettle.py merge risk)")
