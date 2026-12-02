@@ -40,12 +40,12 @@ def movement(hist, day):
     for aid, v in hist.items():
         runs = v["runs"]; now = next((r for r in runs if r["date"] == day), None)
         if not now: continue
-        before = [r for r in runs if r["date"] < day]
-        na = "not_assessed" in (now["status"], before[-1]["status"] if before else None)      # to or from Not assessed is not a move: nothing was compared
-        if prev and not na and (not before or before[-1]["status"] != now["status"]):
+        assessed = [r for r in runs if r["status"] != "not_assessed"]      # Not assessed is no reading: a move is against the last assessed run (Yellow, Not assessed, Green is a move)
+        before = [r for r in assessed if r["date"] < day]
+        if prev and now["status"] != "not_assessed" and (not before or before[-1]["status"] != now["status"]):
             since.append({"account_id": aid, "from": before[-1]["status"] if before else None, "from_date": before[-1]["date"] if before else None, "to": now["status"]})
-        for a, b in zip(runs, runs[1:]):
-            if start < b["date"] <= day and a["status"] != b["status"] and "not_assessed" not in (a["status"], b["status"]): week.append({"account_id": aid, "date": b["date"], "from": a["status"], "from_date": a["date"], "to": b["status"]})
+        for a, b in zip(assessed, assessed[1:]):
+            if start < b["date"] <= day and a["status"] != b["status"]: week.append({"account_id": aid, "date": b["date"], "from": a["status"], "from_date": a["date"], "to": b["status"]})
     return prev, since, sorted(week, key=lambda m: (m["date"], m["account_id"]), reverse=True)
 
 def signals_for(day):
@@ -208,7 +208,7 @@ def build(out=None):
                 f'<span class="next"><small>Next step</small> {e(data["accounts"][aid]["next_step"])}</span>'
                 + (f'<span class="also"><small>Also</small> {e(data["accounts"][aid]["also_step"])}</span>' if data["accounts"][aid]["also_step"] else "") + '</button>')
     cov = next((v.get("coverage") for v in accs.values() if v.get("coverage")), None)
-    def cov_tail(st): return f" · {cov['text']}" if cov and st in H.GREENS else ""      # coverage beside every Green: "Green · 6 of 58 checks ran"
+    def cov_tail(st): return f" · {cov['text']}" if cov and st in H.GREENS else ""      # coverage beside every Green: "Green · 6 of 58 checks available with this data"
     groups = []
     for st in H.ORDER:
         mine = sorted(((a, v) for a, v in accs.items() if v["status"] == st), key=lambda kv: kv[1]["account_name"])

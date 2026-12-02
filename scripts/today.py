@@ -87,7 +87,10 @@ NA_SHOWN = 10
 def attention_empty(health):
     """What section 2 says when it lists nothing: 'No account is Red' only when a status was really worked out."""
     from common import nothing_ingested
-    if nothing_ingested(): return "Nothing ingested yet: no account has been read, so no account has a status (not Red, not Green). Next: /start <your customer file>."
+    if nothing_ingested():
+        demo = (company() or {}).get("profile") == "dummy"
+        return ("Nothing ingested yet: no account has been read, so no account has a status (not Red, not Green). Next: "
+                + ("python3 scripts/bootstrap_state.py (or /scan) builds the demo's fictional run." if demo else "/start <your customer file>."))
     if not health: return "No status has been worked out yet (python3 scripts/health_status.py), so nothing can be said about Red accounts."
     return "No account is Red or Yellow and no risk band moved."
 

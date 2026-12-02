@@ -458,6 +458,15 @@ def accounts():
 NOTHING_INGESTED = ("STOP: nothing ingested. No account has been read yet (data/accounts is empty), so there is nothing to score, rank or show, "
                     "and no status (not even Green) is given. Read your customer file first: /start <your file or folder> "
                     "(python3 scripts/start.py <file or folder>).")
+NOTHING_INGESTED_DEMO = ("STOP: nothing ingested. No account has been read yet (data/accounts is empty), so there is nothing to score, rank or show, "
+                         "and no status (not even Green) is given. This copy is still the demo: build its fictional run first with "
+                         "python3 scripts/bootstrap_state.py (or /scan).")
+
+def nothing_ingested_text():
+    """The STOP line for nothing ingested: the demo is pointed at its own fictional run, a real copy at its customer file."""
+    try: demo = (company() or {}).get("profile") == "dummy"
+    except Exception: demo = False
+    return NOTHING_INGESTED_DEMO if demo else NOTHING_INGESTED
 
 def nothing_ingested(acc_dir=None):
     """True when no account file exists yet (data/accounts, or the folder given)."""
@@ -466,7 +475,7 @@ def nothing_ingested(acc_dir=None):
 
 def stop_if_nothing_ingested(acc_dir=None):
     """Stop with the plain message and a non-zero exit when nothing was ingested: clean zeros would read as 'all fine'."""
-    if nothing_ingested(acc_dir): sys.exit(NOTHING_INGESTED)
+    if nothing_ingested(acc_dir): sys.exit(nothing_ingested_text())
 
 def metrics(aid):
     return load_json(f"data/metrics/{aid}.json", {})

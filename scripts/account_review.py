@@ -36,7 +36,7 @@ import json, re, sys
 from common import ROOT, company, today, load_json, read_jsonl, write_jsonl, accounts, flag
 import injection, draft_lib, check_playbooks, keyword_hits, validate
 
-STATUSES = ("red", "yellow", "green_expansion", "green")
+STATUSES = ("red", "yellow", "green_expansion", "green", "not_assessed")
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
 SEV = ["info", "low", "medium", "high"]
 TRIG = re.compile(r"\b[A-Z]-\d{2}\b")
@@ -225,6 +225,9 @@ def record(aid, file):
     errs, ev, aev, lres, lev = validate_review(aid, r, ctx, known, has_open)
     if errs: raise SystemExit("STOP: the review was not stored:\n- " + "\n- ".join(errs))
     a = accs[aid]; v = health()["accounts"][aid]; act = r.get("originate_action")
+    if v.get("status") == "not_assessed" and v.get("risk_score") is None and r["proposed_status"] in ("green", "green_expansion"):
+        raise SystemExit("STOP: the review was not stored:\n- this account is Not assessed (its risk was not scored): a review never proposes Green or Green + expansion "
+                         "without a scored risk band. Propose not_assessed, yellow or red, and say what is missing.")
     out = {"date": day(), "account_id": aid, "account_name": a["name"], "segment": a["segment"], "written_by": "account-reviewer", "computed_status": v["status"], "proposed_status": r["proposed_status"],
            "agrees": r["proposed_status"] == v["status"], "story": norm(r["story"]), "main_concern": norm(r["main_concern"]), "status_reason": norm(r["status_reason"]), "confidence": r["confidence"],
            "evidence": ev, "what_would_change_my_mind": norm(r.get("what_would_change_my_mind") or ""), "originated_action": ({"play": act["play"], "severity": act["severity"], "why": norm(act["why"])} if act else None),

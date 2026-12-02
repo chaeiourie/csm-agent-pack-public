@@ -46,7 +46,7 @@ FIELDS = {
                                             "activedevices", "devicesactive30d"]),
     "health_score": ("gs_company", "health_score", ["health", "healthscore", "overallhealth", "healthrag"]),
     "nps": ("gs_company", "nps", ["npsscore", "latestnps", "nps"]),
-    "lifecycle_stage": ("gs_company", "lifecycle_stage", ["stage", "lifecyclestage", "lifecycle", "customerstage", "accountstage", "customerstatus", "accountstatus", "lifecyclephase", "phase"]),
+    "lifecycle_stage": ("gs_company", "lifecycle_stage", ["stage", "lifecyclestage", "lifecycle", "customerstage", "accountstage", "customerstatus", "lifecyclephase"]),
     "notes": ("gs_timeline", "notes", ["csmnotes", "notes", "note", "comments", "comment", "csmcomments", "remarks", "latestnote"]),
     "contact": (None, None, ["maincontact", "primarycontact", "contact", "contactname", "keycontact", "champion", "mainstakeholder"]),
     "contact_email": ("contact", "email", ["maincontactemail", "contactemail", "primarycontactemail", "email", "emailaddress"]),
