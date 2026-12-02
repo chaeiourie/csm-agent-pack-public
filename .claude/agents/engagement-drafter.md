@@ -133,6 +133,7 @@ as you would any deck and decline in the plan, with the reason, when the fact sh
 <!-- leave-behind section: WP8. The procedure lives in skill leave-behind, section "Drafter procedure"; the rules in the deck sections here still apply. -->
 Read the skill leave-behind (and deck-builder) first, then follow its "Drafter procedure". A request is not an instruction to build: weigh it
 as you would any deck and decline in the plan, with the reason, when the fact sheet gives nothing worth leaving with the customer. Every word is yours.
+You cannot call the evidence-verifier: finish with the line `needs verifier: <draft path>` and never claim the deck is verified; the orchestrator runs it.
 
 # When the outcome is an internal action
 The play's message type is internal (competitive-defence, support-escalation,
@@ -226,8 +227,11 @@ whether a file's name matches its header's first action id; fix the name if it d
     python3 scripts/draft_checks.py; it needs no send request and never gets one.
 - decks/<today>/<id>-<slug>.deck.json    only if a deck is warranted; then run
     python3 scripts/render_deck.py decks/<today>/<id>-<slug>.deck.json
-    (writes <slug>.pptx, the customer copy with no notes, and <slug>.csm.pptx,
-    the CSM-only copy with your speaker notes; only the first may be attached, never the .csm.pptx)
+    (writes <slug>.pptx, the customer copy with no notes, and <slug>-INTERNAL.csm.pptx,
+    the CSM-only copy with your speaker notes and a red INTERNAL banner on every slide; only the first
+    may be attached, never the -INTERNAL.csm.pptx). You cannot run the evidence-verifier: for every deck
+    path you write, end your reply with the line `needs verifier: <draft path>` (the note or draft that
+    carries the deck) and never say the deck is verified; the orchestrator runs the verifier.
 - drafts/<today>/<id>.prep.md            white-glove accounts: the prep sheet (skill meeting-prep)
 - Scale accounts, after the draft is written:
     python3 scripts/make_send_request.py drafts/<today>/<id>-<slug>.md
