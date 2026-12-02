@@ -37,7 +37,7 @@ The demo and a real company (apply):
   - ./run_tests.sh and evals/run.py check is-demo first: in a copy set up for a real company they run in a throwaway
     copy with the demo restored (sandbox), so the checks keep testing the shipped behaviour and never touch your config.
 """
-import copy, json, os, re, shutil, subprocess, sys, tempfile
+import copy, json, os, re, shutil, subprocess, sys, tempfile, unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -318,6 +318,7 @@ def addon_ticket_rows(A):
         rows.append((f"expansion.{sc.TICKET_TRIGGER_IDS[i]}.min_tickets_90d", a["name"], (cats.get(ac[a["name"]]) or {}).get("name", ac[a["name"]]), n))
     return rows
 def usage_on(A): return A.get("value_basis") in ("volume", "both")
+def seatless(A): return A.get("value_basis") == "volume"      # value shows only as a usage volume: no unit count, no seat-shaped questions or thresholds
 
 def get_path(d, path):
     for k in path.split("."):
@@ -372,8 +373,32 @@ def p_date_order(v, A):
     if any(x in s for x in mdy) and not any(x in s for x in dmy): return "mdy"
     if any(x in s for x in dmy) and not any(x in s for x in mdy): return "dmy"
     raise Bad("say 'day first' (03/04/2026 is 3 April), 'month first' (03/04/2026 is March 4), or skip if your exports write dates year first (2026-04-03)")
+def _cname(s):
+    s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().casefold().replace("&", " and ")
+    s = re.sub(r"[^a-z0-9]+", " ", s).strip(); return re.sub(r"^the ", "", s)
+_COUNTRIES = {}
+def countries():
+    """{plain name or two-letter code: code} from the list shipped in scripts/wordlists/countries.txt (the same on every machine)."""
+    if not _COUNTRIES:
+        try: rows = (WORDLISTS / "countries.txt").read_text(encoding="utf-8").splitlines()
+        except OSError: rows = []
+        for l in rows:
+            if l.startswith("#") or "\t" not in l: continue
+            code, names = l.split("\t", 1); _COUNTRIES[code.strip().casefold()] = code.strip()
+            for n in names.split("|"): _COUNTRIES[_cname(n)] = code.strip()
+    return _COUNTRIES
+def country_code(s): return countries().get(_cname(s))
 def p_countries(v, A):
-    items = [text(x if not isinstance(x, dict) else x.get("name"), "A country", 60) for x in as_list(v) if str(x).strip().lower() not in NONE]
+    items, unknown = [], []
+    for x in as_list(v):
+        if str(x).strip().lower() in NONE: continue
+        sure = isinstance(x, dict) and x.get("confirmed") is True      # a name the CSM confirmed is how their CRM writes it, though it is not on the list
+        n = text(x if not isinstance(x, dict) else x.get("name"), "A country", 60)
+        if countries() and not sure and not country_code(n): unknown.append(n)
+        items.append(n)
+    if unknown: raise Bad(f"I do not know {', '.join(repr(u) for u in unknown)} as {'a country' if len(unknown) == 1 else 'countries'}. Check the spelling (a country name, or its two-letter code such as JP). "
+                          "This list decides which countries need working days and holidays before anything could be sent, so only real countries go in. "
+                          "If your CRM really writes it that way, store it as {\"name\": \"<as written>\", \"confirmed\": true}")
     if len(items) > 60: raise Bad("that is more than 60 countries; list the ones you write to, the rest can follow later")
     return list(dict.fromkeys(items))
 def p_languages(v, A):
@@ -517,34 +542,49 @@ def p_quiet(v, A):
     if not items: return []
     out = []
     for x in items:
-        who = []; seg = ""
+        who = []; seg = ""; cs = []
         if isinstance(x, str):
             mw = re.search(r"\s+(?:only\s+)?(?:for|applies to|affects|just)\s+(.+?)\s*$", x, re.I)
             if mw and not re.search(r"\d", mw.group(1)):      # "... for Acme, Bolt" or "... for scale accounts"; not "for 2 weeks"
                 tail = mw.group(1).strip(" .)"); x = x[:mw.start()]
                 if re.fullmatch(r"(all|every|everyone|all (of )?(my )?accounts|all customers)", tail, re.I): pass
                 elif re.search(r"\b(white[- ]?glove|scale)\b", tail, re.I): seg = "white_glove" if re.search(r"white", tail, re.I) else "scale"
-                else: who = [t.strip() for t in re.split(r"\s*(?:,|;|\band\b|&)\s*", tail) if t.strip()]
+                else:
+                    ctry = re.match(r"^(?:(?:customers?|accounts?|everyone|clients?)\s+in\s+|(?:the\s+)?countr(?:y|ies)\s+)(.+)$", tail, re.I)
+                    who = [t.strip() for t in re.split(r"\s*(?:,|;|\band\b|&)\s*", ctry.group(1) if ctry else tail) if t.strip()]
+                    own = {_cname(c) for c in A.get("customer_countries") or []}
+                    if who and (ctry or all(country_code(w) or _cname(w) in own for w in who)):      # "Golden Week ... for Japan" is a country, not an account named Japan
+                        cs = who; who = []
             m = re.match(r"^\s*(?:(.+?)\s*[:(-]\s*)?([\w. -]+?)\s*(?:to|until|-|–|through)\s*([\w. -]+?)\)?\s*$", x)
             if not m: raise Bad(f"'{x[:50]}': give each quiet period as 'name: from date to date', for example 'Year-end freeze: 20 Dec to 6 Jan' (rough dates are fine)")
             x = {"name": m.group(1) or "Quiet period", "from": m.group(2), "to": m.group(3)}
             if who: x["accounts"] = who
             if seg: x["segment"] = seg
+            if cs: x["countries"] = cs
         a, b = _md(str(x.get("from") or "")), _md(str(x.get("to") or ""))
         if not a or not b: raise Bad(f"'{x.get('name') or x}': I could not read the dates. Use a day and a month, for example 20 Dec to 6 Jan (no year: it repeats every year)")
         e = {"name": str(x.get("name") or "Quiet period").strip()[:60], "from": a, "to": b}
         acc = [str(t).strip() for t in as_list(x.get("accounts")) if str(t).strip()]
         if acc: e["accounts"] = acc      # only these accounts are in their quiet period; absent = every account
         if x.get("segment") in ("scale", "white_glove"): e["segment"] = x["segment"]
+        ctr = [str(c).strip() for c in as_list(x.get("countries")) if str(c).strip()]
+        bad_c = [c for c in ctr if not country_code(c) and _cname(c) not in {_cname(o) for o in A.get("customer_countries") or []}]
+        if bad_c and countries(): raise Bad(f"'{e['name']}': I do not know {', '.join(bad_c)} as a country. Check the spelling, or name the accounts instead ('... for Acme, Bolt')")
+        if ctr: e["countries"] = ctr      # only accounts whose country is one of these are in their quiet period
         out.append(e)
-        if acc: note(f"'{e['name']}' covers only {', '.join(acc)}: their fall check is paused in those dates, everyone else's still runs. Check the names against your customer list")
+        if ctr: note(f"'{e['name']}' covers only customers in {', '.join(ctr)}: their fall check is paused in those dates, everyone else's still runs. It works when your customer list has a country column")
+        elif acc: note(f"'{e['name']}' covers only {', '.join(acc)}: their fall check is paused in those dates, everyone else's still runs. Check the names against your customer list")
         elif e.get("segment"): note(f"'{e['name']}' covers only the {e['segment'].replace('_', ' ')} accounts; everyone else's fall check still runs")
         else: note(f"'{e['name']}' covers every account: no account's fall check runs in those dates. If only some accounts are seasonal, say which ('... for Acme, Bolt')")
     if len(out) > 8: raise Bad("at most eight quiet periods; keep the ones that really change usage")
     return out
 def p_marker(v, A):
     s = str(v or "").strip()
-    if s.lower() in NONE or re.search(r"\b(no|not|never|don'?t|do not|without)\b.{0,30}\b(transcripts?|recordings?|calls?|record)\b", s, re.I): return ""      # no transcripts: nothing to mark
+    if s.lower() in NONE: return ""
+    if re.search(r"\b(no|not|never|don'?t|do not|without)\b.{0,30}\b(transcripts?|recordings?|calls?|record)\b", s, re.I):      # no transcripts: nothing to mark
+        note("understood as: you have no call transcripts, so no colleague tag is looked for"); return ""
+    if len(s.split()) > 1 and re.search(r"\b(we|i|our|us|they|use|uses|using|have|has|is|are|do|does|record|recorded|records|via|with|through)\b", s, re.I):
+        raise Bad("that reads like a sentence (for example the name of your call recorder), not the tag. Give only the tag that follows your colleagues' names in a transcript, for example (Acme) or [Acme], or say none if you have no call transcripts")
     if len(s.split()) > 4 or len(s) > 40: raise Bad("that reads like a sentence. Give only the tag that follows your colleagues' names in a transcript, for example (Acme) or [Acme], or say none if you have no call transcripts")
     if s.lower() == f"({str(baseline().get('company', '')).lower()})": raise Bad("that is the demo company's marker; give the one your transcripts use")
     return s
@@ -569,6 +609,7 @@ def _cat_entry(x, cur, what):
 def p_categories(v, A):
     base = default_categories(A); stored = A.get("ticket_categories") or {}
     if isinstance(v, str) and v.strip().lower() in YES: return stored or base
+    if isinstance(v, str) and ":" in v: v = [l.strip(" -*\t") for l in re.split(r"[\n;]", v) if l.strip(" -*\t")]      # 'Name: what goes in it', one per line
     if isinstance(v, list):      # a whole new set, in the CSM's own words: ids come from the names
         out = {}
         for x in v:
@@ -577,8 +618,10 @@ def p_categories(v, A):
             if k in out: raise Bad(f"two categories are both called '{e['name']}'")
             out[k] = e
         if not 2 <= len(out) <= 14: raise Bad("give between 2 and 14 categories, each as 'Name: what goes in it'")
-        gone = [stored[k]["name"] for k in stored if k not in out]
+        gone = [(stored or base)[k]["name"] for k in (stored or base) if k not in out]
         if stored and gone: note(f"this list replaces the one stored before; no longer in it: {', '.join(gone)}")
+        elif gone: note(f"this list REPLACES the {len(base)} default categories: {len(out)} are stored ({', '.join(e['name'] for e in out.values())}) and these defaults are no longer used: {', '.join(gone)}. "
+                        "Tell the CSM so in those words. To keep the defaults and add theirs, store only the new ones as {\"<id>\": {\"name\": ..., \"definition\": ...}} instead")
         return out
     if not isinstance(v, dict): raise Bad("say yes to keep these categories, give your own list ('Name: what goes in it', one per category), or give changes as {id: {name, definition, keywords}} (a new id adds a category, null removes one)")
     full = [x for x in v.values() if isinstance(x, dict) and x.get("name") and x.get("definition")]
@@ -733,11 +776,16 @@ def ordinary_word(name):
     w = name.strip()
     if not re.fullmatch(r"[A-Za-z]{3,}", w): return False
     if w.lower() in COMMON_WORDS: return True
-    for f in ("/usr/share/dict/words", "/usr/share/dict/american-english", "/usr/share/dict/british-english"):
-        try:
-            if w.lower() in {l.strip() for l in open(f, errors="ignore", encoding="utf-8") if l.strip().islower()}: return True      # lower-case entries only: proper names are capitalised in a word list
-        except OSError: pass
-    return False
+    return w.lower() in english_words()      # the word list shipped with the pack, so every machine gives the same answer (not the machine's own dictionary, which many machines lack)
+
+WORDLISTS = ROOT / "scripts/wordlists"
+_WORDS = []
+def english_words():
+    """The ordinary English words shipped in scripts/wordlists/english_words.txt (lower case only: proper names are capitalised in a word list)."""
+    if not _WORDS:
+        try: _WORDS.append({l.strip() for l in (WORDLISTS / "english_words.txt").read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")})
+        except OSError: _WORDS.append(set())
+    return _WORDS[0]
 
 def p_comp_details(v, A):
     """Details per competitor, one competitor at a time or all together: what is given is merged onto what was stored; the rest keeps its default."""
@@ -1050,12 +1098,12 @@ QUESTIONS = [
     Q("plan_tiers", "a", "Does the product come in plan tiers, such as Starter, Team and Enterprise? Name them, or say none.", "Tiers are kept as context for drafts and the expansion talk; they are not add-ons and create no pitch playbook.",
       p_plan_tiers, default=lambda A: [], optional=True, shape="list of tier names, or none"),
     Q("bundles", "a", "Do you sell bundles or packages of these under their own name? Say none if not. (Not asked when you sell no add-ons.)", "So a bundle is read as yours, not as a competitor.", p_bundles, default=lambda A: [], shape="list of names, or none", optional=True),
+    Q("value_basis", "a", "What shows a customer is getting value: a count of units in use, a usage volume (such as API calls or messages a month), or both?", "Units in use are checked against what was bought; a usage volume is checked against its own past and any allowance.",
+      p_value_basis, default=lambda A: "units", shape='"units", "volume" or "both"'),
     Q("unit", "a", "What do you count when you price or size a customer: " + ", ".join(UNIT_EXAMPLES) + ", or something else? One word.", "Usage, licence and adoption lines use this word. If customers pay only for usage, name what they hold (a workspace, a project).", p_unit, default=d_unit,
       shape=f'one word such as "{UNIT_EXAMPLES[0]}", or "{UNIT_EXAMPLES[0]}/{plural(UNIT_EXAMPLES[0])}" or {{"singular", "plural"}}', propose="a unit word from how they describe what a customer buys (show it)"),
     Q("live", "a", lambda A: f"When one {(A.get('unit') or FALLBACK_UNIT)['singular']} is in real use, what do you call it?", lambda A: "Adoption lines read like 'eight of ten " + (A.get("unit") or FALLBACK_UNIT)["plural"] + " " + d_live(A)["live_word"] + "'.", p_live, default=d_live,
       shape=f'one word such as "{LIVE_EXAMPLES[0]}", or "{LIVE_EXAMPLES[0]}/{LIVE_NOUN[LIVE_EXAMPLES[0]]}"'),
-    Q("value_basis", "a", "What shows a customer is getting value: a count of units in use, a usage volume (such as API calls or messages a month), or both?", "Units in use are checked against what was bought; a usage volume is checked against its own past and any allowance.",
-      p_value_basis, default=lambda A: "units", shape='"units", "volume" or "both"'),
     Q("volume_name", "a", "What is the usage volume called, in your customers' words? For example 'API calls', 'messages sent', 'GB stored' or 'documents processed'.", "Usage lines in drafts and the board name it. (Asked only when value is shown by volume.)", p_volume_name, shape="a few words"),
     Q("telemetry_cadence", "a", "How often does your usage export refresh (the one with units in use, or the usage volume): daily, weekly or monthly? If you are not sure, say so: at stage d I show what the dates in the file suggest.", lambda A: f"Usage checks call data stale only when it is older than one refresh plus the shipped grace; unset, a usage export older than {get_path(baseline(), 'adoption.telemetry_max_age_days')} days is stale.", p_cadence, default=lambda A: "", optional=True, shape='"daily", "weekly" or "monthly", or skip'),
     Q("volume_allowance", "a", "Does each customer have an included or committed volume that their use can be compared against? yes or no.", "With one, the board can say 'over' or 'under' their allowance; without, only change over time. (Asked only when value is shown by volume.)", p_allowance, default=lambda A: False, shape="yes or no"),
@@ -1176,12 +1224,13 @@ def values(d=None):
 # (Testers measured 35 to 45 minutes for 40 questions; these three were the ones nobody had an opinion on.)
 DEFAULTED = ("brief_tone", "brief_spend", "brief_layout", "platform_phrases")
 ASKED = [q for q in QUESTIONS if q["id"] not in DEFAULTED]
+def answered(d, qid): a = d["answers"].get(qid); return a is not None and not a.get("reopened")      # a reopened answer is still used, but asked again
 def pending(d=None):
-    d = d or load(); return [q for q in ASKED if q["id"] not in d["answers"]]
+    d = d or load(); return [q for q in ASKED if not answered(d, q["id"])]
 def minutes_left(d=None):
     left = 0.0
     for sid, _, mins in STAGES:
-        qs = [q for q in ASKED if q["stage"] == sid]; todo = [q for q in qs if q["id"] not in (d or load())["answers"]]
+        qs = [q for q in ASKED if q["stage"] == sid]; todo = [q for q in qs if not answered(d or load(), q["id"])]
         left += mins * len(todo) / len(qs)
     return round(left)
 
@@ -1247,7 +1296,8 @@ def show(q, A):
         return {"categories": default_categories(A)}
     if q["show"] == "thresholds":
         base = baseline(); u = A.get("unit") or FALLBACK_UNIT; live = (A.get("live") or d_live(A))["live_word"]
-        rows = [{"setting": k, "value": get_path(base, k), "plain": t.format(v=get_path(base, k), units=u["plural"], live=live, **over_words(A))} for k, t in KEY_THRESHOLDS]
+        rows = [{"setting": k, "value": get_path(base, k), "plain": t.format(v=get_path(base, k), units=u["plural"], live=live, **over_words(A))} for k, t in KEY_THRESHOLDS
+                if not (seatless(A) and "{units}" in t)]      # a company with no unit count is not shown the share-of-units lines
         for k, an, cn, n in addon_ticket_rows(A):
             rows.append({"setting": k, "value": n, "plain": f"A pitch for {an} is considered when a customer has {n} or more {tickets_of(cn)} in 90 days (shipped default {n}; keep it or type your own)"})
         if usage_on(A):
@@ -1268,14 +1318,21 @@ def question_json(q, d):
     try: dflt = q["default"](A) if q["default"] else None
     except Exception: dflt = None
     ask = q["ask"](A) if callable(q["ask"]) else q["ask"]; why_ = q["why"](A) if callable(q["why"]) else q["why"]
+    ent = d["answers"].get(q["id"]) or {}
+    if ent.get("reopened"): dflt = ent.get("value")
+    yes_ok = q["id"] not in YES_MEANS_YES + EITHER_OR and (ent.get("reopened") or q["id"] == "thresholds" or dflt not in (None, "", [], {}))
     out = {"id": q["id"], "stage": f"{stage[0]}. {stage[1]} (about {stage[2]} min)", "question": ask, "why": why_, "default": dflt,
-           "accept_default_with": "yes" if dflt not in (None, "") or q["optional"] else None, "answer_shape": q["shape"], "optional": q["optional"],
+           "accept_default_with": "yes" if yes_ok else None, "answer_shape": q["shape"], "optional": q["optional"],
            "progress": f"question {ASKED.index(q) + 1 if q in ASKED else '-'} of {len(ASKED)}", "minutes_left": minutes_left(d),
            "you_may_propose": q["propose"], **show(q, A)}
     if q["id"] == "competitor_details":
         on = ordinary_names(A)
         if on: out["ordinary_word_check"] = {"names": on, "ask": "Is each of these names also an ordinary word (so 'junction' in a ticket may not mean the vendor)? If so it is matched with its capital letter only; say \"ordinary_word\": false for a name that is only ever the vendor.", "stored_as": "exact_case_aliases"}
         out["ask_one_at_a_time"] = "Ask about one competitor at a time in plain words and store each as {\"<name>\": {...}}: what you give is merged with what was stored."
+    if ent.get("reopened"): out["you_said_before"] = ent.get("value"); out["reopened"] = "asked again: 'yes' (or 'same') keeps the earlier answer shown in you_said_before; anything else replaces it"
+    if q["id"] in YES_MEANS_YES: out["yes_no"] = "a yes/no question: yes means yes and no means no. Never offer 'yes' as the way to accept a default"
+    elif not yes_ok: out["no_bare_yes"] = "a bare yes is refused here: it does not say what the answer is. Ask for the answer itself" + (", or none/skip" if q["optional"] else "")
+    out["question_back"] = "if their reply holds a question of their own (a '?'), answer it first; answer refuses to store it"
     if q["id"] == "ticket_categories": out["each_category_has"] = "name, definition and keywords (the words a ticket subject would carry): show the keywords and let the CSM change them"
     if q is qs[0] or not d["answers"]:
         out["stage_start"] = True
@@ -1334,13 +1391,19 @@ def cmd_next():
     print(json.dumps(question_json(p[0], d), indent=1, ensure_ascii=False))
 
 YES_MEANS_YES = ("confirm", "volume_allowance", "ai_approval", "edit_capture")      # a yes/no question: "yes" is the answer, not "take the default"
+EITHER_OR = ("channel", "connect", "value_basis", "draft_view", "date_order")      # "this or that?": a bare yes says neither, so it is refused
+FREE_TEXT = ("voice", "brief_tone")      # pasted text that may well hold questions of its own
+SAME_WORDS = {"same", "same as before", "as before", "unchanged", "keep it", "keep that", "no change", "no changes"}
+DEFAULT_WORDS = {"default", "the default", "keep the default", "use the default", "as default"}
+MEANINGLESS = {"next", "continue", "go on", "move on", "carry on", "go ahead", "proceed", "done", "go"}
 # questions that are not asked when an earlier answer makes them pointless: {answered id: [(skipped id, skipped when..., value stored instead)]}
 NOT_ASKED = "not asked: does not apply to your answers"
 AUTO = {"customer_languages": [("draft_view", lambda A: not A.get("customer_languages"), "with_english_check")],
         "ai_approval": [("connect", lambda A: A.get("ai_approval") in ("no", "unknown"), {"status": "fictional"})],
         "addons": [("addon_categories", lambda A: not A.get("addons"), {}), ("bundles", lambda A: not A.get("addons"), [])],
         "value_basis": [("volume_name", lambda A: A.get("value_basis") == "units", ""),
-                        ("volume_allowance", lambda A: A.get("value_basis") == "units", False)]}
+                        ("volume_allowance", lambda A: A.get("value_basis") == "units", False),
+                        ("unit", seatless, FALLBACK_UNIT), ("live", seatless, d_live({}))]}
 
 def apply_auto(d, qid):
     """After an answer: store the neutral value for questions that no longer apply, and ask again those that do now."""
@@ -1374,15 +1437,30 @@ def cmd_answer(args):
     except ValueError: v = raw
     if isinstance(v, (int, float)) and not isinstance(v, bool) and qid not in ("brief_cards", "brief_spend"): v = raw
     note = []; NOTES.clear(); DERIVED.clear()
-    if dont_know(v) and qid not in YES_MEANS_YES:
+    ent = d["answers"].get(qid) or {}; reopened = bool(ent.get("reopened")); sv = v.strip().lower().rstrip(".!") if isinstance(v, str) else None
+    ask_ = q["ask"](A) if callable(q["ask"]) else q["ask"]
+    if isinstance(v, str) and qid not in FREE_TEXT and not raw.lstrip().startswith('"') and "?" in re.sub(r"https?://\S+", "", v) and not dont_know(v):
+        sys.exit("NOTE: the reply holds a question of the CSM's own, so nothing was stored. Answer their question first, in plain words, then ask this one again "
+                 f"('{qid}': {ask_}). Store only the answer they then give. (If this text really is the whole answer, store it as a JSON string in double quotes.)")
+    if sv in SAME_WORDS and not reopened:
+        sys.exit(f"REJECTED: there is no earlier answer to '{qid}' to keep, so '{v}' cannot be stored. Ask it in plain words: {ask_} Nothing was stored.")
+    if sv in MEANINGLESS:
+        sys.exit(f"REJECTED: '{v}' is not an answer to '{qid}'. Ask it again: {ask_} (say none or skip if there is nothing). Nothing was stored.")
+    if reopened and (sv in YES or sv in SAME_WORDS) and qid not in YES_MEANS_YES:      # a reopened question: yes keeps what they said before
+        val, flags, v = ent.get("value"), [], None; note.append(f"kept your earlier answer to {qid}")
+    elif dont_know(v) and qid not in YES_MEANS_YES:
         val, msg = not_known(q, A, qid); note.append(msg)
         flags, v = [], None
         if qid == "segment" and isinstance(val, dict) and val.get("rule") == "top_n": note.append(f"that is the top {val['n']} by revenue: it needs a revenue column in your customer list. If you have none, give a list of accounts or a column rule instead")
     else:
+        if sv in DEFAULT_WORDS and qid in YES_MEANS_YES and q["default"] is not None: v = q["default"](A)      # "the default" on a yes/no question is its default, never a yes
+        if sv in YES and qid in EITHER_OR:
+            sys.exit(f"REJECTED: '{v}' does not say which. Ask it again with its own words: {ask_} Nothing was stored.")
         if isinstance(v, str) and v.strip().lower() in YES and q["default"] is not None and qid not in YES_MEANS_YES:
             dv = q["default"](A)
-            if dv is None or (dv == "" and not q["optional"]): sys.exit(f"REJECTED: there is no default for '{qid}'; please answer it")
-            v = "skip" if dv == "" else dv
+            if dv is None or (dv in ("", [], {}) and qid != "thresholds"):      # nothing to accept: a bare yes would store an empty answer the CSM never gave
+                sys.exit(f"REJECTED: yes to what? '{qid}' has no default to accept: {ask_} Ask for the answer itself, or they can say none (or skip) if there is nothing. Nothing was stored.")
+            v = dv
         elif isinstance(v, str) and v.strip().lower() in YES and q["default"] is None and qid not in YES_MEANS_YES:
             sys.exit(f"REJECTED: there is no default for '{qid}'; please answer it. Nothing was stored.")
         if isinstance(v, str) and v.strip().lower() in NONE and not q["optional"] and qid not in ("connect",) + YES_MEANS_YES:      # "no" is an answer to a yes/no question
@@ -1448,8 +1526,9 @@ def cmd_reopen(args):
     if bad: sys.exit(f"REJECTED: there is no question '{bad[0]}'. The questions are: {', '.join(QBY)}")
     reopened_feeds = False
     for i in ids:
-        old = d["answers"].pop(i, None)
-        if old is not None: d.setdefault("previous", {})[i] = old["value"]
+        old = d["answers"].get(i)
+        if old is not None and i != "feeds": old["reopened"] = True      # kept, and offered back: 'yes' keeps it, a new answer replaces it
+        elif old is not None: d["answers"].pop(i)      # feeds are found again from the websites
         if i in ("competitors", "platforms", "publications", "own_site", "company") and "feeds" in d["answers"]: d["answers"].pop("feeds", None); reopened_feeds = True
     for i in ids: apply_auto(d, i)
     d["answers"].pop("confirm", None); wj(ANS, d)
@@ -1457,7 +1536,7 @@ def cmd_reopen(args):
     if st.get("applied_at"): st["dirty"] = True; wj(STATUS, st)
     extra = ["feeds"] if "feeds" not in ids and "feeds" not in d["answers"] and any(i in ("competitors", "platforms", "publications", "own_site", "company") for i in ids) else []
     why = " (feeds are asked again too, because the news feeds depend on those websites)" if extra else ""
-    print(f"reopened: {', '.join(ids + extra)}{why}. Everything else you answered is kept. Next: python3 scripts/setup_interview.py next; after the answer, show the summary, store confirm yes, and run apply again (it is safe to repeat).")
+    print(f"reopened: {', '.join(ids + extra)}{why}. Each is asked again with what you said before; yes keeps it. Everything else you answered is kept. Next: python3 scripts/setup_interview.py next; after the answer, show the summary, store confirm yes, and run apply again (it is safe to repeat).")
 
 def cmd_reset(args):
     if "--yes" not in args: sys.exit("This forgets every answer (config already written stays as it is). Run again with --yes to do it.")
@@ -1649,7 +1728,9 @@ def summary_md(A):
     seg = A.get("segment") or d_segment(A); con = A.get("connect") or {"status": "later"}; br = A.get("brand") or {"default": True}
     segline = {"top_n": f"your top {seg.get('n')} accounts by revenue", "column": f"column {seg.get('column')} = {', '.join(seg.get('white_glove_values') or [])}",
                "list": f"a list of {len(seg.get('accounts') or [])} account(s): {', '.join(seg.get('accounts') or [])} (matched by account id or name; every other account is scale)"}[seg["rule"]]
-    L = ["# Here is what I understood", "", "## You and your company",
+    DF = " (default: not answered by you yet)"
+    def dflt(*keys): return "" if all(k in A for k in keys) else DF      # never present a default as something the CSM said
+    L = ["# Here is what I understood", "", "A line marked \"default: not answered by you yet\" is a shipped setting, not your answer: it is used as it is unless you answer that question.", "", "## You and your company",
          f"- {A.get('csm_name', 'not available')} at **{A.get('company', 'not available')}**, time zone {A.get('timezone', 'not available')}" + (f", {A['csm_email']}" if A.get("csm_email") else ""),
          f"- Main product: **{(A.get('core_product') or {}).get('name', 'not available')}**: {(A.get('core_product') or {}).get('what', '')}"]
     def _cat_name(a): return ((A.get('ticket_categories') or default_categories(A)).get((A.get('addon_categories') or {}).get(a['name'])) or {}).get('name', (A.get('addon_categories') or {}).get(a['name']))
@@ -1659,21 +1740,21 @@ def summary_md(A):
     if A.get("addons"): L += [f"- Bundles: {', '.join(A.get('bundles') or []) or 'none'}"]
     L += [{"direct": "- You sell direct: an account with no channel information is treated as direct.",
            "partner_led": "- You sell through partners, resellers or distributors: an account with no channel information is treated as partner-led, so anything commercial is aligned with the partner first.",
-           "mixed": "- You sell some accounts direct and some through partners: the channel comes from your export for each account. A partner name on a row means partner-led. Where the export has a channel column and a cell is blank, the channel is unknown and treated as partner-led for anything commercial; where it has only a partner column, a blank row is read as direct."}[A.get("channel", "direct")]]
-    L += [f"- You count {u['plural']}; one in real use is {live['live_word']} ({live['live_noun']})" + (f"; plan tiers: {', '.join(A['plan_tiers'])}" if A.get("plan_tiers") else "; no plan tiers named"),
-          (f"- Value shows as {'a usage volume' if A.get('value_basis') == 'volume' else 'units and a usage volume'}: {A.get('volume_name')}, " + ("with a committed allowance to compare against" if A.get("volume_allowance") else "no committed allowance column")) if A.get("value_basis") in ("volume", "both") else f"- Value shows as the count of {u['plural']} {live['live_word']}",
+           "mixed": "- You sell some accounts direct and some through partners: the channel comes from your export for each account. A partner name on a row means partner-led. Where the export has a channel column and a cell is blank, the channel is unknown and treated as partner-led for anything commercial; where it has only a partner column, a blank row is read as direct."}[A.get("channel", "direct")] + dflt("channel")]
+    L += [(f"- You count {u['plural']}; one in real use is {live['live_word']} ({live['live_noun']})" + dflt("unit", "live") if not seatless(A) else "- No unit count: value shows only as a usage volume") + (f"; plan tiers: {', '.join(A['plan_tiers'])}" if A.get("plan_tiers") else "; no plan tiers named"),
+          (f"- Value shows as {'a usage volume' if A.get('value_basis') == 'volume' else 'units and a usage volume'}: {A.get('volume_name')}, " + ("with a committed allowance to compare against" if A.get("volume_allowance") else "no committed allowance column")) if A.get("value_basis") in ("volume", "both") else f"- Value shows as the count of {u['plural']} {live['live_word']}" + dflt("value_basis"),
           f"- Usage export refreshes: {A['telemetry_cadence'] if A.get('telemetry_cadence') else usage_cadence_unset}",
           "- Dates like 03/04/2026: " + {"dmy": "day first (3 April), when a column's own dates do not say otherwise", "mdy": "month first (March 4), when a column's own dates do not say otherwise"}.get(A.get("date_order"), "not stated: the import reads them from each column and warns when it cannot tell"),
           "- Customer countries: " + (", ".join(A["customer_countries"]) + ". Nothing is sent on its own; each country you later send to automatically still needs its own entry in config/send_policy.json and legal's sign-off" if A.get("customer_countries") else "not stated: any country in your exports is held from automatic sending until you add it"),
           "- Customer languages (beta): " + (", ".join(LANG.NAMES[c] for c in A["customer_languages"]) + " as well as English; a draft shows " + {"language_only": "just the customer's language", "with_english_check": "the customer's language with an English check version for you", "bilingual": "both languages in the email itself"}.get(A.get("draft_view"), "the customer's language with an English check version for you") + ". Language is set per contact in the contacts export and confirmed by you; nothing in another language is sent on its own, and a native reader should read the first drafts" if A.get("customer_languages") else "English only"),
-          f"- White glove: {segline}",
+          f"- White glove: {segline}" + dflt("segment"),
           f"- Your colleagues in transcripts: " + (A["speaker_marker"] if A.get("speaker_marker") else ("none: no tag is looked for" if "speaker_marker" in A else f"not answered yet; {d_marker(A)} would be used")),
           f"- Quiet periods every year: " + ("; ".join(f"{x['name']} ({md_words(x['from'])} to {md_words(x['to'])}; " + (", ".join(x["accounts"]) if x.get("accounts") else (x["segment"].replace("_", " ") + " accounts" if x.get("segment") else "every account")) + ")" for x in A.get("quiet_periods") or []) or "none given (a fall in a holiday week will be flagged like any other)"), "", "## How customers succeed and fail",
           f"- Core features: {', '.join(f['name'] for f in A.get('core_features') or []) or 'not available'}",
-          f"- Ticket categories (with the words that recognise them): " + "; ".join(f"{v['name']} [{', '.join((v.get('keywords') or [])[:4])}]" for v in (A.get("ticket_categories") or default_categories(A)).values()),
+          f"- Ticket categories ({len(A.get('ticket_categories') or default_categories(A))}, with the words that recognise them){dflt('ticket_categories')}: " + "; ".join(f"{v['name']} [{', '.join((v.get('keywords') or [])[:4])}]" for v in (A.get("ticket_categories") or default_categories(A)).values()),
           f"- Things that expire: {', '.join(x['name'] + ' (column ' + x['column'] + ')' for x in A.get('expiring') or []) or 'none tracked'}",
           f"- Suites that may bundle you: {', '.join(A.get('bundling_suites') or []) or 'none'}",
-          f"- Thresholds you changed: {', '.join(f'{k} = {v}' for k, v in (A.get('thresholds') or {}).items()) or 'none (all as shipped)'}"
+          f"- Thresholds you changed: {', '.join(f'{k} = {v}' for k, v in (A.get('thresholds') or {}).items()) or 'none (all as shipped)'}" + dflt("thresholds")
           + ("; the usage-growth win is OFF until you give a rise line (no number is proposed)" if usage_on(A) and "usage.rise_pct_30d" not in (A.get("thresholds") or {}) else ""),
           *[f"- Ticket count for a pitch of {an} ({tickets_of(cn)} in 90 days): {(A.get('thresholds') or {}).get(k, n)}" + ("" if k in (A.get('thresholds') or {}) else " (shipped default)") for k, an, cn, n in addon_ticket_rows(A)], "", "## Market and weekly brief",
           f"- Categories: {', '.join(p['name'] for p in A.get('pillars') or []) or 'not available'}"]

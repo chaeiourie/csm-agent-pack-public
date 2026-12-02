@@ -125,7 +125,7 @@ check("/setup shows the before-you-start list at the top and a connect mode that
 # ---------------------------------------------------------------- a full interview, apply, re-open one question, apply again
 ANS = {"company": "Pellmoor Payroll", "csm_name": "Ada Brook", "csm_email": "skip", "timezone": "Europe/Berlin",
        "core_product": json.dumps({"name": "Pellmoor Core", "what": "Payroll runs and payslips", "words": ["payroll"]}),
-       "addons": json.dumps([{"name": "Pellmoor Time", "what": "Clock-in and timesheets that feed the pay run"}]), "unit": "employee", "core_features": "pay runs, payslips, time off",
+       "addons": json.dumps([{"name": "Pellmoor Time", "what": "Clock-in and timesheets that feed the pay run"}]), "value_basis": "units", "channel": "direct", "unit": "employee", "core_features": "pay runs, payslips, time off",
        "ticket_categories": json.dumps(["Time and attendance: clocking in, timesheets, overtime", "Pay runs: runs failing or late", "How-to: how to do something"]),
        "addon_categories": json.dumps({"Pellmoor Time": "time_and_attendance"}), "quiet_periods": "Year end: 24 Dec to 2 Jan", "expiring": "none", "bundling_suites": "none", "platform_phrases": "none", "thresholds": "none",
        "pillars": json.dumps([{"name": "Payroll software", "scope": "Payroll", "keywords": ["payroll"]}]), "competitors": "Tandemly, Quillpay", "competitor_details": "yes",
@@ -150,8 +150,9 @@ check("apply writes the quiet periods to the config", json.loads((t2 / "config/c
 check("apply git-ignores reviews/ (account names and the CSM's words)", "/reviews/" in (t2 / ".gitignore").read_text(encoding="utf-8").split("\n"))
 check("the add-on's pitch play says what the add-on does and which tickets it answers, and does not use the company as a product", (lambda t: "Clock-in and timesheets that feed the pay run" in t and "clocking in, timesheets, overtime" in t and "Pellmoor Payroll" not in t.replace("Customer Success, Pellmoor Payroll", ""))((t2 / "playbooks/pellmoor-time-pitch.md").read_text(encoding="utf-8")))
 rc, ro = run2("reopen", "competitors")
-check("reopen: one question is opened again and everything else is kept", rc == 0 and "competitors" in ro and "competitors" not in json.loads((t2 / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"] and "company" in json.loads((t2 / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"], ro)
-check("reopen: next asks that question, and apply refuses until it is answered", json.loads(run2("next")[1])["id"] == "competitors" and run2("apply")[0] != 0)
+check("reopen: one question is opened again and everything else is kept", rc == 0 and "competitors" in ro and json.loads((t2 / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"]["competitors"].get("reopened") is True and "company" in json.loads((t2 / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"], ro)
+nq = json.loads(run2("next")[1])
+check("reopen: next asks that question, offering the earlier answer, and apply refuses until it is answered", nq["id"] == "competitors" and nq.get("you_said_before") and nq.get("accept_default_with") == "yes" and run2("apply")[0] != 0, nq)
 for qid, raw in [("competitors", "Tandemly (tandemly.example), Quillpay"), ("competitor_details", "yes"), ("feeds", "none")]:
     rc, out = run2("answer", qid, raw)
     if rc: check(f"re-answer {qid}", False, out)
@@ -160,7 +161,7 @@ rc, ap2 = run2("apply")
 mk = json.loads((t2 / "config/market.json").read_text(encoding="utf-8"))
 check("apply again works and the new website is in the brief's market file", rc == 0 and any(w.get("website") == "https://tandemly.example" for w in mk.get("_without_feeds") or []) and "Still open: I have no website for Quillpay" in ap2, ap2[-700:])
 check("the company config is still the company's after the second apply", json.loads((t2 / "config/company.json").read_text(encoding="utf-8"))["company"] == "Pellmoor Payroll")
-check("reopen of a stage letter opens the stage's questions", run2("reopen", "d")[0] == 0 and "ai_approval" not in json.loads((t2 / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"])
+check("reopen of a stage letter opens the stage's questions", run2("reopen", "d")[0] == 0 and json.loads((t2 / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"]["ai_approval"].get("reopened") is True)
 
 # ---------------------------------------------------------------- plays
 import check_playbooks as cp

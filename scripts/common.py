@@ -725,13 +725,14 @@ def telemetry_max_age(cfg=None, inferred=None):
     return base, f"adoption.telemetry_max_age_days ({base})"
 
 def _in_scope(q, account):
-    """Whether a quiet period covers this account: no "accounts" and no "segment" = every account; else the account's id or name (case and
-    punctuation ignored) is on the "accounts" list, or its segment is the period's "segment"."""
+    """Whether a quiet period covers this account: no "accounts", "segment" or "countries" = every account; else the account's id or name (case and
+    punctuation ignored) is on the "accounts" list, its segment is the period's "segment", or its country is on the "countries" list."""
     if account is None: return True
-    accs, seg = q.get("accounts"), q.get("segment")
-    if not accs and not seg: return True
+    accs, seg, ctr = q.get("accounts"), q.get("segment"), q.get("countries")
+    if not accs and not seg and not ctr: return True
     pl = plain_name
     if accs and {pl(account.get("account_id")), pl(account.get("name"))} & {pl(x) for x in accs if pl(x)}: return True
+    if ctr and pl(account.get("country")) and pl(account.get("country")) in {pl(x) for x in ([ctr] if isinstance(ctr, str) else ctr)}: return True      # "for Japan": the account's country column
     return bool(seg) and pl(account.get("segment")) in {pl(x) for x in ([seg] if isinstance(seg, str) else seg)}
 
 def quiet_periods(cfg=None, account=None):
