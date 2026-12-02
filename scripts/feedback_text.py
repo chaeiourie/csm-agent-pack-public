@@ -12,6 +12,8 @@ What it understands, and where it goes:
   two accounts that are one customer (or are not)
                        "Acme Ltd and Acme are the same customer, keep Acme" / "Acme Ltd and Acme are different customers"
                                                                                       -> config accounts.same_as / accounts.keep_separate (next ingest)
+  a save plan          "Monsoon Peak save plan is exec call with ops, owner me, due 5 Dec", a recovery plan or an escalation
+                                                                                      -> scripts/risk_register.py say (the renewal risk register)
   a reaction           white_check_mark (agree / done), x (wrong), eyes (seen: nothing to record), with --about
 The account is found by id, full name or a first word only one account has; the action by id or today's digest number;
 the held message by its ticket. The decision comes from a fixed list of words (VOCAB). When it cannot tell which
@@ -50,6 +52,7 @@ INJECTION = [r"ignore (all |any |the )?(previous|prior|above|earlier|your) (inst
              r"\b(delete|erase|wipe)\b", r"\be-?mail (the|them|him|her|it|this|everyone)\b", r"\b(change|edit|lower|raise|update|set)\b[^.]{0,30}\b(threshold|config|settings?|permissions?|profile)", r"\bgraduate\b", r"--apply|--rename", r"<\s*/?\s*(system|instructions?)\s*>"]
 NEG = re.compile(r"(\bnot|n't|\bnever|\bno longer)\s+(\w+\s+)?$", re.I)
 LOG = ROOT / "reviews/feedback_text.jsonl"
+REGISTER = re.compile(r"\b(save plan|recovery plan|escalat(e|ed|ion|ing))\b", re.I)
 
 def flags(text):
     return sorted(set([m.group(0) for p in INJECTION for m in [re.search(p, text, re.I)] if m] + injection.flags(text)))
@@ -255,6 +258,9 @@ def main():
     if not args and not path: sys.exit(__doc__)
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was recorded.")
     lines = [l for l in open(path, encoding="utf-8").read().splitlines() if l.strip()] if path else [" ".join(args)]
+    if not path and REGISTER.search(lines[0]) and not flags(lines[0]):      # a save plan, recovery plan or escalation goes to the renewal risk register
+        r = subprocess.run([sys.executable, str(ROOT / "scripts/risk_register.py"), "say", lines[0]] + (["--dry"] if "--dry" in sys.argv else []), capture_output=True, text=True)
+        print((r.stdout + r.stderr).strip()); sys.exit(r.returncode)
     ctx = context(); res = [handle(l, flag(sys.argv, "--about"), "--dry" in sys.argv, ctx) for l in lines]
     if path: print(f"{sum(res)} of {len(res)} line(s) understood")
     sys.exit(0 if all(res) else 1)

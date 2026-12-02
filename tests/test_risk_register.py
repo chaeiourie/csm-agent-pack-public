@@ -123,7 +123,7 @@ check("the latest entry of each field wins and an earlier owner stays; the newes
 upd(name, "--note", "fresh", day="2026-10-31"); upd(name, "--owner", "x", day="2026-10-31")
 store.write_text("\n".join(l for l in store.read_text(encoding="utf-8").splitlines() if '"2026-11-01"' not in l) + "\n", encoding="utf-8")      # leave only entries dated 31 Oct: 14 days before the run date
 r = enrolled(a); check("14 days with no update is stale", r["stale"] and r["days_since_update"] == 14 and r["stale_reason"] == "no update in 14 days", r)
-check("a row with no entry at all is stale as 'no entry yet'", all(x["stale_reason"] == "no entry yet" for x in register()[2]["rows"] if x["account_id"] != a) or len(register()[2]["rows"]) == 1)
+check("a row with no entry at all reads 'New: needs an owner and a plan', not stale wording", all(x["stale_reason"] == "New: needs an owner and a plan" for x in register()[2]["rows"] if x["account_id"] != a) or len(register()[2]["rows"]) == 1)
 upd(name, "--note", "x", day="2026-11-14"); check("an entry on the run date clears the flag", not enrolled(a)["stale"])
 reg = register()[2]; check("counts: rows and stale from the rows themselves", reg["counts"] == {"rows": len(reg["rows"]), "stale": sum(x["stale"] for x in reg["rows"]), "no_entry_yet": sum(x["last_update"] is None for x in reg["rows"] if x["stale"])}, reg["counts"])
 setup(a, status="green", reasons=[], open_risk=[], dtr=900); check("an account that stops qualifying leaves the register; its entries stay on file", enrolled(a) is None and store.exists())

@@ -244,13 +244,13 @@ def build(out=None):
     def reg_li(r):
         mr = r["main_risk"]; due = (r["due"] or "not set") + (" (date has passed)" if r["due_passed"] else "")
         return (f'<li data-register="{e(r["account_id"])}" data-stale="{"true" if r["stale"] else "false"}"><div class="t-main"><button class="link" type="button" data-open="{e(r["account_id"])}">{e(r["account_name"])}</button>'
-                f' {badge(r["status"], labels)}' + (f' <span class="winmark held">stale: {e(r["stale_reason"])}</span>' if r["stale"] else "") + '</div>'
+                f' {badge(r["status"], labels)}' + (f' <span class="winmark held">{e(r["stale_reason"]) if r["last_update"] is None else "stale: " + e(r["stale_reason"])}</span>' if r["stale"] else "") + '</div>'
                 f'<div class="t-why">{"Main risk: " + e(mr["trigger_id"]) + " " + e(mr["severity"]) + ": " + e(mr["summary"]) if mr else "Main risk: not available (no open risk signal on record)"}'
                 + (f' <span class="muted small">Evidence: {e("; ".join(mr["evidence"]) or "not available")}</span>' if mr else "") + '</div>'
                 f'<div class="t-meta small muted"><span>Risk band {e(r["risk_band"] or "not available")}</span><span>ARR {e(r["arr"]["text"])}</span><span>{e(r["renewal_text"])}</span><span>CRM forecast: {e(r["forecast_category"])}</span></div>'
                 f'<div class="t-meta small muted"><span>Owner: {e(r["owner"] or "not set")}</span><span>Plan: {e(r["plan"] or "not set")}</span><span>Due: {e(due)}</span>'
                 f'<span>Last update: {e(r["last_update"] or "none")}</span></div></li>')
-    reg_html = (f'<section class="stack" aria-labelledby="h-reg"><h2 id="h-reg">Renewal risk register</h2><p class="muted small">Accounts that need a named recovery plan. Owner, plan and due date are your own entries (python3 scripts/risk_register.py update). It never changes a state and sends nothing.</p>'
+    reg_html = (f'<section class="stack" aria-labelledby="h-reg"><h2 id="h-reg">Renewal risk register</h2><p class="muted small">Accounts that need a named recovery plan. Owner, plan and due date are your own entries: tell the assistant in your own words, for example &ldquo;Monsoon Peak plan is an exec call with the ops director, owner me, due 5 Dec&rdquo;. It never changes a state and sends nothing.</p>'
                 f'<p class="small"><b>{e(risk_register.count_line(reg))}</b></p>' + (f'<ul class="top5">{"".join(reg_li(r) for r in reg["rows"])}</ul>' if reg and reg["rows"] else "") + '</section>') if reg else \
                f'<section class="stack" aria-labelledby="h-reg"><h2 id="h-reg">Renewal risk register</h2><p class="empty">{e(risk_register.count_line(None, reg_note))}</p></section>'
     draft_html = lambda w: ('<a href="../' + e(w["draft"]) + '">' + e(w["draft"]) + '</a>') if w["draft"] else "none yet"

@@ -45,7 +45,8 @@ python3 scripts/start.py <one.csv>         the weekly path: one CSV of customer 
 python3 scripts/start.py [folder]          first day: stack, ingest, metrics, candidates, then the agent steps to run
 python3 scripts/build_board.py              today's status, movement and evidence -> site/board.html
 python3 scripts/risk_register.py [--md]      the renewal risk register: accounts that need a named recovery plan, stale rows flagged (docs/RISK_REGISTER.md); read only, never changes a status
-python3 scripts/risk_register.py update "<account>" [--owner] [--plan] [--due] [--note]   the CSM's own words -> reviews/risk_register.jsonl, only the fields given
+python3 scripts/risk_register.py update "<account>" [--owner] [--plan] [--due] [--note] [--milestone "<step> by <date>"]   the CSM's own words -> reviews/risk_register.jsonl, only the fields given; rebuilds today's register
+python3 scripts/risk_register.py say "<the CSM's sentence>" [--dry]   the assistant records a save plan, recovery plan or escalation the CSM stated in chat (owner, plan, due, note, milestone)
 python3 scripts/change_watch.py plan | show | mark | carry   which accounts need review today (six reasons); carry the rest forward
 python3 scripts/presettle.py <kind> | merge <kind>   settle clear-cut candidates by rule, tier the rest small or standard
 python3 scripts/run_cost.py record ... | summary | check     tokens and minutes per agent (no money); check stops a run at the CSM's spending cap

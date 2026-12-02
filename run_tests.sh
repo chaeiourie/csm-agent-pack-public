@@ -149,6 +149,7 @@ python3 tests/test_setup_guide.py       # the generated set-up guide and the opt
 python3 tests/test_sentinel_key_prompt.py   # the optional text step is off without a key and says so in plain words
 python3 tests/test_no_secrets.py        # no key-like secret, no direct model call outside the sentinel's opt-in step: usage is on the runner's own account
 python3 tests/test_agent_bash.py      # agents use one python3 scripts/<name>.py per Bash call; review_check marks a step that did not run
+python3 tests/test_chat_todos.py      # every /today to-do is something to say in chat; save plans reach the risk register in words
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py

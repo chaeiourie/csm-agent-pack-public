@@ -34,10 +34,10 @@ def stop_lines(day, queue, health):
         run = run_tracker.find(day)
         if run:
             line = run_tracker.summary_line(run)
-            if run_tracker.next_step(run): out.append(line + f" Resume it: python3 scripts/run_tracker.py start {run['mode']}")
-        else: out.append(f"No tracked run was opened for {day}, so there is nothing to say about whether the last run finished (python3 scripts/run_tracker.py start daily opens one).")
+            if run_tracker.next_step(run): out.append(line + " Resume it: say " + ("/scan weekly" if run.get("mode") == "weekly" else "/scan") + " (it picks up where it stopped).")
+        else: out.append(f"No tracked run was opened for {day}, so there is nothing to say about whether the last run finished (say /scan to start one).")
     except Exception as ex: out.append(f"The run tracker could not be read ({type(ex).__name__}).")
-    if not queue: out.append(f"No ranked actions were found: nothing has been run yet, or the run did not reach ranking. Run /scan.")
+    if not queue: out.append("No ranked actions were found: nothing has been run yet, or the run did not reach ranking. Next: say /start (first time) or /scan in this chat.")
     elif queue.get("date") != day: out.append(f"The newest ranked actions are from {queue.get('date')}, not {day}: today's run has not reached ranking. What follows is that older output.")
     if health and health.get("date") != day: out.append(f"The newest account statuses are from {health.get('date')}, not {day}.")
     return out
@@ -90,18 +90,19 @@ def held_lines():
     for e in latest.values():
         if e.get("csm_decision") is None and e.get("gatekeeper_verdict") != "release":
             flag = (e.get("flags") or ["no flag recorded"])[0]
-            out.append(f"Ticket {e['ticket']} ({e.get('class_key') or 'unknown class'}): {e.get('gatekeeper_verdict', 'held')}, {str(flag)[:120]}. "
-                       f"Record what you did: python3 scripts/record_decision.py {e['ticket']} <sent_unchanged|sent_edited|discarded>")
+            who = e.get("account_name") or e.get("account_id")
+            out.append(f"Ticket {e['ticket']}" + (f" for {who}" if who else "") + f" ({e.get('class_key') or 'unknown class'}): {e.get('gatekeeper_verdict', 'held')}, {str(flag)[:120]}. "
+                       f"Tell me what you did, in chat: say \"ticket {e['ticket']} discarded\" (or \"sent unchanged\", or \"sent edited: <what you changed>\") and I record it for you.")
     return out
 
 def register_lines(day):
     r = load_json(f"state/risk_register/{day}.json")
-    if r is None: return [f"No risk register for {day} (python3 scripts/risk_register.py builds it)."]
+    if r is None: return [f"No risk register for {day} yet: /scan builds it."]
     stale = [x for x in r.get("rows") or [] if x.get("stale")]
     out = []
     for x in stale:
         why = (x.get("stale_reason") or "no recent update").capitalize(); name = x.get("account_name")
-        out.append(f"{name}: {x.get('renewal_text') or 'renewal not available'}. {why}. Update it: python3 scripts/risk_register.py update \"{name}\" --owner ... --plan ... --due ...")
+        out.append(f"{name}: {x.get('renewal_text') or 'renewal not available'}. {why}. Tell me in chat, for example: say \"{name} plan is <your plan>, owner me, due <date>\" and I record it for you.")
     return out
 
 def good_news_lines(queue):
@@ -115,7 +116,7 @@ def not_assessed_lines(queue):
     out = list((queue or {}).get("not_assessed") or [])
     if (queue or {}).get("waiting"): out.append(str(queue["waiting"]))
     caps = ROOT / "state/capabilities.md"
-    out.append(f"Use cases not assessed because a field is missing: see {caps}" if caps.is_file() else "state/capabilities.md was not found: what can be assessed is not known (run python3 scripts/ingest.py).")
+    out.append(f"Use cases not assessed because a field is missing: see {caps}" if caps.is_file() else "What can be assessed is not known yet: no data has been read. Say /start (or /scan) in this chat.")
     return out
 
 def where_lines(day):
