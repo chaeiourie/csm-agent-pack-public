@@ -599,7 +599,9 @@ INJECTION_WORDS = "possible injected instruction (text in the data that reads li
 def short_date(d):
     """'23 May 2026' from an ISO date string or date; None when it is not a date."""
     d = d if hasattr(d, "year") else draft_lib.parse_date(d)
-    return f"{d.day} {d.strftime('%b %Y')}" if d else None
+    if not d: return None
+    import run_date      # the one date wording (WI-05): '14 Nov 2026'
+    return run_date.words(d)
 
 def _past_dates(i, day):
     """Evidence dates of one indicator that are not after the run date (a future date is never shown as evidence)."""
