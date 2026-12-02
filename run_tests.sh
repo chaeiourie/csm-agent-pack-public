@@ -82,6 +82,8 @@ python3 tests/test_edit_capture.py       # edit capture: optional, off by defaul
 python3 tests/test_setup_edit_capture.py # the optional set-up question for edit capture, off by default
 python3 tests/test_fetch_brief_branch.py
 python3 tests/test_why.py
+python3 tests/test_tune_apply.py          # a status tuning lists what it will move, needs a reason, rebuilds the board
+python3 tests/test_status_override.py     # the CSM's own status call, shown beside the computed status everywhere
 python3 tests/test_status_honesty.py
 python3 tests/test_cycle3_status.py
 python3 tests/test_renewal_inside.py

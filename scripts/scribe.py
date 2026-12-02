@@ -23,7 +23,7 @@ import json, re, sys
 from datetime import date, timedelta
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_jsonl, accounts
-import brand_setup, briefing, held_help, check_playbooks, draft_lib, plain, risk_register
+import brand_setup, briefing, held_help, check_playbooks, draft_lib, plain, risk_register, status_override
 
 BANDS = ["green", "yellow", "orange", "red"]
 SEV = ["info", "low", "medium", "high"]
@@ -220,6 +220,9 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         onw = {}
         for v in hl["accounts"].values():
             if v.get("watch"): onw[v["status"]] = onw.get(v["status"], 0) + 1
+        mine = status_override.from_health(hl, day)
+        if mine:      # the CSM's own calls, beside the computed status (scripts/status_override.py)
+            L += ["", "*Your status calls* (shown beside the computed status; the computed status is unchanged)"] + [f"- {hl['accounts'][k]['account_name']}: {status_override.line(hl['accounts'][k]['status'], o)}" for k, o in sorted(mine.items(), key=lambda kv: hl["accounts"][kv[0]]["account_name"])]
         L += ["", "*Account status* (red / yellow / green / green with an expansion opportunity)",
               "- " + ", ".join(f"{k.replace('_', ' + ')}: {v}" + (f" ({onw[k]} on watch)" if onw.get(k) else "") for k, v in hl["counts"].items())]
         sg = {}
