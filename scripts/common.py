@@ -1,6 +1,6 @@
 """Shared helpers: paths, config, dates, the capability profile."""
 import json, os, re, sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -144,10 +144,31 @@ def company():
     return cfg
 
 def today():
-    """The run date. Dummy data is frozen in time, so its config pins the date."""
+    """The run date: the one "today" every script, file path and answer uses (WI-05). Dummy data is frozen in time, so its config pins the
+    date; otherwise it is today's date in the CSM's own time zone (config csm.timezone), never the host machine's."""
     import os
-    o = os.environ.get("CSM_TODAY") or company().get("today_override")   # CSM_TODAY: tests and cycles that move the date on
-    return date.fromisoformat(o) if o else date.today()
+    o = os.environ.get("CSM_TODAY") or (company() or {}).get("today_override")   # CSM_TODAY: tests and cycles that move the date on
+    if o: return date.fromisoformat(o)
+    tz = ((company() or {}).get("csm") or {}).get("timezone")
+    if tz:
+        try:
+            from zoneinfo import ZoneInfo
+            return datetime.now(ZoneInfo(tz)).date()
+        except Exception: pass
+    return date.today()
+
+def run_date_source():
+    """Where the run date comes from, in words: 'pinned (demo data)', 'pinned (CSM_TODAY)' or 'today in <zone>'."""
+    import os
+    if os.environ.get("CSM_TODAY"): return "pinned (CSM_TODAY)"
+    cfg = company() or {}
+    if cfg.get("today_override"): return "pinned (demo data)" if cfg.get("profile") == "dummy" else "pinned (today_override in config/company.json)"
+    tz = (cfg.get("csm") or {}).get("timezone")
+    return f"today in {tz}" if tz else "today on this computer's clock (no csm.timezone set)"
+
+def run_stamp():
+    """Fields every record a script appends carries: the run date (used for logic) and the wall-clock time it was written (WI-05)."""
+    return {"run_date": today().isoformat(), "at": datetime.now(timezone.utc).isoformat()}
 
 def require_demo(what):
     """Stop, with a plain message, unless config/company.json is the demo profile ("dummy"): a generator that writes fictional exports into live paths

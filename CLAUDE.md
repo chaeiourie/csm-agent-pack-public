@@ -46,7 +46,10 @@ asked. If it prints NO GREETING, say nothing about set-up. Never offer it twice.
    states a cause, never thanks anyone for the change, and is held while the account or its recipient has a live problem.
 8. If you need to edit .claude/hooks/, .claude/settings.json, config/permissions.json,
     config/do_not_contact.json, config/compliance.json or config/csm_identity.json, provide the possible impact around data leakage, token cost, and access rights for the user, then request for permission before editing.
-9. The run date is the "as of" date compute_metrics.py prints; use it for every "today" and never the system clock (in the dummy profile it is pinned).
+9. The run date is the "as of" date compute_metrics.py prints; `python3 scripts/run_date.py` prints it at any time (`--date` for
+   paths, `--days-to YYYY-MM-DD` for a day count). Use it for every "today", every dated path (drafts/<today>/, decks/<today>/)
+   and every "in N days", never the system clock and never your own count. In the dummy profile it is pinned: the first answer
+   of a session that mentions a date or a day count opens, once, with the line run_date.py prints ("Demo data dated ...").
 
 ## Segments
 white_glove: review every account every run; bespoke output; nothing is sent.

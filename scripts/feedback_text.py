@@ -30,7 +30,7 @@ Every line it reads is kept in reviews/feedback_text.jsonl with what was made of
 """
 import json, re, subprocess, sys
 from datetime import datetime, timezone
-from common import ROOT, today, load_json, read_jsonl, company, flag
+from common import ROOT, today, load_json, read_jsonl, company, flag, run_stamp
 import health_status as H, why, injection
 
 VOCAB = {
@@ -198,7 +198,7 @@ def handle(text, about, dry, ctx):
     else: print(f"NOT RECORDED: {p['need']}\nIf you meant something the fixed words do not cover, ask the assistant to read your sentence: it proposes a record and you confirm it (/feedback)."); ok = False
     if not dry:
         LOG.parent.mkdir(exist_ok=True)
-        with LOG.open("a", encoding="utf-8") as f: f.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), **{k: v for k, v in p.items() if k != "command"}}) + "\n")
+        with LOG.open("a", encoding="utf-8") as f: f.write(json.dumps({**run_stamp(), **{k: v for k, v in p.items() if k != "command"}}) + "\n")
     return ok
 
 PENDING = ROOT / "reviews/feedback_pending"
@@ -238,7 +238,7 @@ def finish(n, confirm):
         r = subprocess.run([sys.executable, str(ROOT / p["command"][0]), *p["command"][1:]], capture_output=True, text=True); print((r.stdout + r.stderr).strip()); ok = r.returncode == 0
     else: print(f"cancelled: {p['target']} -> {p['decision']} was not recorded.")
     LOG.parent.mkdir(parents=True, exist_ok=True)
-    with LOG.open("a", encoding="utf-8") as lf: lf.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), "text": p["text"], "result": "record" if confirm else "cancelled", "kind": p["kind"], "target": p["target"], "decision": p["decision"], "interpreted_by": "assistant", "recorded": bool(confirm and ok)}) + "\n")
+    with LOG.open("a", encoding="utf-8") as lf: lf.write(json.dumps({**run_stamp(), "text": p["text"], "result": "record" if confirm else "cancelled", "kind": p["kind"], "target": p["target"], "decision": p["decision"], "interpreted_by": "assistant", "recorded": bool(confirm and ok)}) + "\n")
     if ok: f.unlink()
     return ok
 

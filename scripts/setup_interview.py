@@ -357,6 +357,15 @@ def p_tz(v, A):
     ab = str(v).strip().lower().rstrip(".")
     if ab in AMBIGUOUS_ABBR: raise Bad(f"'{v}' could mean {AMBIGUOUS_ABBR[ab]}. Name a city in your zone (for example Chicago, Shanghai, Kolkata, Dublin) or the zone itself, like America/Chicago")
     if ab in ABBR_ZONES: return ABBR_ZONES[ab]       # a name like EST or PST means the region (with its summer time), not a fixed offset
+    off = re.fullmatch(r"(?:gmt|utc)\s*([+-−])\s*(\d{1,2})(?:[:.]?(\d{2}))?", ab)
+    if off:      # WI-05: "GMT+8" is UTC+8 (Singapore's offset). The tz database writes that Etc/GMT-8: the sign is reversed, so map it, never pass it through
+        sign, h, mm = off.group(1), int(off.group(2)), off.group(3)
+        if mm and mm != "00": raise Bad(f"'{v}' has a part-hour offset; name a city in your zone instead (for example Kolkata, Adelaide, Kathmandu)")
+        if h > 14: raise Bad(f"'{v}' is not an offset that exists (the largest is 14 hours); name a city in your zone instead")
+        return "UTC" if h == 0 else f"Etc/GMT{'-' if sign == '+' else '+'}{h}"
+    if re.fullmatch(r"etc/gmt[+-]\d{1,2}", ab):
+        n = ab[7:]; real = ("-" if n[0] == "+" else "+") + n[1:]
+        raise Bad(f"'{v}' means UTC{real}: in that naming the sign is reversed, which is easy to get wrong. Name a city in your zone, or write UTC{real} if that is what you mean")
     s = text(v, "The time zone", 60).replace(" ", "_")
     try: ZoneInfo(s); return s
     except Exception: pass
