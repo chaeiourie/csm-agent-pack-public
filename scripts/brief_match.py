@@ -13,8 +13,11 @@ include a product the account owns ("module"). A third-party item that only shar
 match: every customer owns the core product, so that rule would match everybody.
 
   risk (R-12):      tests include replace or reduce, vendor match
-  risk (R-13):      a company or platform item whose tests include conflict, module match
-  expansion (E-06): a company or platform item whose tests include grow, module match (a competitor's news is context, not growth)
+  risk (R-13):      your company's item whose tests include conflict, module match; a platform's item only for an account whose record
+                    names that platform (integrations, platforms or competitors field). Otherwise a platform's change is one internal
+                    portfolio notice (portfolio_notices), with the date quoted from its text, never a signal on every account.
+  expansion (E-06): your company's item whose tests include grow, module match (a competitor's or platform's news is never growth)
+  none:             an item flagged as a possible injected instruction (common.normalise_brief), and a vendor's own incident
 Each match says which owned product the vendor competes with ("exposed_products"), so the CSM can see
 at once which accounts this week's brief is about.
 
@@ -104,17 +107,34 @@ def items(week, cfg=None):
                         "source_map": source_map(r["sources"]) if r.get("sources") else {str(k): v for k, v in ((week or {}).get("summary_sources") or {}).items()}})
     return out
 
+def is_platform(vendor, cfg=None):
+    """A platform you build on (not your own company): its notices are matched only to accounts that use it."""
+    cfg = cfg or company(); return norm(vendor) in platform_names(cfg) and norm(vendor) != norm(cfg["company"])
+
+def uses_platform(a, vendor, cfg):
+    """True when the account's record names the platform (an "integrations" or "platforms" list, or its competitors field)."""
+    named = list(a.get("integrations") or []) + list(a.get("platforms") or []) + list(a.get("competitors_present") or [])
+    return any(norm(x) == norm(vendor) or canonical(x, cfg) == canonical(vendor, cfg) for x in named)
+
 def match(card, a, cfg):
     comps = {canonical(c, cfg) for c in a.get("competitors_present") or []}
     owned = {p["product"] for p in a.get("products_owned") or []}
     vendor = card.get("vendor") or ""
+    if is_platform(vendor, cfg):
+        # a platform's notice touches only the accounts that use that platform; without that on record it is one portfolio notice
+        # (portfolio_notices), never a signal on every account that owns the module (brief UAT finding 9)
+        return "platform_used" if uses_platform(a, vendor, cfg) and (owned & set(card.get("modules") or []) or not card.get("modules")) else None
     if vendor and canonical(vendor, cfg) in comps: return "vendor"
     if norm(vendor) in own_side(cfg) and owned & set(card.get("modules") or []): return "module"
     return None
 
 def kinds(card, how):
-    """Every trigger one matched item raises. A card can test replace and grow at once."""
+    """Every trigger one matched item raises. A card can test replace and grow at once. An item flagged as a possible injected
+    instruction, and a vendor's own incident (internal context), raise none."""
+    if card.get("injection_flags") or card.get("internal_only"): return []
     tests, out = set(card.get("tests") or []), []
+    if how == "platform_used":
+        return ["R-13"] if tests & {"conflict", "reduce"} else []     # a platform's change is friction to check, never growth
     if how == "vendor" and tests & {"replace", "reduce"}: out.append("R-12")
     if how == "module" and "conflict" in tests: out.append("R-13")
     # A competitor's own news is not this customer's growth: E-06 is only for an item about your company or a platform you build on
@@ -173,7 +193,24 @@ def by_vendor(cfg=None, week=None, accs=None):
             if c in out: out[c]["accounts"].append({"account_id": aid, "name": a["name"], "segment": a["segment"], "exposed": sorted(owned & set(out[c]["competes_with"]))})
     return list(out.values())
 
-CARD_FIELDS = ("customer_question", "talk_track", "counter_arguments", "why_it_matters", "next_step", "link", "sources", "source_map", "text_source", "field_sources")
+CARD_FIELDS = ("customer_question", "talk_track", "counter_arguments", "why_it_matters", "next_step", "link", "sources", "source_map", "text_source", "field_sources",
+               "published", "reported_by", "vendor_claims", "claims_label", "internal_only", "injection_flags")
+
+def positioning_for(card, week, cfg=None):
+    """The brief's battlecard from your own positioning pages that answers this card's vendor (lines with their [P1] citations,
+    the page links and titles), copied word for word; or None. week.json battlecards[] is the only source: nothing is written here."""
+    if not week: return None
+    cfg = cfg or company(); v = canonical(card.get("vendor"), cfg)
+    for b in week.get("battlecards") or []:
+        if canonical(b.get("vendor"), cfg) == v:
+            return {"vendor": b.get("vendor"), "lines": list(b.get("lines") or []), "sources": dict(b.get("sources") or {}), "source_titles": dict(b.get("source_titles") or {}),
+                    "text_source": b.get("text_source"), "answers": b.get("answers"), **({"injection_flags": b["injection_flags"]} if b.get("injection_flags") else {})}
+    return None
+
+def positioning_note(card, week):
+    """Why a card has no battlecard, in plain words."""
+    if not (week or {}).get("battlecards") and (week or {}).get("battlecards_note"): return week["battlecards_note"]
+    return f"no battlecard: none of your positioning pages mentions {card.get('vendor')} or the products this move touches"
 
 def battle_card(card):
     """The card's own text, copied word for word from week.json (None when the card lacks the field), so the weekly page, the board and
@@ -193,7 +230,10 @@ def relevance(week, accs, cfg=None):
         for aid, a in accs.items():
             owned = {p["product"] for p in a.get("products_owned") or []}; mods = set(card.get("modules") or [])
             base = {"account_id": aid, "name": a["name"], "segment": a["segment"]}
-            if not own:
+            if is_platform(card.get("vendor"), cfg):
+                if match(card, a, cfg) == "platform_used":
+                    rows.append({**base, "reason": "platform_used", "detail": f"the account's record names {v}, the platform this notice is about", "exposed_products": []})
+            elif not own:
                 if v in {canonical(c, cfg) for c in a.get("competitors_present") or []}:
                     rows.append({**base, "reason": "vendor", "detail": f"{v} is in the account's competitors field",
                                  "exposed_products": sorted(owned & set(comp.get("competes_with", [])))})
@@ -202,9 +242,11 @@ def relevance(week, accs, cfg=None):
                 if got: rows.append({**base, "reason": "module_owned", "detail": f"the card's module is a product the account owns: {', '.join(got)}", "exposed_products": []})
                 elif mods and "grow" in (card.get("tests") or []) and a.get("products_owned") is not None:
                     rows.append({**base, "reason": "module_lacks", "detail": f"a growth card on {', '.join(sorted(mods))}, which the account does not own", "exposed_products": []})
+        pos = positioning_for(card, week, cfg) if card["kind"] == "card" and not own else None
         out.append({"id": card["id"], "kind": card["kind"], "vendor": card.get("vendor"), "title": card.get("title"), "tests": card.get("tests") or [],
                     "modules": card.get("modules") or [], "score": card.get("score"), "priority": card.get("priority"), "relevant": bool(rows), "accounts": rows,
-                    **({} if rows else {"note": NOT_RELEVANT}), **battle_card(card)})      # the text is kept for every item, also one that touches nobody (for your information)
+                    **({} if rows else {"note": NOT_RELEVANT}), **battle_card(card),
+                    "positioning": pos, **({} if pos or own or card["kind"] != "card" else {"positioning_note": positioning_note(card, week)})})      # the text is kept for every item, also one that touches nobody (for your information)
     return out
 
 def relevance_report(week, accs, cfg=None):
@@ -213,10 +255,31 @@ def relevance_report(week, accs, cfg=None):
     no_comp = sorted(a["name"] for a in accs.values() if a.get("competitors_present") is None)
     return {"schema": "csm.brief_match/1", "date": today().isoformat(), "fingerprint": fingerprint(accs, week), "brief_sha256": content_hash(week), "week": week.get("week"), "label": week.get("label"), "portfolio_accounts": len(accs),
             "accounts_without_competitors_field": no_comp,
+            "injected_items": list((week or {}).get("injected_items") or []), "portfolio_notices": portfolio_notices(week, accs, cfg),
+            "incidents": [{k: i.get(k) for k in ("vendor", "title", "link", "published", "reported_by", "line")} for i in (week or {}).get("incidents") or []],
             "summary": {"cards": len(cards), "cards_relevant": sum(r["relevant"] for r in cards), "cards_not_relevant": sum(not r["relevant"] for r in cards),
                         "lines": len(lines), "lines_relevant": sum(r["relevant"] for r in lines),
                         "accounts_touched": [{"account_id": a, "name": n} for a, n in touched]},
             "items": rel}
+
+DATE_IN_TEXT = re.compile(r"\b(\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December)(?: \d{4})?|"
+                          r"(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}(?:, \d{4})?|\d{4}-\d{2}-\d{2})\b")
+
+def portfolio_notices(week, accs, cfg=None):
+    """A platform's change (deprecation, breaking change, retirement) that no account's record ties to the platform: one internal
+    notice for the portfolio, never a signal on each account. The date is quoted from the item's own text, never computed."""
+    cfg = cfg or company(); out = []
+    for card in items(week, cfg):
+        if not is_platform(card.get("vendor"), cfg) or not set(card.get("tests") or []) & {"conflict", "reduce"} or card.get("injection_flags"): continue
+        users = [aid for aid, a in accs.items() if uses_platform(a, card.get("vendor"), cfg)]
+        mods = set(card.get("modules") or []); owning = sum(1 for a in accs.values() if mods & {p["product"] for p in a.get("products_owned") or []})
+        when = DATE_IN_TEXT.search(f"{card.get('title') or ''} {card.get('summary') or ''}")
+        out.append({"id": card["id"], "vendor": card.get("vendor"), "title": card.get("title"), "link": card.get("link"), "date_quoted": when.group(1) if when else None,
+                    "accounts_with_platform_on_record": len(users), "accounts_owning_module": owning,
+                    "action": (f"Internal: check {('before ' + when.group(1)) if when else 'this week'} which customers use {card.get('vendor')} for "
+                               f"{', '.join(sorted(mods)) or 'your product'}, and record it on their accounts. Not a customer talking point."),
+                    "internal_only": True})
+    return out
 
 def fingerprint(accs, week):
     """What a match file was built from: a hash of the sorted account ids of the portfolio, and the brief week.
@@ -279,13 +342,19 @@ def print_relevance(rep):
     if s["lines"]: print(f"  the brief's risk and win lines: {s['lines_relevant']} of {s['lines']} relate to an account")
     if s["accounts_touched"]: print("  accounts touched: " + ", ".join(a["name"] for a in s["accounts_touched"]))
     else: print("  accounts touched: none")
+    for n in rep.get("injected_items") or []:
+        print(f"  possible injected instruction in the brief ({n['where']} {n.get('id') or ''} {n.get('vendor') or ''}, matched: {', '.join(n['matched'])}): its text is not shown and it raises nothing. Not followed.")
+    for n in rep.get("portfolio_notices") or []:
+        print(f"  portfolio notice (internal) {n['id']} {n['vendor']}: {n['title']} -> {n['action']}")
+    for i in rep.get("incidents") or []:
+        print(f"  internal context, never for customers: {i['vendor']}: {i['title']} (reported by {i.get('reported_by') or i['vendor']})")
     if rep["accounts_without_competitors_field"]: print(f"  not checked by vendor (no competitors field on record): {len(rep['accounts_without_competitors_field'])} account(s)")
 
 if __name__ == "__main__":
     week = brief()
     if week is None:
-        from common import caps, load_json, brief_for_other_company
-        other = brief_for_other_company(load_json(f"{caps()['inbox']}/brief/week.json"))
+        from common import brief_inbox, load_json, brief_for_other_company
+        other = brief_for_other_company(load_json(f"{brief_inbox()}/brief/week.json"))
         if other: sys.exit(f"not assessed: the brief in the inbox (brief/week.json) was built for {other}, not this company; it is never matched. Run python3 scripts/fetch_brief.py for this company's week")
         sys.exit("not assessed: no weekly brief (brief/week.json) in the inbox")
     accs = accounts()

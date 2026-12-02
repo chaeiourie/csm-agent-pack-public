@@ -26,6 +26,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import faultlog
+import injection
 import market as mk
 import prompts
 from sentinel_paths import STATE
@@ -95,6 +96,8 @@ def verify(text: str, index: dict[str, str], m, own_vendor: str = "") -> list[st
             out.append(f"names {v['name']}, which its sources do not"); break
     if PROMISES.search(t):
         out.append("makes a commercial or roadmap promise")
+    if injection.flags(t):
+        out.append("reads like an instruction to an assistant (possible injected instruction)")
     return out
 
 
