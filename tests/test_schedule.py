@@ -55,6 +55,19 @@ check("the renewal review is the 1st of the month", any(l.split()[2] == "1" and 
 check("every model run carries the dollar cap", all("--max-budget-usd 12" in l for l in jobs if "claude -p" in l) and sum("claude -p" in l for l in jobs) == 5, jobs)
 check("the brief line builds the brief locally, with no git and no Claude session", any("apps/sentinel/run.py --check-only --live" in l and "claude -p" not in l and "git " not in l for l in jobs), jobs)
 check("the recipe never touches a guarded file or crontab itself", "settings.json" not in "\n".join(jobs) and "permissions.json" not in "\n".join(jobs))
+import re as _re, shlex as _sh
+def grants(line):
+    """The tool rules a printed claude -p line grants: every argument after --allowedTools up to the next shell redirect."""
+    if "--allowedTools" not in line: return []
+    return _sh.split(line[line.index("--allowedTools"):].split(">>")[0])[1:]
+model_jobs = [l for l in jobs if "claude -p" in l]
+allowed = [g for l in model_jobs for g in grants(l)]
+writes = [g for g in allowed if _re.match(r"(Write|Edit|MultiEdit|NotebookEdit)\b", g)]
+check("the recipe grants no plain Write or Edit (every write rule names a folder)", writes and all(_re.fullmatch(r"(Write|Edit)\([a-z]+/\*\*\)", g) for g in writes), writes)
+bad = [g for g in writes if _re.search(r"\((\.claude|config|scripts|schemas|playbooks|tests|evals)(/|\*|\))", g) or "*" == g[g.find("(") + 1:g.find("(") + 2]]
+check("the recipe grants no write to .claude/, config/ or scripts/ (or any other code or guard folder)", not bad and all(g[g.find("(") + 1:].split("/")[0] in ("signals", "state", "drafts", "decks", "actions") for g in writes), writes)
+check("Bash is granted only for the pack's own scripts", {g for g in allowed if g.startswith("Bash")} == {"Bash(python3 scripts/*)"}, allowed)
+check("the weekly line runs with CSM_RUN=weekly, so its cost rows and digest are tagged explicitly", any("/scan weekly" in l and "CSM_RUN=weekly claude -p" in l for l in jobs) and not any("/scan daily" in l and "CSM_RUN" in l for l in jobs), jobs)
 
 # the weekly slot follows config/market.json brief.delivery, converted to the CSM's time zone
 m = json.loads((tmp / "config/market.json").read_text(encoding="utf-8")); m["brief"]["delivery"] = {"day": "tuesday", "time": "09:15", "timezone": tz}
@@ -68,6 +81,15 @@ check("a delivery in another time zone is converted and the conversion is said",
 
 rc, task = run("scripts/schedule.py", "task")
 check("task prints one entry per model run, each starting with the preflight", rc == 0 and task.count("preflight") >= 5 and "WI-13" in task, task)
+check("the task recipe names the same narrow write rules, never plain Write", "Write(signals/**)" in task and ", Write," not in task and ", Edit," not in task, task)
+# arguments: --help before anything, unknown arguments and run ids refused, nothing written
+rc, out = run("scripts/schedule.py", "preflight", "--help"); check("preflight --help prints help, not OK", rc == 0 and not out.startswith("OK") and "Usage" in out, out[:200])
+shutil.rmtree(tmp / "state/schedule", ignore_errors=True)
+rc, out = run("scripts/schedule.py", "write", "--help"); check("write --help writes nothing", rc == 0 and not (tmp / "state/schedule").exists(), out[:200])
+rc, out = run("scripts/schedule.py", "preflight", "nonsense"); check("an unknown run id is refused", rc == 1 and "STOP" in out and "maintain" in out, out)
+rc, out = run("scripts/schedule.py", "preflight"); check("preflight with no run id is refused", rc == 1 and "STOP" in out, out)
+rc, out = run("scripts/schedule.py", "write", "extra"); check("an unknown extra argument is refused and nothing is written", rc == 1 and not (tmp / "state/schedule").exists(), out)
+rc, out = run("scripts/schedule.py", "bogus"); check("an unknown command is refused", rc == 1 and "STOP" in out, out)
 rc, out = run("scripts/schedule.py", "write")
 check("write saves both recipes under state/schedule/ and installs nothing", rc == 0 and (tmp / "state/schedule/crontab.txt").is_file() and (tmp / "state/schedule/tasks.md").is_file() and "Nothing is installed" in out, out)
 rc, out = run("scripts/schedule.py", "preflight", "daily"); check("preflight is OK with a cap", rc == 0 and out.startswith("OK"), out)

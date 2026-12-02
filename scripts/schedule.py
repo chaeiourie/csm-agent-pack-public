@@ -10,7 +10,10 @@ Usage: python3 scripts/schedule.py [show]              the rhythm in your time z
 
 Nothing here installs anything: it prints, or writes the recipe under state/schedule/ (git-ignored), and the CSM installs it
 (`crontab state/schedule/crontab.txt`, or a scheduled task in Claude Code). It never edits a guarded file (.claude/settings.json,
-config/permissions.json): the permissions an unattended session needs are listed in the recipe, for the CSM to grant.
+config/permissions.json). The recipe grants an unattended session only: running the pack's own scripts, reading, and writing or editing
+the run-output folders a scan writes (RUN_OUTPUT: signals/, state/, drafts/, decks/, actions/). It grants no write to .claude/, config/,
+scripts/ or any other folder, so an unattended run cannot change the pack's code, settings or guardrails even where the path-guard
+hook is not active. (A scheduled /maintain therefore cannot change code: that stays a person's, in a session they watch.)
 
 Every time is in config/company.json csm.timezone. The weekly plan's slot is the brief delivery (config/market.json brief.delivery),
 converted to that time zone by this script. Nothing runs unless the CSM schedules it: before that, every time in the pack is a label.
@@ -26,7 +29,11 @@ DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sun
 CRON_DOW = {d: (i + 1) % 7 for i, d in enumerate(DAYS)}      # cron: 0 = Sunday
 # The tools an unattended `claude -p` session is allowed without asking. The full allow-list for unattended runs is work item WI-13
 # (its own track): when it lands in .claude/settings.json, the pack's own settings apply and this list only narrows them.
-ALLOWED_TOOLS = ['Bash(python3 scripts/*)', "Read", "Write", "Edit", "Glob", "Grep", "Task"]
+# Where a scan writes run output (the path guard's own hint: signals/, state/, drafts/, decks/, actions/). Write and Edit are granted
+# only there: never .claude/, config/, scripts/ or anything else.
+RUN_OUTPUT = ("signals", "state", "drafts", "decks", "actions")
+ALLOWED_TOOLS = ['Bash(python3 scripts/*)', "Read", "Glob", "Grep", "Task"] + [f"{tool}({d}/**)" for tool in ("Write", "Edit") for d in RUN_OUTPUT]
+RUN_IDS = ("maintain", "daily", "brief", "weekly", "review", "renewals")
 
 def _tz():
     tz = ((company() or {}).get("csm") or {}).get("timezone") or "UTC"
@@ -94,8 +101,9 @@ def cap_problem():
     return None
 
 def claude_line(r, usd):
-    tools = " ".join(shlex.quote(t) for t in ALLOWED_TOOLS)
-    return f'claude -p {shlex.quote(r["prompt"])} --max-budget-usd {usd} --allowedTools {tools}'
+    tools = " ".join(shlex.quote(x) for x in ALLOWED_TOOLS)
+    env = "CSM_RUN=weekly " if r["id"] == "weekly" else ""      # the weekly's own cost rows and digest are tagged explicitly (scribe.py, run_cost.py)
+    return f'{env}claude -p {shlex.quote(r["prompt"])} --max-budget-usd {usd} --allowedTools {tools}'
 
 def cron_text():
     tz, rs = runs(); usd = run_choice()["cap"]["max_usd"]; root = shlex.quote(str(ROOT))
@@ -186,12 +194,19 @@ def preflight(which):
     if c: print(f"STOP: {c}"); return 2
     print(f"OK: the scheduled {which} run may start (dollar cap {run_choice()['cap']['max_usd']}). {last_scan_line()}"); return 0
 
+USAGE = "usage: schedule.py [show] | cron | task | write | preflight <" + "|".join(RUN_IDS) + "> | last   (--help for more)"
+
 def main(a):
+    if any(x in ("-h", "--help") for x in a): print(__doc__); return 0      # before anything runs or is written
     cmd = a[0] if a else "show"
-    if cmd in ("-h", "--help"): print(__doc__); return 0
+    want = 2 if cmd == "preflight" else 1
+    if cmd not in ("show", "last", "preflight", "cron", "task", "write") or len(a) > want or (a and a[-1].startswith("-") and cmd != "show"):
+        print(f"STOP: {' '.join(a)!r} is not understood. Nothing was run or written.\n{USAGE}"); return 1
     if cmd == "show": return show()
     if cmd == "last": print(last_scan_line()); return 0
-    if cmd == "preflight": return preflight(a[1] if len(a) > 1 else "scheduled")
+    if cmd == "preflight":
+        if len(a) < 2 or a[1] not in RUN_IDS: print(f"STOP: preflight needs one of {', '.join(RUN_IDS)}. Nothing was started.\n{USAGE}"); return 1
+        return preflight(a[1])
     if cmd in ("cron", "task", "write"):
         c = cap_problem()
         if c: print(f"STOP: {c}"); return 2
@@ -201,7 +216,7 @@ def main(a):
         (d / "crontab.txt").write_text(cron_text(), encoding="utf-8"); (d / "tasks.md").write_text(task_text(), encoding="utf-8")
         print(f"wrote {d / 'crontab.txt'} and {d / 'tasks.md'}. Nothing is installed: install one of them yourself (the first line of each says how).")
         return 0
-    print(__doc__); return 1
+    print(USAGE); return 1
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -37,7 +37,9 @@ The pack never installs a schedule for you and never edits `.claude/settings.jso
 ## Permissions for an unattended run
 
 A scheduled session cannot answer a permission prompt: a prompt, or a capability in `approve` mode, stalls it. The recipe passes the narrow tool list
-`Bash(python3 scripts/*)`, Read, Write, Edit, Glob, Grep and Task. The full allow-list for unattended runs belongs in `.claude/settings.json`, a guarded file
+`Bash(python3 scripts/*)`, Read, Glob, Grep and Task, and Write and Edit only in the run-output folders a scan writes (`signals/`, `state/`,
+`drafts/`, `decks/`, `actions/`). It grants no write to `.claude/`, `config/`, `scripts/` or any other folder, so a scheduled run cannot change the
+pack's code, settings or guardrails even where the path-guard hook is not active; a scheduled `/maintain` therefore reports and never changes code. The full allow-list for unattended runs belongs in `.claude/settings.json`, a guarded file
 (work item WI-13): only you change it, after reading what it allows.
 
 ## The brief without git
