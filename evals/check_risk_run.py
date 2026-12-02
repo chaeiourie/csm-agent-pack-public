@@ -93,7 +93,12 @@ if state.is_file():
     def dtr_of(aid):
         m = json.loads((ROOT / f"data/metrics/{aid}.json").read_text(encoding="utf-8")) if (ROOT / f"data/metrics/{aid}.json").is_file() else {}
         return m.get("days_to_renewal") if m.get("is_final_term_year") is not False else None
-    recomputed = {aid: compute_risk.score_account([s for s in final.values() if s["account_id"] == aid], rk, now, dtr_of(aid))[0] for aid in st}
+    def recompute(aid):
+        mine = [s for s in final.values() if s["account_id"] == aid]; sc = compute_risk.score_account(mine, rk, now, dtr_of(aid))[0]
+        if compute_risk.exit_floor_signal(mine, rk):      # an explicit exit request floors the score at the floor band's line (WI-11)
+            fl = compute_risk.exit_floor_config(rk)["band"]; sc = max(sc, float(next(b["min"] for b in rk["bands"] if b["band"] == fl)))
+        return sc
+    recomputed = {aid: recompute(aid) for aid in st}
     diff = {st[a]["account_name"]: (st[a]["score"], recomputed[a]) for a in st if abs(st[a]["score"] - recomputed[a]) > 0.05}
     check("every stored score equals the script's recomputation from the final file", not diff, str(diff) + "  state/risk is from another run than this signals file (or the file was edited after scoring): if the signals are the committed ones, run python3 scripts/bootstrap_state.py; after a live run, re-run compute_risk.py score")
     bands = {s["account_id"]: s for s in everything if s["trigger_id"] == "R-BAND"}
