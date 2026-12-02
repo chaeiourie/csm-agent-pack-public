@@ -21,6 +21,7 @@ import html, json, sys
 from common import ROOT, company, today, load_json, flag, final_signals, accounts, vocab
 import health_status as H
 import plain, build_board, brief_match, weekly, battlecard, deliver
+import renewals_ahead
 
 MAX_ACCOUNTS = 7
 SOURCE_WORD = {"csm_note": "from your note", "brief": "from this week's brief",
@@ -213,6 +214,7 @@ def build(out=None):
     data = {"schema": "csm.weekly_page/1", "date": day, "fictional": (company() or {}).get("profile") == "dummy", "status_labels": labels, "counts": {st: sum(v["status"] == st for v in accs.values()) for st in H.ORDER},
             "order_note": queue.get("order_note") or "", "in_order_note": "" if queue_ok else "not available: no ranked action list for today (ask me to rank the actions)",
             "only_weekly": only_weekly(day, brief, queue), "in_order": in_order, "brief": brief, "everyone_else": rest,
+            "renewals": [{"title": t, "lines": ls} for t, ls in renewals_ahead.groups(queue if queue_ok else None, h)],      # WI-06: whatever the status
             "could_not_check": {"lines": gap, "full_list": full[0].split(": ", 1)[1] if full else "state/capabilities.md", "not_assessed": queue.get("not_assessed") or []}}
     jp = ROOT / f"state/weekly/{day}.page.json"; jp.parent.mkdir(parents=True, exist_ok=True); jp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     dest = ROOT / (out or "site/weekly.html"); dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(render(data), encoding="utf-8")
@@ -291,9 +293,11 @@ def render(d):
     fyi_section = fyi_html(b.get("fyi") or []) if b["available"] else f'<p class="empty">{e(b["note"])}</p>'
     rows = "".join(f'<tr data-account="{e(a["account_id"])}"><td data-l="Customer"><b>{e(a["account_name"])}</b></td><td data-l="Status">{badge(a)}</td><td data-l="Renewal">{e(a["renewal"]["text"])}</td><td data-l="Reason">{e(a["reason"])}' + (f'<br><span class="note">{e(note_line(a["note"]))}</span>' if a.get("note") else "") + "".join(f'<br><span class="note">{e(q)}</span>' for q in a.get("quiet") or []) + '</td></tr>' for a in d["everyone_else"])
     rest = f'<table class="rest"><thead><tr><th>Customer</th><th>Status</th><th>Renewal</th><th>Reason</th></tr></thead><tbody>{rows}</tbody></table>' if rows else '<p class="empty">Nobody else: every account is above.</p>'
+    ren_html = "".join(f'<h3>{e(g["title"])}</h3><ul class="renewals">' + "".join(f"<li>{e(l)}</li>" for l in g["lines"]) + "</ul>" for g in d.get("renewals") or []) \
+        or '<p class="empty">No renewal date on record falls in the next 90 days.</p>'
     ck = d["could_not_check"]
     gap = "<ul>" + "".join(f"<li>{e(l)}</li>" for l in ck["lines"] + [f"Not run: {x}" for x in ck["not_assessed"]]) + f'</ul><p class="muted">Full list: {e(ck["full_list"])}</p>'
-    return (PAGE.replace("__DAY__", e(d["date"])).replace("__ONLY__", only_html(d["only_weekly"])).replace("__ORDER__", order_html).replace("__BRIEF__", brief_html).replace("__FYI__", fyi_section).replace("__FYITITLE__", e(b.get("fyi_title") or battlecard.FYI_TITLE)).replace("__REST__", rest).replace("__GAP__", gap).replace("__DELIVERY__", deliver.strip_html(d["date"]))
+    return (PAGE.replace("__DAY__", e(d["date"])).replace("__ONLY__", only_html(d["only_weekly"])).replace("__ORDER__", order_html).replace("__RENEWALS__", ren_html).replace("__BRIEF__", brief_html).replace("__FYI__", fyi_section).replace("__FYITITLE__", e(b.get("fyi_title") or battlecard.FYI_TITLE)).replace("__REST__", rest).replace("__GAP__", gap).replace("__DELIVERY__", deliver.strip_html(d["date"]))
             .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if d["fictional"] else ""))
 
 PAGE = r"""<!doctype html>
@@ -343,6 +347,7 @@ section>h2{padding-left:12px;border-left:4px solid #06acd3}
 <header><h1>This week <span class="muted">as of __DAY__</span> __FICTIONAL__</h1><p class="muted">One page: who to look at first and why. Nothing here is sent to anyone.</p></header>
 <section aria-labelledby="h-w" data-only-weekly><h2 id="h-w">Only in this week's plan</h2><p class="muted">Start here: what the daily digest does not have.</p>__ONLY__</section>
 <section aria-labelledby="h-a"><h2 id="h-a">This week, in order</h2><p class="muted">Ordered by what needs doing first, not by status: a green account can rank high because its renewal is near.</p>__ORDER__</section>
+<section aria-labelledby="h-r"><h2 id="h-r">Renewals in the next 30, 60 and 90 days</h2><p class="muted">Every renewal date on record in the next 90 days, whatever the status, with its open action or "no action".</p>__RENEWALS__</section>
 <section aria-labelledby="h-b"><h2 id="h-b">This week's market brief and your customers</h2>__BRIEF__</section>
 <section aria-labelledby="h-fyi"><h2 id="h-fyi">__FYITITLE__</h2><p class="muted">Items from this week's brief that touch none of your customers. Read them for awareness; nothing here is about, or for, any customer.</p>__FYI__</section>
 <section aria-labelledby="h-c"><h2 id="h-c">Everyone else</h2>__REST__</section>

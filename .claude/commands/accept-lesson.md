@@ -1,5 +1,5 @@
 ---
-description: CSM only. Adopt one of the gatekeeper's proposed lessons.
+description: (advanced) Adopt one proposed lesson. Use /review lesson <number>.
 disable-model-invocation: true
 argument-hint: <proposal number>
 ---

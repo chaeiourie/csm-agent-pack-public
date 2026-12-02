@@ -1,4 +1,4 @@
 ---
-description: The send-gatekeeper's weekly learning mode - what the CSM did with held messages, proposed lessons, graduation and demotion proposals. Friday 16:10 in your time zone (config/company.json csm.timezone).
+description: (advanced) Weekly lessons from held messages. Same as /review.
 ---
 Call the **send-gatekeeper** agent in learning mode: tell it "learning mode, follow the Learning mode section; do not review any message". When it returns, print its summary. Then run `python3 scripts/trigger_outcomes.py` and show it as printed: what the CSM decided on actions this week and before (done, dismissed, wrong, sent after edits), the wrong rate per trigger and per play with her reasons, and any trigger or threshold it proposes to review (proposals only: a person changes a trigger). Then run `python3 scripts/drafting_lessons.py write` and say in one line that the drafter now reads her accepted lessons and edit notes from state/drafting_lessons.md. Nothing takes effect: the CSM accepts a lesson with /accept-lesson and graduates a class with /graduate.

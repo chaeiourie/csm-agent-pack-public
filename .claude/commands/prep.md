@@ -1,5 +1,5 @@
 ---
-description: Prepare for one account - a prep sheet (the default), a business review outline (qbr), its renewal position (renewal), a first look at a new account (onboard), a customer-meeting deck (meeting), a leave-behind PDF the customer reads alone (leave-behind), or a deck in Canva (deck).
+description: Prep one account - a sheet, QBR, renewal, deck or meeting. Nothing is sent.
 argument-hint: <account id or name> [qbr|renewal|onboard|deck|leave-behind [covered: ...]|meeting <purpose>]
 ---
 Input: $ARGUMENTS
@@ -8,7 +8,7 @@ Look first at the second-to-last word: if it is `meeting`, the last word is the 
 - no keyword: follow .claude/commands/account-prep.md (/account-prep).
 - `qbr` or `review`: follow .claude/commands/qbr-prep.md (/qbr-prep).
 - `onboard` or `new`: follow .claude/commands/onboard-account.md (/onboard-account).
-- `renewal`: follow .claude/commands/renewal-review.md (/renewal-review) for this one account only: steps 1 to 5, list just this account, and print the result instead of writing the monthly file.
+- `renewal`: follow .claude/commands/renewal-review.md (/renewal-review) for this one account only: steps 1 to 5, with `python3 scripts/renewal_review.py --account <account id or name>`, which prints just this account and writes no monthly file.
 - `meeting <purpose>` (purpose: `kickoff`, `success-plan`, `renewal`, `exec-reconnect` or `onboarding`): follow .claude/commands/meeting-deck.md (/meeting-deck). The purpose is required; without one, list the five and stop.
 - `leave-behind`: follow .claude/commands/leave-behind.md (/leave-behind), passing the account and the CSM's `covered:` text if there is one, unchanged.
 - `deck`: the attended Canva flow below. Only with the CSM at the screen; never from a scheduled run.

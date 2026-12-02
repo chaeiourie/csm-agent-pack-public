@@ -24,7 +24,7 @@ mf = tmp / f"state/brief/{day}.match.json"
 import csv
 thin = [r["Account"] if "Account" in r else next(iter(r.values())) for r in csv.DictReader(open(ROOT / "tests/fixtures/weekly_thin.csv", encoding="utf-8"))]
 
-rc, o = run("scripts/start.py", "tests/fixtures/weekly_thin.csv")
+rc, o = run("scripts/weekly.py", "tests/fixtures/weekly_thin.csv")      # weekly.py directly: /start would first move the demo aside (WI-01)
 m1 = js(f"state/brief/{day}.match.json")
 check("setup: the thin one-CSV run writes a match file with a fingerprint of its 6 accounts", rc == 0 and m1 and m1["portfolio_accounts"] == 6 and m1["fingerprint"]["accounts"] == 6 and m1["fingerprint"]["brief_week"] == m1["week"], o[-200:])
 thin_names = sorted({a["name"] for i in m1["items"] for a in i["accounts"]})
