@@ -1,5 +1,5 @@
 ---
-description: Bring this set-up copy of the pack up to the newest version without losing your set-up - takes the new shipped files, applies your saved answers again, keeps your own edits, shows what changed.
+description: (advanced) Update the pack to the newest version and keep your set-up.
 disable-model-invocation: true
 ---
 You run one script and report it. You merge no JSON and edit no config by hand.

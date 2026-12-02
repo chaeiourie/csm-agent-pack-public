@@ -1,5 +1,5 @@
 ---
-description: Log what you learned - an ad-hoc call or note, a new contact, or a handover - against one account. Kept on your machine, merged into the account at the next ingest as "CSM-reported". No model reads it into a status; nothing is sent or written to Gainsight.
+description: (advanced) Log a call, note, new contact or handover for one account.
 argument-hint: <account> <what you heard or did> | contact add <account> --name "<name>" [--title --role --email] | handover <account> <text>
 ---
 Input: $ARGUMENTS
