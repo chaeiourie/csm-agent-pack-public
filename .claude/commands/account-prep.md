@@ -1,5 +1,5 @@
 ---
-description: One-page prep sheet for one account - what changed, open signals, stakeholders, three questions, matching brief cards. On demand.
+description: (advanced) Prep sheet for one account. Same as /prep <account>.
 argument-hint: <account id or name>
 ---
 Account: $ARGUMENTS

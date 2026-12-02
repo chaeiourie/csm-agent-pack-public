@@ -1,5 +1,6 @@
 ---
 name: ticket-clustering
+user-invocable: false
 description: The fixed ticket categories with definitions and examples, how to label tickets, and how to tell a pattern from a single incident. Used by expansion-scout.
 ---
 # Ticket clustering

@@ -42,7 +42,7 @@ def main():
         print("Nothing has changed: no one can be sent to until you run  python3 scripts/allowlist.py confirm  at a terminal.")
     elif cmd == "confirm":
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
-            sys.exit("REFUSED: approving who may be sent to automatically is a person's decision. Run this yourself in a terminal; an agent or scheduled session cannot.")
+            sys.exit("REFUSED: approving who may be sent to automatically is a person's decision. Run this yourself in a terminal (on a Mac, open the Terminal app; on Windows, open PowerShell; go to the pack's folder first); an agent or scheduled session cannot.")
         p = load_json("state/send_allowlist.proposed.json")
         if not p or not p.get("recipients"): sys.exit("No proposal to confirm (or it is empty). Run  python3 scripts/allowlist.py propose  first.")
         n = len(p["recipients"]); cur = len((load_json("state/send_allowlist.json", {}) or {}).get("recipients") or {})

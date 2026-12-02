@@ -17,7 +17,7 @@ and the expansion gate file, and prints:
 A name may be the full name or its first word(s) when only one account starts that way.
 """
 import status_words as sw
-import sys
+import difflib, sys
 from common import licence_words, red_sentence, ROOT, company, today, load_json, read_jsonl, final_signals, flag, vocab
 import health_status as H, tune_status, plain, injection, status_override
 
@@ -33,12 +33,18 @@ def cause_text(code, v, cfg):
     return CAUSE.get(code, code)
 
 def find_account(q, accts):
-    """(account id, None) or (None, what is wrong). accts: {id: name}. Exact id or name first, then a unique leading part of a name."""
+    """(account id, None) or (None, what is wrong). accts: {id: name}. Case-insensitive: an exact id or name first, then any part
+    of a name or id. When nothing matches, suggest the closest names (difflib)."""
     q = (q or "").strip(); low = q.lower()
     hit = [k for k, n in accts.items() if low in (k.lower(), n.lower())]
-    if not hit and low: hit = [k for k, n in accts.items() if (n.lower() + " ").startswith(low + " ")]
+    if not hit and low: hit = [k for k, n in accts.items() if low in n.lower() or low in k.lower()]
     if len(hit) == 1: return hit[0], None
-    if not hit: return None, f"no account called {q!r} in today's status file"
+    if not hit:
+        by_name = {n: k for k, n in accts.items()}
+        close = difflib.get_close_matches(q, list(by_name) + list(accts), n=3, cutoff=0.5)
+        names = list(dict.fromkeys(accts[by_name[c]] if c in by_name else accts[c] for c in close))
+        more = f" Did you mean {', '.join(repr(x) for x in names)}?" if names else " Use the account's full name or its id, as shown on /today."
+        return None, f"no account called {q!r} in today's status file.{more}"
     return None, f"{q!r} matches {len(hit)} accounts: " + ", ".join(sorted(accts[k] for k in hit)) + ". Give the full name."
 
 def names(cfg):

@@ -1,5 +1,6 @@
 ---
 name: segment-rules
+user-invocable: false
 description: How white-glove and scale accounts are treated differently, as explicit if/then rules. Used by every agent.
 ---
 # Segment rules

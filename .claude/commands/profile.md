@@ -1,5 +1,5 @@
 ---
-description: Choose how deep a scan goes (lite, standard or full), see what each costs and skips on your own accounts, and set a spending cap for unattended runs.
+description: Choose how deep a scan goes and set a spending cap. Shows what each costs.
 disable-model-invocation: true
 argument-hint: [compare | lite | standard | full | cap]
 ---

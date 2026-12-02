@@ -1,5 +1,5 @@
 ---
-description: Review deck for one white-glove account, written by the engagement-drafter, checked and held for the CSM. On demand; the daily scan also drafts one when a qbr action is open.
+description: (advanced) Business review deck for one account. Same as /prep <account> qbr.
 argument-hint: <account id or name>
 ---
 Account: $ARGUMENTS

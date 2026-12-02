@@ -1,5 +1,5 @@
 ---
-description: First look at a newly added account - run ingest and list the gaps in its record for the CSM to fill. On demand.
+description: (advanced) First look at a new account. Same as /prep <account> onboard.
 argument-hint: <account id>
 ---
 Account: $ARGUMENTS

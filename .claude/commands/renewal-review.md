@@ -1,5 +1,5 @@
 ---
-description: Monthly review of every account inside 180 days of a renewal - gate status and risk band. 1st of each month.
+description: (used by /scan) The monthly renewal review. Start it with /scan renewals.
 ---
 <today> below is the date `python3 scripts/run_date.py --date` prints (the run date, never the system clock); any "in N days" comes from the fact sheet or `python3 scripts/run_date.py --days-to <date>`, never your own count.
 This review reads what today's daily scan already wrote. It never runs ingest, metrics or the analysts, and it never opens the run tracker (no `run_tracker.py start`): a renewal review leaves no daily run behind.

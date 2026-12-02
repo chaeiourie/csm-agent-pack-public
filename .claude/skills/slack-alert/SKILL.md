@@ -1,5 +1,6 @@
 ---
 name: slack-alert
+user-invocable: false
 description: The alert template, the one allowed channel and the daily digest format. Used by systems-scribe.
 ---
 # Slack alert

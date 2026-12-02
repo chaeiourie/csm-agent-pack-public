@@ -1,5 +1,5 @@
 ---
-description: A leave-behind deck (3 to 6 slides, delivered as a PDF) for one account - a send-out the customer reads alone. On demand, held for the CSM, never sent.
+description: (advanced) Leave-behind PDF for one account. Use /prep <account> leave-behind.
 argument-hint: <account id or name> [covered: what the meeting covered, in the CSM's words]
 ---
 Input: $ARGUMENTS

@@ -1,5 +1,6 @@
 ---
 name: command-reference
+user-invocable: false
 description: Every script and evals command in the pack with its arguments and what it does. Read it when you need to know whether a script exists or how to call it; never guess a script name.
 ---
 # Command reference
@@ -92,5 +93,7 @@ python3 evals/playbook_cycles/run_pb_cycle.py --cycle <n> --runs <k> --seed <s> 
 python3 evals/edge_cases/fuzz.py --runs <n> --seed <n> --days <n> [--save]   random mixes of bad data and skipped steps, checked against fixed invariants
 ./run_tests.sh                              every check
 python3 scripts/doctor.py                      is this machine ready: Python 3.11+, the two packages, a time zone database, a writable folder, the shell; changes nothing
+python3 scripts/update_pack.py [--check|--yes]   update a set-up clone: backup, newest version, saved answers applied again, own edits kept (/update); --check changes nothing
+python3 scripts/personal_set.py --name N [--email E] [--timezone Z] | show   save your own name, address, zone in config/personal.local.json (/setup personal); outputs sign with it
 python3 scripts/selfcheck.py [inbox]         a read-only check of YOUR set-up on YOUR exports: files, dates, what runs and why, what to fix next
 ```

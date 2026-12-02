@@ -75,7 +75,7 @@ def describe(cur, new):
 
 def person_only(what):
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        sys.exit(f"REFUSED: {what} is a person's decision. Run this yourself in a terminal; an agent or scheduled session cannot.")
+        sys.exit(f"REFUSED: {what} is a person's decision. Run this yourself in a terminal (on a Mac, open the Terminal app; on Windows, open PowerShell; go to the pack's folder first); an agent or scheduled session cannot.")
 
 FLAGS = {"--apply": 0, "--reason": 1, "--list": 1, "--over-my-calls": 0, "--show": 0, "--rename": 2, "--help": 0, "-h": 0}
 
