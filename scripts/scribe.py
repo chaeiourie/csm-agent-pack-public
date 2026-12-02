@@ -364,10 +364,12 @@ def main():
         problem = run_tracker.gate("scribe", day)      # a run opened with run_tracker.py start: the steps before the scribe must be recorded (the gatekeeper, the costs)
         if problem: sys.exit(problem)
         import run_cost
+        cs = run_cost.cap_status(day)
+        if cs and cs["exceeded"]: sys.exit("STOP: your spending cap is exceeded (" + "; ".join(cs["exceeded"]) + "), so the scribe did not run and nothing was written. Raise the cap or choose a lighter profile (/profile) to finish.")
         if run_cost.summary(day) is None:
-            sys.exit(f"STOP: nothing is recorded in state/run_costs.jsonl for {day}, so today's run is not finished and nothing was written.\n"
+            sys.exit(f"STOP: nothing is recorded in state/run_costs.jsonl for {day} with a real figure (a row of 0 tokens does not count), so today's run is not finished and nothing was written.\n"
                      "  The SubagentStop hook records each agent call; if hooks are not active in this session, record by hand: python3 scripts/run_cost.py record --agent <name> --model <model> --tokens <n> --seconds <s> [--accounts <k>]\n"
-                     "  (use the figures each call reported; if a call reported none, record 0 and say so in the summary). Then run python3 scripts/scribe.py again.")
+                     "  (use the figures each call reported; a row of 0 tokens is flagged and does not unlock this step). Then run python3 scripts/scribe.py again.")
     queue, writes, skipped, notes, risk = build(cfg, now, perms); dummy = cfg.get("profile") == "dummy" or perms.get("profile") == "dummy"
     if not dummy and "--dry" not in sys.argv and "--plan" not in sys.argv:      # a real run writes only while a guard hook has shown it is alive (scripts/guard_proof.py)
         import guard_proof

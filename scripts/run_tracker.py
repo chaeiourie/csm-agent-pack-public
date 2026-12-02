@@ -174,6 +174,8 @@ def cmd_start(args):
     mode = args[0] if args else None
     if mode not in MODES: sys.exit("usage: run_tracker.py start <daily|weekly> [--day <date>]")
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. The run did not start.")
+    import pause
+    if pause.line(): sys.exit("STOP: " + pause.line() + " The run did not start. Say /resume to start scans again.")
     day = flag(args, "--day") or today().isoformat()
     run = load(day, mode)
     if run:
@@ -197,6 +199,8 @@ def _need_step(run, args):
 def cmd_begin(args):
     run = _need_run(args); step = _need_step(run, args)
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Stop the run and say so.")
+    import pause
+    if pause.line(): sys.exit("STOP: " + pause.line() + " Stop the run and say so.")
     if blocking(run, step): sys.exit(refusal(run, step, "begin"))
     again = settled(run, step)
     if not again: run["steps"][step] = {"status": "started", "at": _now()}; save(run)

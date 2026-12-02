@@ -40,6 +40,7 @@ python3 tests/test_cost_hook.py          # the SubagentStop hook writes one cost
 python3 tests/test_greet_hook.py          # WI-26: the first-message greeting comes from a UserPromptSubmit hook, once per session, never in agents
 python3 tests/test_leave_behind.py        # leave-behind decks: skill, /prep leave-behind, drafter section, readable-alone rules, the published sample
 python3 tests/test_run_profiles.py        # run profiles, the scan plan and the spending cap
+python3 tests/test_cost_pause.py          # WI-27: cost question before a scan, dollars, pause and resume, zero-token rows, scribe cap
 python3 tests/test_risk.py
 python3 tests/test_expansion.py
 python3 tests/test_ranking.py

@@ -120,9 +120,18 @@ def run_choice():
     if env: out["run_profile"] = env
     return out
 
+def default_run_profile(n_accounts=None):
+    """The profile in force until the CSM chooses one: config/run_profiles.json default_when_unset (standard), and lite for a book over lite_above_accounts accounts (100)."""
+    P = load_json(RUN_PROFILES) or {}
+    try: n = n_accounts if n_accounts is not None else sum(1 for _ in (ROOT / "data/accounts").glob("*.json"))
+    except OSError: n = 0
+    if n > (P.get("lite_above_accounts") or 10**9): return "lite"
+    return P.get("default_when_unset") or "full"
+
 def apply_run_profile(cfg, name=None):
-    """Overlay the chosen run profile's settings (dotted keys, from config/run_profiles.json only) onto the config. Returns the profile name applied, or None."""
-    name = name or run_choice()["run_profile"]
+    """Overlay the chosen run profile's settings (dotted keys, from config/run_profiles.json only) onto the config. Returns the profile name applied, or None.
+    No choice made: the default profile applies (default_run_profile), so the unchosen run is never the costliest one."""
+    name = name or run_choice()["run_profile"] or default_run_profile()
     if not name or cfg is None: return None
     prof = ((load_json(RUN_PROFILES) or {}).get("profiles") or {}).get(name)
     if not prof: return None

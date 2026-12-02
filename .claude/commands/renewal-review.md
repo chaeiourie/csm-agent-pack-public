@@ -1,6 +1,7 @@
 ---
 description: Monthly review of every account inside 180 days of a renewal - gate status and risk band. 1st of each month.
 ---
+1a. Cost first, before anything starts. Run `python3 scripts/scan_plan.py --gate` (add `--unattended` when no person is in this session: a scheduled or `claude -p` run, which has CSM_UNATTENDED=1). If it prints STOP (scans paused, kill switch, or an unattended run with no spending cap), show it and stop. Otherwise show its lines as they are and ask its last line, "Run it? (about N agent calls, about $X, about M minutes)", and wait for the CSM's yes. Start nothing before the yes (not the tracker, not ingest); a no ends here. An unattended run asks nothing, because the script has already refused it without a cap. Dollar figures are estimated: say so.
 1. If state/KILL_SWITCH exists, stop and say so.
 2. `python3 scripts/ingest.py`, `python3 scripts/compute_metrics.py`, then call the adoption-monitor and the risk-sentinel as in /daily-scan.
 3. Read state/risk/<today>.json. For every account with renewal_gates_passed not empty, list: account, days to renewal, gates passed, band, score, what drives the score, channel model and partner (from data/accounts/<id>.json).

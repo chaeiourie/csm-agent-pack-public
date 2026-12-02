@@ -81,7 +81,7 @@ ANSWERS2 = [
     ("positioning", json.dumps([{"title": "Why Brindlemark", "url": "https://brindlemark.example/why"}])),
     ("brief_delivery", "tuesday 08:15, me and my manager"), ("brief_tone", "yes"), ("brief_spend", "3"),
     ("ai_approval", "yes"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_brindlemark", "stack": "inbox-brindlemark", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"})),
-    ("voice", json.dumps(["Hi Ada,\n\nYour payment run for November is ready to approve.\n\nRobin"])), ("edit_capture", "no"), ("brand", "default"), ("confirm", "yes")]
+    ("voice", json.dumps(["Hi Ada,\n\nYour payment run for November is ready to approve.\n\nRobin"])), ("edit_capture", "no"), ("spend_cap", "none"), ("brand", "default"), ("confirm", "yes")]
 
 first = nxt()
 check("next: the first question carries the time budget (under 30 minutes) and its stage", first["id"] == "company" and "30 minutes" in first.get("intro", "") and first.get("stage_start"), first)
@@ -128,7 +128,7 @@ rc, out = run("answer", "feeds", json.dumps({"Fennuvo": ["https://remitwell.exam
 check("feeds: an address that was not found and checked is refused (it never guesses a feed)", rc != 0 and "not found and checked" in out, out)
 ok = go(ANSWERS2[6:])
 check("stages c, d, e and f: every answer stored", ok)
-check(f"the whole interview is at most 40 questions ({asked}), most with a default to accept ({defaults})", asked <= 40 and defaults >= asked // 2, (asked, defaults))
+check(f"the whole interview is at most 41 questions ({asked}), most with a default to accept ({defaults})", asked <= 41 and defaults >= asked // 2, (asked, defaults))
 
 # ---- text that reads like an instruction
 d = json.loads((tmp / "state/setup/answers.json").read_text(encoding="utf-8"))

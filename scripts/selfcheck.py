@@ -43,6 +43,9 @@ def main():
     cad = ((cfg.get("adoption") or {}).get("telemetry_cadence")) or None
     qp = (cfg.get("adoption") or {}).get("quiet_periods") or []
     say(f"  usage export cadence: {cad or 'not set'}; quiet periods: {', '.join(q.get('name', '?') for q in qp) if qp else 'none declared'}")
+    import pause
+    for l_ in (pause.kill_line(), pause.line()):
+        if l_: say("  " + l_); fix.append(l_ + (" A person removes state/KILL_SWITCH." if "kill switch" in l_ else " Say /resume to start scans again."))
     # ---- exports
     say("\nExports")
     inbox = (ROOT / args[0]).resolve() if args else default_inbox()

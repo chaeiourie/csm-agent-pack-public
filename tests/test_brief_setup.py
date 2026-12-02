@@ -49,7 +49,7 @@ ANS = [("company", "Kestrel Freight"), ("csm_name", "Lee Tan"), ("csm_email", "s
        ("pillars", json.dumps([{"name": "Route planning", "scope": "Fleet routing", "keywords": ["routing"]}])), ("competitors", "Vanturo (vanturo.example)"), ("competitor_details", "yes"),
        ("platforms", "none"), ("publications", "none"), ("own_site", "none"), ("feeds", "none"), ("positioning", "none"), ("brief_delivery", "friday 9am, me and my manager"),
        ("brief_layout", "5 cards, without: wins"), ("brief_spend", "0"),
-       ("ai_approval", "no"), ("connect", json.dumps({"status": "later"})), ("voice", "skip"), ("edit_capture", "no"), ("brand", "default"), ("confirm", "yes")]
+       ("ai_approval", "no"), ("connect", json.dumps({"status": "later"})), ("voice", "skip"), ("edit_capture", "no"), ("spend_cap", "none"), ("brand", "default"), ("confirm", "yes")]
 ok = True
 for qid, raw in ANS:
     rc, out = run("answer", qid, raw)

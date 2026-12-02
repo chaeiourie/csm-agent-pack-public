@@ -22,7 +22,7 @@ def cfg_in(tmp, env=None):
     return json.loads(out.strip().splitlines()[-1])
 
 P = json.loads((ROOT / "config/run_profiles.json").read_text(encoding="utf-8"))
-check("three profiles, in order lite, standard, full; unset means full", P["order"] == ["lite", "standard", "full"] and P["default_when_unset"] == "full")
+check("three profiles, in order lite, standard, full; unset means standard", P["order"] == ["lite", "standard", "full"] and P["default_when_unset"] == "standard")
 need = ("title", "summary", "settings", "keeps", "skips", "best_for", "trade_off")
 check("every profile names what it runs, what it skips and its trade-off", all(all(P["profiles"][n].get(k) for k in need) for n in P["order"]))
 allowed = {"watch.enabled", "llm_read.enabled", "llm_read.max_records_per_run", "account_review.enabled", "account_review.max_accounts", "ranking.daily_digest"}
@@ -36,7 +36,7 @@ check("lite is cheaper than standard, standard than full", lite["llm_read.enable
 
 tmp = make(); rc, out = run(tmp, "scripts/ingest.py"); check("the demo exports ingest in the copy", rc == 0, out[-200:])
 base = cfg_in(tmp)
-check("no choice made: the config is as shipped", base["lr"] is None and base["ar"] is None and base["dg"] == 7)
+check("no choice made: the standard profile applies (10 accounts reviewed, digest 7)", base["lr"]["max_records_per_run"] == 20 and base["ar"]["max_accounts"] == 10 and base["dg"] == 7)
 rc, out = run(tmp, "scripts/run_profile.py", "set", "lite")
 check("set lite writes config/run_profile.local.json and shows before and after", rc == 0 and (tmp / "config/run_profile.local.json").is_file() and "->" in out, out[-300:])
 c = cfg_in(tmp)
@@ -56,7 +56,7 @@ rc, out = run(tmp, "scripts/run_profile.py", "clear"); check("clear returns to t
 # the plan
 rc, out = run(tmp, "scripts/scan_plan.py", "--all")
 check("scan_plan --all prints the three profiles", rc == 0 and all(f"Profile {n}:" in out for n in P["order"]), out[-300:])
-check("every token figure is marked estimate until a run is recorded; no money", out.count("[estimate]") >= 10 and "[measured" not in out and "$" not in out and "USD" not in out)
+check("every token figure is marked estimate until a run is recorded; no money", out.count("[estimate]") >= 10 and "[measured" not in out and "USD" not in out and "(estimated)" in out)
 def total(name, *extra):
     rc, o = run(tmp, "scripts/scan_plan.py", "--brief", "--profile", name, *extra); import re; m = re.search(r"(\d+) to (\d+) agent calls", o); return int(m.group(2)), o
 tl, ts, tf = total("lite")[0], total("standard")[0], total("full")[0]

@@ -21,9 +21,11 @@ def record(args):
         if flag(args, "--accounts") is not None: row["accounts"] = int(flag(args, "--accounts"))
     except (TypeError, ValueError): raise SystemExit("STOP: record needs --agent, --model, --tokens <whole number> and --seconds <number>.")
     if not row["agent"] or not row["model"] or row["tokens"] < 0 or row["seconds"] < 0: raise SystemExit("STOP: agent and model must be named; tokens and seconds cannot be negative.")
+    if row["tokens"] == 0: row["zero_tokens"] = True      # a row with no figure is not a measured call: it never counts as a real run (summary, scribe)
     p = ROOT / LOG; p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a", encoding="utf-8") as f: f.write(json.dumps(row) + "\n")
     print(f"recorded: {row['agent']} {row['model']} {row['tokens']} tokens, {row['seconds']} s")
+    if row["tokens"] == 0: print("WARNING: 0 tokens is no figure. The row is kept but flagged, and it does not count as a real run: the scribe still waits for a call with a real figure.")
 
 def usage_from_transcript(path):
     """(model, new_tokens, cache_read_tokens, seconds) from one subagent transcript, or None when it holds no usage.
@@ -67,7 +69,7 @@ def from_transcript(args):
 
 def summary(day=None):
     """{day, agents: [{agent, models, calls, tokens, minutes, accounts}], total: {calls, tokens, minutes}}. None when nothing was recorded."""
-    day = day or today().isoformat(); rows = [r for r in read_jsonl(LOG) if r.get("date") == day]
+    day = day or today().isoformat(); rows = [r for r in read_jsonl(LOG) if r.get("date") == day and r.get("tokens", 0) > 0]      # zero-token rows are flagged, not counted
     if not rows: return None
     by = {}
     for r in rows:
@@ -78,15 +80,22 @@ def summary(day=None):
     tot = {"calls": sum(a["calls"] for a in out), "tokens": sum(a["tokens"] for a in out), "minutes": round(sum(r["seconds"] for r in rows) / 60, 1)}
     return {"day": day, "agents": sorted(out, key=lambda a: -a["tokens"]), "total": tot}
 
+def zero_rows(day=None):
+    """How many rows for the day report 0 tokens (no figure). They are listed apart and never count as a recorded run."""
+    day = day or today().isoformat()
+    return sum(1 for r in read_jsonl(LOG) if r.get("date") == day and r.get("tokens", 0) <= 0)
+
 def cap_status(day=None):
     """{cap, calls, tokens, reached: [plain reasons]} for the run date against the CSM's cap; None when no cap is set. Tokens and calls only: no money is worked out here."""
     from common import run_choice
     cap = run_choice()["cap"]; cap = {k: v for k, v in cap.items() if k in ("max_tokens", "max_agent_calls")}
     if not cap: return None
-    s = summary(day) or {"total": {"calls": 0, "tokens": 0}}; t = s["total"]; why = []
+    s = summary(day) or {"total": {"calls": 0, "tokens": 0}}; t = s["total"]; why = []; over = []
+    if cap.get("max_agent_calls") and t["calls"] > cap["max_agent_calls"]: over.append(f"{t['calls']} agent calls recorded, cap {cap['max_agent_calls']}")
+    if cap.get("max_tokens") and t["tokens"] > cap["max_tokens"]: over.append(f"{t['tokens']:,} tokens recorded, cap {cap['max_tokens']:,}")
     if cap.get("max_agent_calls") and t["calls"] >= cap["max_agent_calls"]: why.append(f"{t['calls']} agent calls recorded, cap {cap['max_agent_calls']}")
     if cap.get("max_tokens") and t["tokens"] >= cap["max_tokens"]: why.append(f"{t['tokens']:,} tokens recorded, cap {cap['max_tokens']:,}")
-    return {"cap": cap, "calls": t["calls"], "tokens": t["tokens"], "reached": why}
+    return {"cap": cap, "calls": t["calls"], "tokens": t["tokens"], "reached": why, "exceeded": over}
 
 def lines(s):
     """The digest's "What this run cost" lines: tokens and minutes as each call reported them."""
@@ -102,11 +111,13 @@ if __name__ == "__main__":
         if c is None: print("no spending cap set (python3 scripts/run_profile.py cap): nothing to check")
         elif c["reached"]:
             print("STOP: your spending cap is reached (" + "; ".join(c["reached"]) + "). Make no further agent call in this run. Report what finished and what did not, "
-                  "run python3 scripts/scribe.py only if drafts are already verified, and tell the CSM to raise the cap (python3 scripts/run_profile.py cap) or choose a lighter profile to finish."); sys.exit(2)
+                  "the scribe will not run once the cap is exceeded, so say what is unfinished, and tell the CSM to raise the cap (python3 scripts/run_profile.py cap) or choose a lighter profile to finish."); sys.exit(2)
         else: print(f"within your cap: {c['calls']} agent call(s), {c['tokens']:,} tokens recorded against " + ", ".join(f"{k} {v:,}" for k, v in c["cap"].items()))
     elif a[:1] == ["from-transcript"]: from_transcript(a[1:])
     elif a[:1] == ["summary"]:
         s = summary(flag(a, "--day"))
-        if not s: print(f"nothing recorded for {flag(a, '--day') or today().isoformat()} in {LOG}"); sys.exit(0)
+        z = zero_rows(flag(a, "--day"))
+        if not s: print(f"nothing recorded for {flag(a, '--day') or today().isoformat()} in {LOG}" + (f" ({z} row(s) with 0 tokens are flagged and not counted)" if z else "")); sys.exit(0)
         print(f"What the run of {s['day']} used (figures as each agent call reported them)"); print("\n".join(lines(s)))
+        if z: print(f"  Not counted: {z} row(s) reported 0 tokens (no figure).")
     else: sys.exit(__doc__)

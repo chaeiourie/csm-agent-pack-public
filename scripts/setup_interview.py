@@ -899,6 +899,12 @@ def p_spend(v, A):
     except (ValueError, IndexError): raise Bad("give a number of US dollars a month, for example 5 (0 means the model never runs)")
     if n < 0 or n > 1000: raise Bad("between 0 and 1000 US dollars a month")
     return n
+def p_cap(v, A):
+    if isinstance(v, str) and (v.strip().lower() in NONE or v.strip().lower() in ("0", "no cap", "no limit")): return 0
+    try: n = float(str(v).strip().lstrip("$").split()[0])
+    except (ValueError, IndexError): raise Bad("give the most one scan may cost, in US dollars, for example 10, or say none")
+    if n < 0 or n > 100000: raise Bad("between 1 and 100000 US dollars, or none")
+    return n
 def p_approval(v, A):
     s = str(v or "").strip().lower()
     if dont_know(s) or re.search(r"\b(unsure|do not know|don'?t know|not sure|no idea)\b", s): return "unknown"
@@ -1114,6 +1120,8 @@ QUESTIONS = [
     Q("edit_capture", "e", "Optional: should the system notice how you change its drafts, so the weekly review can learn from it? It compares your edited draft file with the original and keeps only the difference, on this machine; it sends nothing. If your company does not allow reading drafts or mail, say no. yes or no (the default is no).",
       "Off unless you say yes. With yes it reads only the draft files in drafts/ (no mail account); reading drafts back from Gmail is a separate switch you make yourself later (python3 scripts/edit_capture.py status). It never records a decision for you.",
       p_allowance, default=lambda A: False, optional=True, shape="yes or no"),
+    Q("spend_cap", "e", "What is the most you want one scan to cost, in US dollars? Say none for no limit. A scan shows an estimate and asks before it runs; a scheduled run without a limit will not start. (This interview itself costs roughly 1.50 to 2.20 US dollars on a pay-as-you-go account.)",
+      "A limit you can change any time with /profile. It is stored on this machine only (config/run_profile.local.json).", p_cap, default=lambda A: 0, optional=True, shape="a number of US dollars, or none"),
     Q("brand", "e", "Do you have a brand guide (a file) or a Canva brand template id (starts with BTM) for decks? Or default.", "Decks use it; the default look is neutral.", p_brand, default=lambda A: {"default": True}),
     Q("confirm", "f", "Here is what I understood (the summary). Everything outward stays parked: no email is sent, nothing is posted, nothing is written to your systems; you switch each action on yourself, one at a time, in config/permissions.json, and no agent can. Shall I write it?", "Nothing is written before you say yes.", p_confirm, show="summary"),
 ]
@@ -1305,7 +1313,7 @@ def cmd_greet():
     print("GREET")
     print(f"This copy still runs the {c} demo: an invented company with fictional customers.")
     print("/setup sets it up for your company: about 30 minutes of questions if you accept the defaults, up to 45 if you think each one through (one at a time; stop and resume any time). Have ready if you can: one customer list (account name, renewal date, revenue); usage, tickets and contacts are optional and follow one at a time, 10 to 20 minutes each.")
-    print("Or see your own board first, in minutes, from one customer list (/start <file.csv>; it uses the demo's wording until you run /setup), or explore the demo. Which would you like?")
+    print("Or see your own board first, in minutes, from one customer list (/start <file.csv>; it uses the demo's wording until you run /setup), or explore the demo for free with /today (the morning view) and /why <account> (why an account has its status); a scan costs money, so it shows an estimate and asks first. Which would you like?")
 
 def cmd_choose(args):
     if not args or args[0] not in ("setup", "demo", "quick"): sys.exit("usage: setup_interview.py choose setup|demo|quick")
@@ -1372,7 +1380,7 @@ def cmd_answer(args):
     d = load(); A = values(d)
     try: v = json.loads(raw)
     except ValueError: v = raw
-    if isinstance(v, (int, float)) and not isinstance(v, bool) and qid not in ("brief_cards", "brief_spend"): v = raw
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and qid not in ("brief_cards", "brief_spend", "spend_cap"): v = raw
     note = []; NOTES.clear(); DERIVED.clear()
     if dont_know(v) and qid not in YES_MEANS_YES:
         val, msg = not_known(q, A, qid); note.append(msg)
@@ -1914,6 +1922,8 @@ def cmd_apply(args):
     # write
     (ROOT / "config/company.json").write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (ROOT / "config/market.json").write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if A.get("spend_cap"):      # the CSM's own spending cap (local, git-ignored); none writes nothing
+        import run_profile; _d = run_profile.read_choice(); _d["cap"] = {**(_d.get("cap") or {}), "max_usd": float(A["spend_cap"])}; run_profile.write_choice(_d)
     oldv = (ROOT / "config/voice.md").read_text(encoding="utf-8") if (ROOT / "config/voice.md").is_file() else ""
     (ROOT / "config/voice.md").write_text(voice_md(A, oldv), encoding="utf-8")
     pairs = sc.rename_pairs(base, new)
