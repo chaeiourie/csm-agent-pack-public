@@ -6,7 +6,7 @@ Mode: $ARGUMENTS
 
 Pick the procedure from the first word and follow that command file exactly, step by step. It is the same procedure as the old command name, which still works.
 - nothing, `daily` or `today`: follow .claude/commands/daily-scan.md (/daily-scan).
-- `weekly`, `week` or `monday`: follow .claude/commands/weekly-plan.md (/weekly-plan).
+- `weekly`, `week` or `monday`: follow .claude/commands/weekly-plan.md (/weekly-plan) On a day the daily scan already ran, the weekly plan reuses its account reviews (the tracker says REUSE) and adds the brief matches, renewals at each gate and queued work; it writes its own digest and leaves the daily one as it was.
 - `renewals` or `renewal`: follow .claude/commands/renewal-review.md (/renewal-review).
 - `plan` or `preview`: run `python3 scripts/scan_plan.py --all` and show it as it is. It counts the agent calls a daily scan would make on the CSM's accounts for each run profile (lite, standard, full), with the tokens each could use, marked estimate until a real run is recorded. Make no agent call, then say how to choose (/profile) and stop.
 - `schedule`: follow .claude/commands/schedule.md (/schedule): set the runs above to happen on their own (Claude Code scheduled tasks or cron), never without a spending cap.

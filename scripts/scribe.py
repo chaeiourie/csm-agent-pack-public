@@ -2,6 +2,8 @@
 """Everything the systems-scribe would write outward, worked out in code and parked where the permissions say.
 
 Usage: python3 scripts/scribe.py            build today's writes, park or list them, write the digest
+       python3 scripts/scribe.py --weekly   the same for the weekly plan: its digest goes to outbox/slack/<date>/digest.weekly.md and the daily
+                                            digest.md is never rewritten (also chosen when the run tracker has the weekly plan open for the date)
        python3 scripts/scribe.py --dry      print what would happen; change nothing
        python3 scripts/scribe.py --plan     how many writes of each kind today's run intends, the write limit, and the smallest
                                             limit that would let a first run on this portfolio through; writes nothing
@@ -149,8 +151,26 @@ def decks_status(drafts, perms=None, dummy=None):
                     "canva_template_recorded": bool(t.get("canva_brand_template_id"))})
     return out
 
+RUN = "daily"      # "weekly" when the weekly plan runs the scribe: its digest goes to its own file and the daily digest is never rewritten (WI-57)
+
+def run_mode(day):
+    """daily or weekly: --weekly, else the run the tracker has open for the day (the most recently opened)."""
+    if "--weekly" in sys.argv: return "weekly"
+    try:
+        import run_tracker
+        r = run_tracker.find(day)
+        return "weekly" if r and r.get("mode") == "weekly" else "daily"
+    except Exception: return "daily"
+
+def digest_name(run=None): return "digest.weekly.md" if (run or RUN) == "weekly" else "digest.md"
+
 def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, internal=(), decks=(), parked=None, plan=None):
-    capsmd = load_json("state/capabilities.json") or {}; L = [f"*Daily digest for {cfg['csm']['name']}: {draft_lib.fmt_date(day)}*", f"_Every renewal date and every \"in N days\" below is as of {draft_lib.fmt_date(day)}, the run date._", ""]
+    capsmd = load_json("state/capabilities.json") or {}
+    if RUN == "weekly":
+        L = [f"*Weekly plan digest for {cfg['csm']['name']}: {draft_lib.fmt_date(day)}*",
+             f"_Written by the weekly plan. The daily digest of this date (outbox/slack/{day}/digest.md) is left as it was; this file does not replace it._",
+             f"_Every renewal date and every \"in N days\" below is as of {draft_lib.fmt_date(day)}, the run date._", ""]
+    else: L = [f"*Daily digest for {cfg['csm']['name']}: {draft_lib.fmt_date(day)}*", f"_Every renewal date and every \"in N days\" below is as of {draft_lib.fmt_date(day)}, the run date._", ""]
     top = [a for a in queue["actions"] if a["in_digest"]]
     top, brf, brf_note = briefing.ordered(top, queue)      # the briefing-writer's order and words, only when written for exactly today's digest actions
     if brf:
@@ -299,8 +319,9 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     if wna: L.append(f"- Watch signs not assessed: {wna}")
     try:
         import run_cost
-        rc = run_cost.summary(day)
-        if rc: L += ["", "*What this run used* (tokens and minutes, from what each agent call reported)"] + run_cost.lines(rc)
+        rc = run_cost.summary(day, RUN)      # this run's calls only: the daily scan and the weekly plan of one date each get their own footer
+        if rc: L += ["", f"*What this run used* ({RUN} run only; tokens and minutes, from what each agent call reported)"] + run_cost.lines(rc)
+        elif RUN == "weekly" and run_cost.summary(day): L += ["", "*What this run used* (weekly run only)", "- No agent call was recorded for the weekly plan: it reused the daily scan's account reviews. The daily scan's cost is in its own digest."]
     except Exception as e: L += ["", "*What this run used*", f"- could not be read ({type(e).__name__})"]
     by_mode = {}
     for x in writes: by_mode[x["mode"]] = by_mode.get(x["mode"], 0) + 1
@@ -357,7 +378,8 @@ def plan_report(cfg, now, perms, writes, skipped, cap):
     return 0
 
 def main():
-    dry = "--dry" in sys.argv; cfg, now = company(), today(); day = now.isoformat(); perms = load_json("config/permissions.json")
+    global RUN
+    dry = "--dry" in sys.argv; cfg, now = company(), today(); day = now.isoformat(); perms = load_json("config/permissions.json"); RUN = run_mode(day)
     if (ROOT / perms["kill_switch_file"]).exists(): sys.exit("STOP: the kill switch is on (state/KILL_SWITCH). Nothing written.")
     if "--dry" not in sys.argv and "--plan" not in sys.argv:      # the run is not finished until what it used is written down
         import run_tracker
@@ -406,8 +428,8 @@ def main():
             sl = ROOT / f"outbox/slack/{day}"; sl.mkdir(parents=True, exist_ok=True)
             head = (f"_Nothing was written to your systems today: this run intends {len(records)} record writes, above the limit of {cap}. On a first run that is expected "
                     f"(every account gets its first entry). The list below is still today's; the owner can raise the limit for one run (python3 scripts/scribe.py --plan)._\n\n")
-            (sl / "digest.md").write_text(head + make_digest((0, 0, 0, dummy)), encoding="utf-8")
-            print(f"digest only -> outbox/slack/{day}/digest.md (no write was parked or made)")
+            (sl / digest_name()).write_text(head + make_digest((0, 0, 0, dummy)), encoding="utf-8")
+            print(f"digest only -> outbox/slack/{day}/{digest_name()} (no write was parked or made)")
         return 2
     def run_lines():      # for the agent and the log: printed after the digest in a dry run, never above its title
         out = [f"{len(writes)} new write(s), {skipped} skipped as already written: {plan['by_effective_mode']}. Drafts: {sum(s['file_it'] for s in drafts)} to file, {sum(not s['file_it'] for s in drafts)} not verified."]
@@ -431,7 +453,7 @@ def main():
             if s["file_it"]: (em / Path(s["draft"]).name).write_text((ROOT / s["draft"]).read_text(encoding="utf-8"), encoding="utf-8")
     import deliver; c = deliver.counts(day)      # the digest ends with what is parked for the day, counted from the files just written
     digest = make_digest((c["slack_alerts"], c["email_drafts"], c["writes_rehearsed"], dummy))
-    (sl / "digest.md").write_text(digest, encoding="utf-8")
+    (sl / digest_name()).write_text(digest, encoding="utf-8")
     with (ROOT / "state/scribe_writes.jsonl").open("a", encoding="utf-8") as f:
         for x in writes:
             if x["effective_mode"] != "deny": f.write(json.dumps({"key": x["key"], "at": day, "capability": x["capability"], "mode": x["effective_mode"], "record_id": None}) + "\n")
@@ -445,12 +467,13 @@ def main():
     for x in writes:
         if x["kind"] == "ai_fields" and x["effective_mode"] != "deny": st[x["account_id"]] = {"band": list(x["payload"]["fields"].values())[0], "date": day}
     (ROOT / "state/scribe_state.json").write_text(json.dumps(st, indent=1) + "\n", encoding="utf-8")
-    (ROOT / "state/scribe_plan").mkdir(exist_ok=True); (ROOT / f"state/scribe_plan/{day}.json").write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
+    plan_rel = f"state/scribe_plan/{day}.json" if RUN == "daily" else f"state/scribe_plan/{day}.{RUN}.json"
+    (ROOT / "state/scribe_plan").mkdir(exist_ok=True); (ROOT / plan_rel).write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
     with (ROOT / "state/runs.jsonl").open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"date": day, "step": "scribe", "writes_new": len(writes), "skipped": skipped, "modes": plan["by_effective_mode"], "drafts_filed": sum(s["file_it"] for s in drafts), "connector_calls": len(plan["connector_calls"])}) + "\n")
+        f.write(json.dumps({"date": day, "step": "scribe", "run": RUN, "writes_new": len(writes), "skipped": skipped, "modes": plan["by_effective_mode"], "drafts_filed": sum(s["file_it"] for s in drafts), "connector_calls": len(plan["connector_calls"])}) + "\n")
     for d in decks: print(f"{d['deck']}: {d['route']}")
     if brand_setup.ask_line(brand_setup.theme(), day): brand_setup.mark_asked_state(day)     # the ask is in today's digest: not repeated daily
-    print(f"digest -> outbox/slack/{day}/digest.md; plan -> state/scribe_plan/{day}.json")
+    print(f"digest -> outbox/slack/{day}/{digest_name()}; plan -> {plan_rel}")
     return 0
 
 if __name__ == "__main__":

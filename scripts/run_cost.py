@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/run_cost.py check [--day <date>]     against the spending cap (config/run_profile.local.json, set with scripts/run_profile.py cap): exit 2 and STOP when reached
        python3 scripts/run_cost.py record --agent <name> --model <m> --tokens <n> --seconds <s> [--accounts <k>] [--day <date>]
-       python3 scripts/run_cost.py summary [--day <date>]
+       python3 scripts/run_cost.py summary [--day <date>] [--run daily|weekly]   one run's calls (rows recorded before runs were tagged count as daily)
        python3 scripts/run_cost.py from-transcript <subagent transcript .jsonl> --agent <name> [--agent-id <id>] [--day <date>]
 
 record appends one line to state/run_costs.jsonl; the orchestrator calls it after each agent with what the call reported.
@@ -14,11 +14,23 @@ from common import ROOT, today, read_jsonl, flag
 
 LOG = "state/run_costs.jsonl"
 
+def run_tag(day, given=None):
+    """Which run a call belongs to: --run when given, else the run the tracker has open for the day (the most recently opened), else None.
+    The daily scan and the weekly plan can share a date; the tag keeps their costs apart (WI-57)."""
+    if given: return given
+    try:
+        import run_tracker
+        r = run_tracker.find(day)
+        return r["mode"] if r else None
+    except Exception: return None
+
 def record(args):
     try:
         row = {"date": flag(args, "--day") or today().isoformat(), "agent": flag(args, "--agent"), "model": flag(args, "--model"),
                "tokens": int(flag(args, "--tokens")), "seconds": float(flag(args, "--seconds"))}
         if flag(args, "--accounts") is not None: row["accounts"] = int(flag(args, "--accounts"))
+        tag = run_tag(row["date"], flag(args, "--run"))
+        if tag: row["run"] = tag
     except (TypeError, ValueError): raise SystemExit("STOP: record needs --agent, --model, --tokens <whole number> and --seconds <number>.")
     if not row["agent"] or not row["model"] or row["tokens"] < 0 or row["seconds"] < 0: raise SystemExit("STOP: agent and model must be named; tokens and seconds cannot be negative.")
     p = ROOT / LOG; p.parent.mkdir(parents=True, exist_ok=True)
@@ -61,13 +73,20 @@ def from_transcript(args):
     if new_d <= 0: print("already recorded"); return
     row = {"date": flag(args, "--day") or today().isoformat(), "agent": agent, "model": model, "tokens": new_d, "cache_read_tokens": max(cached_d, 0), "seconds": round(secs_d, 1), "source": "hook"}
     if aid: row["agent_id"] = aid
+    tag = run_tag(row["date"], flag(args, "--run"))
+    if tag: row["run"] = tag
     p = ROOT / LOG; p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a", encoding="utf-8") as f: f.write(json.dumps(row) + "\n")
     print(f"recorded: {agent} {model} {new_d} tokens (+{row['cache_read_tokens']} cache reads), {row['seconds']} s")
 
-def summary(day=None):
-    """{day, agents: [{agent, models, calls, tokens, minutes, accounts}], total: {calls, tokens, minutes}}. None when nothing was recorded."""
-    day = day or today().isoformat(); rows = [r for r in read_jsonl(LOG) if r.get("date") == day]
+def in_run(r, run):
+    """A row belongs to `run`: weekly rows only to the weekly; untagged rows (recorded before tagging, or with no tracker open) to the daily."""
+    return run is None or (r.get("run") or "daily") == run
+
+def summary(day=None, run=None):
+    """{day, run, agents: [{agent, models, calls, tokens, minutes, accounts}], total: {calls, tokens, minutes}}. None when nothing was recorded.
+    run=None counts every call of the day (the spending cap is per day); run="daily" or "weekly" counts only that run's calls."""
+    day = day or today().isoformat(); rows = [r for r in read_jsonl(LOG) if r.get("date") == day and in_run(r, run)]
     if not rows: return None
     by = {}
     for r in rows:
@@ -76,7 +95,7 @@ def summary(day=None):
     out = [{"agent": a["agent"], "models": sorted(a["models"]), "calls": a["calls"], "tokens": a["tokens"], "minutes": round(a["seconds"] / 60, 1),
             "accounts": a["accounts"] or None} for a in by.values()]
     tot = {"calls": sum(a["calls"] for a in out), "tokens": sum(a["tokens"] for a in out), "minutes": round(sum(r["seconds"] for r in rows) / 60, 1)}
-    return {"day": day, "agents": sorted(out, key=lambda a: -a["tokens"]), "total": tot}
+    return {"day": day, "run": run, "agents": sorted(out, key=lambda a: -a["tokens"]), "total": tot}
 
 def cap_status(day=None):
     """{cap, calls, tokens, reached: [plain reasons]} for the run date against the CSM's cap; None when no cap is set. Tokens and calls only: no money is worked out here."""
@@ -106,7 +125,7 @@ if __name__ == "__main__":
         else: print(f"within your cap: {c['calls']} agent call(s), {c['tokens']:,} tokens recorded against " + ", ".join(f"{k} {v:,}" for k, v in c["cap"].items()))
     elif a[:1] == ["from-transcript"]: from_transcript(a[1:])
     elif a[:1] == ["summary"]:
-        s = summary(flag(a, "--day"))
-        if not s: print(f"nothing recorded for {flag(a, '--day') or today().isoformat()} in {LOG}"); sys.exit(0)
-        print(f"What the run of {s['day']} used (figures as each agent call reported them)"); print("\n".join(lines(s)))
+        s = summary(flag(a, "--day"), flag(a, "--run"))
+        if not s: print(f"nothing recorded for {flag(a, '--day') or today().isoformat()}" + (f" ({flag(a, '--run')} run)" if flag(a, "--run") else "") + f" in {LOG}"); sys.exit(0)
+        print(f"What the {(s['run'] + ' ') if s['run'] else ''}run of {s['day']} used (figures as each agent call reported them)"); print("\n".join(lines(s)))
     else: sys.exit(__doc__)
