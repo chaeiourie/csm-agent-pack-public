@@ -39,7 +39,7 @@ python3 scripts/briefing.py context | write <file> | show   the digest's plain-w
 python3 scripts/feedback_text.py --interpret "<sentence>" --json '{...}' | --confirm <n> | --cancel <n>   the assistant proposes a feedback record from the CSM's words; only a confirm records it
 python3 scripts/rank_actions.py            reviewed signals -> actions/queue.json
 python3 scripts/health_status.py [--md]     red / yellow / green / green + expansion, from the band and reviewed signals
-python3 scripts/status_feedback.py <account> <state|agree> [why]   the CSM's own call on an account's status
+python3 scripts/status_feedback.py <account> <state|agree> [why] [--until YYYY-MM-DD]   the CSM's own call on an account's status; a call that differs from the computed status is shown beside it everywhere (scripts/status_override.py) until the computed status changes or the date
 python3 scripts/tune_status.py              proposes status lines from those calls; --apply and --rename are a person's, at a terminal
 python3 scripts/why.py "<account>"          why an account has its status, and what would change it (no model)
 python3 scripts/feedback_text.py "<text>" [--about x]   the CSM's own words -> feedback records; records nothing when unsure

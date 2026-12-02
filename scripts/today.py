@@ -18,7 +18,7 @@ changes no status, sends nothing and writes to no outside system. A source that 
 """
 import sys
 from common import ROOT, company, today, load_json, read_jsonl
-import plain, draft_lib, injection
+import plain, draft_lib, injection, status_override
 
 def _abs(rel): return str(ROOT / rel)
 def _exists(rel): return (ROOT / rel).exists()
@@ -46,10 +46,14 @@ def attention_lines(queue, health):
     """Red accounts first (the status's own words), then every account whose risk band moved today (R-BAND notices)."""
     out = []
     accts = (health or {}).get("accounts") or {}
+    ovs = status_override.from_health(health) if health else {}
     for aid, v in sorted(accts.items(), key=lambda kv: kv[1].get("account_name", "")):
+        ov = ovs.get(aid); seg = str(v.get("segment", "")).replace("_", " ")
         if v.get("status") == "red":
             why = (v.get("why") or [""])[0]
-            out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {v.get('label', 'Red')}. {plain.summary(why)}".rstrip())
+            out.append(f"{v.get('account_name', aid)} ({seg}): {v.get('label', 'Red')}. {plain.summary(why)}".rstrip() + (f" Your call: {status_override.line(v['status'], ov)}" if ov else ""))
+        elif ov:      # the CSM's own call, shown beside the computed status (scripts/status_override.py)
+            out.append(f"{v.get('account_name', aid)} ({seg}): {status_override.line(v['status'], ov)}")
     for n in (queue or {}).get("notices") or []:
         if n.get("trigger_id") == "R-BAND": out.append(f"{n.get('account_name', n.get('account_id'))}: {plain.notice_text(n)}")
     return out

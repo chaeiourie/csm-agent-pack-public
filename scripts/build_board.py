@@ -24,7 +24,7 @@ import html, json, re, sys
 from datetime import date, timedelta
 from common import red_sentence, ROOT, company, today, load_json, read_jsonl, final_signals, flag, vocab
 import health_status as H
-import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register
+import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register, status_override
 
 REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "champion": "Champion left", "expansion": "Expansion"}
 YELLOW_BY = ["risk", "risk-pending", "support", "adoption", "champion"]
@@ -176,9 +176,11 @@ def build(out=None):
     cards_by_account = battlecard.for_day(day)      # the sentinel's battle card text, word for word, next to each account the card touches
     inj_all = injection.notices(day); inj_by = {}
     for n_ in inj_all: inj_by.setdefault(n_["account_id"], []).append(n_)
+    ovs = status_override.from_health(h, day)      # the CSM's own calls, beside the computed status
     def acct(aid, v):
         sg = sigs.get(aid, []); ren = plain.renewal(aid)
         return {"name": v["account_name"], "segment": v["segment"], "status": v["status"], "reasons": v["reasons"], "why": [plain.why(w, sg) for w in v["why"]] + ([champion_line(v["champion_watch"])] if v.get("champion_watch") else []), "risk_band": v.get("risk_band"),
+                "call": ovs.get(aid), "call_text": status_override.beside(v["status"], ovs[aid], labels) if aid in ovs else "", "call_line": status_override.line(v["status"], ovs.get(aid), labels), "tuned": status_override.tuning_text(aid, v["status"]),
                 "risk_score": v.get("risk_score"), "expansion_points": v.get("expansion_points"), "expansion_parts": v.get("expansion_parts") or [],
                 "expansion_word": "enough evidence" if v["status"] == "green_expansion" else ("some, not enough yet" if v.get("expansion_points") else "none"),
                 "parked": ({**v["parked_expansion"], "note": plain.summary(v["parked_expansion"].get("note"))} if v.get("parked_expansion") else None),
@@ -200,7 +202,7 @@ def build(out=None):
     def item(aid, v):
         rs = " ".join(v["reasons"])
         return (f'<button class="item" type="button" data-account="{e(aid)}" data-state="{e(v["status"])}" data-reasons="{e(rs)}" data-q="{e((v["account_name"] + " " + v["segment"]).lower())}" aria-pressed="false">'
-                f'<b>{e(v["account_name"])}{(HELDMARK if data["accounts"][aid]["win_state"] == "held" else WINMARK) if v.get("wins") else ""}{WATCHMARK if data["accounts"][aid]["watch"] else ""}{INJMARK if data["accounts"][aid]["injections"] else ""}</b><span>{badge(v["status"], labels)} {e(v["segment"].replace("_", " "))}{" · " + e(", ".join(REASONS.get(r, r) for r in v["reasons"])) if v["reasons"] else ""}</span>'
+                f'<b>{e(v["account_name"])}{(HELDMARK if data["accounts"][aid]["win_state"] == "held" else WINMARK) if v.get("wins") else ""}{WATCHMARK if data["accounts"][aid]["watch"] else ""}{INJMARK if data["accounts"][aid]["injections"] else ""}</b><span>{badge(v["status"], labels)}{(" <small>" + e(data["accounts"][aid]["call_text"]) + "</small>") if data["accounts"][aid]["call"] else ""}{(" <small>" + e(data["accounts"][aid]["tuned"]) + "</small>") if data["accounts"][aid]["tuned"] else ""} {e(v["segment"].replace("_", " "))}{" · " + e(", ".join(REASONS.get(r, r) for r in v["reasons"])) if v["reasons"] else ""}</span>'
                 f'<span class="why">{e(data["accounts"][aid]["why"][0] if v["why"] else "")}</span>{trend_line(tr[aid][0], tr[aid][2])}'
                 f'<span class="next"><small>Next step</small> {e(data["accounts"][aid]["next_step"])}</span>'
                 + (f'<span class="also"><small>Also</small> {e(data["accounts"][aid]["also_step"])}</span>' if data["accounts"][aid]["also_step"] else "") + '</button>')
@@ -473,6 +475,7 @@ function detail(id, focus){
       <div>${esc(s.plain)}</div><div class="renew">${esc(s.renewal)}${s.evidence_dates.length ? ' · ' + s.evidence_dates.map(esc).join('; ') : ''}</div>${s.evidence.map(ev => `<div class="quote"><span class="tag">${esc(ev.tool || ev.source)} ${esc(ev.record_id)}</span> ${esc(ev.date || 'date not available')}${ev.speaker ? ' · ' + esc(ev.speaker) : ''}${ev.quote && ev.source !== 'compute_risk' ? `<br>“${esc(ev.quote)}”` : ''}</div>`).join('')}</div>`).join('');
   const c = calls[id], others = D.order.filter(s => s !== a.status).map(s => `<option value="${s}">${esc(L[s])}</option>`).join('');
   $('#detail').innerHTML = `<div class="row"><h3>${esc(a.name)}</h3>${badge(a.status)}<span class="chip">${esc(a.segment.replace('_',' '))}</span></div>
+    ${a.call ? `<div class="note" data-your-call="1"><b>${esc(a.call_text)}</b>: ${esc(a.call.reason || 'no reason given')}. <span class="muted small">Your call holds ${a.call.until ? 'until ' + esc(a.call.until) : 'until the computed status changes'}; the computed status is unchanged.</span></div>` : ''}${a.tuned ? `<p class="small muted" data-tuned="1">${esc(a.tuned)}.</p>` : ''}
     <div title="${esc(a.direction_why)}">${a.trend_html}<p class="small muted">${esc(a.direction_why)}</p></div>
     <div class="kv"><div><small>Reasons</small><b>${a.reasons.length ? a.reasons.map(r => esc(R[r]||r)).join(', ') : 'none'}</b></div><div><small>Risk band</small><b title="${a.risk_score == null ? 'score not available' : 'score ' + esc(a.risk_score)}">${esc(a.risk_band || 'not available')}</b></div>
       <div><small>Expansion evidence</small><b>${esc(a.expansion_word)}</b></div><div><small>Renewal</small><b>${esc(a.renewal_text)}</b></div><div><small>Next step</small><b>${esc(a.next_step)}</b>${a.also_step ? `<br><small>Also</small> ${esc(a.also_step)}` : ''}</div></div>
