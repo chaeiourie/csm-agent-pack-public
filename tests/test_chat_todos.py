@@ -63,11 +63,11 @@ rc, out = run("scripts/risk_register.py", "say", f"{short} plan is x, due someda
 check("say: an unreadable due date records nothing and says how to say it", rc != 0 and "5 Dec" in out, out)
 rc, out = run("scripts/risk_register.py", "say", "the plan is to call them")
 check("say: a sentence that names no account records nothing", rc != 0 and "no account is named" in out, out)
-n = len((tmp / "reviews/risk_register.jsonl").read_text().splitlines())
+n = len((tmp / "reviews/risk_register.jsonl").read_text(encoding="utf-8").splitlines())
 rc, out = run("scripts/feedback_text.py", f"{short} recovery plan: weekly check-ins with the director")
-check("feedback_text.py routes a recovery plan to the register", rc == 0 and len((tmp / "reviews/risk_register.jsonl").read_text().splitlines()) == n + 1, out)
+check("feedback_text.py routes a recovery plan to the register", rc == 0 and len((tmp / "reviews/risk_register.jsonl").read_text(encoding="utf-8").splitlines()) == n + 1, out)
 rc, out = run("scripts/feedback_text.py", f"escalated {short} to the VP of customer success")
-last = json.loads((tmp / "reviews/risk_register.jsonl").read_text().splitlines()[-1])
+last = json.loads((tmp / "reviews/risk_register.jsonl").read_text(encoding="utf-8").splitlines()[-1])
 check("feedback_text.py routes an escalation to the register, kept whole as the note", rc == 0 and last.get("note", "").startswith("escalated"), (out, last))
 
 # the board and the docs

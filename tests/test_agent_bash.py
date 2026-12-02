@@ -84,14 +84,14 @@ for k in ("tier", "decision", "settled_by"): row.pop(k, None)
 (tmp / "state/scratch/rows.jsonl").write_text(json.dumps(row) + "\n", encoding="utf-8")
 rc, out = run("scripts/review_check.py", "adoption", "--reason", "a command was denied")
 check("review_check.py: no reviewed file is NOT RUN, exit 1, recorded with the reason", rc == 1 and out.startswith("NOT RUN")
-      and json.loads((tmp / f"state/review_gaps/{D}.json").read_text())["adoption"]["reason"] == "a command was denied", out)
+      and json.loads((tmp / f"state/review_gaps/{D}.json").read_text(encoding="utf-8"))["adoption"]["reason"] == "a command was denied", out)
 sys.path.insert(0, str(tmp / "scripts")); os.chdir(tmp)
 import importlib; rcmod = importlib.import_module("review_check")
 check("review_check.py: the board line says 'Review not run' and the reason", any("Review not run" in l and "a command was denied" in l for l in rcmod.board_lines(D)))
 rc, out = run("scripts/append_rows.py", f"signals/adoption/{D}.jsonl", "state/scratch/rows.jsonl")
 check("append_rows.py: adds the rows and validates the file", rc == 0 and "valid" in out and day_file.is_file(), out)
 rc, out = run("scripts/append_rows.py", f"signals/adoption/{D}.jsonl", "state/scratch/rows.jsonl")
-check("append_rows.py: refuses a signal id already in the file, and writes nothing", rc == 1 and "already in" in out and len(day_file.read_text().splitlines()) == 1, out)
+check("append_rows.py: refuses a signal id already in the file, and writes nothing", rc == 1 and "already in" in out and len(day_file.read_text(encoding="utf-8").splitlines()) == 1, out)
 for target, src, why in ((f"signals/risk/{D}.jsonl", "state/scratch/rows.jsonl", "a row of another kind"), ("config/company.json", "state/scratch/rows.jsonl", "a path outside signals/"),
                          (f"signals/adoption/{D}.candidates.jsonl", "state/scratch/rows.jsonl", "the candidates file"), (f"signals/adoption/2001-01-01.jsonl", "state/scratch/rows.jsonl", "another day"),
                          (f"signals/adoption/{D}.partB.jsonl", "config/company.json", "a rows file outside state/scratch/")):
@@ -99,14 +99,14 @@ for target, src, why in ((f"signals/risk/{D}.jsonl", "state/scratch/rows.jsonl",
     check(f"append_rows.py: refuses {why}", rc == 1 and ("STOP" in out or "NOT ADDED" in out), out)
 bad = {**cands[1], "status": "dismissed"}; [bad.pop(k, None) for k in ("tier", "decision", "settled_by")]
 (tmp / "state/scratch/bad.jsonl").write_text(json.dumps(bad) + "\n", encoding="utf-8")
-before = day_file.read_text()
+before = day_file.read_text(encoding="utf-8")
 rc, out = run("scripts/append_rows.py", f"signals/adoption/{D}.jsonl", "state/scratch/bad.jsonl")
-check("append_rows.py: a batch that does not validate is not added, and the file is put back", rc == 1 and day_file.read_text() == before, out[-300:])
+check("append_rows.py: a batch that does not validate is not added, and the file is put back", rc == 1 and day_file.read_text(encoding="utf-8") == before, out[-300:])
 rc, out = run("scripts/review_check.py", "adoption")
 check("review_check.py: one row of many is PARTIAL", rc == 1 and out.startswith("PARTIAL") if len(cands) > 1 else True, out)
 day_file.write_text("".join(json.dumps({**c, "status": "confirmed"}) + "\n" for c in cands), encoding="utf-8")
 rc, out = run("scripts/review_check.py", "adoption")
-check("review_check.py: every candidate reviewed is DONE and clears the gap", rc == 0 and out.startswith("DONE") and "adoption" not in json.loads((tmp / f"state/review_gaps/{D}.json").read_text()), out)
+check("review_check.py: every candidate reviewed is DONE and clears the gap", rc == 0 and out.startswith("DONE") and "adoption" not in json.loads((tmp / f"state/review_gaps/{D}.json").read_text(encoding="utf-8")), out)
 for f in (tmp / "signals/expansion").glob(f"{D}*"): f.unlink()
 rc, out = run("scripts/review_check.py", "expansion")
 check("review_check.py: a missing expansion candidates file is NOT RUN (the scout builds it)", rc == 1 and "NOT RUN" in out, out)
@@ -114,8 +114,8 @@ check("review_check.py: a missing expansion candidates file is NOT RUN (the scou
 # 4. doctor --------------------------------------------------------------------------------------------------------------------
 doc = importlib.import_module("doctor")
 check("doctor: the shipped settings allow Bash(python3 scripts/*)", doc.allow_list_check(str(ROOT))[0] == doc.OK)
-s = json.loads((tmp / ".claude/settings.json").read_text()); s["permissions"]["allow"] = [a for a in s["permissions"]["allow"] if a != "Bash(python3 scripts/*)"]
-(tmp / ".claude/settings.json").write_text(json.dumps(s))
+s = json.loads((tmp / ".claude/settings.json").read_text(encoding="utf-8")); s["permissions"]["allow"] = [a for a in s["permissions"]["allow"] if a != "Bash(python3 scripts/*)"]
+(tmp / ".claude/settings.json").write_text(json.dumps(s), encoding="utf-8")
 lvl, what, fix = doc.allow_list_check(str(tmp))
 check("doctor: a settings file without the rule is reported with the fix", lvl != doc.OK and "Bash(python3 scripts/*)" in what and fix, what)
 (tmp / ".claude/settings.json").unlink()
