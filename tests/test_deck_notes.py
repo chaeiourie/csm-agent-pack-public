@@ -22,8 +22,8 @@ try:
     import common; sp["footer"] = "Prepared by " + common.company()["csm"]["name"] + " for " + json.loads((tmp / f"drafts/{day}/001LR17300000DUMMY.facts.json").read_text(encoding="utf-8"))["account_name"]
     spec.write_text(json.dumps(sp), encoding="utf-8"); check("the fixture deck has notes and evidence", all(s.get("notes") and s.get("evidence") for s in sp["slides"]))
     r = subprocess.run([sys.executable, "scripts/render_deck.py", str(spec)], cwd=tmp, capture_output=True, text=True)
-    check("render_deck.py succeeds and names both files", r.returncode == 0 and f"{stem}.pptx" in r.stdout and f"{stem}.csm.pptx" in r.stdout and "customer copy" in r.stdout and "CSM copy" in r.stdout, r.stdout + r.stderr)
-    cust, csm = spec.with_name(f"{stem}.pptx"), spec.with_name(f"{stem}.csm.pptx")
+    check("render_deck.py succeeds and names both files", r.returncode == 0 and f"{stem}.pptx" in r.stdout and f"{stem}-INTERNAL.csm.pptx" in r.stdout and "customer copy" in r.stdout and "CSM copy" in r.stdout, r.stdout + r.stderr)
+    cust, csm = spec.with_name(f"{stem}.pptx"), spec.with_name(f"{stem}-INTERNAL.csm.pptx")
     notes = lambda p: [(s.notes_slide.notes_text_frame.text if s.has_notes_slide else "") for s in Presentation(p).slides]
     texts = lambda p: " ".join(sh.text_frame.text for s in Presentation(p).slides for sh in s.shapes if sh.has_text_frame)
     check("the customer copy has no notes on any slide", len(notes(cust)) == len(sp["slides"]) and not any(n.strip() for n in notes(cust)))

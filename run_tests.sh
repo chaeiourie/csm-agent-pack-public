@@ -59,6 +59,7 @@ python3 tests/test_polish_wording.py       # WI-55: --help on plugin_install and
 python3 tests/test_review_facts.py     # review-deck facts: success plan, monthly series, support summary
 python3 tests/test_qbr_decks.py        # review decks: qbr-builder, review mode, the checks on the note that carries the deck
 python3 tests/test_deck_checks.py       # deck checks K1 to K10: each with a case that fails when it breaks, every published sample, the verifier guidance
+python3 tests/test_deck_layout.py       # customer decks a CSM can show: no "not available", measured text boxes, floors, INTERNAL banner (WI-34)
 python3 tests/test_scribe.py
 python3 tests/test_stacks.py
 python3 tests/test_health.py
