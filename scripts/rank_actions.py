@@ -180,8 +180,8 @@ def win_holds(acts, risk, cfg, accs):
     add = lambda aid, what, done, dev=False: out.setdefault(aid, []).append((what, done, dev))
     rnames = ((cfg.get("risk") or {}).get("triggers") or {})
     for a in acts:
-        # WI-50: a win is held while ANY problem is open on the account, so a low-severity or downgraded risk (a question about the account) holds it too
-        if a.get("education_only") or (a["severity"] not in ("medium", "high") and not (a["agent"] == "risk-sentinel" and not a.get("context_only"))): continue
+        # WI-50: a win is held while ANY problem is open on the account, so a downgraded risk of any severity (a downgrade question still open) holds it too, as a medium or high one does
+        if a.get("education_only") or (a["severity"] not in ("medium", "high") and not (a["agent"] == "risk-sentinel" and a.get("downgraded") and not a.get("context_only"))): continue
         if a["agent"] == "risk-sentinel":
             tid_ = a.get("trigger_id") or ""; nm = str((rnames.get(tid_) or {}).get("name") or "").split(" (")[0]
             add(a["account_id"], f"the {nm.lower()} risk ({tid_})" if 0 < len(nm.split()) <= 3 else f"the risk {tid_}" + (f" ({nm})" if nm else ""), "resolved")
@@ -298,8 +298,8 @@ def build_wins(rows, accs, cfg, now, risk, sent, acts, wcfg=None):
     for st in ("open", "held"):          # an open win takes a digest place before a held one
         for w in out:
             if w["state"] == st and shown < wcfg["per_day"]: w["in_digest"] = True; shown += 1
-    for w in out:      # WI-50: the wins block lists at most wins.per_day (3) wins, all of them open; a held win stays in the queue with its reason but is not shown as good news
-        w["listed"] = bool(w["in_digest"] and w["state"] == "open")
+    for w in out:      # WI-50: the wins block lists at most wins.per_day (3) wins, open ones before held ones; the rest stay in the queue
+        w["listed"] = bool(w["in_digest"] and w["state"] in ("open", "held"))
     return out
 
 WATCH_KEY = "Q-WATCH"      # the cooldown store (state/alerts_sent.json) key suffix for a watched account: "<account>:Q-WATCH"

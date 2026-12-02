@@ -43,9 +43,10 @@ def win_row(aid, tid="W-01"):
 free = [aid for aid, a in accs.items() if not RA.open_p1(a, load_json(f"data/metrics/{aid}.json", {}))][:6]
 wins = RA.build_wins([win_row(a) for a in free], accs, cfg, NOW, {}, {}, [])
 check("the wins block lists at most 3 wins (wins.per_day)", len(wins) >= 4 and sum(w["listed"] for w in wins) == 3, f"{len(wins)} wins, {sum(w['listed'] for w in wins)} listed")
-low_risk = {"account_id": free[0], "agent": "risk-sentinel", "trigger_id": "R-08", "severity": "low", "state": "open", "education_only": False, "context_only": False}
+low_risk = {"account_id": free[0], "agent": "risk-sentinel", "trigger_id": "R-08", "severity": "low", "state": "open", "education_only": False, "context_only": False, "downgraded": True}
 held = RA.build_wins([win_row(free[0])], accs, cfg, NOW, {}, {}, [low_risk])
-check("a win is held while a low-severity risk question is open on the account", held[0]["state"] == "held" and not held[0]["listed"], str(held[0]["state"]))
+check("a win is held while a downgraded (low-severity) risk question is open on the account", held[0]["state"] == "held" and "risk" in held[0]["state_reason"], str(held[0]["state"]))
+check("a confirmed low risk (no downgrade question) does not hold it, as before", RA.build_wins([win_row(free[0])], accs, cfg, NOW, {}, {}, [{**low_risk, "downgraded": False}])[0]["state"] == "open")
 check("control: the same win with no open risk is open and listed", RA.build_wins([win_row(free[0])], accs, cfg, NOW, {}, {}, [])[0]["state"] == "open")
 
 # --- confirm rates ------------------------------------------------------------------------------------------------------------------------------
