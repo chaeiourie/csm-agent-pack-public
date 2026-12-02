@@ -67,7 +67,9 @@ row = {**run_stamp(), "date": day.isoformat(), "action_id": a["action_id"], "acc
 p = ROOT / L.HISTORY; p.parent.mkdir(parents=True, exist_ok=True)
 with p.open("a", encoding="utf-8") as f: f.write(json.dumps(row) + "\n")
 if dec == "withdrawn":
+    back = L.latest_by_action().get(a["action_id"])
     print(f"Taken back: your '{prior['csm_decision']}' on {L.short(L.rec_date(prior))} for {label} no longer counts. ({a['action_id']})")
+    print(f"Your earlier call counts again: {back['csm_decision']} on {L.short(L.rec_date(back))}." if back else "No decision is left on it: it is open again from the next run.")
     sys.exit(0)
 extra = (f"; parked until {L.short(until)}" if until else "") + (f"; follow up on {L.short(follow)}" if follow else "")
 fold = f"; it also covers {len(row['folded'])} folded action(s)" if row["folded"] else ""

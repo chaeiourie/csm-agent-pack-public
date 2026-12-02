@@ -67,6 +67,8 @@ SARCASM = re.compile(r"\byeah,?\s+right\b|\bas if\b|\boh,?\s+(sure|great|totally
 FOLLOW = re.compile(r"\b(chase|follow(?:ing)?[ -]?up|check (?:back|in)|nudge|remind me)\b", re.I)
 NUMBER = re.compile(r"\b(?:number|no\.|nr\.?)\s*(\d+)\b", re.I)
 MON = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+DIGDATE = re.compile(r"(\(\s*)?(?:\b(from|on|of|in)\s+)?(?:the\s+)?(\d{4}-\d{2}-\d{2}|\d{1,2}\s+" + MON + r"|" + MON + r"\s+\d{1,2}|yesterday|today)('s)?(\s*\))?(\s+digest)?", re.I)
+DATE_FOR_ACTION = re.compile(r"\b(until|till|til|by|follow\w*|chase\w*|snooze\w*|park\w*|remind\w*|check back|nudge|defer\w*|revisit)\b[^,;#]*$", re.I)
 DATED = re.compile(r"\s*(?:\(|\b(?:from|on|in)\s+)(?:the\s+)?(\d{4}-\d{2}-\d{2}|\d{1,2}\s+" + MON + r"|" + MON + r"\s+\d{1,2}|yesterday|today)(?:'s)?\)?(?:\s+digest)?", re.I)
 
 def flags(text):
@@ -91,7 +93,9 @@ def find_targets(text, about, accts, queue, ledger):
             hit = [action(a) for a in queue if a["action_id"] == tok]
             if not hit and daily_loop.find_action(tok): hit = [action(daily_loop.find_action(tok), tok[-10:])]
             return hit
-        if re.fullmatch(r"[0-9a-f]{6,16}", tok): return [("message", r["ticket"][:16], f"held message {r['ticket'][:16]} ({r.get('class_key')})") for r in ledger if r["ticket"].startswith(tok)][-1:]
+        if re.fullmatch(r"[0-9a-f]{6,16}", tok):      # a word that only looks like hex ("facade") is a ticket only when the ledger has one
+            hit = [("message", r["ticket"][:16], f"held message {r['ticket'][:16]} ({r.get('class_key')})") for r in ledger if r["ticket"].startswith(tok)][-1:]
+            if hit: return hit
         aid, _ = why.find_account(tok, accts)
         return [("status", aid, accts[aid])] if aid else []
     if about: return one(about), text
@@ -161,7 +165,7 @@ def parse(text, about=None, ctx=None):
     if about and re.search(r"#\d+|^\s*\d+\b", text) and re.search(r"\d+", text).group(0) != str(about).lstrip("#"):
         return {**base, "result": "needs", "need": f"The text names #{re.search(r'[0-9]+', text).group(0)} but it is filed under {about}. Say which one."}
     targets, rest = find_targets(text, about, accts, queue, ledger)
-    if UNDO.search(text): return withdrawal(text, targets, base, queue)
+    if is_undo(rest): return withdrawal(text, targets, base, queue)
     one = [t for t in targets if t[0] == "status"]
     pair = re.match(r"^\s*(.+?)\s+(?:and|is)\s+(.+?)\s+(?:are|is)\s+(?:the\s+)?same\s+(?:customer|account|company|client)(?:\s+as\s+(.+?))?\s*(?:[,;.]\s*keep\s+(.+?))?\s*\.?\s*$", text, re.I)
     if len(one) == 1 and pair and not SEPARATE.search(text):      # a name in another export ('Juniper Mobility S.A.') and one account: rows naming it join the account
@@ -194,18 +198,18 @@ def parse(text, about=None, ctx=None):
         got, neg = decisions(kind, rest)
         if kind == "status" and "agree" in got and len(got) > 1: got = [g for g in got if g != "agree"]      # "red ... the save plan was agreed": the status word is the call
         if kind == "status" and not got and decisions("action", rest)[0]:      # action words on an account: exactly one open action is that one
-            mine = [a for a in queue if a["account_id"] == tid and a.get("state") == "open" and a.get("in_digest")] or [a for a in queue if a["account_id"] == tid and a.get("state") == "open"]
+            mine = [a for a in queue if a["account_id"] == tid and a.get("state") == "open"]      # every open action, in the digest or not: more than one -> ask
             if len(mine) == 1:
                 a0 = mine[0]; kind, tid = "action", a0["action_id"]
-                disp = f"{'#' + str(a0['rank']) + ' in today' + chr(39) + 's digest: ' if a0.get('in_digest') else ''}{a0['account_name']}, '{plain.verb(a0.get('play'), a0)}' ({a0['action_id']}; the only one for this account in today's list)"
+                disp = f"{'#' + str(a0['rank']) + ' in today' + chr(39) + 's digest: ' if a0.get('in_digest') else ''}{a0['account_name']}, '{plain.verb(a0.get('play'), a0)}' ({a0['action_id']}; the account's only open action)"
                 got, neg = decisions(kind, rest)
     if neg and not got: return {**base, "result": "needs", "target": disp, "need": f"'not {', '.join(neg)}' says what it is not, not what it is. Say what you would call it."}
     if len(got) != 1:
         other = [k for k in VOCAB if k != kind and decisions(k, rest)[0]]
         hint = f" The words fit {other[0]} feedback, but {disp} is {'an account' if kind == 'status' else 'an action' if kind == 'action' else 'a held message'}." if other and not got else ""
         if kind == "status" and other and not got:
-            acts = [f"#{a['rank']} {a['action_id']} ({a['play']})" for a in queue if a["account_id"] == tid and a.get("in_digest")]
-            hint += " Which action? " + ("Today's digest has: " + "; ".join(acts) if acts else "It has no action in today's digest.")
+            acts = [("#" + str(a['rank']) + " " if a.get("in_digest") else "") + f"'{plain.verb(a.get('play'), a)}' ({a['action_id']})" for a in queue if a["account_id"] == tid and a.get("state") == "open"]
+            hint += " Which action? " + (f"It has {len(acts)} open: " + "; ".join(acts) if acts else "It has no open action today.")
         if not got and FOLLOW.search(text): hint += " When to chase is clear, but not what you did: say, for example, 'done, chase in 3 days'."
         need = (f"I read more than one decision ({', '.join(got)})." if got else "I found no decision I know.") + hint + " Say one of: " + ", ".join(d for d, _ in VOCAB[kind]) + "."
         return {**base, "result": "needs", "target": disp, "need": need}
@@ -251,6 +255,17 @@ def latest_any(aid=None, kind=None):
         for e in read_jsonl("state/review_ledger.jsonl"): latest[e.get("ticket")] = e
         out += [("message", t[:16], f"your '{e['csm_decision']}' on held message {t[:16]}", e.get("csm_decided_at") or "") for t, e in latest.items() if t and e.get("csm_decision")]
     return sorted(out, key=lambda x: x[3])[-1] if out else None
+
+UNDO_LEAD = re.compile(r"(?:please|pls|actually|sorry|oops|ok(?:ay)?|i want to|i'd like to|can you|could you)?", re.I)
+
+def is_undo(rest):
+    """An undo word counts as undo when it leads the line (names taken out: "Driftwood Heating cancel my red call", "undo that"), or when the line
+    has no status or decision word ("I changed my mind about Driftwood"). "Sandalwood is still red, they want to cancel" is a red call, not an undo."""
+    m = UNDO.search(rest)
+    if not m: return False
+    if UNDO_LEAD.fullmatch(re.sub(r"[^\w' ]+", " ", rest[:m.start()]).strip()): return True
+    plain_rest = rest[:m.start()] + " " + rest[m.end():]
+    return not any(decisions(k, plain_rest)[0] for k in ("status", "action", "message"))
 
 def withdrawal(text, targets, base, queue):
     """'undo', 'cancel my red call', 'take back #3': the latest call on what is named (or the latest of all) is taken back. A status word in the
@@ -309,11 +324,15 @@ def prepare(text, about):
     text = NUMBER.sub(lambda m: "#" + m.group(1), text)
     DIGEST_DAY.pop("day", None)
     if DIGEST_DAY.get("cli"): DIGEST_DAY["day"] = DIGEST_DAY["cli"]
-    m = re.search(r"#\d+" + DATED.pattern, text, re.I)
-    if m:
-        d = _past(m.group(1), today())
+    if not (re.search(r"#\d+|^\s*\d+\b", text) or re.fullmatch(r"#?\d+", str(about or "").strip())): return text
+    for m in DIGDATE.finditer(text):
+        paren, prep, tok, poss, close, dig = m.group(1), m.group(2), m.group(3), m.group(4), m.group(5), m.group(6)
+        named = bool(paren or prep or poss or dig or tok.lower() in ("yesterday", "today"))
+        if not named or DATE_FOR_ACTION.search(text[max(0, m.start() - 60):m.start()]): continue      # "snooze until 5 Jan", "chase on Friday": a date for the action, not the digest
+        d = _past(tok, today())
         DIGEST_DAY["day"] = d or "unknown"
-        text = text[:m.start()] + re.match(r"#\d+", m.group(0)).group(0) + text[m.end():]
+        text = (text[:m.start()] + " " + text[m.end():]).strip()
+        break
     return text
 
 def handle(text, about, dry, ctx, propose=None):

@@ -81,10 +81,23 @@ rc, o = run(FT, "--confirm", pn)
 got = {r["action_id"]: r["csm_decision"] for r in lines(AH)[nh:]}
 check("confirming the proposal records all four", got == {digest[1]["action_id"]: "done", digest[2]["action_id"]: "done", digest[4]["action_id"]: "done", digest[3]["action_id"]: "wrong"}, (got, o))
 rc, o = run(FT, "3 wrong, the drop is seasonal"); check("the same decision again is not counted twice", "Already recorded" in o and len(lines(AH)) == nh + 4, o)
-tj = digest[3]
-rc, o = run(FT, f"I emailed {tj['account_name'].split()[0]}'s admin")
-check("'I emailed <account>' is done on that account's only action in today's digest", lines(AH)[-1]["csm_decision"] == "done" and lines(AH)[-1]["action_id"] == tj["action_id"] and "replaces your earlier call (wrong" in o, o)
-rc, o = run(FT, "undo"); check("'undo' takes back the latest decision and says which", rc == 0 and "Taken back" in o and tj["account_name"] in o and lines(AH)[-1]["csm_decision"] == "withdrawn", o)
+opn = {}
+for a in q:
+    if a["state"] == "open": opn.setdefault(a["account_id"], []).append(a)
+solo = next(v[0] for k, v in sorted(opn.items()) if len(v) == 1 and v[0]["rank"] not in (1, 2, 3, 4))      # not one decided above
+multi = next(v for k, v in sorted(opn.items()) if len(v) > 1)
+rc, o = run(FT, f"I emailed {solo['account_name']}'s admin")
+check("'I emailed <account>' is done on the account's only open action", lines(AH)[-1]["csm_decision"] == "done" and lines(AH)[-1]["action_id"] == solo["action_id"], o)
+nh2 = len(lines(AH))
+rc, o = run(FT, f"I emailed {multi[0]['account_name']}'s admin")
+check("an account with more than one open action (in the digest or not) is asked about, never picked", rc == 1 and "Which action?" in o and f"It has {len(multi)} open" in o and len(lines(AH)) == nh2, o)
+rc, o = run(FT, "undo"); check("'undo' takes back the latest decision and says which", rc == 0 and "Taken back" in o and solo["account_name"] in o and lines(AH)[-1]["csm_decision"] == "withdrawn", o)
+rc, o = run(FT, "3 done"); rc, o = run(FT, "take back #3")
+check("taking back a changed decision brings the earlier one back (#3: wrong, then done, then undo -> wrong)", "counts again: wrong" in o, o)
+n0 = len(lines(SF))
+rc, o = run(FT, "Sandalwood Property Maintenance is still red, they want to cancel", "--dry")
+check("'cancel' inside a sentence with a call in it is not an undo", "-> red" in o and "withdraw" not in o, o)
+rc, o = run(FT, "x", "--about", "facade", "--dry"); check("a word that only looks like hex is not read as a ticket", "held message fac" not in o, o)
 rc, o = run(FT, "take back #1"); check("'take back #1' withdraws #1's decision", lines(AH)[-1]["csm_decision"] == "withdrawn" and lines(AH)[-1]["action_id"] == digest[1]["action_id"], o)
 
 # a digest number is tied to its digest's date
@@ -94,6 +107,10 @@ for s in (["scripts/compute_risk.py", "score"], ["scripts/rank_actions.py"], ["s
 rc, o = run(FT, f"#5 from {D1} done", "--dry", day=D2)
 check("'#5 from <date>' finds #5 of that day's digest, not today's", digest[5]["action_id"] in o and digest[5]["account_name"] in o, o)
 rc, o = run(FT, "#5 done", "--dry", "--digest", D1, day=D2); check("--digest <date> does the same", digest[5]["action_id"] in o, o)
+d1s = f"{int(D1[8:])} " + date.fromisoformat(D1).strftime("%b")
+for t in (f"#5 done ({d1s})", "5 done, from yesterday's digest", "#5 done yesterday", f"5 done from the {D1} digest", f"5 done on {d1s}"):
+    rc, o = run(FT, t, "--dry", day=D2); check(f"the digest date is found anywhere in the line: {t!r}", digest[5]["action_id"] in o, o)
+rc, o = run(FT, "#5 snoozed until 5 Jan", "--dry", day=D2); check("a snooze date is the action's date, not the digest's", digest[5]["action_id"] not in o and "#5 in today's digest" in o and "parked until 5 Jan" in o, o)
 rc, o = run(FT, "#5 from 2020-01-01 done", day=D2); check("a digest date with no record records nothing", rc == 1 and "no digest on record" in o, o)
 rc, o = run(FT, f"#5 from {D1} done", day=D2); check("an earlier day's action can be recorded", rc == 0 and lines(AH)[-1]["action_id"] == digest[5]["action_id"], o)
 

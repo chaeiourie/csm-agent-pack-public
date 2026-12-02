@@ -131,12 +131,15 @@ code = ("import daily_loop as L\n"
         "rows=[{'date':'2026-11-14','account_id':'A','trigger_id':'R-01','csm_decision':'done','action_id':'act-A-R-01-2026-11-14','folded':[{'action_id':'act-A-R-02-2026-11-14','trigger_id':'R-02'}]}]\n"
         "d=L.latest(rows); print(sorted(k[1] for k in d)); print(d[('A','R-02')].get('via_lead'))\n"
         "rows.append({'date':'2026-11-15','account_id':'A','trigger_id':'R-01','csm_decision':'withdrawn','action_id':'act-A-R-01-2026-11-14','folded':[{'trigger_id':'R-02'}]}); print(len(L.latest(rows)))\n"
+        "w=[{'date':'2026-11-14','account_id':'B','trigger_id':'A-01','csm_decision':'done','action_id':'x'},{'date':'2026-11-14','account_id':'B','trigger_id':'A-01','csm_decision':'wrong','action_id':'x'},{'date':'2026-11-14','account_id':'B','trigger_id':'A-01','csm_decision':'withdrawn','action_id':'x'}]\n"
+        "print(L.latest(w)[('B','A-01')]['csm_decision'], L.latest_by_action(w)['x']['csm_decision'])\n"
         "import datetime as dt; t=dt.date(2026,11,14)\n"
         "print(L.when('snooze until January', t)[0], L.when('chase in 3 days', t)[0], L.when('park for 2 weeks', t)[0], L.when('until 5 Jan', t)[0], L.when('follow up friday', t)[0])\n")
 r = subprocess.run([sys.executable, "-c", code], cwd=tmp / "scripts", capture_output=True, text=True, env=env); o = r.stdout.splitlines()
 check("a decision on a lead also covers its folded actions", o[:2] == ["['R-01', 'R-02']", "act-A-R-01-2026-11-14"], r.stdout + r.stderr)
 check("withdrawing the lead's decision reopens the folded ones too", o[2:3] == ["0"], o)
-check("the script, not the model, works out dates from the CSM's words", o[3:4] == ["2027-01-01 2026-11-17 2026-11-28 2027-01-05 2026-11-20"], o)
+check("withdrawing drops only the withdrawn decision: the one before counts again", o[3:4] == ["done done"], o)
+check("the script, not the model, works out dates from the CSM's words", o[4:5] == ["2027-01-01 2026-11-17 2026-11-28 2027-01-05 2026-11-20"], o)
 
 # accounts that leave: named once, register rows kept
 rc, o = run("scripts/risk_register.py", day=D16)

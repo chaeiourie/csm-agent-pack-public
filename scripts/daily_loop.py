@@ -47,28 +47,33 @@ def history():
 
 def latest(rows=None, upto=None):
     """{(account id, trigger id): the row that counts}. A row on a lead covers its folded actions (marked via_lead); a later row on the
-    folded action itself replaces that. A withdrawn row removes what it took back."""
-    out = {}
+    folded action itself replaces that. A withdrawn row takes back only the decision it names (the newest one on that key): the decision
+    before it, if there is one, counts again. The rows are replayed per key, oldest first."""
+    stack = {}
     for r in rows if rows is not None else history():
         if upto and rec_date(r) > upto: continue
         if not r.get("account_id") or not r.get("trigger_id"): continue
         keys = [((r["account_id"], r["trigger_id"]), r)] + [((r["account_id"], f["trigger_id"]), {**r, "trigger_id": f["trigger_id"], "action_id": f.get("action_id"), "via_lead": r.get("action_id")})
                                                                for f in r.get("folded") or [] if f.get("trigger_id")]
         for k, row in keys:
-            if r.get("csm_decision") == "withdrawn": out.pop(k, None)
-            else: out[k] = row
-    return out
+            st = stack.setdefault(k, [])
+            if r.get("csm_decision") == "withdrawn":
+                if st: st.pop()
+            else: st.append(row)
+    return {k: st[-1] for k, st in stack.items() if st}
 
 
 def latest_by_action(rows=None):
-    """{action id: the row that counts for that exact action}, withdrawals applied."""
-    out = {}
+    """{action id: the row that counts for that exact action}. A withdrawn row takes back only the newest decision; the one before counts again."""
+    stack = {}
     for r in rows if rows is not None else history():
         a = r.get("action_id")
         if not a: continue
-        if r.get("csm_decision") == "withdrawn": out.pop(a, None)
-        else: out[a] = r
-    return out
+        st = stack.setdefault(a, [])
+        if r.get("csm_decision") == "withdrawn":
+            if st: st.pop()
+        else: st.append(r)
+    return {a: st[-1] for a, st in stack.items() if st}
 
 
 def evidence_keys(evidence):
