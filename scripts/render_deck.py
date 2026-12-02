@@ -50,10 +50,14 @@ LIMITS = {"bullets": 4, "bullet_words": 25, "appendix_bullets": 6, "agenda_items
           "cell_words": 15, "kpis": 4, "kpi_label_words": 12, "kpi_value_words": 6, "kpi_note_words": 15}
 
 # ---- what a customer slide may show, and how big text must be to read when projected (WI-34)
-NOT_AVAILABLE = re.compile(r"\bnot available\b|\bn/a\b", re.I)
+NOT_AVAILABLE = re.compile(r"\bnot (?:yet )?available\b|\bunavailable\b|\bn/a\b|\bTBD\b", re.I)
 # a plan status quoted without its reading (the figure it rests on): "On track", "recorded as complete", "status: at risk"
 PLAN_STATUS = re.compile(r"\bon[- ]track\b|\boff[- ]track\b|\bat risk\b|\b(?:status|recorded as|marked as|is|as)\W+(?:behind|ahead|complete(?:d)?)\b", re.I)
-READING = re.compile(r"\breadings?\b|\bmeasured\b|\bas of\b[^.]*\d", re.I)
+READING_WORD = re.compile(r"\breadings?\b|\bmeasured\b", re.I)
+_NOT_A_FIGURE = re.compile(r"\b20\d\d\b|\bQ[1-4]\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+\d{1,2}\b", re.I)
+def has_reading(t):
+    """A status carries its reading when the line says 'reading' or 'measured', or holds a figure of its own (12 sites, 4 points, 87%). A bare year, quarter or date is not a figure: 'as of Q3' alone is no reading."""
+    return bool(READING_WORD.search(t) or re.search(r"\d", _NOT_A_FIGURE.sub(" ", t)))
 MIN_PT = {"body": 20, "body_beside_chart": 16, "caption": 14, "footer": 12, "table": 16, "kpi_note": 14, "kpi_label": 16}    # smallest sizes the renderer writes; tests/test_deck_layout.py measures them
 KPI_VALUE_PT = (40, 20)                                                     # start size and the smallest the value is shrunk to
 INTERNAL_BANNER = "INTERNAL - CSM COPY - DO NOT SEND TO THE CUSTOMER"
@@ -106,8 +110,12 @@ def customer_slide_problems(spec):
         if hit: out.append(f"slide {n}: a customer slide says 'not available' ({hit[:60]!r}): that gap is for the CSM, so move it to an appendix slide or the notes, or turn the slide into a question for the customer")
         units = [t for t in texts if t not in cells] + [" ".join(map(str, r)) for r in tb.get("rows") or [] if isinstance(r, list)] \
               + [" ".join(str(k.get(x) or "") for x in ("label", "value", "note")) for k in s.get("kpis") or []]
-        bad = next((t for t in units if PLAN_STATUS.search(t) and not READING.search(t)), None)
-        if bad: out.append(f"slide {n}: a plan status is shown with no reading ({bad[:60]!r}): say the reading it rests on (the word 'reading' or 'as of' and a date or figure), or that no reading is on file yet")
+        for k in s.get("kpis") or []:
+            lab = " ".join(str(k.get(x) or "") for x in ("label", "value", "note"))
+            if re.search(r"\bdue\b|\bby (?:\d|end of)", lab, re.I) and not re.search(r"\btarget|\bgoal\b|\bmeasured\b|\breading\b", lab, re.I):
+                out.append(f"slide {n}: a KPI tile with a due date ({lab[:60]!r}) reads like a result: label it as a target (the word 'target') or give the measured reading")
+        bad = next((t for t in units if PLAN_STATUS.search(t) and not has_reading(t) and not t.rstrip().endswith("?")), None)      # a question to the customer is not a status
+        if bad: out.append(f"slide {n}: a plan status is shown with no reading ({bad[:60]!r}): say the reading it rests on (a figure in the same line, or the word 'reading'), or that no reading is on file yet")
     return out
 
 def load_kinds(path=None):

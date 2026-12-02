@@ -51,7 +51,7 @@ A deck is two to four slides that let the customer see, weigh or show something 
 8. A deck is never sent automatically. Any message carrying one is held for the CSM.
 
 The three most likely mistakes:
-0. Putting "not available" or a bare plan status ("On track") on a customer slide. A gap goes in an appendix slide or the notes, or becomes a question on the slide; a status carries its dated reading (check K13). Percentage charts use a unit of "%" and the renderer caps the axis at 100.
+0. Putting "not available" or a bare plan status ("On track") on a customer slide. A gap goes in an appendix slide or the notes, or becomes a question on the slide; a status carries its dated reading (check K13). Percentage charts use a unit of "%" and the renderer caps the axis at 100. The rule is conservative and unsure cases are refused: "unavailable", "not yet available", "TBD" and "n/a" count as not available; a status line (on track, at risk, complete) passes when it holds a figure of its own ("complete across all 12 sites", "4 points ahead of the 2026 target") or the word "reading" or "measured"; a bare year, quarter or date ("as of Q3") is not a reading; a line that ends in a question is not a status; a KPI tile with a due date must say "target" (or give the measured reading) so a goal never reads as a result.
 1. Building a deck because one was possible. If an email carries it, no deck.
 2. A slide count in the plan or email that differs from the deck.
 3. A number on a slide with no fact id behind it.

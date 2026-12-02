@@ -38,7 +38,16 @@ st = lambda t: probs({"type": "content", "heading": "Your onboarding outcome and
 check("'Status in our records: On Track' with no reading is refused", bool(st("Status in our records: On Track")), st("Status in our records: On Track"))
 check("a status with its reading passes", st("On track: 90 of 100 starters activated, reading of 13 November 2026") == [])
 check("a status that says no reading is on file passes", st("Status in our records: On Track, with no dated reading on file") == [])
+check("a question to the customer about what is at risk is not a status and passes", st("Which of these outcomes do you see as at risk?") == [], st("Which of these outcomes do you see as at risk?"))
 check("a plan status in a heading is refused too", bool(probs({"type": "content", "heading": "The new-starter objective is on track against target", "bullets": ["x"], "evidence": []})))
+check("a KPI tile with a due date and no 'target' reads like a result and is refused", bool(probs(kpi({"label": "Crew scheduling", "value": "100%", "note": "Due 31 August 2026"}))))
+check("...and passes once it says target", probs(kpi({"label": "Crew scheduling: target", "value": "100%", "note": "Due 31 August 2026"})) == [])
+for w in ("unavailable", "not yet available", "TBD", "n/a"):
+    check(f"'{w}' on a customer slide is refused", bool(probs({"type": "content", "heading": "Your team set three outcomes", "bullets": [f"Owner: {w}"], "evidence": []})))
+check("a plain fact with its own figure is not a bare status ('complete across all 12 sites')", st("Rollout is complete across all 12 sites") == [])
+check("...nor 'ahead of the 2026 target by 4 points'", st("Activation is ahead of the 2026 target by 4 points") == [])
+check("'as of Q3' alone is not a reading", bool(st("On track as of Q3")) and bool(st("On track as of 2026")))
+check("a question to the customer is not a status", st("Is the onboarding outcome still on track?") == [])
 tb = {"type": "table", "heading": "Each outcome has a state we can discuss", "table": {"columns": ["Outcome", "State"], "rows": [["Onboarding", "on track"]]}, "evidence": []}
 check("a table row with a bare status is refused", bool(probs(tb)))
 tb2 = copy.deepcopy(tb); tb2["table"]["rows"] = [["Onboarding", "on track, reading 90% on 13 November 2026"]]
@@ -156,6 +165,7 @@ check("without a fact sheet deck_checks says so instead of guessing", "no fact s
 # ---- skills and commands: the drafter hands the verifier to the orchestrator; a thin QBR is built, not refused
 rd = lambda p: (ROOT / p).read_text(encoding="utf-8")
 check("the leave-behind skill and the drafter say 'needs verifier' and never claim a verdict", "needs verifier" in rd(".claude/skills/leave-behind/SKILL.md") and "needs verifier" in rd(".claude/agents/engagement-drafter.md"))
+check("the drafter prompt names the INTERNAL copy and asks for 'needs verifier' for every deck path, not only leave-behinds", "<slug>-INTERNAL.csm.pptx" in rd(".claude/agents/engagement-drafter.md") and "for every deck\n    path you write" in rd(".claude/agents/engagement-drafter.md") and "<slug>.csm.pptx" not in rd(".claude/agents/engagement-drafter.md"))
 check("the leave-behind command runs the verifier itself when the drafter says it needs one", "needs verifier" in rd(".claude/commands/leave-behind.md") and "evidence-verifier" in rd(".claude/commands/leave-behind.md"))
 check("the review skill builds a minimum eight-slide deck with open-question slides for a healthy account (W-12)", "open-question" in rd(".claude/skills/qbr-builder/SKILL.md") and "is not a reason to refuse" in rd(".claude/skills/qbr-builder/SKILL.md"))
 check("every published sample deck passes K13", all(not R.customer_slide_problems(json.loads(p.read_text(encoding="utf-8"))) for r in ("docs/samples", "showcase") for p in (ROOT / r).rglob("*.deck.json")))
