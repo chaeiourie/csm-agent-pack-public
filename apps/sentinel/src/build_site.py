@@ -58,6 +58,14 @@ table{border-collapse:separate;border-spacing:0;width:100%;border:1px solid var(
 th{background:var(--chip);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 td,th{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}tr:last-child td{border-bottom:0}
 .note{border-left:4px solid var(--turq);border-radius:0 12px 12px 0;padding:8px 14px;background:var(--card)}
+.vendor{margin:0 0 2px}.card h3{margin:.1em 0 .4em}.do{margin:.5em 0}.button{display:inline-block;padding:12px 20px;border-radius:999px;background:var(--band);color:#fff;text-decoration:none;font-weight:700}
+details{margin:.4em 0}summary{cursor:pointer;color:var(--accent);padding:4px 0;min-height:24px}
+.stale{border-left:4px solid var(--neg);background:var(--card);padding:8px 14px;border-radius:0 12px 12px 0;font-weight:600}
+.top ul{margin:.3em 0;padding-left:1.2em}.top .plain{margin:0 0 .3em;padding:0;border:0;font-size:1.1rem}.jump{font-size:.9rem}
+.scroll{overflow-x:auto}.scroll:focus-visible{outline:2px solid var(--turq);outline-offset:2px}
+nav .brand{font-weight:800;color:#fff;margin-right:6px}
+footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--line);font-size:.9rem;color:var(--muted)}
+@media (max-width:640px){nav{flex-wrap:wrap;height:auto;min-height:64px;padding:6px 0}nav::before{display:none}nav a{padding:10px 12px}}
 /*end-stuey-look*/
 """
 
@@ -86,11 +94,23 @@ def nav_months(up: str) -> str:
 ICON_LINK = '<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-4%20-4%20288%20240%22%3E%3Cstyle%3E%40media%20%28prefers-color-scheme%3Adark%29%7B.k%7Bfill%3A%23fff%7D%7D%3C%2Fstyle%3E%3Cdefs%3E%3CclipPath%20id%3D%22s%22%3E%3Cpath%20d%3D%22M172%203C205%203%20242%2022%20245%2078C247%20128%20228%20170%20195%20200C166%20228%20126%20232%2092%20218C52%20204%2018%20188%204%20173C3%20168%207%20165%2014%20163C48%20156%2086%20142%20100%20105C104%2092%2099%2070%20106%2048C116%2018%20141%203%20172%203Z%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3Cpath%20class%3D%22k%22%20d%3D%22M172%203C205%203%20242%2022%20245%2078C247%20128%20228%20170%20195%20200C166%20228%20126%20232%2092%20218C52%20204%2018%20188%204%20173C3%20168%207%20165%2014%20163C48%20156%2086%20142%20100%20105C104%2092%2099%2070%20106%2048C116%2018%20141%203%20172%203Z%22%20fill%3D%22%231F2130%22%2F%3E%3Cg%20clip-path%3D%22url%28%23s%29%22%3E%3Ccircle%20cx%3D%22234%22%20cy%3D%22216%22%20r%3D%2282%22%20fill%3D%22%23E1CCB1%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M65%20158L106%20101C128%20100%20142%20118%20139%20136C136%20158%20100%20175%2065%20158Z%22%20fill%3D%22%2306ACD3%22%2F%3E%3Cpath%20d%3D%22M236%2042L275%2054C278%2056%20277%2059%20274%2061L244%2079Z%22%20fill%3D%22%23E1CCB1%22%2F%3E%3Ccircle%20cx%3D%22190%22%20cy%3D%2258%22%20r%3D%2214%22%20fill%3D%22%2306ACD3%22%2F%3E%3C%2Fsvg%3E" type="image/svg+xml">'
 
 
+PRODUCT = "Stuey"
+
+STALE_JS = ("<script>(function(){var el=document.getElementById('stale');if(!el)return;var w=new Date(el.getAttribute('data-week')+'T00:00:00Z');"
+            "var days=Math.floor((Date.now()-w.getTime())/86400000);var m=['January','February','March','April','May','June','July','August','September','October','November','December'];"
+            "var d=w.getUTCDate()+' '+m[w.getUTCMonth()]+' '+w.getUTCFullYear();"
+            "if(days>=7){var n=Math.floor(days/7);el.textContent='Out of date: this brief is for the week of '+d+', '+n+' week'+(n===1?'':'s')+' ago. Do not treat it as this week\\'s market.';el.hidden=false;}"
+            "else if(days<-3){el.textContent='This brief is dated for the week of '+d+', which has not started yet. Check its date before you use it.';el.hidden=false;}})();</script>")
+
+
 def page(title: str, body: str, depth: int) -> str:
     up = "../" * depth
     return (f"<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
-            f"<meta name=\"robots\" content=\"noindex\">{ICON_LINK}<title>{e(title)}</title><link rel=\"stylesheet\" href=\"{up}assets/site.css\"></head>"
-            f"<body><main><nav><a href=\"{up}index.html\">Latest</a>{nav_months(up)}</nav>\n{body}\n</main></body></html>\n")
+            f"<meta name=\"robots\" content=\"noindex\">{ICON_LINK}<title>{e(title)} \u00b7 {PRODUCT}</title><link rel=\"stylesheet\" href=\"{up}assets/site.css\"></head>"
+            f"<body><main><nav aria-label=\"{PRODUCT} market brief\"><a class=\"brand\" href=\"{up}index.html\">{PRODUCT}</a><a href=\"{up}index.html\">Latest brief</a>{nav_months(up)}"
+            f"<a href=\"{up}../board.html\">Back to the board</a></nav>\n{body}\n"
+            f"<footer><p><strong>{PRODUCT}</strong> market brief. Generated from public sources and checked against them: open the links before you rely on a line. "
+            f"It knows nothing about your customers.</p><p><a href=\"{up}index.html\">Latest brief</a> \u00b7 <a href=\"{up}../board.html\">Back to the board</a></p></footer></main>{STALE_JS}</body></html>\n")
 
 
 def _sources(src) -> str:
@@ -100,13 +120,42 @@ def _sources(src) -> str:
     return "<p class=\"src\">Sources: " + " ".join(f"<a href=\"{e(u)}\">[{e(k)}]</a>" for k, u in items) + "</p>"
 
 
-def _guidance(row: dict) -> str:
-    fs = row.get("field_sources") or {}
-    label_ = {"model": "model text, checked against its sources", "template": "template text (no model wrote this line)"}
+def _wording_note(w: dict) -> str:
+    """The provenance of the wording, said once for the whole page: how many guidance fields a model wrote and how many are template text."""
+    model = tmpl = 0
+    for row in (w.get("cards") or []) + (w.get("risks") or []) + (w.get("wins") or []):
+        fs = row.get("field_sources") or {}
+        for f in ("why_it_matters", "talk_track", "customer_question", "next_step"):
+            if row.get(f):
+                if fs.get(f) == "model":
+                    model += 1
+                else:
+                    tmpl += 1
+    if not model and not tmpl:
+        return ""
+    if not model:
+        return "The wording on this page comes from templates built from each item's own facts; no model wrote it this week."
+    return f"{model} of {model + tmpl} guidance lines were written by a model and checked against their sources; the rest are templates built from each item's own facts."
+
+
+def _is_model(row: dict, f: str) -> bool:
+    return (row.get("field_sources") or {}).get(f) == "model"
+
+
+def _guidance(row: dict, compact: bool = False) -> str:
+    """One 'Do this' line in view (inside the collapsed block when compact); the rest in a collapsed block. Template text that only restates the heading is left out."""
     out = []
-    for f, name in (("why_it_matters", "Why it matters"), ("talk_track", "Talk track"), ("customer_question", "Ask the customer"), ("next_step", "Next step")):
+    inner = []
+    if row.get("next_step"):
+        do = f"<p class=\"do\"><strong>Do this:</strong> {e(row['next_step'])}</p>"
+        (inner if compact else out).append(do)
+    if row.get("why_it_matters") and _is_model(row, "why_it_matters"):
+        inner.append(f"<p><strong>Why it matters:</strong> {e(row['why_it_matters'])}</p>")
+    for f, name in (("talk_track", "Talk track"), ("customer_question", "Ask the customer")):
         if row.get(f):
-            out.append(f"<p><strong>{name}:</strong> {e(row[f])} <span class=\"muted\">({label_.get(fs.get(f), 'template text')})</span></p>")
+            inner.append(f"<p><strong>{name}:</strong> {e(row[f])}</p>")
+    if inner:
+        out.append(f"<details><summary>{'Do this, talk track and question' if compact else 'Talk track and question for the customer'}</summary>" + "".join(inner) + "</details>")
     return "".join(out)
 
 
@@ -123,36 +172,59 @@ def _claim(r: dict) -> str:
             "Never repeat it to a customer as fact.</p>")
 
 
+def _item_card(r: dict) -> str:
+    return (f"<div class=\"card\"><p class=\"vendor\"><span class=\"chip\">{e(r['vendor'])}</span></p><h3><a href=\"{e(r['link'])}\">{e(r['title'])}</a>{_dated(r)}</h3>"
+            f"{_claim(r)}<p>{e(r['line'])}</p>{_guidance(r)}</div>")
+
+
+def _plain_model(m: dict) -> str:
+    if (m or {}).get("status") == "ok":
+        return "Wording written by a model and checked against the sources."
+    return "Not run this week: the wording model was off, so the wording comes from templates."
+
+
 def week_body(w: dict) -> str:
     off = set(w.get("sections_off") or [])
+    risks, wins = w.get("risks") or [], w.get("wins") or []
     b = [f"<h1>{e(w.get('label') or label(w['week']))}</h1>",
-         f"<p class=\"muted\">The {e(w.get('company'))} market brief. Built {e(str(w.get('built_at') or '')[:10])}. It knows nothing about customers: match it to your accounts yourself.</p>"]
+         f"<p id=\"stale\" class=\"stale\" role=\"note\" data-week=\"{e(w.get('week'))}\" hidden></p>",
+         f"<p class=\"muted\">The {e(w.get('company'))} market brief, built {e(str(w.get('built_at') or '')[:10])}. It knows nothing about customers: match it to your accounts yourself.</p>"]
+    top = []
+    if w.get("decision"):
+        top.append(f"<li><strong>Decision of the week:</strong> {e(w['decision'])}</li>")
+    if risks and "risks" not in off:
+        top.append(f"<li><strong>Biggest risk:</strong> <a href=\"#risks\">{e(risks[0]['vendor'])}: {e(risks[0]['title'])}</a></li>")
+    if wins and "wins" not in off:
+        top.append(f"<li><strong>Best opening:</strong> <a href=\"#wins\">{e(wins[0]['vendor'])}: {e(wins[0]['title'])}</a></li>")
     if w.get("headline"):
         b.append(f"<p class=\"lead\"><strong>{e(w['headline'])}</strong></p>")
-    if w.get("decision"):
-        b.append(f"<div class=\"note\"><strong>Decision of the week:</strong> {e(w['decision'])}</div>")
+    if top:
+        links = [("risks", "risks", "Risks"), ("wins", "wins", "Openings"), ("vendor_cards", "cards", "Vendors that moved"), ("battlecards", "battlecards", "Battlecards"), ("feed_health", "feeds", "Sources checked")]
+        jump = " &middot; ".join(f"<a href=\"#{a}\">{t}</a>" for k, a, t in links if k not in off)
+        b.append("<div class=\"note top\"><h2 class=\"plain\">Top of the week</h2><ul>" + "".join(top) + f"</ul><p class=\"jump\">Jump to: {jump}</p></div>")
     if w.get("summary"):
         b.append(f"<p>{e(w['summary'])}</p>")
     if "risks" not in off:
-        b.append(f"<h2 id=\"risks\">Top risks, last 30 days ({len(w.get('risks') or [])})</h2>")
-        b += [f"<div class=\"card\"><h3>{e(r['vendor'])}: <a href=\"{e(r['link'])}\">{e(r['title'])}</a>{_dated(r)}</h3><p>{e(r['line'])}</p>{_claim(r)}{_guidance(r)}</div>" for r in w.get("risks") or []] or ["<p class=\"muted\">No risk item in the last 30 days.</p>"]
+        b.append(f"<h2 id=\"risks\">Risks, last 30 days ({len(risks)})</h2>")
+        b += [_item_card(r) for r in risks] or ["<p class=\"muted\">No risk item in the last 30 days.</p>"]
     if "wins" not in off:
-        b.append(f"<h2 id=\"wins\">Top openings, last 30 days ({len(w.get('wins') or [])})</h2>")
-        b += [f"<div class=\"card\"><h3>{e(r['vendor'])}: <a href=\"{e(r['link'])}\">{e(r['title'])}</a>{_dated(r)}</h3><p>{e(r['line'])}</p>{_claim(r)}{_guidance(r)}</div>" for r in w.get("wins") or []] or ["<p class=\"muted\">No opening in the last 30 days.</p>"]
+        b.append(f"<h2 id=\"wins\">Openings, last 30 days ({len(wins)})</h2>")
+        b += [_item_card(r) for r in wins] or ["<p class=\"muted\">No opening in the last 30 days.</p>"]
     if w.get("incidents"):
         b.append(f"<h2 id=\"incidents\">Internal context: incidents and regulatory matters ({len(w['incidents'])})</h2>"
                  "<p class=\"note\">A vendor's own breach, outage, vulnerability or regulatory action. For your awareness only: never a talking point, "
                  "a customer question or a risk on your accounts.</p>")
-        b += [f"<div class=\"card\"><h3>{e(r['vendor'])}: <a href=\"{e(r['link'])}\">{e(r['title'])}</a>{_dated(r)}</h3><p>{e(r['line'])}</p>{_guidance(r)}</div>" for r in w["incidents"]]
+        b += [_item_card(r) for r in w["incidents"]]
     if "vendor_cards" not in off:
         b.append(f"<h2 id=\"cards\">Vendors that moved this week ({len(w.get('cards') or [])})</h2>")
+        shown = {(r["vendor"], r["title"]): sec for sec, rows in (("risks", risks if "risks" not in off else []), ("wins", wins if "wins" not in off else [])) for r in rows}
         for c in w.get("cards") or []:
-            tests = "".join(f"<span class=\"chip\">{e(t)}: {e(TEST_WORD.get(t, ''))}</span>" for t in c.get("tests") or [])
+            tests = "".join(f"<span class=\"chip\">{e(TEST_WORD.get(t, t))}</span>" for t in c.get("tests") or [])
             mods = ", ".join(c.get("modules") or []) or "none named"
             via = f" <span class=\"muted\">(reported by {e(c['reported_by'])})</span>" if c.get("reported_by") else ""
-            b.append(f"<div class=\"card\"><h3>{e(c['vendor'])}: <a href=\"{e(c['link'])}\">{e(c['title'])}</a>{via}{_dated(c)}</h3>{_claim(c)}"
-                     f"<p><span class=\"p-{e(c.get('priority'))}\">{e(c.get('priority'))} priority</span> (score {e(c.get('score'))}); products: {e(mods)}; {tests}</p>"
-                     f"{_guidance(c)}" + ("<ul>" + "".join(f"<li>{e(x)}</li>" for x in c.get("counter_arguments") or []) + "</ul>" if c.get("counter_arguments") else "")
+            b.append(f"<div class=\"card\"><p class=\"vendor\"><span class=\"chip\">{e(c['vendor'])}</span></p><h3><a href=\"{e(c['link'])}\">{e(c['title'])}</a>{via}{_dated(c)}</h3>{_claim(c)}"
+                     f"<p class=\"meta\"><span class=\"p-{e(c.get('priority'))}\">{e(str(c.get('priority')).capitalize())} priority</span>. Affects: {e(mods)}. {tests}</p>"
+                     + (f"<p class=\"muted\">The talk track and next step for this item are under <a href=\"#{shown[(c['vendor'], c['title'])]}\">{'Risks' if shown[(c['vendor'], c['title'])] == 'risks' else 'Openings'}</a>.</p>" if (c["vendor"], c["title"]) in shown else _guidance(c, True)) + ("<details><summary>Counter-arguments</summary><ul>" + "".join(f"<li>{e(x)}</li>" for x in c.get("counter_arguments") or []) + "</ul></details>" if c.get("counter_arguments") else "")
                      + _sources(c.get("sources")) + "</div>")
         if not w.get("cards"):
             st_ = w.get("stats") or {}
@@ -172,8 +244,8 @@ def week_body(w: dict) -> str:
         b.append("<h2 id=\"battlecards\">Battlecards</h2>")
         for bc in w.get("battlecards") or []:
             titles = bc.get("source_titles") or {}
-            b.append(f"<div class=\"card\"><h3>Answering {e(bc['vendor'])}</h3><ul>" + "".join(f"<li>{e(l)}</li>" for l in bc.get("lines") or []) + "</ul>"
-                     + "<p class=\"src\">From your own pages: " + " ".join(f"<a href=\"{e(u)}\">[{e(k)}] {e(titles.get(k, ''))}</a>" for k, u in (bc.get("sources") or {}).items()) + "</p></div>")
+            b.append(f"<div class=\"card\"><details><summary><strong>Answering {e(bc['vendor'])}</strong></summary><ul>" + "".join(f"<li>{e(l)}</li>" for l in bc.get("lines") or []) + "</ul></details>"
+                     + "<p class=\"src\">From your own pages: " + " ".join(f"<a href=\"{e(u)}\">{e(titles.get(k) or 'Source ' + str(k))}</a>" for k, u in (bc.get("sources") or {}).items()) + "</p></div>")
         if w.get("battlecards_note"):
             b.append(f"<p class=\"note\">{e(w['battlecards_note'])}</p>")
     wow = w.get("week_over_week") or {}
@@ -185,20 +257,21 @@ def week_body(w: dict) -> str:
                      f"Moved then and quiet now: {e(', '.join(wow.get('quiet_again') or []) or 'none')}.</p>")
     f = w.get("feeds") or {}
     if "feed_health" not in off and f:
-        rows = "".join(f"<tr><td>{e(p.get('name', k))}</td><td>{e(p['live'])} of {e(p['feeds'])} feeds live</td><td>{'watched' if p['status'] == 'watched' else ('<strong>not watched</strong>: no feed was added for this category yet' if not p['feeds'] else '<strong>not watched</strong>: its feeds returned no items')}</td></tr>"
+        rows = "".join(f"<tr><td>{e(p.get('name', k))}</td><td>{e(p['live'])} of {e(p['feeds'])} sources answering</td><td>{'watched' if p['status'] == 'watched' else ('<strong>not watched</strong>: no source was added for this area yet' if not p['feeds'] else '<strong>not watched</strong>: its sources returned no items')}</td></tr>"
                        for k, p in (f.get("pillars") or {}).items())
-        b.append(f"<h2 id=\"feeds\">Feed health</h2><table><tr><th>Pillar</th><th>Feeds</th><th>Status</th></tr>{rows}</table>"
-                 f"<p class=\"muted\">Feeds with no items: {e(', '.join(f.get('empty') or []) or 'none')}. Unreachable: {e(', '.join(f.get('unreachable') or []) or 'none')}. Went empty since the last sweep: {e(', '.join(f.get('went_empty') or []) or 'none')}."
+        b.append(f"<h2 id=\"feeds\">Sources checked</h2><div class=\"scroll\" role=\"region\" aria-label=\"Sources checked by area\" tabindex=\"0\"><table><tr><th>Area</th><th>Sources</th><th>Status</th></tr>{rows}</table></div>"
+                 f"<p class=\"muted\">Sources with no items: {e(', '.join(f.get('empty') or []) or 'none')}. Unreachable: {e(', '.join(f.get('unreachable') or []) or 'none')}. Went empty since the last check: {e(', '.join(f.get('went_empty') or []) or 'none')}."
                  + (f" Quiet, probably inactive (newest item older than 90 days): {e(', '.join(f['quiet']))}." if f.get("quiet") else "") + "</p>")
         if f.get("not_watched_yet"):
-            b.append(f"<p class=\"note\"><strong>Not watched yet</strong> (no feed has been confirmed for them): {e(', '.join(f['not_watched_yet']))}. "
-                     "The brief carries nothing about these until a feed is added to config/market.json.</p>")
+            b.append(f"<p class=\"note\"><strong>Not watched yet</strong> (no source has been confirmed for them): {e(', '.join(f['not_watched_yet']))}. "
+                     "The brief carries nothing about these until a source is added in the brief settings.</p>")
         if f.get("not_read"):
-            b.append(f"<p class=\"note\"><strong>Not read this week</strong> ({e(f.get('not_read_reason') or 'no feed was read')}): {e(', '.join(f['not_read']))}.</p>")
+            b.append(f"<p class=\"note\"><strong>Not read this week</strong> ({e(f.get('not_read_reason') or 'no source was read')}): {e(', '.join(f['not_read']))}.</p>")
     m = w.get("model") or {}
     s = w.get("stats") or {}
-    b.append(f"<h2 id=\"how\">How this brief was generated</h2><p>The sweep read {e(s.get('feeds_ok'))} of {e(s.get('feeds_polled'))} feeds and scanned {e(s.get('items_scanned'))} items. "
-             f"Each item was scored on four tests (replace, reduce, conflict, grow) from config/market.json. Model step: {e(m.get('status'))}.</p>")
+    note = _wording_note(w)
+    b.append(f"<h2 id=\"how\">How this brief was made</h2><p>Checked {e(s.get('feeds_ok'))} of {e(s.get('feeds_polled'))} sources; {e(s.get('items_scanned'))} news items read. "
+             f"Each item was scored on whether it could replace, shrink, clash with or add to what a customer uses. {e(_plain_model(m))}</p>" + (f"<p class=\"muted\">{e(note)}</p>" if note else ""))
     return "\n".join(b)
 
 
@@ -271,7 +344,7 @@ def main(argv=None) -> int:
     (site / "assets").mkdir(parents=True)
     (site / "assets" / "site.css").write_text(CSS, encoding="utf-8")
     (site / "robots.txt").write_text("User-agent: *\nDisallow: /\n", encoding="utf-8")
-    (site / "404.html").write_text(page("Not found", "<h1>Not found</h1><p>This page does not exist. <a href=\"index.html\">The latest week</a>.</p>", 0), encoding="utf-8")
+    (site / "404.html").write_text(page("Not found", "<h1>Not found</h1><p>This page does not exist. <a href=\"index.html\">Go to the latest brief</a>.</p>", 0), encoding="utf-8")
     months: dict[str, list[dict]] = {}
     for d in weeks:
         s = slug(d["week"]); months.setdefault(s.rsplit("/", 1)[0], []).append(d)
@@ -290,9 +363,11 @@ def main(argv=None) -> int:
         (site / "months.html").write_text(page("Months", f"<h1>Months</h1><ul>{mrows}</ul>", 0), encoding="utf-8")
     latest = weeks[0] if weeks else w
     cards = "".join(f"<li><strong>{e(c['vendor'])}</strong> ({e(c.get('priority'))}): {e(c['title'])}</li>" for c in latest.get("cards") or [])
-    allw = "".join(f"<li><a href=\"{e(i['page'])}\">{e(i['label'])}</a></li>" for i in index)
+    allw = "".join(f"<li><a href=\"{e(i['page'])}\">{e(i['label'])}</a>: {i['cards']} vendor{'s' if i['cards'] != 1 else ''} moved" + (f". {e(i['headline'])}" if i.get("headline") else "") + "</li>" for i in index)
     (site / "index.html").write_text(page(f"{latest.get('company', '')} market brief", (
-        f"<h1>{e(latest.get('company', ''))} market brief</h1><p class=\"muted\">Latest: <a href=\"{e(slug(latest['week']))}.html\">{e(latest.get('label'))}</a></p>"
+        f"<h1>Latest brief: {e(latest.get('label') or label(latest['week']))}</h1><p><a class=\"button\" href=\"{e(slug(latest['week']))}.html\">Open the latest brief</a></p>"
+        f"<p id=\"stale\" class=\"stale\" role=\"note\" data-week=\"{e(latest['week'])}\" hidden></p>"
+        f"<p class=\"muted\">The {e(latest.get('company', ''))} market brief.</p>"
         + (f"<p class=\"lead\"><strong>{e(latest['headline'])}</strong></p>" if latest.get("headline") else "")
         + f"<h2>Vendors that moved</h2><ul>{cards or '<li>none this week</li>'}</ul><h2>Every week</h2><ul>{allw}</ul>"), 0), encoding="utf-8")
     (STATE / "build_log.json").write_text(json.dumps({"built_at": datetime.now(timezone.utc).isoformat(), "week": a.week, "reason": a.reason,

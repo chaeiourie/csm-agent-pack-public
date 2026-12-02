@@ -453,3 +453,9 @@ section + section { border-top: 0; }
 :root[data-theme="dark"] .hero-band { background: #171925; }
 :root[data-theme="dark"] #halves, :root[data-theme="dark"] #demo { background: #232638; }
 @media (max-width: 860px) { .hero-band .wrap { display: block; } .peek { margin-top: 28px; } }
+
+/* WI-53 */
+.small, .small i, .muted i { overflow-wrap: anywhere; }
+.table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nav a { min-height: 24px; display: inline-block; }
+.foot-links a { padding: 4px 2px; display: inline-block; }

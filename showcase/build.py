@@ -28,6 +28,18 @@ NAV = [("index.html", "Overview"), ("start.html", "Get started"), ("setup.html",
        ("guardrails.html", "Guardrails"), ("improvements.html", "What's new"), ("samples/index.html", "Samples"), ("limits.html", "Honest limits")]
 
 def page(title, body, depth=0, current="", desc="", scripts="", company=""):
+    return fix_tables(_page(title, body, depth, current, desc, scripts, company))
+
+def fix_tables(html):
+    """Every scroll wrapper can be reached and scrolled by keyboard: tabindex=0, role=region and a name taken from the heading above it (WI-53, UI A11Y)."""
+    out, pos = [], 0
+    for m in re.finditer(r'<div class="table-wrap"(?![^>]*tabindex)>', html):
+        heads = re.findall(r"<h[23][^>]*>(.*?)</h[23]>", html[:m.start()], re.S)
+        name = re.sub(r"<[^>]+>|&[a-z]+;", "", heads[-1]).strip() if heads else ""
+        out.append(html[pos:m.start()] + f'<div class="table-wrap" role="region" aria-label="{E((name + ": table") if name else "Table")}" tabindex="0">'); pos = m.end()
+    return "".join(out) + html[pos:]
+
+def _page(title, body, depth=0, current="", desc="", scripts="", company=""):
     root = "../" * depth
     foot_a = (f"All customers, contacts and data on this page belong to <b>{E(company)}</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone."
               if company else "All customers, contacts and data shown on this site belong to three invented companies with fictional data: <b>Tallyroot</b> (seat-priced), <b>Marrowlake</b> (device-priced) and <b>Streamwell</b> (usage-priced). Every address ends in <code>.example</code>. Nothing on this site was sent to anyone.")
@@ -56,6 +68,7 @@ def page(title, body, depth=0, current="", desc="", scripts="", company=""):
 <p class="foot-brand"><svg class="brand-bird foot-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip2"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip2)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><b>Stuey</b>, a CSM agent pack. A team of Claude agents for customer success. Every call is billed to your own Claude account.</p>
 <p>{foot_a}</p>
 <p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source.</p>
+<p class="foot-links"><a href="{root}start.html">Get started</a> &middot; <a href="{root}setup.html">Set-up</a> &middot; <a href="{root}limits.html">Honest limits</a> &middot; <a href="https://github.com/chaeiourie/csm-agent-pack-public">Source</a></p>
 </div></footer>
 {scripts}
 </body>
@@ -667,6 +680,8 @@ def start_page():
 <p class="lede">Each step says what you do, what it means for you, what a sample input looks like and what comes out. Every example is from the invented demo companies. The longer detail is on the <a href="setup.html">set-up page</a>.</p>
 <div class="aud"><b>Before you start</b><ul><li>A Claude account you are happy to have the usage charged to</li><li>Python 3.11 or later</li><li>At least one customer list you are allowed to use</li><li>About 30 minutes for the questions, then 10 to 20 minutes per data file</li></ul></div>
 </div></section>
+<section class="first-cmd"><div class="wrap"><h2>Your first command</h2><p class="muted">Open the pack&rsquo;s folder in Claude Code, then run this. It only reads and changes nothing.</p>
+<pre class="cmd"><code>python3 scripts/doctor.py</code></pre><p class="small muted">On the plugin route the first command is <code>/csm-agent-pack:init</code>. The video below walks through all seven steps.</p></div></section>
 {demo_video()}
 <section><div class="wrap">
 <ol class="onboard">{"".join(steps)}</ol>
@@ -878,6 +893,29 @@ def profiles_only():
     for rel, fn in (("profiles.html", profiles_page), ("index.html", index_page), ("setup.html", setup_page), ("improvements.html", improvements_page), ("guardrails.html", guardrails_page), ("limits.html", limits_page), ("start.html", start_page)):
         CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn(), encoding="utf-8")
     print(f"built the run-profiles page and 6 linking pages (pack commit {COMMIT})")
+
+def not_found_page():
+    nf = page("Not found", '<section class="hero"><div class="wrap"><h1>That page is not here.</h1><p class="lede"><a href="/">Back to the overview</a> &middot; <a href="/start.html">Get started</a></p></div></section>', 0)
+    return re.sub(r'(href|src)="(?!https?:|/)([^"]*)"', r'\1="/\2"', nf)   # served at any depth: absolute paths
+
+def static_only():
+    """Refresh the pages that need no run copy (overview, set-up, how it works, guardrails, start, what's new, limits, profiles, 404), and give every
+    scroll wrapper on the committed sample pages its keyboard attributes. The sample pages that come from a run are left as they are."""
+    global COMMIT
+    r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=PACK, capture_output=True, text=True)
+    COMMIT = r.stdout.strip() or "unknown"
+    fns = [("index.html", index_page), ("setup.html", setup_page), ("how-it-works.html", how_page), ("guardrails.html", guardrails_page), ("start.html", start_page),
+           ("improvements.html", improvements_page), ("limits.html", limits_page)]
+    if PROFILE_SAMPLES.is_file(): fns.append(("profiles.html", profiles_page))
+    for rel, fn in fns:
+        CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn(), encoding="utf-8")
+    (HERE / "404.html").write_text(not_found_page(), encoding="utf-8")
+    n = 0
+    for f in sorted((HERE / "samples").rglob("*.html")):
+        if "brief" in f.relative_to(HERE / "samples").parts[:1] or f.name == "board-page.html" or f.parent.name.endswith("_files"): continue
+        t = f.read_text(encoding="utf-8"); u = fix_tables(t)
+        if u != t: f.write_text(u, encoding="utf-8"); n += 1
+    print(f"rebuilt {len(fns)} run-independent pages and the 404 page; {n} sample page(s) got keyboard-scrollable tables (pack commit {COMMIT})")
 
 def limits_page():
     items = "".join(f'<div class="card"><h3>{t}</h3><p>{d}</p></div>' for t, d in LIMITS)
@@ -1837,11 +1875,13 @@ def main():
     global COMMIT
     ap = argparse.ArgumentParser()
     ap.add_argument("--decks-only", action="store_true", help="rebuild only the decks page, its files and the pages that link to it (needs no run copies)")
+    ap.add_argument("--static-only", action="store_true", help="rebuild the pages that need no run copy (and the 404), and make tables keyboard-scrollable on the committed samples")
     ap.add_argument("--profiles-only", action="store_true", help="rebuild only the run-profiles page and the pages that link to it (needs no run copies; reads examples/profile_samples.json)")
     ap.add_argument("--run", required=False, help="a copy of the pack on which the demo steps were run")
     ap.add_argument("--refresh-brief", action="store_true", help="also replace samples/brief/ with the copy's mirrored brief pages (default: keep the committed pages)")
     ap.add_argument("--example", action="append", default=[], help="device=<folder> and usage=<folder>: copies made by showcase/examples/run_example.py")
     a = ap.parse_args()
+    if a.static_only: return static_only()
     if a.decks_only: return decks_only()
     if a.profiles_only: return profiles_only()
     if not a.run: sys.exit("--run is required (or --decks-only)")
@@ -1903,9 +1943,7 @@ def main():
     if a.refresh_brief or not dst.exists():
         if dst.exists(): shutil.rmtree(dst)
         shutil.copytree(run / "site/brief", dst, ignore=shutil.ignore_patterns("MIRROR.json"))
-    nf = page("Not found", '<section class="hero"><div class="wrap"><h1>That page is not here.</h1><p class="lede"><a href="/">Back to the overview</a></p></div></section>', 0)
-    nf = re.sub(r'(href|src)="(?!https?:|/)([^"]*)"', r'\1="/\2"', nf)   # served at any depth: absolute paths
-    (out / "404.html").write_text(nf, encoding="utf-8")
+    (out / "404.html").write_text(not_found_page(), encoding="utf-8")
     print(f"built {len(pages) + 2 + len(exs)} pages into {out} (pack commit {COMMIT})")
 
 if __name__ == "__main__":
