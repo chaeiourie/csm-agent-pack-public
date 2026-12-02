@@ -4,7 +4,7 @@
 Usage: python3 scripts/confirm_csm_email.py [address] [--code <one-time code>]   (default address: the one set-up saved in config/company.json csm.email)
 
 The guard treats a calendar event whose only attendee is this address as the CSM's own hold, and never counts it as a customer
-recipient. So it must be the CSM's own address and no agent may set it: without --code the script writes a one-time code to a file only
+recipient. So it must be the CSM's own address and no agent may set it: without --code the script shows a one-time code on the person's own terminal only
 the person can read (scripts/person_gate.py) and stops; the person runs it again with that code. (A terminal check proved nothing: a
 pseudo-terminal wrapper such as `script -qec` fakes one.) It writes config/csm_identity.json, which agents cannot edit (.claude/settings.json).
 config/company.json csm.email (what drafts and the digest show) is not trusted by the guard, because set-up and agents can rewrite it.

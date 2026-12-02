@@ -70,7 +70,7 @@ ALLOW = [
     "python3 scripts/validate.py signals/risk/2026-01-01.jsonl", "python3 scripts/compute_metrics.py", "python3 scripts/fact_sheet.py --account A1 > state/scratch/A1.facts.json",
     "python3 scripts/draft_checks.py drafts/2026-01-01/A1-x.md && python3 scripts/write_verdict.py A1", "python3 -m pytest tests -q", "python3 tests/test_risk.py", "./run_tests.sh",
     "echo x > signals/risk/a.jsonl", "echo x >> state/scratch/log.txt", "cat > drafts/2026-01-01/A1-x.md <<'EOF'\nhello config/permissions.json is mentioned in the text\nEOF",
-    "cat <<EOF > decks/2026-01-01/A1.json\n{\"a\": 1}\nEOF", "cp signals/a.jsonl state/scratch/a.jsonl", "cp config/thresholds.json state/scratch/", "cp -r config /tmp/config_copy",
+    "cat <<EOF > decks/2026-01-01/A1.json\n{\"a\": 1}\nEOF", "cp signals/a.jsonl state/scratch/a.jsonl", "cp config/thresholds.json state/scratch/", "cp -r config state/scratch/config_copy",
     "mv state/scratch/a.json state/scratch/b.json", "rm state/scratch/a.json", "rm -f drafts/2026-01-01/*.tmp", "rm -rf state/scratch", "mkdir -p state/scratch/x", "touch state/scratch/.keep",
     "sed -n '1,5p' config/permissions.json", "sed -i 's/a/b/' state/scratch/a.txt", "sort signals/a.jsonl -o state/scratch/sorted.jsonl", "sort -u config/x.txt > state/scratch/u.txt",
     "tee state/scratch/t.txt < signals/a.jsonl", "echo x | tee signals/a.txt", "find signals -name '*.jsonl'", "find config -name '*.json'", "find state/scratch -name '*.tmp' -delete",

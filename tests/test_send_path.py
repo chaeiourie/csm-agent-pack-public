@@ -53,6 +53,12 @@ wl = re.compile(perms["write_like_pattern"])
 missing = [w for w in ("close", "remove", "archive", "purge", "set", "assign", "upload", "delete", "merge", "forward", "filter", "patch") if not wl.search(f"{w}_thing")]
 check("the write-word list covers close, remove, archive, purge, set, assign, upload, delete, merge, forward, filter, patch", not missing, missing)
 check("short words count only as whole words: dataset, settings, closed and assignments are not writes", not any(wl.search(x) for x in ("get_dataset", "get-brand-template-dataset", "list_settings", "get_closed_deals", "list_assignments")))
+camel = [t for t in ("mcp__Gmail__getAndMark", "mcp__x__fetchAndAdd", "mcp__x__getAndClose", "mcp__x__readThenSet", "mcp__x__getAndMove") if not wl.search(t)]
+check("camelCase write words count too: getAndMark, fetchAndAdd, getAndClose (WI-15 review)", not camel, camel)
+check("camelCase reads stay reads: getSettings, getMarkers, getAddress, listEditions", not any(wl.search(x) for x in ("mcp__x__getSettings", "mcp__x__getMarkers", "mcp__x__getAddress", "mcp__x__listEditions")))
+for tool in ("mcp__Gmail__getAndMark", "mcp__gmail__fetchAndAdd"):
+    rc, out = guard(tool, {})
+    check(f"the guard refuses {tool} (a write word inside a read verb's name)", rc == 2, out)
 
 # ---- 2. draft mode checks recipients (EC E, t5-leak F9) and a calendar update by id is an invite (t5-leak F8) -----------------------
 setj("config/do_not_contact.json", lambda d: d.update(emails=list(set((d.get("emails") or []) + ["blocked@pebble.example"])), domains=list(set((d.get("domains") or []) + ["nogo.example"]))))

@@ -160,17 +160,39 @@ def touches_person_dir(raw, cwd, glob_pattern=False):
     p = Path(os.path.realpath(p))
     return any(p == d or d in p.parents or (p in d.parents and p != Path(p.anchor)) for d in person_dirs())
 
+WRITE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
+SEARCH_TOOLS = ("Grep", "Glob", "LS")
+
+def search_reaches_person(tool, tin, cwd):
+    """A search rooted at / or at any folder above the person folder reads it (Grep path=/ glob=**/person_code.json); so does a glob
+    argument that names it. None when the search stays clear."""
+    root = tin.get("path") or cwd or str(ROOT)
+    try:
+        root = os.path.expanduser(root)
+        r = Path(os.path.realpath(root if os.path.isabs(root) else os.path.join(cwd or str(ROOT), root)))
+    except Exception: return "has a search folder the guard cannot read"
+    if r == Path(r.anchor) or any(r in d.parents for d in person_dirs()):
+        return f"may not search from {r}: the person folder (one-time codes, keys) is below it"
+    for k in ("glob", "pattern") if tool == "Glob" else ("glob",):
+        g = tin.get(k)
+        if isinstance(g, str) and (re.search(r"person_code|person_key|gatekeeper_private_key|csm-agent-pack|\.config", g, re.I) or (os.path.isabs(os.path.expanduser(g)) and touches_person_dir(g, cwd, glob_pattern=True))):
+            return f"may not search for '{g}': it names the person folder or its files"
+    return None
+
 def person_only_check(call, tin):
     """For every caller: no tool reads the person folder, and no shell command names it, changes CSM_PERSON_DIR or runs a pseudo-terminal wrapper."""
     tool, cwd = call.get("tool_name"), call.get("cwd")
     hint = "a person-only step (a one-time code, the gatekeeper's private key) is the person's own: they read the file themselves, outside Claude."
-    if tool in READ_TOOLS:
+    if tool in READ_TOOLS or tool in WRITE_TOOLS:
         hit = any(touches_person_dir(tin.get(k), cwd) for k in PATH_KEYS) or (tool == "Glob" and touches_person_dir(tin.get("pattern"), tin.get("path") or cwd, glob_pattern=True))
-        if hit: block(f"{tool} may not read the person folder ({', '.join(map(str, person_dirs()))}): it holds the person's one-time codes and keys.", hint)
-        sys.exit(0)
+        if hit: block(f"{tool} may not {'read' if tool in READ_TOOLS else 'write'} the person folder ({', '.join(map(str, person_dirs()))}): it holds the person's one-time codes and keys.", hint)
+        if tool in SEARCH_TOOLS:
+            why = search_reaches_person(tool, tin, cwd)
+            if why: block(f"{tool} {why}.", hint)
+        if tool in READ_TOOLS: sys.exit(0)
     if tool == "Bash":
         import bash_check
-        why = next((w for w in (bash_check.person_violation(tin.get("command"), cwd or str(ROOT), d) for d in person_dirs()) if w), None)
+        why = next((w for w in (bash_check.person_violation(tin.get("command"), cwd or str(ROOT), d, str(ROOT)) for d in person_dirs()) if w), None)
         if why: block(f"this Bash command is refused for every session: {why}.", hint)
 
 def genuine(call):
@@ -178,6 +200,12 @@ def genuine(call):
     JSON piped in by hand carry none of these, so they never stamp the heartbeat (UAT EC Top 2: guard_check.py opened the scribe's gate)."""
     return (call.get("hook_event_name") == "PreToolUse" and isinstance(call.get("session_id"), str) and call["session_id"].strip() != ""
             and isinstance(call.get("transcript_path"), str) and call["transcript_path"].strip() != "")
+
+def installed_here():
+    """True when this file runs from where Claude Code runs hooks (.claude/hooks/ of the project, or a plugin's guards/hooks/). A copy run
+    from anywhere else by hand never stamps the heartbeat."""
+    here = Path(os.path.realpath(__file__)).parent
+    return here == Path(os.path.realpath(ROOT / ".claude/hooks")) or here.parts[-2:] == ("guards", "hooks")
 
 def heartbeat():
     """Leave proof that this hook ran just now, at most once every 20 seconds. scripts/guard_proof.py reads it: the scribe of a real run refuses to
@@ -204,7 +232,7 @@ def main():
             raise ValueError("unexpected input shape")
     except Exception as e:
         block(f"could not read the tool call ({e}).")
-    if genuine(call): heartbeat()
+    if genuine(call) and installed_here(): heartbeat()
     person_only_check(call, tin)
     if not agent_id and not agent_type:
         sys.exit(0)                                                  # the person's main session

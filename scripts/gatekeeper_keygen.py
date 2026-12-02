@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/gatekeeper_keygen.py [--code <one-time code>]
 
-A person's step (scripts/person_gate.py): without --code it writes a one-time code to a file only the person can read and stops.
+A person's step (scripts/person_gate.py): without --code it shows a one-time code on the person's own terminal only and stops.
 It refuses when config/gatekeeper_public_key.pem already exists: replacing the key would let whoever ran it sign their own releases.
 To rotate the key, a person deletes config/gatekeeper_public_key.pem and the pin by hand first, then runs this.
 

@@ -13,7 +13,7 @@
                                                choose folder, so such a store comes from an older copy or from runtime_branch.
 
 prune, forget and replace (and choose ... --start-empty, which leaves a store behind) are a person's call: they need the person's one-time code
-(scripts/person_gate.py): run the command, open the file it names yourself, outside Claude, and run it again with --code <code>. prune --dry
+(scripts/person_gate.py): run the command yourself in your own terminal window (not through Claude); it shows a code there; run it again with --code <code>. prune --dry
 changes nothing and needs no code. (The old --i-am-the-csm flag and the terminal check are gone: any session could pass them. UAT EC Top 2.)
 """
 import json, os, re, shutil, subprocess, sys

@@ -2728,7 +2728,7 @@ def identity_report(A):
     try: confirmed = str((json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}).get("email") or "").strip().lower()
     except ValueError: confirmed = ""
     if not mine or mine == confirmed: return []
-    return ["\nOne step only you can take: confirm your address for the safety guard, once (no agent can do it for you; it gives a one-time code in a file only you can read, then you run it again with --code <code>):",
+    return ["\nOne step only you can take: confirm your address for the safety guard, once (no agent can do it for you; run it in your own terminal window: it shows a one-time code there, then you run it again with --code <code>):",
             "  python3 scripts/confirm_csm_email.py",
             "  Until then, calendar holds for yourself are refused and your address is treated like anyone else's." + (" (The guard still trusts the demo's made-up address, not yours.)" if confirmed else "")]
 

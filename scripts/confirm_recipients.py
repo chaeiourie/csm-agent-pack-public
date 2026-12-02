@@ -7,7 +7,7 @@ Usage: python3 scripts/confirm_recipients.py propose [<account>]    read-only on
        python3 scripts/confirm_recipients.py status [<account>]     what is confirmed, what waits, and what changed in the record since (read-only)
        python3 scripts/confirm_recipients.py confirm <account> [--code <one-time code>]
                                                                     for a person: shows that account's proposed list; without --code it writes a one-time
-                                                                    code to a file only the person can read (scripts/person_gate.py) and stops; with it, writes the list
+                                                                    code on the person's own terminal only (scripts/person_gate.py) and stops; with it, writes the list
        python3 scripts/confirm_recipients.py revoke <account>       removes that account's confirmed list (it only takes trust away, so it needs no terminal)
 
 When it applies: only to an account whose record carries at least one contact with an email address. If the exports hold no contact data at all, nothing is proposed,

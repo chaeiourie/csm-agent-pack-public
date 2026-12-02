@@ -115,8 +115,8 @@ python3 scripts/history.py export [dir]      the store as CSV, one file per seri
 ```
 
 `prune`, `forget` and `replace` (and `choose ... --start-empty`, which leaves a store behind) need the person's one-time code
-(`scripts/person_gate.py`): the first run writes a code to `~/.config/csm-agent-pack/person_code.json`, which only the person reads, in
-their own terminal or editor and not through Claude; they run the command again with `--code <code>`. `prune --dry` needs no code.
+(`scripts/person_gate.py`): the person runs it in their own terminal window, not through Claude; it shows a code on that terminal only (never in output a
+session captures); they run the command again with `--code <code>`. `prune --dry` needs no code.
 The old `--i-am-the-csm` flag and the terminal check are gone: any session could pass them (UAT, WI-15).
 
 ## 5. Trends

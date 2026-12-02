@@ -5,7 +5,7 @@ Usage: python3 scripts/graduate.py <class_key> [--code <one-time code>]         
        python3 scripts/graduate.py --demote <class_key> [--code <one-time code>]
 
 This is the CSM's decision and no agent may take it: without --code the script writes a one-time code
-to a file only the person can read (scripts/person_gate.py) and stops; the person runs it again with it. Graduation also requires
+on the person's own terminal only (scripts/person_gate.py) and stops; the person runs it again with it. Graduation also requires
 a current proposal from scripts/review_outcomes.py (the last 20 held messages of the class sent
 unchanged). Even then nothing is sent until legal has signed config/compliance.json, a person
 has started auto-send in config/send_policy.json, and the gatekeeper session holds its key.

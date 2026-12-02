@@ -27,11 +27,12 @@ PERSON = tempfile.mkdtemp()      # the person folder for one-time codes (scripts
 os.environ["CSM_PERSON_DIR"] = PERSON
 def person_run(repo, *args, env=None):
     """A person-only history command as a person runs it (WI-15): the first run writes a one-time code and stops (exit 3);
-    the person reads the code from the file and runs the command again with --code. A command that needs no code runs once."""
-    rc, out = run(repo, *args, env=env)
+    the person reads the code on their own terminal and runs the command again with --code. A command that needs no code runs once."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); import person_tty
+    e = {k: v for k, v in os.environ.items() if k not in ("CSM_HISTORY", "CSM_HISTORY_DIR", "CSM_TODAY")}; e.update(env or {})
+    rc, out, seen = person_tty.run([sys.executable, *map(str, args)], cwd=repo, env=e)
     if rc != 3 or "one-time code" not in out: return rc, out
-    code = json.loads((Path(PERSON) / "person_code.json").read_text(encoding="utf-8"))["code"]
-    return run(repo, *args, "--code", code, env=env)
+    return run(repo, *args, "--code", person_tty.code_in(seen), env=env)
 def on(store, day): return {"CSM_HISTORY": "1", "CSM_HISTORY_DIR": str(store), "CSM_TODAY": day}
 def edit_csv(p, fn):
     with p.open(newline="", encoding="utf-8") as fh: rd = csv.DictReader(fh); cols, rows = rd.fieldnames, list(rd)

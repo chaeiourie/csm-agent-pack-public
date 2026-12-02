@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/allowlist.py propose     read-only on everything the guard reads: writes state/send_allowlist.proposed.json and says who is in it and who is left out, and why
        python3 scripts/allowlist.py confirm [--code <one-time code>]
-                                                for a person: shows the proposal; without --code it writes a one-time code to a file only the person can read
+                                                for a person: shows the proposal; without --code it shows a one-time code on the person's own terminal only
                                                 (scripts/person_gate.py) and stops; with that code it writes state/send_allowlist.json
 
 Who is proposed: every active contact with an email at a SCALE account that has a country on record, who is not on config/do_not_contact.json. White-glove accounts are

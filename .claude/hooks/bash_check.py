@@ -443,10 +443,60 @@ class PersonChecker(Checker):
             if PTY_CODE.search(" ".join(args) + (heredoc or "")): return f"'{name}' code that opens a pseudo-terminal fakes 'a person at a terminal'", cwd
         return None, cwd
 
-def person_violation(command, cwd, person):
-    """None, or why this command is refused for every caller: it names the person folder or CSM_PERSON_DIR, or runs a pseudo-terminal wrapper."""
+# ---- fail closed outside the repository (WI-15 review) ---------------------------------------------------------------------------------
+# Matching spellings of the person folder cannot win (csm-agent-pac?, $X/p*, /proc/self/cwd/..., c*/p* from a parent folder). So a command
+# that REACHES outside the repository (an absolute path elsewhere, ~, $HOME, .., /proc, a cd out of it, or a working folder outside it) may not
+# ALSO compute what it touches (wildcards, any $ expansion, backticks, brace lists, inline interpreter code, a recursive walker).
+# Plain commands with exact paths still run.
+SAFE_ABS = {"/dev/null", "/dev/stdout", "/dev/stderr", "/dev/stdin"}
+ABS_PATH = re.compile(r"""(?:^|[\s=:'"(<>|;&,])(/[^\s'"`;&|<>(),]*)""")
+OUTSIDE_WORDS = re.compile(r"""(?:^|[\s=:'"(<>|;&,])~|\$\{?(?:HOME|USER|LOGNAME|XDG_\w+|PWD|OLDPWD)\b|(?:^|[\s/='"(<>|;&,])\.\.(?:/|[\s'";&|)]|$)|/proc\b|(?:^|[;&|(]\s*|\s)(?:cd|pushd)(?:\s+-)?\s*(?:$|[;&|)])""")
+COMPUTED = re.compile(r"""[*?\[]|\$|`|\{[^}\s]*,[^}\s]*\}""")
+INLINE_CODE = re.compile(r"""(?:^|[\s;&|(/])(?:python[\d.]*|perl|ruby|node|nodejs|php|lua|deno|bun|Rscript|osascript|tclsh|awk|gawk|mawk)\b[^;&|]*?(?:\s-[a-zA-Z]*[ceEr]\b|\s-(?:\s|$)|<<)""")
+WALKERS = re.compile(r"""(?:^|[\s;&|(])(?:find|rg|ag|fd|locate|tree|du|tar|zip|7z|rsync|xargs|ls\s+-[A-Za-z]*R|grep\s+-[A-Za-z]*[rR]|cp\s+-[A-Za-z]*[rR])\b""")
+# inline code that finds its own way to a file: always refused, whatever folder it names (python -c "...os.environ['HO'+'ME']...")
+RISKY_INLINE = re.compile(r"environ|getenv|expanduser|home\s*\(|getpwuid|\bpwd\b|chdir|\bwalk\b|listdir|scandir|\bglob\b|iterdir|rglob|fnmatch|_{2}import_{2}|\bexec\b|\beval\b|getattr|compile\s*\(|b64decode|fromhex|\bchr\s*\(|codecs|person_gate|readdir|opendir|ENV\[|ENV\{|%ENV|process\.env|Dir\.|File\.expand", re.I)
+HOOK_FILES = re.compile(r"(?:^|[\s/'\"=])(?:path_guard|bash_check|guard)\.py\b")
+HOOK_RUN = re.compile(r"""(?:^|[\s;&|(/])(?:python[\d.]*|sh|bash|zsh|dash|ksh|exec|source|env|cp|mv|ln|install|rsync|tee)\b|\||<|(?:^|[\s;&|(])\.\s|(?:^|[;&|(]\s*)\.?/?\S*(?:path_guard|bash_check|guard)\.py""")
+
+def _unquoted(command):
+    """The text with quotes and backslashes taken out, so 'csm-agent-pa''ck' reads as what the shell would make of it."""
+    return re.sub(r"""["'\\]""", "", command)
+
+def _inside(path, root):
+    rp = os.path.realpath(path); rr = os.path.realpath(root)
+    return rp == rr or rp.startswith(rr.rstrip(os.sep) + os.sep)
+
+def outside_and_computed(command, cwd, root):
+    """None, or why: the command reaches outside the repository and also computes its paths or runs inline code (fail closed)."""
+    flat = _unquoted(command)
+    where = None
+    if cwd and not _inside(cwd, root): where = f"it runs in {cwd}, outside the repository"
+    if not where:
+        m = OUTSIDE_WORDS.search(command) or OUTSIDE_WORDS.search(flat)
+        if m: where = f"it reaches outside the repository ('{m.group(0).strip()}')"
+    if not where:
+        for t in ABS_PATH.findall(command) + ABS_PATH.findall(flat):
+            if t in SAFE_ABS or _inside(t, root): continue
+            where = f"it names '{t}', outside the repository"; break
+    if not where: return None
+    m = COMPUTED.search(command) or INLINE_CODE.search(command) or WALKERS.search(command)
+    if m: return f"{where} and also works out its paths ('{m.group(0).strip()}': wildcards, expansions, inline code or a recursive walk); name the exact file inside the repository instead"
+    return None
+
+def person_violation(command, cwd, person, root=None):
+    """None, or why this command is refused for every caller: it names the person folder or CSM_PERSON_DIR (in any quoting), reaches outside
+    the repository while computing its paths, runs inline code that finds its own files, runs a guard hook by hand, or runs a pseudo-terminal wrapper."""
     if not isinstance(command, str) or not command.strip(): return None
-    m = PERSON_WORDS.search(command)
-    if m or str(os.path.realpath(person)) in command:
+    flat = _unquoted(command)
+    m = PERSON_WORDS.search(command) or PERSON_WORDS.search(flat)
+    if m or str(os.path.realpath(person)) in command or str(os.path.realpath(person)) in flat:
         return f"it names the person folder or its files ('{m.group(0) if m else person}'), which hold the person's one-time codes and the gatekeeper's key"
-    return PersonChecker(cwd or ".", person).text(command, os.path.realpath(cwd or "."))
+    if HOOK_FILES.search(command) and HOOK_RUN.search(command):
+        return "it runs or copies a guard hook by hand (a hook is run by Claude Code, not by a command; JSON piped into it would fake the guard's heartbeat)"
+    if INLINE_CODE.search(command):
+        r = RISKY_INLINE.search(command)
+        if r: return f"its inline code finds files on its own ('{r.group(0)}'); write a script under scripts/ or name the exact file instead"
+    why = outside_and_computed(command, cwd, root or cwd or ".")
+    if why: return why
+    return PersonChecker(root or cwd or ".", person).text(command, os.path.realpath(cwd or "."))

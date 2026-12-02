@@ -70,6 +70,7 @@ check("propose with no contact data anywhere proposes nothing and says so", "not
 # confirm: without the person's one-time code nothing is confirmed; with it, writes that account's list only (WI-15: a terminal check was faked by script -qec)
 import person_gate as PG
 os.environ["CSM_PERSON_DIR"] = tempfile.mkdtemp()
+SHOWN = []; PG.DELIVER = SHOWN.append          # in-process: what the person's own terminal would show
 CR.accounts = lambda: accs
 tmp = Path(tempfile.mkdtemp()); CR.FINAL = tmp / "c.json"; CR.PROPOSED = tmp / "p.json"
 PROP = {"accounts": {"A1": {"recipients": {"a@ok.com": {"name": "Ann"}}}}}
@@ -86,11 +87,11 @@ try:
     try: CR.cmd_confirm("A1", "WRONG-CODE"); wrong = False
     except SystemExit: wrong = True
     wrote_wrong = CR.FINAL.exists()
-    code = json.loads((PG.person_dir() / PG.CODE_FILE).read_text(encoding="utf-8"))["code"]
+    code = __import__("re").findall(r"\b[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}\b", SHOWN[-1])[-1]
     CR.cmd_confirm("A1", code)
 finally:
     sys.stdin, sys.stdout, sys.stderr = osi, oso, ose
-check("confirm with a terminal but no code confirms nothing and says where the one-time code is", no_code and not wrote_no_code and "REFUSED" in issued and "person_code.json" in issued, issued)
+check("confirm with no code confirms nothing; the code goes to the person's own terminal, not into the output", no_code and not wrote_no_code and "REFUSED" in issued and "own terminal" in issued and SHOWN and SHOWN[-1].split()[-1] not in issued, issued)
 check("confirm: a wrong code confirms nothing; the right one writes that account's list only",
       wrong and not wrote_wrong and list(json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"]) == ["A1"] and list(json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"]["A1"]["recipients"]) == ["a@ok.com"])
 check("the code is used up once it is accepted", not (PG.person_dir() / PG.CODE_FILE).exists())
