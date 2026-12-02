@@ -46,8 +46,9 @@ rc, out = run("scripts/setup_company.py", "bad.json"); check("an answers file wi
 rc, out = run("scripts/setup_company.py", "config/company_answers.example.json"); new = json.loads(cfgp.read_text(encoding="utf-8"))
 check("without --check it writes config/company.json in the copy", rc == 0 and cfgp.read_bytes() != before, out[-300:])
 check("every threshold is unchanged (all numbers in the config)", setup_company.numbers(new) == setup_company.numbers(old))
-check("everything outside the vocabulary sections is unchanged", all(new[k] == old[k] for k in old if k not in ("company", "csm", "core_product", "products", "competitors", "ticket_categories", "ticket_category_names", "ticket_category_keywords", "ticket_category_fallback", "expansion", "risk", "adoption"))
-      and {k: v for k, v in new["writes"].items()} == old["writes"] and new["today_override"] == old["today_override"])
+check("everything outside the vocabulary sections is unchanged", all(new[k] == old[k] for k in old if k not in ("company", "csm", "core_product", "products", "competitors", "ticket_categories", "ticket_category_names", "ticket_category_keywords", "ticket_category_fallback", "expansion", "risk", "adoption", "profile"))
+      and {k: v for k, v in new["writes"].items()} == old["writes"] and "today_override" not in new)      # WI-45: an answers file sets the real profile, which drops the demo's pinned date
+check("an answers file with no profile sets the real one (own), not dummy", new["profile"] == "own", new.get("profile"))
 check("company, core product, add-ons, bundles and CSM come from the answers", new["company"] == ans["company"] and new["products"]["core"] == new["core_product"] == ans["core_product"]
       and new["products"]["addons"] == [a["name"] for a in ans["addons"]] and new["csm"]["name"] == ans["csm"]["name"] and new["csm"]["timezone"] == ans["csm"]["timezone"])
 check("no trigger in the config refers to a product that is not in the answers",

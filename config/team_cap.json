@@ -1,0 +1,4 @@
+{
+  "_about": "The team's spending cap for every CSM who uses this copy. It is a tracked file, so an admin sets it once and commits it. Leave the values out for no team cap. A CSM's own cap (python3 scripts/run_profile.py cap, kept in the ignored file config/run_profile.local.json) can only be lower than these, never higher. Tokens and agent calls are checked after every agent call (scripts/run_cost.py check); max_usd is used only in the unattended-run command (scripts/scan_plan.py --command). Example: {\"cap\": {\"max_tokens\": 1500000, \"max_agent_calls\": 120}}.",
+  "cap": {}
+}

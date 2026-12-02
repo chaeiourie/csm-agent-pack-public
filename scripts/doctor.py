@@ -35,6 +35,18 @@ def tool_checks(which=None):
         out.append((OK, "%s found" % tool, "") if which(tool) else (WARN, "%s is not on your PATH (%s)" % (tool, why), fix))
     return out
 
+def personal_check(root, cfg):
+    """A note when a set-up copy has no personal settings: its drafts and decks would sign with the name in the shared config/company.json
+    (the first CSM's, in a team roll-out). Never a block."""
+    import json
+    try:
+        with open(os.path.join(root, "config", "personal.local.json"), encoding="utf-8") as f: mine = ((json.load(f) or {}).get("csm") or {}).get("name")
+    except Exception: mine = None
+    if mine: return []
+    shared = (cfg.get("csm") or {}).get("name") or "not available"
+    return [(WARN, "no personal settings here (config/personal.local.json): drafts, decks and the digest sign with the name in the shared company file (%s)" % shared,
+             "if that is not you, say /setup personal in Claude Code (your name, address and time zone, about 2 minutes)")]
+
 def checks(version=None, system=None, have=None, root=None, managed=None, which=None):
     """The list of (level, what, fix). Arguments exist so the checks can be tested for any machine."""
     managed = externally_managed() if managed is None else managed
@@ -81,6 +93,7 @@ def checks(version=None, system=None, have=None, root=None, managed=None, which=
             out.append((WARN, "this copy still holds the fictional demo company", "say /setup in Claude Code to make it yours (about 30 minutes, can be resumed), or /start with one customer list for a first board"))
         else:
             out.append((OK, "set up for %s" % (c.get("company") or "your company"), ""))
+            out += personal_check(root, c)
     except Exception:
         out.append((FAIL, "config/company.json is missing or not valid JSON", ("run /csm-agent-pack:update, which puts back any missing file" if plugin else "restore it from the repository: git checkout config/company.json")))
     return out

@@ -106,6 +106,17 @@ def use_setup_preview(inbox=None):
 RUN_PROFILES = "config/run_profiles.json"      # the shipped lite / standard / full sets
 RUN_CHOICE = "config/run_profile.local.json"   # the CSM's own choice and spending cap; git ignores it
 
+TEAM_CAP = "config/team_cap.json"      # tracked: the admin's spending cap for every CSM on this copy; a CSM's own cap (run_profile.local.json) may only lower it
+CAP_KEYS = ("max_tokens", "max_agent_calls", "max_usd")
+
+def team_cap():
+    """{max_tokens, max_agent_calls, max_usd} from config/team_cap.json, only keys with a number above zero ({} when absent, unreadable or all empty).
+    Not switched off by CSM_IGNORE_PERSONAL: it is the team's, not one person's."""
+    try: d = load_json(TEAM_CAP)
+    except (OSError, ValueError): return {}
+    d = d.get("cap") if isinstance(d, dict) else None
+    return {k: v for k, v in (d or {}).items() if k in CAP_KEYS and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0}
+
 def run_choice():
     """The CSM's own run profile and cap: {"run_profile": name or None, "cap": {...}}. CSM_RUN_PROFILE (a profile name) overrides the file;
     CSM_IGNORE_PERSONAL=1 (run_tests.sh, the evals) ignores the file, so no check depends on one person's choice."""
@@ -118,6 +129,7 @@ def run_choice():
             if isinstance(d.get("run_profile"), str): out["run_profile"] = d["run_profile"].strip().lower() or None
             if isinstance(d.get("cap"), dict): out["cap"] = {k: v for k, v in d["cap"].items() if k in ("max_tokens", "max_agent_calls", "max_usd") and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0}
     if env: out["run_profile"] = env
+    for k, v in team_cap().items(): out["cap"][k] = min(v, out["cap"][k]) if k in out["cap"] else v      # the team's cap holds; a local file can only go lower
     return out
 
 def apply_run_profile(cfg, name=None):
