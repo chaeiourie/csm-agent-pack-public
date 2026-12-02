@@ -124,7 +124,7 @@ rc, out = run("scripts/build_board.py")
 plain_text = lambda x: re.sub(r"<[^>]+>", " ", re.sub(r"<span class=\"tag\"[^>]*>.*?</span>", "", x))
 check("top 5 sentences carry no trigger codes; the code is only a small tag", all(not re.search(r"\b[ARE]-\d\d\b", plain_text(x)) for x in li) and all('class="tag"' in x for x in li))
 sigs = [s for a in bj["accounts"].values() for s in a["signals"]]
-check("every signal line carries renewal context", sigs and all(s["renewal"] and ("Renews" in s["renewal"] or "not available" in s["renewal"]) for s in sigs))
+check("every signal line carries renewal context", sigs and all(s["renewal"] and any(w in s["renewal"] for w in ("Renews", "not available", "Contract anniversary", "Renewal or anniversary")) for s in sigs))
 check("a call or ticket signal carries that record's date", any(any(d.startswith("Call on 20") for d in s["evidence_dates"]) for s in sigs) and any(any(d.startswith("Ticket ") and " on 20" in d for d in s["evidence_dates"]) for s in sigs))
 check("signal text and why lines have no trigger codes and no decimal scores in CSM-facing wording",
       all(not re.search(r"\b[ARE]-\d\d\b|Score \d|\(score", s["plain"]) for s in sigs) and all(not re.search(r"\b[ARE]-\d\d\b|\(score|threshold", w) for a in bj["accounts"].values() for w in a["why"]))

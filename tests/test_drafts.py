@@ -193,9 +193,16 @@ check("fact sheet: an activation-drop signal gets the two snapshot dates and cou
 ft = {f["kind"]: f for f in msheet["facts"] if f["kind"] in ("call", "renewal_term")}
 check("fact sheet: the call a signal cites has its id and date", "call-9105" in ft["call"]["text"] and "10 November 2026" in ft["call"]["text"] and ft["call"]["from_call"], str(ft.get("call")))
 check("fact sheet: the chosen play's internal-task timing is a playbook fact (CTA due in 3 days)", any(f["kind"] == "playbook" and "due in 3 days" in f["text"] and f["source"].startswith("playbooks/competitive-defence") for f in msheet["facts"]))
-check("fact sheet: a final-year term says the date is the end of the term", "final year" in ft["renewal_term"]["text"] and "end of the term" in ft["renewal_term"]["text"], ft["renewal_term"]["text"])
+check("fact sheet: a single-year term says '12-month term' and that the date is the renewal (WI-04)", "12-month term" in ft["renewal_term"]["text"] and "is the renewal" in ft["renewal_term"]["text"], ft["renewal_term"]["text"])
 check("fact sheet: the timeline record behind a champion-left signal has its id and date", any(f["kind"] == "timeline" and "timeline-2026-11-02" in f["text"] and "2 November 2026" in f["text"] for f in sw), str([f["text"] for f in sw if f["kind"] == "timeline"]))
-check("fact sheet: an anniversary year is not called the end of the term", any(f["kind"] == "renewal_term" and "contract anniversary" in f["text"] and "not the end of the term" in f["text"] for f in sw))
+# WI-04: Southern Cross's date on record is contract start + term (the end of its 3-year term); its first anniversary, 14 days out, is a separate fact.
+# This check used to expect the end of term to be called an anniversary: that was the bug the UAT found.
+check("fact sheet: an end-of-term date is the renewal, and the anniversary 14 days out is its own fact (WI-04)",
+      any(f["kind"] == "renewal_term" and "end of a 36-month term" in f["text"] for f in sw) and any(f["kind"] == "anniversary" and "28 November 2026" in f["text"] and "in 14 days" in f["text"] for f in sw),
+      str([f["text"] for f in sw if f["kind"] in ("renewal_term", "anniversary")]))
+lant = draft_lib.fact_sheet(by_name("Lantern Hill Electrical")["account_id"], "2026-11-14")["facts"]
+check("fact sheet: a proven anniversary is not called the end of the term and asks the AE to confirm (WI-04)",
+      any(f["kind"] == "renewal_term" and "contract anniversary" in f["text"] and "not the end of the term" in f["text"] for f in lant) and any(f["kind"] == "renewal_check" and "confirm with the AE" in f["text"] for f in lant))
 pbn = inote("playbook-timing", steps=STEPS.replace("due in 3 days", "due in 3 days"), facts=used + [fid(msheet, "Playbook competitive-defence, internal task: CTA")])
 check("internal note: the playbook timing fact is accepted by draft_checks (no D6 fail)", "D6" not in fails_of(pbn), str(fails_of(pbn)))
 nodate = inote("no-date", NOTE.replace("By when: today; the playbook says to tell the AE the same day.", "By when: no date given."))

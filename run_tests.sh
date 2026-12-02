@@ -66,6 +66,7 @@ python3 tests/test_run_cost.py
 python3 tests/test_run_tracker.py         # the run tracker refuses a daily or weekly step taken out of order
 python3 tests/test_today.py                # the morning view: one page, in the order to look
 python3 tests/test_uat_wi05_run_date.py      # WI-05: one run date for every script, path and answer, in the CSM's time zone; GMT+N stored the right way round
+python3 tests/test_uat_wi04_renewal_date.py   # WI-04: one renewal date, worked out from dates and the open Renewal opportunity, same words on every surface
 python3 tests/test_edit_capture.py       # edit capture: optional, off by default, never records a decision
 python3 tests/test_setup_edit_capture.py # the optional set-up question for edit capture, off by default
 python3 tests/test_fetch_brief_branch.py

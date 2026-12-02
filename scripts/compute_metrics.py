@@ -106,6 +106,24 @@ def usage_metrics(a, cfg, now, export_end, m, na):
         m["usage_change_pct_30d"] = None; m["usage_window"] = f"no reading since {m['usage_dark_since']} ({m['usage_dark_days']} days before the export's latest date, {end.isoformat()})"
         na["usage_change_pct_30d"] = f"not compared: no reading since {m['usage_dark_since']}; usage stopped or this account's feed broke"
 
+RENEWAL_MATCH_DAYS = 31      # WI-04: a date on record within a month of the end of the term (or of an anniversary) is that date
+
+def add_months(d, n):
+    """The same day n months later (the month's last day when it has no such day)."""
+    import calendar
+    y, mo = divmod(d.month - 1 + n, 12); y += d.year; mo += 1
+    return d.replace(year=y, month=mo, day=min(d.day, calendar.monthrange(y, mo)[1]))
+
+def renewal_opportunity(a):
+    """The close date of the account's open Renewal opportunity (the latest one), or None."""
+    out = []
+    for o in a.get("opportunities") or []:
+        if "renew" not in str(o.get("type") or "").lower(): continue
+        if str(o.get("stage") or "").lower().startswith("closed"): continue
+        d = parse_date(o.get("close_date"))
+        if d: out.append(d)
+    return max(out) if out else None
+
 def metrics_for(a, cfg, now, export_end=None, seat_end=None):
     ad, m, na = cfg["adoption"], {"account_id": a["account_id"], "as_of": now.isoformat()}, {}
     max_age, age_basis = max_age_for(cfg)
@@ -116,16 +134,45 @@ def metrics_for(a, cfg, now, export_end=None, seat_end=None):
     if not start: na["days_since_contract_start"] = "no contract start date and no telemetry to estimate it from"
     ren = parse_date((a.get("renewal") or {}).get("date"))
     m["days_to_renewal"] = (ren - now).days if ren else None
-    # Multi-year deals: the date on record may be an anniversary, not the end of the term.
-    term, year = (a.get("renewal") or {}).get("term_months"), (a.get("renewal") or {}).get("contract_year")
+    # Multi-year deals: the date on record may be an anniversary, not the end of the term (WI-04). The kind is worked out from dates, never
+    # from the contract year alone, and is never relabelled silently: renewal_kind and renewal_note say what was found and what to confirm.
+    rn = a.get("renewal") or {}
+    term, year = rn.get("term_months"), rn.get("contract_year")
     m["term_months"] = term
+    opp = renewal_opportunity(a)
+    m["renewal_opportunity_close"] = opp.isoformat() if opp else None
+    near = lambda x, y: x is not None and y is not None and abs((x - y).days) <= RENEWAL_MATCH_DAYS
+    m["term_end"], m["next_anniversary"], m["days_to_next_anniversary"], m["renewal_note"] = None, None, None, None
     if term and term > 12:
+        term_end = add_months(start, int(term)) if start else None
+        anns = [add_months(start, 12 * k) for k in range(1, -(-int(term) // 12))] if start else []
+        if term_end: m["term_end"], m["term_end_source"] = term_end.isoformat(), "derived: contract start + term"
         if year is None and start: year, m["contract_year_source"] = (now - start).days // 365 + 1, "derived: contract start and term"
         m["contract_year"] = year
-        m["is_final_term_year"] = None if year is None else year >= term / 12
-        if m["is_final_term_year"] is None: na["is_final_term_year"] = "multi-year term but no contract year or start date; treat the date on record as a real renewal and confirm the term"
+        nxt = next((x for x in anns if x > now), None)
+        if nxt and not near(nxt, ren): m["next_anniversary"], m["days_to_next_anniversary"] = nxt.isoformat(), (nxt - now).days
+        if ren and opp and near(opp, ren):
+            kind = "renewal"
+            if term_end and not near(term_end, ren):
+                m["renewal_note"] = (f"the date on record ({ren.isoformat()}) is not contract start + term ({term_end.isoformat()}), but an open Renewal opportunity closes on it, "
+                                     "so it is treated as the renewal: confirm the term with the AE")
+        elif ren and near(term_end, ren): kind = "renewal"
+        elif ren and any(near(x, ren) for x in anns):
+            kind = "anniversary"
+            m["renewal_note"] = (f"the date on record ({ren.isoformat()}) is a contract anniversary: contract start + term gives the end of the term as {term_end.isoformat()}, "
+                                 "and no open Renewal opportunity closes on the date on record: confirm with the AE")
+        else:
+            kind = "unsure"
+            m["renewal_note"] = ("the date on record " + (f"({ren.isoformat()}) " if ren else "") +
+                                 (f"matches neither the end of the term ({term_end.isoformat()}) nor a contract anniversary" if term_end else "cannot be checked: multi-year term but no contract start date") +
+                                 ": renewal or anniversary, confirm with the AE")
+            na["is_final_term_year"] = "multi-year term and the date on record cannot be placed as the end of the term or an anniversary; treated as a renewal until the AE confirms"
+        m["renewal_kind"] = kind
+        m["is_final_term_year"] = {"renewal": True, "anniversary": False, "unsure": None}[kind]
     else:
-        m["contract_year"], m["is_final_term_year"] = year, True
+        m["contract_year"], m["is_final_term_year"], m["renewal_kind"] = year, True, "renewal"
+        if ren and opp and not near(opp, ren):
+            m["renewal_note"] = f"the open Renewal opportunity closes {opp.isoformat()}, not on the date on record ({ren.isoformat()}): confirm the date with the AE"
         if not term: na["term_months"] = "contract term not in the export; the date on record is treated as a real renewal"
 
     # --- seats
@@ -271,6 +318,11 @@ def main():
         m = metrics_for(recs[f], cfg, now, export_end, seat_end)
         (out / f.name).write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
     print(f"metrics for {len(files)} accounts as of {now} -> {out}")
+    notes = [(recs[f].get("name") or f.stem, json.loads((out / f.name).read_text(encoding="utf-8"))) for f in files]
+    notes = [(n, m) for n, m in notes if m.get("renewal_note")]
+    if notes:      # WI-04: every renewal date that needs the AE's confirmation is listed, never relabelled silently
+        print(f"renewal date check: {len(notes)} account(s) to confirm with the AE")
+        for n, m in notes: print(f"  {n}: {m['renewal_kind']}: {m['renewal_note']}")
 
 if __name__ == "__main__":
     main()
