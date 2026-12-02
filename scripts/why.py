@@ -23,7 +23,10 @@ import health_status as H, tune_status, plain, injection
 
 CAUSE = {"risk": "the risk score has reached the yellow line or more",      # replaced by cause_text() with the account's real band "risk-pending": "a higher risk band is waiting for a second run to confirm it",
          "support": "a P1 (urgent) support ticket is open", "adoption": "a high-severity adoption signal is open", "champion": "the champion or sponsor has left (an open R-04): a departure is a fact on the contact record, so it is never left under Green",
-         "expansion": "the expansion evidence reaches the opportunity line"}
+         "expansion": "the expansion evidence reaches the opportunity line",
+         "not-assessed": "risk was not scored for this account in this run, so it has no status yet (Not assessed, never Green)",
+         "churned": "the lifecycle stage in your file says the customer has churned, so it is not given a Green status",
+         "stale": "a source the status rests on is stale or missing today, so the last assessed status is held (stale, direction unknown)"}
 
 def cause_text(code, v, cfg):
     """One reason line. The risk reason names the account's real band and score, and for Red the line from config."""

@@ -261,7 +261,7 @@ a{color:var(--accent)}
 .chip,.tag,.ctx{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);white-space:nowrap}
 .ctx{background:var(--exp-soft);color:var(--exp);border-color:transparent}
 .badge{font-size:13px;font-weight:600;border-radius:999px;padding:1px 10px}
-.badge.red{background:var(--bad-soft);color:var(--bad)}.badge.yellow{background:var(--warn-soft);color:var(--warn)}.badge.green{background:var(--ok-soft);color:var(--ok)}.badge.green_expansion{background:var(--exp-soft);color:var(--exp)}
+.badge.red{background:var(--bad-soft);color:var(--bad)}.badge.yellow{background:var(--warn-soft);color:var(--warn)}.badge.green{background:var(--ok-soft);color:var(--ok)}.badge.green_expansion{background:var(--exp-soft);color:var(--exp)}.badge.not_assessed{border:1px dashed var(--muted);color:var(--muted)}
 .order{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:n}
 .acct{counter-increment:n;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px 12px 52px;position:relative;min-width:0;overflow-wrap:anywhere}
 .acct::before{content:counter(n);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--bg);font-weight:600;display:flex;align-items:center;justify-content:center}

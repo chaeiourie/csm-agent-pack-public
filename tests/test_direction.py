@@ -71,7 +71,7 @@ check("direction and direction_why are stored per account, copied from the trend
 check("an account with no trend file stays not assessed", h1["accounts"][C]["direction"] == "not assessed" and h1["accounts"][C]["direction_why"] == "no trend file")
 check("--md has a Direction column and the account's direction", "| Direction |" in out1 and re.search(rf"\| {re.escape(h1['accounts'][A]['account_name'])} \| \w+ \| worsening \|", out1) is not None, out1[:300])
 hist = js(base, "state/health/history.json")
-check("the status history is untouched (same keys per entry; `watch` only where the quiet-risk watch has an entry)", all(set(r) - {"watch"} == {"date", "status", "reasons", "score", "points"} for v in hist.values() for r in v["runs"]), str({tuple(sorted(r)) for v in hist.values() for r in v["runs"]}))
+check("the status history is untouched (same keys per entry; `watch` only where the quiet-risk watch has an entry)", all(set(r) - {"watch", "stale_hold"} == {"date", "status", "reasons", "score", "points", "sources"} for v in hist.values() for r in v["runs"]), str({tuple(sorted(r)) for v in hist.values() for r in v["runs"]}))
 trend(base, A, "sideways", "x")
 steps(base, ["scripts/health_status.py"]); check("an unknown direction word is shown as not assessed", js(base, f"state/health/{DAY1}.json")["accounts"][A]["direction"] == "not assessed")
 trend(base, A, "worsening", "activation fell 12.1 points over 84 days (5 snapshots)")

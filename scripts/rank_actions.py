@@ -516,6 +516,7 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
     return acts
 
 def main():
+    import common; common.stop_if_nothing_ingested()      # nothing ingested: stop, never rank clean zeros
     cfg, now = company(), today(); day = now.isoformat(); accs = accounts()
     signals, missing = collect(day)
     wins_reviewed = (ROOT / f"signals/wins/{day}.jsonl").is_file()

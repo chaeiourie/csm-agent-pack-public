@@ -26,9 +26,10 @@ from common import red_sentence, ROOT, company, today, load_json, read_jsonl, fi
 import health_status as H
 import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register
 
-REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "champion": "Champion left", "expansion": "Expansion"}
+REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "champion": "Champion left", "expansion": "Expansion",
+           "not-assessed": "Risk not scored", "churned": "Churned", "stale": "Stale, direction unknown"}
 YELLOW_BY = ["risk", "risk-pending", "support", "adoption", "champion"]
-TONE = {"red": "bad", "yellow": "warn", "green_expansion": "exp", "green": "ok", None: "none"}
+TONE = {"red": "bad", "yellow": "warn", "green_expansion": "exp", "green": "ok", "not_assessed": "na", None: "none"}
 e = lambda s: html.escape(str(s if s is not None else ""), quote=True)
 
 def movement(hist, day):
@@ -40,10 +41,11 @@ def movement(hist, day):
         runs = v["runs"]; now = next((r for r in runs if r["date"] == day), None)
         if not now: continue
         before = [r for r in runs if r["date"] < day]
-        if prev and (not before or before[-1]["status"] != now["status"]):
+        na = "not_assessed" in (now["status"], before[-1]["status"] if before else None)      # to or from Not assessed is not a move: nothing was compared
+        if prev and not na and (not before or before[-1]["status"] != now["status"]):
             since.append({"account_id": aid, "from": before[-1]["status"] if before else None, "from_date": before[-1]["date"] if before else None, "to": now["status"]})
         for a, b in zip(runs, runs[1:]):
-            if start < b["date"] <= day and a["status"] != b["status"]: week.append({"account_id": aid, "date": b["date"], "from": a["status"], "from_date": a["date"], "to": b["status"]})
+            if start < b["date"] <= day and a["status"] != b["status"] and "not_assessed" not in (a["status"], b["status"]): week.append({"account_id": aid, "date": b["date"], "from": a["status"], "from_date": a["date"], "to": b["status"]})
     return prev, since, sorted(week, key=lambda m: (m["date"], m["account_id"]), reverse=True)
 
 def signals_for(day):
@@ -104,6 +106,7 @@ def glossary(labels):
             (labels["yellow"], "= risk band yellow or pending, an open top-priority (P1) ticket, or an open high-severity adoption problem."),
             (labels["green"], "= risk band green and no strong expansion evidence."),
             (labels["green_expansion"], "= risk band green and enough expansion evidence, with something the customer did or said behind it."),
+            (labels.get("not_assessed", "Not assessed"), "= risk was not scored for this account in this run, the account has churned, or the usage data it rests on is stale. Never shown as Green; what your file says is listed beside it, labelled derived."),
             ("White glove", "= reviewed every run, bespoke work, nothing is ever sent."),
             ("Scale", "= acted on when a threshold is crossed, within a weekly budget and the send policy.")]
 
@@ -204,6 +207,8 @@ def build(out=None):
                 f'<span class="why">{e(data["accounts"][aid]["why"][0] if v["why"] else "")}</span>{trend_line(tr[aid][0], tr[aid][2])}'
                 f'<span class="next"><small>Next step</small> {e(data["accounts"][aid]["next_step"])}</span>'
                 + (f'<span class="also"><small>Also</small> {e(data["accounts"][aid]["also_step"])}</span>' if data["accounts"][aid]["also_step"] else "") + '</button>')
+    cov = next((v.get("coverage") for v in accs.values() if v.get("coverage")), None)
+    def cov_tail(st): return f" · {cov['text']}" if cov and st in H.GREENS else ""      # coverage beside every Green: "Green · 6 of 58 checks ran"
     groups = []
     for st in H.ORDER:
         mine = sorted(((a, v) for a, v in accs.items() if v["status"] == st), key=lambda kv: kv[1]["account_name"])
@@ -212,8 +217,8 @@ def build(out=None):
             body = "".join(f'<div class="sub" data-grp><h4>{e(labels[st])} · {e(REASONS.get(r, "Other"))} <small>{len(xs)}</small></h4>{"".join(item(a, v) for a, v in xs)}</div>' for r, xs in subs if xs)
         else: body = "".join(item(a, v) for a, v in mine)
         none_today = '<p class="empty">None today.</p>'
-        groups.append(f'<div class="grp" data-grp><h3>{badge(st, labels)} <small>{len(mine)}</small></h3>{body or none_today}</div>')
-    counts = "".join(f'<button class="tile {TONE[st]}" type="button" data-set-state="{st}"><b>{sum(v["status"] == st for v in accs.values())}</b><span>{e(labels[st])}{(" (" + str(sum(1 for v in accs.values() if v["status"] == st and v.get("watch"))) + " on watch)") if any(v["status"] == st and v.get("watch") for v in accs.values()) else ""}</span></button>' for st in H.ORDER)
+        groups.append(f'<div class="grp" data-grp><h3>{badge(st, labels)} <small>{len(mine)}{cov_tail(st)}</small></h3>{body or none_today}</div>')
+    counts = "".join(f'<button class="tile {TONE[st]}" type="button" data-set-state="{st}"><b>{sum(v["status"] == st for v in accs.values())}</b><span>{e(labels[st])}{e(cov_tail(st))}{(" (" + str(sum(1 for v in accs.values() if v["status"] == st and v.get("watch"))) + " on watch)") if any(v["status"] == st and v.get("watch") for v in accs.values()) else ""}</span></button>' for st in H.ORDER)
     dirs = "".join(f'<span class="chip dir {DIR_TONE[k]}">{DIR_MARK[k]} {e(k)} <b>{dcount[k]}</b></span>' for k in H.DIRECTIONS)
     yel = [a for a, v in accs.items() if v["status"] == "yellow"]
     by_reason = "".join(f'<button class="tab" type="button" data-set-reason="{r}">{e(REASONS[r])} <b>{sum(r in accs[a]["reasons"] for a in yel)}</b></button>' for r in YELLOW_BY)
@@ -226,7 +231,8 @@ def build(out=None):
             f'<span class="muted small">{e(m.get("date") or day)}{" (from " + e(m["from_date"]) + ")" if m.get("from_date") else ""}</span></li>' for m in ms) + "</ul>"
     since_html = moves(since, "since", "No account changed state since the last run.") if prev else '<p class="empty">No earlier run on record: movement starts with the next run.</p>'
     week_html = moves(week, "week", "No account changed state in the last seven days.")
-    notes = "".join(f'<li>{e(n)}</li>' for n in h.get("notes") or [])
+    ci = H.coverage_info()
+    notes = "".join(f'<li>{e(n)}</li>' for n in (h.get("notes") or []) + ([f"Coverage: {ci['text']} ({ci['full']} in full, {ci['limited']} with limits); every Green rests on these only."] + [f"{r['text']}. {r['action']}" for r in ci["reasons"]] if ci else []))
     dc_html = ('<h3>Data checks</h3><ul class="notes">' + "".join(f'<li>{e(c["text"])} (fix in: {e(c["fix_in"])})</li>' for c in dchecks) + '</ul>') if dchecks else ""
     opts = "".join(f'<option value="{st}">{e(labels[st])}</option>' for st in H.ORDER)
     ropts = "".join(f'<option value="{r}">{e(l)}</option>' for r, l in REASONS.items())
@@ -304,17 +310,17 @@ PAGE = r"""<!doctype html>
 :root{
   --bg:#ffffff; --surface:#ffffff; --sunk:#f5eee2; --ink:#1f2130; --muted:#655f55; --line:#e1ccb1;
   --accent:#1f2130; --accent-ink:#ffffff; --accent-soft:#f1e7d6;
-  --ok:#18794e; --ok-soft:#e2f3ea; --warn:#8f5a00; --warn-soft:#fbefd7; --bad:#b8430f; --bad-soft:#fbe8db; --info:#0b6f8a; --info-soft:#d8eef4;
+  --ok:#18794e; --ok-soft:#e2f3ea; --warn:#8f5a00; --warn-soft:#fbefd7; --bad:#b8430f; --bad-soft:#fbe8db; --info:#0b6f8a; --info-soft:#d8eef4; --na:#5d5f6b; --na-soft:#ececef;
   --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#1f2130; --surface:#272a3d; --sunk:#30344a; --ink:#f3e9da; --muted:#b9ae9e; --line:#3d4158;
   --accent:#e1ccb1; --accent-ink:#1f2130; --accent-soft:#2f3350;
-  --ok:#5fd09a; --ok-soft:#173327; --warn:#f0b95a; --warn-soft:#3a2c12; --bad:#f2845a; --bad-soft:#3a2c33; --info:#8fd3e6; --info-soft:#1c3447; color-scheme:dark } }
+  --ok:#5fd09a; --ok-soft:#173327; --warn:#f0b95a; --warn-soft:#3a2c12; --bad:#f2845a; --bad-soft:#3a2c33; --info:#8fd3e6; --info-soft:#1c3447; --na:#c3c5d0; --na-soft:#363a4f; color-scheme:dark } }
 :root[data-theme="dark"]{
   --bg:#1f2130; --surface:#272a3d; --sunk:#30344a; --ink:#f3e9da; --muted:#b9ae9e; --line:#3d4158;
   --accent:#e1ccb1; --accent-ink:#1f2130; --accent-soft:#2f3350;
-  --ok:#5fd09a; --ok-soft:#173327; --warn:#f0b95a; --warn-soft:#3a2c12; --bad:#f2845a; --bad-soft:#3a2c33; --info:#8fd3e6; --info-soft:#1c3447; color-scheme:dark }
+  --ok:#5fd09a; --ok-soft:#173327; --warn:#f0b95a; --warn-soft:#3a2c12; --bad:#f2845a; --bad-soft:#3a2c33; --info:#8fd3e6; --info-soft:#1c3447; --na:#c3c5d0; --na-soft:#363a4f; color-scheme:dark }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
 .wrap{max-width:1080px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:32px}
@@ -328,15 +334,15 @@ p{margin:0;max-width:70ch} small{color:var(--muted);font-weight:500}
 .injmark{display:inline-block;margin-left:6px;font-size:11px;font-weight:500;padding:0 6px;border-radius:999px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);vertical-align:middle}
 .tag{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:1px 6px;border-radius:4px;background:var(--sunk);color:var(--ink);overflow-wrap:anywhere}
 .ok{background:var(--ok-soft);color:var(--ok)} .warn{background:var(--warn-soft);color:var(--warn)} .bad{background:var(--bad-soft);color:var(--bad)} .info{background:var(--info-soft);color:var(--info)}
-.exp{background:var(--accent-soft);color:var(--accent)} .none{background:var(--sunk);color:var(--muted)}
+.exp{background:var(--accent-soft);color:var(--accent)} .none{background:var(--sunk);color:var(--muted)} .na{background:var(--na-soft);color:var(--na)}
 .badge{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap;border:1px solid currentColor}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0} .pad{padding:16px}
 button{font:inherit;color:inherit;cursor:pointer}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .tile{all:unset;box-sizing:border-box;cursor:pointer;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);min-width:0}
 .tile b{font-family:var(--display);font-size:30px;line-height:1.1} .tile span{font-size:13px;font-weight:600;overflow-wrap:anywhere}
 .tile[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:1px}
-.tile.bad{background:var(--bad-soft);color:var(--bad)} .tile.warn{background:var(--warn-soft);color:var(--warn)} .tile.exp{background:var(--accent-soft);color:var(--accent)} .tile.ok{background:var(--ok-soft);color:var(--ok)}
+.tile.bad{background:var(--bad-soft);color:var(--bad)} .tile.warn{background:var(--warn-soft);color:var(--warn)} .tile.exp{background:var(--accent-soft);color:var(--accent)} .tile.ok{background:var(--ok-soft);color:var(--ok)} .tile.na{background:var(--na-soft);color:var(--na)}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
 .tab{all:unset;box-sizing:border-box;cursor:pointer;padding:5px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;background:var(--surface)}
 .tab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -426,7 +432,7 @@ pre{font-family:var(--mono);font-size:12.5px;background:var(--sunk);padding:12px
 const D = JSON.parse(document.getElementById('data').textContent), L = D.labels, R = D.reasons;
 const $ = (s, r=document) => r.querySelector(s), $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const tone = {red:'bad', yellow:'warn', green_expansion:'exp', green:'ok'}, sev = {high:'bad', medium:'warn', low:'info', info:'info'};
+const tone = {red:'bad', yellow:'warn', green_expansion:'exp', green:'ok', not_assessed:'na'}, sev = {high:'bad', medium:'warn', low:'info', info:'info'};
 const badge = s => `<span class="badge ${tone[s]||'none'}">${esc(L[s]||s)}</span>`;
 const KEY = 'board-calls-' + D.day; let calls = {}, sel = null;
 try { calls = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { calls = {}; }

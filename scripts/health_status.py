@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The four-state account status: red, yellow, green, green with an expansion opportunity.
+"""The account status: red, yellow, green, green with an expansion opportunity, and not assessed (grey).
 
 It reads what the run already produced and adds no judgement of its own:
   the risk band (state/risk/<today>.json, from compute_risk.py score)
@@ -14,7 +14,24 @@ It reads what the run already produced and adds no judgement of its own:
   green + expansion   green with none of the above, and the reviewed expansion signals reach the
                       expansion threshold, at least one of them resting on something the customer did
                       or said (over licence, a ticket pattern, a growth remark); a brief item alone never does
-  green               everything else
+  green               everything else, but only when risk was really assessed: a risk band exists from today's scored run
+  not assessed        what would otherwise be green or green + expansion when the risk band was not computed (no scored run), the
+                      account's lifecycle stage says it has churned, or the usage data it rests on is stale with no earlier state to
+                      hold. A missing risk band never produces Green. Red and yellow found from P1 tickets or adoption still show:
+                      they are findings, not absence. Each such row carries "derived_flag": what the file itself says (the health score
+                      against quiet.health_green_line in config/history.json, days to renewal against risk.renewal_inside_days, the
+                      lifecycle stage), labelled derived; it never sets the state.
+
+A stale or missing source never moves an account towards Green. Each run records per account which status sources it had
+("sources": usage and tickets, each ok, stale or absent). When today's state is greener than the last assessed state and a source
+that was ok then is stale or absent now, the last assessed state is held, labelled "stale, direction unknown" (reason code "stale",
+row key "stale_hold"). The history keeps the held state, so the board never counts it as a move.
+
+Coverage: each row carries "coverage" ({ran, total, full, limited, text}, text like "6 of 58 checks ran"), read from
+state/capabilities.json (the use cases that ran in full or with limits). coverage_info() also splits what did not run into "not in
+your export", "not enough history yet" and "feature not built", each with one plain action.
+
+With nothing ingested (data/accounts empty) it stops with "STOP: nothing ingested" and exits non-zero.
 
 Each status carries reason codes (risk, risk-pending, support, adoption, expansion) so a long yellow list can be sorted:
 an expiring certificate (adoption) is not the same day's work as a customer weighing a competitor (risk).
@@ -48,8 +65,12 @@ QUIET_DEFAULT = {"min_points": 6, "min_families": 2, "min_account_days": 120, "p
 MULTI_THREAD_IDS = ("Q-02", "Q-09")      # senior silence or an early renewal with no buyer in sight: the AE reaches the buyer; anything else is a value check-in
 
 NO_RISK = "no open risk and no expansion evidence"      # only when the risk review ran for today and left nothing open for the account
-ORDER = ["red", "yellow", "green_expansion", "green"]
-DEFAULT_LABEL = {"red": "Red", "yellow": "Yellow", "green_expansion": "Green + expansion", "green": "Green"}
+ORDER = ["red", "yellow", "green_expansion", "green", "not_assessed"]
+DEFAULT_LABEL = {"red": "Red", "yellow": "Yellow", "green_expansion": "Green + expansion", "green": "Green", "not_assessed": "Not assessed"}
+GREENS = ("green", "green_expansion")
+TOWARD_GREEN = {"red": 0, "yellow": 1, "green_expansion": 2, "green": 2}      # an assessed state's place on the way to Green; not_assessed has none
+STALE_WORDS = "stale, direction unknown"
+CHURNED_WORDS = ("churn", "churned", "cancelled", "canceled", "lost", "terminated", "closed lost", "former customer", "offboarded")
 LABEL = dict(DEFAULT_LABEL)      # the words shown; an organisation renames them in config/status_profile.json (health.labels)
 
 def labels(cfg):
@@ -59,6 +80,7 @@ def decide(f, yellow_min, red_min, exp_min, count_adoption=True, count_p1=True, 
     """The state from one account's stored features and a set of lines. The same rule status_for applies; used to try other lines."""
     if f.get("champion_red") or (f["risk_score"] is not None and f["risk_score"] >= red_min): return "red"
     if (f["risk_score"] is not None and f["risk_score"] >= yellow_min) or f.get("pending") or (count_p1 and f.get("p1_open")) or (count_adoption and f.get("high_adoption")): return "yellow"
+    if f["risk_score"] is None or f.get("churned") or f.get("stale"): return "not_assessed"      # Green needs a risk band from a scored run
     if f["expansion_points"] >= exp_min and (f.get("customer_evidence") or not needs_customer): return "green_expansion"
     return "green"
 
@@ -114,6 +136,16 @@ def status_for(aid, risk, m, adoption, exp, gated, cfg, risk_rows=None):
         if h["yellow_also"]["open_high_adoption"] and high: why.append(f"open high-severity adoption signal(s) {', '.join(high)}"); codes.append("adoption")
         state = "yellow" if why else "green"
     parked = None
+    churned, stale = is_churned(m), bool(m.get("telemetry_stale"))
+    dflag = None
+    if state == "green" and (r is None or churned or stale):      # a missing risk band, a churned account or stale usage never produces Green
+        state = "not_assessed"
+        if r is None: why.append("risk band not computed: risk was not assessed for this account in this run (the risk review has not scored it), so it is not shown as Green"); codes.append("not-assessed")
+        if churned: why.append(f"lifecycle stage {m.get('lifecycle_stage')!r} in your file: a churned account is not given a Green status"); codes.append("churned")
+        if stale: why.append(f"usage data is stale (last reading {m.get('telemetry_as_of') or 'not available'}, {m.get('telemetry_age_days', 'not available')} days old): {STALE_WORDS}, so it is not shown as Green"); codes.append("stale")
+        dflag = derived_flag(m, cfg)
+        if dflag: why.append(dflag["text"])
+        if parts or gated: parked = {"points": pts, "triggers": sorted({p["trigger_id"] for p in parts} | set((gated or {}).get("would_have_fired", []))), "note": "expansion evidence parked: risk not assessed yet"}
     if state == "green":
         if r is None: why.append("risk band not computed: status rests on tickets and adoption only")
         elif op: why.append(open_risk_line(op, band, r))
@@ -123,15 +155,120 @@ def status_for(aid, risk, m, adoption, exp, gated, cfg, risk_rows=None):
         elif r is None: why.append("risk not assessed and no expansion evidence")
         elif op: why.append("no expansion evidence")
         else: why.append(NO_RISK)
-    elif parts or gated:
+    elif (parts or gated) and state != "not_assessed":
         parked = {"points": pts, "triggers": sorted({p["trigger_id"] for p in parts} | set((gated or {}).get("would_have_fired", []))), "note": "expansion evidence parked: resolve the risk first"}
     if state == "green" and gated and gated.get("renewal_parked"):
         parked = {"points": pts, "triggers": sorted({p["trigger_id"] for p in parts} | set(gated.get("would_have_fired", []))), "note": "expansion evidence parked: renewal inside 90 days, not yet in motion"}
     if state == "green_expansion": codes.append("expansion")
     feats = {"risk_score": r["score"] if r else None, "pending": bool(r and r.get("pending_band") and r["pending_band"] != band), "p1_open": bool(m.get("p1_open")),
-             "high_adoption": bool(high) if band not in h["red_bands"] else False, "champion_red": champ_red, "expansion_points": pts, "customer_evidence": cust}
+             "high_adoption": bool(high) if band not in h["red_bands"] else False, "champion_red": champ_red, "expansion_points": pts, "customer_evidence": cust,
+             "churned": churned, "stale": stale}
     return {"status": state, "label": labels(cfg)[state], "reasons": codes, "features": feats, "why": why, "risk_band": band, "risk_score": r["score"] if r else None,
-            "expansion_points": pts, "expansion_parts": parts, "brief_opener": opener, "parked_expansion": parked, "open_risk": op}
+            "expansion_points": pts, "expansion_parts": parts, "brief_opener": opener, "parked_expansion": parked, "open_risk": op, "derived_flag": dflag}
+
+def is_churned(m):
+    """True when the lifecycle stage on record says the customer has left (Churned, Cancelled, Closed Lost ...). No stage is not churned."""
+    v = sw.norm((m or {}).get("lifecycle_stage"))
+    return bool(v) and ("churn" in v or v in CHURNED_WORDS)
+
+LOW_HEALTH_WORDS = ("red", "poor", "at risk", "critical", "bad")
+
+def derived_flag(m, cfg):
+    """What the customer file itself says, for an account whose risk was not assessed: the health score, the days to renewal and the lifecycle stage,
+    each copied from data/metrics, and a flag where a line from config is crossed: the health score below quiet.health_green_line (config/history.json)
+    or a red word, the renewal inside risk.renewal_inside_days (config/company.json). Labelled derived; it never sets the state. None when the file has none of them."""
+    from common import num
+    m = m or {}; hs, dtr, stage = m.get("health_score"), m.get("days_to_renewal"), m.get("lifecycle_stage")
+    if hs in (None, "") and dtr is None and not stage: return None
+    gl = ((load_json("config/history.json", {}) or {}).get("quiet") or {}).get("health_green_line")
+    inside = (cfg.get("risk") or {}).get("renewal_inside_days")
+    flags, facts = [], []
+    if hs not in (None, ""):
+        v = num(hs)
+        if v is not None and isinstance(gl, (int, float)) and v < gl: flags.append(f"health score {hs}, below the green line of {gl} (quiet.health_green_line)")
+        elif v is None and sw.norm(hs) in LOW_HEALTH_WORDS: flags.append(f"health {hs!r} in your file")
+        else: facts.append(f"health score {hs}")
+    if isinstance(dtr, (int, float)):
+        if dtr < 0: flags.append(f"the renewal date on record passed {-dtr} days ago")
+        elif isinstance(inside, (int, float)) and dtr <= inside: flags.append(f"renewal in {dtr} days (inside {inside})")
+        else: facts.append(f"renewal in {dtr} days")
+    if stage: (flags if is_churned(m) else facts).append(f"lifecycle stage {stage}")
+    text = "derived from your file, not a risk assessment: " + ("look first: " + "; ".join(flags) if flags else "nothing flagged") + ("; " + "; ".join(facts) if facts else "")
+    return {"label": "derived", "flags": flags, "facts": facts, "health_score": hs, "days_to_renewal": dtr, "lifecycle_stage": stage, "text": text}
+
+def source_states(m):
+    """The status's own sources for one account, each ok, stale or absent: usage (telemetry) and tickets, read from data/metrics."""
+    m = m or {}; na = m.get("not_available") or {}
+    usage = "stale" if m.get("telemetry_stale") else ("ok" if m.get("telemetry_as_of") else "absent")
+    return {"usage": usage, "tickets": "absent" if "tickets_90d" in na else "ok"}
+
+SOURCE_WORDS = {"usage": "usage data", "tickets": "the ticket export"}
+
+def stale_hold(aid, state, src, day):
+    """The last assessed state to hold when today's state is greener and a source that was ok then is stale or absent now; None otherwise.
+    {status, reasons, since, lost}. A run that was itself held keeps holding while the lost source is still not ok. A run recorded before
+    sources were kept counts only a stale source as lost (an absent one may never have been there)."""
+    if state not in TOWARD_GREEN: return None
+    prev = [r for r in history_runs(aid) if r["date"] < day and r.get("status") in TOWARD_GREEN]
+    if not prev: return None
+    last = prev[-1]
+    if TOWARD_GREEN[state] <= TOWARD_GREEN[last["status"]]: return None
+    held = last.get("stale_hold") if isinstance(last.get("stale_hold"), dict) else None
+    if held: lost, since = [k for k in held.get("lost") or [] if src.get(k) != "ok"], held.get("since") or last["date"]
+    else:
+        base = last.get("sources") if isinstance(last.get("sources"), dict) else None
+        lost = [k for k, v in src.items() if v != "ok" and (base.get(k) == "ok" if base else v == "stale")]; since = last["date"]
+    return {"status": last["status"], "reasons": [c for c in last.get("reasons") or [] if c != "stale"], "since": since, "lost": lost} if lost else None
+
+def apply_hold(s, hold, src, cfg):
+    """Today's row held at the last assessed state, said plainly; today's partial reading is kept after it."""
+    lab = labels(cfg)[hold["status"]]
+    lost = ", ".join(f"{SOURCE_WORDS.get(k, k)} ({src.get(k)})" for k in hold["lost"])
+    line = (f"held at {lab} from {hold['since']}: {lost} today, so the direction is unknown ({STALE_WORDS}); "
+            "a stale or missing source never moves an account towards Green")
+    return {**s, "status": hold["status"], "label": lab, "reasons": ["stale"] + hold["reasons"], "why": [line] + [f"today's reading without it: {w}" for w in s["why"]],
+            "stale_hold": {"since": hold["since"], "lost": hold["lost"], "note": STALE_WORDS, "today_without_it": s["status"]}, "parked_expansion": s.get("parked_expansion")}
+
+def shown_label(v):
+    """The status word as shown: a Green or Green + expansion carries its coverage beside it ("Green · 6 of 58 checks ran"); a held row says it is stale."""
+    lab = v.get("label") or LABEL.get(v.get("status"), v.get("status"))
+    if v.get("stale_hold"): return f"{lab} ({STALE_WORDS})"
+    if v.get("status") in GREENS and (v.get("coverage") or {}).get("text"): return f"{lab} · {v['coverage']['text']}"
+    return lab
+
+def coverage_info():
+    """What ran and what did not, from state/capabilities.json and data/trends: {ran, total, full, limited, text, reasons}. reasons: up to three
+    {kind, count, text, action}: not in your export, not enough history yet, feature not built. None when the capabilities file is missing."""
+    caps = load_json("state/capabilities.json")
+    if not isinstance(caps, dict) or not caps.get("use_cases"): return None
+    ucs = caps["use_cases"]; full = sum(u.get("status") == "active" for u in ucs); lim = sum(u.get("status") == "degraded" for u in ucs)
+    out = {"ran": full + lim, "total": len(ucs), "full": full, "limited": lim, "text": f"{full + lim} of {len(ucs)} checks ran", "reasons": []}
+    gap = [u for u in ucs if u.get("status") == "inactive" and not u.get("not_built")]
+    unbuilt = [u for u in ucs if u.get("status") == "inactive" and u.get("not_built")]
+    if gap:
+        need = {}
+        for u in gap:
+            for f in u.get("missing_required") or []: need[f] = need.get(f, 0) + 1
+        try:
+            from profile_data import plain_field
+        except Exception: plain_field = str
+        top = [plain_field(k) for k, _ in sorted(need.items(), key=lambda x: (-x[1], x[0]))[:2]]
+        out["reasons"].append({"kind": "not_in_export", "count": len(gap), "text": f"{len(gap)} check(s) not run: not in your export",
+                               "action": "Add the missing columns or exports with /connect" + (f" (the most useful: {' and '.join(top)})" if top else "") + "."})
+    short, nodata, files = 0, 0, sorted((ROOT / "data/trends").glob("*.json")) if (ROOT / "data/trends").is_dir() else []
+    for p in files:
+        try: ser = (json.loads(p.read_text(encoding="utf-8")) or {}).get("series") or {}
+        except (ValueError, OSError): continue
+        waits = [x for x in ser.values() if isinstance(x, dict) and str(x.get("status", "")).startswith("not assessed")]
+        if any((x.get("points") or 0) > 0 for x in waits): short += 1
+        elif waits: nodata += 1
+    if short or not files:
+        out["reasons"].append({"kind": "not_enough_history", "count": short, "text": (f"{short} account(s) with trends not assessed: not enough history yet" if files else "trends not assessed: not enough history yet (no trend has been built)"),
+                               "action": "Keep adding a file each week with history kept (python3 scripts/history.py status); a trend starts once enough readings build up."})
+    if unbuilt:
+        out["reasons"].append({"kind": "not_built", "count": len(unbuilt), "text": f"{len(unbuilt)} check(s) not run: feature not built yet",
+                               "action": "Nothing to add: no export switches these on in this version."})
+    return out
 
 def annotate_champion_watch(out):
     """Green churn from a departed champion: an account that stays Green or Green + expansion on its numbers but has an open R-04 and a renewal outside the red window.
@@ -242,12 +379,16 @@ def run():
     for w in read_jsonl(f"signals/wins/{day}.jsonl") if (ROOT / f"signals/wins/{day}.jsonl").is_file() else []:
         if w.get("status") == "confirmed": wins.setdefault(w["account_id"], set()).add(w["trigger_id"])
     qc = quiet_config(); qrows, qrev = quiet_rows(day)
+    cov = coverage_info(); cov_row = {k: cov[k] for k in ("ran", "total", "full", "limited", "text")} if cov else None
     for aid, a in accounts().items():
-        s = status_for(aid, risk, load_json(f"data/metrics/{aid}.json", {}), adoption, [x for x in exp if x["account_id"] == aid], gated.get(aid), cfg,
+        m = load_json(f"data/metrics/{aid}.json", {})
+        s = status_for(aid, risk, m, adoption, [x for x in exp if x["account_id"] == aid], gated.get(aid), cfg,
                        [x for x in risk_rows if x.get("account_id") == aid])
+        src = source_states(m); hold = stale_hold(aid, s["status"], src, day)
+        if hold: s = apply_hold(s, hold, src, cfg)
         d, dw = trend_info(aid)
         out[aid] = {"account_name": a["name"], "segment": a["segment"], **s, "direction": d, "direction_why": dw, "wins": sorted(wins.get(aid, [])),
-                   "watch": watch_for(aid, s["status"], qrows, qrev, qc)}
+                   "watch": watch_for(aid, s["status"], qrows, qrev, qc), "sources": src, "stale_hold": s.get("stale_hold"), "coverage": cov_row}
     annotate_champion_watch(out)
     annotate_watch(out, day)
     notes = ([] if risk is not None else ["risk band not computed today: the risk-sentinel has not reviewed today's candidates (run /scan); red cannot show until it does"]) + ([] if p.is_file() else ["expansion signals not reviewed today: no account can show an expansion opportunity"])
@@ -261,11 +402,14 @@ def record_history(day, out, keep=90):
     for aid, v in out.items():
         runs = [r for r in hist.get(aid, {}).get("runs", []) if r["date"] != day]
         runs.append({"date": day, "status": v["status"], "reasons": v["reasons"], "score": v["risk_score"], "points": v["expansion_points"],
+                     **({"sources": v["sources"]} if v.get("sources") else {}), **({"stale_hold": v["stale_hold"]} if v.get("stale_hold") else {}),
                      **({"watch": {"points": v["watch"]["points"], "indicators": [i["trigger_id"] for i in v["watch"]["indicators"]]}} if v.get("watch") else {})})
         hist[aid] = {"account_name": v["account_name"], "runs": sorted(runs, key=lambda r: r["date"])[-keep:]}
     p.write_text(json.dumps(hist, indent=1) + "\n", encoding="utf-8")
 
 def main():
+    from common import stop_if_nothing_ingested
+    stop_if_nothing_ingested()
     day, out, notes = run()
     (ROOT / "state/health").mkdir(parents=True, exist_ok=True)
     counts = {k: sum(1 for v in out.values() if v["status"] == k) for k in ORDER}
@@ -277,12 +421,19 @@ def main():
         for aid, v in sorted(out.items(), key=lambda kv: kv[1]["account_name"]):
             if v["status"] != k or (k == "green" and not md and "--all" not in sys.argv): continue
             extra = f" [{v['parked_expansion']['note']}: {', '.join(v['parked_expansion']['triggers'])}]" if v["parked_expansion"] else ""
-            print(f"| {v['label']} | {v['account_name']} | {v['segment']} | {v['direction']} | {'; '.join(v['why'])}{extra} |" if md else f"{v['label']:<18} {v['account_name']} ({v['segment']}): {'; '.join(v['why'])}{extra}")
+            lab = shown_label(v)
+            print(f"| {lab} | {v['account_name']} | {v['segment']} | {v['direction']} | {'; '.join(v['why'])}{extra} |" if md else f"{lab:<18} {v['account_name']} ({v['segment']}): {'; '.join(v['why'])}{extra}")
     LABEL.update(labels(company()))
     cw = sorted((v for v in out.values() if v.get("champion_watch")), key=lambda v: v["champion_watch"]["rank"])
     if cw: print("green churn, champion left (stays on its numbers; ordered by share of portfolio ARR): " + "; ".join(f"{v['account_name']}" + (f" {v['champion_watch']['share_pct']}%" if v["champion_watch"]["share_pct"] is not None else " (ARR not available)") for v in cw))
     wl = [v for v in out.values() if v.get("watch")]
     if wl: print(f"green, on watch (beside the state, never changing it): {len(wl)} account(s): " + ", ".join(v["account_name"] for v in sorted(wl, key=lambda v: v["account_name"])))
+    held = [v for v in out.values() if v.get("stale_hold")]
+    if held: print(f"held, {STALE_WORDS} (a stale or missing source never moves an account towards Green): " + ", ".join(f"{v['account_name']} at {v['label']}" for v in sorted(held, key=lambda v: v["account_name"])))
+    cov = coverage_info()
+    if cov:
+        print(f"coverage: {cov['text']} ({cov['full']} in full, {cov['limited']} with limits); every Green rests on these only")
+        for r in cov["reasons"]: print(f"  {r['text']}. {r['action']}")
     dc = {k: sum(1 for v in out.values() if v["direction"] == k) for k in DIRECTIONS}
     print(("\n" if md else "") + "direction (beside the state, never changing it): " + ", ".join(f"{k} {dc[k]}" for k in DIRECTIONS))
     print("status counts: " + ", ".join(f"{LABEL[k]} {counts[k]}" for k in ORDER) + f" -> state/health/{day}.json")

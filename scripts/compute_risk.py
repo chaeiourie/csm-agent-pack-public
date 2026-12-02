@@ -353,6 +353,7 @@ def band_of(score, rk):
     return [b["band"] for b in rk["bands"] if score >= b["min"]][-1]
 
 def run_score(only=None):
+    import common; common.stop_if_nothing_ingested()      # nothing ingested: stop, never score clean zeros
     cfg, now = company(), today(); rk, day = cfg["risk"], now.isoformat()
     final_path = ROOT / f"signals/risk/{day}.jsonl"
     if not final_path.is_file(): sys.exit(f"STOP: {final_path.relative_to(ROOT)} does not exist. The risk-sentinel writes it from the candidates file first.")

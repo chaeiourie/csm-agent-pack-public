@@ -455,6 +455,19 @@ def resolve_account_ids(rows):
 def accounts():
     return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
 
+NOTHING_INGESTED = ("STOP: nothing ingested. No account has been read yet (data/accounts is empty), so there is nothing to score, rank or show, "
+                    "and no status (not even Green) is given. Read your customer file first: /start <your file or folder> "
+                    "(python3 scripts/start.py <file or folder>).")
+
+def nothing_ingested(acc_dir=None):
+    """True when no account file exists yet (data/accounts, or the folder given)."""
+    d = Path(acc_dir) if acc_dir else ROOT / "data/accounts"
+    return not (d.is_dir() and any(d.glob("*.json")))
+
+def stop_if_nothing_ingested(acc_dir=None):
+    """Stop with the plain message and a non-zero exit when nothing was ingested: clean zeros would read as 'all fine'."""
+    if nothing_ingested(acc_dir): sys.exit(NOTHING_INGESTED)
+
 def metrics(aid):
     return load_json(f"data/metrics/{aid}.json", {})
 

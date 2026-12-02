@@ -220,8 +220,8 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         onw = {}
         for v in hl["accounts"].values():
             if v.get("watch"): onw[v["status"]] = onw.get(v["status"], 0) + 1
-        L += ["", "*Account status* (red / yellow / green / green with an expansion opportunity)",
-              "- " + ", ".join(f"{k.replace('_', ' + ')}: {v}" + (f" ({onw[k]} on watch)" if onw.get(k) else "") for k, v in hl["counts"].items())]
+        L += ["", "*Account status* (red / yellow / green / green with an expansion opportunity / not assessed)",
+              "- " + ", ".join(f"{'not assessed' if k == 'not_assessed' else k.replace('_', ' + ')}: {v}" + (f" ({onw[k]} on watch)" if onw.get(k) else "") for k, v in hl["counts"].items())]
         sg = {}
         for a in queue["actions"]: sg.setdefault(a["account_id"], []).append({"kind": {"adoption-monitor": "adoption", "expansion-scout": "expansion", "risk-sentinel": "risk"}.get(a["agent"]), "trigger_id": a["trigger_id"], "severity": a["severity"], "plain": plain.drop_renewal_caveat(plain.summary(a["summary"]))[0]})
         line = lambda v, also="": f"- {v['label']}: {v['account_name']}: {'; '.join(plain.why(w, sg.get(v['account_id'], [])) for w in v['why'])}" + also + (f" [{plain.summary(v['parked_expansion']['note'])}]" if v.get("parked_expansion") else "")
