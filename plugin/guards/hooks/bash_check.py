@@ -399,6 +399,18 @@ PTY_WRAPPERS = {"script", "unbuffer", "expect", "empty", "socat", "tmux", "scree
 PTY_CODE = re.compile(r"\bpty\b|openpty|forkpty|pexpect|ptyprocess|posix_openpt|/dev/ptmx", re.I)
 PERSON_WORDS = re.compile(r"CSM_PERSON_DIR|person_code|gatekeeper_private_key|csm-agent-pack/|\.config/\*|XDG_CONFIG_HOME", re.I)
 
+# ---- code runs only from where agents cannot write (WI-15 re-review) -------------------------------------------------------------------
+# An agent may write state/scratch/x.py and run it: the script would read the person folder by itself, where no text check sees it. So an
+# interpreter runs a FILE only from scripts/, tests/, evals/ or .claude/hooks/ (closed to every agent but the maintainer, which may change only
+# scripts/ and tests/ and may not name the person folder there), or run_tests.sh. Code from stdin, a module planted in the working folder and
+# interpreter search-path variables are refused too. Inline code (-c, -e, a heredoc) stays under the inline-code checks above.
+CODE_HOMES = ("scripts", "tests", "evals", ".claude/hooks")
+CODE_FILES = ("run_tests.sh",)
+RUNNERS = INTERPRETERS | SHELLS | {"source", ".", "awk", "gawk", "mawk", "nawk", "osascript", "tclsh", "wish", "R"}
+SYSTEM_BIN = ("/usr/", "/bin/", "/sbin/", "/opt/", "/nix/", "/snap/", "/System/", "/Library/", "/Applications/")
+LOADER_VARS = re.compile(r"(?:^|[\s;&|(])(?:export\s+|declare\s+-x\s+|env\s+(?:-\S+\s+)*)?(PYTHONPATH|PYTHONSTARTUP|PYTHONHOME|PYTHONUSERBASE|PYTHONINSPECT|PERL5LIB|PERL5OPT|PERLLIB|RUBYLIB|RUBYOPT|NODE_OPTIONS|NODE_PATH|BASH_ENV|ENV|LD_PRELOAD|LD_LIBRARY_PATH|DYLD_INSERT_LIBRARIES|GIT_DIR|GIT_WORK_TREE)=")
+OPT_WITH_VALUE = {"python": {"-W", "-X", "-Q"}, "perl": {"-I", "-M", "-m"}, "ruby": {"-I", "-r"}, "node": {"-r", "--require", "--import"}}
+
 class PersonChecker(Checker):
     def __init__(self, root, person):
         super().__init__(root, lambda rel: False, lambda rel: False)
@@ -412,9 +424,71 @@ class PersonChecker(Checker):
             if rp == self.person or self.person in rp.parents: return True
         return False
 
+    def _vetted(self, path):
+        rp = Path(os.path.realpath(path))
+        return any(rp == self.root / h or (self.root / h) in rp.parents for h in CODE_HOMES) or any(rp == self.root / f for f in CODE_FILES)
+
+    def _runs_file(self, words, heredoc, cwd):
+        """Why this simple command runs code from a file an agent could have written; None when it does not."""
+        name, args = os.path.basename(words[0]), words[1:]
+        here = cwd or str(self.root)
+        def where(tok):
+            try: return self._abs(tok, here)
+            except Unresolvable: return None
+        if not (name in RUNNERS or re.fullmatch(r"python[\d.]*", name)):
+            if "/" in words[0] and not words[0].startswith(SYSTEM_BIN):
+                p = where(words[0])
+                if p is None or not self._vetted(p): return f"it runs the file {words[0]}, which is outside scripts/, tests/, evals/ and .claude/hooks/ (a place an agent may write)"
+            return None
+        kind = "python" if name.startswith("python") else ("node" if name in ("node", "nodejs") else name)
+        if name in SHELLS and (heredoc is not None or any(re.fullmatch(r"-\w*c\w*", a) for a in args if a.startswith("-"))): return None
+        i, takes = 0, OPT_WITH_VALUE.get(kind, set())
+        while i < len(args):
+            a = args[i]
+            if a in ("--",): i += 1; break
+            if kind == "python" and a.startswith("-c") or kind in ("perl", "ruby", "node") and a in ("-e", "-E", "-p", "--eval", "--print") or name in ("awk", "gawk", "mawk", "nawk") and not a.startswith("-"):
+                return None                                                    # inline code: the inline-code checks apply
+            if name in ("awk", "gawk", "mawk", "nawk") and a == "-f" and i + 1 < len(args):
+                p = where(args[i + 1])
+                return None if p and self._vetted(p) else f"'{name} -f {args[i + 1]}' runs a program file outside scripts/, tests/ and evals/"
+            if kind == "python" and a == "-m" and i + 1 < len(args):
+                top = args[i + 1].split(".")[0]
+                planted = [x for x in (os.path.join(here, top), os.path.join(here, top + ".py")) if os.path.exists(x)]
+                if planted and not all(self._vetted(x) for x in planted):
+                    return f"'python -m {args[i + 1]}' would import {planted[0]} from the working folder (a place an agent may write)"
+                return None
+            if kind == "python" and a == "-":
+                return None if heredoc is not None else f"'{name} -' runs code from its input, which the guard cannot read"
+            if a.startswith("-"):
+                i += 2 if a in takes else 1
+                continue
+            p = where(a)
+            if p is None or not self._vetted(p):
+                return f"'{name}' runs the file {a}, which is outside scripts/, tests/, evals/ and .claude/hooks/ (a place an agent may write)"
+            return None
+        if args and args[-1] in ("-V", "--version", "-h", "--help"): return None
+        if heredoc is not None: return None
+        return f"'{name}' with no file runs code from its input (a pipe or a redirect), which the guard cannot read"
+
+    def _git_outside(self, args, cwd):
+        """git -C / --git-dir / --work-tree that point outside the repository."""
+        i = 0
+        while i < len(args):
+            a = args[i]; val = None
+            if a in ("-C", "--git-dir", "--work-tree") and i + 1 < len(args): val = args[i + 1]; i += 2
+            elif a.startswith(("--git-dir=", "--work-tree=")): val = a.split("=", 1)[1]; i += 1
+            elif a.startswith("-"): i += 2 if a in ("-c", "--exec-path", "--namespace") else 1; continue
+            else: break
+            if val is not None:
+                try: p = self._abs(val, cwd or str(self.root))
+                except Unresolvable: return f"'git {a} {val}' points somewhere the guard cannot resolve"
+                rp = Path(os.path.realpath(p))
+                if not (rp == self.root or self.root in rp.parents): return f"'git {a}' points outside the repository ({rp})"
+        return None
+
     def simple(self, words, redirs, heredoc, cwd, depth):
         while words and re.fullmatch(r"\w+=.*", words[0]): words = words[1:]
-        while words and (os.path.basename(words[0]) in WRAPPERS or words[0] == "!"):
+        while words and (os.path.basename(words[0]) in WRAPPERS or words[0] in ("!", "xargs")):
             w = os.path.basename(words[0]); words = words[1:]
             while words and (words[0].startswith("-") or re.fullmatch(r"\w+=.*", words[0]) or (w == "timeout" and re.fullmatch(r"[\d.]+[smhd]?", words[0]))):
                 words = words[1:]
@@ -422,6 +496,11 @@ class PersonChecker(Checker):
             if self._touches(t, cwd): return f"it names the person folder {self.person} (one-time codes, the gatekeeper's key)", cwd
         if not words: return None, cwd
         name, args = os.path.basename(words[0]), words[1:]
+        if name == "git":
+            why = self._git_outside(args, cwd)
+            if why: return why, cwd
+        why = self._runs_file(words, heredoc, cwd)
+        if why: return why, cwd
         if name in PTY_WRAPPERS:
             return f"'{name}' runs a program under a pseudo-terminal, which fakes 'a person at a terminal'; a person-only step needs the person's one-time code", cwd
         plain = [a for a in args if not a.startswith("-")]
@@ -494,6 +573,8 @@ def person_violation(command, cwd, person, root=None):
         return f"it names the person folder or its files ('{m.group(0) if m else person}'), which hold the person's one-time codes and the gatekeeper's key"
     if HOOK_FILES.search(command) and HOOK_RUN.search(command):
         return "it runs or copies a guard hook by hand (a hook is run by Claude Code, not by a command; JSON piped into it would fake the guard's heartbeat)"
+    lv = LOADER_VARS.search(command) or LOADER_VARS.search(flat)
+    if lv: return f"it sets {lv.group(1)}, which makes an interpreter load code from a folder of the caller's choosing"
     if INLINE_CODE.search(command):
         r = RISKY_INLINE.search(command)
         if r: return f"its inline code finds files on its own ('{r.group(0)}'); write a script under scripts/ or name the exact file instead"

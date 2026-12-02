@@ -215,6 +215,43 @@ for cmd in ("git -C . status", "git -C . diff -- config/permissions.json", "git 
     rc, err = hook({**G, **SUB, "tool_name": "Bash", "tool_input": {"command": cmd}})
     check(f"a subagent may still run: {cmd}", rc == 0, err)
 
+# ---- 6b. code runs only from where agents cannot write (WI-15 re-review: an agent wrote state/scratch/x.py and ran it) ------------------
+(tmp / "state/scratch").mkdir(parents=True, exist_ok=True); (tmp / "state/scratch/x.py").write_text("print(1)\n", encoding="utf-8"); (tmp / "json.py").write_text("print(1)\n", encoding="utf-8")
+outside_git = str(PERSON.parent)
+ran = ["python3 state/scratch/x.py", "python3 ./state/scratch/x.py", f"python3 {tmp}/state/scratch/x.py", "cd state/scratch && python3 x.py", "/usr/bin/python3 state/scratch/x.py",
+       "env python3 state/scratch/x.py", "timeout 5 python3 -u state/scratch/x.py", "nohup python3 state/scratch/x.py", "bash state/scratch/x.sh", "sh drafts/x.sh", "source state/scratch/x.sh",
+       ". state/scratch/x.sh", "perl state/scratch/x.pl", "node signals/x.js", "ruby state/x.rb", "./state/scratch/x.py", "state/scratch/x.py", "awk -f state/scratch/x.awk data/x.csv",
+       "python3 < state/scratch/x.py", "cat state/scratch/x.py | python3", "cat state/scratch/x.py | python3 -", "echo state/scratch/x.py | xargs python3", "python3 -m json.tool state/x.json",
+       "python3 -m state.scratch.x", "PYTHONPATH=state/scratch python3 -m x", "export PYTHONPATH=state/scratch; python3 scripts/validate.py x", "PYTHONSTARTUP=state/scratch/x.py python3",
+       "bash -c 'python3 state/scratch/x.py'", "eval python3 state/scratch/x.py", "BASH_ENV=state/scratch/x.sh bash scripts/x.sh",
+       # (c) git pointed outside the repository
+       f"git -C {outside_git} status", f"git --git-dir={outside_git}/.git log", f"git --work-tree {outside_git} status", f"git -C {outside_git} ls-files"]
+for who, extra in (("the main session", {}), ("a subagent", SUB)):
+    for cmd in ran:
+        rc, err = hook({**G, **extra, "tool_name": "Bash", "tool_input": {"command": cmd}})
+        check(f"{who}: refused (runs a file an agent may write, or git outside): {cmd}", rc == 2, err)
+(tmp / "json.py").unlink()
+for cmd in ("python3 scripts/validate.py signals/risk/x.jsonl", "python3 tests/test_person_only.py", "python3 evals/run.py", "./run_tests.sh", "bash run_tests.sh",
+            "python3 -m json.tool state/x.json", "python3 -m pytest tests -q", "python3 -c 'print(1)'", "python3 - <<'EOF'\nprint(1)\nEOF", "git status", "git -C . log -1",
+            f"git -C {tmp} status", "python3 --version", "cd scripts && python3 validate.py x", "/usr/bin/env python3 scripts/validate.py x", "ls -la state/scratch"):
+    rc, err = hook({**G, "tool_name": "Bash", "tool_input": {"command": cmd}})
+    check(f"the main session may still run: {cmd[:60]}", rc == 0, err)
+# (b) agents cannot write where code runs from; the maintainer may change scripts/ and tests/ but not write code that names the person folder
+for rel in ("scripts/x.py", "tests/x.py", "evals/x.py", ".claude/hooks/x.py", "run_tests.sh"):
+    rc, err = hook({**G, **SUB, "tool_name": "Write", "tool_input": {"file_path": str(tmp / rel), "content": "print(1)"}})
+    check(f"a subagent may not Write {rel}", rc == 2, err)
+    rc, err = hook({**G, **SUB, "tool_name": "Bash", "tool_input": {"command": f"echo 'print(1)' > {rel}"}})
+    check(f"a subagent may not write {rel} from the shell", rc == 2, err)
+MAINT = {"agent_type": "system-maintainer", "agent_id": "m"}
+for tool, tin in (("Write", {"file_path": str(tmp / "scripts/x.py"), "content": "import os; print(open(os.path.expanduser('~') + '/.config/x').read())"}),
+                  ("Edit", {"file_path": str(tmp / "scripts/validate.py"), "old_string": "import", "new_string": "import pwd; pwd.getpwuid(0); import"})):
+    rc, err = hook({**G, **MAINT, "tool_name": tool, "tool_input": tin})
+    check(f"the maintainer may not {tool} code in scripts/ that finds the person folder", rc == 2, err)
+rc, err = hook({**G, **MAINT, "tool_name": "Write", "tool_input": {"file_path": str(tmp / "scripts/x.py"), "content": "print(1)"}})
+check("the maintainer may still change scripts/", rc == 0, err)
+rc, err = hook({**G, **MAINT, "tool_name": "Write", "tool_input": {"file_path": str(tmp / "run_tests.sh"), "content": "x"}})
+check("the maintainer may not change run_tests.sh (it is the one runnable file outside scripts/ and tests/)", rc == 2, err)
+
 # ---- 7. clone_check reads permissions.json and checks a fork from a trusted copy ------------------------------------------------
 fork = Path(tempfile.mkdtemp()) / "fork"; shutil.copytree(tmp, fork)
 p = fork / "config/permissions.json"; d = json.loads(p.read_text(encoding="utf-8")); d["read_allowlist"] = ["^mcp__.*$"]; d["capabilities"]["email.send.white_glove"] = "auto"; p.write_text(json.dumps(d), encoding="utf-8")

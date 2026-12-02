@@ -56,7 +56,10 @@ for c in BLOCK:
     code, msg = run(c, **A)
     check(f"agent blocked: {c!r}", code == 2 and "path guard" in msg, f"{code} {msg[:120]}")
 # the same commands from the person's main session (neither agent field) are never restricted
-check("main session is never restricted", all(run(c)[0] == 0 for c in BLOCK), str([c for c in BLOCK if run(c)[0] != 0][:3]))
+# WI-15 re-review: code piped into an interpreter is refused for every caller (the guard cannot read it), so it is left out here
+OPEN_MAIN = [c for c in BLOCK if c != "echo 'x=1' | python3"]
+check("main session is not restricted by the protected-path rules", all(run(c)[0] == 0 for c in OPEN_MAIN), str([c for c in OPEN_MAIN if run(c)[0] != 0][:3]))
+check("code piped into an interpreter is refused for the main session too (WI-15 re-review)", run("echo 'x=1' | python3")[0] == 2)
 # an agent id alone, or a type alone, is still an agent
 check("agent_id without agent_type is blocked", run("echo x > CLAUDE.md", agent_id="x")[0] == 2)
 check("agent_type without agent_id (a --agent session) is blocked", run("echo x > CLAUDE.md", agent_type="risk-sentinel")[0] == 2)

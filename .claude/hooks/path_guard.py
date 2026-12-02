@@ -41,7 +41,7 @@ def _project_root():
 
 ROOT = _project_root()
 PROTECTED_DIRS = ("scripts", "schemas", ".claude", "config", "playbooks", "tests", "evals")
-PROTECTED_FILES = ("CLAUDE.md", "CAVEATS.md")
+PROTECTED_FILES = ("CLAUDE.md", "CAVEATS.md", "run_tests.sh")      # run_tests.sh: the one file outside scripts/ and tests/ a command may run
 # Single files that .claude/settings.json denies to Edit and Write. The shell and the hook must refuse them too, or a redirect, tee, cp or an
 # interpreter writes them anyway. This tuple is the built-in copy (the plugin carries no settings.json); denied_files() adds whatever the project's
 # settings.json denies, and tests/test_path_guard.py fails if a denied file is missing here, so the two cannot drift apart.
@@ -183,6 +183,11 @@ def person_only_check(call, tin):
     """For every caller: no tool reads the person folder, and no shell command names it, changes CSM_PERSON_DIR or runs a pseudo-terminal wrapper."""
     tool, cwd = call.get("tool_name"), call.get("cwd")
     hint = "a person-only step (a one-time code, the gatekeeper's private key) is the person's own: they read the file themselves, outside Claude."
+    if tool in WRITE_TOOLS and (call.get("agent_id") or call.get("agent_type")):
+        text = json.dumps([tin.get(k) for k in ("content", "new_string", "new_source", "edits")])
+        import bash_check
+        m = bash_check.PERSON_WORDS.search(text) or re.search(r"\.config|getpwuid|expanduser|person_key|\bpty\b|openpty", text, re.I)
+        if m: block(f"an agent may not write code or text that names the person folder or a way to it ('{m.group(0)}').", hint)
     if tool in READ_TOOLS or tool in WRITE_TOOLS:
         hit = any(touches_person_dir(tin.get(k), cwd) for k in PATH_KEYS) or (tool == "Glob" and touches_person_dir(tin.get("pattern"), tin.get("path") or cwd, glob_pattern=True))
         if hit: block(f"{tool} may not {'read' if tool in READ_TOOLS else 'write'} the person folder ({', '.join(map(str, person_dirs()))}): it holds the person's one-time codes and keys.", hint)
