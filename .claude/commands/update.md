@@ -1,5 +1,9 @@
 ---
+<<<<<<< HEAD
 description: Update the pack to the newest version and keep your set-up.
+=======
+description: (advanced) Update the pack to the newest version and keep your set-up.
+>>>>>>> origin/uat-fixes
 disable-model-invocation: true
 ---
 You run one script and report it. You merge no JSON and edit no config by hand.
