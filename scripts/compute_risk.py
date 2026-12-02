@@ -402,7 +402,7 @@ def run_score(only=None):
                           "summary": f"Risk band is {band} (was {old}). Score {score}: {desc}.",
                           "evidence": [{"source": "compute_risk", "record_id": aid, "date": day, "quote": first_words(f"score {score}; {desc}", 40)}],
                           "confidence": 1.0, "uncertainty": "First scored run; no earlier band to confirm against." if initial else "", "status": "confirmed",
-                          "band": band, "previous_band": old, "score": score, "related": [i for p in parts for i in p["signals"]]})
+                          "band": band, "previous_band": old, "score": score, "related": [i for p in parts for i in p["signals"]], "settled_by": "script"})      # WI-14: script-made, no model read it
     write_jsonl(final_path, todays + bands)
     (ROOT / "state/risk").mkdir(parents=True, exist_ok=True)
     (ROOT / f"state/risk/{day}.json").write_text(json.dumps({"date": day, "accounts": result}, indent=1) + "\n", encoding="utf-8")
