@@ -46,4 +46,5 @@ Each of these scripts stops with a message that names the file or the setting at
 - **Portfolio answers, your week and your notes** (`portfolio.py`, `week.py`, `csm_notes.py`): the run date or an account is not known yet, or the account name matches none or several. Run /scan first, or use the full name the message suggests. A note held as a possible injected instruction is kept but never used; say it again in plain words.
 - **Renewal review** (`renewal_review.py`): today's risk file is missing, so the daily scan has not run today. Run /scan, then the review again.
 - **Updating and personal settings** (`update_pack.py`, `personal_set.py`): the copy is not set up, a file you changed is in the way, or a setting name is unknown. Do what the message names; nothing was changed.
+- **Held-message decisions** (`record_decision.py`): the ticket is missing, too short, or matches no held message or more than one. Use the 16-character ticket from the digest; nothing was recorded.
 - **Feedback text** (`feedback_text.py`): the text or file given is missing or not in the expected form. Give the text in quotes, or check the file path.
