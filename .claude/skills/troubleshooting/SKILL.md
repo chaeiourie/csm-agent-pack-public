@@ -32,6 +32,7 @@ If the message is not in this table: quote it to the CSM as printed, say which s
 - **"is not in a dated folder"** (`render_deck.py`). The deck file must sit in `decks/<run date>/`. Move it there, or ask Claude to write the deck again with `/prep <account> deck`.
 - **"Run this yourself in a terminal"** (refusals in `allowlist.py`, `confirm_csm_email.py`, `confirm_recipients.py`, `graduate.py`, `history.py`, `tune_status.py`). Only you can make this decision. To open a terminal: on a Mac, open the Terminal app; on Windows, open PowerShell. Go to the pack's folder and type the line the message gives. Claude cannot do it for you.
 - **A weekly brief that is "NOT CONNECTED"** (`fetch_brief.py`). In a git copy, the weekly brief arrives from the sentinel-state branch. In a plugin install there is no git history: save the week's brief file as `data/inbox/brief/week.json`, or build it with the command the message gives.
+- **"matches N accounts" or "no account ... in the exports"** (`prepare_account.py`). The name you gave fits several accounts, or none. Give the account id shown in the list, or check the spelling; a new account must be in the customer list export first. Nothing was changed.
 - **"no account called ... Did you mean ...?"** (`why.py`). Use one of the suggested names, or the full name or id shown on /today. Matching ignores capitals and works on any part of a name.
 
 ## Every other STOP, grouped by script
