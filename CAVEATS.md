@@ -2,6 +2,13 @@
 
 The single list of everything that must not be forgotten about the CSM agent system: what protects it, what is assumed, what is unverified, what is undecided, and what must happen before real data or a real send. Update it whenever a caveat is added, resolved or changed.
 
+> **For your admin: must do before any real customer data** (details in the sections named)
+> 1. **AI-processing approval.** Get your company's written approval to process customer records with an AI model. Nothing in this repository holds that approval; `/setup` asks about it first (section 3).
+> 2. **The guard hooks.** `.claude/settings.json` registers the guards in `.claude/hooks/` (`guard.py`, `path_guard.py`, `bash_check.py`). Run `python3 scripts/guard_check.py` and, for a copy someone else gave you, `python3 scripts/clone_check.py` (section 2, G35). Without a running hook the scribe stops a real run (G33c).
+> 3. **The alert channel.** Slack posts go only to `alert_channel_id` in `config/permissions.json`, which ships empty with Slack on `outbox` (parked). Set the one channel yourself; no agent edits that file (G8, G12).
+> 4. **Sending stays off until graduation.** `auto_send_started` in `config/send_policy.json` ships empty, so the daily ceiling is 0, and `config/compliance.json` ships with no countries and no legal sign-off. Nothing goes to a customer unless a person graduates a scale message class and the send-gatekeeper releases each message; white-glove mail is never sent (section 4, G3 to G6).
+> 5. **The do-not-contact list.** `config/do_not_contact.json` ships empty. Fill in the accounts, emails and domains that must never be written to before any connector is switched on; the send policy checks every recipient against it and no agent can edit it (section 4).
+
 The repository ships with an invented demo company, Tallyroot, and fictional data. This file says "your company" for the company that runs the pack.
 
 ## 1. Where things stand

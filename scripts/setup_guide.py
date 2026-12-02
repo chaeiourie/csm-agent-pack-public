@@ -72,13 +72,22 @@ def md():
           "`python3 scripts/selfcheck.py` checks your set-up on your exports; `/start` builds the first board; `/scan` runs each weekday. To change one answer later: `/setup <question id>` (the ids are in section 4), then apply again.", ""]
     return "\n".join(L)
 
+def text_now():
+    t = md()
+    return t if t.endswith("\n") else t + "\n"
+
+def write():
+    """Regenerate docs/SETUP_GUIDE.md in-process (set-up's apply calls this). Returns the path written."""
+    OUT.write_text(text_now(), encoding="utf-8")
+    return OUT
+
 def main():
-    a = sys.argv[1:]; text = md() + ("" if md().endswith("\n") else "\n")
+    a = sys.argv[1:]; text = text_now()
     if "--print" in a: print(text); return
     if "--check" in a:
         if not OUT.is_file() or OUT.read_text(encoding="utf-8") != text: sys.exit("docs/SETUP_GUIDE.md is out of date: run python3 scripts/setup_guide.py and commit it.")
         print("docs/SETUP_GUIDE.md is current."); return
-    OUT.write_text(text, encoding="utf-8"); print(f"wrote {OUT.relative_to(ROOT)}")
+    write(); print(f"wrote {OUT.relative_to(ROOT)}")
 
 if __name__ == "__main__":
     main()
