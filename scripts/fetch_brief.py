@@ -24,7 +24,7 @@ Exit code 0 when a usable brief is in place, 1 when none can be found or the new
 import json, re, shutil, subprocess, sys, tempfile
 from datetime import date
 from pathlib import Path
-from common import ROOT, company, today, load_json
+from common import ROOT, company, today, load_json, read_json_or_stop
 
 NEED_CARD = ("vendor", "title", "tests", "modules")
 LOCAL_DIRS = ["apps/sentinel/state/store"]
@@ -98,7 +98,11 @@ def main():
         print(f"NOT CONNECTED: no local sentinel output at {', '.join(local_dirs)} and no week on the sentinel-state branch.")
         print("  Build this week's brief here: python3 apps/sentinel/run.py --check-only --live (reads your feeds; needs the network), or --offline (no network:"
               " the demo replays its stored sweep; your own company gets an honest empty week until a live sweep has run).")
-        print("  If the scheduled weekly workflow runs in your repository, its weeks arrive with: git fetch origin sentinel-state.")
+        if (ROOT / ".git").exists():
+            print("  If the scheduled weekly workflow runs in your repository, its weeks arrive with: git fetch origin sentinel-state.")
+        else:
+            print("  This folder was installed as a plugin, so it has no git history and cannot fetch the weekly brief. Ask the pack's maintainer for this week's "
+                  "brief file and save it as data/inbox/brief/week.json, or build it here with the command above.")
         if have and have.get("company") and norm(have.get("company")) != norm(cfg.get("company")):
             print(f"  The brief in the inbox (week {have.get('week')}) was built for {have.get('company')}, not {cfg.get('company')}: not usable. R-12, R-13 and E-06 are not assessed."); return 1
         if have: print(f"  Using the brief already in the inbox: week {have.get('week')}. R-12, R-13 and E-06 run on that file and may be stale.")
@@ -107,7 +111,7 @@ def main():
     src = newest(store, spec["file_pattern"])
     if src is None:
         print(f"CONNECTED to {store}, but no file matches {spec['file_pattern']}. R-12, R-13 and E-06 are not assessed."); return 1
-    week = json.loads(src.read_text(encoding="utf-8")); bad = problems(week, spec["schema"])
+    week = read_json_or_stop(src, "ask Claude to fetch this week's brief again once the sentinel output is complete"); bad = problems(week, spec["schema"])
     index = json.loads((store / "weeks.json").read_text(encoding="utf-8")) if (store / "weeks.json").is_file() else []
     latest_indexed = max((w.get("week", "") for w in index), default=None)
     built = (week.get("built_at") or "")[:10]; age = (now - date.fromisoformat(built)).days if built else None

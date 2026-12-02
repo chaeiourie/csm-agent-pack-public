@@ -1,5 +1,5 @@
 ---
-description: Held messages and what the system learns from them - the weekly learning review (the default), accepting a proposed lesson, or graduating or demoting a message class. CSM only for lessons and graduation.
+description: Review held messages and what the pack learned. Default is the weekly review.
 disable-model-invocation: true
 argument-hint: [lesson <number> | graduate <class key> | demote <class key> | edits]
 ---

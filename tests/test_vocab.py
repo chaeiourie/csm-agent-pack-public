@@ -28,7 +28,7 @@ class _Demo:
     def search(s): return DEMO_NAMES.search(s) or DEMO_UNITS.search(s)
 DEMO = _Demo()
 # canonical names that are not words a person reads: metric and field keys, play slugs (playbook file names), ticket category ids, stored ids
-MASK = re.compile(r"\b(?:stale-units|usage-drop-check|activation-plan|activate-product)\b|\b\w*activation_\w+|\b\w*activated_\w+|\bday30_min_activated\b"
+MASK = re.compile(r"(?:bin/|Scripts\\+)activate\b|\b(?:stale-units|usage-drop-check|activation-plan|activate-product)\b|\b\w*activation_\w+|\b\w*activated_\w+|\bday30_min_activated\b"
                   r"|\btelemetry\.activated\b|\bgainsight\.\w+|\b(?:feature_usage|data/\w+)\b|\bres-activ\w+(?:-\w+)*|\b001TR\w+|\bhttps?://\S+|\{\{[\w:]+\}\}")
 SLUG_TITLES = re.compile(r"\b(?:access|assure)-pitch\b")
 CANON_VALUES = {"activation", "activated"}      # a ticket category id and a canonical field name, as a whole JSON value

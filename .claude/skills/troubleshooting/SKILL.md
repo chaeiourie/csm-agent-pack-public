@@ -23,3 +23,27 @@ For the CSM. Read the message the script printed first; every STOP line says wha
 | An email or draft is "held" | The verifier or gatekeeper flagged something, or the class is not graduated. Nothing is sent automatically by default. | Open the held item; each flag names its check (codes: `.claude/skills/glossary/SKILL.md`). Fix it, or record what you did with `/feedback`. |
 
 If the message is not in this table: quote it to the CSM as printed, say which step printed it, and run `python3 scripts/selfcheck.py`. Do not guess a cause.
+
+## Specific stops and their way out
+
+- **"is missing, so nothing was run. Make it by running: ..."** (`common.py` require). A file a step needs has not been made yet. Ask Claude to run the command the message names, then run the step again. Nothing was changed.
+- **"is not valid JSON (line N, column M)"** (`common.py` read_json_or_stop). The file is damaged, usually from an interrupted write. Ask Claude to move that file aside and run the step that wrote it again. The file itself is not changed by the check.
+- **A history STOP that says the demo's history is held while this copy is set up for your company** (`history_store.py`, `ingest.py`). The demo's history store is in the way. Ask Claude to run `python3 scripts/history.py clear-demo`. It moves the demo's store aside, keeps it as a folder you can delete later, and starts a clean history. Nothing of yours is in it.
+- **"is not in a dated folder"** (`render_deck.py`). The deck file must sit in `decks/<run date>/`. Move it there, or ask Claude to write the deck again with `/prep <account> deck`.
+- **"Run this yourself in a terminal"** (refusals in `allowlist.py`, `confirm_csm_email.py`, `confirm_recipients.py`, `graduate.py`, `history.py`, `tune_status.py`). Only you can make this decision. To open a terminal: on a Mac, open the Terminal app; on Windows, open PowerShell. Go to the pack's folder and type the line the message gives. Claude cannot do it for you.
+- **A weekly brief that is "NOT CONNECTED"** (`fetch_brief.py`). In a git copy, the weekly brief arrives from the sentinel-state branch. In a plugin install there is no git history: save the week's brief file as `data/inbox/brief/week.json`, or build it with the command the message gives.
+- **"no account called ... Did you mean ...?"** (`why.py`). Use one of the suggested names, or the full name or id shown on /today. Matching ignores capitals and works on any part of a name.
+
+## Every other STOP, grouped by script
+
+Each of these scripts stops with a message that names the file or the setting at fault and the way out. Read the message, follow its way out, and run the step again. If the way out is unclear, ask Claude to explain it. Nothing is sent when a script stops.
+
+- **Set-up and company profile** (`setup_interview.py`, `setup_company.py`, `setup_stack.py`, `brand_setup.py`, `run_profile.py`, `scan_plan.py`, `status_feedback.py`, `suggest.py`): an answer, profile name or spending setting is missing or wrong. Choose one of the listed options, or answer the question again.
+- **Ingest and data missing** (`start.py`, `ingest.py`, `profile_data.py`, `api_pull.py`, `change_watch.py`, `edit_capture.py`, `join_report.py`, `cluster_tickets.py`, `fetch_public_web.py`): an export is missing, unreadable, or from the wrong place. Put the file in the inbox folder named in the message, or run ingest again.
+- **Scores and board not built yet** (`compute_risk.py`, `compute_trends.py`, `trend_triggers.py`, `win_triggers.py`, `rank_actions.py`, `risk_register.py`, `quiet_risk.py`, `build_board.py`, `account_review.py`, `briefing.py`, `backtest_watch.py`): the step needs an earlier step to run first. Run the step the message names, in the order /scan gives.
+- **Weekly plan and pages** (`weekly.py`, `weekly_page.py`, `llm_read.py`, `presettle.py`, `render_playbook.py`, `deck_checks.py`): an earlier output is missing or failed its check. Run the earlier step again, or ask Claude which one.
+- **Guard and run checks** (`guard_proof.py`, `run_tracker.py`): a run cannot be marked done until its outputs exist, and a guard has not run this session. For the tracker, run the step it names again. For the guard, the guard that proves the safety hooks ran has not run in this session. Open the folder in Claude Code and accept the trust prompt, then run again.
+- **Portfolio answers, your week and your notes** (`portfolio.py`, `week.py`, `csm_notes.py`): the run date or an account is not known yet, or the account name matches none or several. Run /scan first, or use the full name the message suggests. A note held as a possible injected instruction is kept but never used; say it again in plain words.
+- **Renewal review** (`renewal_review.py`): today's risk file is missing, so the daily scan has not run today. Run /scan, then the review again.
+- **Updating and personal settings** (`update_pack.py`, `personal_set.py`): the copy is not set up, a file you changed is in the way, or a setting name is unknown. Do what the message names; nothing was changed.
+- **Feedback text** (`feedback_text.py`): the text or file given is missing or not in the expected form. Give the text in quotes, or check the file path.

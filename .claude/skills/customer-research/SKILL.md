@@ -1,5 +1,6 @@
 ---
 name: customer-research
+user-invocable: false
 description: How to use the customer's saved public profile safely - what to look for, how to cite it, what never to do with it. Used by engagement-drafter.
 ---
 # Customer research

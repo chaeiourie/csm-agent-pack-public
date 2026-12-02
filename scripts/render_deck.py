@@ -31,7 +31,7 @@ back to the default look and says so. The theme never changes the rules above. C
 """
 import json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
-from common import ROOT
+from common import ROOT, require, read_json_or_stop
 
 SHAPES = {"Grow", "Fix", "Prove", "Prepare", "Decide", "Recover", "Composed"}
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
@@ -437,11 +437,15 @@ def to_pdf(pptx):
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if a != "--pdf"]; want_pdf = "--pdf" in sys.argv[1:]
     if len(args) != 1: sys.exit("usage: render_deck.py <deck.json> [--pdf]")
-    src = Path(args[0]).resolve(); spec = json.loads(src.read_text(encoding="utf-8"))
+    src = Path(args[0]).resolve(); require(src, "/prep <account> deck (it writes the deck into decks/<run date>/)")
+    spec = read_json_or_stop(src, "run the deck step again so it writes a new deck file, then render that one")
     want_pdf = want_pdf or kind_of(spec) == "leave_behind"      # a leave-behind goes out as a PDF: always make it (PDF first)
     day = re.search(r"\d{4}-\d{2}-\d{2}", str(src)); aid = spec.get("account_id")
     sheet_path = ROOT / f"drafts/{day.group(0) if day else ''}/{aid}.facts.json"
     sheet = json.loads(sheet_path.read_text(encoding="utf-8")) if sheet_path.is_file() else None
+    if sheet is None and not day:
+        sys.exit(f"STOP: {src.relative_to(ROOT) if src.is_relative_to(ROOT) else src} is not in a dated folder, so its fact sheet cannot be found. "
+                 "Keep decks in decks/<run date>/ (for example decks/2026-11-14/<name>.deck.json) and run this again.")
     if sheet is None: sys.exit(f"STOP: fact sheet {sheet_path.relative_to(ROOT)} not found; run scripts/fact_sheet.py --account {aid} first")
     risk = growth_closed(sheet)
     kinds, knote = load_kinds()

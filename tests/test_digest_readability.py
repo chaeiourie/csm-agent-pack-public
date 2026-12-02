@@ -121,7 +121,9 @@ check("every win block still has its Next and To lines when there is no recipien
 # ---- the top counts agree; the caveat is said once
 n_digest = int(re.search(r"\*Top (\d+) actions\*", dg).group(1)); bj = js(f"state/board/{day}.json")
 n_board = int(re.search(r"Today's top (\d+)", page).group(1)); cfg = js("config/company.json")
-check("the board and the digest show the same top number, and it is within ranking.daily_digest", n_board == n_digest == bj["top_n"] and n_digest <= cfg["ranking"]["daily_digest"], f"{n_board} {n_digest}")
+m_ex = re.search(r"\*Top \d+ actions\* plus (\d+) outside the daily limit", dg); n_ex = int(m_ex.group(1)) if m_ex else 0      # WI-06: exempt actions never wait
+check("the board and the digest show the same top number (the board adds the actions outside the daily limit), and the digest's is within ranking.daily_digest",
+      n_board == n_digest + n_ex == bj["top_n"] and n_digest <= cfg["ranking"]["daily_digest"], f"{n_board} {n_digest} {n_ex}")
 check("the board lists as many actions as its heading says", sum(1 + len(t["also"]) for t in bj["top5"]) == n_board)
 caveat = "No renewal record in this file: confirm the renewal conversation has started."
 for a in js("actions/queue.json")["actions"]:

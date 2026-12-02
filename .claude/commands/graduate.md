@@ -1,5 +1,5 @@
 ---
-description: CSM only. Allow a message class to be sent automatically (or demote it). A person's decision, taken at a terminal.
+description: (advanced) Let one message type send itself. Use /review graduate <class>.
 disable-model-invocation: true
 argument-hint: <class key, e.g. accounting-sync-renewal/v1/en>
 ---
