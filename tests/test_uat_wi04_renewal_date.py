@@ -34,7 +34,7 @@ check("Meridian: the term conflict is named for the AE", "confirm the term with 
 
 m = met("Southern Cross"); t = plain.renewal_text(plain.renewal(aid("Southern Cross"))); f = facts("Southern Cross")
 check("Southern Cross: the end of the term is the renewal, not an anniversary", m["renewal_kind"] == "renewal" and t.startswith("Renews 12 Nov 2028"), t)
-check("Southern Cross: the anniversary 14 days out is shown beside it", "contract anniversary 28 Nov 2026, in 14 days" in t and "28 Nov 2026" in f.get("anniversary", ""), t + " | " + str(f))
+check("Southern Cross: the anniversary 14 days out is shown beside it", "contract anniversary 28 Nov 2026, in 14 days" in t and "28 November 2026" in f.get("anniversary", ""), t + " | " + str(f))
 
 m = met("Lantern Hill"); t = plain.renewal_text(plain.renewal(aid("Lantern Hill"))); f = facts("Lantern Hill")
 check("Lantern Hill (S27): a proven anniversary is labelled so, with the end of the term", m["renewal_kind"] == "anniversary" and m["term_end"] == "2029-02-02", str(m.get("renewal_kind")))
