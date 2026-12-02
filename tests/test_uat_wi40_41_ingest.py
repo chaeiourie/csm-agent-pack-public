@@ -49,19 +49,25 @@ lines = ["Accounts Report", "Filtered By: Owner equals Sam", "",
          "Matai Health,40000,Mid-Market,Otago,TBD,it@matai.example",
          "Rimu Schools,\"$1,200\",SMB,Canterbury,03/04/2027,admin@rimu.example",
          "Totara Labs,-5000,SMB,Auckland,1/1/70,lab@totara.example",
+         "Total Logistics,50000,Strategic,Auckland,2027-06-30,ops@totallog.example",
+         "Grand Totals Ltd,60000,Strategic,Otago,2027-07-31,it@gtl.example",
          "Grand Total,155200,,,,",
          "", "Confidential Information - Do Not Distribute"]
 src.write_text("\n".join(lines) + "\n", encoding="utf-8")
 rc, out = run("scripts/start.py", *str(src).split(" "))      # an unquoted path with spaces
-check("WI-40: an unquoted path with spaces is joined and read", rc == 0 and "Accounts read: 4" in out, out[-1500:])
+check("WI-40: an unquoted path with spaces is joined and read", rc == 0 and "Accounts read: 6" in out, out[-1500:])
 check("WI-40: title lines above the header are skipped and said", "skipped 3 title line(s)" in out or "skipped 2 title line(s)" in out, out[:3000])
 check("WI-40: the Grand Total and footer rows are dropped and said", "Grand Total" in out and "dropped 2 total or footer row(s)" in out, out[:3000])
 a = by_name()
-check("WI-40: 'Organization Name' is the account name and 'Annual Contract Value' is revenue", set(a) == {"Kauri Freight", "Matai Health", "Rimu Schools", "Totara Labs"}
+check("WI-40: 'Organization Name' is the account name and 'Annual Contract Value' is revenue", set(a) == {"Kauri Freight", "Matai Health", "Rimu Schools", "Totara Labs", "Total Logistics", "Grand Totals Ltd"}
       and a["Kauri Freight"]["arr"]["amount"] == 120000, {k: v["arr"] for k, v in a.items()})
 check("WI-40: the currency in the header (AUD) is kept", a["Kauri Freight"]["arr"]["currency"] == "AUD", a["Kauri Freight"]["arr"])
-check("WI-40: tier words give a segment labelled as a guess", a["Kauri Freight"]["segment"] == "white_glove" and a["Matai Health"]["segment"] == "scale"
+check("WI-40: customers named 'Total Logistics' and 'Grand Totals Ltd' are kept (only a bare total row is dropped)", {"Total Logistics", "Grand Totals Ltd"} <= set(a), sorted(a))
+check("WI-40: tier words give a white-glove segment labelled as a guess", a["Kauri Freight"]["segment"] == "white_glove"
       and a["Kauri Freight"]["segment_source"].startswith("guess:") and "segment GUESSED" in out, (a["Kauri Freight"]["segment_source"], out[-2500:]))
+check("WI-40: a guess never puts an account in scale: a scale tier word stays white glove, pending, with the move command (first run too)",
+      a["Matai Health"]["segment"] == "white_glove" and a["Matai Health"].get("segment_pending", {}).get("to") == "scale"
+      and "accept_data.py move" in out, (a["Matai Health"]["segment"], a["Matai Health"].get("segment_pending")))
 check("WI-40: Region (Auckland, Otago) is not read as the country, and that is said", all(x["country"] is None for x in a.values()) and "not read as the country" in out, out[:3000])
 check("WI-40: a Main Contact column of emails is stored as contacts", a["Kauri Freight"]["contacts"] and a["Kauri Freight"]["contacts"][0]["email"] == "ops@kauri.example", a["Kauri Freight"]["contacts"])
 check("WI-41: negative revenue is refused and named", a["Totara Labs"]["arr"]["amount"] is None and "negative revenue refused" in out and "Totara Labs" in out, out[-2500:])
@@ -73,6 +79,10 @@ cfg = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); cfg
 rc, out = run("scripts/weekly.py", src)
 check("WI-41: with date_order mdy the same date is read month first", by_name()["Rimu Schools"]["renewal"]["date"] == "2027-03-04", by_name()["Rimu Schools"]["renewal"])
 cfg.pop("date_order"); (tmp / "config/company.json").write_text(json.dumps(cfg), encoding="utf-8")
+net = folder / "net.csv"; net.write_text("Customer,ARR (Net)\nAlpha Co,1000\n", encoding="utf-8"); rc, out = run("scripts/weekly.py", net)
+check("WI-40: 'ARR (Net)' is not read as a currency", rc == 0 and by_name()["Alpha Co"]["arr"]["currency"] is None, by_name().get("Alpha Co", {}).get("arr"))
+check("WI-40: region words (EMEA, APAC, ANZ, NA) are not countries, ISO-like codes are", ingest.region_not_country("Region", ["EMEA", "APAC", "NA"])
+      and ingest.region_not_country("Market", ["EMEA", "ANZ"]) and ingest.region_not_country("Region", ["NZ", "AU"]) is None)
 x = folder / "list.xlsx"; x.write_bytes(b"PK\x03\x04" + b"\0" * 64)
 rc, out = run("scripts/weekly.py", x)
 check("WI-40: an .xlsx is refused with how to save it as CSV (Excel, Google Sheets, Numbers)", rc == 1 and "CSV UTF-8" in out and "Google Sheets" in out, out)
@@ -106,6 +116,11 @@ rc, out = run("scripts/ingest.py")
 t = [x for a_ in accs().values() for x in (a_.get("tickets") or [])]
 check("WI-40: a tickets file with no id column keeps every ticket with a made-up id and a loud warning",
       t and all(x["id"] and x["id"].startswith("synth-") for x in t) and "WARNING:" in out and "no ticket id" in out, (len(t), out[-800:]))
+tk = lambda x: (x["created"], x["subject"], x["priority"], x["status"], x["id"].split("-")[1])
+last = {tk(x): x["id"] for x in t}
+edit_csv("tickets/cases.csv", lambda rs: rs[:1] + rs[2:])      # the first ticket drops out
+rc, out = run("scripts/ingest.py"); t2 = {tk(x): x["id"] for a_ in accs().values() for x in (a_.get("tickets") or [])}
+check("WI-40: made-up ticket ids are stable when another ticket drops out", t2 and all(last.get(k) == v for k, v in t2.items()), [(k, last.get(k), v) for k, v in t2.items() if last.get(k) != v][:3])
 for rel, b in orig.items(): (inbox / rel).write_bytes(b)
 
 # ---------------------------------------------------------------- white glove -> scale is held until the CSM confirms
@@ -116,9 +131,26 @@ check("WI-41: a white-glove account the data now calls scale stays white glove, 
       rec["segment"] == "white_glove" and rec.get("segment_pending", {}).get("to") == "scale" and f"accept_data.py move {wg}" in out, (rec["segment"], out[-600:]))
 rc, out2 = run("scripts/accept_data.py", "move", wg); rc2, out3 = run("scripts/ingest.py")
 check("WI-41: after the CSM confirms, the next ingest moves it to scale", rc == 0 and accs()[wg]["segment"] == "scale" and "segment_pending" not in accs()[wg], (out2, accs()[wg]["segment"]))
+ap = rec_id = wg
+edit_csv("salesforce/accounts.csv", lambda rs: [rs[0]] + [[("white_glove" if (h == "Segment__c" and r[0] == wg) else c) for h, c in zip(rs[0], r)] for r in rs[1:]])
+rc, _ = run("scripts/ingest.py")
+edit_csv("salesforce/accounts.csv", lambda rs: [rs[0]] + [[("scale" if (h == "Segment__c" and r[0] == wg) else c) for h, c in zip(rs[0], r)] for r in rs[1:]])
+rc, out = run("scripts/ingest.py")
+check("WI-41: a confirmation is for one move: moving back to white glove and then to scale again is held again", accs()[wg]["segment"] == "white_glove" and accs()[wg].get("segment_pending"), accs()[wg]["segment_source"])
 rc, out = run("scripts/accept_data.py", "move", "NOPE")
 check("WI-41: a move that was not held cannot be confirmed", rc == 1 and "refused" in out, out)
 for rel, b in orig.items(): (inbox / rel).write_bytes(b)
+
+# ---------------------------------------------------------------- the risk register with no reviewed risk file: Red still enrols
+for step in (["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/compute_risk.py", "score"], ["scripts/health_status.py"]): run(*step)
+D = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
+H = js(f"state/health/{D}.json"); ids = sorted(H["accounts"])
+for i, aid in enumerate(ids): H["accounts"][aid].update(status="red" if i == 0 else "yellow", reasons=["risk"], open_risk=[], champion_watch=None)
+(tmp / f"state/health/{D}.json").write_text(json.dumps(H), encoding="utf-8")
+(tmp / f"signals/risk/{D}.jsonl").unlink()
+rc, out = run("scripts/risk_register.py"); reg = js(f"state/risk_register/{D}.json") or {}
+check("WI-41: with no reviewed risk file only Red accounts enrol, and that is said", rc == 0 and [r["account_id"] for r in reg.get("rows", [])] == [ids[0]]
+      and "not reviewed" in out, (rc, out[-400:]))
 
 shutil.rmtree(base, ignore_errors=True)
 print(f"\n{fails} failed" if fails else "\nall passed")

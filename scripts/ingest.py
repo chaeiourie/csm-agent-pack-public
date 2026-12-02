@@ -97,15 +97,23 @@ def looks_like_countries(values):
     """True when most distinct filled values of a column are country names or two- or three-letter country codes ('NZ', 'AUS')."""
     vals = {str(v).strip() for v in values if str(v or "").strip()}
     if not vals: return False
-    ok = sum(1 for v in vals if plain_name(v) in COUNTRY_NAMES or re.fullmatch(r"[A-Z]{2,3}", v))
+    ok = sum(1 for v in vals if plain_name(v) in COUNTRY_NAMES or (re.fullmatch(r"[A-Z]{2,3}", v) and v not in REGION_WORDS))
     return ok >= 0.8 * len(vals)
+
+REGION_WORDS = {"EMEA", "APAC", "APJ", "ANZ", "LATAM", "NA", "AMER", "AMERICAS", "EU", "EUR", "MEA", "SEA", "DACH", "NORAM", "NAM", "ROW", "UKI", "CEE", "MENA", "APAC-N", "APAC-S"}
+ISO_CCY = set("""AED AFN ALL AMD ARS AUD AZN BAM BDT BGN BHD BND BOB BRL BWP BYN CAD CHF CLP CNY COP CRC CZK DKK DOP DZD EGP ETB EUR FJD GBP GEL GHS
+GTQ HKD HNL HRK HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KRW KWD KZT LAK LBP LKR MAD MDL MKD MMK MNT MOP MUR MVR MXN MYR NAD NGN NIO
+NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SEK SGD THB TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV
+WST XAF XCD XOF XPF YER ZAR ZMW""".split())
 
 REGION_HEADS = {"region", "salesregion", "territory", "salesterritory", "area", "geo", "georegion", "regionname"}
 
 def region_not_country(header, values):
     """A 'Region' or 'Territory' column read as the country (the contract lists Region as a name for it) whose values are not countries
     ('Auckland', 'Otago', 'APAC'): send rules read the country, so such a column is not used as one. None when the column is fine."""
-    if profile_data.norm(re.sub(r"\(.*?\)", "", str(header or ""))) not in REGION_HEADS or looks_like_countries(values): return None
+    vals = [v for v in values if str(v or "").strip()]
+    region_words = vals and all(str(v).strip().upper() in REGION_WORDS for v in vals)
+    if not region_words and (profile_data.norm(re.sub(r"\(.*?\)", "", str(header or ""))) not in REGION_HEADS or looks_like_countries(values)): return None
     sample = ", ".join(sorted({str(v).strip() for v in values if str(v or "").strip()})[:4])
     return (f"column {header!r} was not read as the country: its values ({sample}) are regions, not countries, and the send rules need a country. "
             "Add a Country column to the export (or rename this one if it really holds countries)")
@@ -546,15 +554,20 @@ def main():
                       "question with a column rule", "segment_rule_wins", "set-up")
         for r in acc_rows: r.pop("segment", None)
     segs = assign_segments(acc_rows, cfg.get("segment"), notes)      # before the notes are printed: its own notes are part of them
+    guess_scale = set()      # accounts a tier-word guess would put in scale: held white glove until confirmed, also on the first run
     if not segs and rule not in ("top_n", "list", "arr_min"):      # no rule of the CSM's: common tier words in the segment column are read as a labelled GUESS
         guessed = {}
         for r in acc_rows:
             v = (r.get("segment") or "").strip(); g = tier_guess(v) if v not in ("white_glove", "scale") else None
             if g:
-                segs[r["id"]] = (g, f"guess: tier words read as {g.replace('_', ' ')} (confirm in /setup)")
+                # a guess never opens sending: a tier word that reads as scale stays white glove until the CSM confirms the move
+                segs[r["id"]] = ("white_glove", f"guess: tier words read as {g.replace('_', ' ')} (confirm in /setup)") if g == "white_glove" else \
+                                ("scale", f"guess: tier words read as scale (confirm in /setup)")
+                if g == "scale": guess_scale.add(r["id"])
                 guessed.setdefault(g, set()).add(v)
         if guessed:
             notes.add("segment GUESSED from tier words (shown as a guess on every account, not your rule): " + "; ".join(f"{', '.join(sorted(v))} -> {k.replace('_', ' ')}" for k, v in sorted(guessed.items()))
+                      + (". A guess never opens sending: accounts guessed as scale stay white glove until you confirm each move (python3 scripts/accept_data.py move <id>)" if guessed.get("scale") else "")
                       + ". To make it yours, answer the set-up segment question: column <your tier column> = " + ", ".join(sorted(guessed.get("white_glove", []))), "segment_guess", "set-up")
     canon = {idkey(r["id"]): r["id"] for r in acc_rows}
     names = {}
@@ -600,10 +613,16 @@ def main():
     if ex["case"]:
         no_id = [c for c in ex["case"] if not (c.get("id") or "").strip()]
         if no_id:      # tickets with no id are synthesised an id (account, created date, row) instead of dropped by every later check
-            for n_, c in enumerate(no_id, 1): c["id"] = f"synth-{c.get('account_id') or 'unmatched'}-{(c.get('created') or 'nodate')[:10]}-{n_}"
+            import hashlib
+            used_ids = set()
+            for c in no_id:      # the id is a hash of the ticket's own fields, so it stays the same when other tickets drop out; a counter only on an exact collision
+                h = hashlib.sha1("|".join(str(c.get(k) or "") for k in ("account_id", "created", "subject", "priority", "status")).encode("utf-8")).hexdigest()[:8]
+                i_ = f"synth-{c.get('account_id') or 'unmatched'}-{(c.get('created') or 'nodate')[:10]}-{h}"; n_ = 2
+                while i_ in used_ids: i_ = f"synth-{c.get('account_id') or 'unmatched'}-{(c.get('created') or 'nodate')[:10]}-{h}-{n_}"; n_ += 1
+                used_ids.add(i_); c["id"] = i_
             notes.add(f"WARNING: {len(no_id)} ticket(s) in {prof['sources']['case']['file']} have no ticket id"
                       + (" (the export has no id column)" if not (prof["sources"]["case"]["fields"].get("id") or {}).get("column") else "")
-                      + ": each was given a made-up id (synth-<account>-<created>-<row>) so it is counted, not dropped. Add the ticket number column to the export", "ticket_id_synthesised", "export")
+                      + ": each was given a made-up id (synth-<account>-<created>-<hash of the ticket's fields>) so it is counted, not dropped. Add the ticket number column to the export", "ticket_id_synthesised", "export")
     if ex["call"]:
         gone = [c.get("call_id") or "?" for c in ex["call"] if c.get("call_id") and not (inbox / (c.get("path") or f"transcripts/{c['call_id']}.txt")).is_file()]
         if gone: notes.add(f"calls: {len(gone)} row(s) of the call index point to a transcript file that is not there, so their keyword scan is skipped: {named(gone)}", "transcript_missing", "export")
@@ -633,6 +652,7 @@ def main():
     notes_col = ((prof["sources"]["account"]["fields"].get("notes") or {}).get("column")) or ""
     notes_is_crm = bool(re.fullmatch(r"(account[ _]?)?description(__c)?", notes_col.strip(), re.I))      # Salesforce's account Description, not a CSM notes column
     hdr_ccy = (re.search(r"\(([A-Z]{3})\)", arr_col) or [None, None])[1]
+    hdr_ccy = hdr_ccy if hdr_ccy in ISO_CCY else None      # "ARR (Net)" or "(TBC)" is not a currency
     if changed:
         e = next(iter(changed.items()))
         t = f"matched {len(changed)} ids that differed only in case or spaces (for example '{e[0]}' -> {e[1]})"
@@ -808,7 +828,7 @@ def main():
             try: o = json.loads(old.read_text(encoding="utf-8")); prev_seg[o["account_id"]] = (o.get("segment"), str(o.get("segment_source") or ""))
             except (ValueError, KeyError, OSError): pass
     import accept_data as _ad
-    confirmed_moves = _ad.confirmed_moves(); held = []
+    confirmed_moves = _ad.confirmed_moves(); held = []; applied = []
     for old in out.glob("*.json"): old.unlink()
     n = 0
     for a in acc_rows:
@@ -875,9 +895,13 @@ def main():
         if notes_is_crm and (a.get("notes") or "").strip():      # a CRM account 'Description': written by a colleague (often the AE), undated: never the CSM's note
             crm.append({"source": "account-description", "record_id": aid, "date": None, "text": clean_text(a["notes"])})
         p_seg = prev_seg.get(aid)
-        if p_seg and p_seg[0] == "white_glove" and rec["segment"] == "scale" and aid not in confirmed_moves:
-            rec["segment_pending"] = {"to": "scale", "because": rec["segment_source"], "confirm": f"python3 scripts/accept_data.py move {aid}"}
-            rec["segment"], rec["segment_source"] = "white_glove", f"held: was white glove; the data now says scale ({rec['segment_source']}). Kept white glove until you confirm the move"
+        move = {"from": "white_glove", "to": "scale", "because": rec["segment_source"]}
+        if (aid in guess_scale or (p_seg and p_seg[0] == "white_glove")) and rec["segment"] == "scale" and aid in confirmed_moves and _ad.same_move(confirmed_moves[aid], move):
+            applied.append(aid); rec["segment_source"] += "; the move from white glove was confirmed by you"
+        elif (aid in guess_scale or (p_seg and p_seg[0] == "white_glove")) and rec["segment"] == "scale":
+            rec["segment_pending"] = {"from": "white_glove", "to": "scale", "because": rec["segment_source"], "confirm": f"python3 scripts/accept_data.py move {aid}"}
+            rec["segment"], rec["segment_source"] = "white_glove", (f"held: was white glove; the data now says scale ({rec['segment_source']})" if p_seg and p_seg[0] == "white_glove"
+                                                                    else f"held: {rec['segment_source']}, a guess never opens sending") + ". Kept white glove until you confirm the move"
             held.append(rec)
         if a.get("_extra"): rec["extra"] = a["_extra"]      # columns no rule reads: context only
         if crm: rec["crm_notes"] = crm      # free text on the deals: for the keyword scan (only when the export has it, so other records are unchanged)
@@ -901,8 +925,9 @@ def main():
         (ROOT / "state/capabilities.json").write_text(json.dumps(prof, indent=1) + "\n", encoding="utf-8")
         (ROOT / "state/capabilities.md").write_text(profile_data.to_markdown(prof, checks), encoding="utf-8")
         (ROOT / "state/data_checks.json").write_text(json.dumps({"date": now.isoformat(), "checks": checks}, indent=1) + "\n", encoding="utf-8")
+    if applied and out == ROOT / "data/accounts": _ad.mark_applied(applied, now.isoformat())
     for r in held:
-        t = f"segment move held: {r['name']} was white glove and the data now says scale ({r['segment_pending']['because']}). It stays white glove (nothing is sent) until you confirm: {r['segment_pending']['confirm']}"
+        t = f"segment move held: {r['name']} would move to scale ({r['segment_pending']['because']}). It stays white glove (nothing is sent) until you confirm: {r['segment_pending']['confirm']}"
         print(t); checks.append({"kind": "segment_move_held", "text": t, "fix_in": "confirm"})
     if out == ROOT / "data/accounts":
         (ROOT / "state/data_checks.json").write_text(json.dumps({"date": now.isoformat(), "checks": checks}, indent=1) + "\n", encoding="utf-8")

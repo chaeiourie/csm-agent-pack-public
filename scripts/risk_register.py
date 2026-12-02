@@ -95,13 +95,15 @@ def build(d=None, es=None):
     d = d or day(); h = load_json(f"state/health/{d}.json")
     if not h: return None, f"not available: state/health/{d}.json is missing (run python3 scripts/health_status.py first)"
     cfg = company(); s = settings(cfg); labels = H.labels(cfg); es = entries() if es is None else es
-    if not (ROOT / f"signals/risk/{d}.jsonl").is_file():      # only reviewed signals enrol: with no review today, nothing risk-based is enrolled
-        return None, f"not built: signals/risk/{d}.jsonl (the reviewed risk signals) is missing, so no account is enrolled on unreviewed candidates. Run /scan so the risk-sentinel reviews them"
-    sigs = {x.get("signal_id"): x for x in read_jsonl(f"signals/risk/{d}.jsonl") if x.get("status") in ("confirmed", "downgraded")}
+    reviewed_file = (ROOT / f"signals/risk/{d}.jsonl").is_file()      # only reviewed signals enrol: with no review today, only Red accounts are enrolled
+    sigs = {x.get("signal_id"): x for x in read_jsonl(f"signals/risk/{d}.jsonl") if x.get("status") in ("confirmed", "downgraded")} if reviewed_file else {}
+    unreviewed_note = "" if reviewed_file else (f"risk signals not reviewed today (signals/risk/{d}.jsonl is missing): only Red accounts are enrolled, "
+                                                "never on unreviewed candidates. Run /scan so the risk-sentinel reviews them")
     asof = date.fromisoformat(d); rows = []
     for aid, v in h["accounts"].items():
         m = load_json(f"data/metrics/{aid}.json") or {}; acc = load_json(f"data/accounts/{aid}.json") or {}
         why = why_enrolled(v, m, cfg, set(sigs))
+        if not reviewed_file: why = [w for w in why if w == "red"]
         if not why: continue
         e = latest(es, aid); lu = e["last_update"]; since = (asof - date.fromisoformat(lu)).days if lu else None
         stale = since is None or since >= s["stale_days"]
@@ -115,7 +117,7 @@ def build(d=None, es=None):
     rows.sort(key=lambda r: (r["status"] != "red", r["days_to_renewal"] is None, r["days_to_renewal"] if r["days_to_renewal"] is not None else 0, r["account_name"]))
     stale = [r for r in rows if r["stale"]]
     return {"date": d, "stale_days": s["stale_days"], "counts": {"rows": len(rows), "stale": len(stale), "no_entry_yet": sum(1 for r in stale if r["last_update"] is None)},
-            "rows": rows}, ""
+            "rows": rows, **({"note": unreviewed_note} if unreviewed_note else {})}, unreviewed_note
 
 def current(d=None):
     """(register, note) for the digest, the board and the briefing: built from today's files, nothing written. Same rows as the file the command writes."""
@@ -185,5 +187,6 @@ def main(a):
     if reg is None: sys.exit("STOP: " + note)
     p = out_path(); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(reg, indent=1) + "\n", encoding="utf-8")
     print(md(reg) if "--md" in a else count_line(reg) + f" -> {p.relative_to(ROOT)}")
+    if note: print("Note: " + note)
 
 if __name__ == "__main__": main(sys.argv[1:])

@@ -293,8 +293,19 @@ def do_decide(kind, targets, inbox):
 MOVES = MAP / "segment_moves.json"
 
 def confirmed_moves():
-    """Account ids whose move from white glove to scale the CSM confirmed (accept_data.py move <id>)."""
-    return set((_load(MOVES, {}) or {}).get("to_scale") or [])
+    """{account id: the move the CSM confirmed (from, to, because, date)} for confirmations not yet applied. A confirmation is for that one move:
+    once an ingest applies it, it is used; a later move needs a new confirmation."""
+    return {m["account_id"]: m for m in (_load(MOVES, {}) or {}).get("moves") or [] if isinstance(m, dict) and m.get("account_id") and not m.get("applied")}
+
+def same_move(confirmed, move):
+    """True when the confirmation is for this move: the same from, to and reason."""
+    return all(confirmed.get(k) == move.get(k) for k in ("from", "to", "because"))
+
+def mark_applied(ids, day):
+    cur = _load(MOVES, {}) or {}
+    for m in cur.get("moves") or []:
+        if m.get("account_id") in ids and not m.get("applied"): m["applied"] = day
+    MAP.mkdir(parents=True, exist_ok=True); MOVES.write_text(json.dumps(cur, indent=1) + "\n", encoding="utf-8")
 
 def do_move(ids):
     """Record the CSM's confirmation of held white-glove-to-scale moves. Only an account the last ingest held can be confirmed."""
@@ -302,13 +313,16 @@ def do_move(ids):
     held = {}
     for f in glob.glob(str(ROOT / "data/accounts/*.json")):
         a = _load(f, {})
-        if a.get("segment_pending"): held[a["account_id"]] = a.get("name")
-    if not ids: sys.exit("usage: accept_data.py move <account id> ... (held moves: " + (", ".join(f"{k} ({v})" for k, v in held.items()) or "none") + ")")
-    cur = _load(MOVES, {}) or {}; done = set(cur.get("to_scale") or []); bad = 0
+        if a.get("segment_pending"): held[a["account_id"]] = (a.get("name"), a["segment_pending"])
+    if not ids: sys.exit("usage: accept_data.py move <account id> ... (held moves: " + (", ".join(f"{k} ({v[0]})" for k, v in held.items()) or "none") + ")")
+    cur = _load(MOVES, {}) or {}; moves = [m for m in cur.get("moves") or [] if isinstance(m, dict)]; bad = 0
     for i in ids:
         if i not in held: print(f"refused: {i} has no held move (held: {', '.join(held) or 'none'})"); bad += 1; continue
-        done.add(i); print(f"confirmed: {held[i]} ({i}) moves to scale on the next ingest (python3 scripts/ingest.py)")
-    MAP.mkdir(parents=True, exist_ok=True); MOVES.write_text(json.dumps({"to_scale": sorted(done), "date": today().isoformat()}, indent=1) + "\n", encoding="utf-8")
+        p = held[i][1]
+        moves = [m for m in moves if not (m.get("account_id") == i and not m.get("applied"))] + [
+            {"account_id": i, "from": p.get("from", "white_glove"), "to": p.get("to", "scale"), "because": p.get("because"), "date": today().isoformat()}]
+        print(f"confirmed: {held[i][0]} ({i}) moves to scale on the next ingest (python3 scripts/ingest.py). This confirms this one move; a later move is held again")
+    MAP.mkdir(parents=True, exist_ok=True); MOVES.write_text(json.dumps({"moves": moves}, indent=1) + "\n", encoding="utf-8")
     if bad: sys.exit(1)
 
 def main():
