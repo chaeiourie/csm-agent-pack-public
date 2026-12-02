@@ -25,8 +25,7 @@ UNITS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six":
          "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19}
 TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
 # A small number word is a figure only when a counted thing follows it ("three tickets", "five percent"): "one ask" is not a claim.
-COUNTED = ("percent|per cent|days?|weeks?|months?|years?|tickets?|users?|seats?|licen[cs]es?|units?|vehicles?|accounts?|people|times|hours?|logins?|incidents?|"
-           "cases?|drivers?|sites?|locations?|devices?|admins?|teams?|integrations?|reports?|invoices?|items?|issues?|escalations?")
+COUNTED = "percent|per\\s?cent|days?|weeks?|months?|years?|hours?|people|times|users?|tickets?|accounts?|admins?|teams?|sites?|locations?|devices?|items?|issues?|cases?|reports?|escalations?|incidents?"
 _ONES = "|".join(k for k in UNITS if 0 < UNITS[k] < 10)
 _ALL = "|".join(sorted([*UNITS, *TENS], key=len, reverse=True))
 NUMBER_WORD = re.compile(rf"\b((?:{'|'.join(TENS)})(?:[- ](?:{_ONES}))?|{_ALL})(?:\s+(hundred|thousand))?\b(\s+(?:{COUNTED})\b)?", re.I)
@@ -79,7 +78,7 @@ FUTURE = re.compile(r"\b(will (?:ship|launch|release|roll out|be (?:available|re
                     r"(?:we|they|team) (?:is|are|'re) (?:building|developing|launching|adding)|(?:we(?: are|'re)|team is) working on (?:a |an |the )?(?:new|upcoming)|"
                     r"on (?:the|our) roadmap|planned for|later this (?:year|quarter|month)|next (?:release|version|quarter)|in the (?:next|upcoming) (?:release|version|update)|"
                     r"(?:Q[1-4]|H[12]) (?:release|launch|rollout)|(?:in|by|for) (?:Q[1-4]|H[12])\b|(?:going|plan(?:s|ning)?) to (?:ship|launch|release|build|add|introduce))\b", re.I)
-PROMISE = re.compile(r"\b(free (?:months?|of charge|upgrade|trial|extension|licen[cs]es?|seats?)|waive[sd]?|waiver|complimentary|at no (?:extra |additional )?(?:cost|charge)|no[- ]charge|"
+PROMISE = re.compile(r"\b(free (?:months?|of charge|upgrade|trial|extension)|waive[sd]?|waiver|complimentary|at no (?:extra |additional )?(?:cost|charge)|no[- ]charge|"
                      r"without charge|refund(?:s|ed)?|money back|% off|\d+ ?percent off|discount(?:s|ed)?|rebate|credits? (?:on|to|against) your|price (?:lock|freeze|hold)|"
                      r"extended? (?:trial|term))\b", re.I)
 
