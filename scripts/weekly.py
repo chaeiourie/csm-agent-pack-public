@@ -295,10 +295,12 @@ def main():
     if not src.is_file(): sys.exit(f"STOP: {args[0]} is not a file I can find. Give the one CSV you export each week.")
     import suggest; xl = suggest.excel_stop(src)
     if xl: sys.exit(xl)
-    day = today().isoformat(); from common import supersede_match; supersede_match(day); info = build_inbox(src); out = [f"Weekly run on {src.name} (as of {day})"]
+    import quick_start; qs_lines = list(quick_start.PREPARED)      # WI-01: what /start (start.py) did to move the demo aside, said first
+    day = today().isoformat(); from common import supersede_match; supersede_match(day); info = build_inbox(src); out = qs_lines + [f"Weekly run on {src.name} (as of {day})"]
     rc, text = run("ingest.py", str(WORK), "--stack", STACK)
     if rc: sys.exit("STOP: ingest failed.\n" + "\n".join(text.splitlines()[-4:]))
     (ROOT / "state/unmapped_headers.json").write_text(json.dumps({src.name: info["unmapped"]} if info["unmapped"] else {}, indent=1) + "\n", encoding="utf-8")
+    out += quick_start.after_ingest([json.loads(f.read_text(encoding="utf-8")).get("name") or f.stem for f in sorted((ROOT / "data/accounts").glob("*.json"))])
     caps = load_json("state/capabilities.json"); rc, text = run("compute_metrics.py")
     out.append(f"Accounts read: {info['accounts']}" + ("; ids made from the names" if info["ids_made"] else ""))
     out.append(segment_line())

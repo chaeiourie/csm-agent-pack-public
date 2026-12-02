@@ -9,6 +9,7 @@ Nothing leaves the repository.
 import json, shutil, sys
 from datetime import datetime, timezone
 from pathlib import Path
+from common import today
 
 ROOT = Path(__file__).resolve().parents[1]
 KINDS = {"email", "slack", "calendar", "shadow"}
@@ -18,10 +19,10 @@ kind, src = sys.argv[1], Path(sys.argv[2]).resolve()
 if not src.is_file() or ROOT not in src.parents:
     sys.exit("file must exist inside the repository")
 now = datetime.now(timezone.utc)
-dest_dir = ROOT / ("state/shadow" if kind == "shadow" else f"outbox/{kind}") / now.date().isoformat()
+dest_dir = ROOT / ("state/shadow" if kind == "shadow" else f"outbox/{kind}") / today().isoformat()      # WI-05: the run date, like every other dated folder
 dest_dir.mkdir(parents=True, exist_ok=True)
 dest = dest_dir / src.name
 shutil.copy2(src, dest)
 with (ROOT / "state/outbox.jsonl").open("a", encoding="utf-8") as f:
-    f.write(json.dumps({"at": now.isoformat(), "kind": kind, "file": str(dest.relative_to(ROOT))}) + "\n")
+    f.write(json.dumps({"run_date": today().isoformat(), "at": now.isoformat(), "kind": kind, "file": str(dest.relative_to(ROOT))}) + "\n")
 print(f"parked, not sent: {dest.relative_to(ROOT)}")

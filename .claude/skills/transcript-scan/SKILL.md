@@ -1,5 +1,6 @@
 ---
 name: transcript-scan
+user-invocable: false
 description: How to read keyword hits from call transcripts, ticket text and timeline notes without reading whole transcripts, and how to quote them. Used by risk-sentinel and expansion-scout.
 ---
 # Transcript scan

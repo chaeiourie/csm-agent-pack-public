@@ -1,5 +1,6 @@
 ---
 name: brief-match
+user-invocable: false
 description: How the weekly competitive brief (week.json) is matched to accounts and how to use a matched card in a risk or expansion signal. Used by risk-sentinel and expansion-scout.
 ---
 # Brief match

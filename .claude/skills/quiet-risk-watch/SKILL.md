@@ -1,5 +1,6 @@
 ---
 name: quiet-risk-watch
+user-invocable: false
 description: The risk-sentinel's second review of green accounts: confirm or dismiss the quiet-risk indicators Q-01 to Q-12. Read only when the orchestrator names the quiet-risk watch (daily scan step 3b).
 ---
 # Quiet-risk watch (green accounts; docs/GREEN_CHURN.md)

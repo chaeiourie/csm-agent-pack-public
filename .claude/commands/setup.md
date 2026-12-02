@@ -1,7 +1,7 @@
 ---
-description: Set the system up and keep it healthy - the guided set-up interview for your company (interview, the default until it is done), a first board (start), connecting your own tools one source at a time (connect), changing one answer later (a question name such as competitors), or the daily health check (maintain).
+description: Set the pack up for your company (guided interview), or change one answer later.
 disable-model-invocation: true
-argument-hint: [interview | start [folder] | connect [folder] | profile | <question id, for example competitors> | maintain]
+argument-hint: [interview | personal | start [folder] | connect [folder] | profile | <question id, for example competitors> | update | maintain]
 ---
 Input: $ARGUMENTS
 
@@ -13,6 +13,8 @@ Pick the procedure from the first word. The old command names still work.
 - `connect`: follow .claude/commands/connect.md (/connect), one source at a time, the customer list first; after each source run `/start` (or `python3 scripts/start.py <folder>`) so the CSM sees a board before adding the next.
 - A question name (for example `competitors`, `csm_email`, `own_site`, `thresholds`) or a stage letter: change one answer later, also after set-up. Run `python3 scripts/setup_interview.py reopen <id>`, ask that question again (`next`; it shows what they said before in `you_said_before`, and "yes" keeps it), store the answer, show the summary, store `confirm yes` and run `apply` again (it is safe to repeat; nothing else is asked again). "Give me their website when you have it" for a competitor means exactly this: `/setup competitors`.
 - `profile`: follow .claude/commands/profile.md (/profile): choose how deep a scan goes (lite, standard or full) and set a spending cap.
+- `personal`: for a copy someone else set up, or the demo. Ask three things, one at a time: your name, your work email (they may skip it), your time zone (a city is fine). Then run `python3 scripts/personal_set.py --name "<name>" [--email <address>] [--timezone <zone>]` and show what it printed. If it prints STOP, give the reason in plain words and ask again. Drafts, decks and the digest sign with that name from now on. Do not edit any config file by hand. If an email was given, tell them the one step only they can take: `python3 scripts/confirm_csm_email.py` in a terminal.
+- `update`: follow .claude/commands/update.md (/update): bring this set-up copy up to the newest version without losing the set-up.
 - `maintain` or `health`: follow .claude/commands/maintain.md (/maintain).
 - anything else: say which modes exist and stop; do not guess.
 

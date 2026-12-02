@@ -18,7 +18,7 @@ args = [a for a in sys.argv[1:] if a != "--demote"]; demote = "--demote" in sys.
 if len(args) != 1: sys.exit("usage: graduate.py [--demote] <class_key>")
 cls = args[0]
 if not (sys.stdin.isatty() and sys.stdout.isatty()):
-    sys.exit("REFUSED: graduating or demoting a class is a person's decision. Run this yourself in a terminal; an agent or scheduled session cannot.")
+    sys.exit("REFUSED: graduating or demoting a class is a person's decision. Run this yourself in a terminal (on a Mac, open the Terminal app; on Windows, open PowerShell; go to the pack's folder first); an agent or scheduled session cannot.")
 p = ROOT / "state/graduated_classes.json"; data = load_json("state/graduated_classes.json") or {"classes": {}}
 if demote:
     if cls not in data["classes"]: sys.exit(f"{cls} is not graduated")

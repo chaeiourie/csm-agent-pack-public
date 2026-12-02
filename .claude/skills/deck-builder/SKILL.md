@@ -1,5 +1,6 @@
 ---
 name: deck-builder
+user-invocable: false
 description: The deck JSON spec, the rules the renderer enforces, and worked examples of deck shapes. Used by engagement-drafter before building any deck.
 ---
 # Deck builder

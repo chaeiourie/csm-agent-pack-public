@@ -19,6 +19,7 @@ from pathlib import Path
 from common import ROOT, company, today, parse_date, iso_date, num, read_csv, contract as _contract, use_setup_preview, reading_date, default_inbox, telemetry_max_age, cadence_of, period_end, plain_name
 import profile_data
 import history_store
+import csm_notes as csm_notes_store
 
 class Notes(list):
     """Printed data warnings; each also remembers its kind and where it is fixed, for state/data_checks.json."""
@@ -716,6 +717,7 @@ def main():
             pts = history_store.telemetry_history(aid)
             rec["telemetry"] = {"history": [{k: p.get(k) for k in ("date", "licensed", "activated", "active_30d", "origin") + tuple(f for f in TEL_EXTRA if f in p)} for p in pts]}
             rec["history"] = {"store": "on", "telemetry_points": len(pts), "first": pts[0]["date"] if pts else None, "last": pts[-1]["date"] if pts else None}
+        if out == ROOT / "data/accounts": csm_notes_store.merge_into(rec, aid)      # what the CSM logged (/log, contact add, handover): data/notes/<id>.jsonl, source "CSM, <date>", never measured data
         (out / f"{aid}.json").write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8"); n += 1
 
     (ROOT / "state").mkdir(exist_ok=True)

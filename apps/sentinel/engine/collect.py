@@ -76,6 +76,7 @@ def sweep(m, now: datetime | None = None) -> dict:
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
+    now = now.replace(microsecond=0)      # week.json's built_at is in whole seconds: a build in the same second must not look earlier
     window = timedelta(days=int(m["scoring"]["sweep_window_days"]))
     kw = _keywords(m)
     feed_rows, hits, scanned, undated, future = [], [], 0, 0, 0

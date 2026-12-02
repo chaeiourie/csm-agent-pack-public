@@ -2,6 +2,8 @@
 """Make the company pack describe your company: product names, add-ons, bundles, competitors, ticket categories, the CSM.
 
 Usage: python3 scripts/setup_company.py <answers.json> [--check]
+       <answers.json> is the small format below or the interview's own state/setup/answers.json (so one company interview can be
+       reused for a team: docs/TEAM_ROLLOUT.md). The profile is set to "own" unless the file names another one.
        (example: config/company_answers.example.json, an invented company)
 Reads a small answers file and replaces only the vocabulary sections of config/company.json: company, csm name and
 time zone, core_product, products, competitors, ticket categories, the product and category of the two ticket-pattern
@@ -404,12 +406,22 @@ def company_contract(new, old, root=None):
     p.write_text(json.dumps(c, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return done
 
+def from_interview(d):
+    """The answers file in the set-up interview's own format (state/setup/answers.json: {"answers": {id: {"value": ...}}}) turned into the
+    shape this script reads, by the same function /setup's apply uses. STOP with the question still open when an answer is missing."""
+    import setup_interview as si
+    try: return si.setup_company_answers(si.values(d))
+    except KeyError as e:
+        sys.exit(f"STOP: nothing written. The interview answers are not complete: the question '{e.args[0]}' has no answer (python3 scripts/setup_interview.py next).")
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if not args: sys.exit("usage: setup_company.py <answers.json> [--check]")
     check = "--check" in sys.argv
     ap = Path(args[0]) if Path(args[0]).is_absolute() else ROOT / args[0]
     ans, old = json.loads(ap.read_text(encoding="utf-8")), json.loads(CFG.read_text(encoding="utf-8"))
+    if isinstance(ans.get("answers"), dict) and "company" not in ans: ans = from_interview(ans)      # the interview's own answers.json
+    ans.setdefault("profile", "own")      # an answers file is a real company's: the profile is set, so the demo's pinned date and generators step aside
     errs = validate(ans, old)
     if errs: sys.exit("STOP: nothing written.\n" + "\n".join(f"  - {e}" for e in errs))
     new, gone = build(ans, old)

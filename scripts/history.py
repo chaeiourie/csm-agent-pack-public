@@ -2,6 +2,7 @@
 """The CSM's commands for the history store (docs/HISTORY.md section 4).
 
   python3 scripts/history.py status            the opening disclosure while no choice is made; else what is stored
+  python3 scripts/history.py clear-demo        moves the demo's history store aside (only a store tagged with the demo profile)
   python3 scripts/history.py choose folder <abs path> | choose runtime_branch
   python3 scripts/history.py prune [--dry]     retention and thinning; lists what it removed        (a person, at a terminal)
   python3 scripts/history.py forget --account <id> | --contact <email>                               (a person, at a terminal)
@@ -20,7 +21,7 @@ import history_store as hs
 
 def person_only(args, what):
     if sys.stdin.isatty() or "--i-am-the-csm" in args: return
-    sys.exit(f"REFUSED: {what} changes what the history keeps and is a person's call. Run it yourself at a terminal.")
+    sys.exit(f"REFUSED: {what} changes what the history keeps and is a person's call. Run it yourself in a terminal (on a Mac, open the Terminal app; on Windows, open PowerShell; go to the pack's folder first).")
 
 def inside_repo(p):
     p = Path(p).resolve()
@@ -143,10 +144,24 @@ def cmd_replace(args):
     p = subprocess.run([sys.executable, str(ROOT / "scripts/ingest.py"), *rest], cwd=ROOT, env=env)
     sys.exit(p.returncode)
 
+def cmd_clear_demo():
+    """Move the demo's history store aside, so a copy set up for a real company can start a clean history. Only a store tagged
+    with the demo profile is moved; it is renamed, not deleted, so it can be removed by hand later."""
+    m = hs.manifest(); root = hs.root()
+    if not root.is_dir(): print("No history store here, so there is nothing to clear."); return
+    if m.get("profile") != "dummy":
+        sys.exit(f"REFUSED: the history store at {root} holds profile {m.get('profile')!r} history, not the demo's. Nothing was moved.")
+    dest = root.with_name(f"{root.name}.demo-{today().isoformat()}"); n = 2
+    while dest.exists(): dest = root.with_name(f"{root.name}.demo-{today().isoformat()}-{n}"); n += 1
+    shutil.move(str(root), str(dest))
+    write_config({"enabled": False, "store": {"mode": "unset", "chosen_on": None}})
+    print(f"Moved the demo's history to {dest}. Nothing of yours was in it. You can delete that folder whenever you like.")
+
 def main():
     a = sys.argv[1:]
     cmd, rest = (a[0] if a else "status"), a[1:]
     if cmd == "status": cmd_status()
+    elif cmd == "clear-demo": cmd_clear_demo()
     elif cmd == "choose": cmd_choose(rest)
     elif cmd == "prune": cmd_prune(rest)
     elif cmd == "forget": cmd_forget(rest)

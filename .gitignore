@@ -39,3 +39,5 @@ data/inbox_brief_pack/
 _derived/
 # The owner's own list of terms to keep out of the repository (tests/test_no_trace.py): never committed
 config/no_trace_terms.local.txt
+# The CSM's own notes, calls, contacts and handovers (scripts/csm_notes.py): their data, never committed
+data/notes/

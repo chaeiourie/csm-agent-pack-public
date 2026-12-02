@@ -187,7 +187,11 @@ check("with no brief the run still ends, saying the brief match is not assessed"
 shutil.copytree(ROOT / "data/inbox/brief", tmp / "data/inbox/brief")
 
 # start.py accepts the one CSV and gives the same summary
-rc, out = run("start.py", str(FIX / "weekly_thin.csv")); check("start.py <one.csv> runs the weekly path", rc == 0 and "Weekly run on weekly_thin.csv" in out and "Accounts read: 6" in out, out[-300:])
+# (in a copy of its own: in the demo, /start first moves the demo's data aside (WI-01, tests/test_uat_wi01_demo_out.py), which the checks below must not see)
+tmp_s = base / "repo_start"; shutil.copytree(tmp, tmp_s)
+r = subprocess.run([sys.executable, "scripts/start.py", str(FIX / "weekly_thin.csv")], cwd=tmp_s, capture_output=True, text=True); rc, out = r.returncode, r.stdout + r.stderr
+check("start.py <one.csv> runs the weekly path", rc == 0 and "Weekly run on weekly_thin.csv" in out and "Accounts read: 6" in out, out[-300:])
+run("weekly.py", str(FIX / "weekly_thin.csv"))      # the same weekly run in this copy, which the brief checks below read
 
 # brief_match: relevance rules, --by-vendor still works, nothing is forced
 rc, out = run("brief_match.py", "--by-vendor"); check("brief_match --by-vendor still works", rc == 0 and "Wrenchly" in out and "item(s)" in out, out[:200])
