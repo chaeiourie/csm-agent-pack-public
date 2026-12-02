@@ -16,14 +16,14 @@ Use `--about` only when the CSM said what the text is about (they replied under 
 from the board) goes in with `--file <path> --propose`.
 
 What the words can say (the script reads them from a fixed list; you do not):
-- An account's status: "Sandalwood is red for me, they asked for a contract copy", "Mangrove looks right", "Kopi Lane is amber".
-- A ranked action: "3 done", "number 4 is done", "1, 2 and 4 done, 3 wrong", "I emailed Tanjong's admin" (the account's only action in today's
-  digest), "done, chase in 3 days" (a follow-up date), "snooze Southern Cross until January", "sent it with edits" (an action with a draft).
+- An account's status: "<account> is red for me, they asked for a contract copy", "<account> looks right", "<account> is amber".
+- A ranked action: "3 done", "number 4 is done", "1, 2 and 4 done, 3 wrong", "I emailed <account>'s admin" (the account's only action in today's
+  digest), "done, chase in 3 days" (a follow-up date), "snooze <account> until January", "sent it with edits" (an action with a draft).
 - A held message: "<ticket> sent edited, softened the opening".
 - A digest number means today's digest. For an earlier day's digest the CSM gives its date: "#4 from 1 Dec done" (or `--digest 2026-12-01`).
-- Taking something back: "undo", "undo that", "cancel my red call on Driftwood", "take back #3". The latest call is the one that counts; the same
+- Taking something back: "undo", "undo that", "cancel my red call on <account>", "take back #3". The latest call is the one that counts; the same
   call twice counts once, and a changed call says what it replaces.
-Sarcasm ("totally green, sure") and questions ("Driftwood is ok?") record nothing: ask the CSM to say it plainly.
+Sarcasm ("totally green, sure") and questions ("<account> is ok?") record nothing: ask the CSM to say it plainly.
 
 If it prints NOT RECORDED, show the CSM what it needs and ask; never fill the gap yourself.
 
