@@ -355,6 +355,14 @@ for name, fn, expect in [
     rc_, o_ = tampered(fn)
     check(f"the publish check fails on {name}", rc_ == 1 and expect in o_, o_[-300:])
 
+def same_second(s):
+    ing = json.loads((s / "latest_ingest.json").read_text(encoding="utf-8")); wk = json.loads((s / WEEK_FILE).read_text(encoding="utf-8"))
+    ing["run_at"] = "2026-11-16T02:40:00.987654+00:00"; wk["built_at"] = "2026-11-16T02:40:00+00:00"
+    (s / "latest_ingest.json").write_text(json.dumps(ing), encoding="utf-8"); (s / WEEK_FILE).write_text(json.dumps(wk), encoding="utf-8")
+rc_, o_ = tampered(same_second)
+check("a week built in the same second as the sweep passes 'written after the sweep' (microseconds in run_at never refuse it)",
+      "FAIL [integrity] week.json was written after the sweep" not in o_, o_[-300:])
+check("the sweep writes run_at in whole seconds, like built_at", "." not in collect.sweep(loaded(lambda r_: [r_.__setitem__(k, []) for k in ("vendors", "publications", "own_sources")]), datetime(2026, 11, 16, 2, 40, 0, 987654, tzinfo=timezone.utc))["run_at"])
 rc_, o_ = tampered(edit_week(lambda wk: wk["feeds"].__setitem__("not_watched_yet", ["Nowhere Ltd"])))
 check("the publish check warns when a vendor named as not watched yet is missing from the page (a presentation lock)", "FAIL [presentation] vendors with no confirmed feed are named as not watched yet" in o_, o_[-300:])
 
