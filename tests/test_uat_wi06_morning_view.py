@@ -26,11 +26,19 @@ for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / 
 shutil.copytree(ROOT / "state/risk", tmp / "state/risk")
 D1 = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 D2 = "2026-11-16"      # two days after the demo's pinned date (a fixed string: no date maths here)
+def unwrap(out):
+    """today.py wraps long lines at about 100 characters (WI-25): join each continuation line (indented two spaces, no bullet) back onto its bullet."""
+    res = []
+    for l in out.split("\n"):
+        if l.startswith("  ") and not l.startswith("  - ") and res and res[-1].startswith(("- ", "  ")): res[-1] += " " + l.strip()
+        else: res.append(l)
+    return "\n".join(res)
+
 def run(*args, day=None):
     env = {**os.environ, "CSM_IGNORE_PERSONAL": "1"}; env.pop("CSM_TODAY", None)
     if day: env["CSM_TODAY"] = day
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True, env=env)
-    return r.returncode, r.stdout + r.stderr
+    return r.returncode, (unwrap(r.stdout) + r.stderr if "scripts/today.py" in args else r.stdout + r.stderr)
 js = lambda p: json.loads((tmp / p).read_text(encoding="utf-8"))
 key = lambda a: f"{a['account_id']}:{a['trigger_id']}"
 

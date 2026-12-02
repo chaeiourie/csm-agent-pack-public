@@ -83,7 +83,7 @@ rc, out = run(base, "scripts/why.py", name(A))
 check("why: runs and still names the state", rc == 0 and "on 14 November 2026." in out, out[-300:])
 check("why: Trajectory section with the direction sentence", "Trajectory" in out and "direction: worsening: activation fell 12.1 points over 84 days (5 snapshots)" in out, out[-900:])
 check("why: one line per assessed series with first and last value and date, points and gaps",
-      "activation_pct: 90.1 on 2026-08-21 to 78.0 on 2026-11-13, 5 readings, gaps: 2026-09-04 to 2026-10-09 (35 days)" in out, out[-900:])
+      "activation_pct: 90.1 on 2026-08-21 to 78.0 on 2026-11-13, 5 readings, gaps: 2026-09-04 to 2026-10-09 (35 days)" in " ".join(out.split()), out[-900:])      # long lines are wrapped at about 100 characters (WI-25)
 check("why: the candidates line and the candidate", "Trend candidates are context for the analysts; they do not change the status." in out and "T-01 medium: T-01 test summary" in out)
 check("why: the series that are not assessed carry their reason", "health_score: not assessed: 2 points over 3 days" in out)
 check("why: the existing sections come before the trajectory", out.index("What would change it") < out.index("Trajectory"))

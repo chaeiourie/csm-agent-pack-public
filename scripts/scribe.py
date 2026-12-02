@@ -280,9 +280,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
             if k != "yellow": L += [line(v) for v in vs]; continue
             for code in YELLOW_GROUPS + [None]:          # each yellow account once, under its first reason code; the others shown as "also"
                 g = [v for v in vs if (v.get("reasons") or [None])[0] == code or (code is None and (v.get("reasons") or [None])[0] not in YELLOW_GROUPS)]
-                if g and len(g) > 3 and not any(v.get("parked_expansion") or len(v.get("reasons") or []) > 1 for v in g):      # many alike: one line of names, the reasons are on the board (a phone screen, WI-23)
-                    L += [f"  _{vs[0]['label']}, {YELLOW_GROUPS_NAME.get(code, 'other')} ({len(g)})_: " + ", ".join(v["account_name"] for v in g) + f". {g[0]['why'][0]}"]
-                elif g: L += [f"  _{vs[0]['label']}, {YELLOW_GROUPS_NAME.get(code, 'other')} ({len(g)})_"] + [line(v, f" (also: {', '.join(v['reasons'][1:])})" if len(v.get("reasons") or []) > 1 else "") for v in g]
+                if g: L += [f"  _{vs[0]['label']}, {YELLOW_GROUPS_NAME.get(code, 'other')} ({len(g)})_"] + [line(v, f" (also: {', '.join(v['reasons'][1:])})" if len(v.get("reasons") or []) > 1 else "") for v in g]
     cw = sorted(({**v, "account_id": k} for k, v in (hl or {}).get("accounts", {}).items() if v.get("champion_watch")), key=lambda v: v["champion_watch"]["rank"])
     if cw:      # green churn: Green on the numbers, but the champion has left; ordered by the account's share of the portfolio's ARR (worked out by health_status.py)
         L += ["", f"*Green churn: champion left* ({len(cw)} account(s) that look fine on their numbers; ordered by share of the portfolio's ARR)"]
