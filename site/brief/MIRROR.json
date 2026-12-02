@@ -4,7 +4,7 @@
     "repository": "apps/sentinel/state",
     "built_by": "apps/sentinel (config/market.json)"
   },
-  "mirrored_at": "2026-12-02T20:24:40+00:00",
+  "mirrored_at": "2026-12-02T20:27:11+00:00",
   "newest_published_week": "2026-11-16",
   "newest_week_in_state": "2026-11-16",
   "unpublished_weeks": [],
@@ -30,8 +30,8 @@
     {
       "path": "2026/11/week-of-16-november.html",
       "source": "dist/2026/11/week-of-16-november.html",
-      "source_sha256": "e66032a983915d480a2565a7d5c297f9599e4893225832ac34233824cd345d2a",
-      "mirrored_sha256": "e66032a983915d480a2565a7d5c297f9599e4893225832ac34233824cd345d2a",
+      "source_sha256": "1f4e6f904d224ed8ed740d3e0de756455ea6eda137bcdd560418589e9b288884",
+      "mirrored_sha256": "1f4e6f904d224ed8ed740d3e0de756455ea6eda137bcdd560418589e9b288884",
       "mode": "copied_unchanged"
     },
     {

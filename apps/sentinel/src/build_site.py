@@ -152,7 +152,7 @@ def _guidance(row: dict, compact: bool = False) -> str:
     if row.get("why_it_matters") and _is_model(row, "why_it_matters"):
         inner.append(f"<p><strong>Why it matters:</strong> {e(row['why_it_matters'])}</p>")
     for f, name in (("talk_track", "Talk track"), ("customer_question", "Ask the customer")):
-        if row.get(f):
+        if row.get(f) and not str(row[f]).startswith("None:"):      # an incident item has no customer question: say nothing, not the same sentence on each card
             inner.append(f"<p><strong>{name}:</strong> {e(row[f])}</p>")
     if inner:
         out.append(f"<details><summary>{'Do this, talk track and question' if compact else 'Talk track and question for the customer'}</summary>" + "".join(inner) + "</details>")
