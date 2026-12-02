@@ -51,7 +51,8 @@ def evaluate(folder):
         if len(runs) < MIN_RUNS: res.append((d.name, "NOT ASSESSED", f"not assessed: {len(runs)} runs (needs {MIN_RUNS})")); continue
         if len({r.get("account_id") for r in runs}) != 1: res.append((d.name, "FAIL", "the runs are of different accounts")); continue
         probs = compare(runs)
-        res.append((d.name, "FAIL" if probs else "PASS", " | ".join(probs)))
+        synthetic = any(str(r.get("stored_from", "")).startswith("synthetic") for r in runs)
+        res.append((d.name, "FAIL" if probs else "SYNTHETIC" if synthetic else "PASS", " | ".join(probs)))
     return res
 
 def store(case, label, aid):
@@ -63,7 +64,10 @@ def store(case, label, aid):
     files = []
     for folder in (ROOT / f"drafts/{day}", ROOT / f"decks/{day}"):
         files += [p.name for p in sorted(folder.glob(f"{aid}*")) if p.is_file() and not p.name.endswith(SIDECARS)] if folder.is_dir() else []
-    rec = {"account_id": aid, "data_day": day, "models": models.roles(), "band": risk.get("raw_band") or risk.get("band") or "not available",
+    ran = {r: ",".join(models.observed(r, day)) for r in models.roles()}      # the models the roles ran on today (state/run_costs.jsonl), never the config
+    ran = {r: m for r, m in ran.items() if m}
+    if not ran: raise SystemExit(f"STOP: state/run_costs.jsonl has no agent call for {day}: the models that ran are not known, so the run is not stored.")
+    rec = {"account_id": aid, "data_day": day, "models": ran, "band": risk.get("raw_band") or risk.get("band") or "not available",
            "status": health.get("status") or "not available", "deliverables": sorted(files), "stored_from": "a live run (store)"}
     out = ROOT / f"evals/runs/stability/{case}/{label}.json"; out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8"); print(f"stored -> {out.relative_to(ROOT)}")
@@ -77,6 +81,7 @@ def main(a):
     res = evaluate(folder); fails = 0
     for case, verdict, detail in res:
         if verdict == "PASS": print(f"PASS  {case}: band, status and deliverables are the same in every stored run")
+        elif verdict == "SYNTHETIC": print(f"NOTE  {case}: a synthetic fixture agrees with itself; this checks the eval, not the agents (store three live reruns)")
         elif verdict == "FAIL": print(f"FAIL  {case}: same data, different answer  [{detail}]"); fails += 1
         else: print(f"NOTE  {case}: {detail}")
     if not res: print(f"NOTE  no stored stability runs in {folder}: not assessed")

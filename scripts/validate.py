@@ -164,12 +164,13 @@ def model_errors(sig, path=""):
     if "model" not in sig:
         return ["missing field 'model': run python3 scripts/models.py stamp on this file (the model is recorded by script, never by the agent)"] if REQUIRE_MODEL else []
     try: import models
-    except ImportError: return []
+    except ImportError: return ["scripts/models.py could not be loaded, so the model on this row cannot be checked: the row is refused"]
     m = sig["model"]
     if not isinstance(m, str) or not m: return ["'model' must be a model name"]
     if m == "script": return [] if sig.get("settled_by") == "script" else ["'model' is \"script\" but no script settled this row"]
     role = models.deciding_role(sig); pinned = models.role_model(role)
-    if pinned and m != pinned: return [f"model {m!r} is not the model {role} is pinned to ({pinned}, config/models.json): same data must get the same reader; rerun the role on its pinned model"]
+    if pinned is None: return [f"role {role!r} has no model in config/models.json: a row from an unpinned role is refused"]
+    if m != pinned: return [f"model {m!r} is not the model {role} is pinned to ({pinned}, config/models.json): same data must get the same reader; rerun the role on its pinned model"]
     return []
 
 _CANDS = {}

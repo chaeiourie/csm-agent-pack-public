@@ -17,6 +17,13 @@ from pathlib import Path
 from common import ROOT, today, load_json, read_jsonl
 import draft_lib
 
+def second_review_problem(p, rel):
+    """WI-14: a white-glove customer draft passed once is not ready until a second, independent verifier has judged the same text."""
+    try:
+        import second_review
+        return [f"{rel}: passed by one verifier only; a white-glove customer draft needs the second review (python3 scripts/second_review.py plan, then write_verdict.py --second)"] if second_review.missing_second(p) else []
+    except Exception as ex: return [f"{rel}: the second-review check could not run ({type(ex).__name__}); it is not filed until it can"]
+
 def problems(day):
     out = []
     files = [p for k in ("adoption", "risk", "expansion") for p in sorted((ROOT / f"signals/{k}").glob(f"{day}*.jsonl"))]
@@ -40,6 +47,7 @@ def problems(day):
         if h.get("account_id") and not (p.parent / f"{h['account_id']}.plan.md").is_file(): out.append(f"{rel}: no plan file {h['account_id']}.plan.md: the drafter's weighing of the playbook against the account is missing")
         if v is None: out.append(f"{rel}: no verifier verdict")
         elif v.get("draft_sha256") != draft_lib.sha(p): out.append(f"{rel}: edited after its verdict; it must be verified again")
+        else: out += second_review_problem(p, rel)
     for p in sorted(d.glob("*.send_request.json")) if d.is_dir() else []:
         rel = str(p.relative_to(ROOT)); rv = load_json(rel.replace(".send_request.json", ".review.json"))
         v = load_json(rel.replace(".send_request.json", ".verdict.json"))

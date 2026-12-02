@@ -12,7 +12,7 @@
   "market-sentinel": "haiku",
   "risk-sentinel": "sonnet",
   "send-gatekeeper": "opus",
-  "signal-triage": "haiku",
+  "signal-triage": "sonnet",
   "system-maintainer": "opus",
   "systems-scribe": "sonnet",
   "transcript-reader": "sonnet"
@@ -20,7 +20,7 @@
  "stable_only": {
   "_about": "Roles that may run only on these models: the ones that held the same reading over repeated runs.",
   "models": ["sonnet", "opus"],
-  "roles": ["risk-sentinel", "account-reviewer", "transcript-reader", "engagement-drafter", "evidence-verifier", "send-gatekeeper"]
+  "roles": ["risk-sentinel", "account-reviewer", "transcript-reader", "signal-triage", "engagement-drafter", "evidence-verifier", "send-gatekeeper"]
  },
  "two_reviews": {
   "_about": "Decisions that change a status or create white-glove customer copy get two independent reviews (scripts/second_review.py). When the two differ, the higher severity is kept, a draft is held, and the CSM sees one line on /today.",

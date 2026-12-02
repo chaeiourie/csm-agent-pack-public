@@ -4,8 +4,8 @@
 The OQ UAT saw the same draft get three different file names across runs (-accounting-sync, -accounting-sync-renewal,
 -accounting-sync-reconnect), so a rerun could not be compared with the last one and a stale file could sit beside a new one.
 The name is now worked out here, never chosen by the drafter:
-  customer draft   drafts/<day>/<account_id>-<play>-<trigger>.md         (play and trigger of the lead action in actions/queue.json)
-  deck             decks/<day>/<account_id>-<play>-<trigger>.deck.json
+  customer draft   drafts/<day>/<account_id>-<play>-<trigger>-<date>.md  (the lead action's play, then its action id after act-<account>-)
+  deck             decks/<day>/<account_id>-<play>-<trigger>-<date>.deck.json
   internal note    drafts/<day>/<account_id>-internal-<audience>.md      (one note per audience)
 
 Usage: python3 scripts/draft_name.py <action_id>                          the customer draft's path
@@ -29,15 +29,17 @@ def action(action_id):
     return None
 
 def stem(action_id, play=None):
-    """<account_id>-<play>-<trigger>: the same action always gives the same name."""
+    """<account_id>-<play>-<rest of the action id> (act-<account>-<trigger>-<date> gives <trigger>-<date>): the same action always gives the
+    same name, and two actions never share one."""
     a = action(action_id)
     if a is None:
         m = re.fullmatch(r"act-(.+?)-([A-Z]-[A-Z0-9]+)-(\d{4}-\d{2}-\d{2})", str(action_id))
         if not m or not play: raise SystemExit(f"STOP: {action_id} is not in actions/queue.json; name the draft from an action the ranking wrote.")
-        aid, tid = m.group(1), m.group(2)
-    else: aid, tid, play = a["account_id"], a["trigger_id"], a.get("play") or play
+        aid = m.group(1)
+    else: aid, play = a["account_id"], a.get("play") or play
     if not play: raise SystemExit(f"STOP: {action_id} has no play.")
-    return f"{aid}-{_slug(play)}-{_slug(tid)}"
+    rest = str(action_id)[len(f"act-{aid}-"):] if str(action_id).startswith(f"act-{aid}-") else str(action_id)
+    return f"{aid}-{_slug(play)}-{_slug(rest)}"
 
 def path(action_id, kind="email", audience=None, day=None):
     day = day or today().isoformat()

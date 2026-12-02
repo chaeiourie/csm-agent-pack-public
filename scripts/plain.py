@@ -207,6 +207,10 @@ def verdict_text(rel):
     """The verifier's verdict beside a draft or note: checked, failed check, or not checked yet (no verdict file, or the file was edited after the check)."""
     p = ROOT / rel; v = load_json(rel[:-3] + ".verdict.json")
     if v is None or v.get("draft_sha256") != draft_lib.sha(p): return "not checked yet"
+    try:      # WI-14: a white-glove customer draft passed by one verifier only is not ready
+        import second_review
+        if v.get("verdict") == "pass" and second_review.missing_second(p): return "passed once, second review missing"
+    except Exception: return "second review could not be checked"
     return VERDICT_WORDS.get(v.get("verdict"), "not checked yet")
 
 def top_actions(queue, n=5):

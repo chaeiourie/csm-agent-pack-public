@@ -25,5 +25,5 @@
   "001TR00220000DUMMY-internal-ae.md",
   "001TR00220000DUMMY.prep.md"
  ],
- "stored_from": "synthetic fixture (fictional demo account): checks the eval itself; replace with three stored live reruns (store)"
+ "stored_from": "test fixture standing for a stored run (checks the PASS path)"
 }

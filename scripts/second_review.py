@@ -22,6 +22,7 @@ from pathlib import Path
 from common import ROOT, load_json, read_jsonl, write_jsonl, today, run_stamp
 import models
 
+READING = ("status", "severity", "context_class", "judgement_reason", "confidence", "uncertainty", "model", "related", "summary", "script_summary")
 SEV = {"info": 1, "low": 2, "medium": 3, "high": 4}
 STATUS = {"dismissed": 0, "downgraded": 1, "confirmed": 2}
 
@@ -88,8 +89,8 @@ def compare_risk(d=None):
             agreed.append(r["signal_id"]); r["second_review"] = {"result": "agreed", "first": f, "second": sv}; _clear(key, d); continue
         disagreed.append(r["signal_id"])
         kept = "second" if weight(sv) > weight(f) else "first"
-        base = dict(s) if kept == "second" else dict(r)
-        base["signal_id"] = r["signal_id"]
+        base = dict(r)      # the row stays the first's; only the reading fields of the second are merged in when it is the higher one
+        if kept == "second": base.update({k: s[k] for k in READING if k in s})
         base["second_review"] = {"result": "disagreed", "kept": kept, "first": f, "second": sv,
                                  "rule": "the higher severity is kept when two independent reviews differ; the CSM decides"}
         first[i] = base
@@ -112,6 +113,14 @@ def verdict_needs_two(p):
     if not h or dl.is_internal_note(h) or h.get("segment") not in (rules().get("verdict_segments") or []): return False
     v = load_json(str(p.relative_to(ROOT))[:-3] + ".verdict.json") if p.is_relative_to(ROOT) else None
     return bool(v) and v.get("draft_sha256") == dl.sha(p) and (v.get("verdict") == "pass" or (v.get("verdict") == "held" and v.get("held_by") == "second_review"))
+
+def missing_second(p):
+    """True when a white-glove customer draft has a first pass on this text and no second verdict on the same text: it may not be filed."""
+    import draft_lib
+    p = Path(p).resolve()
+    if not verdict_needs_two(p): return False
+    s = load_json(str(p.relative_to(ROOT))[:-3] + ".verdict.second.json")
+    return not s or s.get("draft_sha256") != draft_lib.sha(p)
 
 def verdict_plan(d=None):
     dd = ROOT / f"drafts/{d or day()}"
