@@ -53,7 +53,7 @@ rc, out = run("scripts/pause.py", "resume"); check("resume removes the pause", r
 rc, out = run("scripts/pause.py", "pause", "until", "2000-01-01"); check("a date in the past is refused", rc != 0 and "not after today" in out, out)
 run("scripts/pause.py", "pause"); rc, out = run("scripts/run_tracker.py", "start", "daily"); check("pause with no date holds until /resume", rc != 0 and "until you say /resume" in out)
 run("scripts/pause.py", "resume")
-(tmp / "state/KILL_SWITCH").write_text("x")
+(tmp / "state/KILL_SWITCH").write_text("x", encoding="utf-8")
 rc, out = run("scripts/doctor.py"); check("kill switch on: doctor says it blocks and not 'Nothing blocks a run'", rc == 1 and "kill switch" in out and "Nothing blocks a run" not in out, out[-300:])
 rc, out = run("scripts/selfcheck.py"); check("selfcheck names the kill switch", "kill switch" in out.lower(), out[-300:])
 (tmp / "state/KILL_SWITCH").unlink()
