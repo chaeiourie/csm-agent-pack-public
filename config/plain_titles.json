@@ -4,7 +4,7 @@
   "R-05": "Gone quiet", "R-06": "An adoption problem is open", "R-07": "Support problems", "R-08": "Low survey score (NPS)",
   "R-09": "Renewal close with no renewal talk", "R-10": "Asked for exit terms", "R-11": "Change of ownership at the customer", "R-12": "Market news about a competitor",
   "R-13": "A vendor or platform change affects them", "R-BAND": "Risk score moved to another level",
-  "A-01": "Nothing in use by day 30", "A-02": "Low use by day 60", "A-03": "Low use by day 90", "A-04": "Use fell", "A-05": "Seats are not being used",
+  "A-01": "Nothing in use by day 30", "A-02": "Low use by day 60", "A-03": "Low use by day 90", "A-04": "Use fell", "A-05": "Licensed users are not being used",
   "A-06": "A product they own is not used", "A-07": "A success-plan outcome is overdue", "A-08": "No success plan", "A-09": "Fully rolled out",
   "A-10": "The same how-to question again and again", "A-11": "Core features unused after day 90", "A-12": "Adoption check", "A-13": "Still onboarding after too long",
   "A-14": "An expiring connection", "A-15": "An expiring key", "A-16": "An expiring API key", "A-17": "No trained administrator",
