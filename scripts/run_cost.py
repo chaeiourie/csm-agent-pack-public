@@ -14,15 +14,12 @@ from common import ROOT, today, read_jsonl, flag
 
 LOG = "state/run_costs.jsonl"
 
-def run_tag(day, given=None):
-    """Which run a call belongs to: --run when given, else the run the tracker has open for the day (the most recently opened), else None.
-    The daily scan and the weekly plan can share a date; the tag keeps their costs apart (WI-57)."""
-    if given: return given
-    try:
-        import run_tracker
-        r = run_tracker.find(day)
-        return r["mode"] if r else None
-    except Exception: return None
+def run_tag(day=None, given=None):
+    """Which run a call belongs to, said explicitly: --run, else CSM_RUN in the environment, else None (an untagged row counts as the daily's).
+    Never inferred from which tracker file is newest. The daily scan and the weekly plan can share a date; the tag keeps their costs apart (WI-57)."""
+    import os
+    v = (given or os.environ.get("CSM_RUN") or "").strip().lower()
+    return v if v in ("daily", "weekly") else None
 
 def record(args):
     try:

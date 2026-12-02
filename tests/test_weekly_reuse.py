@@ -13,15 +13,12 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{str(detail)[:600]}]" if detail and not ok else ""))
     if not ok: fails.append(name)
 
+sys.path.insert(0, str(ROOT / "tests")); import run_state      # the copy builds its own run state: no dependence on what an earlier suite left
 tmp = Path(tempfile.mkdtemp()) / "repo"
-for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "signals", "evals/runs"):
-    if (ROOT / d).is_dir(): shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
-(tmp / "state").mkdir()
-for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / f, tmp / "state" / f)
-for d in ("risk", "health", "brief"):
-    if (ROOT / "state" / d).is_dir(): shutil.copytree(ROOT / "state" / d, tmp / "state" / d)
+run_state.copy_repo(tmp)
+ENV = {k: v for k, v in os.environ.items() if k != "CSM_RUN"}; ENV["CSM_IGNORE_PERSONAL"] = "1"
+run_state.build(tmp, ENV)
 DAY = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
-ENV = {**os.environ, "CSM_IGNORE_PERSONAL": "1"}
 def run(*a):
     r = subprocess.run([sys.executable, *a], cwd=tmp, capture_output=True, text=True, env=ENV)
     return r.returncode, r.stdout + r.stderr
@@ -43,7 +40,7 @@ rc, out = run("scripts/rank_actions.py"); check("ranking runs", rc == 0, out[-30
 rc, out = run("scripts/run_cost.py", "record", "--agent", "risk-sentinel", "--model", "m", "--tokens", "200000", "--seconds", "300")
 check("a daily agent call is recorded", rc == 0, out)
 rows = [json.loads(l) for l in (tmp / "state/run_costs.jsonl").read_text(encoding="utf-8").splitlines()]
-check("the call is tagged with the run that was open (daily)", rows[-1].get("run") == "daily", rows[-1])
+check("a call recorded with no run named is untagged and counts as the daily's", "run" not in rows[-1], rows[-1])
 rc, out = run("scripts/scribe.py"); check("the daily scribe writes digest.md", rc == 0 and (tmp / f"outbox/slack/{DAY}/digest.md").is_file(), out[-500:])
 for s in ("scribe", "commit", "publish", "summary"):
     rc, _ = tr("done", s)
@@ -67,6 +64,12 @@ check("the analysts step is skipped, not dead-ended, and records where the revie
 for s in ("rank", "plan", "page"): tr("done", s)
 tr("skip", "verify", "--reason", "no new drafts"); tr("done", "costs")
 rc, out = run("scripts/scribe.py")
+check("without --weekly the scribe is the daily's, even with the weekly tracker newest: it never guesses (and the daily digest is refused nothing)",
+      "digest.md" in out and not (tmp / f"outbox/slack/{DAY}/digest.weekly.md").exists(), out[-300:])
+(tmp / f"outbox/slack/{DAY}/digest.md").write_bytes(daily_digest)      # put the daily's own digest back for the byte check below
+runs_before = [json.loads(l) for l in (tmp / "state/runs.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+(tmp / "state/runs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in runs_before[:-1]), encoding="utf-8")
+rc, out = run("scripts/scribe.py", "--weekly")
 wk = tmp / f"outbox/slack/{DAY}/digest.weekly.md"
 check("the weekly scribe writes its own digest.weekly.md", rc == 0 and wk.is_file() and "digest.weekly.md" in out, out[-500:])
 check("the daily digest.md is byte-for-byte unchanged", hashlib.sha256((tmp / f"outbox/slack/{DAY}/digest.md").read_bytes()).hexdigest() == h0)
@@ -78,9 +81,16 @@ runs = [json.loads(l) for l in (tmp / "state/runs.jsonl").read_text(encoding="ut
 check("state/runs.jsonl tags each scribe row with its run", [r.get("run") for r in runs if r.get("step") == "scribe"] == ["daily", "weekly"], runs)
 
 # separate cost footers: a weekly call is tagged weekly and kept out of the daily's figure
-rc, out = run("scripts/run_cost.py", "record", "--agent", "market-sentinel", "--model", "m", "--tokens", "30000", "--seconds", "60")
+rc, out = run("scripts/run_cost.py", "record", "--agent", "market-sentinel", "--model", "m", "--tokens", "1", "--seconds", "1")
 rows = [json.loads(l) for l in (tmp / "state/run_costs.jsonl").read_text(encoding="utf-8").splitlines()]
-check("a call made during the weekly is tagged weekly", rows[-1].get("run") == "weekly", rows[-1])
+check("a call recorded with no --run and no CSM_RUN is not guessed from the newest tracker: untagged (the daily's)", "run" not in rows[-1], rows[-1])
+(tmp / "state/run_costs.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows[:-1]), encoding="utf-8")
+rc, out = run("scripts/run_cost.py", "record", "--agent", "market-sentinel", "--model", "m", "--tokens", "30000", "--seconds", "60", "--run", "weekly")
+rows = [json.loads(l) for l in (tmp / "state/run_costs.jsonl").read_text(encoding="utf-8").splitlines()]
+check("a call recorded with --run weekly is tagged weekly", rows[-1].get("run") == "weekly", rows[-1])
+env2 = {**ENV, "CSM_RUN": "weekly"}
+sys.path.insert(0, str(tmp / "scripts")); import run_cost as _rc
+os.environ["CSM_RUN"] = "weekly"; check("CSM_RUN=weekly (the scheduled weekly's environment, which the cost hook inherits) tags it too", _rc.run_tag() == "weekly"); del os.environ["CSM_RUN"]
 import run_cost
 check("summary per run: daily 200,000, weekly 30,000, the day 230,000",
       run_cost.summary(DAY, "daily")["total"]["tokens"] == 200000 and run_cost.summary(DAY, "weekly")["total"]["tokens"] == 30000 and run_cost.summary(DAY)["total"]["tokens"] == 230000)
@@ -95,9 +105,24 @@ check("deliver does not count either digest as an alert", c["slack_alerts"] == a
 rc, out = run("scripts/deliver.py", "--no-write"); check("deliver lists the weekly digest", "Weekly digest:" in out and "digest.weekly.md" in out, out)
 
 # a new brief since the daily: FRESH (the brief-based checks must run again)
-mp = tmp / f"state/brief/{DAY}.match.json"; m = json.loads(mp.read_text(encoding="utf-8")); m["week"] = "1999-01-04"; mp.write_text(json.dumps(m), encoding="utf-8")
-rc, out = tr("reuse"); check("a brief newer than the daily's: FRESH, saying why", "FRESH" in out and "new brief" in out, out)
-ok, why = rt.reuse_daily(DAY); check("and the analysts cannot then be skipped by reuse", not ok and rt.skip_problem("analysts", ("reuse", None), DAY, "") is not None)
+mp = tmp / f"state/brief/{DAY}.match.json"; m0 = mp.read_text(encoding="utf-8")
+check("REUSE holds while the brief is the one the daily matched", rt.reuse_daily(DAY)[0], rt.reuse_daily(DAY))
+bp = tmp / "data/inbox/brief/week.json"; b0 = bp.read_text(encoding="utf-8"); b = json.loads(b0)
+b["label"] = (b.get("label") or "") + " (re-published)"
+for c in b.get("cards") or []: c["title"] = (c.get("title") or "") + " (updated)"
+bp.write_text(json.dumps(b), encoding="utf-8")
+ok, why = rt.reuse_daily(DAY)
+check("same week label, changed content (a re-publication): FRESH, because the content hash differs", not ok and "changed" in why and json.loads(m0)["week"] == b.get("week"), why)
+check("and the analysts cannot then be skipped by reuse", rt.skip_problem("analysts", ("reuse", None), DAY, "") is not None)
+bp.write_text(b0, encoding="utf-8")
+check("the original brief back: REUSE again", rt.reuse_daily(DAY)[0], rt.reuse_daily(DAY))
+mp.unlink(); ok, why = rt.reuse_daily(DAY)
+check("no match file for the day: FRESH, never a silent skip of the check", not ok and "missing or incomplete" in why, why)
+m = json.loads(m0); m.pop("brief_sha256", None); mp.write_text(json.dumps(m), encoding="utf-8"); ok, why = rt.reuse_daily(DAY)
+check("a match file without its content hash: FRESH", not ok and "missing or incomplete" in why, why)
+m = json.loads(m0); m.pop("week", None); mp.write_text(json.dumps(m), encoding="utf-8")
+check("a match file without its week but with its hash still compares the content", rt.reuse_daily(DAY)[0], rt.reuse_daily(DAY))
+mp.write_text(m0, encoding="utf-8")
 
 # the weekly page leads with what only the weekly has
 rc, out = run("scripts/health_status.py"); rc, out = run("scripts/weekly_page.py"); check("weekly page builds", rc == 0, out[-400:])
@@ -119,7 +144,7 @@ check("the page says the order below is the daily digest's", "same ranked list a
 # the command says how
 cmd = (ROOT / ".claude/commands/weekly-plan.md").read_text(encoding="utf-8")
 check("weekly-plan.md: REUSE skips data, watch and analysts; scribe --weekly; step 1b asks the script",
-      "REUSE" in cmd and "skip <data|watch|analysts>" in cmd and "scribe.py --weekly" in cmd and "run_tracker.py monthly" in cmd)
+      "REUSE" in cmd and "skip <data|watch|analysts>" in cmd and "scribe.py --weekly" in cmd and "run_tracker.py monthly" in cmd and "--run weekly" in cmd)
 
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print("all passed" if not fails else f"\n{len(fails)} failed"); sys.exit(1 if fails else 0)

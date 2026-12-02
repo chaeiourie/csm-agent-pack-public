@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/scribe.py            build today's writes, park or list them, write the digest
        python3 scripts/scribe.py --weekly   the same for the weekly plan: its digest goes to outbox/slack/<date>/digest.weekly.md and the daily
-                                            digest.md is never rewritten (also chosen when the run tracker has the weekly plan open for the date)
+                                            digest.md is never rewritten (CSM_RUN=weekly does the same; without either the run is the daily)
        python3 scripts/scribe.py --dry      print what would happen; change nothing
        python3 scripts/scribe.py --plan     how many writes of each kind today's run intends, the write limit, and the smallest
                                             limit that would let a first run on this portfolio through; writes nothing
@@ -153,14 +153,11 @@ def decks_status(drafts, perms=None, dummy=None):
 
 RUN = "daily"      # "weekly" when the weekly plan runs the scribe: its digest goes to its own file and the daily digest is never rewritten (WI-57)
 
-def run_mode(day):
-    """daily or weekly: --weekly, else the run the tracker has open for the day (the most recently opened)."""
-    if "--weekly" in sys.argv: return "weekly"
-    try:
-        import run_tracker
-        r = run_tracker.find(day)
-        return "weekly" if r and r.get("mode") == "weekly" else "daily"
-    except Exception: return "daily"
+def run_mode(day=None):
+    """daily or weekly, said explicitly: --weekly (the weekly-plan command passes it) or CSM_RUN=weekly; daily otherwise. Never inferred from
+    which tracker file is newest."""
+    import os
+    return "weekly" if "--weekly" in sys.argv or (os.environ.get("CSM_RUN") or "").strip().lower() == "weekly" else "daily"
 
 def digest_name(run=None): return "digest.weekly.md" if (run or RUN) == "weekly" else "digest.md"
 

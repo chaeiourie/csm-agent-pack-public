@@ -110,15 +110,9 @@ def send_requests(day):
 DAILY_ANALYSTS = ("adoption", "risk", "expansion", "rank")
 MONTHLY = "state/monthly_sweep.json"
 
-def _brief_week():
-    try:
-        from common import brief
-        return (brief() or {}).get("week")
-    except Exception: return None
-
 def reuse_daily(day):
     """(True, why) when the weekly plan may reuse today's daily scan instead of running ingest and the analysts again: the daily run of the same
-    day recorded the three analysts and the ranking, their day files exist, and the brief in the inbox is the week the daily matched.
+    day recorded the three analysts and the ranking, their day files exist, and the brief in the inbox has the same content (brief_sha256) the daily matched; a missing or partial match file means FRESH.
     (False, why not) otherwise. A script decides this, never the model."""
     d = load(day, "daily")
     if not d: return False, f"no daily scan was run on {day}"
@@ -126,8 +120,18 @@ def reuse_daily(day):
     if left: return False, f"the daily scan of {day} has not recorded {', '.join(left)}"
     miss = [k for k in ("adoption", "risk", "expansion") if not (ROOT / f"signals/{k}/{day}.jsonl").is_file()]
     if miss: return False, f"the daily scan's reviewed files are missing: {', '.join(f'signals/{k}/{day}.jsonl' for k in miss)}"
-    m = load_json(f"state/brief/{day}.match.json") or {}; wk = _brief_week()
-    if m.get("week") and wk and m["week"] != wk: return False, f"a new brief arrived after the daily scan (week {wk}; the daily matched {m['week']}), so the brief-based checks must run again"
+    m = load_json(f"state/brief/{day}.match.json")
+    if not isinstance(m, dict) or m.get("date") != day or not m.get("brief_sha256"):
+        return False, f"the daily scan's brief match for {day} (state/brief/{day}.match.json) is missing or incomplete, so it cannot be shown that the brief is unchanged"
+    try:
+        import brief_match
+        from common import brief
+        wk = brief()
+        now_hash = brief_match.content_hash(wk) if wk is not None else None
+    except Exception as ex: return False, f"the brief in the inbox could not be read ({type(ex).__name__})"
+    if now_hash is None: return False, "no brief is in the inbox to compare with the one the daily scan matched"
+    if now_hash != m["brief_sha256"]:      # the content, not the week label: a same-week re-publication with changed cards counts as new
+        return False, f"the brief changed after the daily scan (week {(wk or {}).get('week') or 'not stated'}; its content differs from what the daily matched), so the brief-based checks must run again"
     at = (d["steps"].get("rank") or {}).get("at") or d.get("started_at") or ""
     return True, f"today's daily scan already reviewed every account (ranked at {at[11:16] or 'a time not recorded'} UTC); reused from the daily scan of {day}"
 
