@@ -72,7 +72,7 @@ check("each account's row shows its state as a word", all(re.search(rf'data-acco
 y = [a for a, v in h2["accounts"].items() if v["status"] == "yellow"]
 check("yellow is grouped by reason with counts", all(f'data-set-reason="{r}">' in page for r in ("risk", "risk-pending", "support", "adoption"))
       and re.search(rf'data-set-reason="risk">Risk <b>{sum("risk" in h2["accounts"][a]["reasons"] for a in y)}</b>', page))
-check("one self-contained file: no external script or stylesheet but the fonts", not re.search(r"<script[^>]+src=", page) and all("fonts.googleapis.com" in l or re.search(r'rel="icon" href="data:image/svg\+xml,', l) for l in re.findall(r"<link[^>]+>", page)))
+check("one self-contained file: no external script, stylesheet or font request (the nothing-is-sent chip is true)", not re.search(r"<script[^>]+src=", page) and "fonts.googleapis.com" not in page and "fonts.gstatic.com" not in page and all(re.search(r'rel="icon" href="data:image/svg\+xml,', l) for l in re.findall(r"<link[^>]+>", page)))
 check("the embedded data cannot close its script tag", page.count("</script>") == 2)
 check("calls: the page never says a call is recorded; it says 'Not saved yet: n calls waiting' in a sticky bar with 'Copy for Claude'", "Not saved yet: " in page and "Copy for Claude" in page and 'id="callbar"' in page and re.search(r"\.callbar\{position:(fixed|sticky)", page) and not re.search(r"[Rr]ecorded below|your call recorded|Copy commands", page))
 check("calls: the lines are /feedback <account> is <status> because <reason>, and the dropdown starts on 'It should be...' with Disagree disabled until chosen",

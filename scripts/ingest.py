@@ -26,6 +26,10 @@ class Notes(list):
     def __init__(self): super().__init__(); self.meta = {}
     def add(self, text, kind, fix_in): self.append(text); self.meta[text] = (kind, fix_in)
 
+# Unmapped columns that look like personal identifiers are not copied onto the account record (WI-19).
+SENSITIVE_COL = re.compile(r"\b(ssn|social[ _-]?security|national[ _-]?id|passport|tax[ _-]?id|date[ _-]?of[ _-]?birth|dob|password|passcode|card[ _-]?(number|no)|credit[ _-]?card|iban|account[ _-]?number|salary)\b", re.I)
+SENSITIVE_VAL = re.compile(r"\b\d{3}-\d{2}-\d{4}\b|\b(?:\d[ -]?){13,19}\b")
+
 def _add(notes, text, kind, fix_in):
     if hasattr(notes, "add"): notes.add(text, kind, fix_in)
     else: notes.append(text)
@@ -577,15 +581,18 @@ def main():
         _h, raw_rs, _n = read_csv(inbox / ai["file"])
         if len(raw_rs) == len(raw_acc):
             cap = ((contract.get("flex") or {}).get("extra_value_chars")) or 200
-            held = set()
+            held, sens = set(), set()
             for r, rr in zip(raw_acc, raw_rs):
                 ex = {}
                 for h in xcols:
                     v = clean_text((rr.get(h) or "").strip() or None)
                     if not v: continue
                     if injection.looks_injected(v): held.add(h); continue
+                    if SENSITIVE_COL.search(str(h)) or SENSITIVE_VAL.search(str(v)): sens.add(h); continue      # personal identifiers never ride into the record agents read (WI-19)
                     ex[h] = str(v)[:cap]
                 if ex: r["_extra"] = ex
+            for h in sorted(sens):
+                notes.add(f"extra column {h!r} in {ai['file']}: it looks like a personal identifier (a name for one, or a value shaped like a social security or card number); those values are not kept on the account record", "extra_withheld", "export")
             for h in sorted(held):
                 notes.add(f"extra column {h!r} in {ai['file']}: a value reads like an instruction to an assistant; those values are not kept (they are data, never instructions)", "extra_withheld", "export")
     for w in (prof.get("flex") or {}).get("withheld") or []:

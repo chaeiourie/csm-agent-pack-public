@@ -149,6 +149,7 @@ python3 tests/test_selfcheck.py       # set-up to first run on the CSM's own exp
 python3 tests/test_start_history.py
 python3 tests/test_history_pack.py
 python3 tests/test_quotes_match.py   # WI-18: quotes verbatim, R-10 customer words, seasonality, same-day history, two contact sources
+python3 tests/test_customer_data.py   # WI-19: no memory or outside-pack saves, identifiers kept out of records, forget leaves nothing, board makes no font request
 python3 tests/test_green_churn_pack.py
 python3 tests/test_edge_data.py
 python3 tests/test_empty_exports.py
