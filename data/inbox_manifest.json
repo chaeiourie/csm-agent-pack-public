@@ -1,7 +1,7 @@
 {
  "_about": "sha256 of each file scripts/generate_dummy_data.py wrote into data/inbox; the script refuses to regenerate over a file that is not listed here or has changed. in_progress: a run was interrupted, the listed paths are still its own.",
  "files": {
-  "brief/week.json": "f9c3bbc2abb35d45e085a95cb81756aed94ca870598f7d1746e07ac3bc5aeeb9",
+  "brief/week.json": "88a859cf3b8082109f541abfd95118c5424158b352c2f405b8aec161549bcd6b",
   "gainsight/company.csv": "3c112fc44a902c411eb49c74091e504ec3e077f82e801f78c6f4bd99d48301eb",
   "gainsight/ctas.csv": "4ca152f7e0462f240e072654bc8e147b1bbd958629b2215e9d7a5929f92c63df",
   "gainsight/success_plans.csv": "8b929b46ad924cece81af13fd8e155033f039eecd2f3cf288e72691cd9eccfc5",
