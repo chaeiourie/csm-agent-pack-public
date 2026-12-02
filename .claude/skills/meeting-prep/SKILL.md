@@ -19,7 +19,7 @@ Sections of the sheet, in this order (the sheet may cite the CSM's note as a num
 7. **Channel and not known**, one line each: the AE and the partner if the channel is not direct ("align with <partner> first"); what could not be assessed.
 8. **Three things to find out** (only when state/capabilities.md shows most sources missing; the plan ends with the same section): three questions for the CSM to ask the customer or a colleague, each filling a gap that matters for THIS account's top action. Take them from what the fact sheet marks "not available" or "confirm it". Ask; never state an answer or invent a fact.
 
-**What the customer told you is yours to use.** The rule "never say how we know" covers sources the customer did not give you directly: a brief card, the web profile, a third party, another contact, an internal score or band. What a customer said to you on a call you were on (a fact marked "said to the CSM on a call") is your own conversation: the sheet may say "raise the consolidation question Gavin mentioned on 11 November". Only written customer copy never quotes or cites the call.
+**What the customer told you is yours to use.** The rule "never say how we know" covers sources the customer did not give you directly: a brief card, the web profile, a third party, another contact, an internal score or band. What a customer said to you on a call you were on (a fact marked "said to the CSM on a call") is your own conversation: the sheet may say "raise the question your contact mentioned on the call of <date>". Only written customer copy never quotes or cites the call.
 
 ## The history file (drafts/<today>/history/<account_id>.md)
 Internal, for the CSM; it starts with the same INTERNAL line. It holds, in this order:
