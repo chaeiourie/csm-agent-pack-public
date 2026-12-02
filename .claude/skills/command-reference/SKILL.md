@@ -40,7 +40,7 @@ python3 scripts/feedback_text.py --interpret "<sentence>" --json '{...}' | --con
 python3 scripts/rank_actions.py            reviewed signals -> actions/queue.json
 python3 scripts/health_status.py [--md]     red / yellow / green / green + expansion, from the band and reviewed signals
 python3 scripts/status_feedback.py <account> <state|agree> [why] [--until YYYY-MM-DD]   the CSM's own call on an account's status; a call that differs from the computed status is shown beside it everywhere (scripts/status_override.py) until the computed status changes or the date
-python3 scripts/tune_status.py              proposes status lines from those calls; --apply and --rename are a person's, at a terminal
+python3 scripts/tune_status.py              proposes status lines from those calls and lists every account it would move; --apply --reason "<why>" applies (terminal, or in chat with --confirmed after the CSM said yes) and rebuilds the board; --rename is a terminal only
 python3 scripts/why.py "<account>"          why an account has its status, and what would change it (no model)
 python3 scripts/feedback_text.py "<text>" [--about x]   the CSM's own words -> feedback records; records nothing when unsure
 python3 scripts/start.py <one.csv>         the weekly path: one CSV of customer information -> accounts, what can be assessed, brief cards relevant / not relevant

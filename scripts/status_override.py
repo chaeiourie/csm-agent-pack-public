@@ -34,9 +34,14 @@ def short_date(d):
     except ValueError: return str(d)
     return f"{x.day} {x.strftime('%b')}"
 
+def _tuned(aid, was, now):
+    """True when the computed status moved from `was` to `now` only because the CSM applied a status tuning: that is not a change in the account."""
+    m = tuning_move(aid)
+    return bool(m and m["from"] == was and m["to"] == now)
+
 def _live(c, computed, day):
     if c.get("csm_status") in (None, c.get("script_status")): return False        # "agree": the CSM gave the computed status itself
-    if computed is not None and computed != c.get("script_status"): return False  # the computed status moved since the call: a material change
+    if computed is not None and computed != c.get("script_status") and not _tuned(c.get("account_id"), c.get("script_status"), computed): return False  # moved since the call: a material change
     if computed is not None and computed == c["csm_status"]: return False         # the rules now say the same thing
     if c.get("until") and str(c["until"]) < day: return False
     return True

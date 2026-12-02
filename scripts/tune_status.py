@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Propose account-status lines that match what the CSM actually calls each account, and rename the states.
 
-Usage: python3 scripts/tune_status.py                      how well today's lines agree with the CSM's recorded calls, and a proposal
-       python3 scripts/tune_status.py --apply               a person only, at a terminal: write the proposal to config/status_profile.json
+Usage: python3 scripts/tune_status.py                      how well today's lines agree with the CSM's recorded calls, a proposal, and every account whose status it would change
+       python3 scripts/tune_status.py --apply --reason "<why>"   write the proposal to config/status_profile.json, then rebuild the status and the board.
+                                                            At a terminal the person runs it. In chat, only after the CSM said yes to the list shown: add --confirmed
        python3 scripts/tune_status.py --rename <state> "<term>"    a person only: call a state by your organisation's word
        python3 scripts/tune_status.py --show                 the profile in force
 
@@ -12,14 +13,20 @@ opportunity, whether an open P1 or a high-severity adoption signal alone makes y
 with the most calls, changing as little as possible. It proposes nothing below a minimum number of calls, and it lists
 the calls no line can explain: those point at a trigger's points or at missing data, not at a threshold.
 
-No agent applies a proposal. --apply and --rename refuse unless a person runs them in a terminal. The profile file holds
+Before anything is applied the script lists every account whose status would change, flags each one that contradicts a call the CSM
+recorded, and keeps any account that carries the CSM's own override (scripts/status_override.py) on the CSM's call: tuning never moves it.
+--apply needs --reason, records who applied it, how (terminal or chat), why and which accounts moved, and rebuilds risk, status and the board.
+No agent applies a proposal on its own: --apply and --rename refuse unless a person runs them in a terminal, or the CSM confirmed the
+shown list in chat and the session passes --confirmed (recorded in the history as "chat"). The profile file holds
 only the status words and lines (common.PROFILE_ALLOWED); every change is kept in its history with who, when and why.
 """
 import getpass, json, sys
 from datetime import datetime, timezone
 from itertools import product
 from common import ROOT, company, load_json, STATUS_PROFILE
-import health_status as H, status_feedback
+import health_status as H, status_feedback, status_override
+import subprocess
+from common import today, run_stamp
 
 MIN_CALLS = 10; MIN_GAIN = 2
 GRID = {"yellow_min": [15, 20, 25, 30], "red_min": [40, 50, 60], "exp_min": [20, 30, 40, 50], "count_adoption": [True, False], "count_p1": [True, False]}
@@ -62,12 +69,42 @@ def describe(cur, new):
              "count_adoption": "a high-severity adoption signal alone makes yellow:", "count_p1": "an open P1 ticket alone makes yellow:"}
     return [f"{names[k]} {new[k]} (was {cur[k]})" for k in cur if new[k] != cur[k]]
 
-def person_only(what):
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        sys.exit(f"REFUSED: {what} is a person's decision. Run this yourself in a terminal; an agent or scheduled session cannot.")
+def person_only(what, confirmed=False):
+    """Returns how it was authorised: 'terminal', or 'chat' when the CSM confirmed the shown list and --confirmed was passed."""
+    if sys.stdin.isatty() and sys.stdout.isatty(): return "terminal"
+    if confirmed: return "chat"
+    sys.exit(f"REFUSED: {what} is a person's decision. Run it yourself in a terminal, or say yes in chat to the list above and the assistant reruns it with --confirmed; a scheduled session cannot.")
+
+def moves(best, cur, h):
+    """Every account whose status the proposed lines would change: [{account_id, name, from, to, pinned, call}], by name.
+    pinned: the CSM's own override holds it (it stays on the CSM's call). call: the CSM's latest recorded call, when it differs from `to`."""
+    pins = status_override.pinned(h); calls = {c["account_id"]: c for c in latest(status_feedback.read())}; out = []
+    for aid, v in (h or {}).get("accounts", {}).items():
+        new = H.decide(v["features"], best["yellow_min"], best["red_min"], best["exp_min"], best["count_adoption"], best["count_p1"])
+        if new == v["status"]: continue
+        c = calls.get(aid); contra = c["csm_status"] if c and c["csm_status"] != new else None
+        out.append({"account_id": aid, "name": v["account_name"], "from": v["status"], "to": new, "pinned": aid in pins, "call": contra})
+    return sorted(out, key=lambda m: m["name"])
+
+def move_lines(ms, lab):
+    w = lambda s: lab.get(s, s)
+    out = [f"WOULD CHANGE {len(ms)} account(s):" if ms else "It would change the status of no account today."]
+    for m in ms:
+        tail = (f"  KEPT on your call: your own call stands ({w(m['call'] or '')}); only the computed status would move" if m["pinned"] else
+                (f"  CONTRADICTS your recorded call: you called it {w(m['call'])}" if m["call"] else ""))
+        out.append(f"  - {m['name']}: {w(m['from'])} -> {w(m['to'])}{tail}")
+    return out
+
+def rebuild():
+    """Risk, status and the board, in the daily order, so nothing shows the old lines. Returns the lines to print."""
+    out = []
+    for s in (["compute_risk.py", "score"], ["health_status.py"], ["build_board.py"]):
+        r = subprocess.run([sys.executable, str(ROOT / "scripts" / s[0]), *s[1:]], cwd=ROOT, capture_output=True, text=True)
+        out.append(f"  {' '.join(s)}: " + ("ok" if r.returncode == 0 else "FAILED " + (r.stdout + r.stderr).strip()[-200:]))
+    return out
 
 def save(prof, entry):
-    prof.setdefault("history", []).append({"at": datetime.now(timezone.utc).isoformat(), "by": getpass.getuser(), **entry})
+    prof.setdefault("history", []).append({**run_stamp(), "by": getpass.getuser(), **entry})
     (ROOT / STATUS_PROFILE).write_text(json.dumps(prof, indent=1) + "\n", encoding="utf-8")
 
 def main():
@@ -89,21 +126,29 @@ def main():
         if c not in base: print(f"  differs: {c['account_name']}: the lines say {H.decide(c['features'], **{k: cur[k] for k in cur})}, the CSM says {c['csm_status']}" + (f" ({c['why']})" if c.get("why") else ""))
     if len(calls) < MIN_CALLS: print(f"No proposal: fewer than {MIN_CALLS} calls. A threshold moved on a handful of accounts would only fit those accounts."); return
     if len(hit) - len(base) < MIN_GAIN: print(f"No proposal: no set of lines agrees with at least {MIN_GAIN} more calls than today's."); return
+    h = load_json(f"state/health/{today().isoformat()}.json"); ms = moves(best, cur, h) if h else []
     print(f"PROPOSAL: these lines agree with {len(hit)} of {len(calls)}:")
     for d in describe(cur, best): print(f"  - {d}")
     still = [c for c in calls if c not in hit]
     for c in still: print(f"  no line explains: {c['account_name']} (CSM says {c['csm_status']}; score {c['features']['risk_score']}, expansion points {c['features']['expansion_points']}). Look at the trigger's points or the data, not the threshold.")
     lost = [c for c in base if c not in hit]
     for c in lost: print(f"  would now differ: {c['account_name']} (CSM says {c['csm_status']})")
-    if "--apply" not in sys.argv: print("Nothing was changed. To adopt it, a person runs: python3 scripts/tune_status.py --apply   (then rerun compute_risk.py score and health_status.py)"); return
-    person_only("changing the status lines")
+    print("Accounts affected, today's status:" if h else "not available: no status file for today, so the accounts that would change cannot be listed (run health_status.py)")
+    if h:
+        for l in move_lines(ms, H.labels(cfg)): print(l)
+    if "--apply" not in sys.argv: print("Nothing was changed. To adopt it: python3 scripts/tune_status.py --apply --reason \"<why>\"   (it then rebuilds the status and the board itself)"); return
+    if not h: sys.exit("REFUSED: today's status file is missing, so the accounts that would change cannot be shown. Run python3 scripts/health_status.py first.")
+    reason = sys.argv[sys.argv.index("--reason") + 1].strip() if "--reason" in sys.argv and sys.argv.index("--reason") + 1 < len(sys.argv) else ""
+    if not reason: sys.exit("REFUSED: --apply needs --reason \"<why the CSM wants this>\"; it is kept in the history with who applied it.")
+    how = person_only("changing the status lines", "--confirmed" in sys.argv)
     new = settings_from(best, cfg)
     for top, val in new.items():
         for k, v in val.items():
             node = prof["settings"].setdefault(top, {})
             node[k] = {**node.get(k, {}), **v} if isinstance(v, dict) else v
-    save(prof, {"change": "; ".join(describe(cur, best)), "agreed_before": len(base), "agreed_after": len(hit), "calls": len(calls)})
-    print(f"Applied to {STATUS_PROFILE}. Rerun: python3 scripts/compute_risk.py score ; python3 scripts/health_status.py")
+    save(prof, {"change": "; ".join(describe(cur, best)), "agreed_before": len(base), "agreed_after": len(hit), "calls": len(calls), "reason": reason, "via": how, "date": today().isoformat(),
+                "moved": [{k: m[k] for k in ("account_id", "name", "from", "to", "pinned", "call")} for m in ms]})
+    print(f"Applied to {STATUS_PROFILE} ({how}; reason: {reason}). Rebuilt:"); [print(l) for l in rebuild()]
 
 if __name__ == "__main__":
     main()
