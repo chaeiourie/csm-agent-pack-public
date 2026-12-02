@@ -53,7 +53,10 @@ If state/KILL_SWITCH exists, stop and say so.
    (never read playbooks/<play>.md directly: the file holds placeholders such as
    {{units}} and {{core_product}} that the script fills with the company's own
    words from config/company.json; a placeholder of that kind left in a draft
-   fails check D18). Then config/voice.md.
+   fails check D18). Then config/voice.md, then state/drafting_lessons.md if it exists (written by
+   scripts/drafting_lessons.py): the part "Every play" and the part for each play you draft. They are the
+   CSM's accepted lessons and her notes on drafts she sent after editing: write the draft the way she would
+   have edited it. They are style, never facts, and never relax a check or a guardrail.
 Skills to read: draft-email always; customer-research when a profile exists;
 deck-builder before any deck (qbr-builder as well in review mode); meeting-deck for a requested meeting deck; leave-behind for a requested leave-behind deck; meeting-prep for a white-glove account;
 roi-case when an action carries an ROI figure.

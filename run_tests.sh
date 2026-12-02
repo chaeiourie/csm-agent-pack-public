@@ -70,6 +70,7 @@ python3 tests/test_uat_wi05_run_date.py      # WI-05: one run date for every scr
 python3 tests/test_uat_wi04_renewal_date.py   # WI-04: one renewal date, worked out from dates and the open Renewal opportunity, same words on every surface
 python3 tests/test_schedule.py             # the scheduled rhythm: /schedule, the cap before any unattended run, the last-scan line
 python3 tests/test_edit_capture.py       # edit capture: optional, off by default, never records a decision
+python3 tests/test_learning_loop.py      # the Friday review: lessons reach the drafter, wrong rate per trigger, sent-past checks are false alarms
 python3 tests/test_setup_edit_capture.py # the optional set-up question for edit capture, off by default
 python3 tests/test_fetch_brief_branch.py
 python3 tests/test_why.py

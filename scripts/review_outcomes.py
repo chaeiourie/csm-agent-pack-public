@@ -8,7 +8,9 @@ on it by scripts/record_decision.py or /feedback). Prints, and writes to state/g
   - a graduation proposal for a class whose last N held messages were all sent unchanged
     (N = unedited_approvals_to_graduate in config/permissions.json, default 20)
   - a demotion proposal for a graduated class with any correction or discard since
-  - per check: how often a hold raised on it was sent unchanged (the false-alarm rate)
+  - per check: how often the CSM sent past a hold raised on it (the false-alarm rate): sent unchanged, or sent after edits that did not
+    address that check. An edit counts as addressing a check only when the decision record says so (addressed_checks, from
+    record_decision.py --addressed <check,...>); an edit to the opening line is not a fix for a country or recipient hold (WI-59).
 It proposes. Only a person graduates a class (scripts/graduate.py) or accepts a lesson.
 """
 import json, sys
@@ -37,10 +39,13 @@ def analyse(ledger, need, graduated):
     for e in ledger:
         if not e.get("csm_decision"): continue
         for f in e.get("flags") or []:
-            cid = str(f).split(" ")[0]; k = checks.setdefault(cid, {"holds_decided": 0, "sent_unchanged": 0})
+            cid = str(f).split(" ")[0]; k = checks.setdefault(cid, {"holds_decided": 0, "sent_unchanged": 0, "sent_edited_not_addressed": 0, "sent_edited_addressed": 0, "sent_past": 0})
+            fixed = cid in {str(x).strip() for x in (e.get("addressed_checks") or [])}
             k["holds_decided"] += 1; k["sent_unchanged"] += e["csm_decision"] == "sent_unchanged"
+            if e["csm_decision"] == "sent_edited": k["sent_edited_addressed" if fixed else "sent_edited_not_addressed"] += 1
+            k["sent_past"] += e["csm_decision"] == "sent_unchanged" or (e["csm_decision"] == "sent_edited" and not fixed)
     for cid, k in checks.items():
-        k["false_alarm_rate"] = round(k["sent_unchanged"] / k["holds_decided"], 2)
+        k["false_alarm_rate"] = round(k["sent_past"] / k["holds_decided"], 2)
         k["needs_sharpening"] = k["holds_decided"] >= 3 and k["false_alarm_rate"] > 0.5
     return {"classes": classes, "graduation_proposals": proposals, "demotion_proposals": demotions, "checks": checks}
 
@@ -58,5 +63,6 @@ if __name__ == "__main__":
     for p in res["graduation_proposals"]: print(f"PROPOSE GRADUATION: {p['class_key']}: {p['reason']}. A person decides: /graduate {p['class_key']}")
     for p in res["demotion_proposals"]: print(f"PROPOSE DEMOTION: {p['class_key']}: {p['reason']}")
     for cid, k in sorted(res["checks"].items()):
-        print(f"  check {cid}: {k['holds_decided']} decided hold(s), {k['sent_unchanged']} sent unchanged (false-alarm rate {k['false_alarm_rate']})" + (" -> needs sharpening, not removing" if k["needs_sharpening"] else ""))
+        print(f"  check {cid}: {k['holds_decided']} decided hold(s); sent past it {k['sent_past']} ({k['sent_unchanged']} unchanged, {k['sent_edited_not_addressed']} edited without fixing this check), "
+              f"fixed by an edit {k['sent_edited_addressed']} (false-alarm rate {k['false_alarm_rate']})" + (" -> needs sharpening, not removing" if k["needs_sharpening"] else ""))
     if not res["graduation_proposals"]: print("No class qualifies for graduation.")
