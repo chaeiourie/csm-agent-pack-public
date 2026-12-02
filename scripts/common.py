@@ -314,7 +314,7 @@ def iso_date(s):
     return d.isoformat() if d else s
 
 _SYM_CCY = {"\u20ac": "EUR", "\u00a3": "GBP", "\u00a5": "JPY", "\u20b9": "INR", "A$": "AUD", "AU$": "AUD", "NZ$": "NZD", "C$": "CAD", "CA$": "CAD", "S$": "SGD",
-            "HK$": "HKD", "US$": "USD", "R$": "BRL", "$": None}
+            "HK$": "HKD", "US$": "USD", "R$": "BRL", "FJ$": "FJD", "NT$": "TWD", "MX$": "MXN", "$": None}
 _EURO_DECIMAL = {"EUR", "DKK", "NOK", "SEK", "BRL", "IDR", "TRY", "CHF"}      # currencies whose exports often write 9.800,50 (a hint for a lone '.', never a rule)
 
 def parse_money(s):
