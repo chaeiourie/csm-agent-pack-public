@@ -32,7 +32,7 @@ def path(d=None): return ROOT / f"state/briefing/{d or day()}.json"
 
 def digest_actions(queue=None):
     q = queue if queue is not None else (load_json("actions/queue.json") or {})
-    return sorted([a for a in q.get("actions", []) if a.get("in_digest") and a.get("state") == "open"], key=lambda a: a.get("rank") or 10**6)
+    return sorted([a for a in q.get("actions", []) if a.get("in_digest") and a.get("state") == "open"], key=lambda a: a.get("formula_rank") or a.get("rank") or 10**6)      # the formula's order: the briefing's own order is applied on top by final_order.py
 
 def reviews(d=None):
     p = ROOT / f"state/account_review/{d or day()}"
@@ -117,6 +117,9 @@ def write(file):
            "order_reasons": b.get("order_reasons") or {}, "merges": b.get("merges") or []}
     p = path(); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     moved = sum(1 for i, x in enumerate(b["order"]) if x != out["action_ids"][i])
+    try:
+        import final_order; final_order.refresh()      # the queue file takes the briefing's order, so the board, /today and the digest agree
+    except Exception as ex: print(f"note: the queue could not be re-ordered ({type(ex).__name__}: {ex})")
     print(f"briefing stored -> {p.relative_to(ROOT)}: {len(out['story'])} paragraph(s), {moved} action(s) moved, {len(out['merges'])} merge(s)")
 
 def current(queue=None, d=None):

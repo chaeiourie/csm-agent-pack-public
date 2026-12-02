@@ -296,4 +296,4 @@ def main():
     print("\n".join(explain(" ".join(args), flag(sys.argv, "--day"))))
 
 if __name__ == "__main__":
-    main()
+    import linewrap; linewrap.printed(main)      # the assistant pastes this output into its reply: lines stay under about 110 characters

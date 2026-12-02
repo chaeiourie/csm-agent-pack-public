@@ -59,6 +59,8 @@ def build(cfg, now, perms, first_run=False):
         if key in done: skipped += 1; return
         writes.append({"key": key, "capability": capability, "mode": caps.get(capability, "deny"), "kind": kind, "account_id": account_id, "date": day, "payload": payload})
     week = iso_week(now)
+    hl_ = load_json(f"state/health/{day}.json") or {}
+    red_ids = {k for k, v in (hl_.get("accounts") or {}).items() if v.get("status") == "red"}
     roll = {}                                             # one timeline entry per account per week, covering every open action that clears the floor
     for a in queue["actions"]:
         if a["state"] != "open" or a["account_id"] not in accs: continue
@@ -76,7 +78,8 @@ def build(cfg, now, perms, first_run=False):
             want(f"{a['account_id']}:{a['trigger_id']}:{week}:cta", "gainsight.write.cta", "cta", a["account_id"],
                  {"name": f"{tag} {a['trigger_id']} {a['account_name']}", "type": "Risk" if a["agent"] == "risk-sentinel" else "Lifecycle", "owner": cfg["csm"]["name"],
                   "due_date": due_from(a["play"], now), "playbook": a["play"], "tasks": cta_tasks(pb), "reason": a["summary"]})
-            want(f"alert:{a['account_id']}:{a['trigger_id']}:{week}", "slack.post_alert_channel", "slack_alert", a["account_id"], {"text": alert_text(a, accs[a["account_id"]]), "action_id": a["action_id"]})
+            if alert_worthy(a, red_ids):      # one digest carries the rest; a separate alert only for a Red account or new exit language (WI-23)
+              want(f"alert:{a['account_id']}:{a['trigger_id']}:{week}", "slack.post_alert_channel", "slack_alert", a["account_id"], {"text": alert_text(a, accs[a["account_id"]]), "action_id": a["action_id"]})
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts", {}); last = {} if first_run else load_json("state/scribe_state.json", {}) or {}; notes = []
     for aid, r in risk.items():
         prev = last.get(aid, {}).get("band", "green")
@@ -87,6 +90,30 @@ def build(cfg, now, perms, first_run=False):
         want(f"{aid}:band:{day}", "gainsight.write.ai_fields", "ai_fields", aid,
              {"fields": {w["allowed_fields"]["ai_risk_band"]: to, w["allowed_fields"]["ai_risk_score"]: r["score"], w["allowed_fields"]["ai_last_signal"]: day}, "previous_band": prev, "computed_band": r["band"]})
     return queue, writes, skipped, notes, risk
+
+def alert_worthy(a, red_ids):
+    """A separate Slack alert only for an account whose status is Red, or exit language (R-10, not low severity); everything else is in the one digest."""
+    return a["account_id"] in red_ids or (a["trigger_id"] == "R-10" and a["severity"] != "low")
+
+def split_digest(text, log_path):
+    """(message, log): the message is what the CSM reads in Slack, the codes, play ids and write counts ("For the log") go to a file beside it, linked in one line.
+    The last line (what is parked) stays the last line of the message."""
+    head, sep, log = text.partition("\n*For the log*")
+    if not sep: return text, ""
+    tail = log.rstrip().splitlines()[-1] if log.rstrip().splitlines()[-1].startswith("_Parked") or log.rstrip().splitlines()[-1].startswith("_Nothing was parked") else ""
+    log_body = "*For the log*" + log[:log.rstrip().rfind("\n")] if tail else "*For the log*" + log
+    return head.rstrip() + f"\n\nCodes, play ids and write counts (nothing there needs you): {log_path}\n" + (("\n" + tail + "\n") if tail else ""), log_body.rstrip() + "\n"
+
+def write_digest(sl, text):
+    """Write the one Slack message and its log file, both escaped for Slack."""
+    name = digest_name(); logname = name[:-3] + "-log.md"      # digest.md and digest-log.md, or digest.weekly.md and digest.weekly-log.md
+    msg, log = split_digest(text, logname)
+    (sl / name).write_text(slack_escape(msg), encoding="utf-8")
+    if log: (sl / logname).write_text(slack_escape(log), encoding="utf-8")
+
+def slack_escape(text):
+    """Slack reads < > and & as markup (<monday> would vanish, <!channel> would ping): escape them, as Slack asks, & first."""
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 def alert_text(a, acc):
     pb = check_playbooks.load(a["play"]) if a["play"] else None
@@ -192,6 +219,8 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     if brf:
         L += ["*Today in short* (written by the briefing-writer from today's signals; the ranked queue keeps its own order)", brf["headline"], ""] + brf["story"] + [""]
     elif brf_note: L += [f"_{brf_note}_", ""]
+    board = ROOT / "site/board.html"
+    if board.is_file(): L += [f"Board, with every account and the full reasons: {board}", ""]
     cav = []; clean = {}                                  # the renewal caveat is said once, in the header, not on every line
     for a in top:
         clean[id(a)], had = plain.drop_renewal_caveat(plain.summary(a["summary"]))
@@ -207,6 +236,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     for n_, a in enumerate(top, 1):      # numbered in the order shown, never by queue rank (a held or watch-listed action in between left gaps: 1, 2, 3, 6)
         ren = plain.renewal(a["account_id"])
         L.append(f"{n_}. {ICON[a['severity']]} {plain.verb(a['play'], a)} | {a['account_name']} | {(clean[id(a)] + ' ' + plain.renewal_suffix(a['summary'], ren)).strip().rstrip('.')}. Evidence: {plain.evidence_plain(a)}." + (" (also on watch, see below)" if a["account_id"] in on_watch else ""))
+        if a.get("ranked_because"): L.append(f"    {a['ranked_because']}.")
         if a.get("budget_exempt"): L.append(f"    outside the daily and weekly limits: {a['budget_exempt']}")
         if a.get("carried_from"): L.append(f"    carried from {a['carried_from']}: open then, not in that day's digest")
         if a.get("folded"): L.append("    one response covers: " + "; ".join(f"{plain.verb(f['play'])} ({f['trigger_id']})" for f in a["folded"]) + " (folded in by the account review)")
@@ -250,7 +280,9 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
             if k != "yellow": L += [line(v) for v in vs]; continue
             for code in YELLOW_GROUPS + [None]:          # each yellow account once, under its first reason code; the others shown as "also"
                 g = [v for v in vs if (v.get("reasons") or [None])[0] == code or (code is None and (v.get("reasons") or [None])[0] not in YELLOW_GROUPS)]
-                if g: L += [f"  _{vs[0]['label']}, {YELLOW_GROUPS_NAME.get(code, 'other')} ({len(g)})_"] + [line(v, f" (also: {', '.join(v['reasons'][1:])})" if len(v.get("reasons") or []) > 1 else "") for v in g]
+                if g and len(g) > 3 and not any(v.get("parked_expansion") or len(v.get("reasons") or []) > 1 for v in g):      # many alike: one line of names, the reasons are on the board (a phone screen, WI-23)
+                    L += [f"  _{vs[0]['label']}, {YELLOW_GROUPS_NAME.get(code, 'other')} ({len(g)})_: " + ", ".join(v["account_name"] for v in g) + f". {g[0]['why'][0]}"]
+                elif g: L += [f"  _{vs[0]['label']}, {YELLOW_GROUPS_NAME.get(code, 'other')} ({len(g)})_"] + [line(v, f" (also: {', '.join(v['reasons'][1:])})" if len(v.get("reasons") or []) > 1 else "") for v in g]
     cw = sorted(({**v, "account_id": k} for k, v in (hl or {}).get("accounts", {}).items() if v.get("champion_watch")), key=lambda v: v["champion_watch"]["rank"])
     if cw:      # green churn: Green on the numbers, but the champion has left; ordered by the account's share of the portfolio's ARR (worked out by health_status.py)
         L += ["", f"*Green churn: champion left* ({len(cw)} account(s) that look fine on their numbers; ordered by share of the portfolio's ARR)"]
@@ -451,7 +483,7 @@ def main():
             sl = ROOT / f"outbox/slack/{day}"; sl.mkdir(parents=True, exist_ok=True)
             head = (f"_Nothing was written to your systems today: this run intends {len(records)} record writes, above the limit of {cap}. On a first run that is expected "
                     f"(every account gets its first entry). The list below is still today's; the owner can raise the limit for one run (python3 scripts/scribe.py --plan)._\n\n")
-            (sl / digest_name()).write_text(head + make_digest((0, 0, 0, dummy)), encoding="utf-8")
+            write_digest(sl, head + make_digest((0, 0, 0, dummy)))
             stamp_seen(queue, day)      # local state: what the digest showed goes into the cooldown, what it left out keeps its first-left-out date
             print(f"digest only -> outbox/slack/{day}/{digest_name()} (no write was parked or made)")
         if dry: print("\nThe digest a run would still write (nothing written, --dry):\n" + make_digest((0, 0, 0, dummy)))
@@ -471,14 +503,14 @@ def main():
             for x in shadow_lines: f.write(json.dumps({k: x[k] for k in ("key", "capability", "kind", "account_id", "date", "payload")}) + "\n")
     sl = ROOT / f"outbox/slack/{day}"; sl.mkdir(parents=True, exist_ok=True)
     for x in writes:
-        if x["kind"] == "slack_alert" and x["effective_mode"] == "outbox": (sl / f"alert-{x['payload']['action_id']}.md").write_text(x["payload"]["text"] + "\n", encoding="utf-8")
+        if x["kind"] == "slack_alert" and x["effective_mode"] == "outbox": (sl / f"alert-{x['payload']['action_id']}.md").write_text(slack_escape(x["payload"]["text"]) + "\n", encoding="utf-8")
     if email_mode == "outbox":
         em = ROOT / f"outbox/email/{day}"; em.mkdir(parents=True, exist_ok=True)
         for s in drafts:
             if s["file_it"]: (em / Path(s["draft"]).name).write_text((ROOT / s["draft"]).read_text(encoding="utf-8"), encoding="utf-8")
     import deliver; c = deliver.counts(day)      # the digest ends with what is parked for the day, counted from the files just written
     digest = make_digest((c["slack_alerts"], c["email_drafts"], c["writes_rehearsed"], dummy))
-    (sl / digest_name()).write_text(digest, encoding="utf-8")
+    write_digest(sl, digest)
     with (ROOT / "state/scribe_writes.jsonl").open("a", encoding="utf-8") as f:
         for x in writes:
             if x["effective_mode"] != "deny": f.write(json.dumps({"key": x["key"], "at": day, "capability": x["capability"], "mode": x["effective_mode"], "record_id": None}) + "\n")
