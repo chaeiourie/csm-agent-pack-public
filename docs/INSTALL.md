@@ -8,20 +8,37 @@ Stuey comes two ways. Both end in the same place: **a folder of your own that ho
 | Where your data lives | In the folder you cloned | In a folder you open yourself; the first plugin command copies the pack into it |
 | What you can do | Everything: all commands, agents, scripts, the demo, set-up, run profiles, the cost record | The same, from that folder |
 | Needs git | Yes | No |
-| Updating | `git pull` | Update the plugin, then `/csm-agent-pack:update` |
+| Updating | `/update` (a plain `git pull` breaks after set-up) | Update the plugin, then `/csm-agent-pack:update` |
 | Change the pack itself, run its tests, `/maintain` | Yes | No: a plugin folder holds no tests. Use a clone for that |
 | Weekly brief | The scheduled GitHub job works if you push your clone to GitHub | Built on your machine by `/weekly-plan`; the optional text step stays off |
 | Best for | Anyone who changes the pack, or wants it in their own repository | A CSM who wants to use it and keep it current |
 
 **How to choose.** If you do not use git, or you just want to use Stuey and get fixes, take the plugin. If you want to change how it works, run its tests, or keep it in your own repository, clone it. You can move later: the folders are the same shape.
 
-Needed either way: Python 3.11 or newer, and Claude Code. Your Claude account pays for every agent call. The pack holds no keys and makes no model call of its own.
+Needed either way: Python 3.11 or newer, and Claude Code ([claude.com/claude-code](https://claude.com/claude-code)). Your Claude account pays for every agent call. The pack holds no keys and makes no model call of its own.
 
 ## Route 1: clone
 
-1. Clone this repository into a folder, and install what it needs: `python3 -m pip install -r requirements.txt` (on Windows the command is `python` or `py`). For a copy you did not make yourself, install from the hash-checked lock instead (`python3 -m pip install --require-hashes -r requirements.lock`) and run `python3 scripts/clone_check.py` first; see [BEFORE_YOU_TRUST_A_CLONE.md](BEFORE_YOU_TRUST_A_CLONE.md).
-2. `python3 scripts/doctor.py` says what is still missing and the one line that fixes it. It changes nothing.
+Lines marked "in your terminal" go into a terminal; lines marked "in Claude Code" go into Claude Code once it is open.
+
+```
+git clone https://github.com/chaeiourie/csm-agent-pack-public.git   # in your terminal
+cd csm-agent-pack-public                                            # in your terminal
+python3 -m venv .venv                                               # in your terminal (Windows: python -m venv .venv)
+source .venv/bin/activate                                           # in your terminal (Windows: .venv\Scripts\activate)
+python3 -m pip install -r requirements.txt                          # in your terminal
+python3 scripts/doctor.py                                           # in your terminal: says what is still missing, changes nothing
+claude                                                              # in your terminal: opens Claude Code in this folder
+/setup                                                              # in Claude Code: about 30 minutes, can be resumed (or /start with one customer list)
+```
+
+1. **Why a venv.** On most Macs and Linux machines the system Python refuses plain `pip install` ("externally-managed-environment"). A venv is a private Python folder for the pack. It must be switched on (the `source` line) in the terminal where you start `claude`, because the safety hooks call `python3` and must find the packages. Open a new terminal later: switch it on again before `claude`.
+2. `python3 scripts/doctor.py` says what is still missing and the one line that fixes it, including whether `claude` and `git` are found. It changes nothing.
 3. Open the folder in Claude Code, accept the trust prompt, and say `/setup` (about 30 minutes, can be resumed) or `/start` with one customer list. Until then you are looking at a fictional demo company.
+
+### A copy from someone else
+
+A clone or fork you did not make yourself may carry changed hooks. Before you open it in Claude Code, install from the hash-checked lock (`python3 -m pip install --require-hashes -r requirements.lock`) and run `python3 scripts/clone_check.py`; see [BEFORE_YOU_TRUST_A_CLONE.md](BEFORE_YOU_TRUST_A_CLONE.md).
 
 ## Route 2: plugin
 
@@ -50,6 +67,15 @@ Needed either way: Python 3.11 or newer, and Claude Code. Your Claude account pa
 ### A plugin from someone else's fork
 
 Adding a marketplace only downloads it; installing is what switches its hooks on. Between the two, run `python3 scripts/clone_check.py` from the downloaded folder (Claude Code keeps it under `~/.claude/plugins/marketplaces/`) and read what it lists: it checks the plugin's own settings as well as the hooks, permissions, connectors and dependencies.
+
+## Update after set-up
+
+Set-up rewrites tracked files (`config/company.json` and five more config files, the playbooks, the weekly workflow) and moves the demo's data into `demo/`. A plain `git pull` then stops or leaves a JSON conflict. Use the update command instead.
+
+- **Clone:** in Claude Code say `/update`. It shows what is new first and asks. On yes it saves a backup (`state/update_backup/`), takes the new shipped version of the files set-up writes, pulls, refreshes the demo archive, applies your saved answers again, puts back your own edits to other files, and shows what changed. If a step fails it puts everything back. In a terminal: `python3 scripts/update_pack.py --check`, then `--yes`.
+- **Plugin:** update the plugin, then `/csm-agent-pack:update`. For the files set-up wrote it offers the same: take the new version and apply your saved answers again.
+- Your name, address and exports folder live in `config/personal.local.json` (git ignores it) and your answers in `state/setup/answers.json`; neither is touched.
+- Not handled yet: a clone with commits of its own (it stops and says so, changing nothing). Left for later: set-up writing a separate `config/company.local.json` over untouched shipped files, so nothing needs re-applying.
 
 ## What each route does not give you
 

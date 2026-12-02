@@ -64,7 +64,9 @@ def set_profile(name):
 
 def cap(args):
     d = read_choice()
-    if "--clear" in args: d.pop("cap", None); write_choice(d); print("Spending cap cleared."); return
+    if "--clear" in args:
+        from common import team_cap
+        d.pop("cap", None); write_choice(d); print("Your own spending cap cleared." + (" The team's cap in config/team_cap.json still applies." if team_cap() else "")); return
     new = {}
     for flagname, key, typ in (("--tokens", "max_tokens", int), ("--calls", "max_agent_calls", int), ("--usd", "max_usd", float)):
         v = flag(args, flagname)
@@ -75,6 +77,9 @@ def cap(args):
     if not new: sys.exit("usage: run_profile.py cap [--tokens N] [--calls N] [--usd N] | cap --clear")
     d["cap"] = {**(d.get("cap") or {}), **new}; write_choice(d)
     print("Spending cap: " + ", ".join(f"{k} {v}" for k, v in d["cap"].items()))
+    from common import team_cap
+    tc = team_cap(); above = [f"{k} {v} (team cap {tc[k]})" for k, v in d["cap"].items() if k in tc and v > tc[k]]
+    if above: print("Your team's cap is lower and wins for: " + ", ".join(above) + ". Your own cap can only lower the team's, never raise it; ask your admin to change config/team_cap.json.")
     print("Tokens and calls are checked after every agent call (scripts/run_cost.py check). The dollar figure is used only in the `claude -p` command (python3 scripts/scan_plan.py --command): this repository does not turn tokens into money.")
 
 if __name__ == "__main__":

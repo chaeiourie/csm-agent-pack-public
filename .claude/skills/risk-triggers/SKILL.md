@@ -1,5 +1,6 @@
 ---
 name: risk-triggers
+user-invocable: false
 description: What each risk trigger means, how the score is built, and the context classes for keyword hits with worked examples of each. Read before reviewing risk candidates.
 ---
 # Risk triggers

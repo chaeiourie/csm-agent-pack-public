@@ -94,8 +94,9 @@ check("scheduling text says to set CSM_UNATTENDED=1", "CSM_UNATTENDED=1" in read
 # command files and wording
 scan = read(".claude/commands/scan.md")
 check("scan.md maps today/morning/view to the view and daily/now/run to a scan after a question", "`today`, `morning` or `view`" in scan and "daily`, `now` or `run`" in scan and "Run it?" in scan)
-for c in ("daily-scan", "weekly-plan", "renewal-review"):
+for c in ("daily-scan", "weekly-plan", "start"):
     check(f"{c} asks the cost question before anything starts", "scan_plan.py --gate" in read(f".claude/commands/{c}.md"))
+check("the renewal review calls no agent (a script reads what the daily scan wrote), so it costs nothing to ask about", "agent" not in read(".claude/commands/renewal-review.md").split("---", 2)[2].lower().replace("calls no agent", ""))
 check("/pause and /resume exist, and 'on leave' maps to /pause", "on leave" in read(".claude/commands/pause.md") and (ROOT / ".claude/commands/resume.md").is_file() and "/pause" in read("CLAUDE.md"))
 check("prep and qbr-prep say how many agents and minutes before the chain", "this starts about" in read(".claude/commands/prep.md") and "this starts about" in read(".claude/commands/qbr-prep.md"))
 si = read("scripts/setup_interview.py")

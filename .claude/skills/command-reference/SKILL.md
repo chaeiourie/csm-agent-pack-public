@@ -1,5 +1,6 @@
 ---
 name: command-reference
+user-invocable: false
 description: Every script and evals command in the pack with its arguments and what it does. Read it when you need to know whether a script exists or how to call it; never guess a script name.
 ---
 # Command reference
@@ -46,6 +47,8 @@ python3 scripts/feedback_text.py "<text>" [--about x]   the CSM's own words -> f
 python3 scripts/start.py <one.csv>         the weekly path: one CSV of customer information -> accounts, what can be assessed, brief cards relevant / not relevant
 python3 scripts/start.py [folder]          first day: stack, ingest, metrics, candidates, then the agent steps to run
 python3 scripts/build_board.py              today's status, movement and evidence -> site/board.html
+python3 scripts/renewals_ahead.py     renewals in the next 30, 60 and 90 days whatever the status, each with its open action or "no action" (the block /today, the weekly page and the renewal review show); read only, no model
+python3 scripts/renewal_review.py [--account <id or name>] [--print]   the monthly renewal review table from today's state/risk file (gates, band, drivers, auto-renew, channel, open action) -> state/renewal_review/<date>.md; re-runs nothing, opens no run tracker
 python3 scripts/risk_register.py [--md]      the renewal risk register: accounts that need a named recovery plan, stale rows flagged (docs/RISK_REGISTER.md); read only, never changes a status
 python3 scripts/risk_register.py update "<account>" [--owner] [--plan] [--due] [--note]   the CSM's own words -> reviews/risk_register.jsonl, only the fields given
 python3 scripts/change_watch.py plan | show | mark | carry   which accounts need review today (six reasons); carry the rest forward
@@ -55,7 +58,10 @@ python3 scripts/run_profile.py show | compare | set <lite|standard|full> | clear
 python3 scripts/pause.py pause [until <date>] [--reason "..."] | resume | status | check   pause every scan (/pause, /resume); scans, doctor.py, selfcheck.py and /today report it
 python3 scripts/scan_plan.py [--accounts N --white-glove M] [--gate [--unattended]] [--all] [--brief] [--command]   the agent calls and tokens a scan would ask for on your accounts before a first run (estimates until a run is recorded); the claude -p line with your cap
 python3 scripts/run_tracker.py start <daily|weekly> | begin|done|skip <step> | next | status   the run tracker: refuses a daily or weekly step taken out of order and names the next one; scribe.py stops while an earlier step is open (state/run_tracker/)
-python3 scripts/today.py [--no-write]   the morning view: one page, in the order to look, of what the last run left that needs the CSM (stops, Red accounts, actions, drafts to review, held messages, risk register rows, good news, injected text, what could not be checked) -> state/today/<date>.md; reads only, no model
+python3 scripts/csm_notes.py log "<account>" <text> [--kind note|call] | contact add "<account>" --name "<n>" [--title --role --email --note] | handover "<account>" <text> [--from <n>] | list ["<account>"]   what the CSM learns, kept in data/notes/<id>.jsonl (never committed); the next ingest merges it as source "CSM, <date>"; the drafter cites it as CSM-reported only; text that reads like an instruction is held and never followed
+python3 scripts/portfolio.py status <red|yellow|green|green_expansion|all> | counts | renewals --before <date> [--after <date>] | tickets "<account>" | accounts   list and count answers with the as-of date, from state/health, data/accounts and data/metrics; no model; the only source for "which accounts", "how many", "renewals before"
+python3 scripts/week.py [--days N] [--no-write]   /week: what you did and what is coming, from actions/history.jsonl, reviews/status_feedback.jsonl, state/review_ledger.jsonl, drafts, status moves, register updates and your logged notes, plus renewals in the next 7 days -> state/week/<date>.md; never the commit log; no model
+python3 scripts/today.py [--no-write]   the morning view: one page, in the order to look, of what the last run left that needs the CSM (stops, Red and Yellow accounts, renewals in the next 30, 60 and 90 days, actions, drafts to review, held messages, risk register rows, good news, injected text, what could not be checked) -> state/today/<date>.md; reads only, no model
 python3 scripts/edit_capture.py status | snapshot | collect | compare <draft> --final <file> | summary | suggest   edit capture: OPTIONAL, off by default (config/company.json edit_capture.enabled); how the CSM changed each draft, kept under state/edit_capture/ as evidence for the learning review; never records a decision, never edits permissions
 python3 scripts/setup_interview.py greet | choose | status | next | answer <id> <value> | reopen <id|stage> | summary | apply [--check] | reset   the /setup interview (resumable; state/setup/answers.json; reopen changes one answer later, then apply again)
 python3 scripts/optional_fields.py [inbox] [--md|--json]   optional data fields your exports lack: where each could come from, which checks it would switch on (read-only, never required)
@@ -88,5 +94,7 @@ python3 evals/playbook_cycles/run_pb_cycle.py --cycle <n> --runs <k> --seed <s> 
 python3 evals/edge_cases/fuzz.py --runs <n> --seed <n> --days <n> [--save]   random mixes of bad data and skipped steps, checked against fixed invariants
 ./run_tests.sh                              every check
 python3 scripts/doctor.py                      is this machine ready: Python 3.11+, the two packages, a time zone database, a writable folder, the shell; changes nothing
+python3 scripts/update_pack.py [--check|--yes]   update a set-up clone: backup, newest version, saved answers applied again, own edits kept (/update); --check changes nothing
+python3 scripts/personal_set.py --name N [--email E] [--timezone Z] | show   save your own name, address, zone in config/personal.local.json (/setup personal); outputs sign with it
 python3 scripts/selfcheck.py [inbox]         a read-only check of YOUR set-up on YOUR exports: files, dates, what runs and why, what to fix next
 ```

@@ -1,5 +1,5 @@
 ---
-description: Pause every scan, for leave, a holiday or a freeze. Use it when the CSM says "I'm on leave", "stop everything", "hold the scans" or "don't run anything until the 20th". /resume undoes it.
+description: Pause all scans, for leave or a freeze ("I'm on leave", "stop everything").
 argument-hint: [until <date>] [reason]
 ---
 Input: $ARGUMENTS

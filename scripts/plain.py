@@ -124,7 +124,7 @@ def renewal_text(r):
     kind = r.get("kind") or "renewal"
     if r.get("date_text") and r.get("days") is not None and int(r["days"]) < 0:      # a date in the past is a record to fix, not a countdown (edge case D18)
         what = {"anniversary": "Contract anniversary", "unsure": "Renewal or anniversary date"}.get(kind, "Renewal date")
-        return f"{what} {r['date_text']} passed {-int(r['days'])} days ago: confirm it closed and update the CRM"
+        return f"{what} {r['date_text']} passed {days(-int(r['days']))} ago: confirm it closed and update the CRM"
     when = (f"{r['date_text']}, in {days(r['days'])}" if r.get("date_text") and r.get("days") is not None else
             f"{r['date_text']} (days to renewal not available)" if r.get("date_text") else f"in {days(r['days'])} (date not available)")
     if kind == "anniversary": t = f"Contract anniversary {when}, not the end of the term: confirm with the AE"
@@ -210,9 +210,10 @@ def verdict_text(rel):
     return VERDICT_WORDS.get(v.get("verdict"), "not checked yet")
 
 def top_actions(queue, n=5):
-    """Open actions in today's digest, by rank."""
-    acts = [a for a in (queue or {}).get("actions", []) if a.get("state") == "open" and a.get("in_digest")]
-    return sorted(acts, key=lambda a: a.get("rank") or 10**6)[:n]
+    """Open actions in today's digest, by rank: the first n, plus every action outside the daily limit (budget_exempt, WI-06), which never waits."""
+    acts = sorted((a for a in (queue or {}).get("actions", []) if a.get("state") == "open" and a.get("in_digest")), key=lambda a: a.get("rank") or 10**6)
+    keep = {id(a) for a in [a for a in acts if not a.get("budget_exempt")][:n]}
+    return [a for a in acts if id(a) in keep or a.get("budget_exempt")]
 
 def wins_in_digest(queue):
     """Wins marked for today's digest (open ones first, then held), by rank. Wins are a separate lane: never in `actions`."""

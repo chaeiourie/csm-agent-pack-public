@@ -67,6 +67,12 @@ Slash commands: /today /daily-scan /weekly-plan /account-prep /qbr-prep /renewal
 /tune-status /connect /profile /pause /resume (set up on any toolset)
 "I'm on leave", "stop everything", "hold the scans" means /pause; before any scan show its cost and wait for a yes.
 
+## Answers about the portfolio
+A list or count question (which accounts are yellow, everything red, renewals before a date, open tickets for an account, how many) is answered by
+`python3 scripts/portfolio.py` and its output is quoted with its as-of date; never from memory. "What did I do this week" is `/week` (`scripts/week.py`),
+built from logged decisions only, never the commit log. "Write me an email" goes to the drafter (`/prep <account>`); there is no other drafter, so say so
+rather than writing customer text in the chat.
+
 ## Changing the system
 Read CAVEATS.md first. Every change gets a test in tests/ that fails when the behaviour breaks;
 ./run_tests.sh is the gate.

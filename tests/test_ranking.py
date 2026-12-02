@@ -41,8 +41,9 @@ check("budget: a scale account keeps one open action; the second is queued with 
 acts = build([sig(wg[0], t, play="provisioning-troubleshooting") for t in ("A-02", "A-04", "A-05", "A-06")])
 check("budget: a white-glove account keeps three open actions", [x["state"] for x in acts].count("open") == 3)
 many = build([sig(a_, "A-02") for a_ in scale[:20]])
-check("budget: at most 15 scale actions open in a week", sum(x["state"] == "open" for x in many) == cfg["ranking"]["scale_actions_per_week"])
-check("digest: at most 7 actions, all open, and they are the top-ranked open ones", sum(x["in_digest"] for x in many) == 7 and all(x["state"] == "open" for x in many if x["in_digest"]) and [x["in_digest"] for x in many[:7]] == [True] * 7)
+# WI-06: an action outside the budgets (budget_exempt: a near non-auto renewal or an expiring credential) is open and in the digest on top of the limits
+check("budget: at most 15 scale actions open in a week, not counting the exempt ones", sum(x["state"] == "open" and not x.get("budget_exempt") for x in many) == cfg["ranking"]["scale_actions_per_week"])
+check("digest: at most 7 actions besides the exempt ones, all open, and they are the top-ranked open ones", sum(x["in_digest"] and not x.get("budget_exempt") for x in many) == 7 and all(x["state"] == "open" for x in many if x["in_digest"]) and [x["in_digest"] for x in many[:7]] == [True] * 7)
 sent = {f"{scale[2]['account_id']}:A-02": {"date": (now - timedelta(days=5)).isoformat(), "severity": "high", "segment": "scale"}}
 check("cooldown: an alert sent 5 days ago at the same severity is not raised again", build([sig(scale[2], "A-02")], sent=sent)[0]["state"] == "cooldown")
 sent[f"{scale[2]['account_id']}:A-02"]["severity"] = "medium"

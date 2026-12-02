@@ -394,7 +394,15 @@ def fact_sheet(aid, day=None):
         seen_notes.append(txt)
         add(f"CSM's note, {fmt_date(t.get('date')) or 'date not available'} (record timeline-{t.get('date')}-{n}): {t.get('notes') or t.get('subject')}", "csm_note", safe=False,
             why="the CSM's own report about the customer: cite it as 'reported in the CSM's note'; never attribute it to the customer", kind="csm_note", record_id=f"timeline-{t.get('date')}-{n}", date=t.get("date"), note_text=t.get("notes") or t.get("subject"))
+    # What the CSM logged with /log, contact add or handover (data/notes): each entry is its own fact, labelled CSM-reported. It is the CSM's report, never measured data.
+    reported = [r for r in a.get("csm_reported") or [] if r.get("text")]
+    for r in reported:
+        add(f"CSM-reported, {r.get('source') or 'CSM'} ({r.get('kind')}, record {r.get('id')}): {r['text']}. Reported by the CSM, not measured data and not the customer's words.", "csm_note", safe=False,
+            why="the CSM's own report, not measured data: cite it only as 'reported in the CSM's note'; any figure in it is the CSM's estimate, never a measured figure; never attribute it to the customer",
+            kind="csm_note", csm_reported=True, record_id=r.get("id"), date=r.get("date"), note_text=r["text"])
     note = (a.get("csm_notes") or "").strip()
+    for r in reported: note = note.replace(f"{r.get('source')}: {r['text']}", "", 1)      # the record's own entries, removed whole (a note may itself contain " | ")
+    if reported: note = re.sub(r"(?:\s*\|\s*){2,}", " | ", note).strip(" |")
     if note and not any(note in c for c in seen_notes):
         add(f"CSM's note, {fmt_date(now)} (record csm-notes): {note}", "csm_note", safe=False, why="the CSM's own report about the customer: cite it as 'reported in the CSM's note'; never attribute it to the customer",
             kind="csm_note", record_id="csm-notes", date=now.isoformat(), note_text=note)

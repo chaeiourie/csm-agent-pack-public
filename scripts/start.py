@@ -64,6 +64,7 @@ def main():
     if args:
         one = next((q for q in (ROOT / args[0], Path.cwd() / args[0]) if q.is_file()), None)
         if one:      # one CSV of customer information: the weekly path (scripts/weekly.py)
+            import quick_start; quick_start.PREPARED[:] = quick_start.prepare(one)      # WI-01: in the demo, move the demo's data aside first (the run date is then the real one)
             import weekly; sys.argv = ["weekly.py", str(one.resolve())]; return weekly.main()
         inbox = (ROOT / args[0]).resolve()
         if not inbox.is_dir(): sys.exit(f"STOP: {args[0]} is not a folder I can find. Give the folder that holds your exports (CSV, JSON or JSON-lines), or nothing to use the fictional data.")
