@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Customer decks a CSM can show without re-checking (WI-34): what a customer slide may show, how the text is laid out, and how the two copies differ.
+
+Fails when: a customer slide says "not available" or shows a plan status with no reading (K13); a percentage axis passes 100 or the series is
+named "%"; a KPI value wraps onto its label; any text box holds more text than it can show (measured with the renderer's own font metrics);
+a run is smaller than the projected-size floor; formatting sits on the paragraph where PowerPoint ignores it (UI-069); a title overlaps its
+accent bar; the internal copy lacks its INTERNAL banner or the customer copy has one; the PDF is titled by an internal id; deck_checks does not
+default to the account's fact sheet. Real PowerPoint is not available here: fonts and wrapping are measured with Carlito/Liberation metrics and
+checked by LibreOffice, never by PowerPoint itself.
+Run: python3 tests/test_deck_layout.py
+"""
+import copy, json, re, shutil, subprocess, sys, tempfile, zipfile
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import render_deck as R
+import deck_checks as K
+from pptx import Presentation
+from pptx.util import Emu
+fails = 0
+def check(name, ok, detail=""):
+    global fails; fails += 0 if ok else 1
+    print(("PASS  " if ok else "FAIL  ") + name + ("" if ok or not detail else f"  [{str(detail)[:500]}]"))
+tmp = Path(tempfile.mkdtemp(prefix="decklayout-"))
+FOOT = "Prepared by Sam Rivera for Acme Foods"
+def deck(*slides, kind="review"):
+    return {"account_id": "ACC-1", "kind": kind, "footer": FOOT, "intent": "i", "shape": "Prove", "slides": list(slides)}
+def kpi(*tiles, **k): return {"type": "kpi", "heading": "Three readings show where you stand", "kpis": list(tiles), "evidence": [], **k}
+def probs(*slides): return R.customer_slide_problems(deck(*slides))
+
+# ---- K13: no "not available", no bare plan status on a customer slide
+na = {"type": "content", "heading": "Your team set three outcomes", "bullets": ["Owner: not available"], "evidence": []}
+check("a customer slide that says 'not available' is refused", any("not available" in p for p in probs(na)), probs(na))
+check("the same words on an appendix slide are the CSM's own and pass", probs({**na, "type": "appendix"}) == [])
+check("a 'not available' KPI tile is refused", bool(probs(kpi({"label": "Visits", "value": "not available"}))))
+check("a table cell 'n/a' is refused", bool(probs({"type": "table", "heading": "Each outcome has a state", "table": {"columns": ["a", "b"], "rows": [["x", "n/a"]]}, "evidence": []})))
+st = lambda t: probs({"type": "content", "heading": "Your onboarding outcome and its plan", "bullets": [t], "evidence": []})
+check("'Status in our records: On Track' with no reading is refused", bool(st("Status in our records: On Track")), st("Status in our records: On Track"))
+check("a status with its reading passes", st("On track: 90 of 100 starters activated, reading of 13 November 2026") == [])
+check("a status that says no reading is on file passes", st("Status in our records: On Track, with no dated reading on file") == [])
+check("a plan status in a heading is refused too", bool(probs({"type": "content", "heading": "The new-starter objective is on track against target", "bullets": ["x"], "evidence": []})))
+tb = {"type": "table", "heading": "Each outcome has a state we can discuss", "table": {"columns": ["Outcome", "State"], "rows": [["Onboarding", "on track"]]}, "evidence": []}
+check("a table row with a bare status is refused", bool(probs(tb)))
+tb2 = copy.deepcopy(tb); tb2["table"]["rows"] = [["Onboarding", "on track, reading 90% on 13 November 2026"]]
+check("a table row whose status carries its reading passes", probs(tb2) == [])
+check("K13 is wired into problems() (the renderer refuses)", any("not available" in p for p in R.problems({**deck(na), "slides": [na]}, None)))
+check("K13 is a named deck check that fails", dict((c, r) for c, r, _ in K.run(deck(na)))["K13"] == "fail")
+check("the glossary and the deck-builder skill name K13", all("K13" in (ROOT / f".claude/skills/{n}/SKILL.md").read_text(encoding="utf-8") for n in ("glossary", "deck-builder")))
+
+# ---- charts: a share never passes 100, the series is the measure, alt text
+pct = {"type": "chart", "heading": "Activation stayed close to 97 percent", "chart": {"type": "line", "title": "Share of seats activated", "categories": ["Aug", "Sep", "Oct", "Nov"], "values": [96.6, 97.1, 97.2, 96.2], "unit": "%"}, "evidence": []}
+big = copy.deepcopy(pct); big["chart"]["values"][0] = 120
+check("a percentage chart with a value over 100 is refused", any("above 100" in p for p in R.problems(deck(big), None)))
+out = tmp / "pct.pptx"; R.render(deck(pct), out, theme=R.load_theme()[0], notes=False, footer=FOOT)
+sl = Presentation(out).slides[0]; gf = next(sh for sh in sl.shapes if sh.has_chart); c = gf.chart
+check("the value axis of a percentage chart stops at 100, not 120", c.value_axis.maximum_scale == 100, c.value_axis.maximum_scale)
+check("the series is named by the measure, never a bare '%'", c.plots[0].series[0].name == "Share of seats activated", c.plots[0].series[0].name)
+check("the chart carries alt text with its values", "96.6%" in (gf._element.nvGraphicFramePr.cNvPr.get("descr") or ""))
+check("data labels read as percentages", '%' in c.plots[0].data_labels.number_format)
+
+# ---- measured layout: KPI values fit, every box holds its text, nothing below the floor
+long_tiles = [{"label": "Seats activated", "value": "1,173 of 1,300", "note": "90.2%, as of 13 November 2026"}, {"label": "Active in the last 30 days", "value": "1024 of 1173", "note": "87.3% of activated seats"},
+              {"label": "Activation earlier", "value": "90.1% and 90.2%", "note": "on 21 August 2026; 90.2% on 13 November 2026"}, {"label": "Tickets", "value": "12 of 14 closed", "note": "x"}]
+content = {"type": "content", "heading": "Your team raised eight tickets this quarter", "bullets": ["A fairly long bullet that runs to many words so that it wraps onto a second and a third line when it is set at the projected size here"] * 4, "evidence": []}
+agenda = {"type": "agenda", "heading": "What we will cover today", "items": ["Where we started", "What the numbers show", "What happens next"], "evidence": []}
+title = {"type": "title", "heading": "Onboarding new starters and the new Vietnam entity: a written summary for Harbourline Facilities Services", "subtitle": "Covers the objective and what comes next", "evidence": []}
+withchart = {**content, "chart": pct["chart"]}
+table = {"type": "table", "heading": "Each outcome has a state we can discuss", "table": {"columns": ["Outcome", "Measure", "Target", "Due"], "rows": [["Self-serve onboarding", "Share of new users activated", "90%", "22 December 2026"]] * 5}, "evidence": []}
+spec = deck(title, agenda, content, withchart, kpi(*long_tiles), table, pct)
+for copyname, notes in (("customer", False), ("internal", True)):
+    f = tmp / f"{copyname}.pptx"; R.render(spec, f, theme=R.load_theme()[0], notes=notes, footer=FOOT)
+    prs = Presentation(f); over, small, para_fmt, wrapped_kpi = [], [], [], []
+    for n, sl in enumerate(prs.slides, 1):
+        for sh in sl.shapes:
+            if not sh.has_text_frame or not sh.text_frame.text.strip(): continue
+            w, h = Emu(sh.width).inches, Emu(sh.height).inches
+            for p in sh.text_frame.paragraphs:
+                for r in p.runs:
+                    if r.font.size is None: para_fmt.append((n, r.text[:20])); continue
+                    if r.font.size.pt < 12: small.append((n, r.font.size.pt, r.text[:20]))
+                if p._p.pPr is not None and p._p.pPr.find("{http://schemas.openxmlformats.org/drawingml/2006/main}defRPr") is not None: para_fmt.append((n, "defRPr"))
+            runs = [r for p in sh.text_frame.paragraphs for r in p.runs]
+            if not runs or Emu(sh.top).inches < 0.4 and "INTERNAL" in sh.text_frame.text: continue
+            pt = runs[0].font.size.pt; bold = bool(runs[0].font.bold)
+            lines = sum(R.wrapped_lines(p.text, pt, w, bold) for p in sh.text_frame.paragraphs)
+            need = lines * pt * 1.2 / 72 + 0.1 * len(sh.text_frame.paragraphs)
+            if need > h + 0.3 and sh.shape_type != 14: over.append((n, round(need, 2), round(h, 2), sh.text_frame.text[:30]))
+            if pt >= 28 and sh.text_frame.text in {t["value"] for t in long_tiles} and lines > 1: wrapped_kpi.append((n, sh.text_frame.text))
+        for sh in sl.shapes:     # a KPI value stays on one line whatever the size it was shrunk to
+            if sh.has_text_frame and sh.text_frame.text in {t["value"] for t in long_tiles}:
+                pt = sh.text_frame.paragraphs[0].runs[0].font.size.pt
+                if R.wrapped_lines(sh.text_frame.text, pt, Emu(sh.width).inches, True) != 1: wrapped_kpi.append((n, sh.text_frame.text, pt))
+    check(f"{copyname} copy: no text box holds more than it can show (measured)", not over, over)
+    check(f"{copyname} copy: no KPI value wraps onto its label", not wrapped_kpi, wrapped_kpi)
+    check(f"{copyname} copy: every run is at least 12 pt (footer floor) and the renderer's own floors hold", not small, small)
+    check(f"{copyname} copy: size, colour and font sit on each run, none on the paragraph (PowerPoint ignores a paragraph default)", not para_fmt, para_fmt[:5])
+    sizes = {r.font.size.pt for sl in prs.slides for sh in sl.shapes if sh.has_text_frame for p in sh.text_frame.paragraphs for r in p.runs if r.font.size}
+    check(f"{copyname} copy: footer and captions are not below the floors", min(sizes) >= R.MIN_PT["footer"] and R.MIN_PT["caption"] >= 14 and R.MIN_PT["table"] >= 16)
+    if copyname == "customer": cust = prs
+    else: internal = prs
+check("a long KPI value is shrunk below 40 pt but not below 20 pt", R.fit_kpi_pt("90.1% and 90.2%", 2.8) < 40 and R.fit_kpi_pt("90.1% and 90.2%", 2.8) >= 20 and R.fit_kpi_pt("8", 2.8) == 40)
+check("table text is 16 pt or more", all(r.font.size.pt >= 16 for sh in cust.slides[5].shapes if sh.has_table for row in sh.table.rows for cell in row.cells for r in cell.text_frame.paragraphs[0].runs))
+xml = zipfile.ZipFile(tmp / "customer.pptx").read("ppt/slides/slide3.xml").decode()
+check("slide XML has sz on runs (rPr) and no paragraph defRPr", "defRPr" not in xml and len(re.findall(r'<a:rPr[^>]* sz="', xml)) >= 4)
+
+# ---- the title does not overlap its accent bar; titles grow downwards
+for sl, name in ((cust.slides[0], "title slide"), (cust.slides[2], "content slide")):
+    tt = sl.shapes.title; bars = [sh for sh in sl.shapes if sh.shape_type == 1 and Emu(sh.height).inches <= 0.1]
+    check(f"{name}: the title is top-anchored", tt.text_frame.vertical_anchor == 1, tt.text_frame.vertical_anchor)
+    check(f"{name}: the accent bar ends above the title", all(Emu(b.top + b.height).inches <= Emu(tt.top).inches + 0.001 for b in bars) if bars else True)
+title_need = R.wrapped_lines(title["heading"], cust.slides[0].shapes.title.text_frame.paragraphs[0].runs[0].font.size.pt, Emu(cust.slides[0].shapes.title.width).inches) * 36 * 1.2 / 72
+sub = next(sh for sh in cust.slides[0].shapes if sh.has_text_frame and sh.text_frame.text.startswith("Covers"))
+check("the title slide's heading ends above its subtitle", Emu(cust.slides[0].shapes.title.top).inches + title_need <= Emu(sub.top).inches + 0.05, (title_need, Emu(sub.top).inches))
+
+# ---- internal and customer copies are clearly distinct
+banner = lambda prs: [R.INTERNAL_BANNER in " ".join(sh.text_frame.text for sh in sl.shapes if sh.has_text_frame) for sl in prs.slides]
+check("every slide of the internal copy carries the INTERNAL banner", all(banner(internal)) and len(banner(internal)) == len(spec["slides"]))
+check("no slide of the customer copy carries it", not any(banner(cust)))
+check("the banner says INTERNAL and not to send it", "INTERNAL" in R.INTERNAL_BANNER and "DO NOT SEND" in R.INTERNAL_BANNER)
+
+# ---- the command line: file names, PDF title by customer name, helpful errors, deck_checks default facts
+work = tmp / "repo"; (work / "scripts").mkdir(parents=True); (work / "config").mkdir()
+for f in (ROOT / "scripts").glob("*.py"): shutil.copy(f, work / "scripts" / f.name)
+for f in (ROOT / "config").glob("*.json"): shutil.copy(f, work / "config" / f.name)
+day = "2026-11-14"; (work / f"decks/{day}").mkdir(parents=True); (work / f"drafts/{day}").mkdir(parents=True); (work / "data/accounts").mkdir(parents=True)
+import common; csm = common.company()["csm"]["name"]
+foot = f"Prepared by {csm} for Acme Foods"
+sheet = {"account_name": "Acme Foods", "deck_names": {"csm_name": csm, "customer_name": "Acme Foods"}, "facts": [{"id": "F1", "kind": "fact", "text": "8 tickets in 90 days", "customer_safe": True}]}
+(work / f"drafts/{day}/ACC-1.facts.json").write_text(json.dumps(sheet), encoding="utf-8")
+sp = deck({"type": "content", "heading": "Your team raised 8 tickets in 90 days", "bullets": ["8 tickets in the last 90 days"], "evidence": ["F1"]}, {"type": "content", "heading": "A short session would settle it", "bullets": ["We suggest one session"], "evidence": []}, kind="engagement")
+sp["footer"] = foot; sp["why_this_shape"] = "x"; sp["left_out"] = "y"
+dj = work / f"decks/{day}/ACC-1-x.deck.json"; dj.write_text(json.dumps(sp), encoding="utf-8")
+r = subprocess.run([sys.executable, "scripts/render_deck.py", str(dj), "--pdf"], cwd=work, capture_output=True, text=True)
+files = sorted(p.name for p in (work / f"decks/{day}").iterdir())
+check("the internal copy's file name carries the word INTERNAL and still ends .csm.pptx", "ACC-1-x-INTERNAL.csm.pptx" in files and "ACC-1-x.pptx" in files, (r.stdout + r.stderr, files))
+t = Presentation(work / f"decks/{day}/ACC-1-x.pptx").core_properties.title
+check("the customer copy is titled by the customer's name, not the account id", "Acme Foods" in t and "ACC-1" not in t, t)
+check("the internal copy's title says INTERNAL", Presentation(work / f"decks/{day}/ACC-1-x-INTERNAL.csm.pptx").core_properties.title.startswith("INTERNAL"))
+if shutil.which("soffice") and (work / f"decks/{day}/ACC-1-x.pdf").is_file():
+    info = subprocess.run(["pdfinfo", str(work / f"decks/{day}/ACC-1-x.pdf")], capture_output=True, text=True).stdout
+    check("the PDF's own Title is the customer's name, not an internal id", re.search(r"^Title:.*Acme Foods", info, re.M) is not None and "ACC-1" not in info.split("Title:")[1].splitlines()[0], info[:300])
+else: print("SKIP  PDF title: LibreOffice or the PDF is not available here")
+bad = subprocess.run([sys.executable, "scripts/render_deck.py", "decks/nope.deck.json"], cwd=work, capture_output=True, text=True)
+check("a missing deck file is a STOP line, not a traceback", "Traceback" not in bad.stderr and "STOP" in bad.stderr, bad.stderr)
+(work / "decks/bad.deck.json").write_text("{nope", encoding="utf-8")
+bad = subprocess.run([sys.executable, "scripts/render_deck.py", "decks/bad.deck.json"], cwd=work, capture_output=True, text=True)
+check("invalid JSON says so, with no traceback", "Traceback" not in bad.stderr and "not valid JSON" in bad.stderr, bad.stderr)
+hp = subprocess.run([sys.executable, "scripts/render_deck.py", "--help"], cwd=work, capture_output=True, text=True)
+check("--help prints usage, no traceback", "usage" in (hp.stdout + hp.stderr).lower() and "Traceback" not in hp.stderr, hp.stderr)
+dc = subprocess.run([sys.executable, "scripts/deck_checks.py", str(dj)], cwd=work, capture_output=True, text=True)
+check("deck_checks defaults --facts to the account's fact sheet for that day (K3 and K10 are checked)", "no fact sheet" not in dc.stdout and re.search(r"^(OK|FAIL|WARN)\s+K3 ", dc.stdout, re.M) and not re.search(r"^WARN\s+K3 .*not checked", dc.stdout, re.M), dc.stdout + dc.stderr)
+(work / f"drafts/{day}/ACC-1.facts.json").rename(work / f"drafts/{day}/moved.json")
+dc = subprocess.run([sys.executable, "scripts/deck_checks.py", str(dj)], cwd=work, capture_output=True, text=True)
+check("without a fact sheet deck_checks says so instead of guessing", "no fact sheet" in dc.stdout, dc.stdout)
+
+# ---- skills and commands: the drafter hands the verifier to the orchestrator; a thin QBR is built, not refused
+rd = lambda p: (ROOT / p).read_text(encoding="utf-8")
+check("the leave-behind skill and the drafter say 'needs verifier' and never claim a verdict", "needs verifier" in rd(".claude/skills/leave-behind/SKILL.md") and "needs verifier" in rd(".claude/agents/engagement-drafter.md"))
+check("the leave-behind command runs the verifier itself when the drafter says it needs one", "needs verifier" in rd(".claude/commands/leave-behind.md") and "evidence-verifier" in rd(".claude/commands/leave-behind.md"))
+check("the review skill builds a minimum eight-slide deck with open-question slides for a healthy account (W-12)", "open-question" in rd(".claude/skills/qbr-builder/SKILL.md") and "is not a reason to refuse" in rd(".claude/skills/qbr-builder/SKILL.md"))
+check("every published sample deck passes K13", all(not R.customer_slide_problems(json.loads(p.read_text(encoding="utf-8"))) for r in ("docs/samples", "showcase") for p in (ROOT / r).rglob("*.deck.json")))
+shutil.rmtree(tmp, ignore_errors=True)
+print(f"\n{fails} failure(s)" if fails else "\nall passed"); sys.exit(1 if fails else 0)

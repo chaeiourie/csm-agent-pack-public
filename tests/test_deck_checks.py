@@ -36,7 +36,7 @@ def review(**over):
         {"type": "content", "heading": "Your tickets this quarter number eight", "bullets": ["8 tickets in the last 90 days"], "notes": "n1", "evidence": ["F1"]},
         {"type": "kpi", "heading": "Where your seats stand today in two figures", "kpis": [{"label": "Tickets in 90 days", "value": "8"}, {"label": "Seats active", "value": "77.5%", "note": "latest reading"}], "notes": "n3", "evidence": ["F1"]},
         {"type": "chart", "heading": "Tickets each month from October to December 2026", "chart": {"type": "bar", "title": "Tickets per month, October to December 2026", "categories": ["October 2026", "November 2026", "December 2026"], "values": [2, 3, 5], "unit": "tickets"}, "notes": "n4", "evidence": ["F3"]},
-        {"type": "table", "heading": "What happens next, each with an owner", "table": {"columns": ["Step", "Owner"], "rows": [["One working session", "not available"], ["A follow-up note", "not available"]]}, "notes": "n2", "evidence": []},
+        {"type": "table", "heading": "What happens next, each with an owner", "table": {"columns": ["Step", "Owner"], "rows": [["One working session", "Your admin team"], ["A follow-up note", "Our CSM"]]}, "notes": "n2", "evidence": []},
         {"type": "section", "heading": "Next steps", "subtitle": "What we ask of each other", "notes": "n5", "evidence": []},
         {"type": "content", "heading": "One working session settles the question", "bullets": ["A short session with your admin"], "notes": "n6", "evidence": []},
         {"type": "appendix", "heading": "Appendix: open risks for the CSM", "bullets": ["Risk score 40.0, band yellow"], "notes": "csm only", "evidence": ["F2"]}]}

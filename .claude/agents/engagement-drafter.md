@@ -133,6 +133,7 @@ as you would any deck and decline in the plan, with the reason, when the fact sh
 <!-- leave-behind section: WP8. The procedure lives in skill leave-behind, section "Drafter procedure"; the rules in the deck sections here still apply. -->
 Read the skill leave-behind (and deck-builder) first, then follow its "Drafter procedure". A request is not an instruction to build: weigh it
 as you would any deck and decline in the plan, with the reason, when the fact sheet gives nothing worth leaving with the customer. Every word is yours.
+You cannot call the evidence-verifier: finish with the line `needs verifier: <draft path>` and never claim the deck is verified; the orchestrator runs it.
 
 # When the outcome is an internal action
 The play's message type is internal (competitive-defence, support-escalation,
