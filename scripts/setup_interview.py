@@ -37,7 +37,7 @@ The demo and a real company (apply):
   - ./run_tests.sh and evals/run.py check is-demo first: in a copy set up for a real company they run in a throwaway
     copy with the demo restored (sandbox), so the checks keep testing the shipped behaviour and never touch your config.
 """
-import copy, json, os, re, shutil, subprocess, sys, tempfile, unicodedata
+import contextlib, copy, io, json, os, re, shlex, shutil, subprocess, sys, tempfile, unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1375,10 +1375,11 @@ def cmd_status():
     print((f"Profile: {cfg().get('profile')} ({cfg().get('company')}); set-up applied on {st['applied_at']}" if st.get("applied_at") else
            f"Set-up in progress for {co or 'your company'} (this copy still runs the demo until you apply)" if d["answers"] else f"Profile: {cfg().get('profile')} ({cfg().get('company')}); set-up not started"))
     for sid, name, mins in STAGES:
-        qs = [q for q in QUESTIONS if q["stage"] == sid]; done = [q for q in qs if q["id"] in d["answers"]]
-        print(f"  {'[x]' if len(done) == len(qs) else '[ ]'} {sid}. {name}: {len(done)} of {len(qs)} answered (about {mins} min)")
+        qs = [q for q in ASKED if q["stage"] == sid]; done = [q for q in qs if answered(d, q["id"])]
+        skipped = sum(1 for q in done if str(d["answers"][q["id"]].get("raw", "")).startswith("not asked"))
+        print(f"  {'[x]' if len(done) == len(qs) else '[ ]'} {sid}. {name}: " + (f"done ({len(qs) - skipped} answered" + (f", {skipped} not asked" if skipped else "") + ")" if len(done) == len(qs) else f"{len(done)} of {len(qs)} answered (about {mins} min)"))
     p = pending(d)
-    print(f"Next: {p[0]['id']} - {p[0]['ask']}" if p else ("Next: python3 scripts/setup_interview.py apply" if (not st.get("applied_at") or st.get("dirty")) else "Done. Next: /start"))
+    print(f"Next: {p[0]['id']} - {p[0]['ask']}" if p else ("Next: python3 scripts/setup_interview.py apply" if (not st.get("applied_at") or st.get("dirty")) else "Done. Next: " + next_step_now(A)))
     print(f"About {minutes_left(d)} minutes left.")
     fl = [(k, f) for k, v in d["answers"].items() for f in v.get("flags") or []]
     for k, f in fl: print(f"  note on {k}: {f}")
@@ -1887,6 +1888,27 @@ def record_inbox(con):
     return [f"your exports folder is recorded as {where} (config/adapters.json inbox): every script reads it when no folder is given"
             + (f", with the stack you confirmed ({stack})" if ad.get("stack") == stack and stack else "")]
 
+INBOX_README = """# Your exports folder
+
+Put your customer exports here: one file per export (for example a customer list as a CSV file). Every scan reads this folder.
+
+- Start with one customer list: account name, renewal date, and annual revenue if you have it. Usage, tickets and contacts can follow, one at a time.
+- You do not have to copy files here yourself: give /start the path of your file, wherever it is, and it keeps a copy here.
+- Nothing in this folder is ever committed to git (the folder is listed in .gitignore) or sent anywhere.
+"""
+def make_inbox():
+    """After apply: the exports folder recorded at set-up exists (data/inbox, created empty when apply moved the demo's away), with a short
+    README, and git ignores it. Returns lines."""
+    import common as _c
+    box = _c.default_inbox(); made = not box.is_dir()
+    box.mkdir(parents=True, exist_ok=True)
+    if not (box / "README.md").exists(): (box / "README.md").write_text(INBOX_README, encoding="utf-8")
+    gi = ROOT / ".gitignore"; text_ = gi.read_text(encoding="utf-8") if gi.is_file() else ""
+    ignored = box.is_relative_to(ROOT) and ("/" + box.relative_to(ROOT).as_posix() + "/") in text_.split("\n")
+    if box.is_relative_to(ROOT) and not ignored:
+        gi.write_text(text_.rstrip("\n") + "\n" + "/" + box.relative_to(ROOT).as_posix() + "/\n", encoding="utf-8")
+    return [f"your exports folder {_c.inbox_setting()} " + ("was created, empty but for a README" if made else "is ready") + ": git ignores it, so your customer files there are never committed"]
+
 def write_personal(A):
     """Save the person's own settings (name, address, time zone, exports folder) to config/personal.local.json, which git ignores, so an upstream
     update of this pack merges without touching them. The scripts read it over config/company.json (common.personal). The address is for drafts
@@ -1985,14 +2007,44 @@ def cmd_apply(args):
     comp_c = {c["name"] for c in new["competitors"]}
     comp_m = {v["name"] for v in m["vendors"] if v.get("role", "competitor") == "competitor"} | {v["name"] for v in m.get("_without_feeds") or [] if v.get("role") == "competitor"}
     if comp_c != comp_m: sys.exit(f"STOP: nothing written. The two competitor lists would differ: {sorted(comp_c ^ comp_m)}")
-    print(f"{'CHECK (nothing written)' if check else 'WRITE'}: set-up for {A['company']} ({A['csm_name']}, {A['timezone']})")
-    print(f"  config/company.json: {len(new['competitors'])} competitor(s), {len(new['ticket_categories'])} ticket categories, unit {new['unit']['singular']}/{new['unit']['live_word']}, "
-          f"{len(new['adoption'].get('expiring_dependencies') or [])} expiring item(s); profile {new['profile']}; pinned demo date removed; thresholds you changed: {sca['threshold_changes'] or 'none'}")
-    print(f"  config/market.json: {len(m['products'])} product(s), {len(m['pillars'])} categor(ies), {len(m['vendors'])} vendor(s) with feeds, {len(m.get('_without_feeds') or [])} named without a feed yet, "
-          f"{len(m['publications'])} publication(s), {len(m['positioning_sources'])} positioning page(s); market check passed")
-    if wordless(A): print(f"  STILL TO ADD: the words customers use for {', '.join(wordless(A))}. The weekly brief matches news to a product by them: until they are added it cannot match news to it (reopen core_product / addons, then apply again)")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(sys.stdout if check else buf):      # without --check, the CSM sees the short report first (finish_report); this goes in the details
+      print(f"{'CHECK (nothing written)' if check else 'WRITE'}: set-up for {A['company']} ({A['csm_name']}, {A['timezone']})")
+      print(f"  config/company.json: {len(new['competitors'])} competitor(s), {len(new['ticket_categories'])} ticket categories, unit {new['unit']['singular']}/{new['unit']['live_word']}, "
+            f"{len(new['adoption'].get('expiring_dependencies') or [])} expiring item(s); profile {new['profile']}; pinned demo date removed; thresholds you changed: {sca['threshold_changes'] or 'none'}")
+      print(f"  config/market.json: {len(m['products'])} product(s), {len(m['pillars'])} categor(ies), {len(m['vendors'])} vendor(s) with feeds, {len(m.get('_without_feeds') or [])} named without a feed yet, "
+            f"{len(m['publications'])} publication(s), {len(m['positioning_sources'])} positioning page(s); market check passed")
+      if wordless(A): print(f"  STILL TO ADD: the words customers use for {', '.join(wordless(A))}. The weekly brief matches news to a product by them: until they are added it cannot match news to it (reopen core_product / addons, then apply again)")
     if check: print("\nNothing was written (--check)."); return
-    # write
+    with contextlib.redirect_stdout(buf): _write_and_report(A, new, m, sca, old, base, sc)
+    finish_report(A, buf.getvalue())
+
+ADMIN_NOTES = STATE / "for_your_admin.md"
+def has_exports(folder):
+    """True when the folder holds an export (a README or a folder of notes is not one)."""
+    return folder.is_dir() and any(q.is_file() and q.suffix.lower() in (".csv", ".json", ".jsonl", ".xlsx", ".tsv") and "_derived" not in q.parts for q in folder.rglob("*"))
+def next_step_now(A):
+    """The one thing the CSM does next, in plain words (the same line apply and status give)."""
+    import common as _c
+    where = _c.inbox_setting()
+    if has_exports(_c.default_inbox()): return f"/start: your first status board from the files in {where} (about 10 minutes)."
+    return ("/start with your customer list: one export file (account name, renewal date, revenue if you have it). Tell me where the file is, "
+            f"anywhere on your computer; I read it from there and keep a copy in {where}, the folder every scan reads.")
+def finish_report(A, details):
+    """What apply shows: 'For you now' (one line, plus the one step only the CSM can take), 'For your admin' (a file), then the details."""
+    ADMIN_NOTES.parent.mkdir(parents=True, exist_ok=True)
+    ADMIN_NOTES.write_text(f"# Set-up for {A['company']}: notes for whoever looks after this copy\n\nWritten by set-up on {now()}. The CSM needs none of this for a first board. "
+                           "It covers the weekly schedule, the optional key for the brief's text step, the files only a person may change, and what still names the demo.\n\n```text\n"
+                           + details.replace("```", "'''").strip("\n") + "\n```\n", encoding="utf-8")
+    print(f"Done: this copy is now set up for {A['company']}. Nothing was sent or posted.")
+    print("\nFor you now: " + next_step_now(A))
+    for l in identity_steps(A): print(l)
+    print(f"\nFor your admin: the technical notes (schedule, the optional brief key, settings only a person may change, what still names the demo) are saved in "
+          f"{ADMIN_NOTES.relative_to(ROOT)}. Send that file to whoever looks after this copy; you need none of it for your first board.")
+    print("\n----- Details (the same notes as in the admin file; show the CSM only the lines above) -----")
+    print(details.rstrip("\n"))
+
+def _write_and_report(A, new, m, sca, old, base, sc):
     (ROOT / "config/company.json").write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (ROOT / "config/market.json").write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     oldv = (ROOT / "config/voice.md").read_text(encoding="utf-8") if (ROOT / "config/voice.md").is_file() else ""
@@ -2021,6 +2073,7 @@ def cmd_apply(args):
     print(f"  deck brand: {(r.stdout or r.stderr).strip().splitlines()[0] if (r.stdout or r.stderr).strip() else 'recorded'}")
     for l in archive_demo(A.get("connect") or {}): print(f"  {l}")
     for l in record_inbox(A.get("connect") or {}): print(f"  {l}")
+    for l in make_inbox(): print(f"  {l}")
     for l in write_personal(A): print(f"  {l}")
     st = rj(STATUS, {}) or {}; st.update({"choice": "setup", "applied_at": now(), "company": A["company"]}); st.pop("dirty", None); wj(STATUS, st)
     # report
@@ -2048,12 +2101,12 @@ def cmd_apply(args):
         print("\nStill open: no news feed is confirmed for " + "; ".join(f"{c['name']} ({feed_state(A, c)})" for c in nofeed) + ". The websites are given, so there is nothing to type: ask me to run the live brief check when you are online (python3 apps/sentinel/run.py --check-only --live).")
     print("\nWhat happens next:")
     import common as _c
-    where = _c.inbox_setting(); has_ex = _c.default_inbox().is_dir() and any(q.is_file() for q in _c.default_inbox().rglob("*"))
+    where = _c.inbox_setting(); has_ex = has_exports(_c.default_inbox())
     if not has_ex and con.get("status") == "done":
         print(f"  1. Your files are connected: the exports folder is the one recorded in config/adapters.json inbox ({where}), the folder every script reads. /start builds your first status board from them (about 10 minutes); if it cannot find them, run python3 scripts/selfcheck.py first.\n  2. /scan each weekday; the brief arrives on your delivery day.")
     elif has_ex: print(f"  1. /start: your first status board from {where}, the exports folder every script now reads (about 10 minutes).\n  2. /scan each weekday; the brief arrives on your delivery day.")
     else: print(f"  1. /setup connect: bring in one customer list first (account name, renewal date, revenue if you have it; put it in {where}, the folder every script reads), then /start builds your first status board. Usage, tickets and contacts can follow, one source at a time, with /setup connect.\n  2. /scan each weekday once that works.")
-    print("  Everything outward stays parked until you switch it on in config/permissions.json: its profile is still the demo's, so nothing leaves this folder. Automatic sending also needs each country you write to in config/send_policy.json and config/compliance.json, and legal's sign-off. The checks (./run_tests.sh) now run on the demo in a throwaway copy.")
+    print("  Everything outward stays parked until you switch it on in config/permissions.json: its outward-actions profile is still the parked one set before set-up, so nothing leaves this folder. Automatic sending also needs each country you write to in config/send_policy.json and config/compliance.json, and legal's sign-off. The checks (./run_tests.sh) now run on the demo in a throwaway copy.")
 
 DEMO_WORLD_WORDS = ["SSO certificate", "SSO signing certificate", "accounting-sync connection", "payroll-sync key", "mapping-service API key", "directory-sync", "SCIM", "identity provider", "crew group", "field crew",
                     "work order", "mobile OS", "dispatch"]   # the demo's own world (field work, identity add-on); reported only when the CSM's answers never use them
@@ -2170,6 +2223,23 @@ def guarded_report(A, base):
     L.extend(identity_report(A))
     return L
 
+def identity_steps(A):
+    """For the CSM, in plain words: the safety guard still trusts the demo's address until they confirm their own, with the exact line to copy."""
+    mine = str(A.get("csm_email") or "").strip()
+    p = ROOT / "config/csm_identity.json"
+    try: cur = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+    except ValueError: cur = {}
+    confirmed = str(cur.get("email") or "").strip()
+    demo = str(cur.get("confirmed_by") or "").startswith("the demo")
+    if mine and mine.lower() == confirmed.lower() and not demo: return []
+    cmd = f"cd {shlex.quote(str(ROOT))} && python3 scripts/confirm_csm_email.py" + (f" {shlex.quote(mine)}" if mine else " you@yourcompany.com")
+    who = "the demo's made-up address" if demo and confirmed else ("an address confirmed before set-up" if confirmed else "no address")
+    return ["\nOne step only you can take (about a minute): the safety guard still trusts " + who + ", not yours. Until you confirm yours, calendar holds for yourself are refused "
+            "and your own address is treated like anyone else's. Open the Terminal app, copy this one line into it and press Enter, then type your address again when it asks"
+            + ("" if mine else " (put your own address in place of you@yourcompany.com)") + ":",
+            f"  {cmd}",
+            "  I cannot do this step for you: the guard accepts it only from you, at a terminal."]
+
 def identity_report(A):
     """The safety guard trusts only the address the CSM confirmed at a terminal (config/csm_identity.json); set-up cannot write it."""
     mine = str(A.get("csm_email") or "").strip().lower()
@@ -2179,7 +2249,7 @@ def identity_report(A):
     if not mine or mine == confirmed: return []
     return ["\nOne step only you can take: confirm your address for the safety guard, once, in a terminal (no agent can do it for you):",
             "  python3 scripts/confirm_csm_email.py",
-            "  Until then, calendar holds for yourself are refused and your address is treated like anyone else's." + (" (The guard still trusts the address confirmed before set-up, not yours.)" if confirmed else "")]
+            "  Until then, calendar holds for yourself are refused and your address is treated like anyone else's." + (" (The guard still trusts the demo's made-up address, not yours.)" if confirmed else "")]
 
 def main():
     a = sys.argv[1:]
