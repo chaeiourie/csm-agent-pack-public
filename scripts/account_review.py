@@ -212,6 +212,13 @@ def validate_review(aid, r, ctx, known, has_open):
     if bad: errs.append(f"number(s) not in the context text or in a record you cite: {', '.join(bad)}. Use only figures printed by `account_review.py context` (a figure that only the account file or the history pack shows is not accepted: leave it out or quote the record it comes from). Never work figures out.")
     return errs, ev, aev, lres, lev
 
+def _reviewer_model():
+    """WI-14: the account-reviewer's pinned model (config/models.json)."""
+    try:
+        import models
+        return models.role_model("account-reviewer") or "not available"
+    except ImportError: return "not available"
+
 def record(aid, file):
     accs = accounts()
     if aid not in accs: raise SystemExit(f"STOP: unknown account {aid}")
@@ -232,6 +239,7 @@ def record(aid, file):
            "agrees": r["proposed_status"] == v["status"], "story": norm(r["story"]), "main_concern": norm(r["main_concern"]), "status_reason": norm(r["status_reason"]), "confidence": r["confidence"],
            "evidence": ev, "what_would_change_my_mind": norm(r.get("what_would_change_my_mind") or ""), "originated_action": ({"play": act["play"], "severity": act["severity"], "why": norm(act["why"])} if act else None),
            "lead": ({**lres, "evidence": lev} if lres else None)}
+    out["model"] = _reviewer_model()      # WI-14: the reviewer's pinned model, recorded by script
     d = sdir(); d.mkdir(parents=True, exist_ok=True); (d / f"{aid}.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     hp = ROOT / "state/account_review/history.jsonl"; hist = [x for x in (read_jsonl(hp) if hp.is_file() else []) if not (x.get("date") == day() and x.get("account_id") == aid)]
     hist.append({"date": day(), "account_id": aid, "computed_status": v["status"], "proposed_status": r["proposed_status"], "confidence": r["confidence"], "originated_action": bool(act), "lead_play_changed": bool(lres and lres["play_changed"]), "folded": len(lres["fold"]) if lres else 0}); write_jsonl(str(hp), hist)
@@ -240,7 +248,7 @@ def record(aid, file):
         rows.append({"signal_id": f"review-X-REVIEW-{aid}-{day()}", "account_id": aid, "account_name": a["name"], "segment": a["segment"], "segment_source": a.get("segment_source"), "agent": "account-reviewer",
                      "trigger_id": "X-REVIEW", "severity": act["severity"], "summary": "Proposed by the account review, not by a trigger: " + norm(act["why"]), "evidence": aev, "confidence": 0.5,
                      "uncertainty": "Raised by reading the whole account, not by a threshold: it counts at half weight and the CSM decides.", "needs_judgement": [], "data_freshness_ok": True,
-                     "recommended_play": act["play"], "status": "downgraded", "judgement_reason": "Account review: " + norm(r["main_concern"]), "origin": "account_review"})
+                     "recommended_play": act["play"], "status": "downgraded", "judgement_reason": "Account review: " + norm(r["main_concern"]), "origin": "account_review", "model": _reviewer_model()})
     if rows or (ROOT / sp).is_file(): write_jsonl(sp, rows)
     errs = [e for row in rows for e in validate.check(row, set(accs), set((company() or {}).get("risk", {}).get("triggers", {})))]
     if errs: raise SystemExit("STOP: the originated signal does not validate: " + "; ".join(errs))

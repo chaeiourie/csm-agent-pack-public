@@ -29,6 +29,7 @@ python3 tests/test_guard_proof.py          # hook-health gate: the path guard st
 python3 tests/test_clone_check.py          # clone_check.py: a fresh clone or fork is read for hooks, permissions, connectors, dependencies, workflows
 python3 tests/test_guard_check.py       # guard_check.py: wiring, canned hook calls, live-probe verdict (no model session)
 python3 tests/test_connector_lines.py
+python3 tests/test_market_research.py   # set-up research proposals: sources, aliases, show
 python3 tests/test_skills_split.py        # skills that load only when used: the moved content is all there, every pointer resolves
 python3 tests/test_menu.py                # slash menu: entry points first, advanced and used-by-scan marks, short descriptions, internal skills hidden
 python3 tests/test_errors.py              # error messages: require() and JSON STOPs, no tracebacks in the named scripts, /why suggestions, demo history way out, troubleshooting coverage
@@ -38,6 +39,7 @@ python3 tests/test_deck_samples.py
 python3 tests/test_render_deck_kinds.py
 python3 tests/test_meeting_deck.py        # meeting decks: skill, /prep meeting <purpose>, drafter section, purpose rules
 python3 tests/test_agent_limits.py        # every agent has a turn ceiling; verifier and gatekeeper stay on opus
+python3 tests/test_same_answer.py         # WI-14: pinned models per role, model on every row and verdict, two reviews on status decisions, script-made draft names, stability eval
 python3 tests/test_cost_hook.py          # the SubagentStop hook writes one cost row per pack agent from its transcript, and never blocks
 python3 tests/test_greet_hook.py          # WI-26: the first-message greeting comes from a UserPromptSubmit hook, once per session, never in agents
 python3 tests/test_leave_behind.py        # leave-behind decks: skill, /prep leave-behind, drafter section, readable-alone rules, the published sample
@@ -53,6 +55,7 @@ python3 tests/test_deck_fact_ids.py      # K3 does not read a fact id (F50) as a
 python3 tests/test_help_flags.py         # --help on make_send_request.py; briefing knock-on wording
 python3 tests/test_uat_wi17_stable_ids.py  # WI-17: ids from names are stable, non-Latin names do not collapse, duplicate names stop
 python3 tests/test_uat_wi21_no_data_loss.py  # WI-21: parallel answers kept, damaged answers file refused, killed apply detected, adoption file guarded, --help runs nothing
+python3 tests/test_polish_wording.py       # WI-55: --help on plugin_install and held_help, plurals, 'today' not 'in 0 days', board file:// link, history off, must-check heading, contact company
 python3 tests/test_review_facts.py     # review-deck facts: success plan, monthly series, support summary
 python3 tests/test_qbr_decks.py        # review decks: qbr-builder, review mode, the checks on the note that carries the deck
 python3 tests/test_deck_checks.py       # deck checks K1 to K10: each with a case that fails when it breaks, every published sample, the verifier guidance
@@ -97,6 +100,7 @@ python3 tests/test_deliver.py
 python3 tests/test_deck_delivery.py     # decks counted by kind, ready only after the verifier, PDF offered, Canva flow places up to 12 pages and names what it left out
 python3 tests/test_brief_stale.py
 python3 tests/test_battlecard.py
+python3 tests/test_brief_safety.py       # brief text is data; platform notices; positioning reaches the prep sheet; incidents and claims stay out of customer text
 python3 tests/test_fyi.py
 python3 tests/test_commands.py
 python3 tests/test_board.py
@@ -112,6 +116,7 @@ python3 tests/test_setup_after.py      # what set-up leaves behind, and the brie
 python3 tests/test_setup_c2.py        # cycle 2: override wording, quiet periods, approval, re-opening a question, plays, the 30 minutes
 python3 tests/test_setup_c3h3.py      # cycle 3: add-on categories, answer parsing, quiet periods for accounts, approval storage, reopen
 python3 tests/test_brief_setup.py         # delivery slot reaches the weekly schedule, brief layout, real spend cap, products without customer wording
+python3 tests/test_brief_setup_fixes.py   # competitor stage: wrong-list checks, remove/rename keep details, spend asked, approval names storage, feed retry, ordinary words, add-on answers, short aliases
 python3 tests/test_seam3.py            # cycle 3 seams: tool names, first board order, plain missing fields, delivery, same-day reruns, duplicates in words, R-10, Red sentence, allowance words
 python3 tests/test_cycle4_wording.py     # cycle 4 (i2): licence or allowance words by measure, one plural rule, list answers, Red sentence, keyword groups
 python3 tests/test_cycle5_reading.py     # cycle 5 (j2): quiet-period line everywhere, tool names, play title by measure, no device words
@@ -178,4 +183,5 @@ python3 evals/check_scribe_run.py
 python3 evals/check_maintainer_run.py
 python3 evals/check_watcher_run.py
 python3 evals/check_mapper_run.py
+python3 evals/check_stability_run.py
 echo "run_tests.sh: every suite ran; all passed"

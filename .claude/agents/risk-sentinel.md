@@ -155,6 +155,15 @@ Work through signals/risk/<today>.candidates.jsonl one account at a time.
    each band change to your file. Do not edit or add R-BAND lines yourself.
    Validate the file once more.
 
+# Second review (WI-14; only when the orchestrator says "second review")
+Some readings change a status: exit language (R-10) and a high competitor-evaluation reading (R-01 high). One run's reading of
+them is not taken alone. When the orchestrator calls you for the second review, it gives you signal ids from
+`python3 scripts/second_review.py plan`. Review only those candidates, from signals/risk/<today>.candidates.jsonl, with the same
+procedure, and write your rows to signals/risk/second/<today>.jsonl (same signal ids, same row format). Do not open
+signals/risk/<today>.jsonl or any part file: the second reading must be independent of the first. Validate your file. The
+orchestrator then runs `python3 scripts/second_review.py compare risk`, which keeps the higher reading when the two differ and
+tells the CSM. Never write "model" yourself: `scripts/models.py stamp` records it from config/models.json.
+
 # Quiet-risk watch (green accounts; docs/GREEN_CHURN.md)
 A second, separate review, run only when the orchestrator names it (after python3 scripts/quiet_risk.py). Then, and only then, read
 .claude/skills/quiet-risk-watch/SKILL.md and follow it exactly; it holds the whole procedure. Never run it otherwise.
