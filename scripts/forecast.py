@@ -44,7 +44,7 @@ def rows(day=None):
                     "date": r["date"], "days": r["days"], "renewal_text": plain.renewal_text(r),
                     "status": hs.get("status") or NA, "label": hs.get("label") or NA, "band": k.get("band") or hs.get("risk_band") or NA,
                     "score": k.get("score"), "gates": k.get("renewal_gates_passed") or [],
-                    "final_term_year": m.get("is_final_term_year"), "channel": a.get("channel_model"), "partner": a.get("partner_name")})
+                    "final_term_year": m.get("is_final_term_year"), "kind": r.get("kind"), "channel": a.get("channel_model"), "partner": a.get("partner_name")})
     return out, h.get("date")
 
 def _add(tot, cur, v):
@@ -61,7 +61,7 @@ def renewal_list(rs, window=180):
     sel.sort(key=lambda r: (r["days"], r["name"]))
     for r in sel:
         r["priority"] = r["days"] <= INSIDE
-        r["anniversary"] = r["final_term_year"] is False
+        r["anniversary"] = (r["kind"] == "anniversary") if r.get("kind") else r["final_term_year"] is False
     return sel
 
 def build(day=None, window=180):
