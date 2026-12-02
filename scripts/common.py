@@ -168,7 +168,8 @@ def run_date_source():
 
 def run_stamp():
     """Fields every record a script appends carries: the run date (used for logic) and the wall-clock time it was written (WI-05)."""
-    return {"run_date": today().isoformat(), "at": datetime.now(timezone.utc).isoformat()}
+    qs = (company() or {}).get("quick_start") or {}
+    return {"run_date": today().isoformat(), "at": datetime.now(timezone.utc).isoformat(), **({"portfolio": qs["portfolio"]} if qs.get("portfolio") else {})}
 
 def require_demo(what):
     """Stop, with a plain message, unless config/company.json is the demo profile ("dummy"): a generator that writes fictional exports into live paths
