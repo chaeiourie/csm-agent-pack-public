@@ -125,7 +125,7 @@ try:
     check("D19 on a review deck is the renderer's problems list (the counts come from config/deck_kinds.json)", res(r, "D19") == ["ok"])
     check("the customer copy of the review deck carries no speaker notes and no appendix (D24, and the slide count)",
           res(r, "D24") == ["ok"] and len(__import__("pptx").Presentation(str(rd / f"{KEST}-n.pptx")).slides) == 10)
-    check("the CSM copy keeps the appendix and the notes, and is a different file", (rd / f"{KEST}-n.csm.pptx").is_file() and len(__import__("pptx").Presentation(str(rd / f"{KEST}-n.csm.pptx")).slides) == 11)
+    check("the CSM copy keeps the appendix and the notes, and is a different file", (rd / f"{KEST}-n-INTERNAL.csm.pptx").is_file() and len(__import__("pptx").Presentation(str(rd / f"{KEST}-n-INTERNAL.csm.pptx")).slides) == 11)
     check("D26 and D27 still run on a review note (the plan is read when present; copied playbook wording is refused)", draft_lib.check_draft(p)["checks"] and "D27" in " ".join(c["check"] for c in r["checks"]) and "D27b" in " ".join(c["check"] for c in r["checks"]))
 
     # D19d: status wording the cited safe facts do not carry
