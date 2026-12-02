@@ -33,7 +33,7 @@ check("a downgrade does not lift the floor", CR.exit_floor_signal([sig("R-10", s
 check("a dismissal does", CR.exit_floor_signal([sig("R-10", status="dismissed", quote=EXIT, cls="negated")], rk) is None)
 check("exit wording said only by our own staff is no floor", CR.exit_floor_signal([sig("R-10", quote=EXIT, speakers=["us"])], rk) is None)
 check("vague exit-sounding wording without a notice period, export or contract copy is no floor", CR.exit_floor_signal([sig("R-10", quote="We are a bit unhappy with the mobile app lately.")], rk) is None)
-check("a budget statement is not an exit floor", CR.exit_floor_signal([sig("R-03", quote="cash is tight and we may cut our seat count by half")], rk) is None)
+check("a budget statement is not an exit floor", CR.exit_floor_signal([sig("R-03", quote="cash is tight and we may cut our user count by half")], rk) is None)
 
 def scored_copy(mutate=None):
     """Score the stored demo signals in a throwaway copy (never the real state) and return state/risk/<day>.json accounts."""
@@ -62,7 +62,7 @@ check("control: with no floor terms the same signals leave Sandalwood Yellow (th
 expo = [{"signal_id": "e1", "trigger_id": "E-01", "severity": "high", "status": "confirmed", "account_id": "X1", "summary": "over licence", "recommended_play": "licence-true-up"}]
 risk = {"X1": {"band": "green", "score": 14.8, "contributions": [{"triggers": ["R-03"], "points": 14.8, "signals": ["risk-R-03-X1-confirmed"]}], "pending_band": None}}
 m = {"days_to_renewal": 200}
-r03 = [sig("R-03", quote="cash is tight and we may cut our seat count by half", sev="low")]
+r03 = [sig("R-03", quote="cash is tight and we may cut our user count by half", sev="low")]
 free = H.status_for("X1", risk, m, [], expo, None, cfg, [])
 held = H.status_for("X1", risk, m, [], expo, None, cfg, r03)
 check("control: green with expansion evidence and no open budget signal is Green + expansion", free["status"] == "green_expansion", free["status"])

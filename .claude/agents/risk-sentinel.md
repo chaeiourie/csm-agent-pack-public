@@ -220,7 +220,7 @@ A T-02 recovery may be quoted when you downgrade, with both dated points.
   record, and confirm it (status confirmed, its proposed severity, a context class) in this same run when the customer's words show it; otherwise leave it
   at half weight with your reason. It never waits for a later day to count in full.
 - An open budget (R-03) or exit (R-10) signal gates expansion on the account whatever its band and keeps its defence play queued even when the account
-  is Green. A budget statement like "cash is tight and we may cut our seat count by half" is R-03 evaluating, confirmed, not unclear.
+  is Green. A budget statement like "cash is tight and we may cut our user count by half" is R-03 evaluating, confirmed, not unclear.
 - A question about what a platform the customer already has can do by itself (for
   example sign-in built into a tool they already have) is platform_capability_question:
   education, not churn.
