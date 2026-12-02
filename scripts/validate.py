@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check signal files before anything downstream trusts them.
 
-Usage: python3 scripts/validate.py <file.jsonl> [more files]
+Usage: python3 scripts/validate.py [--require-model] <file.jsonl> [more files]
+  --require-model  every reviewed row must carry "model" (WI-14); the daily scan stamps it with scripts/models.py first
 Exits 1 and lists every problem if any line is invalid. No dependencies.
 """
 import json, re, sys
@@ -153,6 +154,24 @@ def number_drift(path):
         if extra: out.append((i, extra))
     return out
 
+# ---- The model that wrote a reviewed row (WI-14, same data, same answer; config/models.json, scripts/models.py) ----
+REQUIRE_MODEL = False      # --require-model: every reviewed row must carry "model" (the daily scan stamps it first); stored demo rows have none
+
+def model_errors(sig, path=""):
+    """An optional "model" must be the pinned model of the role that decided the row ("script" for a row a script settled). With
+    --require-model a reviewed row (not a candidate, not in a candidates file) without one is refused."""
+    if ".candidates." in str(path) or sig.get("status") == "candidate": return []
+    if "model" not in sig:
+        return ["missing field 'model': run python3 scripts/models.py stamp on this file (the model is recorded by script, never by the agent)"] if REQUIRE_MODEL else []
+    try: import models
+    except ImportError: return []
+    m = sig["model"]
+    if not isinstance(m, str) or not m: return ["'model' must be a model name"]
+    if m == "script": return [] if sig.get("settled_by") == "script" else ["'model' is \"script\" but no script settled this row"]
+    role = models.deciding_role(sig); pinned = models.role_model(role)
+    if pinned and m != pinned: return [f"model {m!r} is not the model {role} is pinned to ({pinned}, config/models.json): same data must get the same reader; rerun the role on its pinned model"]
+    return []
+
 _CANDS = {}
 
 def main(paths):
@@ -169,6 +188,7 @@ def main(paths):
             try: sig = json.loads(line)
             except ValueError as e: print(f"{path}:{n}: not JSON ({e})"); bad += 1; continue
             for err in check(sig, accounts, triggers): print(f"{path}:{n}: {err}"); bad += 1
+            for err in model_errors(sig, path): print(f"{path}:{n}: {err}"); bad += 1
             cfp = Path(path).with_name(Path(path).name.replace(".jsonl", ".candidates.jsonl"))
             if ".candidates." not in str(path) and cfp.is_file() and Path(path).parent.name in ("risk", "adoption", "expansion"):
                 if cfp not in _CANDS: _CANDS[cfp] = {json.loads(l)["signal_id"]: json.loads(l) for l in cfp.read_text(encoding="utf-8").splitlines() if l.strip()}
@@ -186,5 +206,6 @@ def main(paths):
     return 1 if bad else 0
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2: sys.exit("usage: validate.py <file.jsonl> ...")
-    sys.exit(main(sys.argv[1:]))
+    args = [a for a in sys.argv[1:] if a != "--require-model"]; REQUIRE_MODEL = len(args) != len(sys.argv) - 1
+    if not args: sys.exit("usage: validate.py [--require-model] <file.jsonl> ...")
+    sys.exit(main(args))

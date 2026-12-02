@@ -194,7 +194,7 @@ def decks_for(day, account_id):
     return out
 
 AUDIENCE_WORDS = {"ae": "for the AE", "support": "for support", "self": "for you"}
-VERDICT_WORDS = {"pass": "checked", "fail": "failed check"}
+VERDICT_WORDS = {"pass": "checked", "fail": "failed check", "held": "held: two verifier reviews disagree, you decide"}      # held: WI-14 second review
 
 def draft_label(rel):
     """What a filed draft is, in the CSM's words: 'Draft email' or 'Internal note (for the AE / for support / for you)'. Read from its own header."""

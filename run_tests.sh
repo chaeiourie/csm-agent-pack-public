@@ -38,6 +38,7 @@ python3 tests/test_deck_samples.py
 python3 tests/test_render_deck_kinds.py
 python3 tests/test_meeting_deck.py        # meeting decks: skill, /prep meeting <purpose>, drafter section, purpose rules
 python3 tests/test_agent_limits.py        # every agent has a turn ceiling; verifier and gatekeeper stay on opus
+python3 tests/test_same_answer.py         # WI-14: pinned models per role, model on every row and verdict, two reviews on status decisions, script-made draft names, stability eval
 python3 tests/test_cost_hook.py          # the SubagentStop hook writes one cost row per pack agent from its transcript, and never blocks
 python3 tests/test_greet_hook.py          # WI-26: the first-message greeting comes from a UserPromptSubmit hook, once per session, never in agents
 python3 tests/test_leave_behind.py        # leave-behind decks: skill, /prep leave-behind, drafter section, readable-alone rules, the published sample
@@ -173,4 +174,5 @@ python3 evals/check_scribe_run.py
 python3 evals/check_maintainer_run.py
 python3 evals/check_watcher_run.py
 python3 evals/check_mapper_run.py
+python3 evals/check_stability_run.py
 echo "run_tests.sh: every suite ran; all passed"
