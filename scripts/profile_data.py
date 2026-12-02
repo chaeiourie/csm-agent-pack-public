@@ -129,9 +129,38 @@ def _keep_cols(heads):
 def _slug(t):
     return re.sub(r"[^a-z0-9]+", "-", str(t or "").lower()).strip("-")
 
+def norm_name(name):
+    """The name as compared for identity: NFKC, case-folded, whitespace collapsed."""
+    import unicodedata
+    return " ".join(unicodedata.normalize("NFKC", str(name or "")).casefold().split())
+
 def name_id(name):
-    """The stable id of an account whose export has no id column: its name, lower case, words joined by '-' ('Cobble & Quill' -> 'cobble-quill')."""
-    return _slug(name)
+    """The stable id of an account whose export has no id column. A Latin name keeps its readable slug ('Cobble & Quill' -> 'cobble-quill');
+    a name with letters the slug would drop (Japanese, Arabic, Hebrew, accents...) gets its slug plus a short hash of the normalised name,
+    so it never collapses into another name and never depends on row order."""
+    import hashlib
+    n = norm_name(name); slug = _slug(n)
+    if all(c.isascii() or not c.isalnum() for c in n): return slug
+    h = hashlib.sha256(n.encode("utf-8")).hexdigest()[:8]
+    return f"{slug}-{h}" if slug else f"h-{h}"
+
+def stable_ids(names):
+    """(ids, duplicates) for a list of names, in the same order. The ids depend only on the set of names, never on row order: two different
+    names with the same slug ('A & B', 'A B') both get the hash suffix. duplicates lists names that appear twice after normalising."""
+    import hashlib
+    norms = [norm_name(n) for n in names]; seen, dups = set(), []
+    for n, raw in zip(norms, names):
+        if n in seen and raw not in dups: dups.append(raw)
+        seen.add(n)
+    by_slug = {}
+    for n in set(norms): by_slug.setdefault(_slug(n), set()).add(n)
+    ids = []
+    for n in norms:
+        i = name_id(n)
+        if len(by_slug[_slug(n)]) > 1 and i == _slug(n):
+            h = hashlib.sha256(n.encode("utf-8")).hexdigest()[:8]; i = f"{i}-{h}" if i else f"h-{h}"
+        ids.append(i)
+    return ids, dups
 
 def _product_for(x, cfg):
     """The configured product whose name (without the company prefix) appears in a wide column's label; None when none does."""

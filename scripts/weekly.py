@@ -210,13 +210,17 @@ def build_inbox(src):
         sys.exit("STOP: no column looks like the account name. Name one column 'Account' or 'Customer' (or 'Account Name') and run this again. "
                  f"Columns seen: {', '.join(heads)}")
     notes, day = [], today().isoformat()
-    shutil.rmtree(WORK, ignore_errors=True); WORK.mkdir(parents=True)
     rows = [r for r in rows if r.get(col["name"])]; get = lambda r, f: r.get(col[f], "") if f in col else ""
-    ids, made_ids, seen = [], "id" not in col or not all(get(r, "id") for r in rows), set()
-    for r in rows:
-        i = get(r, "id") if not made_ids else f"wk-{slug(get(r, 'name'))}"
-        while i in seen: i += "-x"
-        seen.add(i); ids.append(i)
+    made_ids = "id" not in col or not all(get(r, "id") for r in rows)
+    if made_ids:
+        ids, dups = profile_data.stable_ids([get(r, "name") for r in rows]); ids = [f"wk-{i}" for i in ids]
+        if dups: sys.exit("STOP: the same account name appears on more than one row: " + "; ".join(repr(d) for d in dups[:5]) +
+                          ". Two rows with one name cannot be told apart. Remove or rename one in your file (or add an id column) and run this again. Nothing was changed.")
+    else:
+        ids = [get(r, "id") for r in rows]
+        dup_ids = sorted({i for i in ids if ids.count(i) > 1})
+        if dup_ids: sys.exit("STOP: the same account id appears on more than one row: " + ", ".join(dup_ids[:5]) + ". Fix the id column and run this again. Nothing was changed.")
+    shutil.rmtree(WORK, ignore_errors=True); WORK.mkdir(parents=True)
     if made_ids: notes.append("no usable id column: account ids were made from the names (wk-<name>)")
     acc, sub, tel, gs, tl, con = [], [], [], [], [], []; bad_dates = 0; bad_seg = set()
     for r, i in zip(rows, ids):
