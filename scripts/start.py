@@ -18,7 +18,7 @@ the reason. It contacts nobody and writes nothing outside this repository's run 
 import re, subprocess, sys
 from pathlib import Path
 import os
-from common import ROOT, company, today, read_jsonl, load_json, supersede_match, default_inbox, inbox_setting
+from common import candidates_kept, ROOT, company, today, read_jsonl, load_json, supersede_match, default_inbox, inbox_setting
 from profile_data import plain_field
 import history_store as hs
 import profile_data
@@ -120,6 +120,10 @@ def main():
         out.append(f"  [x] {label}" + (f": {len(read_jsonl(sig))} ({sig})" if sig else f" as of {day}"))
     for kind, label, a in (("adoption", "adoption candidates", ["adoption_triggers.py", "--force"]), ("risk", "risk candidates", ["compute_risk.py", "candidates", "--force"]),
                            (None, "ticket labels", ["cluster_tickets.py", "prelabel"]), ("expansion", "expansion candidates", ["expansion_triggers.py", "--force"])):
+        if kind and not ENV.get("CSM_KEEP_FINAL"):      # the demo path keeps its shipped final signals by itself; anywhere else reviewed decisions are never moved aside here
+            why = candidates_kept(kind, day)
+            if why:
+                out.append(f"  [-] {label}: kept as they are ({why}); to start that review again on purpose: python3 scripts/{a[0]} {' '.join(a[1:-1])} --force".replace("  --force", " --force")); continue
         step(label, a, out)
         out.append(f"  [x] {label}" + (f": {len(read_jsonl(f'signals/{kind}/{day}.candidates.jsonl'))} (signals/{kind}/{day}.candidates.jsonl)" if kind else ""))
     # good news (held while a live problem is open, so after the risk candidates) and the quiet-risk watch on green accounts: neither changes a status

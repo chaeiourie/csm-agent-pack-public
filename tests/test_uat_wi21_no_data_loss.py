@@ -86,6 +86,20 @@ code = "import sys; sys.path.insert(0, 'scripts'); import setup_interview as si;
 r = subprocess.run([sys.executable, "-c", code], cwd=tmp, capture_output=True, text=True)
 check("redo puts the config files back as they were and clears the marker", r.stdout.strip().endswith("None") and (tmp / "config/market.json").read_text(encoding="utf-8").startswith("{") and "half" not in (tmp / "config/market.json").read_text(encoding="utf-8"), r.stdout + r.stderr)
 
+subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, 'scripts'); import setup_interview as si; si._apply_begin()"], cwd=tmp, check=True)
+(tmp / "config/market.json").write_text("{half converted", encoding="utf-8")
+rc, out = run("apply", "--redo")
+check("apply --redo names the files it restored and never says nothing changed after the restore", "put back as they were" in out and "config/market.json" in out and "Nothing was written" not in out and "nothing written" not in out.replace("no new file was written", ""), out[-500:])
+code = "import sys; sys.path.insert(0, 'scripts'); import setup_interview as si; si._apply_begin()"; subprocess.run([sys.executable, "-c", code], cwd=tmp, check=True)
+(tmp / "state/setup/apply_in_progress.json").unlink(); shutil.rmtree(tmp / "state/setup/apply_backup")
+
+# ---------------------------------------------------------------- a damaged status.json stops too
+stp = tmp / "state/setup/status.json"; stp.write_text(json.dumps({"choice": "setup"}), encoding="utf-8"); run("choose", "setup"); good_st = stp.read_bytes()
+stp.write_bytes(b'{"choice": "se')
+outs = [run(*c) for c in (("status",), ("choose", "demo"), ("greet",))]
+check("a damaged status.json stops the command, names the fix, and is left as it was", all(rc != 0 and "status.json" in o and "Traceback" not in o for rc, o in outs) and stp.read_bytes() == b'{"choice": "se', str(outs))
+stp.write_bytes(good_st)
+
 # ---------------------------------------------------------------- RS-04: reset says what it does
 st = tmp / "state/setup/status.json"; st.write_text(json.dumps({"choice": "setup", "applied_at": "2026-11-01T00:00:00+00:00"}), encoding="utf-8")
 rc, out = run("reset", "--yes")
@@ -114,12 +128,27 @@ check("with --force it moves the file aside, says where, and prints the undo com
 # ---------------------------------------------------------------- generate_dummy_data: files it did not write
 t3 = make(); run3 = runner(t3)
 rc, out = run3(script="scripts/generate_dummy_data.py")
-check("it regenerates over its own files", rc == 0 and (t3 / "data/dummy/INBOX_MANIFEST.json").is_file(), out)
+check("it regenerates over its own files", rc == 0 and (t3 / "data/inbox_manifest.json").is_file(), out)
 mine = t3 / "data/inbox/salesforce/my_company_export.csv"; mine.write_text("Account,ARR\nReal Co,1\n", encoding="utf-8")
 rc, out = run3(script="scripts/generate_dummy_data.py")
 check("it refuses when data/inbox holds a file it did not write, and keeps it", rc != 0 and "did not write" in out and "my_company_export.csv" in out and mine.read_text(encoding="utf-8").startswith("Account"), out)
 mine.unlink(); acc = t3 / "data/inbox/salesforce/accounts.csv"; acc.write_text("Account,ARR\nReal Co,1\n", encoding="utf-8")
 rc, out = run3(script="scripts/generate_dummy_data.py")
 check("it refuses over a generated file the CSM has since replaced", rc != 0 and "accounts.csv" in out and acc.read_text(encoding="utf-8").startswith("Account,ARR\nReal"), out)
+
+man = json.loads((t3 / "data/inbox_manifest.json").read_text(encoding="utf-8")); man["in_progress"] = True; (t3 / "data/inbox_manifest.json").write_text(json.dumps(man), encoding="utf-8")
+shutil.rmtree(t3 / "data/dummy"); (t3 / "data/inbox/salesforce/accounts.csv").unlink()      # what a killed run leaves: dummy gone, the inbox part-written
+rc, out = run3(script="scripts/generate_dummy_data.py")
+check("an interrupted run (manifest marked in progress, data/dummy gone) does not make the next run refuse", rc == 0 and "in_progress" not in json.loads((t3 / "data/inbox_manifest.json").read_text(encoding="utf-8")), out)
+for f in (t3 / "data/inbox").rglob("*.csv"): f.write_bytes(f.read_bytes().replace(b"\r\n", b"\n"))      # the generator writes CRLF csv; a checkout that converts to LF
+rc, out = run3(script="scripts/generate_dummy_data.py")
+check("a checkout with other line endings of its own files is still recognised as its own", rc == 0, out)
+
+# ---------------------------------------------------------------- start.py never moves a reviewed adoption file aside (outside the demo path)
+t4 = make(); run4 = runner(t4)
+cfgp = t4 / "config/company.json"; c = json.loads(cfgp.read_text(encoding="utf-8")); c["profile"] = "own"; cfgp.write_text(json.dumps(c), encoding="utf-8")
+fin4 = t4 / "signals/adoption/2026-11-14.jsonl"; b4 = fin4.read_bytes()
+rc, out = run4("data/inbox", script="scripts/start.py")
+check("start.py outside the demo keeps the reviewed adoption file and says how to start that review again", fin4.read_bytes() == b4 and "adoption candidates: kept as they are" in out and not (t4 / "state/superseded/2026-11-14").exists(), out[-700:])
 
 print(f"\n{len(fails)} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)

@@ -492,16 +492,27 @@ def write(base, rel, rows, drop=()):
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(rows)
 
 full, sparse, dummy = ROOT/"data/inbox", ROOT/"data/inbox_sparse", ROOT/"data/dummy"
-MANIFEST = dummy / "INBOX_MANIFEST.json"      # sha256 of every file this script wrote into data/inbox, so a file it did not write is never overwritten
+MANIFEST = ROOT / "data/inbox_manifest.json"      # (outside data/dummy, which is deleted and rebuilt below)
+# sha256 of every file this script wrote into data/inbox, so a file it did not write is never overwritten
 
-def _sha(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+def _sha(p): return hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()      # line endings normalised: a CRLF checkout is still ours
+
+def _write_manifest(files, in_progress=False):
+    import os, tempfile
+    fd, tmp = tempfile.mkstemp(dir=MANIFEST.parent, prefix=".inbox_manifest.", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps({"_about": "sha256 of each file scripts/generate_dummy_data.py wrote into data/inbox; the script refuses to regenerate over a file that is not listed here or has changed. in_progress: a run was interrupted, the listed paths are still its own.",
+                             **({"in_progress": True} if in_progress else {}), "files": files}, indent=1) + "\n")
+    os.replace(tmp, MANIFEST)
 
 def foreign_inbox_files():
     """Files in data/inbox that this script did not write (or that were changed since): the CSM's own exports must never be deleted by a regeneration."""
     files = sorted(p for p in full.rglob("*") if p.is_file()) if full.is_dir() else []
     if not files: return []
-    try: mf = json.loads(MANIFEST.read_text(encoding="utf-8")).get("files", {}) if MANIFEST.is_file() else None
-    except (OSError, ValueError): mf = None
+    try: man = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.is_file() else None
+    except (OSError, ValueError): man = None
+    mf = (man or {}).get("files") if isinstance(man, dict) else None
+    if mf is not None and man.get("in_progress"): return [str(p.relative_to(ROOT)) for p in files if p.relative_to(full).as_posix() not in mf]      # an interrupted run: its paths are still ours
     if mf is not None: return [str(p.relative_to(ROOT)) for p in files if mf.get(p.relative_to(full).as_posix()) != _sha(p)]
     # no manifest (an older copy): the files are ours only when git says they are the shipped, unmodified ones
     try: r = subprocess.run(["git", "status", "--porcelain", "--", "data/inbox"], cwd=ROOT, capture_output=True, text=True)
@@ -513,6 +524,7 @@ _foreign = foreign_inbox_files()
 if _foreign:
     sys.exit("STOP: data/inbox holds " + str(len(_foreign)) + " file(s) this script did not write (for example " + ", ".join(_foreign[:3]) + "). Regenerating would delete them. "
              "Nothing was changed. Move your own exports to another folder first (then give that folder to /start), or delete data/inbox yourself if it only holds test files.")
+_write_manifest({p.relative_to(full).as_posix(): _sha(p) for p in sorted(full.rglob("*")) if p.is_file()} if full.is_dir() else {}, in_progress=True)      # a killed run must not make every later run refuse
 _keep = (dummy/"BRIEF_PACK.json").read_text(encoding="utf-8") if (dummy/"BRIEF_PACK.json").is_file() else None      # the brief pack's answer key is not this script's to delete
 for p in (full, sparse, dummy):
     shutil.rmtree(p, ignore_errors=True); p.mkdir(parents=True)
@@ -545,7 +557,6 @@ write(sparse, "tickets/cases.csv", cases, drop=("Description", "Product"))
 
 (dummy/"SCENARIOS.json").write_text(json.dumps({"generated_for": TODAY.isoformat(), "note": "All data is fictional.", "scenarios": scenarios}, indent=2) + "\n", encoding="utf-8")
 (dummy/"ticket_labels_answer_key.json").write_text(json.dumps({str(c["CaseNumber"]): c["_category"] for c in cases}, indent=1) + "\n", encoding="utf-8")
-MANIFEST.write_text(json.dumps({"_about": "sha256 of each file scripts/generate_dummy_data.py wrote into data/inbox; the script refuses to regenerate over a file that is not listed here or has changed.",
-                                "files": {p.relative_to(full).as_posix(): _sha(p) for p in sorted(full.rglob("*")) if p.is_file()}}, indent=1) + "\n", encoding="utf-8")
+_write_manifest({p.relative_to(full).as_posix(): _sha(p) for p in sorted(full.rglob("*")) if p.is_file()})
 print(f"accounts {len(accounts)} (white glove {sum(a['Segment__c']=='white_glove' for a in accounts)}), contacts {len(all_contacts)}, "
       f"telemetry rows {len(telemetry)}, tickets {len(cases)}, calls {len(calls)}, web profiles {len(web)}, scenarios {len(scenarios)}")

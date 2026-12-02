@@ -39,7 +39,9 @@ The demo and a real company (apply):
 """
 import contextlib, copy, json, os, re, shutil, subprocess, sys, tempfile
 try: import fcntl
-except ImportError: fcntl = None      # no file lock on this system: writes are still atomic
+except ImportError: fcntl = None
+try: import msvcrt      # Windows: no fcntl, lock one byte of the lock file instead
+except ImportError: msvcrt = None
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -82,16 +84,35 @@ _LOCK_DEPTH = 0
 def locked():
     """One writer at a time around load, change and save of the set-up files (re-entrant inside one process)."""
     global _LOCK_DEPTH
-    if _LOCK_DEPTH or fcntl is None:
+    if _LOCK_DEPTH or (fcntl is None and msvcrt is None):      # no lock on this system: writes are still atomic, and answers are verified after saving
         _LOCK_DEPTH += 1
         try: yield
         finally: _LOCK_DEPTH -= 1
         return
     STATE.mkdir(parents=True, exist_ok=True)
-    with open(STATE / ".lock", "a+") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX); _LOCK_DEPTH = 1
+    with open(STATE / ".lock", "a+", encoding="utf-8") as fh:
+        if fcntl: fcntl.flock(fh, fcntl.LOCK_EX)
+        else:
+            fh.seek(0)
+            while True:
+                try: msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1); break
+                except OSError: continue      # LK_LOCK retries for about 10 s, then raises: keep waiting
+        _LOCK_DEPTH = 1
         try: yield
-        finally: _LOCK_DEPTH = 0; fcntl.flock(fh, fcntl.LOCK_UN)
+        finally:
+            _LOCK_DEPTH = 0
+            if fcntl: fcntl.flock(fh, fcntl.LOCK_UN)
+            else: fh.seek(0); msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+def load_status():
+    """status.json, or {} when there is none; a file that exists but cannot be read stops the command (never read as empty, which would forget the choice and applied_at)."""
+    if not STATUS.exists(): return {}
+    try: d = json.loads(STATUS.read_text(encoding="utf-8"))
+    except (OSError, ValueError): d = None
+    if not isinstance(d, dict):
+        rel = STATUS.relative_to(ROOT) if STATUS.is_relative_to(ROOT) else STATUS
+        sys.exit(f"STOP: {rel} exists but cannot be read (damaged or half written). Nothing was changed. "
+                 + (f"To restore the last good copy: cp {rel}.bak {rel}. " if STATUS.with_name(STATUS.name + ".bak").is_file() else f"There is no .bak copy; to start it again on purpose: mv {rel} {rel}.damaged. ") + "Run status afterwards.")
+    return d
 def cfg(root=ROOT): return rj(root / "config/company.json", {}) or {}
 def is_demo(root=ROOT): return cfg(root).get("profile") == "dummy"
 def slug(s, sep="_"):
@@ -1345,7 +1366,7 @@ def time_budget():
 
 # ---------------------------------------------------------------- commands
 def cmd_greet():
-    st = rj(STATUS, {}) or {}
+    st = load_status()
     if cfg().get("profile") == "quick_start": print("NO GREETING: quick start on the CSM's own customer list; wording, thresholds and competitors are still the demo's until /setup"); return
     if not is_demo(): print("NO GREETING: this copy is set up for " + str(cfg().get("company"))); return
     d = load()
@@ -1364,13 +1385,13 @@ def cmd_greet():
 
 def cmd_choose(args):
     if not args or args[0] not in ("setup", "demo", "quick"): sys.exit("usage: setup_interview.py choose setup|demo|quick")
-    st = rj(STATUS, {}) or {}; st.update({"choice": args[0], "at": now()}); wj(STATUS, st)
+    st = load_status(); st.update({"choice": args[0], "at": now()}); wj(STATUS, st)
     print(f"recorded: {args[0]}" + (" (the offer is not repeated; /setup starts the interview whenever you like)" if args[0] in ("demo", "quick") else ""))
 
 def cmd_status():
     half = unfinished_apply()
     if half: print(half.replace("STOP: ", "WARNING: ", 1))
-    d = load(); A = values(d); st = rj(STATUS, {}) or {}
+    d = load(); A = values(d); st = load_status()
     co = values(d).get("company")
     print((f"Profile: {cfg().get('profile')} ({cfg().get('company')}); set-up applied on {st['applied_at']}" if st.get("applied_at") else
            f"Set-up in progress for {co or 'your company'} (this copy still runs the demo until you apply)" if d["answers"] else f"Profile: {cfg().get('profile')} ({cfg().get('company')}); set-up not started"))
@@ -1386,7 +1407,7 @@ def cmd_status():
 def cmd_next():
     d = load(); p = pending(d)
     if not p:
-        st_ = rj(STATUS, {}) or {}
+        st_ = load_status()
         print(json.dumps({"done": True, "next": "apply" if (not st_.get("applied_at") or st_.get("dirty")) else "/start", "minutes_left": 0}, indent=1)); return
     print(json.dumps(question_json(p[0], d), indent=1, ensure_ascii=False))
 
@@ -1487,7 +1508,9 @@ def cmd_answer(args):
     if qid != "confirm": d["answers"].pop("confirm", None)
     apply_auto(d, qid)
     wj(ANS, d)
-    st_ = rj(STATUS, {}) or {}
+    back = (rj(ANS, {}) or {}).get("answers", {})
+    if qid not in back: sys.exit(f"STOP: the answer to '{qid}' was not found after saving (another process wrote the answers file at the same time). Nothing is lost that was stored before; answer '{qid}' again.")
+    st_ = load_status()
     if st_.get("applied_at") and qid != "confirm" and not st_.get("dirty"): st_["dirty"] = True; wj(STATUS, st_)      # an answer after apply: write the config again
     print(f"stored {qid}: {json.dumps(val, ensure_ascii=False)[:400]}")
     for n_ in note: print(f"NOTE: {n_}")
@@ -1510,7 +1533,7 @@ def cmd_reopen(args):
         if i in ("competitors", "platforms", "publications", "own_site", "company") and "feeds" in d["answers"]: d["answers"].pop("feeds", None); reopened_feeds = True
     for i in ids: apply_auto(d, i)
     d["answers"].pop("confirm", None); wj(ANS, d)
-    st = rj(STATUS, {}) or {}
+    st = load_status()
     if st.get("applied_at"): st["dirty"] = True; wj(STATUS, st)
     extra = ["feeds"] if "feeds" not in ids and "feeds" not in d["answers"] and any(i in ("competitors", "platforms", "publications", "own_site", "company") for i in ids) else []
     why = " (feeds are asked again too, because the news feeds depend on those websites)" if extra else ""
@@ -1520,7 +1543,7 @@ def cmd_reset(args):
     if "--yes" not in args: sys.exit("This forgets every answer (config already written stays as it is). Run again with --yes to do it.")
     if ANS.is_file() and rj(ANS) is not None: shutil.copyfile(ANS, ANS.with_name(ANS.name + ".bak"))
     for p in (ANS, DISC): p.unlink(missing_ok=True)
-    st = rj(STATUS, {}) or {}
+    st = load_status()
     if st.pop("applied_at", None): st.pop("dirty", None); wj(STATUS, st)      # "set-up applied" no longer holds once the answers are gone
     if is_demo() and DEMO.is_dir() and not (rj(DEMO / "MANIFEST.json", {}) or {}).get("tracked"): shutil.rmtree(DEMO)
     print("answers forgotten (the last copy is kept as answers.json.bak); /setup starts again from the first question. The config already written stays until you apply again; for one small fix use reopen <question> instead")
@@ -1956,11 +1979,14 @@ def _apply_begin():
     wj(APPLYING, {"started": now(), "backup": str(APPLY_BAK.relative_to(ROOT)), "files": list(APPLY_FILES)})
 
 def _apply_restore():
-    n = 0
+    """Put the backed-up config files back; returns their names. Only those files: playbooks, the demo archive and the inbox record are not rolled back."""
+    done = []
     for rel in APPLY_FILES:
         b = APPLY_BAK / rel.replace("/", "__")
-        if b.is_file(): shutil.copyfile(b, ROOT / rel); n += 1
-    print(f"  --redo: {n} config file(s) put back as they were before the unfinished apply")
+        if b.is_file(): shutil.copyfile(b, ROOT / rel); done.append(rel)
+    print("  --redo: put back as they were before the unfinished apply: " + (", ".join(done) or "no file (no backup found)") +
+          ". Playbooks, demo/ and the inbox record are not rolled back; apply carries on over them.")
+    return done
 
 def _apply_end():
     APPLYING.unlink(missing_ok=True); shutil.rmtree(APPLY_BAK, ignore_errors=True)
@@ -1972,7 +1998,13 @@ def cmd_apply(args):
     if bad: sys.exit(f"unknown option {bad[0]}; nothing was run. Usage: setup_interview.py apply [--check] [--redo]")
     half = unfinished_apply()
     if half and not check and "--redo" not in args: sys.exit(half)
-    if half and "--redo" in args and not check: _apply_restore()
+    restored = _apply_restore() if (half and "--redo" in args and not check) else []
+    try: return _apply_rest(check)
+    except SystemExit as e:      # a STOP after the restore must not claim that nothing changed
+        if restored and isinstance(e.code, str): e.code = re.sub(r"(?i)nothing (was )?written", "no new file was written (the files restored above stay restored)", e.code)
+        raise
+
+def _apply_rest(check):
     d = load(); A = values(d)
     left = [q["id"] for q in pending(d) if q["id"] != "confirm" or not check]
     if left: sys.exit(f"STOP: nothing written. Still to answer: {', '.join(left)} (python3 scripts/setup_interview.py next)")
@@ -2032,7 +2064,7 @@ def cmd_apply(args):
     for l in archive_demo(A.get("connect") or {}): print(f"  {l}")
     for l in record_inbox(A.get("connect") or {}): print(f"  {l}")
     for l in write_personal(A): print(f"  {l}")
-    st = rj(STATUS, {}) or {}; st.update({"choice": "setup", "applied_at": now(), "company": A["company"]}); st.pop("dirty", None); wj(STATUS, st)
+    st = load_status(); st.update({"choice": "setup", "applied_at": now(), "company": A["company"]}); st.pop("dirty", None); wj(STATUS, st)
     _apply_end()
     # report
     for l in write_schedule(A): print(l)
