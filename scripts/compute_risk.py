@@ -210,7 +210,7 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
             severity=severity_for(rk["triggers"]["R-09"]["points"], rk) if dtr <= rk["renewal_window_days"] else "low", scores=False, renewal_gate_days=gate)
     elif usable(status, "R-09") and dtr is not None and 0 <= dtr <= rk["renewal_window_days"]:
         if m.get("is_final_term_year") is False:
-            notes.append(f"{a['name']}: the date {a['renewal']['date']} ({dtr} days away) is an anniversary in year {int(m['contract_year'])} of a {int(m['term_months'])}-month term, not a renewal. No R-09; an annual value review (play qbr) is due instead")
+            notes.append(f"{a['name']}: the date {a['renewal']['date']} ({dtr} days away) is an anniversary" + (f" in year {int(m['contract_year'])}" if m.get('contract_year') is not None else "") + f" of a {int(m['term_months'])}-month term, not a renewal" + (f" (the term ends {m['term_end']})" if m.get('term_end') else "") + ". No R-09; an annual value review (play qbr) is due instead. Confirm with the AE")
         else:
             has_opp = any("renew" in (o.get("type") or "").lower() for o in a["opportunities"])
             talked = any("renewal" in f"{t.get('subject')}".lower() for t in a.get("timeline") or [])
@@ -218,7 +218,7 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
                 unsure = m.get("is_final_term_year") is None
                 add("R-09", f"Renewal on {a['renewal']['date']} is {plain.days(dtr)} away and no renewal opportunity or renewal conversation is on record.",
                     [{"source": "salesforce", "record_id": aid, "date": day, "quote": f"renewal date {a['renewal']['date']}; 0 renewal opportunities; 0 timeline entries about renewal"}], "renewal",
-                    confidence=0.75 if unsure else 1.0, uncertainty="Multi-year term with no contract year on record: confirm the term first." if unsure else "")
+                    confidence=0.75 if unsure else 1.0, uncertainty="Multi-year term and the date on record is neither the end of the term nor an anniversary: confirm with the AE whether it is the renewal." if unsure else "")
     # A renewal date that has already passed: either the renewal closed and the record was not updated, or it lapsed. Either way the
     # CSM must check; the figures that depend on the date (gates, urgency) are wrong until it is fixed. Unscored. (Edge case D18.)
     if usable(status, "R-09") and dtr is not None and dtr < 0:
