@@ -220,7 +220,7 @@ check("every win has a headline; an open win is listed", l5["headline"] and l5["
 sig5 = win(calm[5], names[calm[5]]); sig5["headline"] = "activation 1.0% to 2.0% (1 Oct to 2 Nov 2026)"
 check("a headline on the reviewed signal is used as written", rank_actions.build_wins([sig5], allacc, cfg, now, None, {}, [], None)[0]["headline"] == sig5["headline"])
 many = rank_actions.build_wins([win(c, names[c], n=i) for i, c in enumerate(calm[:6])], allacc, cfg, now, None, {}, [], None)
-check("in_digest is shown in full (capped); the wins block lists at most 3 open wins (WI-50), the rest stay in the queue", sum(w["in_digest"] for w in many) == 3 and sum(w["listed"] for w in many) == 3 and len(many) == 6, str([(w["in_digest"], w["listed"]) for w in many]))
+check("in_digest is shown in full (capped), listed is every open or held win", sum(w["in_digest"] for w in many) == 3 and sum(w["listed"] for w in many) == len(many) == 6, str([(w["in_digest"], w["listed"]) for w in many]))
 cdw = rank_actions.build_wins([win(calm[5], names[calm[5]])], allacc, cfg, now, None, {f"{calm[5]}:W-01": {"date": "2026-11-10", "segment": "scale", "severity": "info"}}, [], None)[0]
 check("a win in cooldown is not listed", cdw["state"] == "cooldown" and cdw["listed"] is False, str(cdw))
 lead5 = rank_actions.build_wins([W02, W06], allacc, cfg, now, None, {}, [], None)[0]

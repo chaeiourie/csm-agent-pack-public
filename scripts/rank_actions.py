@@ -298,8 +298,6 @@ def build_wins(rows, accs, cfg, now, risk, sent, acts, wcfg=None):
     for st in ("open", "held"):          # an open win takes a digest place before a held one
         for w in out:
             if w["state"] == st and shown < wcfg["per_day"]: w["in_digest"] = True; shown += 1
-    for w in out:      # WI-50: the wins block lists at most wins.per_day (3) wins, open ones before held ones; the rest stay in the queue
-        w["listed"] = bool(w["in_digest"] and w["state"] in ("open", "held"))
     return out
 
 WATCH_KEY = "Q-WATCH"      # the cooldown store (state/alerts_sent.json) key suffix for a watched account: "<account>:Q-WATCH"
