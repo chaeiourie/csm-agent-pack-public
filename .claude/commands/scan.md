@@ -4,7 +4,7 @@ argument-hint: [daily|weekly|renewals|plan|morning]
 ---
 Mode: $ARGUMENTS
 
-Pick the procedure from the first word and follow that command file exactly, step by step. It is the same procedure as the old command name, which still works.
+Pick the procedure from the first word and follow that command file exactly, step by step. Run every agent in the foreground, and after each analyst run `python3 scripts/review_check.py <kind>` as /daily-scan step 2 says: a step that did not run is said plainly and the board shows it as "review not run". It is the same procedure as the old command name, which still works.
 - nothing, `daily` or `today`: follow .claude/commands/daily-scan.md (/daily-scan).
 - `weekly`, `week` or `monday`: follow .claude/commands/weekly-plan.md (/weekly-plan).
 - `renewals` or `renewal`: follow .claude/commands/renewal-review.md (/renewal-review).

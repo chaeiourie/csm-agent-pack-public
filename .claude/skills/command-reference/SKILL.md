@@ -19,18 +19,18 @@ python3 scripts/ingest.py [inbox]          exports -> data/accounts/, state/capa
 python3 scripts/accept_data.py pack | status | check | confirm <id> | reject <id>   new or renamed columns: conflicts to decide, rule matches (proposals, NOT used until the CSM confirms), what waits for the data-mapper, what was withheld (docs/NEW_COLUMNS.md)
 python3 scripts/history.py status | choose folder <path> | choose runtime_branch | export   where the history is kept (the CSM chooses once; own folder recommended for company data)
 python3 scripts/history.py prune | forget --account <id> | replace --date <d>   a person's, at a terminal; never an agent's
-python3 scripts/compute_trends.py ; python3 scripts/trend_triggers.py   -> data/trends/, signals/trend/<date>.candidates.jsonl (shadow: context only, never a status change)
-python3 scripts/account_history.py ; python3 scripts/history_pack.py --account <id> [--for <role>]   account memory; the pack is the only history an agent reads
+python3 scripts/compute_trends.py, then python3 scripts/trend_triggers.py   -> data/trends/, signals/trend/<date>.candidates.jsonl (shadow: context only, never a status change)
+python3 scripts/account_history.py, then python3 scripts/history_pack.py --account <id> [--for <role>]   account memory; the pack is the only history an agent reads
 python3 scripts/win_triggers.py            -> signals/wins/<date>.candidates.jsonl: good news (W-01..W-06), reviewed by the adoption-monitor; never changes a status
 python3 scripts/quiet_risk.py   -> signals/quiet/<date>.candidates.jsonl: quiet-risk indicators (Q-01..Q-12, docs/GREEN_CHURN.md); a watch overlay on green accounts, never a status change
 python3 scripts/backtest_watch.py --exports <dir> --outcomes <csv> [--cutoffs 240,180,120] [--variants ...] [--out <json>]   replay the green-churn watch on past renewals (never reads past the cutoff)
-python3 scripts/generate_backtest_pack.py <dir> --seed <n> [--accounts 80] ; python3 evals/green_churn/run_backtest.py --seed <n> [--save]   fictional cohort with outcomes, and its replay report
+python3 scripts/generate_backtest_pack.py <dir> --seed <n> [--accounts 80], then python3 evals/green_churn/run_backtest.py --seed <n> [--save]   fictional cohort with outcomes, and its replay report
 python3 scripts/join_report.py <inbox> --stack <n>   accounts in one source and not another, both ways; each source's "as of" and depth
 python3 scripts/generate_history_pack.py <dir> --shape tableau|split|daily --seed <n>   random fictional portfolios with history and an answer key (never data/inbox)
 python3 scripts/compute_metrics.py         data/accounts/ -> data/metrics/
 python3 scripts/adoption_triggers.py       -> signals/adoption/<date>.candidates.jsonl
 python3 scripts/compute_risk.py candidates | score
-python3 scripts/cluster_tickets.py prelabel ; python3 scripts/expansion_triggers.py
+python3 scripts/cluster_tickets.py prelabel, then python3 scripts/expansion_triggers.py
 python3 scripts/llm_read.py plan | show --account <id> | record ... | done --account <id> | status   the LLM read of new calls and tickets beyond keywords (transcript-reader); findings at half weight
 python3 scripts/account_review.py plan | context --account <id> | record --account <id> <file> | show   the whole-account review (account-reviewer): a proposed status, never a set one; may add one action where none is open
 python3 scripts/briefing.py context | write <file> | show   the digest's plain-words opening and bounded re-order (briefing-writer); refuses an added or dropped action, an unknown number, a promise
@@ -78,6 +78,9 @@ python3 scripts/scribe.py [--dry | --plan]  park outward writes; write the diges
 python3 scripts/summarise_signals.py <file>   counts for a summary (never count yourself)
 python3 scripts/brief_match.py [--by-vendor]  this week's brief joined to the portfolio; says which cards relate to no account; writes state/brief/<date>.match.json
 python3 scripts/validate.py <file>         check a signals file
+python3 scripts/account_records.py --account <id> [--kind adoption|risk|expansion|wins|quiet] [--section <f>,<f>]   one account's notes, record, metrics and today's rows of a kind, in one read (read only)
+python3 scripts/append_rows.py <your signals file: signals/KIND/TODAY.jsonl or .partX.jsonl> state/scratch/<rows>.jsonl   add reviewed rows and validate; puts the file back when it does not validate
+python3 scripts/review_check.py <adoption|risk|expansion|wins> [--reason "..."] | status   after each analyst: did it write its file? NOT RUN / PARTIAL are shown on the board as "review not run"
 python3 scripts/validate_outputs.py        check everything a run produced
 python3 evals/run.py                       scorecard: every test and every agent eval
 python3 evals/edge_cases/run_edges.py [--only <ids>] [--save]   edge cases (odd data, steps out of order) in throwaway copies
@@ -87,3 +90,16 @@ python3 evals/edge_cases/fuzz.py --runs <n> --seed <n> --days <n> [--save]   ran
 python3 scripts/doctor.py                      is this machine ready: Python 3.11+, the two packages, a time zone database, a writable folder, the shell; changes nothing
 python3 scripts/selfcheck.py [inbox]         a read-only check of YOUR set-up on YOUR exports: files, dates, what runs and why, what to fix next
 ```
+
+## Unattended runs (a scheduled scan, or agents running as background tasks)
+
+Every Bash call an agent or the orchestrator makes is one `python3 scripts/<name>.py ...` (the system-maintainer also runs `python3 tests/...`
+and `python3 evals/...`). Files are read with Read, Grep and Glob, never with a shell command. So the allow list an unattended run needs, in
+`permissions.allow` of .claude/settings.json, is exactly:
+
+    "Bash(python3 scripts/*)", "Bash(python3 tests/*)"
+
+plus, for the maintainer's health check, "Bash(python3 evals/*)", and, for the commit step on the runtime branch, the git lines the file already
+carries. Nothing else is needed, and nothing wider (no `Bash(python3 *)`, no `cat`, `ls` or `grep`) should be added. `python3 scripts/doctor.py`
+says whether the first line is there. .claude/settings.json is a guarded file: a person edits it, after reading CLAUDE.md "Always 8".
+If an agent still stops, `python3 scripts/review_check.py status` names the step that did not run.

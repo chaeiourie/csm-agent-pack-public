@@ -24,7 +24,7 @@ import html, json, re, sys
 from datetime import date, timedelta
 from common import red_sentence, ROOT, company, today, load_json, read_jsonl, final_signals, flag, vocab
 import health_status as H
-import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register
+import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register, review_check
 
 REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "champion": "Champion left", "expansion": "Expansion"}
 YELLOW_BY = ["risk", "risk-pending", "support", "adoption", "champion"]
@@ -226,7 +226,7 @@ def build(out=None):
             f'<span class="muted small">{e(m.get("date") or day)}{" (from " + e(m["from_date"]) + ")" if m.get("from_date") else ""}</span></li>' for m in ms) + "</ul>"
     since_html = moves(since, "since", "No account changed state since the last run.") if prev else '<p class="empty">No earlier run on record: movement starts with the next run.</p>'
     week_html = moves(week, "week", "No account changed state in the last seven days.")
-    notes = "".join(f'<li>{e(n)}</li>' for n in h.get("notes") or [])
+    notes = "".join(f'<li data-review-gap="1"><b>{e(n)}</b></li>' for n in review_check.board_lines(day)) + "".join(f'<li>{e(n)}</li>' for n in h.get("notes") or [])
     dc_html = ('<h3>Data checks</h3><ul class="notes">' + "".join(f'<li>{e(c["text"])} (fix in: {e(c["fix_in"])})</li>' for c in dchecks) + '</ul>') if dchecks else ""
     opts = "".join(f'<option value="{st}">{e(labels[st])}</option>' for st in H.ORDER)
     ropts = "".join(f'<option value="{r}">{e(l)}</option>' for r, l in REASONS.items())

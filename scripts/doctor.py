@@ -61,6 +61,22 @@ def checks(version=None, system=None, have=None, root=None):
         out.append((FAIL, "config/company.json is missing or not valid JSON", ("run /csm-agent-pack:update, which puts back any missing file" if plugin else "restore it from the repository: git checkout config/company.json")))
     return out
 
+UNATTENDED_RULE = "Bash(python3 scripts/*)"
+
+def allow_list_check(root):
+    """(level, what, fix) for the one permission rule an unattended run needs: the pack's agents run only python3 scripts/<name>.py, so
+    without this rule each agent call stops on a permission prompt nobody can answer. Reads .claude/settings.json; changes nothing."""
+    import json
+    p = os.path.join(root, ".claude", "settings.json")
+    try:
+        with open(p, encoding="utf-8") as f: allow = ((json.load(f).get("permissions") or {}).get("allow")) or []
+    except Exception:
+        return (WARN, "no readable .claude/settings.json, so a scheduled scan will stop on the first permission prompt",
+                "a person adds \"%s\" to permissions.allow in .claude/settings.json (see the command-reference skill, Unattended runs)" % UNATTENDED_RULE)
+    if UNATTENDED_RULE in allow: return (OK, "permissions allow the pack's scripts (%s), so agents run without prompts" % UNATTENDED_RULE, "")
+    return (WARN, ".claude/settings.json does not allow %s: every agent step will stop on a permission prompt, and a scheduled scan stalls" % UNATTENDED_RULE,
+            "a person adds \"%s\" to permissions.allow in .claude/settings.json (a guarded file: see the command-reference skill, Unattended runs)" % UNATTENDED_RULE)
+
 def _importable(mod):
     try:
         __import__(mod); return True
@@ -68,7 +84,7 @@ def _importable(mod):
         return False
 
 def main():
-    res = checks()
+    res = checks() + [allow_list_check(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))]
     for level, what, fix in res:
         print("%-7s %s" % (level.upper() if level == FAIL else level, what))
         if fix: print("        fix: %s" % fix)

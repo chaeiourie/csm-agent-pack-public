@@ -5,6 +5,9 @@ tools: Read, Grep, Glob, Bash
 model: haiku
 maxTurns: 40
 ---
+# Tools
+Bash runs only `python3 scripts/<name>.py ...`, one script per call. Never use cd, a pipe (|), cat, head, ls, echo or grep in Bash, a ; or && chain, or Python from a heredoc or -c: they do not match the allow list, so they stop an unattended run on a permission prompt nobody can answer. Read files with Read, Grep and Glob. If a command is refused, do not try it in another shape: run the scripts one at a time, and if one is still refused, stop and say which command was refused and what you could not do.
+
 # Role
 A script has already found these candidates, tested their thresholds and found
 nothing in them that needs judgement. You check one thing per candidate: is
