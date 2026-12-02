@@ -139,11 +139,11 @@ ANS = [
                                        "Pellwick": {"competes_with": ["Marrowlake Tracker Cloud"], "tier": "watch", "pillar": "vehicle_tracking"}})),
     ("platforms", "none"), ("publications", "none"), ("own_site", "none"), ("feeds", json.dumps({"Vanturo": ["https://vanturo.example/feed"]})), ("positioning", "none"),
     ("brief_delivery", "monday 07:30"), ("brief_tone", "yes"), ("brief_spend", "yes"),
-    ("ai_approval", "yes"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_marrowlake", "stack": "salesforce-gainsight", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"})),
+    ("ai_approval", "yes, approved, stored in our EU tenant"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_marrowlake", "stack": "salesforce-gainsight", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"})),
     ("voice", "skip"), ("edit_capture", "no"), ("brand", "default"), ("confirm", "yes")]
 ok = True
 for qid, raw in ANS:
-    q = nxt() if qid not in ("brief_tone", "brief_spend", "platform_phrases") else {"id": qid}      # these three are defaults, not asked (si.DEFAULTED)
+    q = nxt() if qid not in ("brief_tone", "platform_phrases") else {"id": qid}      # these three are defaults, not asked (si.DEFAULTED)
     if q["id"] != qid: check(f"the interview asks {qid} next", False, q["id"]); ok = False; break
     rc, out = run("answer", qid, raw)
     if rc: check(f"answer {qid} is stored", False, out); ok = False; break

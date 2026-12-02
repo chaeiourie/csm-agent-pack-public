@@ -396,7 +396,12 @@ def p_core(v, A):
     if x["name"].lower() == str(baseline().get("core_product", "")).lower(): raise Bad("that is the demo product; give your own product's name")
     return x
 def p_addons(v, A):
-    items = [name_what(x, "Add-ons") for x in as_list(v)]
+    items = []
+    for x in as_list(v):
+        if isinstance(x, str):
+            m = re.match(r"^\s*([^():]+?)\s*\(([^()]+)\)\s*\.?\s*$", x)
+            if m and not re.search(r"\s(?:-|\u2013)\s", x): x = f"{m.group(1)}: {m.group(2)}"      # "Name (what it does)"
+        items.append(name_what(x, "Add-ons"))
     core = (A.get("core_product") or {}).get("name")
     if len(items) > 6: raise Bad("at most six add-ons; name the ones you actually pitch")      # none is fine: no add-on, no add-on growth signal
     names = [i["name"] for i in items]
@@ -607,12 +612,23 @@ def addon_category_hint(A):
     for a in A.get("addons") or []:
         g = guess_category(a["name"] + " " + a["what"], cats, exclude=taken)
         if g: taken.add(g); out.append(f"{a['name']} -> {cats[g]['name']} (id {g})")
-        else: out.append(f"{a['name']} -> a new category made from its line ({a['what'][:60]}): answer \"new\" for it")
+        else: out.append(f"{a['name']} -> a new category made from its line ({a['what'][:60]}): answer \"new\" (every add-on listed as new) or \"{a['name']}: new\" for it")
     return "; ".join(out)
 def p_addon_cats(v, A):
     cats = dict(A.get("ticket_categories") or default_categories(A)); addons = [a for a in A.get("addons") or []]; names = [a["name"] for a in addons]
     if isinstance(v, str) and v.strip().lower() in YES: v = d_addon_cats(A)
     if isinstance(v, str) and v.strip().lower() in NONE: v = {}
+    if isinstance(v, str) and v.strip().lower() in ("new", "create", "new category"):      # a bare "new": a new category for every add-on that has no clear one, the suggested one for the rest
+        dflt = d_addon_cats(A); missing = [n_ for n_ in names if n_ not in dflt]
+        if not missing: raise Bad("every add-on already has a suggested category: say yes to keep them, or name the add-on that should get a new category ('<add-on>: new')")
+        v = {**dflt, **{n_: "new" for n_ in missing}}
+    elif isinstance(v, str) and re.search(r"[:=]|->", v):      # "Name: category; Name: new"
+        pairs = {}
+        for part in [x for x in re.split(r"[;\n]|,(?![^()]*\))", v) if x.strip()]:
+            m = re.match(r"^\s*(.+?)\s*(?::|=|->)\s*(.+?)\s*$", part)
+            if not m: raise Bad(f"'{part.strip()[:50]}': give each add-on as '<add-on>: <category id or new>'")
+            k = next((n_ for n_ in names if n_.lower() == m.group(1).strip().lower()), m.group(1).strip()); pairs[k] = m.group(2).strip()
+        v = pairs
     if not isinstance(v, dict): raise Bad("give each add-on's ticket category, for example {\"Acme Insights\": \"how_to\"}, or say skip")
     out = {}; NEW_CATS.clear()
     for k, c in v.items():
@@ -700,25 +716,94 @@ def p_pillars(v, A):
     if not 1 <= len(out) <= 8: raise Bad("name between one and eight market categories you win or lose deals in")
     if len({o["id"] for o in out}) != len(out): raise Bad("two categories have the same name")
     return out
+RENAMES = {}      # {old name: new name} from the last 'rename <old> to <new>' answer (cmd_answer moves the details with it)
+PLATFORM_HINT = re.compile(r"\b(integrat\w*|platform|apis?|connector|plug-?ins?|marketplace|sdk|webhooks?|middleware|ipaas|built on|build on|we build (?:on|with)|runs? on|sits? on|depend\w* on)\b", re.I)
+HEDGE = re.compile(r"^\s*(?:maybe|perhaps|possibly|probably)\b|\b(?:maybe|perhaps|possibly|probably|i think|not sure)\s*[?.!]*\s*$|\?\s*$", re.I)
+def norm_name(s): return re.sub(r"[^a-z0-9]", "", str(s).lower())
+def edit_distance(a, b):
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1): cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+def near_same(a, b):
+    """True when two vendor names are probably one vendor spelled twice (one letter apart; short names must match exactly)."""
+    x, y = norm_name(a), norm_name(b)
+    return bool(x and y) and (x == y or (min(len(x), len(y)) >= 5 and edit_distance(x, y) <= 1))
+def host_of(u): return re.sub(r"^www\.", "", re.sub(r"^https?://", "", str(u or "").strip().lower()).split("/")[0])
+def clean_hedge(n):
+    n = re.sub(r"^\s*(?:maybe|perhaps|possibly|probably)\b[\s,]*", "", n, flags=re.I)
+    n = re.sub(r"[\s,]*\b(?:maybe|perhaps|possibly|probably|i think|not sure)\s*[?.!]*\s*$", "", n, flags=re.I)
+    return re.sub(r"\s+", " ", re.sub(r"\?+\s*$", "", n)).strip(" ,.!?")
+def competitor_ops(v, A):
+    """'remove <name>' and 'rename <old> to <new>' answers (several separated by ; or a new line), applied to the list as it stands: the rest of the list is kept."""
+    cur = [dict(c) for c in (A.get("competitors") or A.get("_prev_competitors") or [])]
+    if not cur: raise Bad("there is no competitor list to change yet; give the names first")
+    names = [c["name"] for c in cur]
+    def find(n):
+        n = n.strip(" '\"")
+        hit = next((x for x in names if x.lower() == n.lower()), None)
+        if not hit: raise Bad(f"'{n}' is not in your competitor list ({', '.join(names)})")
+        return hit
+    for part in [x for x in re.split(r"[;\n]", str(v)) if x.strip()]:
+        m = re.match(r"^\s*rename\s+(.+?)\s+(?:to|as|->|=>)\s+(.+?)\s*$", part, re.I)
+        if m:
+            old = find(m.group(1)); mm = re.match(r"^(.+?)\s*\(([^)]*)\)\s*$", m.group(2)); new, web = (mm.group(1).strip(), mm.group(2)) if mm else (m.group(2).strip(), None)
+            if not new: raise Bad("rename <old> to <new>: the new name is empty")
+            if new.lower() != old.lower() and new.lower() in [x.lower() for x in names]: raise Bad(f"'{new}' is already in your list; remove one of them instead")
+            for c in cur:
+                if c["name"] == old: c["name"] = new; c["website"] = site(web) if web else c.get("website", "")
+            names = [c["name"] for c in cur]; RENAMES[old] = new; continue
+        m = re.match(r"^\s*(?:remove|delete|drop)\s+(.+?)\s*$", part, re.I)
+        if not m: raise Bad(f"'{part.strip()[:60]}': say 'remove <name>' or 'rename <old> to <new>', or give the whole list again")
+        for n in [x for x in re.split(r"\s*(?:,|\band\b|&)\s*", m.group(1)) if x.strip()]:
+            gone = find(n); cur = [c for c in cur if c["name"] != gone]; names = [c["name"] for c in cur]; RENAMES.pop(gone, None)
+    if not cur: raise Bad("that would leave no competitor; name at least one")
+    return cur
 def p_competitors(v, A):
+    RENAMES.clear()
+    if isinstance(v, str) and re.match(r"^\s*(?:remove|delete|drop|rename)\b", v, re.I): return competitor_ops(v, A)
     if isinstance(v, dict) and v and "name" not in v and all(isinstance(x, (dict, type(None))) for x in v.values()):      # {"Name": {"website": ...}}
         v = [{"name": k, **(x or {})} for k, x in v.items()]
-    out = []
-    for x in as_list(v):
+    if isinstance(v, str) and not as_list(v): entries = []
+    elif isinstance(v, str): entries = [x.strip() for x in re.split(r"[;\n]|,(?![^()]*\))", v) if x.strip()]      # raw: hedges such as 'maybe' are asked about, not dropped
+    else: entries = as_list(v)
+    out = []; hedged = []; hinted = []
+    for x in entries:
+        raw_s = x if isinstance(x, str) else str(x.get("name") or "")
+        confirmed = isinstance(x, dict) and bool(x.get("competitor") or x.get("confirmed"))
+        flagged = False
+        if not confirmed and HEDGE.search(raw_s) and norm_name(raw_s): hedged.append((raw_s.strip(), clean_hedge(raw_s))); flagged = True
+        elif not confirmed and PLATFORM_HINT.search(raw_s if isinstance(x, str) else " ".join(str(y) for k, y in x.items() if k not in ("website", "site"))): hinted.append(raw_s.strip()); flagged = True
+        if flagged: continue
         if isinstance(x, str):
-            x = re.sub(r"^\s*(?:and|&)\s+", "", x)
+            x = strip_filler(re.sub(r"^\s*(?:and|&)\s+", "", x))
             m = re.match(r"^\s*(.+?)\s*\(([^)]*)\)\s*(.*)$", x)
             if m and m.group(3).strip(): raise Bad(f"'{x.strip()[:60]}' has a sentence after the name. Give names only, one per entry, with the website in brackets when you have it: Name (site), Name (site)")
             x = {"name": m.group(1), "website": m.group(2)} if m else {"name": x}
         n = str(x.get("name") or "").strip()
         if not n: raise Bad("each competitor needs a name")
         if len(n.split()) > 5 or re.search(r"[.!?]\s+\w", n): raise Bad(f"'{n[:60]}' reads like a sentence, not a company name. Give names only, as your customers say them: Name (site), Name (site)")
-        if n.lower() in (str(A.get("company") or "").lower(),): raise Bad(f"{n} is your own company")
-        out.append({"name": n, "website": site(x.get("website") or x.get("site") or "")})
+        out.append({"name": n, "website": site(x.get("website") or x.get("site") or ""), "_distinct": bool(x.get("distinct"))})
+    if hedged:
+        raise Bad("; ".join(f"I read '{raw}' as unsure, so nothing was stored for it. Ask the CSM: is {c or raw} a competitor your customers name in deals? If yes, answer again with '{c or raw}' (no question mark or maybe); if not, leave it out" for raw, c in hedged))
+    if hinted:
+        raise Bad("; ".join(f"'{h[:60]}' sounds like an integration or a platform. Ask the CSM: is this a platform you build on (its releases can break your product)? If yes, leave it out here and name it in the platforms question, where its changes are read like your own, not as a rival. If it really competes with you in deals, answer again with {{\"name\": \"<name>\", \"competitor\": true}}" for h in hinted))
     if not out: raise Bad("name at least one competitor, as your customers say it")
+    for o in out:
+        if norm_name(o["name"]) == norm_name(A.get("company")): raise Bad(f"{o['name']} is your own company")
+        hit = next((p_ for p_ in products(A) if near_same(o["name"], p_)), None)
+        if hit: raise Bad(f"{o['name']} is your own product or bundle ({hit}), not a competitor: a competitor entry would make the brief treat your own product's news as a threat. Leave it out; if a vendor really has a similar name, give its website and name it differently")
     if len(out) > 40: raise Bad("at most 40 competitors; keep the ones that come up in deals")
     if len({o['name'].lower() for o in out}) != len(out): raise Bad("a competitor is listed twice")
-    return out
+    for i, a in enumerate(out):
+        for b in out[i + 1:]:
+            if a["_distinct"] or b["_distinct"]: continue
+            same_site = bool(a["website"] and b["website"] and host_of(a["website"]) == host_of(b["website"]))
+            if near_same(a["name"], b["name"]) or same_site:
+                raise Bad(f"'{a['name']}' and '{b['name']}' look like the same vendor (" + ("the same website" if same_site else "one letter apart") + "), and storing both would count its news twice. Ask the CSM which spelling is right and answer again with one of them; if they are two different vendors, mark each with {\"name\": \"<name>\", \"website\": \"<site>\", \"distinct\": true}")
+    return [{"name": o["name"], "website": o["website"]} for o in out]
 TIERS = ("primary", "secondary", "watch")
 COMMON_WORDS = set("""junction anchor bridge beacon compass harbor harbour summit pivot signal bolt flow stream relay pulse spark atlas nimbus orbit vector vertex matrix nexus
     apex prism echo ember forge fusion gateway kernel lattice ledger lumen mosaic nova oasis pilot quartz radar ripple scout stack sprout thread tide trellis unity vault wave zenith
@@ -728,11 +813,15 @@ COMMON_WORDS = set("""junction anchor bridge beacon compass harbor harbour summi
     crown dawn dock edge fable flare flint gather glide grove halo ivy jade knot lantern leaf lift lime maple meadow mill mirror moss oak ocean olive paper pearl pine plain
     pool post quill rail range reed ridge river rock root rose rush sand shell silver slate snow spring star stone storm sun swan table tower union valley velvet violet willow wind""".split())
 
+# Built in because the container may have no system dictionary: weekdays, months and common nouns that are also product names.
+BUILTIN_ORDINARY = set("""monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december
+    notion slack asana box zoom teams square stripe linear figma miro airtable trello basecamp front gusto rippling brex ramp mercury plaid twilio segment mixpanel amplitude
+    loom canva dropbox drive meet calendar mail gmail office word excel outlook sheets docs forms pages keynote numbers paper ticket desk help support service cloud""".split())
 def ordinary_word(name):
     """True when a one-word name is also an ordinary English word (a ticket about a 'junction table' is not about the vendor Junction)."""
     w = name.strip()
     if not re.fullmatch(r"[A-Za-z]{3,}", w): return False
-    if w.lower() in COMMON_WORDS: return True
+    if w.lower() in COMMON_WORDS or w.lower() in BUILTIN_ORDINARY: return True
     for f in ("/usr/share/dict/words", "/usr/share/dict/american-english", "/usr/share/dict/british-english"):
         try:
             if w.lower() in {l.strip() for l in open(f, errors="ignore", encoding="utf-8") if l.strip().islower()}: return True      # lower-case entries only: proper names are capitalised in a word list
@@ -741,14 +830,16 @@ def ordinary_word(name):
 
 def p_comp_details(v, A):
     """Details per competitor, one competitor at a time or all together: what is given is merged onto what was stored; the rest keeps its default."""
-    if isinstance(v, str) and v.strip().lower() in YES: v = d_comp_details(A)
+    if isinstance(v, str) and v.strip().lower() in YES: v = {}      # yes keeps what is stored (and the proposal for a new competitor); it never resets details
     if not isinstance(v, dict): raise Bad("give a competitor's details as {\"<name>\": {\"aliases\": [...], \"competes_with\": [...], \"tier\": \"primary\", \"pillar\": \"<category>\", \"ordinary_word\": true}}")
     names = [c["name"] for c in A.get("competitors") or []]; prods = products(A); pills = {p["id"]: p for p in A.get("pillars") or []}
     base = d_comp_details(A); prev = A.get("competitor_details") or A.get("_prev_competitor_details") or {}; out = {}
     extra = [k for k in v if k not in names]
     if extra: raise Bad(f"{', '.join(extra)} is not in your competitor list; add it in the competitors question first")
     for n in names:
-        x = {**base[n], **(prev.get(n) or {}), **(v.get(n) or {})}
+        given = v.get(n) or {}
+        x = {**base[n], **(prev.get(n) or {}), **given}
+        pb = given.get("proposed_by") if given.get("proposed_by") in ("claude", "csm") else ("csm" if given else (prev.get(n) or {}).get("proposed_by") if (prev.get(n) or {}).get("proposed_by") in ("claude", "csm") else "claude")
         ordinary = x.get("ordinary_word"); ordinary = ordinary if isinstance(ordinary, bool) else (str(ordinary).strip().lower() in YES | {"true"} if ordinary is not None else None)
         al = [str(a).strip() for a in as_list(x.get("aliases")) if str(a).strip()]
         ex = [str(a).strip() for a in as_list(x.get("exact_case_aliases")) if str(a).strip()]
@@ -757,6 +848,8 @@ def p_comp_details(v, A):
         if ordinary is False: ex = [e for e in ex if e != n]
         if ordinary is not False: ex += [a for a in al if a != n and a not in ex and ordinary_word(a) and "ordinary_word" not in (v.get(n) or {})]      # a short form that is an ordinary word ("Beacon" for "Beacon Hill Systems") is matched with its capital letter only too
         al = [a for a in dict.fromkeys([n] + al) if a not in ex]
+        short = [a for a in al + ex if a != n and len(a) < 3]
+        if short: raise Bad(f"{n}: the alias {', '.join(repr(a) for a in short)} is shorter than 3 characters and would match unrelated text in tickets and calls. Give a longer form, or leave it out")
         cw = list(x.get("competes_with") or [])
         bad = [p for p in cw if p not in prods]
         if not cw: raise Bad(f"{n}: which of your products does it compete with? ({', '.join(prods)})")
@@ -764,7 +857,7 @@ def p_comp_details(v, A):
         if x.get("tier") not in TIERS: raise Bad(f"{n}: tier must be primary (comes up in most deals), secondary (some deals) or watch (keep an eye on it)")
         pid = x.get("pillar"); pid = pid if pid in pills else next((k for k, p in pills.items() if p["name"].lower() == str(pid).lower()), None)
         if not pid: raise Bad(f"{n}: the market category must be one of {', '.join(p['name'] for p in pills.values())}")
-        out[n] = {"aliases": al, "competes_with": cw, "tier": x["tier"], "pillar": pid, **({"exact_case_aliases": ex} if ex else {}), **({"ordinary_word": bool(ordinary)} if ordinary is not None else {})}
+        out[n] = {"aliases": al, "competes_with": cw, "tier": x["tier"], "pillar": pid, "proposed_by": pb, **({"exact_case_aliases": ex} if ex else {}), **({"ordinary_word": bool(ordinary)} if ordinary is not None else {})}
     return out
 def ordinary_names(A):
     """Competitor names that look like an ordinary word: shown with the competitor question so the CSM can confirm or say it is only a name."""
@@ -899,10 +992,14 @@ def p_spend(v, A):
     except (ValueError, IndexError): raise Bad("give a number of US dollars a month, for example 5 (0 means the model never runs)")
     if n < 0 or n > 1000: raise Bad("between 0 and 1000 US dollars a month")
     return n
+VAGUE_APPROVAL = {"the", "a", "an", "default", "defaults", "as", "usual", "ok", "okay", "sure", "please", "thanks", "thank", "you", "we", "have", "it", "is", "approved", "approval", "yes", "that", "one", "go", "ahead", "fine", "whatever", "decide", "i", "think", "so", "do", "does", "and", "to", "of", "my", "your", "our", "this", "they", "been", "has", "company", "data", "stored", "stores", "store", "kept", "keep"}
 def p_approval(v, A):
     s = str(v or "").strip().lower()
     if dont_know(s) or re.search(r"\b(unsure|do not know|don'?t know|not sure|no idea)\b", s): return "unknown"
-    if re.match(r"^(yes|y|approved|yes,? .*|we have|it is approved)\b", s) and not re.search(r"\b(not|no|n't|unsure|don'?t know)\b", s): return "yes"
+    if re.match(r"^(yes|y|approved|yes,? .*|we have|it is approved)\b", s) and not re.search(r"\b(not|no|n't|unsure|don'?t know)\b", s):
+        where = [w for w in re.findall(r"[a-z0-9']+", approval_storage(v).lower()) if w not in VAGUE_APPROVAL and len(w) >= 2]
+        if not where: raise Bad("that yes does not say where the data may be stored. This answer unlocks reading real customer data, so I need an explicit approval that names the place, for example 'yes, approved, stored in our EU tenant'. Ask again: has your company approved it, and where may it be stored? (Say no or I don't know if you are not sure)")
+        return "yes"
     if re.match(r"^(no|n|not yet|not approved|nope|no,? .*)\b", s) or "not approved" in s or "not yet" in s: return "no"
     raise Bad("answer yes (your company has approved it), no, or I don't know")
 def approval_storage(raw):
@@ -991,8 +1088,8 @@ def d_phrases(A):
     suites = A.get("bundling_suites") or []
     return ["built into the platform", "built in now", "comes with our suite", "native feature"] + [f"comes with {x}" for x in suites]
 def d_comp_details(A):
-    core = (A.get("core_product") or {}).get("name"); pills = A.get("pillars") or []
-    return {c["name"]: {"aliases": [c["name"]], "competes_with": [core] if core else [], "tier": "secondary", "pillar": pills[0]["id"] if pills else None} for c in A.get("competitors") or []}
+    core = (A.get("core_product") or {}).get("name"); pills = A.get("pillars") or []; prev = A.get("competitor_details") or A.get("_prev_competitor_details") or {}
+    return {c["name"]: {**{"aliases": [c["name"]], "competes_with": [core] if core else [], "tier": "secondary", "pillar": pills[0]["id"] if pills else None}, **(prev.get(c["name"]) or {})} for c in A.get("competitors") or []}
 def d_cards(A): return (baseline_market().get("brief") or {}).get("max_cards", 8)
 def d_spend(A): return (baseline_market().get("brief") or {}).get("monthly_spend_cap_usd", 5.0)
 def wordless(A):
@@ -1132,30 +1229,63 @@ def owners(A):
     if A.get("own_site"): out[A.get("company") or "own"] = ("own", A["own_site"])
     return out
 
+FAILED_NOTE = re.compile(r"could not (reach|check)")
+def failed_notes(notes): return any(FAILED_NOTE.search(n) for n in notes or [])
+def home_reachable(site_):
+    """True when the site's home page answers at all (any HTTP answer counts); used only to say why no feed was found."""
+    import urllib.request, urllib.error
+    try: urllib.request.urlopen(urllib.request.Request(site_, headers={"User-Agent": "setup-feed-check"}), timeout=8).close(); return True
+    except urllib.error.HTTPError: return True
+    except Exception: return False
 def discover_one(name, site_):
+    """(candidates, notes). A failure is never final: feed_candidates tries the site again the next time the feeds are shown."""
     fx = os.environ.get("SETUP_DISCOVER_FIXTURE")   # tests: a JSON file {site: [candidates]} instead of the network
     if fx:
         data = rj(fx, {}) or {}
-        return (data.get(site_) or [], [] if site_ in data else [f"could not reach {site_}; not added"])
-    try:
-        r = subprocess.run([sys.executable, str(ROOT / "apps/sentinel/discover_sources.py"), "--vendor", name, "--site", site_, "--json"],
-                           cwd=ROOT, capture_output=True, text=True, timeout=120)
-        d = json.loads(r.stdout or "{}")
-        return d.get("candidates") or [], d.get("notes") or []
-    except (subprocess.TimeoutExpired, ValueError, OSError) as e:
-        return [], [f"could not check {site_} ({type(e).__name__}); not added"]
+        if site_ not in data: return [], [f"could not reach {site_}; will try again the next time the feeds are shown"]
+        cands = data.get(site_) or []
+        return cands, [] if cands else [f"{site_} answers but no news feed was found on it (checked the home page and the usual feed and release-note paths); a press or newsroom page without a feed cannot be watched. Give its feed address if it has one"]
+    cands, notes = [], []
+    for attempt in range(2):      # one retry: a briefly unreachable site is not a dead one
+        try:
+            r = subprocess.run([sys.executable, str(ROOT / "apps/sentinel/discover_sources.py"), "--vendor", name, "--site", site_, "--json"],
+                               cwd=ROOT, capture_output=True, text=True, timeout=120)
+            d = json.loads(r.stdout or "{}"); cands, notes = d.get("candidates") or [], d.get("notes") or []
+        except (subprocess.TimeoutExpired, ValueError, OSError) as e:
+            cands, notes = [], [f"could not check {site_} ({type(e).__name__}); will try again the next time the feeds are shown"]
+        if cands or not failed_notes(notes): break
+    if not cands and not failed_notes(notes):
+        if home_reachable(site_): notes = notes + [f"{site_} answers but no news feed was found on it (checked the home page and the usual feed and release-note paths); a press or newsroom page without a feed cannot be watched. Give its feed address if it has one"]
+        else: notes = notes + [f"could not reach {site_}; will try again the next time the feeds are shown"]
+    return cands, notes
 
+QUIET_DAYS = 90
+def feed_age_days(newest, today_=None):
+    """Whole days from a feed's newest item (YYYY-MM-DD) to today (CSM_TODAY when set, else the real date); None when it has no usable date."""
+    from datetime import date as _date
+    try: d0 = _date.fromisoformat(str(newest)[:10])
+    except ValueError: return None
+    t = today_ or (_date.fromisoformat(os.environ["CSM_TODAY"]) if os.environ.get("CSM_TODAY") else _date.today())
+    return (t - d0).days
+def feed_view(c):
+    """One discovered feed as shown at the feeds question: newest-item age, and 'quiet, probably inactive' when older than 90 days."""
+    out = {k: c.get(k) for k in ("kind", "url", "dated", "newest", "sample")}
+    age = feed_age_days(c.get("newest"))
+    out["newest_age_days"] = age
+    out["status"] = "newest item date not available" if age is None else (f"quiet, probably inactive (newest item {age} days old)" if age > QUIET_DAYS else f"live (newest item {age} days old)")
+    return out
 def feed_state(A, c):
     """Why a competitor has no feed, in plain words: no website, could not check (offline or blocked), or nothing found on a site that did answer."""
     if not c.get("website"): return "no website given"
     notes = ((rj(DISC, {}) or {}).get(c["website"]) or {}).get("notes") or []
-    if any(re.search(r"could not (reach|check)", n) for n in notes): return "could not check (offline or the site did not answer)"
+    if failed_notes(notes): return "could not check (offline or the site did not answer)"
+    if any("answers but no news feed" in n for n in notes): return "its site answers but has no news feed I could find"
     if (rj(DISC, {}) or {}).get(c["website"]) is None: return "not checked yet"
     return "no feed found on its site"
 def feed_candidates(A, discover=True):
     """{owner: [candidates]} from the cache; with discover, check sites not yet checked (in parallel)."""
     cache = rj(DISC, {}) or {}; own = owners(A)
-    todo = [(n, s) for n, (_, s) in own.items() if s not in cache]
+    todo = [(n, s) for n, (_, s) in own.items() if s not in cache or failed_notes((cache[s] or {}).get("notes"))]      # a cached failure is retried, never final
     if discover and todo:
         with ThreadPoolExecutor(max_workers=8) as ex:
             for (n, s), (c, notes) in zip(todo, ex.map(lambda t: discover_one(*t), todo)): cache[s] = {"candidates": c, "notes": notes, "checked_at": now()}
@@ -1174,7 +1304,7 @@ def values(d=None):
     return out
 # Questions with a safe shipped default that are not asked: they are used as they are, listed in the summary, and any can be answered later with reopen.
 # (Testers measured 35 to 45 minutes for 40 questions; these three were the ones nobody had an opinion on.)
-DEFAULTED = ("brief_tone", "brief_spend", "brief_layout", "platform_phrases")
+DEFAULTED = ("brief_tone", "brief_layout", "platform_phrases")      # brief_spend is asked: a monthly cost nobody chose must not be a silent default
 ASKED = [q for q in QUESTIONS if q["id"] not in DEFAULTED]
 def pending(d=None):
     d = d or load(); return [q for q in ASKED if q["id"] not in d["answers"]]
@@ -1257,7 +1387,7 @@ def show(q, A):
         return {"thresholds": rows}
     if q["show"] == "feeds":
         cands = feed_candidates(A, discover=True); cache = rj(DISC, {}) or {}
-        return {"feeds": {n: {"role": r, "website": s, "found": [{k: c.get(k) for k in ("kind", "url", "dated", "newest", "sample")} for c in cands.get(n) or []],
+        return {"feeds": {n: {"role": r, "website": s, "found": [feed_view(c) for c in cands.get(n) or []],
                               "notes": (cache.get(s) or {}).get("notes") or []} for n, (r, s) in owners(A).items()},
                 "no_website": [c["name"] for c in A.get("competitors") or [] if not c.get("website")]}
     if q["show"] == "summary": return {"summary_markdown": summary_md(A)}
@@ -1318,7 +1448,7 @@ def cmd_status():
     print((f"Profile: {cfg().get('profile')} ({cfg().get('company')}); set-up applied on {st['applied_at']}" if st.get("applied_at") else
            f"Set-up in progress for {co or 'your company'} (this copy still runs the demo until you apply)" if d["answers"] else f"Profile: {cfg().get('profile')} ({cfg().get('company')}); set-up not started"))
     for sid, name, mins in STAGES:
-        qs = [q for q in QUESTIONS if q["stage"] == sid]; done = [q for q in qs if q["id"] in d["answers"]]
+        qs = [q for q in ASKED if q["stage"] == sid]; done = [q for q in qs if q["id"] in d["answers"]]      # only the questions that are asked (si.DEFAULTED are not)
         print(f"  {'[x]' if len(done) == len(qs) else '[ ]'} {sid}. {name}: {len(done)} of {len(qs)} answered (about {mins} min)")
     p = pending(d)
     print(f"Next: {p[0]['id']} - {p[0]['ask']}" if p else ("Next: python3 scripts/setup_interview.py apply" if (not st.get("applied_at") or st.get("dirty")) else "Done. Next: /start"))
@@ -1363,6 +1493,28 @@ def not_known(q, A, qid):
     if q["optional"]: return ([] if q["default"] is None else (q["default"](A) if q["default"] else [])), f"skipped {qid}."
     sys.exit(f"REJECTED: '{qid}' is one only you can answer: {q['ask'](A) if callable(q['ask']) else q['ask']} Nothing was stored.")
 
+def carry_competitor_details(d, A, new_list, note=None):
+    """The competitor list changed: keep the details (aliases, tier, category, competes_with, proposed_by) of competitors that remain, move them with a rename,
+    and ask competitor_details again only when a new name needs details."""
+    old_names = [c["name"] for c in (A.get("competitors") or A.get("_prev_competitors") or [])]; new_names = [c["name"] for c in new_list]
+    ans = d["answers"].get("competitor_details"); old_det = (ans or {}).get("value") or (d.get("previous") or {}).get("competitor_details") or {}
+    if not old_det or old_names == new_names and ans: return
+    kept = {}
+    for n, x in old_det.items():
+        n2 = RENAMES.get(n, n)
+        if n2 not in new_names: continue
+        x = dict(x)
+        if n2 != n: x["aliases"] = [n2 if a == n else a for a in x.get("aliases") or []]
+        kept[n2] = x
+    dropped = [n for n in old_det if RENAMES.get(n, n) not in new_names]
+    if note is not None:
+        if dropped: note.append(f"dropped the details of {', '.join(dropped)}; the details of {', '.join(kept) or 'no one else'} are kept")
+        if RENAMES: note.append("renamed " + ", ".join(f"{a} to {b}" for a, b in RENAMES.items()) + " with its details; if customers still say the old name, add it as an alias in competitor_details")
+    if all(n in kept for n in new_names): d["answers"]["competitor_details"] = {**(ans or {"raw": "kept from the earlier list", "at": now(), "flags": []}), "value": kept}
+    else:
+        d["answers"].pop("competitor_details", None); d.setdefault("previous", {})["competitor_details"] = kept
+        if note is not None: note.append("new competitor(s) " + ", ".join(n for n in new_names if n not in kept) + " need details (competitor_details, asked next); the details of the others are kept and a yes keeps them")
+
 def cmd_answer(args):
     if len(args) < 2: sys.exit("usage: setup_interview.py answer <id> <json-or-text>")
     qid, raw = args[0], " ".join(args[1:])
@@ -1379,7 +1531,7 @@ def cmd_answer(args):
         flags, v = [], None
         if qid == "segment" and isinstance(val, dict) and val.get("rule") == "top_n": note.append(f"that is the top {val['n']} by revenue: it needs a revenue column in your customer list. If you have none, give a list of accounts or a column rule instead")
     else:
-        if isinstance(v, str) and v.strip().lower() in YES and q["default"] is not None and qid not in YES_MEANS_YES:
+        if isinstance(v, str) and v.strip().lower() in YES and q["default"] is not None and qid not in YES_MEANS_YES + ("competitor_details",):
             dv = q["default"](A)
             if dv is None or (dv == "" and not q["optional"]): sys.exit(f"REJECTED: there is no default for '{qid}'; please answer it")
             v = "skip" if dv == "" else dv
@@ -1420,6 +1572,7 @@ def cmd_answer(args):
             note.append(f"I worked out the noun '{val['live_noun']}' for '{val['live_word']}' (used in lines such as '<noun> fell'). Ask the CSM if that is the word they use; if not, answer again as \"{val['live_word']}/<noun>\"")
         if qid == "company":
             if val != str(v).strip(): note.append(f"stored the name as '{val}': emoji and symbols are left out of customer copy, sign-offs and the brief. Tell me if the name should be different")
+    if qid == "competitors": carry_competitor_details(d, A, val, note)
     if not d["started"]: d["started"] = now()
     d["answers"][qid] = {"value": val, "raw": raw if len(raw) <= 20000 else raw[:20000], "at": now(), "flags": flags, **({"removed": removed} if flags and removed else {})}
     if qid == "ai_approval" and not dont_know(v) and (isinstance(v, str) or True):
@@ -1450,6 +1603,8 @@ def cmd_reopen(args):
     for i in ids:
         old = d["answers"].pop(i, None)
         if old is not None: d.setdefault("previous", {})[i] = old["value"]
+        if i == "competitors" and "competitor_details" in d["answers"]:      # keep every competitor's details while the list is reopened (carry_competitor_details moves them onto the new list)
+            d.setdefault("previous", {})["competitor_details"] = d["answers"]["competitor_details"]["value"]
         if i in ("competitors", "platforms", "publications", "own_site", "company") and "feeds" in d["answers"]: d["answers"].pop("feeds", None); reopened_feeds = True
     for i in ids: apply_auto(d, i)
     d["answers"].pop("confirm", None); wj(ANS, d)
@@ -1681,7 +1836,7 @@ def summary_md(A):
     for c in A.get("competitors") or []:
         x = det.get(c["name"]) or {}
         others = [a for a in x.get("aliases", []) if a != c["name"]]
-        L.append(f"- Competitor **{c['name']}** ({x.get('tier')}" + (f"; also heard as {', '.join(others)}" if others else "") + ("; also an ordinary word, so matched with its capital letter only" if (x.get("exact_case_aliases") or []) else "")
+        L.append(f"- Competitor **{c['name']}** ({x.get('tier')}" + (f"; also heard as {', '.join(others)}" if others else "") + (f"; details proposed by {x['proposed_by']}" if x.get("proposed_by") else "") + ("; also an ordinary word, so matched with its capital letter only" if (x.get("exact_case_aliases") or []) else "")
                  + f"; competes with {', '.join(x.get('competes_with') or [])}): "
                  + (f"{len(feeds_[c['name']])} feed(s)" if feeds_.get(c["name"]) else f"{feed_state(A, c)}, so the brief does not watch it until a feed is added"))
     L += [f"- Platforms: {', '.join(p['name'] for p in A.get('platforms') or []) or 'none'}; publications: {', '.join(p['name'] for p in A.get('publications') or []) or 'none'}; your own feed: {'yes' if feeds_.get(A.get('company')) else 'none'}",
