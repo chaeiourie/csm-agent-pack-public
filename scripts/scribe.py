@@ -4,6 +4,7 @@
 Usage: python3 scripts/scribe.py            build today's writes, park or list them, write the digest
        python3 scripts/scribe.py --weekly   the same for the weekly plan: its digest goes to outbox/slack/<date>/digest.weekly.md and the daily
                                             digest.md is never rewritten (CSM_RUN=weekly does the same; without either the run is the daily)
+       python3 scripts/scribe.py --done <key> [--record-id <id>]   the systems-scribe marks one connector write done, after the call succeeded
        python3 scripts/scribe.py --dry      print what would happen; change nothing
        python3 scripts/scribe.py --plan     how many writes of each kind today's run intends, the write limit, and the smallest
                                             limit that would let a first run on this portfolio through; writes nothing
@@ -14,7 +15,11 @@ For every open action: one Gainsight timeline entry; a CTA when severity is high
 score when the band moved (one band per run at most). For every new high-severity action: one Slack alert.
 One daily digest. Drafts with a passing verdict are filed; held scale messages are listed with the
 gatekeeper's flags. Each write has an idempotency key <account>:<trigger>:<iso week>:<kind>; a key already
-in state/scribe_writes.jsonl is skipped, so a second run adds nothing.
+done in state/scribe_writes.jsonl is skipped, so a second run adds nothing. WI-16 (UAT EC D/I: a crashed rerun wrote 44 rows for 22 keys,
+four concurrent runs 180 rows for 48 keys): each key is logged "pending" before anything is parked and "done" after; a parked write left
+pending by a crash is re-parked idempotently (a shadow line whose key is already in state/shadow/ is not written twice); a connector write
+stays pending until the agent marks it done with --done, and a rerun never lists a pending one again; the whole run holds an exclusive
+lock (state/scribe.lock), so a second run at the same time stops.
 
 Where a write goes depends on config/permissions.json:
   shadow -> state/shadow/<today>.jsonl      outbox -> outbox/<kind>/<today>/      deny -> not written, reported
@@ -23,7 +28,7 @@ In the dummy profile nothing is ever listed as a connector call: fictional data 
 More system-of-record writes than the limit (the lower of writes.max_per_run in config/company.json and limits.writes_per_run in
 config/permissions.json, which only the owner edits) and nothing is written: FLOOD. --plan says what limit a first run needs.
 """
-import json, re, sys
+import fcntl, json, re, sys
 from datetime import date, timedelta
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_jsonl, accounts
@@ -42,6 +47,43 @@ def cta_tasks(pb):
     return [l for l in (pb or {}).get("sections", {}).get("Internal tasks", "").splitlines() if l and not l.startswith(NOTE_GUIDE)]
 
 def iso_week(d): y, w, _ = d.isocalendar(); return f"{y}-W{w:02d}"
+
+def write_states():
+    """The latest status of every key in state/scribe_writes.jsonl: 'pending' or 'done' (rows from before WI-16 carry no status: done)."""
+    out = {}
+    for r in read_jsonl("state/scribe_writes.jsonl"):
+        if isinstance(r, dict) and r.get("key"): out[r["key"]] = r.get("status", "done")
+    return out
+
+LOCK = None
+def take_lock():
+    """An exclusive lock for the whole run (released when the process ends), or a STOP when another scribe run holds it."""
+    global LOCK
+    (ROOT / "state").mkdir(exist_ok=True)
+    LOCK = open(ROOT / "state/scribe.lock", "a+", encoding="utf-8")
+    try: fcntl.flock(LOCK.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError: sys.exit("STOP: another scribe run is in progress in this folder (state/scribe.lock is held). Nothing was written; run it again when that one has finished.")
+
+def log_writes(rows, status, day):
+    with (ROOT / "state/scribe_writes.jsonl").open("a", encoding="utf-8") as f:
+        for x in rows: f.write(json.dumps({"key": x["key"], "at": day, "capability": x["capability"], "mode": x.get("effective_mode", x.get("mode")), "record_id": x.get("record_id"), "status": status}) + "\n")
+        f.flush()
+
+def shadow_keys():
+    keys = set()
+    for p in sorted((ROOT / "state/shadow").glob("*.jsonl")) if (ROOT / "state/shadow").is_dir() else []:
+        for r in read_jsonl(p.relative_to(ROOT).as_posix()):
+            if isinstance(r, dict) and r.get("key"): keys.add(r["key"])
+    return keys
+
+def mark_done(argv, day):
+    i = argv.index("--done"); key = argv[i + 1] if i + 1 < len(argv) else ""
+    rid = argv[argv.index("--record-id") + 1] if "--record-id" in argv and argv.index("--record-id") + 1 < len(argv) else None
+    st = write_states()
+    if st.get(key) != "pending": sys.exit(f"REFUSED: {key or '(no key)'} is not a pending write in state/scribe_writes.jsonl ({st.get(key) or 'unknown'}). Nothing changed.")
+    rows = [r for r in read_jsonl("state/scribe_writes.jsonl") if r.get("key") == key]
+    log_writes([{**rows[-1], "record_id": rid, "effective_mode": rows[-1].get("mode")}], "done", day)
+    print(f"done: {key}" + (f" (record {rid})" if rid else "")); return 0
 def due_from(play, now):
     pb = check_playbooks.load(play) if play else None
     m = re.search(r"due in (\d+) days?", (pb or {}).get("sections", {}).get("Internal tasks", ""))
@@ -55,11 +97,14 @@ def build(cfg, now, perms, first_run=False):
     day = now.isoformat(); w = cfg["writes"]; tag = w["ai_tag"]; caps = perms["capabilities"]; accs = accounts()
     queue = load_json("actions/queue.json")
     if not queue or queue.get("date") != day: raise SystemExit(f"STOP: actions/queue.json is missing or not for {day}. Run python3 scripts/rank_actions.py first.")
-    done = set() if first_run else {r["key"] for r in read_jsonl("state/scribe_writes.jsonl")}
-    writes, skipped = [], 0
+    wstate = {} if first_run else write_states()
+    done = {k for k, v in wstate.items() if v == "done"}
+    writes, skipped, pending_calls = [], 0, []
     def want(key, capability, kind, account_id, payload):
         nonlocal skipped
         if key in done: skipped += 1; return
+        if wstate.get(key) == "pending" and caps.get(capability, "deny") == "auto" and cfg.get("profile") != "dummy" and perms.get("profile") != "dummy":
+            skipped += 1; pending_calls.append(key); return          # a connector write an earlier run listed: never listed twice
         writes.append({"key": key, "capability": capability, "mode": caps.get(capability, "deny"), "kind": kind, "account_id": account_id, "date": day, "payload": payload})
     week = iso_week(now)
     hl_ = load_json(f"state/health/{day}.json") or {}
@@ -88,7 +133,10 @@ def build(cfg, now, perms, first_run=False):
                   "due_date": due_from(a["play"], now), "playbook": a["play"], "tasks": cta_tasks(pb), "reason": a["summary"]})
             if alert_worthy(a, red_ids):      # one digest carries the rest; a separate alert only for a Red account or new exit language (WI-23)
               want(f"alert:{a['account_id']}:{a['trigger_id']}:{week}", "slack.post_alert_channel", "slack_alert", a["account_id"], {"text": alert_text(a, accs[a["account_id"]]), "action_id": a["action_id"]})
-    risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts", {}); last = {} if first_run else load_json("state/scribe_state.json", {}) or {}; notes = []
+    risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts", {}); notes = []
+    if pending_calls: notes_pending = [f"{len(pending_calls)} connector write(s) an earlier run listed are still pending (not listed again): check each in the system; if it was written, mark it with python3 scripts/scribe.py --done <key>. First: {pending_calls[0]}"]
+    else: notes_pending = []
+    last = {} if first_run else load_json("state/scribe_state.json", {}) or {}
     for aid, r in risk.items():
         prev = last.get(aid, {}).get("band", "green")
         if r["band"] == prev: continue
@@ -97,6 +145,7 @@ def build(cfg, now, perms, first_run=False):
         if to != r["band"]: notes.append(f"{r['account_name']}: computed band {r['band']} is more than one band from {prev}; writing {to} only. Large move, CSM to confirm.")
         want(f"{aid}:band:{day}", "gainsight.write.ai_fields", "ai_fields", aid,
              {"fields": {w["allowed_fields"]["ai_risk_band"]: to, w["allowed_fields"]["ai_risk_score"]: r["score"], w["allowed_fields"]["ai_last_signal"]: day}, "previous_band": prev, "computed_band": r["band"]})
+    notes = notes_pending + notes
     return queue, writes, skipped, notes, risk
 
 NOTE_KINDS = ("note", "call", "handover")      # a new contact is a contact record, not a timeline entry
@@ -480,6 +529,8 @@ def plan_report(cfg, now, perms, writes, skipped, cap):
 def main():
     global RUN
     dry = "--dry" in sys.argv; cfg, now = company(), today(); day = now.isoformat(); perms = load_json("config/permissions.json"); RUN = run_mode(day)
+    if "--done" in sys.argv:
+        import common; common.stop_if_killed("Nothing written"); take_lock(); return mark_done(sys.argv, day)
     import common; common.stop_if_killed("Nothing written")      # the shared kill-switch check (WI-15)
     if "--dry" not in sys.argv and "--plan" not in sys.argv:      # the run is not finished until what it used is written down
         import run_tracker
@@ -492,12 +543,14 @@ def main():
             sys.exit(f"STOP: nothing is recorded in state/run_costs.jsonl for {day} with a real figure (a row of 0 tokens does not count), so today's run is not finished and nothing was written.\n"
                      "  The SubagentStop hook records each agent call; if hooks are not active in this session, record by hand: python3 scripts/run_cost.py record --agent <name> --model <model> --tokens <n> --seconds <s> [--accounts <k>]\n"
                      "  (use the figures each call reported; a row of 0 tokens is flagged and does not unlock this step; if no figure exists at all: record --agent <name> --unmeasured --reason '<why>'). Then run python3 scripts/scribe.py again.")
-    queue, writes, skipped, notes, risk = build(cfg, now, perms); dummy = cfg.get("profile") == "dummy" or perms.get("profile") == "dummy"
     real_data = cfg.get("profile") != "dummy"      # the heartbeat gate follows the data, not the permissions profile: after /setup, permissions.json could still say dummy (UAT EC Top 2)
     if real_data and "--dry" not in sys.argv and "--plan" not in sys.argv:      # a real run writes only while a guard hook has shown it is alive (scripts/guard_proof.py)
         import guard_proof
         why = guard_proof.problem()
         if why: sys.exit(guard_proof.stop_message(why))
+    if "--dry" not in sys.argv and "--plan" not in sys.argv:
+        take_lock()                                       # held to the end of the run, before the write log is read: a second run at the same time stops (WI-16)
+    queue, writes, skipped, notes, risk = build(cfg, now, perms); dummy = cfg.get("profile") == "dummy" or perms.get("profile") == "dummy"
     cap = min(cfg["writes"]["max_per_run"], perms["limits"]["writes_per_run"])
     records = [x for x in writes if is_record(x)]      # the limit is on system-of-record writes
     if "--plan" in sys.argv: return plan_report(cfg, now, perms, writes, skipped, cap)
@@ -546,9 +599,13 @@ def main():
                            c["email_drafts"] + (sum(s["file_it"] for s in drafts) if email_mode == "outbox" else 0), c["writes_rehearsed"] + len(shadow_lines), dummy)))
         print("\n".join(run_lines())); return 0
     print("\n".join(run_lines()))
+    logged = [x for x in writes if x["effective_mode"] != "deny"]
+    log_writes(logged, "pending", day)                    # before anything is parked: a crash from here on leaves keys pending, never unlogged
     if shadow_lines:
+        seen = shadow_keys()                              # a pending key re-parked after a crash is not written twice
         with (ROOT / "state/shadow").mkdir(parents=True, exist_ok=True) or (ROOT / f"state/shadow/{day}.jsonl").open("a", encoding="utf-8") as f:
-            for x in shadow_lines: f.write(json.dumps({k: x[k] for k in ("key", "capability", "kind", "account_id", "date", "payload")}) + "\n")
+            for x in shadow_lines:
+                if x["key"] not in seen: f.write(json.dumps({k: x[k] for k in ("key", "capability", "kind", "account_id", "date", "payload")}) + "\n")
     sl = ROOT / f"outbox/slack/{day}"; sl.mkdir(parents=True, exist_ok=True)
     for x in writes:
         if x["kind"] == "slack_alert" and x["effective_mode"] == "outbox": (sl / f"alert-{x['payload']['action_id']}.md").write_text(slack_escape(x["payload"]["text"]) + "\n", encoding="utf-8")
@@ -559,9 +616,11 @@ def main():
     import deliver; c = deliver.counts(day)      # the digest ends with what is parked for the day, counted from the files just written
     digest = make_digest((c["slack_alerts"], c["email_drafts"], c["writes_rehearsed"], dummy))
     write_digest(sl, digest)
-    with (ROOT / "state/scribe_writes.jsonl").open("a", encoding="utf-8") as f:
-        for x in writes:
-            if x["effective_mode"] != "deny": f.write(json.dumps({"key": x["key"], "at": day, "capability": x["capability"], "mode": x["effective_mode"], "record_id": None}) + "\n")
+    log_writes([x for x in logged if x["effective_mode"] != "auto"], "done", day)      # parked writes are done; a connector write is done when the agent says so (--done)
+    now_done = {x["key"] for x in logged if x["effective_mode"] != "auto"}; sk = shadow_keys()
+    stale = [r for r in read_jsonl("state/scribe_writes.jsonl") if r.get("status") == "pending" and r.get("mode") == "shadow" and r["key"] in sk and r["key"] not in now_done]
+    left = {r["key"]: r for r in stale if write_states().get(r["key"]) == "pending"}
+    log_writes([{**r, "effective_mode": "shadow"} for r in left.values()], "done", day)      # pending from a crashed run but already in the shadow file: done
     stamp_seen(queue, day)
     st = load_json("state/scribe_state.json", {}) or {}
     for x in writes:

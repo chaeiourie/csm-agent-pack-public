@@ -97,7 +97,7 @@ python3 scripts/setup_interview.py greet | choose | status | next | answer <id> 
 python3 scripts/research_market.py prompt [--product "<line>"] [--site <url>] [--out <file>] | check [<file>] | show [<file>]   set-up stage c: what to research for competitors, aliases and feeds, validate the proposal file (sources, aliases), show it to confirm one by one; proposal only, stores nothing
 python3 scripts/optional_fields.py [inbox] [--md|--json]   optional data fields your exports lack: where each could come from, which checks it would switch on (read-only, never required)
 python3 scripts/setup_guide.py [--check]   docs/SETUP_GUIDE.md, generated from the interview, the data contract and the settings code
-python3 scripts/confirm_csm_email.py [address] [--code <c>]   the CSM's own address for the guard; a person's, with a one-time code (agents cannot write config/csm_identity.json)
+python3 scripts/confirm_csm_email.py [address] [--code <c>]   the CSM's own address for the guard; a person's, with a one-time code (agents cannot write config/csm_identity.json); a customer contact's address or a customer's domain is refused
 python3 scripts/connector_lines.py <server|mcp__server__tool|--stack n>   the exact lines a person pastes into config/permissions.json so the guard lets a connector's read tools run (default deny); prints only, writes nothing
 python3 scripts/confirm_recipients.py propose|status [<account>] | confirm <account> | revoke <account>   the recipients the CSM confirmed for ONE account (state/confirmed_recipients.json); contacts in the exports are only proposed, a person confirms at a terminal; send check P8 holds a draft to anyone else; no contact data in the exports means P8 is not applicable
 python3 scripts/held_help.py [<draft.md>]   read-only: for each draft that was held or not filed, the check's own words, what the CSM can add, and the command to re-run
@@ -120,7 +120,8 @@ python3 scripts/prep_check.py <drafts/<day>/<id>.prep.md>   the prep sheet is at
 python3 scripts/draft_checks.py <draft.md> ; write_verdict.py ; send_checks.py ; write_review.py
 python3 scripts/prepare_account.py --account <id or name> [--refresh]   one account ready for a draft without a full scan: ingest and metrics when it is not on file yet, then its fact sheet (no model)
 python3 scripts/ready_view.py [--account <id>] [--day <date>]   one readable page per draft in drafts/<day>/ready/ (to, subject, body, what to check, the verdict in plain words; INTERNAL banner on notes) and an index; write_verdict.py rebuilds a draft's page
-python3 scripts/scribe.py [--dry | --plan | --weekly]  park outward writes; write the digest; --plan shows write counts against the limit
+python3 scripts/scribe.py [--dry | --plan | --weekly]  park outward writes; write the digest; --plan shows write counts against the limit; one run at a time (state/scribe.lock); each connector write is logged pending and never listed again
+python3 scripts/scribe.py --done <key> [--record-id <id>]   the systems-scribe marks one connector write done after the call succeeded
 python3 scripts/summarise_signals.py <file>   counts for a summary (never count yourself)
 python3 scripts/brief_match.py [--by-vendor]  this week's brief joined to the portfolio; says which cards relate to no account; writes state/brief/<date>.match.json
 python3 scripts/validate.py <file>         check a signals file (--require-model: every reviewed row must carry "model"; the daily scan uses it)

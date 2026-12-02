@@ -41,6 +41,8 @@ If state/KILL_SWITCH exists, stop and say so.
    - slack_alert, slack_digest: post the text to the alert channel only.
    - timeline, cta, ai_fields: write through the verified Gainsight tool,
      exactly the payload. Never the human health score.
+   After each call that succeeded, run python3 scripts/scribe.py --done <its key> [--record-id <id>].
+   A key you did not mark stays pending, and no later run lists it again: never retry it on your own.
    - a released scale send: only when the gatekeeper's review for that
      request is recorded as "release". Send exactly the send request, to
      its one recipient. The guard hook checks the signed release, the send

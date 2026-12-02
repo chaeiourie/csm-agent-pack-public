@@ -11,8 +11,25 @@ config/company.json csm.email (what drafts and the digest show) is not trusted b
 """
 import json, re, sys
 from datetime import datetime, timezone
-from common import ROOT, company
+from common import ROOT, company, accounts
 import person_gate
+
+FREE_MAIL = {"gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com", "yahoo.com", "icloud.com", "me.com", "proton.me", "protonmail.com", "aol.com", "gmx.com"}
+
+def customer_match(addr):
+    """Why `addr` belongs to a customer (a contact on any account, or a customer's own email domain), or None. WI-16 (UAT EC Top 4): a contact's
+    address was confirmed as the CSM's own, after which calendar invites to that customer passed as self-holds (Never rule 3)."""
+    a = addr.strip().lower(); dom = a.split("@")[-1]
+    for aid, acc in (accounts() or {}).items():
+        for c in acc.get("contacts") or []:
+            e = str(c.get("email") or "").strip().lower()
+            if e == a: return f"it is the address of a contact at {acc.get('name') or aid}"
+            if e and e.split("@")[-1] == dom and dom not in FREE_MAIL: return f"its domain {dom} is the email domain of {acc.get('name') or aid}'s contacts"
+        for k in ("domain", "website", "email_domain"):
+            v = str(acc.get(k) or "").lower()
+            v = v.split("//")[-1].split("/")[0].removeprefix("www.")
+            if v and (dom == v or dom.endswith("." + v)): return f"its domain {dom} is {acc.get('name') or aid}'s own domain"
+    return None
 
 EMAIL = re.compile(r"^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
 
@@ -22,6 +39,8 @@ def main():
     addr = (args[0] if args else str(((company() or {}).get("csm") or {}).get("email") or "")).strip()
     if not addr: sys.exit("No address given and none saved by set-up. Run: python3 scripts/confirm_csm_email.py you@yourcompany.com")
     if not EMAIL.match(addr): sys.exit(f"{addr!r} does not look like an email address; nothing changed")
+    why = customer_match(addr)
+    if why: sys.exit(f"REFUSED: {addr} cannot be your own address: {why}. Calendar invites to it would pass as your own holds. Nothing changed.")
     print(f"The safety guard will treat {addr} as your own address: calendar holds with only this attendee are yours, and it is never counted as a customer.")
     person_gate.require(f"confirm_csm_email:{addr.lower()}", f"confirming {addr} as your own address", f"python3 scripts/confirm_csm_email.py {addr}", code)
     p = ROOT / "config/csm_identity.json"
