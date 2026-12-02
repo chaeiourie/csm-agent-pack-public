@@ -538,11 +538,11 @@ check("--add after confirmation appends the vendor and the validated feed, and t
 # press / newsroom pages and --add of a URL not found in the run, against a local server
 import http.server, threading, functools
 PR = TMP / "press-site"; (PR / "newsroom").mkdir(parents=True); (PR / "press").mkdir(); (PR / "media").mkdir(); (PR / "extra").mkdir()
-(PR / "index.html").write_text("<html><body>home</body></html>")
-(PR / "newsroom" / "index.html").write_text("<html><body><ul><li><a href='/newsroom/a'>Acme launches Widget</a> <time datetime='2026-10-02'>2 Oct 2026</time></li><li><a href='/newsroom/b'>Acme raises round</a> <time datetime='2026-09-11'>11 Sep 2026</time></li></ul></body></html>")
-(PR / "press" / "index.html").write_text("<html><body><h1>Press</h1><p>Contact us for press.</p></body></html>")
-(PR / "media" / "rss").write_text("<?xml version='1.0'?><rss version='2.0'><channel><title>m</title><item><title>Media item</title><link>http://x/m1</link><pubDate>Mon, 05 Oct 2026 10:00:00 GMT</pubDate></item></channel></rss>")
-(PR / "extra" / "feed.xml").write_text("<?xml version='1.0'?><rss version='2.0'><channel><title>e</title><item><title>Extra</title><link>http://x/e1</link><pubDate>Mon, 05 Oct 2026 10:00:00 GMT</pubDate></item></channel></rss>")
+(PR / "index.html").write_text("<html><body>home</body></html>", encoding="utf-8")
+(PR / "newsroom" / "index.html").write_text("<html><body><ul><li><a href='/newsroom/a'>Acme launches Widget</a> <time datetime='2026-10-02'>2 Oct 2026</time></li><li><a href='/newsroom/b'>Acme raises round</a> <time datetime='2026-09-11'>11 Sep 2026</time></li></ul></body></html>", encoding="utf-8")
+(PR / "press" / "index.html").write_text("<html><body><h1>Press</h1><p>Contact us for press.</p></body></html>", encoding="utf-8")
+(PR / "media" / "rss").write_text("<?xml version='1.0'?><rss version='2.0'><channel><title>m</title><item><title>Media item</title><link>http://x/m1</link><pubDate>Mon, 05 Oct 2026 10:00:00 GMT</pubDate></item></channel></rss>", encoding="utf-8")
+(PR / "extra" / "feed.xml").write_text("<?xml version='1.0'?><rss version='2.0'><channel><title>e</title><item><title>Extra</title><link>http://x/e1</link><pubDate>Mon, 05 Oct 2026 10:00:00 GMT</pubDate></item></channel></rss>", encoding="utf-8")
 class _Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
     def guess_type(self, path): return "text/xml" if path.endswith("/rss") else super().guess_type(path)
