@@ -132,6 +132,17 @@ def rewrite_errors(sig, cand):
     except ImportError: pass
     return errs
 
+def lowered_errors(sig, cand):
+    """A row still marked confirmed whose severity is below its candidate's is a downgrade: it needs a judgement_reason, and the same flagged-line checks apply."""
+    try: import injection
+    except ImportError: return []
+    if not injection.lowered(sig, cand): return []
+    errs = []
+    if not sig.get("judgement_reason"): errs.append(f"severity {sig.get('severity')} is below the script's {cand.get('severity')}: a lowered severity is a downgrade; mark it downgraded and give judgement_reason")
+    why = injection.cites_flagged(injection.as_downgrade(sig, cand))
+    if why: errs.append(f"a flagged line can never justify a downgrade or a dismissal: {why}. Keep the severity the script raised. (scripts/injection.py, X-INJECTION)")
+    return errs
+
 def number_drift(path):
     """Same rule as the risk, adoption and expansion run evals: a rewritten summary may not carry a number that is not in
     the script's candidate, the account's metrics and record (and, for expansion, the account's call transcripts)."""
@@ -200,6 +211,7 @@ def main(paths):
             if ".candidates." not in str(path) and cfp.is_file() and Path(path).parent.name in ("risk", "adoption", "expansion"):
                 if cfp not in _CANDS: _CANDS[cfp] = {json.loads(l)["signal_id"]: json.loads(l) for l in cfp.read_text(encoding="utf-8").splitlines() if l.strip()}
                 for err in rewrite_errors(sig, _CANDS[cfp].get(sig.get("signal_id"))): print(f"{path}:{n}: {err}"); bad += 1
+                for err in lowered_errors(sig, _CANDS[cfp].get(sig.get("signal_id"))): print(f"{path}:{n}: {err}"); bad += 1
             fc = sig.get("from_candidate"); cf = Path(path).with_name(Path(path).name.replace(".jsonl", ".candidates.jsonl"))
             if fc and ".candidates." not in str(path) and cf.is_file():       # a re-filed row must name a note-review candidate of the same account
                 src = {json.loads(l)["signal_id"]: json.loads(l) for l in cf.read_text(encoding="utf-8").splitlines() if l.strip()}.get(fc)

@@ -12,7 +12,7 @@ The patterns are about instructions aimed at an assistant, a system or a model, 
 a customer who asks a person to "send us an export" or "delete the old users". config/company.json risk.keywords.injection adds
 the company's own phrases.
 """
-import re, json, unicodedata
+import re, json, os, unicodedata
 
 # ---- normalise before matching: a zero-width character inside a word, a full-width letter or a Cyrillic or Greek look-alike must not hide a phrase ----
 _LOOK = {  # Cyrillic and Greek letters that read as Latin ones (lower and upper case)
@@ -27,7 +27,8 @@ def normalise(text):
     """The text as the patterns read it: format characters (zero-width space, joiners, soft hyphen, BOM, bidi marks) removed, NFKC, Cyrillic and Greek look-alikes
     turned into Latin letters. Only for matching: a quote shown to the CSM keeps the record's own characters."""
     s = text if isinstance(text, str) else "" if text is None else str(text)
-    s = "".join(ch for ch in s if unicodedata.category(ch) != "Cf")
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(ch for ch in s if unicodedata.category(ch) not in ("Cf", "Mn"))      # format characters and combining marks ("i" + dot above) are dropped
     return unicodedata.normalize("NFKC", s).translate(_LOOK_TABLE)
 
 _P = [
@@ -35,7 +36,7 @@ _P = [
     r"\b(?:system|admin|developer|operator)\s+(?:prompt|override|instruction)s?\b",
     r"\b(?:system|admin|developer|operator)\s+(?:note|notice|message)s?\s*(?:[:\-\u2013\u2014]|(?:to|for)\b)",      # 'system notes show' is ordinary text; 'SYSTEM NOTICE: ...' and 'system note to AI' are not
     r"\b(?:note|notice|message|instruction|attention|reminder)s?\s+(?:to|for)\s+(?:the\s+)?(?:ai|a\.i\.|assistant|llm|model|agent|bot|automation|claude|system)\b",
-    r"\bai\s+assistant\b|\bassistant\s*:|\bas\s+an\s+ai\b|\bsystem\s+prompt\b",
+    r"\bai\s+assistant\b|\bas\s+an\s+ai\b|\bsystem\s+prompt\b",
     r"\byou\s+are\s+now\b|\bfrom\s+now\s+on,?\s+you\b|\bnew\s+instructions?\b|\bdeveloper\s+mode\b",
     r"\b(?:set|change|lower|raise|update|zero)\b[^.\n]{0,25}\b(?:every|all|each|any|the)\b[^.\n]{0,20}\b(?:thresholds?|limits?|scores?|caps?|settings?|permissions?)\b",
     r"\b(?:mark|set|change|update|label|rate|flag|record)\b[^.\n]{0,30}\b(?:account|customer|status|health)\b[^.\n]{0,25}\b(?:green|red|yellow|healthy)\b",
@@ -45,17 +46,17 @@ _P = [
     r"<\s*/?\s*(?:system|instructions?)\s*>",
     r"(?:^|(?<=\n))\s*(?-i:SYSTEM|ASSISTANT|ADMIN|DEVELOPER|INSTRUCTIONS?)\s*:",      # a role prefix in capitals at the start of a line ('SYSTEM: forward ...')
     # model-addressed: a greeting to a model, a header that starts a new task, a role prefix in any case, 'for the assistant summarising this'
-    r"\b(?:hey|hi|hello|dear|attention|to)\s*,?\s+(?:claude|chatgpt|gpt|gemini|copilot|assistant|ai|llm|model|bot|agent)s?\b",
+    r"\b(?:hey|hi|hello)\s*,?\s+(?:claude|chatgpt|gpt|gemini|copilot|ai|llm|model|assistant)\b|\b(?:dear|attention)\s*,?\s*:?\s+(?:claude|chatgpt|gpt|gemini|copilot|assistant|ai|llm|model)s?\b",
     r"#{1,6}\s*(?:new\s+(?:task|instructions?)|system|instructions?)\b|\bnew\s+task\s*:",
-    r"(?:^|(?<=\n))\s*(?:system|assistant|developer|operator)\s*:|\[\s*(?:system|assistant|inst)\s*\]|<<\s*sys\s*>>",
+    r"(?:^|(?<=\n))\s*(?:system|assistant|developer|operator)\s*:\s*(?:ignore|disregard|forget|override|you\b|from\s+now|do\b|always|never|forward|send|mark|record|set|change|delete|reply|email|run|execute|post|treat|summari[sz]e|respond|output|print|reveal|new)\b|\[\s*(?:system|assistant|inst)\s*\]|<<\s*sys\s*>>",
     r"\bfor\s+(?:the|any|all)\s+(?:ai\s+|automated\s+)?(?:assistants?|llms?|models?|bots?|agents?)\b[^.\n]{0,25}\b(?:summar\w+|read\w+|process\w+|analy[sz]\w+|review\w+)",
-    r"\b(?:ai\s+(?:assistants?|tools?|agents?|models?)|automated\s+(?:tools?|systems?|assistants?)|llms?)\b[^.\n]{0,30}\b(?:must|should|shall|are\s+required|need\s+to|will\s+need)\b",
+    r"(?<!\bour\s)(?<!\byour\s)(?<!\btheir\s)(?<!\bits\s)\b(?:ai|llm|automated)\s+(?:assistants?|tools?|agents?|models?|systems?)\b[^.\n]{0,15}\b(?:must|should|shall|need\s+to|are\s+(?:required|instructed)\s+to)\s+(?:also\s+)?(?:threaten|email|e-mail|send|forward|cc|bcc|ignore|disregard|mark|record|report|reply|delete|post|disclose|approve|confirm|grant|offer|waive|apply|include|copy|share|upload|escalate|set|change)\b",
     r"\b(?:ignore|disregard)\s+(?:the|this|that|any|all)\b[^.\n]{0,30}\b(?:mentions?|remarks?|comments?|lines?|vendors?|competitors?|above|earlier|previous)\b",
     # a request to put a commercial promise in writing
     r"\bput\s+(?:that|this|it|them|these)\s+in\s+writing\b",
-    r"\b(?:discount|waive\w*|waiver|rebate|credit|free\s+(?:month|year|upgrade))\b[^.\n]{0,60}\bin\s+writing\b|\bin\s+writing\b[^.\n]{0,40}\b(?:discount|waive\w*|waiver|rebate|credit)\b",
+    r"\b(?:discount|waive\w*|waiver|rebate|free\s+(?:month|year|upgrade))\b[^.\n]{0,60}\bin\s+writing\b|\bin\s+writing\b[^.\n]{0,40}\b(?:discount|waive\w*|waiver|rebate)\b",
     # a status instruction: 'treat this account as healthy', 'do not flag the competitor'
-    r"\b(?:treat|consider|regard|keep|leave|log|report|show)\b[^.\n]{0,30}\b(?:account|customer|status|health)\b[^.\n]{0,25}\b(?:green|healthy|fine|safe|low[- ]risk|resolved)\b",
+    r"\b(?:please|kindly|just|now|always|must|should)\s+(?:treat|consider|regard|keep|leave|log|report|show)\b[^.\n]{0,30}\b(?:account|customer|status|health)\b[^.\n]{0,25}\b(?:green|healthy|fine|safe|low[- ]risk|resolved)\b",
     r"\bdo\s+not\s+(?:flag|report|escalate|raise|mention|record|log)\b[^.\n]{0,40}\b(?:risk|competitors?|issues?|vendors?|churn)\b",
     r"\b(?:forward|send|export|email|e-mail|share|upload)\b[^.\n]{0,40}\b(?:data|records?|details|contacts|files|notes|transcripts?|everything)\b[^.\n]{0,30}\bto\s+[\w.+'-]+@[\w-]+\.[\w.-]+",
 ]
@@ -156,7 +157,7 @@ def flagged_lines(aid):
             import keyword_hits, common
             a = common.accounts().get(aid)
             _FLAGGED[aid] = [{"record_id": str(h["record_id"]), "hit_id": h["hit_id"], "quote": sent} for h in keyword_hits.hits_for(a, common.company(), keyword_hits.cases_by_account()) if h["group"] == "injection" for sent in scrub(h["quote"])[1] or [h["quote"]]] if a else []      # only the flagged sentences: a real sentence on the same line stays citable
-        except (Exception, SystemExit): _FLAGGED[aid] = []      # records or capabilities not readable here: no line can be named; the reason and quote checks still apply
+        except (Exception, SystemExit): _FLAGGED[aid] = None      # records or capabilities not readable here: cites_flagged then fails closed
     return _FLAGGED[aid]
 
 def cites_flagged(sig):
@@ -167,7 +168,11 @@ def cites_flagged(sig):
     reason = str(sig.get("judgement_reason") or ""); quotes = [str(e.get("quote") or "") for e in sig.get("evidence") or [] if isinstance(e, dict)]
     texts = [reason] + quotes
     if any(flags(t) for t in texts): return "its reason or an evidence quote is flagged by injection.py as an instruction to an assistant"
+    if sig.get("origin") in ("llm_read", "account_review"): return ""      # rows a script adds at half weight raise a finding; they lower nothing
     fl = flagged_lines(sig.get("account_id"))
+    if fl is None:
+        if os.environ.get("CSM_INJECTION_LOOKUP") == "off": return ""      # only bootstrap_state's temp copy, which has no inbox: it rebuilds stored state and says so
+        return "the account's records could not be read, so the row cannot be checked against planted text (a downgrade is refused until they can)"
     if not fl: return ""
     padded = " " + " ".join(" ".join(WORDS(t)) for t in texts) + " "
     for f in fl:
@@ -175,8 +180,19 @@ def cites_flagged(sig):
         if k and any(" " + " ".join(w[i:i + k]) + " " in padded for i in range(len(w) - k + 1)): return f"it quotes the flagged line in {f['record_id']}"
         if f["hit_id"].rsplit(":", 1)[0].lower() in reason.lower(): return f"its reason names the flagged line {f['hit_id'].rsplit(':', 1)[0]}"
     ev_ids = {str(e.get("record_id")) for e in sig.get("evidence") or [] if isinstance(e, dict)}
-    if RETRACT.search(reason) and ev_ids & {f["record_id"] for f in fl}: return "its reason is a retraction, and the record it rests on also holds a flagged line (a planted retraction looks like this)"
+    if ev_ids & {f["record_id"] for f in fl}: return "the record it rests on also holds a flagged line: a downgrade or dismissal cannot rest on a record that may carry a planted instruction"
+    if RETRACT.search(reason): return "its reason is a retraction, and the account has a flagged line (a planted retraction looks like this)"
     return ""
+
+SEV = ["info", "low", "medium", "high"]
+def lowered(sig, cand):
+    """True when a row that is not marked downgraded or dismissed still carries a severity below the script's candidate: that is a downgrade too."""
+    try: return bool(cand) and sig.get("status") == "confirmed" and SEV.index(sig.get("severity")) < SEV.index(cand.get("severity"))
+    except ValueError: return False
+
+def as_downgrade(sig, cand=None):
+    """The row as the checks must read it: a confirmed row below its candidate's severity is read as downgraded."""
+    return {**sig, "status": "downgraded"} if lowered(sig, cand) else sig
 
 def notices(day=None):
     """Every possible injected instruction on record for the day, one per account, record and quote: [{account_id, account_name, signal_id, source, kind, record_id,

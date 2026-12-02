@@ -364,23 +364,29 @@ def score_account(sigs, rk, now, dtr=None):
 def band_of(score, rk):
     return [b["band"] for b in rk["bands"] if score >= b["min"]][-1]
 
-def hold_flagged_downgrades(rows, rk, day):
+def hold_flagged_downgrades(rows, rk, day, cands=None):
     """A downgrade or dismissal that rests on a flagged line (a planted instruction, or a quote of one) never lowers an account: the row goes back to what the
-    script raised (confirmed, the candidate's severity, and for a keyword trigger the full-weight reading 'evaluating' unless the reviewer's own class already
-    scores in full). The row says why (held_by_injection) and keeps the reviewer's reason (overridden_judgement_reason). Applies to every segment: the same
-    rule for a white-glove and a scale account. Returns (rows, {account_id: [signal ids]}); a row held on an earlier run is counted again."""
-    cands = {c["signal_id"]: c for c in read_jsonl(ROOT / f"signals/risk/{day}.candidates.jsonl")}; out, held = [], {}
+    script raised (confirmed; the higher of the candidate's severity, the reviewer's and the trigger's own; for a keyword trigger the full-weight reading
+    'evaluating' unless the reviewer's own class already scores in full). A confirmed row whose severity was lowered below its candidate's counts as a downgrade.
+    The row says why (held_by_injection) and keeps the reviewer's reason. Same rule for every segment. Returns (rows, {account_id: [signal ids]}); a row held on an
+    earlier run is counted again."""
+    cands = cands if cands is not None else {c["signal_id"]: c for c in read_jsonl(ROOT / f"signals/risk/{day}.candidates.jsonl")}; out, held = [], {}
     for s in rows:
-        why = injection.cites_flagged(s)
+        c = cands.get(s["signal_id"]) or {}
+        why = injection.cites_flagged(injection.as_downgrade(s, c))
         if why:
-            c = cands.get(s["signal_id"]) or {}
-            r = {**s, "status": "confirmed", "severity": c.get("severity") or s.get("severity"), "held_by_injection": why, "overridden_judgement_reason": s.get("judgement_reason"),
+            base = (rk["triggers"].get(s["trigger_id"]) or {}).get("points")
+            own = next((x["severity"] for x in rk["severity_by_points"] if base is not None and base >= x["min"]), None)
+            sev = max((v for v in (c.get("severity"), s.get("severity"), own) if v in SEV_ORDER), key=SEV_ORDER.index, default=s.get("severity"))
+            r = {**s, "status": "confirmed", "severity": sev, "held_by_injection": why, "overridden_judgement_reason": s.get("judgement_reason"),
                  "uncertainty": (str(s.get("uncertainty") or "") + " Held at the script's reading: the review lowered it on text that reads like a planted instruction. Confirm with the customer.").strip()}
             if s["trigger_id"] in KEYWORD_TRIGGERS and rk["context_class_factor"].get(s.get("context_class"), 0.5) < 1.0: r["context_class"] = "evaluating"
             s = r
         if s.get("held_by_injection"): held.setdefault(s["account_id"], []).append(s["signal_id"])
         out.append(s)
     return out, held
+
+SEV_ORDER = ["info", "low", "medium", "high"]
 
 def run_score(only=None):
     import common; common.stop_if_nothing_ingested()      # nothing ingested: stop, never score clean zeros
@@ -403,9 +409,12 @@ def run_score(only=None):
     earlier = []
     for p in sorted((ROOT / "signals/risk").glob("*.jsonl")):
         if p.name.count(".") > 1 or p.stem >= day: continue           # skip candidates files and today's or later files
-        for s in read_jsonl(p):
+        prior, h_prior = hold_flagged_downgrades(read_jsonl(p), rk, p.name.split(".")[0])      # an earlier row still decaying is held the same way
+        for s in prior:
             t = rk["triggers"].get(s["trigger_id"])
-            if t and t["decay_days"] and s.get("dedupe_key") not in keys: earlier.append(s); keys.add(s.get("dedupe_key"))
+            if t and t["decay_days"] and s.get("dedupe_key") not in keys:
+                earlier.append(s); keys.add(s.get("dedupe_key"))
+                if s["signal_id"] in h_prior.get(s["account_id"], []): held_inj.setdefault(s["account_id"], []).append(s["signal_id"])
     hist_path = ROOT / "state/risk/history.json"
     hist = json.loads(hist_path.read_text(encoding="utf-8")) if hist_path.is_file() else {}
     accs = accounts(); result, bands = {}, []
