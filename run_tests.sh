@@ -155,6 +155,9 @@ python3 tests/test_personal_config.py   # the CSM's own settings in a git-ignore
 python3 tests/test_setup_guide.py       # the generated set-up guide and the optional-field report cannot drift
 python3 tests/test_sentinel_key_prompt.py   # the optional text step is off without a key and says so in plain words
 python3 tests/test_no_secrets.py        # no key-like secret, no direct model call outside the sentinel's opt-in step: usage is on the runner's own account
+python3 tests/test_install_doc.py      # WI-36: the install block, the venv recipe and doctor's externally-managed and PATH checks
+python3 tests/test_update_pack.py      # WI-37: updating a set-up clone (upstream config change, answers re-applied, own edits kept)
+python3 tests/test_team_rollout.py      # WI-45: one company set-up for several CSMs (interview answers via setup_company, personal name, team cap)
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py
