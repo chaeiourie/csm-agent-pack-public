@@ -216,7 +216,7 @@ def not_counted(aid, v, other, cfg):
     if nonp1 > 0 and sw.open_known_for(aid): out.append(f"  - {plain.plural(nonp1, 'open ticket')} {'that is' if nonp1 == 1 else 'that are'} not P1 (high priority is not P1): only P1 tickets count towards the status.")
     touch, lim = m.get("days_since_last_touch"), cfg["risk"].get("no_contact_days_white_glove")
     if v.get("segment") == "scale" and isinstance(touch, (int, float)) and isinstance(lim, (int, float)) and touch >= lim:
-        out.append(f"  - no contact for {plain.days(touch)} (data/metrics/{aid}.json): silence is not a scale-account trigger (the {plain.label("R-05")} rule for no contact applies to white-glove accounts; scale accounts are judged on low active use), so this account stays as it is; look at it yourself if it matters.")
+        out.append(f"  - no contact for {plain.days(touch)} (data/metrics/{aid}.json): silence is not a scale-account trigger (the {plain.label('R-05')} rule for no contact applies to white-glove accounts; scale accounts are judged on low active use), so this account stays as it is; look at it yourself if it matters.")
     for q in plain.quiet_notes(aid): out.append(f"  - {q} (a low reading then is expected, so nothing is flagged; it is not 'no fall').")
     if len(out) == 1: out.append("  - nothing else on record that the rules leave out.")
     out.append("  - what is not in your exports at all (see the 'not assessed' lines) is not counted either; a Green is only as complete as the data behind it.")

@@ -240,7 +240,8 @@ check("the digest prints the timeline id and its date", f"Check the timeline ent
 
 # as of the run date, once
 asof = "as of 14 November 2026"
-check("the digest says 'as of <run date>' once, in its header", dg.count(asof) == 1 and dg.index(asof) < dg.index("*Top "), str(dg.count(asof)))
+asof_d = "as of 14 Nov 2026"      # WI-29: the digest uses the one date format; the board switches with build_board.py
+check("the digest says 'as of <run date>' once, in its header", dg.count(asof_d) == 1 and dg.index(asof_d) < dg.index("*Top "), str(dg.count(asof_d)))
 check("the board says 'as of <run date>' once in its header", page.count(asof) == 1 and page.index(asof) < page.index('id="h-top"'), str(page.count(asof)))
 
 print(f"\n{len(fails)} failed" if fails else "\nall passed")

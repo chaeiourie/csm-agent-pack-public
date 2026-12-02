@@ -80,17 +80,17 @@ steps(base, ["scripts/health_status.py"])
 # ---- /why
 name = lambda a: h1["accounts"][a]["account_name"]
 rc, out = run(base, "scripts/why.py", name(A))
-check("why: runs and still names the state", rc == 0 and "on 14 November 2026." in out, out[-300:])
-check("why: Trajectory section with the direction sentence", "Trajectory" in out and "direction: worsening: activation fell 12.1 points over 84 days (5 snapshots)" in out, out[-900:])
+check("why: runs and still names the state", rc == 0 and "on 14 Nov 2026." in out, out[-300:])
+check("why: Trajectory section with the direction sentence", "Longer trend" in out and "direction: worsening: activation fell 12.1 points over 84 days (5 snapshots)" in out, out[-900:])
 check("why: one line per assessed series with first and last value and date, points and gaps",
-      "activation_pct: 90.1 on 2026-08-21 to 78.0 on 2026-11-13, 5 readings, gaps: 2026-09-04 to 2026-10-09 (35 days)" in " ".join(out.split()), out[-900:])      # long lines are wrapped at about 100 characters (WI-25)
-check("why: the candidates line and the candidate", "Trend candidates are context for the analysts; they do not change the status." in out and "T-01 medium: T-01 test summary" in out)
-check("why: the series that are not assessed carry their reason", "health_score: not assessed: 2 points over 3 days" in out)
-check("why: the existing sections come before the trajectory", out.index("What would change it") < out.index("Trajectory"))
+      "activation: 90.1 on 21 Aug 2026 to 78.0 on 13 Nov 2026, 5 readings, gaps: 4 Sep 2026 to 9 Oct 2026 (35 days)" in " ".join(out.split()), out[-900:])      # long lines are wrapped at about 100 characters (WI-25)
+check("why: the candidates line and the candidate", "Trend candidates are context for the analysts; they do not change the status." in out and "test summary for" in out and "[T-01] (medium)" in out)
+check("why: the series that are not assessed carry their reason", "health score: not assessed: 2 points over 3 days" in out)
+check("why: the existing sections come before the trajectory", out.index("What would change it") < out.index("Longer trend"))
 rc, out = run(base, "scripts/why.py", name(B))
 check("why: an account with no candidates today says so, without the candidates line", "Trend candidates today: none." in out and "Trend candidates are context" not in out)
 rc, out = run(base, "scripts/why.py", name(C))
-check("why: no trend file gives the not-assessed line", "Trajectory: not assessed (no trend file; run python3 scripts/compute_trends.py)" in out, out[-300:])
+check("why: no trend file gives the not-assessed line", "Longer trend: not assessed (no trend file; run python3 scripts/compute_trends.py)" in out, out[-300:])
 
 # ---- the board
 rc, out = run(base, "scripts/build_board.py"); page = (base / "site/board.html").read_text(encoding="utf-8")
