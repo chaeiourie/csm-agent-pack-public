@@ -126,12 +126,15 @@ def named(rows, k=8):
     rows = list(rows)
     return ", ".join(rows[:k]) + (f" and {len(rows) - k} more" if len(rows) > k else "")
 
+DEDUPE_KEY = {"case": "id", "contact": "email", "opportunity": "id", "call": "call_id", "invoice": "invoice_id"}      # a row is a duplicate only when it carries its own record id
+
 def dedupe_rows(source, rs, notes):
     """Exact duplicate rows of one child export (every field the same: a ticket, contact or deal exported twice) kept once, with a count. A file
     with no duplicate is returned as it is."""
     if not rs: return rs
     seen, out = set(), []
     for r in rs:
+        if not str(r.get(DEDUPE_KEY[source]) or "").strip(): out.append(r); continue      # no record id: two equal rows may be two real records
         k = tuple(sorted((str(a), str(b)) for a, b in r.items()))
         if k in seen: continue
         seen.add(k); out.append(r)
@@ -205,7 +208,7 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
     names: a Jira "Organizations" column; a notes index matches the name or id written in the file), future dates and double snapshots
     left out, impossible values stored as not available. Every message is one plain line appended to notes."""
     if rs is None: return None
-    if source in ("case", "contact", "opportunity", "call", "invoice", "feature"): rs = dedupe_rows(source, rs, notes)
+    if source in DEDUPE_KEY: rs = dedupe_rows(source, rs, notes)
     settle_date_order(source, rs, notes, (company() or {}).get("date_order"))
     unmatched, by_name = set(), 0; names = names or {}
     stem, stem_name, by_stem = {}, {}, set()
