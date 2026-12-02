@@ -93,7 +93,7 @@ def cmd_status(arg):
 
 def cmd_confirm(aid):
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        sys.exit("REFUSED: deciding who may be written to for a customer is a person's decision. Run this yourself in a terminal; an agent or scheduled session cannot.")
+        sys.exit("REFUSED: deciding who may be written to for a customer is a person's decision. Run this yourself in a terminal (on a Mac, open the Terminal app; on Windows, open PowerShell; go to the pack's folder first); an agent or scheduled session cannot.")
     if not aid: sys.exit("usage: confirm_recipients.py confirm <account>")
     p = ((load_json("state/confirmed_recipients.proposed.json", {}) or {}).get("accounts") or {}).get(aid)
     if not p or not p.get("recipients"): sys.exit(f"No proposal for {aid} (or it is empty). Run  python3 scripts/confirm_recipients.py propose {aid}  first.")

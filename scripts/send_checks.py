@@ -13,7 +13,7 @@ import json, os, re, sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from common import ROOT, company, today, load_json, read_jsonl, parse_date
+from common import ROOT, company, today, load_json, read_jsonl, parse_date, read_json_or_stop
 import draft_lib, check_playbooks, send_policy, confirm_recipients, languages
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
@@ -33,7 +33,7 @@ def now_utc():
 def check(req_path):
     req_path = Path(req_path).resolve(); cfg = company(); out = []
     def rec(cid, result, reason="", **extra): out.append({"id": cid, "result": result, "reason": reason, **extra})
-    req = json.loads(req_path.read_text(encoding="utf-8")); text = f"{req.get('subject', '')}\n{req.get('body', '')}"; body = req.get("body", "")
+    req = read_json_or_stop(req_path, "ask Claude to write this message again from its draft, then run the check again"); text = f"{req.get('subject', '')}\n{req.get('body', '')}"; body = req.get("body", "")
     md = Path(str(req_path).replace(".send_request.json", ".md")); vp = Path(str(req_path).replace(".send_request.json", ".verdict.json"))
     try: h, dbody = draft_lib.parse_draft(md)
     except Exception as e:
