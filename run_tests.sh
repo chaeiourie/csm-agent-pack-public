@@ -160,6 +160,7 @@ python3 tests/test_watch_facts.py
 python3 tests/test_green_watch.py
 python3 tests/test_backtest.py
 python3 tests/test_win_facts.py
+python3 tests/test_decision_facts.py     # the fact sheet carries what a CSM decides with: renewal clock, tickets, calls, caveats (WI-32)
 python3 tests/test_digest_readability.py
 python3 tests/test_morning_view.py
 python3 tests/test_data_checks.py

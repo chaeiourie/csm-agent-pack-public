@@ -142,6 +142,10 @@ def context_text(aid):
     L += [f"  why: {w}" for w in v.get("why") or []]
     L += [f"Risk band {v.get('risk_band')}, score {v.get('risk_score')}; expansion points {v.get('expansion_points')}."]
     if v.get("watch"): L.append(f"Quiet-risk watch: {json.dumps(v['watch'])[:300]}")
+    try:
+        import decision_facts
+        L += [""] + decision_facts.context_lines(aid, a, load_json(f"data/metrics/{aid}.json", {}), day(), v.get("label"))      # WI-32 / OQ-21: figures a reviewer may state
+    except Exception as e: L += ["", f"Figures and facts: not available ({type(e).__name__})"]
     L += ["", f"Reviewed signals today on this account ({len(sigs)}):"]
     for s in sigs:
         L.append(f"- id {s['signal_id']} | {s['_kind']} | {s['trigger_id']} | {s['severity']} | {s['status']} | {s['summary']}")
