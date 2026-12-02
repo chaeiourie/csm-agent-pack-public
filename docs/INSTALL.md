@@ -8,7 +8,7 @@ Stuey comes two ways. Both end in the same place: **a folder of your own that ho
 | Where your data lives | In the folder you cloned | In a folder you open yourself; the first plugin command copies the pack into it |
 | What you can do | Everything: all commands, agents, scripts, the demo, set-up, run profiles, the cost record | The same, from that folder |
 | Needs git | Yes | No |
-| Updating | `git pull` | Update the plugin, then `/csm-agent-pack:update` |
+| Updating | `/update` (a plain `git pull` breaks after set-up) | Update the plugin, then `/csm-agent-pack:update` |
 | Change the pack itself, run its tests, `/maintain` | Yes | No: a plugin folder holds no tests. Use a clone for that |
 | Weekly brief | The scheduled GitHub job works if you push your clone to GitHub | Built on your machine by `/weekly-plan`; the optional text step stays off |
 | Best for | Anyone who changes the pack, or wants it in their own repository | A CSM who wants to use it and keep it current |
@@ -67,6 +67,15 @@ A clone or fork you did not make yourself may carry changed hooks. Before you op
 ### A plugin from someone else's fork
 
 Adding a marketplace only downloads it; installing is what switches its hooks on. Between the two, run `python3 scripts/clone_check.py` from the downloaded folder (Claude Code keeps it under `~/.claude/plugins/marketplaces/`) and read what it lists: it checks the plugin's own settings as well as the hooks, permissions, connectors and dependencies.
+
+## Update after set-up
+
+Set-up rewrites tracked files (`config/company.json` and five more config files, the playbooks, the weekly workflow) and moves the demo's data into `demo/`. A plain `git pull` then stops or leaves a JSON conflict. Use the update command instead.
+
+- **Clone:** in Claude Code say `/update`. It shows what is new first and asks. On yes it saves a backup (`state/update_backup/`), takes the new shipped version of the files set-up writes, pulls, refreshes the demo archive, applies your saved answers again, puts back your own edits to other files, and shows what changed. If a step fails it puts everything back. In a terminal: `python3 scripts/update_pack.py --check`, then `--yes`.
+- **Plugin:** update the plugin, then `/csm-agent-pack:update`. For the files set-up wrote it offers the same: take the new version and apply your saved answers again.
+- Your name, address and exports folder live in `config/personal.local.json` (git ignores it) and your answers in `state/setup/answers.json`; neither is touched.
+- Not handled yet: a clone with commits of its own (it stops and says so, changing nothing). Left for later: set-up writing a separate `config/company.local.json` over untouched shipped files, so nothing needs re-applying.
 
 ## What each route does not give you
 
