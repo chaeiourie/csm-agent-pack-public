@@ -34,7 +34,7 @@ def _exists(rel): return (ROOT / rel).exists()
 
 def stop_lines(day, queue, health):
     out = []
-    if _exists("state/KILL_SWITCH"): out.append("The kill switch is on (state/KILL_SWITCH). Nothing runs and nothing is written until a person removes it.")
+    if _exists("state/KILL_SWITCH"): out.append("The kill switch is on (state/KILL_SWITCH). Nothing runs and nothing is written until a person removes it (this page is shown, not saved).")
     try:
         import pause
         if pause.line(): out.append(pause.line())
@@ -281,7 +281,8 @@ def render(day, sections):
 
 def main():
     day, sections = build(); text = render(day, sections)
-    if "--no-write" not in sys.argv:
+    import common
+    if "--no-write" not in sys.argv and not common.kill_switch_file().exists():      # the kill switch is on: show the page, write nothing (UAT EC F18)
         p = ROOT / f"state/today/{day}.md"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text, encoding="utf-8")
     print(text, end="")
     return 0

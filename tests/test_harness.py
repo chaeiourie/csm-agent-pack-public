@@ -19,6 +19,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 KEY, OTHER_KEY = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
 PUB = KEY.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+PUB_FP = __import__("hashlib").sha256(KEY.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)).hexdigest()
 PRIV_PEM = KEY.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
 WED = "2026-11-18T02:30:00+00:00"          # Wednesday 10:30 in Singapore
 
@@ -43,6 +44,7 @@ def sandbox(perm_edit=None, allow=None, kill=False, tickets=None, policy_edit=No
     (tmp / "state").mkdir()
     perms = json.loads((tmp / "config/permissions.json").read_text(encoding="utf-8"))
     perms["limits"]["alert_channel_id"] = "C0ALERTS"; perms["profile"] = "test"
+    perms["limits"]["scale_send"]["gatekeeper_key_sha256"] = PUB_FP          # the pin gatekeeper_keygen.py writes (WI-15)
     if perm_edit: perm_edit(perms)
     (tmp / "config/permissions.json").write_text(json.dumps(perms), encoding="utf-8")
     pol = json.loads((tmp / "config/send_policy.json").read_text(encoding="utf-8"))
@@ -105,6 +107,13 @@ def send(to="it@pebble.example", **kw):
 check("auto send allowed when approved, in hours, inside cadence and released with a valid signature", send()[0] == 0, send()[1])
 check("blocked: no gatekeeper release", send(tickets={"tickets": {}})[0] == 2)
 check("blocked: release is not signed", send(tickets=ticket_for(mail, sign=False))[0] == 2)
+def _pin(v):
+    def f(p): scale_auto(p); p["limits"]["scale_send"]["gatekeeper_key_sha256"] = v
+    return f
+_rc, _out = send(perm_edit=_pin("0" * 64))
+check("WI-15: blocked when config/gatekeeper_public_key.pem is not the pinned key (a session replaced the key to sign its own releases)", _rc == 2 and "not the pinned gatekeeper key" in _out, _out)
+_rc, _out = send(perm_edit=_pin(""))
+check("WI-15: blocked when no key is pinned at all", _rc == 2 and "not pinned" in _out, _out)
 check("blocked: release signed with some other key", send(tickets=ticket_for(mail, key=OTHER_KEY))[0] == 2)
 check("blocked: release says hold", send(tickets=ticket_for(mail, "hold"))[0] == 2)
 check("blocked: message edited after release", guard("mcp__Gmail__send_message", {**mail, "body": "changed"}, perm_edit=scale_auto, allow=SCALE, tickets=ticket_for(mail))[0] == 2)

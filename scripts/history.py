@@ -4,25 +4,32 @@
   python3 scripts/history.py status            the opening disclosure while no choice is made; else what is stored
   python3 scripts/history.py clear-demo        moves the demo's history store aside (only a store tagged with the demo profile)
   python3 scripts/history.py choose folder <abs path> | choose runtime_branch
-  python3 scripts/history.py prune [--dry]     retention and thinning; lists what it removed        (a person, at a terminal)
-  python3 scripts/history.py forget --account <id> | --contact <email>                               (a person, at a terminal)
-  python3 scripts/history.py replace --date <d> [inbox]   drop that date's snapshot points and re-absorb  (a person, at a terminal)
+  python3 scripts/history.py prune [--dry]     retention and thinning; lists what it removed        (a person, with a one-time code)
+  python3 scripts/history.py forget --account <id> | --contact <email>                               (a person, with a one-time code)
+  python3 scripts/history.py replace --date <d> [inbox]   drop that date's snapshot points and re-absorb  (a person, with a one-time code)
   python3 scripts/history.py export [dir]      the store as CSV, one file per series
   python3 scripts/history.py adopt             a store started before set-up was applied (tagged with the demo profile) and
                                                holding none of the demo's accounts: tag it with this copy's profile. Today the demo refuses
                                                choose folder, so such a store comes from an older copy or from runtime_branch.
 
-prune, forget and replace refuse unless stdin is a terminal or --i-am-the-csm is given. No agent prompt mentions that flag.
+prune, forget and replace (and choose ... --start-empty, which leaves a store behind) are a person's call: they need the person's one-time code
+(scripts/person_gate.py): run the command, open the file it names yourself, outside Claude, and run it again with --code <code>. prune --dry
+changes nothing and needs no code. (The old --i-am-the-csm flag and the terminal check are gone: any session could pass them. UAT EC Top 2.)
 """
 import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from common import ROOT, today, flag, parse_date, company
 from common import plural as count_noun
 import history_store as hs
+import person_gate
+
+CODE = None      # the --code given on the command line (main() takes it out of the arguments)
 
 def person_only(args, what):
-    if sys.stdin.isatty() or "--i-am-the-csm" in args: return
-    sys.exit(f"REFUSED: {what} changes what the history keeps and is a person's call. Run it yourself in a terminal (on a Mac, open the Terminal app; on Windows, open PowerShell; go to the pack's folder first).")
+    """The person's one-time code for exactly this command (its arguments), or exit with how to get one."""
+    clean = [a for a in args]
+    action = f"history:{what}:" + " ".join(clean)
+    person_gate.require(action, f"history {what} {' '.join(clean)}".strip() + " (it changes what the history keeps)", f"python3 scripts/history.py {what} {' '.join(clean)}".strip(), CODE)
 
 def inside_repo(p):
     p = Path(p).resolve()
@@ -54,7 +61,9 @@ def move_check(new_root, args):
     """A change of place when the current store holds accounts: refuse unless --copy or --start-empty. Returns True when copied."""
     cur = hs.configured_root(); n, first, last = hs.store_summary(cur)
     if not n or Path(new_root).resolve() == cur.resolve(): return False
-    if "--start-empty" in args: return False
+    if "--start-empty" in args:
+        person_only(["--start-empty", str(new_root)], "choose")          # leaving a store behind is the person's call
+        return False
     if "--copy" not in args:
         sys.exit(f"REFUSED: the current history store at {cur} holds {n} accounts, dates {first} to {last}. Changing where history lives would leave it behind. "
                  "Two ways forward: add --copy to move it (copy the store to the new place, check it, then switch; the old copy is left for you to delete), "
@@ -119,7 +128,7 @@ def adopt_store(demo_ids=()):
                   f"accounts and none of the demo's, so it now belongs to profile {prof}. Nothing was deleted.")
 
 def cmd_prune(args):
-    person_only(args, "prune")
+    if "--dry" not in args: person_only(args, "prune")
     r = hs.prune(dry="--dry" in args)
     print(("Would remove" if "--dry" in args else "Removed") + f": {r['series_expired']} expired series points, {r['series_thinned']} thinned (weekly after the thin date), {r['events_expired']} expired events")
     for aid, n in sorted(r["accounts"].items()): print(f"  {aid}: {n['expired']} expired, {n['thinned']} thinned, {n['events']} events")
@@ -209,7 +218,9 @@ def cmd_clear_demo():
     print(f"Moved the demo's history to {dest}. Nothing of yours was in it. You can delete that folder whenever you like.")
 
 def main():
-    a = sys.argv[1:]
+    global CODE
+    a, CODE = person_gate.take_code(sys.argv[1:])
+    if "--i-am-the-csm" in a: sys.exit("REFUSED: --i-am-the-csm is gone: any session could type it. Run the command without it; it gives a one-time code only you can read.")
     cmd, rest = (a[0] if a else "status"), a[1:]
     if cmd == "status": cmd_status()
     elif cmd == "clear-demo": cmd_clear_demo()

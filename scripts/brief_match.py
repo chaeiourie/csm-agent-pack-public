@@ -357,6 +357,7 @@ def unknown_account(only, accs):
     return bool(only) and only not in accs
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     if "--account" in sys.argv and (sys.argv.index("--account") + 1 >= len(sys.argv) or sys.argv[sys.argv.index("--account") + 1].startswith("--")):
         print("--account needs an account id"); sys.exit(1)
     only = sys.argv[sys.argv.index("--account") + 1] if "--account" in sys.argv else None

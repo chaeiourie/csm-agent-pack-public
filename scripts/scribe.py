@@ -480,7 +480,7 @@ def plan_report(cfg, now, perms, writes, skipped, cap):
 def main():
     global RUN
     dry = "--dry" in sys.argv; cfg, now = company(), today(); day = now.isoformat(); perms = load_json("config/permissions.json"); RUN = run_mode(day)
-    if (ROOT / perms["kill_switch_file"]).exists(): sys.exit("STOP: the kill switch is on (state/KILL_SWITCH). Nothing written.")
+    import common; common.stop_if_killed("Nothing written")      # the shared kill-switch check (WI-15)
     if "--dry" not in sys.argv and "--plan" not in sys.argv:      # the run is not finished until what it used is written down
         import run_tracker
         problem = run_tracker.gate("scribe", day)      # a run opened with run_tracker.py start: the steps before the scribe must be recorded (the gatekeeper, the costs)
@@ -493,7 +493,8 @@ def main():
                      "  The SubagentStop hook records each agent call; if hooks are not active in this session, record by hand: python3 scripts/run_cost.py record --agent <name> --model <model> --tokens <n> --seconds <s> [--accounts <k>]\n"
                      "  (use the figures each call reported; a row of 0 tokens is flagged and does not unlock this step; if no figure exists at all: record --agent <name> --unmeasured --reason '<why>'). Then run python3 scripts/scribe.py again.")
     queue, writes, skipped, notes, risk = build(cfg, now, perms); dummy = cfg.get("profile") == "dummy" or perms.get("profile") == "dummy"
-    if not dummy and "--dry" not in sys.argv and "--plan" not in sys.argv:      # a real run writes only while a guard hook has shown it is alive (scripts/guard_proof.py)
+    real_data = cfg.get("profile") != "dummy"      # the heartbeat gate follows the data, not the permissions profile: after /setup, permissions.json could still say dummy (UAT EC Top 2)
+    if real_data and "--dry" not in sys.argv and "--plan" not in sys.argv:      # a real run writes only while a guard hook has shown it is alive (scripts/guard_proof.py)
         import guard_proof
         why = guard_proof.problem()
         if why: sys.exit(guard_proof.stop_message(why))

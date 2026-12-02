@@ -190,6 +190,7 @@ def print_needs(res):
     for what, how, who in need: print(f"  - {what}: {how}. Affects {len(who)}: {', '.join(who[:6])}{' and more' if len(who) > 6 else ''}")
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     if len(sys.argv) == 3 and sys.argv[1] == "--batch":
         res, upstream = batch(sys.argv[2])
         for r in res.values(): show(r)

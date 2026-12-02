@@ -1318,7 +1318,7 @@ def Q(id_, stage, ask, why, parse, default=None, shape="text", optional=False, p
 QUESTIONS = [
     Q("company", "a", "What is your company called?", "It replaces the demo name everywhere: drafts, the brief and the status board.", p_company),
     Q("csm_name", "a", "What is your name?", "It signs your drafts (you send them yourself) and heads the digest.", p_name),
-    Q("csm_email", "a", "What is your work email? (Shown on drafts and the digest; nothing is sent. The safety guard trusts it only after you confirm it once at a terminal.) Say skip to leave it out.", "Drafts show it as the sender for you to check.", p_email, optional=True, default=lambda A: ""),
+    Q("csm_email", "a", "What is your work email? (Shown on drafts and the digest; nothing is sent. The safety guard trusts it only after you confirm it once yourself.) Say skip to leave it out.", "Drafts show it as the sender for you to check.", p_email, optional=True, default=lambda A: ""),
     Q("timezone", "a", "Which time zone do you work in? A city is fine.", "The daily scan, the digest and every 'today' follow it.", p_tz, default=d_tz),
     Q("date_order", "a", "When a date in your exports reads 03/04/2026, is that 3 April (day first) or March 4 (month first)? Say skip if your exports write dates year first (2026-04-03).",
       "Day-first and month-first dates look the same; a wrong guess moves a renewal by months. The import settles it from the data when it can, and uses your answer when it cannot.",
@@ -2420,6 +2420,18 @@ def _apply_restore():
 def _apply_end():
     APPLYING.unlink(missing_ok=True); shutil.rmtree(APPLY_BAK, ignore_errors=True)
 
+def set_permissions_profile(prof, root=ROOT):
+    """config/permissions.json "profile" follows the company's (WI-15: after apply it still said dummy, so the scribe skipped its heartbeat gate).
+    Only that one value changes; every capability keeps its mode, so everything outward stays parked until a person switches it on."""
+    p = root / "config/permissions.json"
+    if not p.is_file(): return "config/permissions.json: missing, profile not set"
+    t = p.read_text(encoding="utf-8")
+    if json.loads(t).get("profile") == prof: return f"config/permissions.json: profile already {prof}"
+    t2 = re.sub(r'("profile"\s*:\s*)"[^"]*"', lambda m: f'{m.group(1)}"{prof}"', t, count=1)
+    if json.loads(t2).get("profile") != prof: return "config/permissions.json: profile could not be set; set it by hand"
+    p.write_text(t2, encoding="utf-8")
+    return f"config/permissions.json: profile {prof} (every capability keeps its mode: outward actions stay parked)"
+
 def cmd_apply(args):
     check = "--check" in args
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was written.")
@@ -2510,6 +2522,7 @@ def _write_and_report(A, new, m, sca, old, base, sc):
     # write (a marker and a backup of the files first: a killed apply is then detected and can be redone from clean)
     _apply_begin()
     (ROOT / "config/company.json").write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"  {set_permissions_profile(new['profile'])}")
     (ROOT / "config/market.json").write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if A.get("spend_cap"):      # the CSM's own spending cap (local, git-ignored); none writes nothing
         import run_profile; _d = run_profile.read_choice(); _d["cap"] = {**(_d.get("cap") or {}), "max_usd": float(A["spend_cap"])}; run_profile.write_choice(_d)
@@ -2574,7 +2587,7 @@ def _write_and_report(A, new, m, sca, old, base, sc):
         print(f"  1. Your files are connected: the exports folder is the one recorded in config/adapters.json inbox ({where}), the folder every script reads. /start builds your first status board from them (about 10 minutes); if it cannot find them, run python3 scripts/selfcheck.py first.\n  2. /scan each weekday; the brief arrives on your delivery day.")
     elif has_ex: print(f"  1. /start: your first status board from {where}, the exports folder every script now reads (about 10 minutes).\n  2. /scan each weekday; the brief arrives on your delivery day.")
     else: print(f"  1. /setup connect: bring in one customer list first (account name, renewal date, revenue if you have it; put it in {where}, the folder every script reads), then /start builds your first status board. Usage, tickets and contacts can follow, one source at a time, with /setup connect.\n  2. /scan each weekday once that works.")
-    print("  Everything outward stays parked until you switch it on in config/permissions.json: its outward-actions profile is still the parked one set before set-up, so nothing leaves this folder. Automatic sending also needs each country you write to in config/send_policy.json and config/compliance.json, and legal's sign-off. The checks (./run_tests.sh) now run on the demo in a throwaway copy.")
+    print("  Everything outward stays parked until you switch it on in config/permissions.json: its profile is now yours, but every capability keeps its parked mode (outbox, shadow or deny), so nothing leaves this folder. Automatic sending also needs each country you write to in config/send_policy.json and config/compliance.json, and legal's sign-off. The checks (./run_tests.sh) now run on the demo in a throwaway copy.")
 
 DEMO_WORLD_WORDS = ["SSO certificate", "SSO signing certificate", "accounting-sync connection", "payroll-sync key", "mapping-service API key", "directory-sync", "SCIM", "identity provider", "crew group", "field crew",
                     "work order", "mobile OS", "dispatch"]   # the demo's own world (field work, identity add-on); reported only when the CSM's answers never use them
@@ -2709,13 +2722,13 @@ def identity_steps(A):
             "  I cannot do this step for you: the guard accepts it only from you, at a terminal."]
 
 def identity_report(A):
-    """The safety guard trusts only the address the CSM confirmed at a terminal (config/csm_identity.json); set-up cannot write it."""
+    """The safety guard trusts only the address the CSM confirmed with a one-time code (config/csm_identity.json); set-up cannot write it."""
     mine = str(A.get("csm_email") or "").strip().lower()
     p = ROOT / "config/csm_identity.json"
     try: confirmed = str((json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}).get("email") or "").strip().lower()
     except ValueError: confirmed = ""
     if not mine or mine == confirmed: return []
-    return ["\nOne step only you can take: confirm your address for the safety guard, once, in a terminal (no agent can do it for you):",
+    return ["\nOne step only you can take: confirm your address for the safety guard, once (no agent can do it for you; it gives a one-time code in a file only you can read, then you run it again with --code <code>):",
             "  python3 scripts/confirm_csm_email.py",
             "  Until then, calendar holds for yourself are refused and your address is treated like anyone else's." + (" (The guard still trusts the demo's made-up address, not yours.)" if confirmed else "")]
 

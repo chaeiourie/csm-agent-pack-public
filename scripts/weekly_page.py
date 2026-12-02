@@ -391,5 +391,6 @@ __DELIVERY__
 """
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     dest, data = build(flag(sys.argv, "--out"))
     print(f"weekly page for {data['date']}: {count_noun(len(data['in_order']), 'account')} in order, {len(data['everyone_else'])} more -> state/weekly/{data['date']}.page.json, {dest.relative_to(ROOT) if dest.is_relative_to(ROOT) else dest}")

@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts")); __import__("common").stop_if_killed("Nothing was released or recorded")      # the shared kill-switch check (WI-15)
 if len(sys.argv) != 4 or sys.argv[2] not in ("release", "hold", "reject"):
     sys.exit("usage: release.py <send_request.json> <release|hold|reject> <review.json>")
 req = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")); verdict = sys.argv[2]; review = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))

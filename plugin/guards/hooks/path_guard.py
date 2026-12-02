@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse guard for Write, Edit, MultiEdit and NotebookEdit: only a person (the main session) or the
+"""PreToolUse guard for Write, Edit, MultiEdit, NotebookEdit and Bash (and Read, Grep, Glob for the person folder only): only a person (the main session) or the
 system-maintainer may change code or guardrails. Every other agent may write run output only.
 
 Claude Code puts `agent_id` in the hook input for a call made inside a subagent (or in-process teammate), and
@@ -21,10 +21,13 @@ added on 29 Nov 2026 (CAVEATS G33b):
 
 Paths are resolved (symlinks and `..` followed) before they are compared, relative paths against the hook's cwd.
 Exit 0 lets the call run; exit 2 blocks it and prints the reason to stderr. Unexpected input blocks (fails closed).
+Person-only steps (WI-15): for EVERY caller, the main session included, no tool reads the person folder (~/.config/csm-agent-pack: one-time codes,
+the gatekeeper's private key) and no shell command names it or runs a pseudo-terminal wrapper (script, unbuffer, expect, ...). The heartbeat is
+stamped only from genuine hook input (a PreToolUse event with a session id and a transcript path).
 Bash: the same rule applies to the command text (bash_check.py): a command that would write, delete, move or overwrite a path
 the caller may not change is blocked. It reads text only, so a script that computes its target path is not caught: see CAVEATS.md.
 """
-import json, os, re, sys, time
+import json, math, os, pwd, re, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -130,6 +133,51 @@ def bash(command, cwd, agent_type):
           "write run output (signals/, state/, drafts/, decks/, actions/), use a script from scripts/, or report the problem in your reply.")
 
 HEARTBEAT = "state/guard_heartbeat.json"
+READ_TOOLS = ("Read", "Grep", "Glob", "NotebookRead", "LS")
+
+def person_dirs():
+    """Where the person-only one-time code and the gatekeeper's private key live (scripts/person_gate.py): ~/.config/csm-agent-pack of the OS user,
+    and CSM_PERSON_DIR when it is set. No Claude tool call may read them or name them, the main session's included (WI-15)."""
+    try: home = pwd.getpwuid(os.getuid()).pw_dir
+    except Exception: home = os.path.expanduser("~")
+    out = [Path(os.path.realpath(os.path.join(home, ".config", "csm-agent-pack")))]
+    env = os.environ.get("CSM_PERSON_DIR")
+    if env: out.append(Path(os.path.realpath(os.path.expanduser(env))))
+    return out
+
+def person_dir():
+    return person_dirs()[-1]
+
+def touches_person_dir(raw, cwd, glob_pattern=False):
+    """True when a path is a person folder, inside it, or a folder above it (a search there reads it). / alone is not counted.
+    For a Glob pattern, the part before the first wildcard is what is searched."""
+    if not isinstance(raw, str) or not raw: return False
+    if glob_pattern:
+        cut = re.split(r"[*?\[{]", raw, maxsplit=1)[0]
+        raw = cut if cut.endswith("/") or cut == raw else (os.path.dirname(cut) or ".")
+    p = Path(os.path.expanduser(raw))
+    if not p.is_absolute(): p = Path(cwd or ROOT) / p
+    p = Path(os.path.realpath(p))
+    return any(p == d or d in p.parents or (p in d.parents and p != Path(p.anchor)) for d in person_dirs())
+
+def person_only_check(call, tin):
+    """For every caller: no tool reads the person folder, and no shell command names it, changes CSM_PERSON_DIR or runs a pseudo-terminal wrapper."""
+    tool, cwd = call.get("tool_name"), call.get("cwd")
+    hint = "a person-only step (a one-time code, the gatekeeper's private key) is the person's own: they read the file themselves, outside Claude."
+    if tool in READ_TOOLS:
+        hit = any(touches_person_dir(tin.get(k), cwd) for k in PATH_KEYS) or (tool == "Glob" and touches_person_dir(tin.get("pattern"), tin.get("path") or cwd, glob_pattern=True))
+        if hit: block(f"{tool} may not read the person folder ({', '.join(map(str, person_dirs()))}): it holds the person's one-time codes and keys.", hint)
+        sys.exit(0)
+    if tool == "Bash":
+        import bash_check
+        why = next((w for w in (bash_check.person_violation(tin.get("command"), cwd or str(ROOT), d) for d in person_dirs()) if w), None)
+        if why: block(f"this Bash command is refused for every session: {why}.", hint)
+
+def genuine(call):
+    """Hook input as Claude Code sends it: a PreToolUse event with a session id and a transcript path. guard_check.py's canned calls and
+    JSON piped in by hand carry none of these, so they never stamp the heartbeat (UAT EC Top 2: guard_check.py opened the scribe's gate)."""
+    return (call.get("hook_event_name") == "PreToolUse" and isinstance(call.get("session_id"), str) and call["session_id"].strip() != ""
+            and isinstance(call.get("transcript_path"), str) and call["transcript_path"].strip() != "")
 
 def heartbeat():
     """Leave proof that this hook ran just now, at most once every 20 seconds. scripts/guard_proof.py reads it: the scribe of a real run refuses to
@@ -139,7 +187,7 @@ def heartbeat():
         p, now = ROOT / HEARTBEAT, time.time()
         try: last = float(json.loads(p.read_text(encoding="utf-8")).get("epoch", 0))
         except Exception: last = 0.0
-        if 0 <= now - last < 20: return
+        if math.isfinite(last) and 0 <= now - last < 20: return
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_name(p.name + f".{os.getpid()}.tmp")
         tmp.write_text(json.dumps({"hook": "path_guard", "epoch": now, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}) + "\n", encoding="utf-8")
@@ -156,7 +204,8 @@ def main():
             raise ValueError("unexpected input shape")
     except Exception as e:
         block(f"could not read the tool call ({e}).")
-    heartbeat()
+    if genuine(call): heartbeat()
+    person_only_check(call, tin)
     if not agent_id and not agent_type:
         sys.exit(0)                                                  # the person's main session
     if call.get("tool_name") == "Bash":

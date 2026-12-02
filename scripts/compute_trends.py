@@ -380,4 +380,5 @@ def main(argv=None):
     print(f"trends for {len(files)} accounts as of {now} ({hist_note}): " + ", ".join(f"{k} {n[k]}" for k in order) + f" -> {out_dir}")
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     main()

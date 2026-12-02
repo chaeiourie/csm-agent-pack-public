@@ -107,6 +107,14 @@ class Checker:
         if rel != "." and self.protected(rel) and not self.may(rel): return f"'{rel}'"
         return None
 
+    def _bad_dir(self, p):
+        """A download into folder p writes p/<some name>: refused when p is, or is inside, a folder this caller may not change."""
+        rp = Path(os.path.realpath(p))
+        try: rel = rp.relative_to(self.root).as_posix()
+        except ValueError: return None
+        probe = (rel + "/_download") if rel != "." else None
+        return f"'{rel}'" if probe and self.protected(probe) and not self.may(probe) else None
+
     def _check(self, toks, cwd, destructive=False, into=None):
         for tok in toks:
             for p in self._paths(tok, cwd):
@@ -189,6 +197,27 @@ class Checker:
                 if inner in ALL_ARGS | DEST_LAST | {"mv", "dd", "sed", "perl"} | EDITORS | SHELLS | INTERPRETERS:
                     return f"xargs would run '{inner}' on files it reads from another command, so its targets cannot be checked", cwd
                 return None, cwd
+            if name in ("curl", "wget", "aria2c", "http", "xh"):            # downloads that write a file (UAT EC Top 2: curl -o, wget -O)
+                outs, i = [], 0
+                while i < len(args):
+                    a = args[i]; nxt = args[i + 1] if i + 1 < len(args) else None
+                    if name == "curl" and a in ("-o", "--output", "-D", "--dump-header", "-c", "--cookie-jar", "--trace", "--trace-ascii", "--stderr", "--output-dir") and nxt: outs.append(nxt); i += 2; continue
+                    if name == "curl" and re.fullmatch(r"-[a-zA-Z]*o", a) and nxt: outs.append(nxt); i += 2; continue      # -so FILE
+                    if name == "curl" and re.fullmatch(r"-[a-zA-Z]*o.+", a) and not a.startswith("--"): outs.append(a[a.index("o") + 1:])
+                    if name == "curl" and re.fullmatch(r"-[a-zA-Z]*[OJ][a-zA-Z]*", a): outs.append(cwd if cwd is not None else "$unknown_cwd")
+                    if name in ("wget", "aria2c") and a in ("-O", "--output-document", "-P", "--directory-prefix", "-o", "--output-file", "-a", "--append-output", "-d", "--dir") and nxt: outs.append(nxt); i += 2; continue
+                    if name == "wget" and re.match(r"--(output-document|directory-prefix|output-file|append-output)=", a): outs.append(a.split("=", 1)[1])
+                    if name == "wget" and re.fullmatch(r"-O.+|-P.+", a): outs.append(a[2:])
+                    if name in ("http", "xh") and a in ("-o", "--output", "--download", "-d") and nxt and not nxt.startswith("-"): outs.append(nxt); i += 2; continue
+                    i += 1
+                if name == "wget" and not any(a in ("-O", "--output-document", "-P", "--directory-prefix", "--spider", "-q") or a.startswith(("--output-document=", "--directory-prefix=")) for a in args):
+                    outs.append(cwd if cwd is not None else "$unknown_cwd")      # wget saves into the current folder by default
+                for o in outs:
+                    if o in ("-", "/dev/null", "/dev/stdout", "/dev/stderr"): continue
+                    for p in self._paths(o, cwd):
+                        bad = self._bad_dir(p) if os.path.isdir(p) else self._bad_path(p)
+                        if bad: return f"'{name}' would write {bad}", cwd
+                return None, cwd
             if name == "git": return self.git(args, cwd), cwd
             if name in ALL_ARGS:
                 bad = self._check(plain, cwd, destructive=name in DESTRUCTIVE)
@@ -222,8 +251,20 @@ class Checker:
         except Unresolvable as e:
             return self._unres(name, e)
         if heredoc is not None: code.append(heredoc)
+        if "-m" in args:                                                  # python3 -m json.tool IN OUT writes OUT (UAT EC Top 2)
+            mod = args[args.index("-m") + 1] if args.index("-m") + 1 < len(args) else ""
+            outs = [a for a in args[args.index("-m") + 2:] if not a.startswith("-")]
+            try:
+                bad = self._check(outs[1:2], cwd) if mod == "json.tool" else None
+                if not bad and mod in ("zipfile", "tarfile", "shutil", "py_compile", "compileall", "venv", "pip", "ensurepip", "http.server"):
+                    bad = self._check(outs, cwd, destructive=True)
+            except Unresolvable as e:
+                return self._unres(f"{name} -m {mod}", e)
+            if bad: return f"'{name} -m {mod}' would write {bad}"
         if code:
             for c in code:
+                if re.search(r"\$(?:\w|\{|\()|`", c):
+                    return "inline code is built from a shell variable or substitution, so the guard cannot read what it does (write the code out, or run a script from scripts/)"
                 bad = self._mention(c)
                 if bad: return f"inline code mentions {bad}, and a command-text check cannot tell a read from a write (use the Read tool, or run a script from scripts/)"
             return None
@@ -275,9 +316,27 @@ class Checker:
         return None
 
     def git(self, args, cwd):
-        sub = next((a for a in args if not a.startswith("-")), None)
+        # git's global options come before the subcommand; some take a value (git -C . checkout -- config/x was read as subcommand '.': UAT EC Top 2)
+        i = 0
+        while i < len(args) and args[i].startswith("-"):
+            a = args[i]
+            if a in ("-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--config-env", "--super-prefix", "--list-cmds", "--attr-source"):
+                if i + 1 >= len(args): return "git has an option with no value"
+                if a == "-C":
+                    try: cwd = os.path.realpath(self._abs(args[i + 1], cwd))
+                    except Unresolvable as e: return self._unres("git -C", e)
+                if a == "--work-tree":
+                    try: cwd = os.path.realpath(self._abs(args[i + 1], cwd))
+                    except Unresolvable as e: return self._unres("git --work-tree", e)
+                i += 2; continue
+            if a.startswith("--work-tree="):
+                try: cwd = os.path.realpath(self._abs(a.split("=", 1)[1], cwd))
+                except Unresolvable as e: return self._unres("git --work-tree", e)
+            i += 1
+        args = args[i:]
+        sub = args[0] if args else None
         if sub not in GIT_TREE: return None
-        rest = args[args.index(sub) + 1:]
+        rest = args[1:]
         if sub in ("checkout", "switch") and any(f in rest for f in ("-b", "-B", "-c", "-C")) and "--" not in rest: return None   # a new branch changes no file
         if sub in ("checkout", "restore", "rm", "mv"):
             paths = rest[rest.index("--") + 1:] if "--" in rest else ([a for a in rest if not a.startswith("-")] if sub in ("rm", "mv", "restore") else [])
@@ -333,3 +392,61 @@ class Checker:
 def violation(command, cwd, root, protected, may, files=()):
     """None if the command text changes nothing this caller may not; else a phrase for the block message."""
     return Checker(root, protected, may, files).text(command, os.path.realpath(cwd or root))
+
+# ---- person-only steps (WI-15): checked for EVERY caller, the main session included ---------------------------------------------------
+# A pseudo-terminal wrapper makes "a person at a terminal" out of a pipe; the person folder holds the one-time codes and the gatekeeper's key.
+PTY_WRAPPERS = {"script", "unbuffer", "expect", "empty", "socat", "tmux", "screen", "zpty", "faketty", "ptyexec", "pty", "dtach", "abduco", "ttyrec", "asciinema"}
+PTY_CODE = re.compile(r"\bpty\b|openpty|forkpty|pexpect|ptyprocess|posix_openpt|/dev/ptmx", re.I)
+PERSON_WORDS = re.compile(r"CSM_PERSON_DIR|person_code|gatekeeper_private_key|csm-agent-pack/|\.config/\*|XDG_CONFIG_HOME", re.I)
+
+class PersonChecker(Checker):
+    def __init__(self, root, person):
+        super().__init__(root, lambda rel: False, lambda rel: False)
+        self.person = Path(os.path.realpath(person))
+
+    def _touches(self, tok, cwd):
+        try: paths = self._paths(tok, cwd)
+        except Unresolvable: return False
+        for p in paths:
+            rp = Path(os.path.realpath(p))
+            if rp == self.person or self.person in rp.parents: return True
+        return False
+
+    def simple(self, words, redirs, heredoc, cwd, depth):
+        while words and re.fullmatch(r"\w+=.*", words[0]): words = words[1:]
+        while words and (os.path.basename(words[0]) in WRAPPERS or words[0] == "!"):
+            w = os.path.basename(words[0]); words = words[1:]
+            while words and (words[0].startswith("-") or re.fullmatch(r"\w+=.*", words[0]) or (w == "timeout" and re.fullmatch(r"[\d.]+[smhd]?", words[0]))):
+                words = words[1:]
+        for t in list(words) + list(redirs):
+            if self._touches(t, cwd): return f"it names the person folder {self.person} (one-time codes, the gatekeeper's key)", cwd
+        if not words: return None, cwd
+        name, args = os.path.basename(words[0]), words[1:]
+        if name in PTY_WRAPPERS:
+            return f"'{name}' runs a program under a pseudo-terminal, which fakes 'a person at a terminal'; a person-only step needs the person's one-time code", cwd
+        plain = [a for a in args if not a.startswith("-")]
+        if name in ("cd", "pushd"):
+            try: return None, (os.path.realpath(self._abs(plain[0], cwd)) if plain else cwd)
+            except Unresolvable: return None, None
+        if name == "eval" or (name in SHELLS and plain and any(re.fullmatch(r"-\w*c\w*", a) for a in args if a.startswith("-"))):
+            return self.text(plain[0] if name in SHELLS else " ".join(plain), cwd, depth + 1), cwd
+        if name in SHELLS and heredoc is not None: return self.text(heredoc, cwd, depth + 1), cwd
+        recursive = name in ("rg", "ag", "fd", "find", "tar", "zip", "7z", "rsync", "du", "tree") or (name in ("grep", "egrep", "fgrep", "cp", "ls", "chmod", "scp") and any(re.fullmatch(r"-[A-Za-z]*[rR][A-Za-z]*|--recursive", a) for a in args))
+        if recursive:
+            for t in plain or ["."]:
+                try: ps = self._paths(t, cwd)
+                except Unresolvable: continue
+                for p in ps:
+                    rp = Path(os.path.realpath(p))
+                    if rp in self.person.parents and rp != Path(rp.anchor): return f"'{name}' would walk {rp}, which holds the person folder {self.person}", cwd
+        if name in INTERPRETERS or re.fullmatch(r"python[\d.]+", name):
+            if PTY_CODE.search(" ".join(args) + (heredoc or "")): return f"'{name}' code that opens a pseudo-terminal fakes 'a person at a terminal'", cwd
+        return None, cwd
+
+def person_violation(command, cwd, person):
+    """None, or why this command is refused for every caller: it names the person folder or CSM_PERSON_DIR, or runs a pseudo-terminal wrapper."""
+    if not isinstance(command, str) or not command.strip(): return None
+    m = PERSON_WORDS.search(command)
+    if m or str(os.path.realpath(person)) in command:
+        return f"it names the person folder or its files ('{m.group(0) if m else person}'), which hold the person's one-time codes and the gatekeeper's key"
+    return PersonChecker(cwd or ".", person).text(command, os.path.realpath(cwd or "."))

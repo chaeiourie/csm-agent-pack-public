@@ -203,9 +203,17 @@ def verify_release(tin, sl):
     if sl.get("requires_signed_release", True):
         pub = ROOT / "config/gatekeeper_public_key.pem"
         if not pub.is_file(): block("signed releases are required but config/gatekeeper_public_key.pem is missing.", "a person must run scripts/gatekeeper_keygen.py.")
+        pinned = str(sl.get("gatekeeper_key_sha256") or "").strip().lower()
+        if not pinned: block("signed releases are required but the gatekeeper's key is not pinned (config/permissions.json limits.scale_send.gatekeeper_key_sha256).", "a person runs scripts/gatekeeper_keygen.py, which writes the key and its pin.")
         try:
             from cryptography.hazmat.primitives import serialization
             key = serialization.load_pem_public_key(pub.read_bytes())
+            raw = key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        except Exception:
+            block("config/gatekeeper_public_key.pem cannot be read as a public key.", hint)
+        if hashlib.sha256(raw).hexdigest() != pinned:
+            block("config/gatekeeper_public_key.pem is not the pinned gatekeeper key (its fingerprint differs from limits.scale_send.gatekeeper_key_sha256): it was replaced.", "a person checks who changed the key; nothing is sent until the pin and the key agree.")
+        try:
             key.verify(bytes.fromhex(t.get("signature", "")), f"{digest}:release".encode())
         except Exception:
             block("the release for this message is not signed by the send-gatekeeper's key.", hint)

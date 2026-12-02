@@ -1003,5 +1003,6 @@ commands(); filter(); fromHash();
 """
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     dest, day, n, prev, since, week = build(flag(sys.argv, "--out"))
     print(f"board for {day}: {n} accounts; {len(since)} moved since {prev or 'no earlier run'}, {plain.plural(len(week), 'change')} in the last 7 days -> {dest.relative_to(ROOT) if dest.is_relative_to(ROOT) else dest}")

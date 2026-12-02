@@ -50,6 +50,20 @@ STATUS_PROFILE = "config/status_profile.json"
 PROFILE_ALLOWED = {("health", "labels"), ("health", "yellow_also"), ("health", "expansion", "min_points"), ("health", "expansion", "points"),
                    ("risk", "bands"), ("risk", "renewal_urgency", "factor"), ("risk", "brief_corroboration_factor")}
 
+def kill_switch_file():
+    """The kill switch path from config/permissions.json (kill_switch_file), state/KILL_SWITCH when it cannot be read."""
+    try: rel = (json.loads((ROOT / "config/permissions.json").read_text(encoding="utf-8")) or {}).get("kill_switch_file") or "state/KILL_SWITCH"
+    except Exception: rel = "state/KILL_SWITCH"
+    return ROOT / rel
+
+def stop_if_killed(what="Nothing was run or written"):
+    """The one kill-switch check every script that acts calls first (WI-15; UAT EC F18: ingest, ranking, status, board and deliver ignored it).
+    Exits with a STOP that says how a person undoes it (FR RS-07)."""
+    p = kill_switch_file()
+    if p.exists():
+        sys.exit(f"STOP: the kill switch is on ({p.relative_to(ROOT).as_posix() if ROOT in p.parents else p} exists; state/KILL_SWITCH). {what}. "
+                 f"To resume, a person deletes that file when it is safe to continue (an agent cannot).")
+
 def apply_profile(cfg, prof):
     """Overlay the status profile's settings onto the config. Returns the keys that were ignored because they are not allowed."""
     ignored = []

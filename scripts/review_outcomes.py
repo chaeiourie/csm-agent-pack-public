@@ -55,6 +55,7 @@ def analyse(ledger, need, graduated):
     return {"classes": classes, "graduation_proposals": proposals, "demotion_proposals": demotions, "checks": checks}
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     ledger = read_jsonl("state/review_ledger.jsonl")
     need = load_json("config/permissions.json")["limits"]["scale_send"]["unedited_approvals_to_graduate"]
     graduated = (load_json("state/graduated_classes.json") or {}).get("classes", {})

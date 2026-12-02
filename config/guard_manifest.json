@@ -1,0 +1,148 @@
+{
+ "_about": "Pinned by scripts/clone_manifest.py --write. scripts/clone_check.py (and --target <folder> from a trusted copy) compares a folder against it.",
+ "files": {
+  ".claude/settings.json": "e6f4f05068b62292ae4090b459f5c64222e7397f12389b53cdd40c39f434d8e2",
+  "plugin/hooks.json": "186c9c5900b568e75002e951bd31179c1c6baab3f3913b76527805daa319855f",
+  ".claude/hooks/guard.py": "3e635a99ecb94be8411d48be3ec038de0a82a851d911b910c33618115fe9a4b4",
+  ".claude/hooks/path_guard.py": "97b59f9e6e8960ff725766db9ed545cb8a4ffa4854e187ebc3ca400e9276214d",
+  ".claude/hooks/audit_log.py": "ef2bf0111772d66e282d8a5645be27a7f1968867c068a2df51e0c29d6b61f494",
+  ".claude/hooks/bash_check.py": "27ff14e1fe6fc70436f242ab2900d87f72646aa62906710acbd6ae9296f50089",
+  "scripts/cost_hook.py": "e1181ba312a609008e18e222c6e359bc32b8c0c1346d994a5fa9b292c8fa9ecb",
+  "scripts/greet_hook.py": "455600674ad8e62d17c09a250b134366a309302ab036a2a883b50089d00e7322",
+  "plugin/guards/hooks/guard.py": "3e635a99ecb94be8411d48be3ec038de0a82a851d911b910c33618115fe9a4b4",
+  "plugin/guards/hooks/path_guard.py": "97b59f9e6e8960ff725766db9ed545cb8a4ffa4854e187ebc3ca400e9276214d",
+  "plugin/guards/hooks/bash_check.py": "27ff14e1fe6fc70436f242ab2900d87f72646aa62906710acbd6ae9296f50089",
+  "plugin/guards/hooks/cost_hook.py": "e1181ba312a609008e18e222c6e359bc32b8c0c1346d994a5fa9b292c8fa9ecb"
+ },
+ "tool_map": [
+  [
+   "session.self_reminder",
+   "^mcp__claude-code-remote__send_later$"
+  ],
+  [
+   "canva.publish_template",
+   "^mcp__Canva__(publish-brand-template|create-brand-template-draft)$"
+  ],
+  [
+   "canva.comment",
+   "^mcp__Canva__(comment-on-design|reply-to-comment)$"
+  ],
+  [
+   "canva.move",
+   "^mcp__Canva__move-item-to-folder$"
+  ],
+  [
+   "canva.delete",
+   "(?i)^mcp__Canva__.*(delete|remove)"
+  ],
+  [
+   "canva.upload",
+   "^mcp__Canva__(create-upload-url|upload-asset-from-url|import-design-from-url)$"
+  ],
+  [
+   "canva.design_write",
+   "^mcp__Canva__(create-design-from-brand-template|edit-design)$"
+  ],
+  [
+   "canva.read",
+   "^mcp__Canva__(search-brand-templates|get-brand-template-dataset|read-design)$"
+  ],
+  [
+   "canva.other",
+   "^mcp__Canva__"
+  ],
+  [
+   "email.send",
+   "(?i)(gmail|outlook|mail).*(send|reply|forward)"
+  ],
+  [
+   "email.delete",
+   "(?i)(gmail|outlook|mail).*(trash|delete|spam)"
+  ],
+  [
+   "email.draft",
+   "(?i)(gmail|outlook|mail).*(draft|label)"
+  ],
+  [
+   "email.read",
+   "(?i)(gmail|outlook|mail).*(search|get|list|download)"
+  ],
+  [
+   "calendar.delete",
+   "(?i)calendar.*(delete|respond)"
+  ],
+  [
+   "calendar.write",
+   "(?i)calendar.*(create|update)"
+  ],
+  [
+   "calendar.read",
+   "(?i)calendar.*(list|get|search|suggest)"
+  ],
+  [
+   "slack.post",
+   "(?i)slack.*(post|send|reply|upload|schedule|react)"
+  ],
+  [
+   "slack.read",
+   "(?i)slack.*(search|read|list|get|history)"
+  ],
+  [
+   "gainsight.write.timeline",
+   "(?i)gainsight.*(timeline|activity).*(create|add|write|update)|gainsight.*(create|add|write|update).*(timeline|activity)"
+  ],
+  [
+   "gainsight.write.cta",
+   "(?i)gainsight.*(cta|task|cockpit).*(create|add|write|update)|gainsight.*(create|add|write|update).*(cta|task)"
+  ],
+  [
+   "gainsight.write.ai_fields",
+   "(?i)gainsight.*(update|upsert|write).*(company|record|field)"
+  ],
+  [
+   "gainsight.write.other",
+   "(?i)gainsight.*(create|update|upsert|delete|write|add)"
+  ],
+  [
+   "gainsight.read",
+   "(?i)gainsight"
+  ],
+  [
+   "salesforce.write",
+   "(?i)(salesforce|sfdc).*(create|update|upsert|delete|write|insert)"
+  ],
+  [
+   "salesforce.read",
+   "(?i)(salesforce|sfdc)"
+  ],
+  [
+   "transcripts.read",
+   "(?i)(gong|zoom|fireflies|chorus|otter)"
+  ],
+  [
+   "drive.share_external",
+   "(?i)(drive|slides|docs).*(share|permission)"
+  ],
+  [
+   "slides.create",
+   "(?i)(slides|drive|docs).*(create|update|copy|upload)"
+  ]
+ ],
+ "write_words": [
+  "send",
+  "post",
+  "create",
+  "update",
+  "upsert",
+  "delete",
+  "trash",
+  "write",
+  "insert",
+  "reply",
+  "forward",
+  "share",
+  "invite",
+  "publish",
+  "merge"
+ ]
+}
