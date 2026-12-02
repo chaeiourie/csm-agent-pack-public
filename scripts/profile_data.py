@@ -134,32 +134,48 @@ def norm_name(name):
     import unicodedata
     return " ".join(unicodedata.normalize("NFKC", str(name or "")).casefold().split())
 
-def name_id(name):
-    """The stable id of an account whose export has no id column. A Latin name keeps its readable slug ('Cobble & Quill' -> 'cobble-quill');
-    a name with letters the slug would drop (Japanese, Arabic, Hebrew, accents...) gets its slug plus a short hash of the normalised name,
-    so it never collapses into another name and never depends on row order."""
+def _hash8(n):
     import hashlib
-    n = norm_name(name); slug = _slug(n)
-    if all(c.isascii() or not c.isalnum() for c in n): return slug
-    h = hashlib.sha256(n.encode("utf-8")).hexdigest()[:8]
-    return f"{slug}-{h}" if slug else f"h-{h}"
+    return hashlib.sha256(n.encode("utf-8")).hexdigest()[:8]
 
-def stable_ids(names):
-    """(ids, duplicates) for a list of names, in the same order. The ids depend only on the set of names, never on row order: two different
-    names with the same slug ('A & B', 'A B') both get the hash suffix. duplicates lists names that appear twice after normalising."""
-    import hashlib
+def name_id(name):
+    """The id of an account whose export has no id column: its readable slug ('Cobble & Quill' -> 'cobble-quill', 'Müller GmbH' -> 'm-ller-gmbh').
+    When the slug is empty (Japanese, Arabic, Hebrew names) it is 'h-' and a short hash of the normalised name, so such names never collapse."""
+    n = norm_name(name); slug = _slug(n)
+    return slug or f"h-{_hash8(n)}"
+
+ID_REGISTRY = "state/account_ids.json"
+
+def stable_ids(names, registry=None):
+    """(ids, duplicates) for a list of names, in the same order. `registry` is a dict {normalised name: id} of ids already given: a name in it keeps
+    its id for ever, so neither a reordered file nor a new row moves an existing account. A new name gets its slug when that is non-empty and not taken
+    (by the registry or by another new name); otherwise slug-<hash> of the normalised name. New names are settled in sorted order, so the first export's
+    ids do not depend on row order either. Mutates `registry`. duplicates lists names that appear twice once normalised."""
+    reg = {} if registry is None else registry
     norms = [norm_name(n) for n in names]; seen, dups = set(), []
     for n, raw in zip(norms, names):
         if n in seen and raw not in dups: dups.append(raw)
         seen.add(n)
-    by_slug = {}
-    for n in set(norms): by_slug.setdefault(_slug(n), set()).add(n)
-    ids = []
-    for n in norms:
-        i = name_id(n)
-        if len(by_slug[_slug(n)]) > 1 and i == _slug(n):
-            h = hashlib.sha256(n.encode("utf-8")).hexdigest()[:8]; i = f"{i}-{h}" if i else f"h-{h}"
-        ids.append(i)
+    taken = set(reg.values())
+    for n in sorted(set(norms) - set(reg)):
+        i = _slug(n)
+        if not i or i in taken: i = f"{i}-{_hash8(n)}" if i else f"h-{_hash8(n)}"
+        reg[n] = i; taken.add(i)
+    return [reg[n] for n in norms], dups
+
+def assigned_ids(names, root=None):
+    """stable_ids with the registry kept in state/account_ids.json (written atomically, and only when the names hold no duplicate)."""
+    import os, tempfile
+    from pathlib import Path
+    p = Path(root or ROOT) / ID_REGISTRY
+    try: reg = json.loads(p.read_text(encoding="utf-8")).get("ids", {}) if p.is_file() else {}
+    except (OSError, ValueError): reg = {}
+    before = dict(reg); ids, dups = stable_ids(names, reg)
+    if not dups and reg != before:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".account_ids.", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh: json.dump({"_about": "account id given to each normalised name when an export has no id column; never changes once given", "ids": reg}, fh, ensure_ascii=False, indent=1)
+        os.replace(tmp, p)
     return ids, dups
 
 def _product_for(x, cfg):

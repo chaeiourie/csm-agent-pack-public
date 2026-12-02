@@ -213,7 +213,7 @@ def build_inbox(src):
     rows = [r for r in rows if r.get(col["name"])]; get = lambda r, f: r.get(col[f], "") if f in col else ""
     made_ids = "id" not in col or not all(get(r, "id") for r in rows)
     if made_ids:
-        ids, dups = profile_data.stable_ids([get(r, "name") for r in rows]); ids = [f"wk-{i}" for i in ids]
+        ids, dups = profile_data.assigned_ids([get(r, "name") for r in rows]); ids = [f"wk-{i}" for i in ids]
         if dups: sys.exit("STOP: the same account name appears on more than one row: " + "; ".join(repr(d) for d in dups[:5]) +
                           ". Two rows with one name cannot be told apart. Remove or rename one in your file (or add an id column) and run this again. Nothing was changed.")
     else:

@@ -24,6 +24,11 @@ a, _ = profile_data.stable_ids(["東京物流 ", "ＡＢＣ  Ltd"]); b, _ = prof
 check("normalisation: NFKC, case, whitespace", a[0] == b[0] and a[1] == b[1] and b[1] == "abc-ltd", f"{a} {b}")
 _, d = profile_data.stable_ids(["Acme", "ACME ", "Other"])
 check("true duplicate names are reported", d == ["ACME "], str(d))
+check("an accented Latin name keeps its plain slug", profile_data.name_id("Müller GmbH") == "m-ller-gmbh")
+check("a name with no Latin letters gets h-<hash>", ids[0].startswith("h-") and ids[2].startswith("h-"), str(ids))
+reg = {}; first, _ = profile_data.stable_ids(["Cobble Quill", "Aspen"], reg); old = dict(reg)
+second, _ = profile_data.stable_ids(["Cobble & Quill", "Aspen", "Cobble Quill", "Zed"], reg)
+check("a newcomer with a colliding slug gets the suffix; existing ids never move", second[2] == first[0] and second[1] == first[1] and second[0] != first[0] and all(reg[k] == v for k, v in old.items()), f"{first} {second}")
 check("demo-style names keep their old slug ids", profile_data.name_id("Cobble & Quill") == "cobble-quill" and profile_data.name_id("Aspen Reach Logistics") == "aspen-reach-logistics")
 
 tmp = Path(tempfile.mkdtemp()) / "repo"
@@ -42,6 +47,10 @@ rc, out = weekly(rows, "one"); m1 = idmap() if rc == 0 else {}
 check("weekly runs on Japanese/Arabic/Hebrew names", rc == 0 and len(set(m1.values())) == 4, out[-300:])
 rc, out = weekly(list(reversed(rows)), "two"); m2 = idmap() if rc == 0 else {}
 check("weekly: reordering the rows keeps every customer's id", m1 and m1 == m2, f"{m1} {m2}")
+rc, out = weekly(rows + [["新規会社", "1", "2027-07-01"]], "added"); m3 = idmap() if rc == 0 else {}
+check("weekly: a new row does not move any existing id", m1 and all(m3.get(k) == v for k, v in m1.items()) and len(m3) == 5, f"{m1} {m3}")
+(tmp / "state/account_ids.json").unlink(); rc, out = weekly(rows[:2] + [["Müller GmbH", "1", "2027-07-01"]], "acc"); m4 = idmap() if rc == 0 else {}
+check("weekly: an accented Latin name keeps its plain slug id", m4.get("Müller GmbH") == "wk-m-ller-gmbh", str(m4))
 rc, out = weekly(rows + [["東京物流 ", "5", "2027-01-01"]], "dup")
 check("weekly: a duplicate name stops with a plain message", rc != 0 and "STOP" in out and "more than one row" in out and "Traceback" not in out, out[-300:])
 print(f"\n{fails} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)

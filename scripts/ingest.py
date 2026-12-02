@@ -375,7 +375,7 @@ def main():
     raw_acc = rows("account")
     settle_date_order("account", raw_acc, notes, (company() or {}).get("date_order"))
     if "account.id" in (prof.get("derived") or {}):      # no id column: the id is made from the name, the same way every run
-        ids_, dups_ = profile_data.stable_ids([r.get("name") for r in raw_acc])
+        ids_, dups_ = profile_data.assigned_ids([r.get("name") for r in raw_acc])
         if dups_: sys.exit("STOP: the same account name appears on more than one row of " + ai["file"] + ": " + "; ".join(repr(d) for d in dups_[:5]) +
                            ". With no id column, two rows with one name cannot be told apart. Remove or rename one, or add an id column, and run this again. Nothing was changed.")
         for r, i_ in zip(raw_acc, ids_): r["id"] = i_ or "account"
