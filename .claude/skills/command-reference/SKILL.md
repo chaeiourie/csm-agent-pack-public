@@ -28,6 +28,7 @@ python3 scripts/generate_backtest_pack.py <dir> --seed <n> [--accounts 80] ; pyt
 python3 scripts/join_report.py <inbox> --stack <n>   accounts in one source and not another, both ways; each source's "as of" and depth
 python3 scripts/generate_history_pack.py <dir> --shape tableau|split|daily --seed <n>   random fictional portfolios with history and an answer key (never data/inbox)
 python3 scripts/run_date.py [--date | --days-to YYYY-MM-DD | --json]   the run date (the one "today": the demo's pinned date, or today in csm.timezone) and day counts against it; use it for every dated path and "in N days"
+python3 scripts/compute_metrics.py --renewal-check   lists every renewal date to confirm with the AE (an anniversary, a date that fits neither the term end nor an anniversary, or a term conflict), from data/metrics; recomputes nothing
 python3 scripts/compute_metrics.py         data/accounts/ -> data/metrics/
 python3 scripts/adoption_triggers.py       -> signals/adoption/<date>.candidates.jsonl
 python3 scripts/compute_risk.py candidates | score
