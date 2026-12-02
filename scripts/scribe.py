@@ -370,7 +370,7 @@ def main():
         if run_cost.summary(day) is None and not run_cost.unmeasured(day):
             sys.exit(f"STOP: nothing is recorded in state/run_costs.jsonl for {day} with a real figure (a row of 0 tokens does not count), so today's run is not finished and nothing was written.\n"
                      "  The SubagentStop hook records each agent call; if hooks are not active in this session, record by hand: python3 scripts/run_cost.py record --agent <name> --model <model> --tokens <n> --seconds <s> [--accounts <k>]\n"
-                     "  (use the figures each call reported; a row of 0 tokens is flagged and does not unlock this step; if no figure exists at all: record --agent <name> --unmeasured --reason "<why>"). Then run python3 scripts/scribe.py again.")
+                     "  (use the figures each call reported; a row of 0 tokens is flagged and does not unlock this step; if no figure exists at all: record --agent <name> --unmeasured --reason '<why>'). Then run python3 scripts/scribe.py again.")
     queue, writes, skipped, notes, risk = build(cfg, now, perms); dummy = cfg.get("profile") == "dummy" or perms.get("profile") == "dummy"
     if not dummy and "--dry" not in sys.argv and "--plan" not in sys.argv:      # a real run writes only while a guard hook has shown it is alive (scripts/guard_proof.py)
         import guard_proof
