@@ -18,7 +18,7 @@ def slides_xml(f): return b"".join(v for k, v in sorted(parts(f).items()) if k.s
 
 def slide_words(f):      # the words on each slide: the layout changed on purpose in WI-34 (larger text, run-level formatting), the words must not
     from pptx import Presentation
-    return [[sh.text_frame.text.removeprefix("• ") for sh in sl.shapes if sh.has_text_frame and sh.text_frame.text.strip()] for sl in Presentation(f).slides]
+    return [[sh.text_frame.text.removeprefix("• ") for sh in sl.shapes if sh.has_text_frame and sh.text_frame.text.strip() and sh.text_frame.text != R.INTERNAL_BANNER] for sl in Presentation(f).slides]
 
 AID, DAY = "001TR00320000DUMMY", "2026-11-14"
 SPEC = {"account_id": AID, "intent": "Show the ticket pattern and the fix", "shape": "Fix", "why_this_shape": "help", "left_out": "pricing", "footer": "Acme Test  |  Draft for the CSM to review. Not sent automatically.",
