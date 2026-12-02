@@ -70,7 +70,10 @@ check("a file dated another day is ignored by the digest", "stale line" not in d
 rc, o = sh(r, "scripts/build_board.py"); check("and by the board", "stale line" not in (r / "site/board.html").read_text(encoding="utf-8"), o)
 
 # ---- clean data
-c = make("clean"); ok, dgc = run_all(c); check("pipeline runs on clean data", ok, dgc)
+c = make("clean")
+# The demo's six open "Low Adoption" CTAs sit on accounts whose measured adoption is high: the contradiction check (WI-50) flags them, which is right. "Clean" means none.
+_ct = c / "data/inbox/gainsight/ctas.csv"; _ct.write_text(_ct.read_text(encoding="utf-8").splitlines()[0] + "\n", encoding="utf-8")
+ok, dgc = run_all(c); check("pipeline runs on clean data", ok, dgc)
 j, caps, board, bjson = parts(c)
 check("clean data writes an empty list for today", j == {"date": "2026-11-14", "checks": []}, j)
 check("no Data checks heading anywhere on clean data", "Data checks" not in caps and "Data checks" not in dgc and "Data checks" not in board and "data_checks" not in bjson)
