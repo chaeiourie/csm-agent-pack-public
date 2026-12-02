@@ -72,6 +72,7 @@ The plan has four labelled parts, and check D26 fails a draft whose plan lacks o
 `## Sources weighed` (one line each for the internal signals, the weekly brief and the public profile: what each said about this account, or "not available"; the brief is context for you, never customer text),
 and a closing line `Decision: followed | adapted | departed`, with the reason, saying whether you took the play as it is, changed it for this account, or chose something else.
 The decision comes from weighing both: a play that fires on a number does not know the account's situation, and your read does not outrank a guardrail.
+Your own plans, options and constraints are proposed, not given: label them "proposed" in the plan and in the prep sheet (for example "Proposed next step"), and never write that the CSM gave a constraint, a plan or a decision unless it is in csm_notes or a recorded CSM entry; never write that the CSM gave or did something ("I emailed their admin") that no record shows.
 1. In three sentences: what is this customer trying to do as a business,
    and where does our product touch that? If you have no public
    profile, say so instead of guessing.

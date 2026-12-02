@@ -65,6 +65,7 @@ python3 tests/test_summary_rewrite.py
 python3 tests/test_run_cost.py
 python3 tests/test_run_tracker.py         # the run tracker refuses a daily or weekly step taken out of order
 python3 tests/test_today.py                # the morning view: one page, in the order to look
+python3 tests/test_portfolio_week.py      # list and count answers from scripts, and /week from logged decisions only
 python3 tests/test_edit_capture.py       # edit capture: optional, off by default, never records a decision
 python3 tests/test_setup_edit_capture.py # the optional set-up question for edit capture, off by default
 python3 tests/test_fetch_brief_branch.py
