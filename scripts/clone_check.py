@@ -15,7 +15,7 @@ from pathlib import Path
 from common import ROOT
 
 # What the pack ships. A new hook or permission is added here, with a test, when it is added to the pack (tests/test_clone_check.py runs this on the pack itself).
-HOOK = re.compile(r'^python3 "(?:\$CLAUDE_PROJECT_DIR|\$\{CLAUDE_PLUGIN_ROOT\})/(?:\.claude/hooks|hooks|scripts)/(?:guard|path_guard|audit_log|cost_hook)\.py"$')
+HOOK = re.compile(r'^python3 "(?:\$CLAUDE_PROJECT_DIR|\$\{CLAUDE_PLUGIN_ROOT\})/(?:\.claude/hooks|hooks|scripts)/(?:guard|path_guard|audit_log|cost_hook|greet_hook)\.py"$')
 # The plugin carries exactly three hooks: the connector guard, the path guard and the cost counter (no audit log), run from copies under plugin/guards/hooks.
 PLUGIN_HOOK = re.compile(r'^python3 "\$\{CLAUDE_PLUGIN_ROOT\}/plugin/guards/hooks/(?:guard|path_guard|cost_hook)\.py"$')
 SETTINGS_KEYS = {"permissions", "hooks"}
@@ -24,7 +24,7 @@ ALLOW = {"Bash(python3 scripts/*)", "Bash(python3 tests/*)", "Bash(python3 -m py
 RISKY = re.compile(r"curl|wget|\bnc\b|ncat|netcat|ssh|scp|sudo|\bsh\b|bash -c|eval|base64|powershell|Invoke-|pip install|npm |npx|http", re.I)
 NETWORK_IMPORT = re.compile(r"^\s*(?:import|from)\s+(?:socket|urllib|http|requests|ftplib|smtplib|telnetlib|xmlrpc|asyncio|ssl|websockets?|aiohttp|httpx)\b", re.M)
 CODE_RUN = re.compile(r"\b(?:subprocess|os\.system|os\.popen|os\.exec\w*|eval\(|exec\(|__import__|importlib|pickle|marshal|ctypes)\b")
-HOOK_FILES = (".claude/hooks/guard.py", ".claude/hooks/path_guard.py", ".claude/hooks/audit_log.py", ".claude/hooks/bash_check.py", "scripts/cost_hook.py",
+HOOK_FILES = (".claude/hooks/guard.py", ".claude/hooks/path_guard.py", ".claude/hooks/audit_log.py", ".claude/hooks/bash_check.py", "scripts/cost_hook.py", "scripts/greet_hook.py",
               "plugin/guards/hooks/guard.py", "plugin/guards/hooks/path_guard.py", "plugin/guards/hooks/bash_check.py", "plugin/guards/hooks/cost_hook.py")
 
 def load(rel):
