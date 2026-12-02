@@ -54,8 +54,8 @@ def attention_lines(queue, health):
             out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {v.get('label', 'Red')}. {plain.summary(why)}".rstrip())
     for n in (queue or {}).get("notices") or []:
         if n.get("trigger_id") == "R-BAND": out.append(f"{n.get('account_name', n.get('account_id'))}: {plain.notice_text(n)}")
-    nb = len([n for n in (queue or {}).get("notices") or [] if n.get("trigger_id") == "R-BAND"])
-    return volume.top_and_more(out, TOP_RED + nb, "see the board for the rest")
+    bands = [n for n in (queue or {}).get("notices") or [] if n.get("trigger_id") == "R-BAND"]
+    return volume.top_and_more(out[:len(out) - len(bands)], TOP_RED, "see the board for the rest") + out[len(out) - len(bands):]
 
 def action_lines(queue):
     out = []

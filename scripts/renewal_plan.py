@@ -68,7 +68,7 @@ def check(aid):
     tok = lambda t: set(re.findall(r"\d[\d,.:/-]*\d|\d", t))
     ftoks = tok(facts) | {x.replace(",", "") for x in tok(facts)} | {f"{int(float(x)):,}" for x in re.findall(r"\d+\.\d+", facts)}
     for d in re.findall(r"\d{4}-\d{2}-\d{2}", facts):
-        dd = date.fromisoformat(d); ftoks |= {str(dd.day), str(dd.year), f"{dd.day}", dd.strftime("%d").lstrip("0")}
+        ftoks.add(str(date.fromisoformat(d).year))      # "January 2027" may name the year of a date on record
     plan_no_dates = re.sub(r"\b\d{1,2} [A-Z][a-z]+ \d{4}\b", lambda mo: "", plan)
     stray = sorted(t for t in tok(plan_no_dates) if t.replace(",", "") not in ftoks and t not in ftoks)
     return stray, None

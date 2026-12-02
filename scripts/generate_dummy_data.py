@@ -513,7 +513,11 @@ def write(base, rel, rows, drop=()):
 
 if SCALED:
     # a larger or noisier book goes to its own folder: the demo's exports and answer keys are not touched
-    out = Path(_arg("--out", "data/inbox_scale")); out = out if out.is_absolute() else ROOT / out
+    out = Path(_arg("--out", "data/inbox_scale")); out = (out if out.is_absolute() else ROOT / out).resolve()
+    _data = (ROOT / "data").resolve()
+    _demo = [(ROOT / x).resolve() for x in ("data/inbox", "data/inbox_sparse", "data/dummy")]
+    if out == _data or _data not in out.parents or any(out == x or x in out.parents for x in _demo):
+        sys.exit(f"STOP: --out must be a new folder under data/ (for example data/inbox_scale), never data/ itself, data/inbox, data/inbox_sparse or data/dummy: it is emptied first. Got {out}.")
     shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
     _N = random.Random(4242); accts_out = [dict(a) for a in accounts]; contacts_out = [dict(c) for a in accounts for c in a["_contacts"]]
     if NOISE:

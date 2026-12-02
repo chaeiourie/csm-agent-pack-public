@@ -36,6 +36,7 @@ def main(argv):
     rows = build(csm)
     if not rows: print(f"STOP: no account has a CSM matching '{csm}'. Names on record: {', '.join(sorted(known))}. Nothing recorded."); return 2
     names = sorted({owners.csm_of(r['account_id']) for r in rows})
+    if len(names) > 1: print(f"STOP: '{csm}' matches more than one CSM ({', '.join(names)}). Give the full name. Nothing recorded."); return 2
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps({"covering_for": names[0], "since": today().isoformat(), "accounts": [r["account_id"] for r in rows]}, indent=1), encoding="utf-8")
     print(f"Covering for {names[0]} ({len(rows)} accounts) as of {today().isoformat()}. This is a note, not a hand-over of ownership: no CRM field and no sending identity changed.")

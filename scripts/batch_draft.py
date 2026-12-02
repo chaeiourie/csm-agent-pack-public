@@ -55,11 +55,14 @@ def plan(argv):
     cfg = company(); text = tpath.read_text(encoding="utf-8"); meta, body = parse_template(text)
     errs = check_template(meta, body, cfg)
     if errs: print("STOP: the template is not usable. Nothing planned."); [print(f"- {e}") for e in errs]; return 2
-    day = today().isoformat(); bid = hashlib.sha256(text.encode()).hexdigest()[:8]
+    day = today().isoformat()
+    if not (ROOT / f"state/health/{day}.json").is_file():
+        print(f"STOP: there is no account status for {day} (state/health/{day}.json), so Red accounts cannot be told apart. Run /scan (or python3 scripts/health_status.py) first. Nothing planned."); return 2
     d = load_json("config/do_not_contact.json") or {}
     dnc = {"account_ids": {str(x) for x in d.get("account_ids") or []}, "emails": {str(x).lower() for x in d.get("emails") or []}, "domains": {str(x).lower() for x in d.get("domains") or []}}
     health = (load_json(f"state/health/{day}.json") or {}).get("accounts") or {}; accts = accounts()
     with lpath.open(encoding="utf-8", newline="") as f: ids = [r["account_id"] for r in csv.DictReader(f) if r.get("account_id")]
+    bid = hashlib.sha256((text + "\n" + "\n".join(sorted(set(ids)))).encode()).hexdigest()[:8]
     reqs, skipped = [], {}
     def skip(aid, why): skipped.setdefault(why, []).append(accts.get(aid, {}).get("name") or aid)
     for aid in dict.fromkeys(ids):
@@ -87,6 +90,7 @@ def show(argv):
     day = today().isoformat(); base = ROOT / f"state/batch/{day}"
     ids = sorted(p.name for p in base.glob("*") if p.is_dir()) if base.is_dir() else []
     bid = argv[0] if argv else (ids[-1] if ids else None)
+    if bid and not re.fullmatch(r"[0-9a-f]{8}", bid): print("STOP: a batch id is 8 letters and digits, as the plan printed it."); return 2
     if not bid or not (base / bid / "plan.md").is_file(): print("No batch planned for this run date."); return 0
     print((base / bid / "plan.md").read_text(encoding="utf-8"), end=""); return 0
 

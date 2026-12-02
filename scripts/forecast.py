@@ -149,7 +149,7 @@ def render(f, lst):
     L += ["", "## ARR by status"] + [f"- {v.get('label', k)}: {v['count']} accounts, {_money(v['arr'])}" for k, v in sorted(f["arr_by_status"].items(), key=order)]
     L += ["", "## ARR by risk band"] + [f"- {k}: {v['count']} accounts, {_money(v['arr'])}" for k, v in sorted(f["arr_by_band"].items())]
     L += ["", f"## ARR at risk", f"- definition: {f['at_risk_definition']}", f"- all: {_money(f['arr_at_risk'])}", f"- renewing inside {f['window_days']} days: {_money(f['arr_at_risk_inside_window'])}"]
-    ch = f["change"]; L += ["", "## Change since last week"]
+    ch = f["change"]; L += ["", f"## Change since {ch['since']}" if ch["available"] else "## Change since last week"]
     if not ch["available"]: L.append(f"- {ch['text']}")
     else:
         L += [f"- compared with {ch['since']} ({ch['days_between']} days earlier)", f"- ARR {_signed(ch['arr_total_change'])}; ARR at risk {_signed(ch['arr_at_risk_change'])}; accounts {ch['accounts_change']:+d}"]
@@ -160,8 +160,12 @@ def render(f, lst):
 
 def main(argv):
     if any(a in ("-h", "--help") for a in argv): print(__doc__); return 0
+    known = {"--md", "--renewals", "--summary", "--json", "--no-write", "--window"}
+    bad = [a for a in argv if a.startswith("--") and a not in known]
+    if bad: print(f"STOP: unknown option {bad[0]}. See --help."); return 2
+    if not str(flag(argv, "--window", 180)).isdigit(): print(f"STOP: --window needs a whole number of days, not {flag(argv, '--window')!r}."); return 2
     window = int(flag(argv, "--window", 180)); f, lst = build(window=window)
-    if "--no-write" not in argv:
+    if not {"--renewals", "--summary", "--json", "--no-write"} & set(argv):
         p = ROOT / SNAP / f"{f['as_of']}.json"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(f, indent=1), encoding="utf-8")
         (ROOT / SNAP / f"{f['as_of']}.md").write_text(render(f, lst), encoding="utf-8")
     if "--summary" in argv: print("\n".join(summary(f)))

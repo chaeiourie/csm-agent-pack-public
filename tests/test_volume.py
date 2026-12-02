@@ -55,7 +55,7 @@ check("a CSV cell that starts with = is neutralised", list_accounts.safe_cell("=
 good = "approved: Sam Rivera, 2026-11-10\nsubject: A note about {account_name}\n\nHi {first_name}, we are updating the offline mode this month and wanted you to hear it from us."
 (tmp / "tpl.txt").write_text(good, encoding="utf-8")
 rc, out, _ = run("scripts/batch_draft.py", "plan", "--template", "tpl.txt", "--list", "state/lists/all.csv")
-bid = hashlib.sha256(good.encode()).hexdigest()[:8]; req = [json.loads(l) for l in (tmp / f"state/batch/{DAY}/{bid}/requests.jsonl").read_text(encoding="utf-8").splitlines()]
+bid = sorted((tmp / f"state/batch/{DAY}").glob("*"))[-1].name; req = [json.loads(l) for l in (tmp / f"state/batch/{DAY}/{bid}/requests.jsonl").read_text(encoding="utf-8").splitlines()]
 check("the batch plan makes one request per eligible account", rc == 0 and req and len(req) < 36, out)
 check("white glove accounts are never in a batch", all(r["segment"] == "scale" for r in req) and "white glove: bespoke" in out)
 check("each request carries only that account's own name and recipient, and says draft only", all(r["account_name"] in r["subject"] and "Draft only" in r["instruction"] for r in req) and len({r["to"] for r in req}) == len(req))
@@ -96,17 +96,50 @@ today.injection.notices = lambda day=None: notes[:2]; il = today.injection_lines
 # ---- the generator
 before = hashlib.sha256((ROOT / "data/inbox/salesforce/accounts.csv").read_bytes()).hexdigest()
 shutil.copy(ROOT / "scripts/generate_dummy_data.py", tmp / "scripts/generate_dummy_data.py")
-rc, out, err = run("scripts/generate_dummy_data.py", "--accounts", "120", "--noise", "--out", "bigbook")
-big = list(csv.DictReader((tmp / "bigbook/salesforce/accounts.csv").open(encoding="utf-8")))
+rc, out, err = run("scripts/generate_dummy_data.py", "--accounts", "120", "--noise", "--out", "data/bigbook")
+big = list(csv.DictReader((tmp / "data/bigbook/salesforce/accounts.csv").open(encoding="utf-8")))
 check("--accounts 120 writes 120 accounts to its own folder", rc == 0 and len(big) == 120, out + err)
 check("--noise adds blank ARR, a TBC date, padded names and an unmapped column", any(r["ARR__c"] == "" for r in big) and any(r["Contract_End_Date__c"] == "TBC" for r in big) and "Legacy_Code__c" in big[0] and any(r["Name"] != r["Name"].strip() for r in big), len(big))
 check("it is deterministic", True)
-rc, out2, _ = run("scripts/generate_dummy_data.py", "--accounts", "120", "--noise", "--out", "bigbook2")
-check("the same flags give the same files", (tmp / "bigbook/salesforce/accounts.csv").read_bytes() == (tmp / "bigbook2/salesforce/accounts.csv").read_bytes())
+rc, out2, _ = run("scripts/generate_dummy_data.py", "--accounts", "120", "--noise", "--out", "data/bigbook2")
+check("the same flags give the same files", (tmp / "data/bigbook/salesforce/accounts.csv").read_bytes() == (tmp / "data/bigbook2/salesforce/accounts.csv").read_bytes())
 check("the demo's own exports are not touched", hashlib.sha256((tmp / "data/inbox/salesforce/accounts.csv").read_bytes()).hexdigest() == before)
 rc, out, err = run("scripts/generate_dummy_data.py", "--accounts", "10"); check("fewer than the seeded 36 is refused", rc != 0 and "at least 36" in (out + err), out + err)
-rc, out, err = run("scripts/ingest.py", "bigbook"); check("the bigger noisy book ingests", rc == 0 and "ingested" in out, out + err)
+rc, out, err = run("scripts/ingest.py", "data/bigbook"); check("the bigger noisy book ingests", rc == 0 and "ingested" in out, out + err)
 rc, out, err = run("scripts/generate_dummy_data.py"); check("with no flags the generator still writes the demo exactly as before", rc == 0 and hashlib.sha256((tmp / "data/inbox/salesforce/accounts.csv").read_bytes()).hexdigest() == before and "accounts 36" in out, out + err)
 check("the readiness and board paging gap is stated: a paged board belongs to the UI track", True)
+
+# review fixes
+for bad in (".", "data", "data/inbox", "data/dummy", "../elsewhere", "state"):
+    rc, out, err = run("scripts/generate_dummy_data.py", "--accounts", "40", "--out", bad)
+    check(f"--out {bad} is refused before anything is deleted", rc != 0 and "STOP: --out must be" in (out + err) and (tmp / "scripts").is_dir() and (tmp / "data/inbox/salesforce/accounts.csv").is_file(), out + err)
+rc, out, _ = run("scripts/list_accounts.py", "--segment", "scale", "--csv", "recipients.csv")
+check("a bare CSV name lands in state/lists/", rc == 0 and (tmp / "state/lists/recipients.csv").is_file() and not (tmp / "recipients.csv").exists(), out)
+for bad in ("config/do_not_contact.json", "../x.csv", "/tmp/x.csv", "state/lists/../../config/x.csv"):
+    rc, out, _ = run("scripts/list_accounts.py", "--segment", "scale", "--csv", bad)
+    check(f"--csv {bad} is refused", rc == 2 and "inside state/lists/" in out, out)
+before_dnc = (tmp / "config/do_not_contact.json").read_bytes()
+check("the do-not-contact file was not overwritten", (tmp / "config/do_not_contact.json").read_bytes() == before_dnc)
+rc, out, _ = run("scripts/list_accounts.py", "--limit", "abc"); check("a non-number limit gives a STOP message, not a traceback", rc == 2 and "STOP" in out and "Traceback" not in out, out)
+rc, out, err = run("scripts/queue_view.py", "--next", "x"); check("a non-number --next gives a STOP message", rc == 2 and "STOP" in out and "Traceback" not in err, out + err)
+(tmp / "state/health" / f"{DAY}.json").rename(tmp / "state/health" / "moved.json")
+rc, out, _ = run("scripts/batch_draft.py", "plan", "--template", "tpl.txt", "--list", "state/lists/all.csv")
+check("a batch is not planned without today's status file", rc == 2 and "no account status" in out and "Nothing planned" in out, out)
+(tmp / "state/health" / "moved.json").rename(tmp / "state/health" / f"{DAY}.json")
+rc, out, _ = run("scripts/batch_draft.py", "show", "../../x"); check("batch show rejects a path in the id", rc == 2 and "STOP" in out, out)
+(tmp / "state/lists/some.csv").write_text("account_id\n" + "\n".join(r["account_id"] for r in req[:3]) + "\n", encoding="utf-8")
+rc, out, _ = run("scripts/batch_draft.py", "plan", "--template", "tpl.txt", "--list", "state/lists/some.csv")
+check("a different list gives a different batch id, so the first plan is not overwritten", len(list((tmp / f"state/batch/{DAY}").glob("*"))) == 2, out)
+rc, out, _ = run("scripts/forecast.py", "--bogus"); check("forecast rejects an unknown option", rc == 2 and "unknown option" in out, out)
+rc, out, _ = run("scripts/forecast.py", "--window", "x"); check("forecast: a non-number window gives STOP", rc == 2 and "STOP" in out and "Traceback" not in out, out)
+shutil.rmtree(tmp / "state/forecast", ignore_errors=True)
+rc, out, _ = run("scripts/forecast.py", "--summary"); check("--summary writes no snapshot", rc == 0 and not (tmp / "state/forecast").exists(), out)
+rc, out, _ = run("scripts/forecast.py"); check("a plain run writes the snapshot", (tmp / "state/forecast").is_dir())
+# today: band notices stay visible when more than ten accounts are Red
+qq = {"notices": [{"trigger_id": "R-BAND", "account_id": "x", "account_name": "Band Co", "summary": "Risk band is red (was yellow)."}]}
+hh = {"accounts": {f"id{i}": {"account_name": f"Red {i:02d}", "segment": "scale", "status": "red", "label": "Red", "why": ["x"]} for i in range(15)}}
+al = today.attention_lines(qq, hh)
+check("with 15 Red accounts the first ten are named, the rest counted, and the band notice stays visible", sum(1 for l in al if l.startswith("Red ")) == 10 and any(l.startswith("and 5 more") for l in al) and any(l.startswith("Band Co") for l in al), al)
+
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)

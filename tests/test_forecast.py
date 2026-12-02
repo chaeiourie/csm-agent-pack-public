@@ -72,5 +72,10 @@ for cmd in ("weekly-plan", "renewal-review"):
 check("the weekly plan no longer says the forecast is not built", "forecast: not available (not built)" not in (ROOT / ".claude/commands/weekly-plan.md").read_text(encoding="utf-8"))
 check("the renewal review no longer says forecast.py is not built", "is not built" not in (ROOT / ".claude/commands/renewal-review.md").read_text(encoding="utf-8"))
 check("docs/TEAM_LEADS.md states the one-CSM scope", "one CSM" in (ROOT / "docs/TEAM_LEADS.md").read_text(encoding="utf-8"))
+
+rc, out = run("scripts/forecast.py", "--no-write"); check("the change heading names the snapshot date it compares with", "## Change since 2026-11-07" in out, out[:60])
+rc, out = run("scripts/forecast.py", "--renewals", "--no-write"); n_before = len(list((tmp / "state/forecast").glob("*.json")))
+rc, out = run("scripts/forecast.py", "--renewals"); check("--renewals writes no snapshot", len(list((tmp / "state/forecast").glob("*.json"))) == n_before)
+
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)

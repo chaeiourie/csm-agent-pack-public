@@ -11,6 +11,8 @@ def main(argv):
     if any(a in ("-h", "--help") for a in argv): print(__doc__); return 0
     q = load_json("actions/queue.json")
     if not q: print("No ranked actions found: run /scan first."); return 0
+    for k in ("--next", "--skip"):
+        if not str(flag(argv, k, 0)).isdigit(): print(f"STOP: {k} needs a whole number, not {flag(argv, k)!r}."); return 2
     n = int(flag(argv, "--next", 10)); skip = int(flag(argv, "--skip", 0)); seg = flag(argv, "--segment")
     rest = sorted((a for a in q.get("actions", []) if a.get("state") == "open" and not a.get("in_digest") and (not seg or a.get("segment") == seg)), key=lambda a: a.get("rank") or 10**6)
     shown_today = sum(1 for a in q.get("actions", []) if a.get("state") == "open" and a.get("in_digest"))

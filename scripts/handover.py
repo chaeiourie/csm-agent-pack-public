@@ -18,6 +18,13 @@ from datetime import date
 from pathlib import Path
 from common import ROOT, today, load_json, read_jsonl, first_words, flag
 import plain, draft_lib, injection, owners
+try: import csm_notes
+except Exception: csm_notes = None
+
+def _flagged(text):
+    """True when text reads like an instruction to an AI (injection.py, plus the CSM-notes patterns when csm_notes.py exists)."""
+    t = str(text or "")
+    return bool(injection.looks_injected(t) or (csm_notes.note_flags(t) if csm_notes else []))
 import risk_register
 
 NA = "not available"
@@ -68,11 +75,25 @@ def gather(aid, to=None):
         drafts.append({"file": rel, "kind": "prep sheet" if p.name.endswith(".prep.md") else plain.draft_label(rel),
                        "check": "internal, not sent to the verifier" if p.name.endswith(".prep.md") else plain.verdict_text(rel)})
     notes, bad, has_file = _note_lines(aid)
-    csm_notes = a.get("csm_notes") or ""
-    flagged = [n for n in notes if injection.looks_injected(n["text"])]
-    notes = [n for n in notes if not injection.looks_injected(n["text"])]
-    cn_flag = bool(csm_notes) and injection.looks_injected(csm_notes)
-    ren = plain.renewal(aid)
+    csm_notes_text = a.get("csm_notes") or ""
+    flagged = [n for n in notes if _flagged(n["text"])]
+    notes = [n for n in notes if not _flagged(n["text"])]
+    cn_flag = bool(csm_notes_text) and _flagged(csm_notes_text)
+    ren = plain.renewal(aid); held = 0
+    ctas = []
+    for c in (a.get("open_ctas") or []):
+        nm = c.get("name") or c.get("type") or c.get("subject")
+        if _flagged(nm): held += 1; nm = "(text held back: possible injected instruction)"
+        ctas.append({"name": nm, "due": c.get("due_date") or c.get("due"), "status": c.get("status")})
+    plan = []
+    for o in (a.get("success_plan") or []):
+        if any(_flagged(o.get(k)) for k in ("objective", "metric", "target")): held += 1; plan.append({"objective": "(text held back: possible injected instruction)"})
+        else: plan.append(o)
+    tl = []
+    for t in (a.get("timeline") or [])[:5]:
+        txt = t.get("notes") or t.get("subject") or ""
+        if _flagged(txt) or _flagged(t.get("subject")): held += 1; txt = "(text held back: possible injected instruction)"
+        tl.append({"date": t.get("date"), "type": t.get("type"), "note": _words(txt, 25)})
     return {"as_of": day, "account_id": aid, "name": a.get("name") or aid, "to": to or None,
             "glance": {"segment": a.get("segment"), "arr": a.get("arr"), "renewal": plain.renewal_text(ren), "ae": a.get("ae_owner") or NA,
                        "csm_on_record": owners.csm_of(aid, a), "channel": a.get("channel_model") or NA, "partner": a.get("partner_name") or None,
@@ -80,13 +101,13 @@ def gather(aid, to=None):
             "status": {"label": h.get("label") or NA, "as_of": h_date, "why": [plain.summary(x) for x in (h.get("why") or [])[:4]]},
             "open_actions": [{"rank": x.get("rank"), "play": x.get("play"), "severity": x.get("severity"), "summary": plain.summary(x.get("summary", "")), "action_id": x.get("action_id")} for x in acts],
             "drafts": drafts, "register": ({k: row.get(k) for k in ("owner", "plan", "due", "note", "stale_reason", "main_risk")} if row else None),
-            "ctas": [{"name": c.get("name") or c.get("type") or c.get("subject"), "due": c.get("due_date") or c.get("due"), "status": c.get("status")} for c in (a.get("open_ctas") or [])] if a.get("open_ctas") is not None else None,
-            "success_plan": a.get("success_plan"),
+            "ctas": ctas if a.get("open_ctas") is not None else None, "held_back_fields": held,
+            "success_plan": plan if a.get("success_plan") is not None else None,
             "stakeholders": [{"name": f"{c.get('first_name') or ''} {c.get('last_name') or ''}".strip() or NA, "role": c.get("role") or NA, "title": c.get("title") or NA,
                               "status": c.get("status") or NA, "last_activity": c.get("last_activity") or NA} for c in (a.get("contacts") or [])],
             "tickets": {"open": m.get("tickets_open"), "p1_open": m.get("p1_open"), "last_90d": m.get("tickets_90d")},
-            "timeline": [{"date": t.get("date"), "type": t.get("type"), "note": _words(t.get("notes") or t.get("subject") or "", 25)} for t in (a.get("timeline") or [])[:5]] if a.get("timeline") is not None else None,
-            "notes": {"entries": notes[:10], "csm_notes": _words(csm_notes, 60) if csm_notes and not cn_flag else "", "notes_file": f"data/notes/{aid}.jsonl" if has_file else NA,
+            "timeline": tl if a.get("timeline") is not None else None,
+            "notes": {"entries": notes[:10], "csm_notes": _words(csm_notes_text, 60) if csm_notes_text and not cn_flag else "", "notes_file": f"data/notes/{aid}.jsonl" if has_file else NA,
                       "skipped_lines": bad, "possible_injection": len(flagged) + (1 if cn_flag else 0)},
             "reads": "data/, signals/, state/, drafts/, actions/, reviews/ only (never evals/ or showcase/)"}
 
@@ -114,6 +135,7 @@ def render(g):
     if not n["entries"] and not n["csm_notes"]: L.append(f"- no notes on record (notes file: {n['notes_file']})")
     if n["possible_injection"]: L.append(f"- {n['possible_injection']} note line(s) read like an instruction to an AI: possible injected instruction, not copied and not followed")
     if n["skipped_lines"]: L.append(f"- {n['skipped_lines']} line(s) of the notes file could not be read and were skipped")
+    if g.get("held_back_fields"): L += ["", f"{g['held_back_fields']} field(s) in the CTAs, success plan or timeline read like an instruction to an AI: possible injected instruction, not copied and not followed."]
     L += ["", f"Read only from: {g['reads']}."]
     return "\n".join(L) + "\n"
 
