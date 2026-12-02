@@ -416,6 +416,10 @@ def assign_segments(acc_rows, seg, notes=None):
 # ---------------------------------------------------------------- WI-03: never a half-written account folder, never a silent loss of sources
 ALLOW_FEWER = "--allow-fewer-sources"
 
+# Feeds a scan can do without: losing one is said (WARNING), never a STOP. Losing any other source (accounts, contacts, subscriptions,
+# opportunities, telemetry, feature usage, the CS platform, tickets) would wipe core data from every record, so it stops.
+OPTIONAL_SOURCES = {"brief", "web", "call", "invoice"}
+
 def _present(prof):
     return {k for k, v in ((prof or {}).get("sources") or {}).items() if (v or {}).get("present")}
 
@@ -436,10 +440,11 @@ def lost_sources(prof, new_ids, out):
     if not lost: return None
     try: was, now_in = (ROOT / str(prev.get("inbox"))).resolve(), (ROOT / str(prof.get("inbox"))).resolve()
     except (OSError, TypeError): was = now_in = None
-    if was and now_in and now_in != was and was not in now_in.parents:      # another export folder (a new tool, a new drop): said loudly, not refused
+    core = [k for k in lost if k not in OPTIONAL_SOURCES]
+    if not core or (was and now_in and now_in != was and was not in now_in.parents):      # optional feeds only, or another export folder: said loudly, not refused
         print(f"WARNING: this export has no {', '.join(lost)} data, which the last ingest read from {prev.get('inbox')}: those sections are now empty on every account record.")
         return None
-    return (f"STOP: this export has no {', '.join(lost)} data, which the last ingest read (from {prev.get('inbox')}). Reading it would wipe that data "
+    return (f"STOP: this export has no {', '.join(core)} data" + (f" (nor {', '.join(k for k in lost if k not in core)})" if len(core) < len(lost) else "") + ", which the last ingest read (from {prev.get('inbox')}). Reading it would wipe that data "
             f"from every account record, so nothing was changed. Point ingest at the whole export folder (python3 scripts/ingest.py {prev.get('inbox')}), "
             f"or, if those sources really are gone, run it again with {ALLOW_FEWER}.")
 
@@ -448,14 +453,25 @@ def _staging(out):
     import shutil
     old = out.with_name(f".{out.name}.old")
     if not out.exists() and old.is_dir(): old.replace(out)      # interrupted between the two renames: the last complete folder comes back
-    for leftover in out.parent.glob(f".{out.name}.new-*"): shutil.rmtree(leftover, ignore_errors=True)
+    for leftover in out.parent.glob(f".{out.name}.new-*"):      # a dead run's half-built folder; never the folder of an ingest still running
+        try: pid = int(leftover.name.rsplit("-", 1)[1])
+        except ValueError: pid = None
+        if pid is not None and pid != os.getpid() and _alive(pid): continue
+        shutil.rmtree(leftover, ignore_errors=True)
     if old.is_dir(): shutil.rmtree(old, ignore_errors=True)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(f".{out.name}.new-{os.getpid()}"); tmp.mkdir()
-    if out.is_dir():      # anything in the folder that is not an account record is carried over unchanged
+    if out.is_dir():      # anything in the folder that is not an account record (other files, sub-folders) is carried over unchanged
         for f in out.iterdir():
-            if f.is_file() and f.suffix != ".json": shutil.copy2(f, tmp / f.name)
+            if f.is_dir(): shutil.copytree(f, tmp / f.name, symlinks=True)
+            elif f.suffix != ".json": shutil.copy2(f, tmp / f.name, follow_symlinks=False)
     return tmp
+
+def _alive(pid):
+    try: os.kill(pid, 0)
+    except ProcessLookupError: return False
+    except (PermissionError, OSError): return True      # it exists but is not ours: leave it alone
+    return True
 
 def _swap_in(tmp, out):
     """The finished folder replaces the old one in two renames; until the first, readers see the old folder whole."""

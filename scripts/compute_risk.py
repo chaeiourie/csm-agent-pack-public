@@ -358,9 +358,11 @@ def run_score(only=None):
     final_path = ROOT / f"signals/risk/{day}.jsonl"
     if not final_path.is_file(): sys.exit(f"STOP: {final_path.relative_to(ROOT)} does not exist. The risk-sentinel writes it from the candidates file first.")
     todays = [s for s in read_jsonl(final_path) if s["trigger_id"] != "R-BAND"]
-    import presettle      # WI-03: a candidate no analyst decided (a missing batch) is scored at the script's own reading, never dropped
+    import presettle, run_status      # WI-03: when merge marked today's risk review incomplete (a missing analyst batch), the undecided candidates
+    ms = run_status.read("merge_risk")      # are scored at the script's own reading, never dropped. Without that mark (no merge ran) scoring is unchanged.
+    incomplete = isinstance(ms, dict) and ms.get("run_date") == day and ms.get("complete") is False
     carried = [{**{k: v for k, v in c.items() if k not in ("decision", "tier")}, "status": "confirmed", "carried_undecided": True,
-                **({"context_class": c["context_class_hint"]} if c.get("context_class_hint") else {})} for c in presettle.undecided("risk", day)]
+                **({"context_class": c["context_class_hint"]} if c.get("context_class_hint") else {})} for c in (presettle.undecided("risk", day) if incomplete else [])]
     if carried:
         print(f"WARNING: risk review incomplete: {len(carried)} rows. No analyst decided {len(carried)} candidate row(s) (a missing batch); they are scored at the script's own "
               f"reading, never dropped, until the batch is written and python3 scripts/presettle.py merge risk runs again: "

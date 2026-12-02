@@ -35,8 +35,13 @@ def write(step, **fields):
 
 
 def read(step):
-    try: return load_json(f"{DIR}/{step}.json")
-    except (ValueError, OSError): return {"step": step, "status": "unreadable"}
+    """The step's status as a dict, None when there is no file, or {"status": "unreadable"} for a damaged file or one that is not an object."""
+    try: d = load_json(f"{DIR}/{step}.json")
+    except (ValueError, OSError, UnicodeDecodeError): return {"step": step, "status": "unreadable"}
+    if d is None: return None
+    return d if isinstance(d, dict) else {"step": step, "status": "unreadable"}
+
+def _int(v): return v if isinstance(v, int) and not isinstance(v, bool) else None
 
 
 def _short(text, n=220):
@@ -63,12 +68,15 @@ def ingest_lines(day):
 def brief_lines(day):
     s = read("fetch_brief")
     if not s: return []
-    r = s.get("result"); wk = s.get("week") or "unknown week"; age = s.get("age_days")
-    if r == "stale": return [f"The competitive brief is stale: week {wk}, built {age} days before the run date (limit {s.get('max_age_days')}). Brief cards are last week's or older."]
+    if s.get("status") == "unreadable": return ["The brief check left a status file that cannot be read (state/run_status/fetch_brief.json): how old the brief is, is not known."]
+    r = s.get("result"); wk = s.get("week") or "unknown week"; age = _int(s.get("age_days")); lim = _int(s.get("max_age_days"))
+    if r == "stale":
+        age_w = age if age is not None else "an unknown number of"; lim_w = lim if lim is not None else "not set"      # no nested quotes in f-strings: the pack runs on 3.11
+        return [f"The competitive brief is stale: week {wk}, built {age_w} days before the run date (limit {lim_w}). Brief cards are last week's or older."]
     if r == "refused": return [f"The competitive brief was refused ({_short(s.get('message'))}); brief cards use whatever older brief is in the inbox (week {wk}), or none."]
     if r == "none": return ["No competitive brief could be found: competitor-news checks (R-12, R-13, E-06) are not assessed."]
-    if r == "not_connected" and age is not None and s.get("max_age_days") is not None and age > s["max_age_days"]:
-        return [f"The brief publisher is not connected and the brief in the inbox (week {wk}) is {age} days old (limit {s['max_age_days']}): it is stale."]
+    if r == "not_connected" and age is not None and lim is not None and age > lim:
+        return [f"The brief publisher is not connected and the brief in the inbox (week {wk}) is {age} days old (limit {lim}): it is stale."]
     return []
 
 
@@ -76,13 +84,18 @@ def merge_lines(day):
     out = []
     for kind in ("risk", "adoption", "expansion"):
         s = read(f"merge_{kind}")
+        if s and s.get("status") == "unreadable": out.append(f"The {kind} merge left a status file that cannot be read (state/run_status/merge_{kind}.json): whether the {kind} review is complete is not known."); continue
         if not s or s.get("complete", True) or s.get("run_date") != day: continue
-        n = len(s.get("undecided") or [])
+        u = s.get("undecided"); n = len(u) if isinstance(u, list) else 0
         out.append(f"{kind} review incomplete: {n} rows. An analyst batch was never written, so {n} {kind} candidate row(s) have no decision"
                    + (" (the risk score carries them at the script's own reading until a person or the analyst decides them)" if kind == "risk" else "")
                    + f". Write the missing batch and run python3 scripts/presettle.py merge {kind} again.")
-    inc = (load_json(f"state/risk/{day}.json") or {}).get("incomplete") if not any(l.startswith("risk ") for l in out) else None
-    if inc:      # the score itself found undecided rows (merge was never run, or the day file was written another way)
+    rk = None
+    if not any(l.startswith("risk ") for l in out):
+        try: rk = load_json(f"state/risk/{day}.json")
+        except (ValueError, OSError, UnicodeDecodeError): out.append(f"The risk score file state/risk/{day}.json cannot be read: whether the risk review is complete is not known.")
+    inc = rk.get("incomplete") if isinstance(rk, dict) else None
+    if isinstance(inc, dict):      # the score itself found undecided rows (merge was never run, or the day file was written another way)
         out.append(f"risk review incomplete: {inc.get('undecided')} rows. No analyst decided them; the risk score carries them at the script's own reading. "
                    "Write the missing batch and run python3 scripts/presettle.py merge risk, then python3 scripts/compute_risk.py score.")
     return out
@@ -90,6 +103,7 @@ def merge_lines(day):
 
 def scribe_lines(day):
     s = read("scribe")
+    if s and s.get("status") == "unreadable": return ["The scribe left a status file that cannot be read (state/run_status/scribe.json): whether it finished is not known."]
     if not s or s.get("status") != "stopped": return []
     return [f"The scribe stopped (run date {s.get('run_date')}): {_short(s.get('why'), 400)}. Today's writes and alerts were not filed; run python3 scripts/scribe.py again once that is fixed."]
 
@@ -105,8 +119,12 @@ def run_lines(day):
 
 def lead_lines(day=None, runs=True):
     """Every failure, staleness or stop, plainest first. Empty when there is nothing to say."""
-    day = day or today().isoformat()
-    return ingest_lines(day) + merge_lines(day) + scribe_lines(day) + (run_lines(day) if runs else []) + brief_lines(day)
+    day = day or today().isoformat(); out = []
+    for name, fn in (("ingest", ingest_lines), ("analyst merge", merge_lines), ("scribe", scribe_lines), ("run tracker", run_lines if runs else None), ("brief", brief_lines)):
+        if fn is None: continue
+        try: out += fn(day)
+        except Exception as ex: out.append(f"The {name} status could not be read ({type(ex).__name__}): whether it finished is not known.")
+    return out
 
 
 def banner_html(day=None):

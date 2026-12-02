@@ -82,13 +82,14 @@ def not_ready(day):
     out = []
     if nothing_ingested(): out.append("Nothing has been ingested yet: no account has been read.")
     out += run_status.lead_lines(day, runs=False)
-    run = run_tracker.find(day)
-    if not run:
+    runs = {m: run_tracker.load(day, m) for m in run_tracker.MODES}      # each mode read by name, never "the newest file"
+    runs = {m: r for m, r in runs.items() if isinstance(r, dict) and isinstance(r.get("steps"), dict)}
+    at = {m: run_tracker.blocking(r, run_tracker._ids(m)[-1]) for m, r in runs.items()}      # None: settled up to its last step (the one deliver runs in)
+    if not runs:
         out.append(f"No tracked run for {day}: the analysts, drafts and checks are not known to have run (a first board or a quick start is not a reviewed week).")
-    else:
-        last = run_tracker._ids(run["mode"])[-1]; b = run_tracker.blocking(run, last)
-        if b: out.append(f"The {run['mode']} run of {day} has not finished: it is at '{b}' ({run_tracker._label(run['mode'], b)}).")
-    out += [l for l in run_tracker.unfinished_lines(day) if not l.startswith(f"The {(run or {}).get('mode')} run of {day} ")] + run_tracker.missed_day_lines(day)
+    elif all(at.values()):
+        out += [f"The {m} run of {day} has not finished: it is at '{b}' ({run_tracker._label(m, b)})." for m, b in at.items()]
+    out += [l for l in run_tracker.unfinished_lines(day) if not any(l.startswith(f"The {m} run of {day} ") for m in run_tracker.MODES)] + run_tracker.missed_day_lines(day)
     h = load_json(f"state/health/{day}.json")
     if h is None and not nothing_ingested(): out.append(f"No account status was worked out for {day} (python3 scripts/health_status.py): what is listed may be older.")
     return list(dict.fromkeys(out))

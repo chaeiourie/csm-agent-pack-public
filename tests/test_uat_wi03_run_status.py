@@ -194,6 +194,40 @@ ds = (ROOT / ".claude/commands/daily-scan.md").read_text(encoding="utf-8")
 check("daily-scan.md tells the orchestrator to show the say line before each step", "run_tracker.py say <id>" in ds and "Step 7 of 21" in ds)
 check("daily-scan.md never lets the orchestrator add --allow-fewer-sources itself", "never add `--allow-fewer-sources` yourself" in ds)
 
+# ---------------------------------------------------------------- 10. review fixes: damaged status files never crash the views
+t10 = make(); r10 = runner(t10); ready_baseline(t10, r10, DAY)
+(t10 / "state/run_status").mkdir(parents=True, exist_ok=True); (t10 / "state/run_status/ingest.json").write_text("[1]", encoding="utf-8")
+(t10 / "state/run_status/fetch_brief.json").write_text(json.dumps({"result": "stale", "age_days": "many", "max_age_days": None}), encoding="utf-8")
+(t10 / f"state/risk/{DAY}.json").write_text("{not json", encoding="utf-8")
+rc, out = r10("scripts/today.py", "--no-write"); s1 = section1(out)
+check("damaged status: /today still runs and says the ingest status cannot be read", rc == 0 and "cannot be read" in s1 and "ingest" in s1, out[-500:])
+check("damaged status: a corrupt risk file and a non-number age are said, not a crash", "state/risk/" in s1 and "unknown number of" in s1, s1)
+rc, out = r10("scripts/deliver.py", "--no-write")
+check("damaged status: deliver.py still runs and is not ready", rc == 0 and out.startswith("Not ready yet"), out[-400:])
+
+# ---------------------------------------------------------------- 11. review fixes: scoring without a merge is unchanged (bootstrap, backtests)
+t11 = make(); r11 = runner(t11)
+(t11 / f"signals/risk/{DAY}.jsonl").replace(t11 / "aside.jsonl")
+r11("scripts/compute_risk.py", "candidates", "--force"); r11("scripts/presettle.py", "risk")
+(t11 / f"signals/risk/{DAY}.jsonl").write_text("", encoding="utf-8")      # a day file written without presettle merge
+rc, out = r11("scripts/compute_risk.py", "score")
+check("no merge mark: score carries nothing and warns nothing (normal pipelines score as before)", rc == 0 and "risk review incomplete" not in out
+      and "incomplete" not in json.loads((t11 / f"state/risk/{DAY}.json").read_text(encoding="utf-8")), out[-300:])
+
+# ---------------------------------------------------------------- 12. review fixes: optional feeds warn, sub-folders survive, a live ingest's folder is left alone
+t12 = make(); r12 = runner(t12)
+rc, out = r12("scripts/ingest.py"); check("optional feeds: a full ingest first", rc == 0, out[-300:])
+(t12 / "data/accounts/notes").mkdir(); (t12 / "data/accounts/notes/keep.txt").write_text("mine", encoding="utf-8")
+live = t12 / f"data/.accounts.new-{os.getpid()}"; live.mkdir(); dead = t12 / "data/.accounts.new-999999999"; dead.mkdir()
+shutil.rmtree(t12 / "data/inbox/web"); shutil.rmtree(t12 / "data/inbox/transcripts")
+rc, out = r12("scripts/ingest.py")
+check("optional feeds: losing web pages and transcripts warns and still ingests", rc == 0 and "WARNING" in out and "ingested 36 accounts" in out and "STOP" not in out, out[-400:])
+check("staging: a sub-folder of data/accounts is carried over", (t12 / "data/accounts/notes/keep.txt").read_text(encoding="utf-8") == "mine")
+check("staging: a live ingest's temp folder is left alone, a dead one is cleared", live.is_dir() and not dead.exists())
+shutil.rmtree(t12 / "data/inbox/telemetry")
+rc, out = r12("scripts/ingest.py")
+check("core source: losing telemetry from the same inbox still stops", rc != 0 and out.startswith("STOP:") and "telemetry" in out, out[-300:])
+
 # ---------------------------------------------------------------- 9. a fresh copy: nothing ingested, no run
 t9 = make(); shutil.rmtree(t9 / "data/accounts"); r9 = runner(t9)
 rc, out = r9("scripts/deliver.py", "--no-write")
