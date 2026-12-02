@@ -137,7 +137,7 @@ if pick:
     check("guard: nothing after the last cutoff date is ingested", clean_r["last_ingested"] == X.isoformat() and future_r["last_ingested"] == X.isoformat(), f"{clean_r['last_ingested']} vs {X}")
     strip = lambda x: {k: x[k] for k in ("status", "fired", "variants", "shadow_fired")}
     check("guard: a competitor and a silent contact planted AFTER the cutoff are not seen", strip(future) == strip(clean), f"{strip(future)} vs {strip(clean)}")
-    check("guard: the same sign planted AT the cutoff is seen (the test can fail)", {"Q-06", "Q-12"} <= set((control["fired"] or {}).get("ids", [])) and strip(control) != strip(clean), str(control["fired"]))
+    check("guard: the same silent contact planted AT the cutoff is seen (the test can fail; a CRM-only competitor no longer fires Q-12, WI-50)", {"Q-06"} <= set((control["fired"] or {}).get("ids", [])) and strip(control) != strip(clean), str(control["fired"]))
     store = TMP / "store"; (store / "accounts").mkdir(parents=True)
     (store / "accounts/X1.json").write_text(json.dumps({"series": {"telemetry": [{"date": (X + timedelta(days=1)).isoformat()}]}}), encoding="utf-8")
     check("guard: a store row dated after the cutoff is found", bool(bw.future_rows(store, X)) and not bw.future_rows(store, X + timedelta(days=1)))
