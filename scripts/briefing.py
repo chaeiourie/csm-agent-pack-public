@@ -86,6 +86,11 @@ def validate(b, acts, ctx):
         for i, x in enumerate(order):
             for y in order[:i]:
                 if by[y]["severity"] == "low" and by[x]["severity"] == "high": errs.append(f"a high-severity action ({x}) may not be placed below a low-severity one ({y})")
+        hl = (load_json(f"state/health/{day()}.json") or {}).get("accounts") or {}
+        lead = lambda a: (a["trigger_id"] == "R-10" and a["severity"] != "low") or (hl.get(a["account_id"]) or {}).get("status") == "red"      # exit language and a Red account always lead
+        for i, x in enumerate(order):
+            for y in order[i + 1:]:
+                if lead(by[y]) and not lead(by[x]) and ids.index(x) > ids.index(y): errs.append(f"{x} may not be placed above {y}: exit language and Red accounts keep their place at the top")
         reasons = b.get("order_reasons") or {}
         for i, x in enumerate(order):
             if x != ids[i] and not str(reasons.get(x) or "").strip(): errs.append(f"{x} moved from place {ids.index(x) + 1} to {i + 1}: give its reason in order_reasons (every action that another move pushes down a place needs one too)")

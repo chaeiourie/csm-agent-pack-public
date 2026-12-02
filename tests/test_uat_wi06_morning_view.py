@@ -18,6 +18,11 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{str(detail)[:600]}]" if detail and not ok else ""))
     if not ok: fails.append(name)
 
+def dgtext(tmp, day):
+    """The digest message plus its log file (status lines, the brief and the codes moved to digest-log.md, WI-23)."""
+    d = tmp / f"outbox/slack/{day}"
+    return (d / "digest.md").read_text(encoding="utf-8") + ((d / "digest-log.md").read_text(encoding="utf-8") if (d / "digest-log.md").is_file() else "")
+
 tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "signals", "evals/runs"):
     shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -91,8 +96,8 @@ check("the scribe puts only digest actions into the cooldown", stamped == {key(a
 check("an exempt action's stamp is marked so it uses no weekly place", all(sent[key(a)].get("exempt") for a in ex1))
 carried = js("state/actions_carried.json")
 check("open actions outside the digest are carried with day 1's date", all(carried.get(key(a), {}).get("date") == D1 for a in unseen1), [key(a) for a in unseen1 if key(a) not in carried])
-dig = (tmp / f"outbox/slack/{D1}/digest.md").read_text(encoding="utf-8")
-check("the digest says why an exempt action is there", "outside the daily and weekly limits" in dig)
+dig = dgtext(tmp, D1)
+check("the digest says why an exempt action is there", "outside the daily and weekly limits" in dig or "outside the digest and weekly limits" in dig)      # said once, in the action's ranked_because (WI-23)
 
 # ---- day 2 (CSM_TODAY): day-1 reviewed signals relabelled, metrics and scores recomputed
 for s in (("scripts/compute_metrics.py",),):

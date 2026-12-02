@@ -95,14 +95,26 @@ def alert_worthy(a, red_ids):
     """A separate Slack alert only for an account whose status is Red, or exit language (R-10, not low severity); everything else is in the one digest."""
     return a["account_id"] in red_ids or (a["trigger_id"] == "R-10" and a["severity"] != "low")
 
-def split_digest(text, log_path):
-    """(message, log): the message is what the CSM reads in Slack, the codes, play ids and write counts ("For the log") go to a file beside it, linked in one line.
-    The last line (what is parked) stays the last line of the message."""
+MOVE_TO_LOG = ("*Account status*", "*Green churn", "*Account reviews", "*Data checks", "*Quiet periods", "*Risk band changes", "*This week's market brief", "*Not assessed today", "*What this run used", "*Drafts older", "*Plans that recommend", "*Internal notes (not tied", "*Brand for decks*", "*Decks (local")
+
+def split_digest(text, log_name="digest-log.md"):
+    """(message, log). The message is what the CSM reads in Slack, short enough for a phone: the top actions with why each is here, good news, the watch,
+    names to confirm, drafts, notices and what is parked. The rest (every account's status line, band changes, the market brief, data checks, reviews, what was
+    not assessed, what the run used, and the codes, play ids and write counts) goes to a file beside it, named in one line. The parked line stays last."""
     head, sep, log = text.partition("\n*For the log*")
     if not sep: return text, ""
-    tail = log.rstrip().splitlines()[-1] if log.rstrip().splitlines()[-1].startswith("_Parked") or log.rstrip().splitlines()[-1].startswith("_Nothing was parked") else ""
-    log_body = "*For the log*" + log[:log.rstrip().rfind("\n")] if tail else "*For the log*" + log
-    return head.rstrip() + f"\n\nCodes, play ids and write counts (nothing there needs you): {log_path}\n" + (("\n" + tail + "\n") if tail else ""), log_body.rstrip() + "\n"
+    lines = log.rstrip().splitlines(); tail = lines[-1] if lines and (lines[-1].startswith("_Parked") or lines[-1].startswith("_Nothing was parked")) else ""
+    log_body = "*For the log*" + (log[:log.rstrip().rfind("\n")] if tail else log)
+    keep, moved = [], []
+    for blk in head.split("\n\n"):
+        t = blk.lstrip("\n")
+        if t.startswith(MOVE_TO_LOG):
+            ls = t.splitlines()
+            if t.startswith("*Account status*"): keep.append("\n".join(ls[:2])); moved.append("\n".join(ls))      # the heading and the counts stay
+            else: moved.append(t)
+        else: keep.append(blk)
+    msg = "\n\n".join(keep).rstrip() + f"\n\nStatus of every account, band changes, the market brief, data checks, what was not assessed and the codes are in {log_name}, beside this message and on the board.\n" + (("\n" + tail + "\n") if tail else "")
+    return msg, "\n\n".join(moved + [log_body.rstrip()]).rstrip() + "\n"
 
 def write_digest(sl, text):
     """Write the one Slack message and its log file, both escaped for Slack."""
@@ -217,10 +229,9 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     top = [a for a in queue["actions"] if a["in_digest"]]
     top, brf, brf_note = briefing.ordered(top, queue)      # the briefing-writer's order and words, only when written for exactly today's digest actions
     if brf:
-        L += ["*Today in short* (written by the briefing-writer from today's signals; the ranked queue keeps its own order)", brf["headline"], ""] + brf["story"] + [""]
+        L += ["*Today in short* (written by the briefing-writer from today's signals; the list below is in its order)", brf["headline"], ""] + brf["story"] + [""]
     elif brf_note: L += [f"_{brf_note}_", ""]
-    board = ROOT / "site/board.html"
-    if board.is_file(): L += [f"Board, with every account and the full reasons: {board}", ""]
+    if (ROOT / "site/board.html").is_file(): L += ["Open the board for every account and the full reasons: site/board.html in your pack folder", ""]
     cav = []; clean = {}                                  # the renewal caveat is said once, in the header, not on every line
     for a in top:
         clean[id(a)], had = plain.drop_renewal_caveat(plain.summary(a["summary"]))
@@ -237,11 +248,11 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         ren = plain.renewal(a["account_id"])
         L.append(f"{n_}. {ICON[a['severity']]} {plain.verb(a['play'], a)} | {a['account_name']} | {(clean[id(a)] + ' ' + plain.renewal_suffix(a['summary'], ren)).strip().rstrip('.')}. Evidence: {plain.evidence_plain(a)}." + (" (also on watch, see below)" if a["account_id"] in on_watch else ""))
         if a.get("ranked_because"): L.append(f"    {a['ranked_because']}.")
-        if a.get("budget_exempt"): L.append(f"    outside the daily and weekly limits: {a['budget_exempt']}")
+        if a.get("budget_exempt") and "outside the digest and weekly limits" not in (a.get("ranked_because") or ""): L.append(f"    outside the daily and weekly limits: {a['budget_exempt']}")
         if a.get("carried_from"): L.append(f"    carried from {a['carried_from']}: open then, not in that day's digest")
         if a.get("folded"): L.append("    one response covers: " + "; ".join(f"{plain.verb(f['play'])} ({f['trigger_id']})" for f in a["folded"]) + " (folded in by the account review)")
         if a.get("play_changed_by"): L.append(f"    play chosen by the account review instead of the script's {plain.verb(a.get('script_play'))}: {a.get('review_reason')}")
-        if brf and brf["order_reasons"].get(a["action_id"]): L.append(f"    Why here: {brf['order_reasons'][a['action_id']]}")
+        if brf and brf["order_reasons"].get(a["action_id"]) and not a.get("ranked_because"): L.append(f"    Why here: {brf['order_reasons'][a['action_id']]}")      # ranked_because already carries the writer's reason: said once
         for n in internal:
             if n["account_id"] == a["account_id"] and n["play"] == a["play"]:
                 L.append(f"    internal note ready ({n['audience']}): {n['draft']}" if n["verdict"] == "pass" else f"    internal note NOT ready ({n['verdict']}): {n['draft']}")

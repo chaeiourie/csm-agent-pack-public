@@ -45,18 +45,26 @@ check("/today lists the actions in the queue's order, each with its ranked_becau
 
 # ---- a briefing that moves the last digest action to the top
 ids = [a["action_id"] for a in dig]
-new = [ids[-1]] + ids[:-1]
-sev_ok = all(not (next(a for a in dig if a["action_id"] == x)["severity"] == "high" and next(a for a in dig if a["action_id"] == y)["severity"] == "low") for i, x in enumerate(new) for y in new[:i])
-if not sev_ok: new = ids[:]; new[0], new[1] = new[1], new[0]
-reasons = {x: "The briefing put this first today." for i, x in enumerate(new) if x != ids[i]}
+nl = [i for i, a in enumerate(dig) if not (a["trigger_id"] == "R-10" and a["severity"] != "low")]
+new = ids[:]; i, j = nl[-2], nl[-1]; new[i], new[j] = new[j], new[i]      # swap the last two actions that are not exit language
+sev_ok = not (dig[j]["severity"] == "low" and dig[i]["severity"] == "high")
+if not sev_ok: new = ids[:]; new[nl[0]], new[nl[1]] = new[nl[1]], new[nl[0]]
+reasons = {x: f"The briefing put this {i + 1} today." for i, x in enumerate(new) if x != ids[i]}
 (tmp / "state/scratch").mkdir(parents=True, exist_ok=True)
 (tmp / "state/scratch/briefing.json").write_text(json.dumps({"headline": "One account leads today.", "story": ["The first action cannot wait."], "order": new, "order_reasons": reasons}), encoding="utf-8")
 rc, out = run("scripts/briefing.py", "write", "state/scratch/briefing.json"); check("a re-order is stored", rc == 0, out[-300:])
 q2 = js("actions/queue.json"); d2 = [a for a in q2["actions"] if a["in_digest"] and a["state"] == "open"]
 check("the queue file now holds the briefing's order", [a["action_id"] for a in d2] == new and [a["rank"] for a in d2] == list(range(1, len(d2) + 1)))
 moved = [a for a in d2 if a["moved_by_briefing"]]
-check("a moved action says so, with the writer's reason and where the formula had it", moved and all("moved by the morning briefing from #" in a["ranked_because"] and "put this first today" in a["ranked_because"] for a in moved), str([a["ranked_because"] for a in moved][:1]))
+check("a moved action says so, with the writer's reason and where the formula had it", moved and all("moved by the morning briefing from #" in a["ranked_because"] and "The briefing put this" in a["ranked_because"] for a in moved), str([a["ranked_because"] for a in moved][:1]))
 check("the positional part is generated in code and matches the place (the formula place is the old rank)", all(a["ranked_because"].startswith(f"Ranked #{a['rank']} because") for a in d2) and all(f"from #{ids.index(a['action_id']) + 1}" in a["ranked_because"] for a in moved if a["action_id"] in ids))
+# the briefing may not put an action above exit language (R-10) or a Red account
+ex = next((a for a in dig if a["trigger_id"] == "R-10" and a["severity"] != "low"), None)
+if ex:
+    bad = [x for x in ids if x != ex["action_id"]] + [ex["action_id"]]
+    (tmp / "state/scratch/briefing-bad.json").write_text(json.dumps({"headline": "x", "story": ["y"], "order": bad, "order_reasons": {x: "moved." for x in ids}}), encoding="utf-8")
+    rc_, out_ = run("scripts/briefing.py", "write", "state/scratch/briefing-bad.json")
+    check("briefing.py refuses a move that puts an action above exit language", rc_ != 0 and "keep their place at the top" in out_, out_[-300:])
 rc, out = run("scripts/rank_actions.py"); q3 = js("actions/queue.json")
 check("ranking again keeps the briefing's order (one rank, every surface)", [a["action_id"] for a in q3["actions"] if a["in_digest"] and a["state"] == "open"] == new, out[-200:])
 rc, out = run("scripts/health_status.py"); rc2, tout = run("scripts/today.py", "--no-write")
@@ -72,7 +80,8 @@ check("the digest lists the same accounts in the same order as the queue", [n[1]
 m_ = re.search(r"\*Top (\d+) actions\*(?: plus (\d+) outside)?", dg)
 check("the digest's 'Top N' count (plus those outside the limit) equals the number of listed actions", m_ and int(m_.group(1)) + int(m_.group(2) or 0) == len(numbered), str(m_ and m_.group(0)))
 check("the digest shows each ranked_because, and the moved action's reason", all(a["ranked_because"] in dg for a in d2) and "moved by the morning briefing" in dg)
-check("the digest links the board", f"{tmp}/site/board.html" in dg)
+check("the digest points to the board by its pack-folder name, not an absolute local path as if clickable", "site/board.html in your pack folder" in dg and str(tmp) not in dg.replace("digest-log.md", ""))
+check("a moved action's reason shows once in the digest", all(dg.count(r) == 1 for r in reasons.values()), str([dg.count(r) for r in reasons.values()]))
 alerts = [f for f in sl.glob("alert-*.md")]
 red = {k for k, v in js(f"state/health/{day}.json")["accounts"].items() if v["status"] == "red"}
 check("separate Slack alerts only for exit language or a Red account", alerts and all(any(f"alert-{a['action_id']}.md" == f.name and (a["trigger_id"] == "R-10" or a["account_id"] in red) for a in q3["actions"]) for f in alerts) and len(alerts) < len([a for a in q3["actions"] if a["state"] == "open" and a["severity"] == "high"]), [f.name for f in alerts])

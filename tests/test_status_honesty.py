@@ -105,6 +105,11 @@ check("status: open risk does not move the state (rules unchanged)", st([r01, r0
 check("plain: the CSM line names the open risks", plain.why(st([r01])["why"][0], [{"kind": "risk", "trigger_id": "R-01", "severity": "medium", "status": "confirmed", "plain": "x"}]).startswith("risk band green; open: a competitor evaluation"))
 
 # ---- 6. the board, /why and the digest in a throwaway copy
+def dgtext(tmp, day):
+    """The digest message plus its log file (status lines, the brief and the codes moved to digest-log.md, WI-23)."""
+    d = tmp / f"outbox/slack/{day}"
+    return (d / "digest.md").read_text(encoding="utf-8") + ((d / "digest-log.md").read_text(encoding="utf-8") if (d / "digest-log.md").is_file() else "")
+
 tmp = Path(tempfile.mkdtemp()) / "repo"
 for dd in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "signals", "evals/runs"):
     shutil.copytree(ROOT / dd, tmp / dd, ignore=shutil.ignore_patterns("__pycache__"))
@@ -125,7 +130,7 @@ for step in ("rank_actions", "health_status", "build_board", "scribe", "weekly_p
     check(f"copy: {step} runs", rc == 0, out[-300:])
 page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("board: no brief reads 'brief: not assessed (no brief this week: ...)' and never 'Nothing in this week's brief'", "brief: not assessed (no brief this week:" in page and "Nothing in this week" not in page)
-dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+dg = dgtext(tmp, day)
 check("digest: no brief reads 'brief: not assessed'", "brief: not assessed (no brief this week:" in dg)
 wp = sorted((tmp / "site").glob("weekly*.html")) + sorted((tmp / "site").glob("**/weekly*.html"))
 check("weekly page: no brief reads 'not assessed' when it shows the brief block", not wp or "Nothing in this week" not in wp[0].read_text(encoding="utf-8"))

@@ -25,8 +25,9 @@ def status_text(aid, health):
     return f"status {v.get('label') or v.get('status')}" if v else "status not yet computed"
 
 def because(a, n, health, accs, moved_from=None, reason=""):
-    s = (f"Ranked #{n} because {status_text(a['account_id'], health)}, {a.get('severity')} severity, "
-         f"{str(a.get('segment') or '').replace('_', ' ')}, {arr_text(accs.get(a['account_id']))}")
+    why = (a.get("rank_reason") or "the formula's order").strip().rstrip(".")      # the formula's own reason (rank_actions.py), not a list of attributes
+    s = (f"Ranked #{n} because {why} ({status_text(a['account_id'], health)}, {a.get('severity')} severity, "
+         f"{str(a.get('segment') or '').replace('_', ' ')}, {arr_text(accs.get(a['account_id']))})")
     if moved_from is not None and moved_from != n:
         s += f"; moved by the morning briefing from #{moved_from}" + (f": {reason.strip().rstrip('.')}" if reason.strip() else "")
     return s

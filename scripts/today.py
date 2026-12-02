@@ -232,7 +232,8 @@ WIDTH = 100      # lines stay under about 110 characters so the view reads in a 
 def wrap(line, first="- ", rest="  "):
     parts = line.split("\n"); out = []
     for i, p in enumerate(parts):
-        out += textwrap.wrap(p, WIDTH, initial_indent=first if i == 0 else rest, subsequent_indent=rest, break_long_words=False, break_on_hyphens=False) or [first.rstrip()]
+        import linewrap      # a copyable command stays on one line
+        out += linewrap.unkeep(textwrap.wrap(linewrap.keep(p), WIDTH, initial_indent=first if i == 0 else rest, subsequent_indent=rest, break_long_words=False, break_on_hyphens=False)) or [first.rstrip()]
     return out
 
 def render(day, sections):
