@@ -57,7 +57,7 @@ check("start weekly says REUSE and why", rc == 0 and "REUSE" in out and "reused 
 check("start weekly says whether the monthly sweep is due (a script decides step 1b)", "Monthly sweep (step 1b): RUN" in out, out)
 rc, out = tr("done", "brief"); check("brief done", rc == 0, out)
 rc, out = tr("monthly"); check("monthly prints RUN before the first sweep of the month", rc == 0 and out.startswith("RUN"), out)
-rc, out = tr("done", "sentinel"); check("recording the sweep done writes the monthly marker", rc == 0 and json.loads((tmp / "state/monthly_sweep.json").read_text())["month"] == DAY[:7], out)
+rc, out = tr("done", "sentinel"); check("recording the sweep done writes the monthly marker", rc == 0 and json.loads((tmp / "state/monthly_sweep.json").read_text(encoding="utf-8"))["month"] == DAY[:7], out)
 rc, out = tr("monthly"); check("after it, monthly prints SKIP for the rest of the month", out.startswith("SKIP"), out)
 rc, out = tr("skip", "data"); check("data may be skipped with no reason: reused from the daily", rc == 0 and "reused" in out, out)
 rc, out = tr("skip", "watch"); check("the change-watcher step too", rc == 0, out)
@@ -85,7 +85,7 @@ import run_cost
 check("summary per run: daily 200,000, weekly 30,000, the day 230,000",
       run_cost.summary(DAY, "daily")["total"]["tokens"] == 200000 and run_cost.summary(DAY, "weekly")["total"]["tokens"] == 30000 and run_cost.summary(DAY)["total"]["tokens"] == 230000)
 rc, out = run("scripts/run_cost.py", "summary", "--run", "weekly"); check("run_cost.py summary --run weekly prints only the weekly", "30,000" in out and "200,000" not in out, out)
-with (tmp / "state/run_costs.jsonl").open("a") as f: f.write(json.dumps({"date": DAY, "agent": "old", "model": "m", "tokens": 5, "seconds": 1}) + "\n")
+with (tmp / "state/run_costs.jsonl").open("a", encoding="utf-8") as f: f.write(json.dumps({"date": DAY, "agent": "old", "model": "m", "tokens": 5, "seconds": 1}) + "\n")
 check("an untagged row (recorded before tagging) counts as the daily's", run_cost.summary(DAY, "daily")["total"]["tokens"] == 200005)
 
 # deliver: the weekly digest is listed and is not counted as a Slack alert

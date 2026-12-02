@@ -78,7 +78,7 @@ check("sent after edits is counted per trigger and play", res["by_trigger"]["R-0
 check("an unknown decision is 'other', never guessed", res["by_trigger"]["R-01"]["other"] == 1)
 check("it proposes only and says nothing changed", "PROPOSE (trigger): A-04" in out and "Nothing was changed" in out, out)
 rc, out = run("scripts/trigger_outcomes.py", "--since", "2026-11-12")
-check("--since keeps the later decisions only", json.loads((tmp / "state/trigger_outcomes.json").read_text())["actions_decided"] == 5, out)
+check("--since keeps the later decisions only", json.loads((tmp / "state/trigger_outcomes.json").read_text(encoding="utf-8"))["actions_decided"] == 5, out)
 
 # 3. a check she sent past is a false alarm, unless the decision record says her edit fixed it
 sys.path.insert(0, str(tmp / "scripts")); import review_outcomes
@@ -86,7 +86,7 @@ chk = review_outcomes.analyse(ledger, 20, {})["checks"]
 check("P8: sent past once (edited, flag not fixed), discarded once: false-alarm rate 0.5", chk["P8"]["sent_past"] == 1 and chk["P8"]["false_alarm_rate"] == 0.5, chk["P8"])
 check("P3: one edit fixed it, one did not: false-alarm rate 0.5, not 0", chk["P3"]["sent_edited_addressed"] == 1 and chk["P3"]["false_alarm_rate"] == 0.5, chk["P3"])
 rc, out = run("scripts/record_decision.py", "aaaa000000000003", "sent_edited", "fixed the recipient", "--addressed", "P8")
-row = [json.loads(l) for l in (tmp / "state/review_ledger.jsonl").read_text().splitlines()][-1]
+row = [json.loads(l) for l in (tmp / "state/review_ledger.jsonl").read_text(encoding="utf-8").splitlines()][-1]
 check("record_decision.py --addressed stores the fixed checks on the decision", rc == 0 and row.get("addressed_checks") == ["P8"] and row["csm_edit_summary"] == "fixed the recipient", (out, row))
 rc, out = run("scripts/record_decision.py", "aaaa000000000002", "sent_unchanged")
 check("record_decision.py without --addressed still works as before", rc == 0 and "sent_unchanged" in out, out)
