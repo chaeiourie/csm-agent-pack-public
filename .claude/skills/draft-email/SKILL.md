@@ -1,5 +1,6 @@
 ---
 name: draft-email
+user-invocable: false
 description: The draft file format (json header, separator, body), the internal-note variant for internal plays, the fact-sheet rule for every figure, length limits, the voice, and the banned list. Used by engagement-drafter; read by evidence-verifier and send-gatekeeper.
 ---
 # Draft email

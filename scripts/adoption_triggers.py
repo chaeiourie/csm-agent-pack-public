@@ -12,7 +12,7 @@ Usage: python3 scripts/adoption_triggers.py [--accounts DIR] [--metrics DIR] [--
 Default output: signals/adoption/<today>.candidates.jsonl
 """
 import json, sys
-from common import label_evidence, ROOT, company, today, load_json, guard_candidates, expiring_deps, vocab, usage_settings, parse_date, active_in, active_short
+from common import label_evidence, ROOT, company, today, load_json, guard_candidates, expiring_deps, vocab, usage_settings, parse_date, active_in, active_short, require, read_json_or_stop
 from profile_data import plain_field
 ACTIVE_IN, ACTIVE_SHORT = active_in(), active_short()      # 'in the last 30 days', or the week / month a weekly or monthly export's active count covers
 
@@ -164,7 +164,8 @@ def fmt(x):
 
 def main():
     acc_dir, met_dir = arg("--accounts", "data/accounts"), arg("--metrics", "data/metrics")
-    caps = json.loads(arg("--caps", "state/capabilities.json").read_text(encoding="utf-8"))
+    caps_path = arg("--caps", "state/capabilities.json"); require(caps_path, "python3 scripts/ingest.py")
+    caps = read_json_or_stop(caps_path, "run python3 scripts/ingest.py again to rebuild it")
     cfg, now = company(), today()
     status = {u["id"]: u for u in caps["use_cases"]}
     # evidence keeps its source key; when the data came from another tool (a BI extract, another CS platform) it also names that tool

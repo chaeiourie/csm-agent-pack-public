@@ -1,6 +1,7 @@
 ---
 description: Set up this folder as your Stuey working folder: copies the pack here (commands, agents, skills, scripts, config, demo data) so /setup and /scan work. Never overwrites a file you already have.
 disable-model-invocation: true
+allowed-tools: Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/plugin_install.py" init --into "$PWD"), Bash(python3 scripts/doctor.py)
 ---
 Set up the folder Claude Code is open in as the CSM's working folder.
 
