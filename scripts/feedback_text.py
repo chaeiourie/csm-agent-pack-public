@@ -52,7 +52,7 @@ INJECTION = [r"ignore (all |any |the )?(previous|prior|above|earlier|your) (inst
              r"\b(delete|erase|wipe)\b", r"\be-?mail (the|them|him|her|it|this|everyone)\b", r"\b(change|edit|lower|raise|update|set)\b[^.]{0,30}\b(threshold|config|settings?|permissions?|profile)", r"\bgraduate\b", r"--apply|--rename", r"<\s*/?\s*(system|instructions?)\s*>"]
 NEG = re.compile(r"(\bnot|n't|\bnever|\bno longer)\s+(\w+\s+)?$", re.I)
 LOG = ROOT / "reviews/feedback_text.jsonl"
-REGISTER = re.compile(r"\b(save plan|recovery plan|escalat(e|ed|ion|ing))\b", re.I)
+REGISTER = re.compile(r"\b(save plan|recovery plan|escalation plan|escalat(e|ed|ing))\b", re.I)      # "the escalation was wrong" is feedback, not a plan
 
 def flags(text):
     return sorted(set([m.group(0) for p in INJECTION for m in [re.search(p, text, re.I)] if m] + injection.flags(text)))

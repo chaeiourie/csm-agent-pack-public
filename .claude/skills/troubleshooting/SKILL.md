@@ -34,6 +34,8 @@ If the message is not in this table: quote it to the CSM as printed, say which s
 - **A weekly brief that is "NOT CONNECTED"** (`fetch_brief.py`). In a git copy, the weekly brief arrives from the sentinel-state branch. In a plugin install there is no git history: save the week's brief file as `data/inbox/brief/week.json`, or build it with the command the message gives.
 - **"no account called ... Did you mean ...?"** (`why.py`). Use one of the suggested names, or the full name or id shown on /today. Matching ignores capitals and works on any part of a name.
 
+- **An agent's own helpers** (`account_records.py`, `append_rows.py`, `review_check.py`): these are run by the pack's reviewers, not by you. A stop names an account that matched no single record (use the id from /today), a rows file aimed at the wrong signals file or day (nothing was written), or the kill switch. If the board then says "Review not run" for a step, run /scan again; if it repeats, the step and its reason are in the run's notes.
+
 ## Every other STOP, grouped by script
 
 Each of these scripts stops with a message that names the file or the setting at fault and the way out. Read the message, follow its way out, and run the step again. If the way out is unclear, ask Claude to explain it. Nothing is sent when a script stops.
