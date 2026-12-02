@@ -7,8 +7,9 @@ instead of it, and the computed status itself is not changed. It stays in force 
   - the computed status changes from what it was when the call was made (the next material change),
   - the date the CSM gave with --until, when there is one,
   - the CSM records "agree" for the account, or a newer call.
-It still counts for tuning (tune_status.py reads the same log) and it pins the status there: tuning never moves an account
-that carries an active override.
+It still counts for tuning (tune_status.py reads the same log). A tuning moves the computed status of every account its lines reach,
+override or not; the override stays shown beside the moved status (a move made only by tuning is not a material change), and
+tune_status.py refuses to apply a list that contradicts a call unless the CSM says --over-my-calls.
 
 Surfaces import this module: why.py, today.py, scribe.py (digest), briefing.py (writer context), build_board.py, risk_register.py,
 tune_status.py. Nothing else reads the log to decide what to show.
