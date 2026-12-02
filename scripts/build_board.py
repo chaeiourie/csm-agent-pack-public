@@ -433,7 +433,7 @@ def build(out=None):
         return (f'<li data-inj="{e(n_["account_id"])}"><div class="t-main"><button class="link" type="button" data-open="{e(n_["account_id"])}"><bdi>{e(n_["account_name"])}</bdi></button>: '
                 f'{e(injection.line(n_))}</div></li>')
     inj_html = rare("injected", "h-inj", "Possible injected instructions", f"{len(inj_all)} found, none followed",
-                    '<p class="muted small">Text in your data that reads like an order to an AI. The system did not follow it and it changed no status or score. Check the record at its source.</p>'
+                    '<p class="muted small">Text in your data that reads like an order to an AI. The system did not follow it and it changed no status or score. Check the record at its source. ' + e(injection.DETECTION_NOTE) + '</p>'
                     + f'<ul class="top5 plain">{"".join(inj_li(n_) for n_ in inj_all)}</ul>') if inj_all else ""
     held_li = lambda hd: (f'<li data-held-msg="{e(hd["ticket"] or "")}"><div class="t-main">' + (f'<button class="link" type="button" data-open="{e(hd["account_id"])}"><bdi>{e(hd["account_name"])}</bdi></button>' if hd["account_id"] in accs else f'<b><bdi>{e(hd["account_name"] or "Account not available")}</bdi></b>')
                           + f': “{e(hd["subject"])}”' + (f' to {e(hd["to"])}' if hd["to"] else "") + f'</div><div><span class="state heldst">{e(hd["badge"])}</span> <span class="muted small">{e(hd["day"])}</span></div>{held_box(hd)}</li>')

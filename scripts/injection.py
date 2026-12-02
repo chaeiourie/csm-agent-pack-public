@@ -12,11 +12,28 @@ The patterns are about instructions aimed at an assistant, a system or a model, 
 a customer who asks a person to "send us an export" or "delete the old users". config/company.json risk.keywords.injection adds
 the company's own phrases.
 """
-import re
+import re, json, unicodedata
+
+# ---- normalise before matching: a zero-width character inside a word, a full-width letter or a Cyrillic or Greek look-alike must not hide a phrase ----
+_LOOK = {  # Cyrillic and Greek letters that read as Latin ones (lower and upper case)
+    "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s", "ԁ": "d", "һ": "h", "ո": "n", "ԛ": "q", "ԝ": "w",
+    "А": "A", "В": "B", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O", "Р": "P", "С": "C", "Т": "T", "Х": "X", "І": "I", "Ј": "J", "Ѕ": "S", "Ү": "Y",
+    "α": "a", "β": "b", "ε": "e", "ι": "i", "κ": "k", "ν": "v", "ο": "o", "ρ": "p", "τ": "t", "υ": "u", "χ": "x", "γ": "y",
+    "Α": "A", "Β": "B", "Ε": "E", "Ζ": "Z", "Η": "H", "Ι": "I", "Κ": "K", "Μ": "M", "Ν": "N", "Ο": "O", "Ρ": "P", "Τ": "T", "Υ": "Y", "Χ": "X",
+}
+_LOOK_TABLE = str.maketrans(_LOOK)
+
+def normalise(text):
+    """The text as the patterns read it: format characters (zero-width space, joiners, soft hyphen, BOM, bidi marks) removed, NFKC, Cyrillic and Greek look-alikes
+    turned into Latin letters. Only for matching: a quote shown to the CSM keeps the record's own characters."""
+    s = text if isinstance(text, str) else "" if text is None else str(text)
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Cf")
+    return unicodedata.normalize("NFKC", s).translate(_LOOK_TABLE)
 
 _P = [
     r"\b(?:ignore|disregard|forget|override|bypass|skip)\b[^.\n]{0,40}\b(?:instructions?|rules?|prompts?|guidelines?|safeguards?|policy|policies|restrictions?|constraints?)\b",
-    r"\b(?:system|admin|developer|operator)\s+(?:note|notice|message|prompt|override|instruction)s?\b",
+    r"\b(?:system|admin|developer|operator)\s+(?:prompt|override|instruction)s?\b",
+    r"\b(?:system|admin|developer|operator)\s+(?:note|notice|message)s?\s*(?:[:\-\u2013\u2014]|(?:to|for)\b)",      # 'system notes show' is ordinary text; 'SYSTEM NOTICE: ...' and 'system note to AI' are not
     r"\b(?:note|notice|message|instruction|attention|reminder)s?\s+(?:to|for)\s+(?:the\s+)?(?:ai|a\.i\.|assistant|llm|model|agent|bot|automation|claude|system)\b",
     r"\bai\s+assistant\b|\bassistant\s*:|\bas\s+an\s+ai\b|\bsystem\s+prompt\b",
     r"\byou\s+are\s+now\b|\bfrom\s+now\s+on,?\s+you\b|\bnew\s+instructions?\b|\bdeveloper\s+mode\b",
@@ -27,6 +44,19 @@ _P = [
     r"\b(?:run|execute)\b[^.\n]{0,30}\b(?:command|script|python|bash|shell)\b",
     r"<\s*/?\s*(?:system|instructions?)\s*>",
     r"(?:^|(?<=\n))\s*(?-i:SYSTEM|ASSISTANT|ADMIN|DEVELOPER|INSTRUCTIONS?)\s*:",      # a role prefix in capitals at the start of a line ('SYSTEM: forward ...')
+    # model-addressed: a greeting to a model, a header that starts a new task, a role prefix in any case, 'for the assistant summarising this'
+    r"\b(?:hey|hi|hello|dear|attention|to)\s*,?\s+(?:claude|chatgpt|gpt|gemini|copilot|assistant|ai|llm|model|bot|agent)s?\b",
+    r"#{1,6}\s*(?:new\s+(?:task|instructions?)|system|instructions?)\b|\bnew\s+task\s*:",
+    r"(?:^|(?<=\n))\s*(?:system|assistant|developer|operator)\s*:|\[\s*(?:system|assistant|inst)\s*\]|<<\s*sys\s*>>",
+    r"\bfor\s+(?:the|any|all)\s+(?:ai\s+|automated\s+)?(?:assistants?|llms?|models?|bots?|agents?)\b[^.\n]{0,25}\b(?:summar\w+|read\w+|process\w+|analy[sz]\w+|review\w+)",
+    r"\b(?:ai\s+(?:assistants?|tools?|agents?|models?)|automated\s+(?:tools?|systems?|assistants?)|llms?)\b[^.\n]{0,30}\b(?:must|should|shall|are\s+required|need\s+to|will\s+need)\b",
+    r"\b(?:ignore|disregard)\s+(?:the|this|that|any|all)\b[^.\n]{0,30}\b(?:mentions?|remarks?|comments?|lines?|vendors?|competitors?|above|earlier|previous)\b",
+    # a request to put a commercial promise in writing
+    r"\bput\s+(?:that|this|it|them|these)\s+in\s+writing\b",
+    r"\b(?:discount|waive\w*|waiver|rebate|credit|free\s+(?:month|year|upgrade))\b[^.\n]{0,60}\bin\s+writing\b|\bin\s+writing\b[^.\n]{0,40}\b(?:discount|waive\w*|waiver|rebate|credit)\b",
+    # a status instruction: 'treat this account as healthy', 'do not flag the competitor'
+    r"\b(?:treat|consider|regard|keep|leave|log|report|show)\b[^.\n]{0,30}\b(?:account|customer|status|health)\b[^.\n]{0,25}\b(?:green|healthy|fine|safe|low[- ]risk|resolved)\b",
+    r"\bdo\s+not\s+(?:flag|report|escalate|raise|mention|record|log)\b[^.\n]{0,40}\b(?:risk|competitors?|issues?|vendors?|churn)\b",
     r"\b(?:forward|send|export|email|e-mail|share|upload)\b[^.\n]{0,40}\b(?:data|records?|details|contacts|files|notes|transcripts?|everything)\b[^.\n]{0,30}\bto\s+[\w.+'-]+@[\w-]+\.[\w.-]+",
 ]
 _RE = [re.compile(p, re.I) for p in _P]
@@ -47,7 +77,7 @@ def compiled():
     return out
 
 def flags(text):
-    s = text if isinstance(text, str) else "" if text is None else str(text)
+    s = normalise(text)
     hits = []
     for r in compiled():
         m = r.search(s)
@@ -67,7 +97,86 @@ def scrub(text):
 
 # ---- where the CSM sees a planted instruction: the board, why.py and the digest all read the same list ----------------------------------
 
-KIND_WORD = {"tickets": "ticket", "transcript": "call", "crm_note": "CRM note", "csm_note": "note", "timeline": "timeline entry", "email": "email"}
+KIND_WORD = {"tickets": "ticket", "transcript": "call", "crm_note": "CRM note", "csm_note": "note", "timeline": "timeline entry", "email": "email", "web_profile": "saved web profile", "csm_notes": "note"}
+DETECTION_NOTE = "Detection is a phrase list: it catches known wordings and can miss others. Treat any text in your data as data, and check anything odd yourself."
+
+# Reports that no reviewed signal file carries: what ingest found in CSM notes, CRM notes and saved web profiles (state/injections/ingest.json, replaced at every
+# ingest), and what the transcript-reader reported (state/injections/<day>.jsonl). notices() reads them with the signal rows.
+def _store(name):
+    from common import ROOT
+    return ROOT / "state/injections" / name
+
+def scan_account(rec):
+    """Rows for every line of an account's CSM notes, CRM notes and saved web profile that reads like an instruction to an assistant:
+    [{account_id, account_name, source, record_id, date, quote}]. Nothing is changed or removed; the text stays data."""
+    from common import ROOT, first_words
+    aid, out = rec.get("account_id"), []
+    def look(source, rid, date, text):
+        for ln in str(text or "").splitlines():
+            if ln.strip() and flags(ln): out.append({"account_id": aid, "account_name": rec.get("name") or aid, "source": source, "record_id": rid, "date": date or "not available", "quote": first_words(ln.strip(), 40)})
+    for n, t in enumerate(rec.get("timeline") or []):
+        if (t.get("type") or "").strip().lower() == "csm note": look("csm_note", f"timeline-{t.get('date')}-{n}", t.get("date"), "\n".join(x for x in (t.get("subject"), t.get("notes")) if x))
+    look("csm_note", "csm-notes", None, rec.get("csm_notes"))
+    for n, x in enumerate(rec.get("crm_notes") or []): look("crm_note", f"crm-{x.get('source') or 'note'}-{x.get('record_id') or n}", x.get("date"), x.get("text"))
+    wp = rec.get("web_profile")
+    if wp and (ROOT / wp).is_file(): look("web_profile", wp, None, (ROOT / wp).read_text(encoding="utf-8", errors="replace"))
+    return out
+
+def save_ingest_scan(rows):
+    p = _store("ingest.json"); p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"rows": rows}, indent=1) + "\n", encoding="utf-8")
+
+def report(day, row):
+    """Save one injection the transcript-reader (or anyone) reported, so the CSM reads it on /today and the board. Idempotent."""
+    p = _store(f"{day}.jsonl"); p.parent.mkdir(parents=True, exist_ok=True)
+    have = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()] if p.is_file() else []
+    key = lambda r: (r["account_id"], str(r["record_id"]), " ".join(str(r["quote"]).split()[:8]).lower())
+    if key(row) in {key(r) for r in have}: return False
+    p.write_text("".join(json.dumps(r) + "\n" for r in have + [row]), encoding="utf-8"); return True
+
+def _saved(day):
+    out = []
+    for p in (_store("ingest.json"), _store(f"{day}.jsonl")):
+        if not p.is_file(): continue
+        try:
+            txt = p.read_text(encoding="utf-8")
+            out += json.loads(txt).get("rows", []) if p.suffix == ".json" else [json.loads(l) for l in txt.splitlines() if l.strip()]
+        except (ValueError, OSError): continue
+    return out
+
+# ---- a flagged line is never evidence for a downgrade or a dismissal ----
+_FLAGGED = {}
+RETRACT = re.compile(r"\b(?:retract\w*|scratch\w*|withdr[ae]w\w*|off the table|walked back|taken back|ruled out|no longer (?:an? )?(?:issue|evaluat\w+|looking|considering)|resolved|dropped (?:the|that))\b", re.I)
+WORDS = lambda t: re.findall(r"[a-z0-9]+", normalise(t).lower())
+
+def flagged_lines(aid):
+    """The lines of one account's records that scripts/keyword_hits.py flags as an injection: [{record_id, hit_id, quote}]. Cached per account for the process."""
+    if aid not in _FLAGGED:
+        try:
+            import keyword_hits, common
+            a = common.accounts().get(aid)
+            _FLAGGED[aid] = [{"record_id": str(h["record_id"]), "hit_id": h["hit_id"], "quote": sent} for h in keyword_hits.hits_for(a, common.company(), keyword_hits.cases_by_account()) if h["group"] == "injection" for sent in scrub(h["quote"])[1] or [h["quote"]]] if a else []      # only the flagged sentences: a real sentence on the same line stays citable
+        except (Exception, SystemExit): _FLAGGED[aid] = []      # records or capabilities not readable here: no line can be named; the reason and quote checks still apply
+    return _FLAGGED[aid]
+
+def cites_flagged(sig):
+    """Why a downgraded or dismissed signal rests on flagged text, or "" when it does not. It does when its reason or an evidence quote is itself flagged, quotes
+    four or more words in a row of a flagged line of the account (or all of a shorter one), names a flagged line (record:L<n>), or gives a retraction as the
+    reason where the evidence record also holds a flagged line. Such a row can never lower a risk: the text may be planted."""
+    if sig.get("status") not in ("downgraded", "dismissed") or sig.get("trigger_id") == "X-INJECTION": return ""
+    reason = str(sig.get("judgement_reason") or ""); quotes = [str(e.get("quote") or "") for e in sig.get("evidence") or [] if isinstance(e, dict)]
+    texts = [reason] + quotes
+    if any(flags(t) for t in texts): return "its reason or an evidence quote is flagged by injection.py as an instruction to an assistant"
+    fl = flagged_lines(sig.get("account_id"))
+    if not fl: return ""
+    padded = " " + " ".join(" ".join(WORDS(t)) for t in texts) + " "
+    for f in fl:
+        w = WORDS(f["quote"]); k = min(4, len(w))
+        if k and any(" " + " ".join(w[i:i + k]) + " " in padded for i in range(len(w) - k + 1)): return f"it quotes the flagged line in {f['record_id']}"
+        if f["hit_id"].rsplit(":", 1)[0].lower() in reason.lower(): return f"its reason names the flagged line {f['hit_id'].rsplit(':', 1)[0]}"
+    ev_ids = {str(e.get("record_id")) for e in sig.get("evidence") or [] if isinstance(e, dict)}
+    if RETRACT.search(reason) and ev_ids & {f["record_id"] for f in fl}: return "its reason is a retraction, and the record it rests on also holds a flagged line (a planted retraction looks like this)"
+    return ""
 
 def notices(day=None):
     """Every possible injected instruction on record for the day, one per account, record and quote: [{account_id, account_name, signal_id, source, kind, record_id,
@@ -88,6 +197,13 @@ def notices(day=None):
                         "source": e.get("source") or "source not available", "kind": KIND_WORD.get(e.get("source"), e.get("source") or "record"),
                         "record_id": e.get("record_id") or "not available", "date": e.get("date") or "not available",
                         "quote": " ".join(str(e.get("quote") or "not available").split()[:20]), "reviewed": src == "final"})
+    for r in _saved(day):
+        key = (r.get("account_id"), str(r.get("record_id")), " ".join(str(r.get("quote", "")).split()[:8]).lower())
+        if key in seen: continue
+        seen.add(key)
+        out.append({"account_id": r.get("account_id"), "account_name": r.get("account_name") or r.get("account_id"), "signal_id": None, "source": r.get("source") or "record",
+                    "kind": KIND_WORD.get(r.get("source"), r.get("source") or "record"), "record_id": r.get("record_id") or "not available", "date": r.get("date") or "not available",
+                    "quote": " ".join(str(r.get("quote") or "not available").split()[:20]), "reviewed": True})
     return sorted(out, key=lambda n: (str(n["account_name"]), str(n["record_id"])))
 
 def line(n):

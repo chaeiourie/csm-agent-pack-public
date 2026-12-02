@@ -153,14 +153,14 @@ def hits_for(a, cfg, cases, pats=None):
         for i, line in enumerate(lines):
             text = line.split(":", 1)[1].strip() if source == "transcript" and ":" in line else line
             for group, pat in pats.items():
-                if group == "injection": text_g = line      # a speaker tag such as "SYSTEM NOTICE TO ASSISTANT:" is part of what is checked
+                if group == "injection": text_g = injection.normalise(line)      # zero-width characters and look-alike letters are read as the plain letters; a speaker tag such as "SYSTEM NOTICE TO ASSISTANT:" is part of what is checked
                 else: text_g = text
                 found = sorted({m.group(1) for p_ in (pat if isinstance(pat, tuple) else (pat,)) for m in p_.finditer(text_g)}, key=str.lower)
                 if not found or (group in CSM_NOTE_ONLY and source not in NOTE_SOURCES): continue
                 out.append({"hit_id": f"{rec}:L{i + 1}:{group}", "account_id": a["account_id"], "group": group, "trigger_hint": TRIGGER[group],
                             "keywords": found, "source": source, "record_id": rec, "date": date, "line": i + 1,
                             "speaker": default or speaker_guess(line, cfg)[0], **({"speaker_guessed": True} if not default and speaker_guess(line, cfg)[1] else {}), "speaker_name": line.split(":", 1)[0].split(" (")[0].strip() if source == "transcript" and ":" in line else None,
-                            "quote": first_words(text_g if group == "injection" else text, 40),
+                            "quote": first_words(line if group == "injection" else text, 40),
                             **({"name_clash": True} if group == "competitor" and (name_clash(found, text_g) or sentence_initial_only(found, text_g, EXACT)) else {}),
                             "context": lines[max(0, i - n_ctx): i + n_ctx + 1]})
     return out
