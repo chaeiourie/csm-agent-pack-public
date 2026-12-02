@@ -186,10 +186,12 @@ def context_lines(aid, a, m, day, status_label=None):
         facts.append({"id": f"C{len(facts) + 1}", "text": text, "kind": kind, **extra})
     m = m or {}; ren = a.get("renewal") or {}
     L = ["Figures and facts you may state (from data/accounts, data/metrics and scripts/decision_facts.py; nothing here is computed by you):"]
+    try:      # the one renewal sentence every surface shows (plain.renewal_text, WI-04), with the raw day count a reviewer may cite
+        import plain
+        rtext = plain.renewal_text(plain.renewal(aid))
+    except Exception as e: rtext = f"renewal wording not available ({type(e).__name__})"
     dtr = m.get("days_to_renewal")
-    L.append(f"- Days to renewal: {dtr} (renewal date {ren.get('date') or 'not available'}; " +
-             ("contract anniversary, not the end of the term" if m.get("is_final_term_year") is False else "end of the term" if m.get("is_final_term_year") else "term type not available") + ")" if dtr is not None
-             else "- Days to renewal: not available")
+    L.append(f"- Renewal: {rtext}. Days to renewal: {dtr if dtr is not None else 'not available'} (renewal date {ren.get('date') or 'not available'})")
     ad = [f"{k} {m[k]}" for k in ("licensed", "activated", "activation_pct", "activation_pct_30d_ago", "activation_change_points_30d", "active_30d", "active_30d_pct", "active_30d_pct_30d_ago") if m.get(k) is not None]
     L.append("- Adoption figures (as of " + str(m.get("telemetry_as_of") or "not available") + "): " + ("; ".join(ad) if ad else "not available"))
     sp = a.get("success_plan")

@@ -110,7 +110,7 @@ check("fact_sheet.py prints the checks to carry into csm_must_check", rc == 0 an
 # ---- account_review context prints the figures a reviewer may state (OQ-21)
 run("scripts/account_review.py", "plan")
 rc, ctx = run("scripts/account_review.py", "context", "--account", tan)
-check("context prints days to renewal", rc == 0 and "Days to renewal: 55" in ctx, ctx[:600])
+check("context prints days to renewal, with the shared renewal sentence (plain.renewal_text)", rc == 0 and "Days to renewal: 55" in ctx and "- Renewal: Renews 8 January 2027" in ctx, ctx[:600])
 check("context prints adoption figures", "activation_pct 77.5" in ctx and "active_30d_pct 94.2" in ctx, ctx[:900])
 check("context prints the success plan", "Success plan: Self-serve onboarding" in ctx, ctx[:900])
 check("context prints the latest timeline note and the renewal opportunity", "Timeline Email" in ctx and "Renewal opportunity in the CRM: stage Proposal" in ctx, ctx[:1400])
