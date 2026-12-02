@@ -98,8 +98,30 @@ rc, out = run("scripts/write_verdict.py", cp, J()); v2 = verdict(cp)
 check("after the fix round the same issue is a warning and the draft passes", v2["verdict"] == "pass" and v2["csm_warnings"], out[-300:])
 plan.unlink()
 
-# ---- internal notes: D13 is not raised
-check("D13 is not raised for an internal note", "D13" not in (ROOT / "scripts/draft_lib.py").read_text(encoding="utf-8").split("def check_internal_note")[1].split("def send_request")[0].replace("# D13 (competitor named)", ""))
+# ---- internal notes: D13 is not raised, even when the note names a competitor
+note = ("Dana, a heads-up on Driftwood Heating.\n\nWhat happened: the champion asked about Wrenchly on 23 November 2026.\n\nAsk: please talk this through before I contact the customer.\n\nBy when: today.")
+steps = "Your next steps\n- [ ] Add a timeline entry.\n- [ ] Tell the AE today.\n- [ ] Ask the discovery question."
+nh = {"kind": "internal_note", "audience": "ae", "subject": "Competitive risk at Driftwood Heating", "account_id": AID, "action_ids": ["act-case"], "segment": H["segment"],
+      "play": "competitive-defence", "facts_used": H["facts_used"], "csm_must_check": ["Confirm."]}
+np_ = day / f"{AID}-internal-comp.md"; np_.write_text("```json\n" + json.dumps(nh) + "\n```\n---\n" + note + "\n\n" + steps + "\n", encoding="utf-8")
+nr = draft_lib.check_draft(np_)
+check("D13 is not raised for an internal note that names a competitor", nr.get("kind") == "internal_note" and not any(c["check"].startswith("D13") for c in nr["checks"]), str([c["check"][:30] for c in nr["checks"]]))
+
+# ---- review fixes: the footer line is CSM-only, the customer watch-word D25 is not
+wp = variant("watch", BODY + "\nThere has been some churn risk and it has been quiet.", play="green-check-in")
+plan.write_text("# thin plan\n", encoding="utf-8")
+for _ in range(3): run("scripts/write_verdict.py", wp, J())
+check("a customer draft that says churn still fails after the fix round (D25 watch words are not CSM-only)", verdict(wp)["verdict"] == "fail" and any(m.startswith("D25") for m in verdict(wp)["must_fix"]), str(verdict(wp)["must_fix"])[:200])
+plan.unlink()
+check("a claim containing minutes is not a duration offer: it still needs a fact", bool(d6(BODY + "\nThis saves you 20 minutes on each call.")))
+check("an offer in the form 'book 15 minutes for a call' is accepted", not d6(BODY + "\nCould we book 15 minutes for a call?"))
+other = variant("noun", BODY + "\nWe added 441 tickets.")      # 441 is on the sheet, but as activated seats
+check("the same digits on another counted thing stay a D6 failure", "D6" in codes(other), str((codes(other), codes(other, "warn"))))
+check("the same digits on the same counted thing are a warning", "D6" in codes(variant("noun2", BODY + "\n441 seats are activated.", facts_used=["F1", "F9", "F21"]), "warn"))
+fo = variant("foreign", "您好 Aiko，\n\n您的會計同步連線將於 2026 年 11 月 23 日到期。我們將推出自動重新連線功能，並可免費延長一個月，請問是否方便協助重新連線？\n\nSam Rivera", language="zh-TW")
+check("D41 and D42 also run for a draft in another language (Chinese phrases)", {"D41", "D42"} <= set(codes(fo)), str(codes(fo)))
+check("name variants: another name sharing a word with a contact is still a variant", "northwind" in draft_extra.name_variants("Northwind Transport", "Brightside Foods"))
+check("name variants: the account's own first word is not a leak", "northwind" not in draft_extra.name_variants("Northwind Transport", "Northwind Foods"))
 
 # ---- leak-check gaps
 others = [a for oid, a in draft_lib.accounts().items() if oid != AID]

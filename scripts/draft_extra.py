@@ -18,8 +18,11 @@ DEFAULT_MIN_CHARS = 40       # customer text in a script without spaces between 
 
 SIGNAL_CODE = re.compile(r"\b[A-Z]{1,2}-\d{2}\b")
 CALL_NOUNS = r"(?:call|chat|conversation|walk-?through|session|meeting|demo|catch-?up|check-?in|sync)"
-DURATION = [re.compile(rf"\b(\d{{1,3}})[- ]?(?:minutes?|mins?)\b(?:\s+\w+){{0,2}}?\s+{CALL_NOUNS}\b", re.I),
-            re.compile(rf"\b{CALL_NOUNS}\s+(?:of|for|lasting)\s+(?:about\s+|around\s+)?(\d{{1,3}})[- ]?(?:minutes?|mins?)\b", re.I)]
+# Only an OFFER of a call's length is a duration the draft may state ("a 20-minute call", "book 15 minutes for a walkthrough", "a call of 20 minutes").
+# A claim that merely contains minutes ("saves you 20 minutes on each call") is not stripped: its figure must trace to a fact.
+DURATION = [re.compile(rf"\b(?:a|an|another)\s+(?:short\s+|quick\s+|brief\s+)?(\d{{1,3}})[- ](?:minute|min)\s+(?:\w+\s+)?{CALL_NOUNS}\b", re.I),
+            re.compile(rf"\b(?:book|schedule|arrange|hold|grab|set up)\s+(?:a\s+|an\s+)?(?:about\s+|around\s+)?(\d{{1,3}})[- ]?(?:minutes?|mins?)\b(?:\s+\w+){{0,2}}?\s+{CALL_NOUNS}\b", re.I),
+            re.compile(rf"\b(?:a|an)\s+{CALL_NOUNS}\s+(?:of|for|lasting)\s+(?:about\s+|around\s+)?(\d{{1,3}})[- ]?(?:minutes?|mins?)\b", re.I)]
 
 UNITS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12,
          "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19}
@@ -59,14 +62,26 @@ def d6_numbers(text, cfg, nums):
     t = strip_for_d6(text, cfg)
     return nums(t) | word_numbers(t)
 
-def unlisted_but_on_sheet(stray, sheet, nums, safe_only=True):
-    """Stray figures that the fact sheet does carry in a fact (customer-safe when safe_only) that facts_used does not list: {figure: fact id}.
-    These are a warning for the verifier to fix by listing the id, not a failure."""
-    found = {}
+_NUMRX = re.compile(r"\d+(?:[.,]\d+)*")
+def _stem(w): return ("percent" if w == "%" else w.lower().rstrip("s"))[:6]
+def _following(text):
+    """{figure: set of stems of the one or two words that follow it} for every digit figure in text; an empty set when nothing follows it."""
+    out = {}
+    for m in _NUMRX.finditer(text):
+        n = m.group(0).replace(",", "").rstrip("."); words = re.findall(r"%|[A-Za-z]+", text[m.end():m.end() + 40])[:2]
+        out.setdefault(n, set()).update(_stem(w) for w in words) if words else out.setdefault(n, set())
+    return out
+
+def unlisted_but_on_sheet(stray, sheet, nums, text, safe_only=True):
+    """Stray figures that the fact sheet carries in a fact (customer-safe when safe_only) that facts_used does not list: {figure: fact id}. The same digits are not enough:
+    the word counted after the figure in the text ("40 tickets") must also follow it in the fact ("40 licensed seats" is another thing). A figure that came from a number word
+    has no digits in the text and is never matched here. These are a warning for the verifier to fix by listing the id, not a failure."""
+    found = {}; want = _following(text)
     for f in (sheet or {}).get("facts", []):
         if safe_only and not f.get("customer_safe"): continue
-        for n in nums(f.get("text", "")):
-            if n in stray: found.setdefault(n, f["id"])
+        have = _following(f.get("text", ""))
+        for n in stray:
+            if n in have and n in want and (not want[n] or want[n] & have[n]): found.setdefault(n, f["id"])
     return found
 
 # ------------------------------------------------------------------ D40 to D43
@@ -84,8 +99,16 @@ PROMISE = re.compile(r"\b(free (?:months?|of charge|upgrade|trial|extension)|wai
 
 def _hits(rx, text): return sorted({" ".join(m.group(0).split()).lower() for m in rx.finditer(text)})
 
+FUTURE_CJK = ["將推出", "即將推出", "即將上線", "即將發布", "預計推出", "開發中", "リリース予定", "近日公開", "開発中", "提供予定", "実装予定", "今後追加"]
+PROMISE_CJK = ["免費", "免除", "退款", "退費", "贈送", "無料", "返金", "値引き", "サービスいたします", "免除いたします", "ポイント還元"]
+
 def check_text(text, used_facts, rec, body, segment, foreign, cfg):
-    """D40 to D43 on a customer email. rec(check, result, detail). English wording checks (D40 to D42) are skipped for another language: the verifier reads those."""
+    """D40 to D43 on a customer email. rec(check, result, detail). D40 (the English call phrases) is skipped for another language: the verifier reads that.
+    D41 and D42 also run for another language: the English patterns (English words inside the text) and a short conservative list of Chinese and Japanese phrases."""
+    if foreign:
+        fut = _hits(FUTURE, text) + [w for w in FUTURE_CJK if w in text]; pro = _hits(PROMISE, text) + [w for w in PROMISE_CJK if w in text]
+        rec("D41 no future-tense product claim (what will ship, is coming, is being built)", "fail" if fut else "ok", f"found: {fut}. Say what exists today." if fut else "")
+        rec("D42 no promise phrase (free months, waive, complimentary, % off, discount, refund)", "fail" if pro else "ok", f"found: {pro}. Nothing about price, discount, credit or free service may be promised." if pro else "")
     if not foreign:
         from_call = [f["id"] for f in used_facts if f.get("from_call")]; ref = _hits(CALL_REF, text)
         if ref and not from_call:
@@ -126,16 +149,17 @@ LEGAL_SUFFIX = {"ltd", "limited", "inc", "llc", "llp", "plc", "co", "corp", "cor
 GENERIC = {"north", "south", "east", "west", "global", "first", "united", "national", "premier", "summit", "pacific", "atlantic", "central", "general", "american",
            "service", "services", "systems", "solutions", "partners", "digital", "online", "family", "city", "metro", "express", "direct", "prime", "total", "smart"}
 
-def name_variants(name, keep_out=()):
-    """Other forms of an account name a writer might use: without a legal suffix, and the first word on its own (when it is five letters or more
-    and not a generic word). A form that also appears in keep_out (this account's own names) is dropped."""
-    words = re.findall(r"[a-z0-9&']+", fold_for_leak(name))
-    core = [w for w in words if w not in LEGAL_SUFFIX]
+def name_variants(name, own_name=""):
+    """Other forms of an account name a writer might use: without a legal suffix, and the first word on its own (when it is five letters or more and not a generic word).
+    A form that is this account's own name, its own name without the suffix or its own first word is dropped, so the account's own text is never a leak."""
+    def forms(n):
+        words = re.findall(r"[a-z0-9&']+", fold_for_leak(n)); core = [w for w in words if w not in LEGAL_SUFFIX]
+        return " ".join(words), " ".join(core), (core[0] if core else "")
+    words = re.findall(r"[a-z0-9&']+", fold_for_leak(name)); core = [w for w in words if w not in LEGAL_SUFFIX]
     out = set()
     if core and core != words: out.add(" ".join(core))
     if len(core) > 1 and len(core[0]) >= 5 and core[0] not in GENERIC: out.add(core[0])
-    own = " ".join(keep_out).lower()
-    return {v for v in out if v and not re.search(r"(?<![a-z0-9])" + re.escape(v) + r"(?![a-z0-9])", own)}
+    return out - set(forms(own_name)) if own_name else out
 
 def spaced_pattern(term):
     """A pattern for a term whose letters are split by spaces, dots or dashes (K e s t r e l), for a term of five or more letters and digits."""

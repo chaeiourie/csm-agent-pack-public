@@ -212,7 +212,7 @@ def check_internal_note(path, h, body, rec):
         situation_claim_check(f"{h.get('subject', '')}\n{note}", used, rec)
         stray = sorted(X.d6_numbers(clean(f"{h.get('subject', '')}\n{note}"), cfg, nums) - allowed)
         stray_steps = sorted(X.d6_numbers(clean("\n".join(steps or [])), cfg, nums) - allowed - play_nums)
-        unlisted = X.unlisted_but_on_sheet(set(stray + stray_steps), sheet, nums, safe_only=False)
+        unlisted = X.unlisted_but_on_sheet(set(stray + stray_steps), sheet, nums, f"{h.get('subject', '')}\n{note}\n" + "\n".join(steps or []), safe_only=False)
         real = sorted({n for n in stray + stray_steps if n not in unlisted})
         d6 = "D6 every number and date in the note comes from a fact listed in facts_used; in the checklist, from a fact or the playbook's steps and internal tasks"
         if real: rec(d6, "fail", f"not traced: {real}. Copy figures from the fact sheet word for word and list the fact ids.")
@@ -653,10 +653,9 @@ def leak_check(text, aid):
     """Another customer's name, domain or person in the text. WI-33: the text is also folded (escapes decoded, zero-width characters removed, look-alike letters mapped
     to Latin), a name is also matched without its legal suffix and by its first word, and a name of five or more letters is matched with its letters spaced out."""
     low = text.lower(); fold = X.fold_for_leak(text); terms = dict(other_account_terms(aid)); mine = load_json(f"data/accounts/{aid}.json") or {}
-    own = [mine.get("name", "")] + [f"{c.get('first_name')} {c.get('last_name')}" for c in mine.get("contacts") or []]
     for oid, a in accounts().items():
         if oid == aid: continue
-        for v in X.name_variants(a["name"], keep_out=own): terms.setdefault(v, f"name of {oid}, shortened")
+        for v in X.name_variants(a["name"], own_name=mine.get("name", "")): terms.setdefault(v, f"name of {oid}, shortened")
     hits = set()
     word = lambda t, s: re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", s)
     for t, why in terms.items():
@@ -974,7 +973,7 @@ def check_draft(path):
         if foreign: allowed |= set().union(*[L.month_numbers(f["text"]) for f in used]) if used else set()      # 11月30日 is 30 November: the month number is the same date
         stray = sorted(X.d6_numbers(text, cfg, nums) - allowed)
         if not foreign: situation_claim_check(text, used, rec)
-        unlisted = X.unlisted_but_on_sheet(set(stray), sheet, nums)      # on the sheet as a customer-safe fact that facts_used does not list: the verifier lists it
+        unlisted = X.unlisted_but_on_sheet(set(stray), sheet, nums, text)      # on the sheet as a customer-safe fact that facts_used does not list: the verifier lists it
         real = [n for n in stray if n not in unlisted]
         if real: rec("D6 every number and date in the subject and body comes from a fact listed in facts_used", "fail", f"not traced: {real}. Copy figures from the fact sheet word for word and list the fact ids." + (f" (Also on the sheet but not listed: {unlisted}.)" if unlisted else ""))
         elif unlisted: rec("D6 every number and date in the subject and body comes from a fact listed in facts_used", "warn", f"on the fact sheet but not in facts_used: {', '.join(f'{n} is in {i}' for n, i in unlisted.items())}. Add the ids to facts_used in the draft header (the one edit the verifier may make), run draft_checks.py again, then answer D6 ok.")

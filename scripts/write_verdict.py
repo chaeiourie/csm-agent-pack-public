@@ -11,7 +11,7 @@ The mechanical checks are rerun here. The verdict is "pass" only if no mechanica
 every required judgement is present and ok, and every warning was answered ok. A third outcome, "hold_timing", records that the draft
 is accurate but should not be sent now (for example a customer email during a live competitor evaluation): give it as {"hold_timing": {"reason": "..."}}
 beside the checks (or a check with result "hold_timing"); the reason is required, a mechanical fail still wins, and the draft is not filed or sent
-and shows on /today with the reason. Text only the CSM reads (D25, D26, N6, N7) gets one automatic fix round, then is a warning. The script, not
+and shows on /today with the reason. Text only the CSM reads (the D25 deck-footer line, D26, N6, N7) gets one automatic fix round, then is a warning. The script, not
 the agent, decides and writes <draft>.verdict.json, with the hash of the draft and of the send
 request it covers, so a later edit is detectable. After two distinct failed versions of a draft it is dropped; checking an unchanged draft again is not a new failure.
 
@@ -44,7 +44,7 @@ def _pinned_model():
         return models.role_model("evidence-verifier") or "not available"
     except ImportError: return "not available"
 
-CSM_ONLY = {"D25", "D26", "N6", "N7"}      # issues in text only the CSM reads: the verifier gets one fix round, after that they are warnings, not failures
+CSM_ONLY = ("D25 the footer", "D26", "N6", "N7")      # check-name prefixes (D25 alone is also the customer watch-word check, which stays a fail)      # issues in text only the CSM reads: the verifier gets one fix round, after that they are warnings, not failures
 
 if __name__ == "__main__":
     second = "--second" in sys.argv[1:]; argv = [sys.argv[0]] + [a for a in sys.argv[1:] if a != "--second"]
@@ -75,7 +75,7 @@ if __name__ == "__main__":
     if hold is not None:
         reason = str((hold.get("reason") or hold.get("detail") or "") if isinstance(hold, dict) else (hold or "")).strip()
         if not reason: sys.exit("hold_timing needs a reason: say why this should not be sent now (for example a live competitor evaluation)")
-    csm_only = [m for m in must if m.split()[0].rstrip(":") in CSM_ONLY]      # text only the CSM reads (plan, footer line, note layout): one fix round, then a warning
+    csm_only = [m for m in must if m.startswith(CSM_ONLY)]      # text only the CSM reads (plan, footer line, note layout): one fix round, then a warning
     out = Path(str(p)[:-3] + ".verdict.json")
     prior = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
     sha = res.get("draft_sha256"); failed_hashes = list(prior.get("failed_hashes") or ([prior.get("draft_sha256")] if prior.get("verdict") == "fail" and prior.get("fail_count") else []))
