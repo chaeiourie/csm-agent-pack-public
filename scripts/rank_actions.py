@@ -36,7 +36,7 @@ import status_words as sw
 import json, re, sys
 from datetime import date, timedelta
 from common import signal_measure, ROOT, company, today, load_json, accounts, read_jsonl, parse_date, expiring_deps, vocab
-import check_playbooks, plain, injection
+import check_playbooks, plain, injection, daily_loop
 import renewals_ahead
 import health_status as H
 from win_triggers import headline_of
@@ -395,7 +395,7 @@ def apply_leads(acts, leads):
             f["folded_into"] = ld["action_id"]; f["script_state"] = "open"
     return notes
 
-def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
+def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None, decided=None):
     rk = cfg["ranking"]; q = quintiles(accs); acts = {}; meas = {}
     rw = {**RENEWAL_WEIGHT, **(rk.get("renewal_proximity") or {})}; cred_ids = {d["id"] for d in expiring_deps(cfg)}
     for s in signals:
@@ -457,10 +457,15 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
     # an alert shown under the WI-06 exemption ("exempt" in its stamp) used no weekly place, so it does not count here either
     week_used = sum(1 for k, v in sent.items() if v.get("segment") == "scale" and not v.get("exempt") and (now - date.fromisoformat(v["date"])).days < 7 and v["date"] != now.isoformat())
     per_account, scale_open, n_exempt = {}, 0, 0
+    loop = daily_loop.verdicts(acts, now, rk) if decided is None else decided      # the CSM's own decisions from earlier days (actions/history.jsonl)
+    for a in acts:
+        v = loop.get(a["action_id"])
+        if v and v[0] == "open": a["csm_earlier"] = v[1]
     ex_cap = int(rk.get("exempt_max_per_day", EXEMPT_MAX_PER_DAY))
     renewal_pick = {}      # one exempt renewal action per account: its most severe eligible action (rank breaks a tie)
     for a in acts:
         if a.get("folded_into") or (a["agent"] == "expansion-scout" and a["account_id"] in risky): continue
+        if (loop.get(a["action_id"]) or ("",))[0] == "closed": continue      # the CSM already closed it: it takes no exempt place
         if not budget_exempt(a, accs, cred_ids).startswith("renewal"): continue
         cur = renewal_pick.get(a["account_id"])
         if cur is None or SEV.index(a["severity"]) > SEV.index(cur["severity"]): renewal_pick[a["account_id"]] = a
@@ -472,6 +477,8 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
         if ex and n_exempt >= ex_cap and not a.get("folded_into"): a["exempt_overflow"] = ex; ex = ""      # over the day's ceiling: ranked like any other action
         if a.get("folded_into"):
             a["state"], a["state_reason"] = "folded", f"folded into {a['folded_into']} by the account review: one response covers both"
+        elif (loop.get(a["action_id"]) or ("",))[0] == "closed":
+            a["state"], a["state_reason"] = "closed", loop[a["action_id"]][1]
         elif a["agent"] == "expansion-scout" and a["account_id"] in risky:
             a["state"], a["state_reason"] = "held", "open risk on this account: resolve risk first"
         elif ex:      # outside the cooldown, the per-account limit, the weekly scale budget and the digest limit while the condition holds
@@ -492,6 +499,7 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
         if c and c.get("date") and c["date"] != now.isoformat() and a["state"] == "open": a["carried_from"] = c["date"]
     for a in acts:
         if a.get("folded_into"): a["rank_reason"] = f"folded into {a['folded_into']}"; continue
+        if a["state"] == "closed": a["rank_reason"] = "closed by your decision: " + a["state_reason"]; continue
         a["rank_reason"] = ("low severity: listed after every medium or high action, then by priority" if a["severity"] == "low"
                             else "red band, or exit language: first; otherwise medium or high severity first, then priority" if first(a) == 0
                             else "medium or high severity first, then priority")
@@ -547,6 +555,10 @@ def main():
            "wins": wins, "wins_counts": {"wins": len(wins), "in_digest": sum(w["in_digest"] for w in wins), **{st: sum(w["state"] == st for w in wins) for st in ("open", "held", "cooldown")}},
            "watch": watch, "watch_counts": {"watch": len(watch), "in_digest": sum(w["in_digest"] for w in watch), "open": sum(w["state"] == "open" for w in watch), "cooldown": sum(w["state"] == "cooldown" for w in watch)}}
     (ROOT / "actions").mkdir(exist_ok=True); (ROOT / "actions/queue.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+    daily_loop.save_run(day, acts)      # what this run ranked: the next run reads it to tell a cleared signal from a continuing one
+    try:
+        import portfolio_changes; portfolio_changes.write(day)
+    except Exception as ex: print(f"note: portfolio changes not written ({type(ex).__name__}: {ex})")
     print(f"{len(signals)} signals -> {len(acts)} actions {states}; {out['counts']['in_digest']} in today's digest -> actions/queue.json")
     for m in out["not_assessed"]: print(f"not assessed: {m}")
     if wins: print(f"{len(wins)} wins (good news, outside the action budget): {out['wins_counts']['in_digest']} in today's digest")

@@ -442,7 +442,7 @@ function filter(){
 }
 function commands(){
   const ids = Object.keys(calls), out = ids.map(id => { const c = calls[id], a = D.accounts[id];
-    return `python3 scripts/status_feedback.py ${id} ${c.call}` + (c.why ? ' ' + sq(c.why) : '') + `   # ${a.name.replace(/[\r\n]/g,' ')}: board said ${L[a.status]}`; });
+    return `python3 scripts/status_feedback.py ${id} ${c.call}` + (c.why ? ' ' + sq(c.why) : '') + ` --confirm   # ${a.name.replace(/[\r\n]/g,' ')}: board said ${L[a.status]}`; });
   $('#cmds').textContent = out.length ? out.join('\n') : '# no calls yet';
   ['#copy','#dl','#clear'].forEach(s => $(s).disabled = !out.length);
   $$('.item').forEach(b => b.classList.toggle('picked', !!calls[b.dataset.account]));

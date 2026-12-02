@@ -72,6 +72,7 @@ python3 tests/test_portfolio_week.py      # list and count answers from scripts,
 python3 tests/test_csm_notes.py            # /log, contact add, handover: local CSM notes merged by ingest as CSM-reported, injection held
 python3 tests/test_uat_wi05_run_date.py      # WI-05: one run date for every script, path and answer, in the CSM's time zone; GMT+N stored the right way round
 python3 tests/test_uat_wi04_renewal_date.py   # WI-04: one renewal date, worked out from dates and the open Renewal opportunity, same words on every surface
+python3 tests/test_daily_loop.py           # the daily loop closes: decisions carry to the next day in ranking and /today (WI-07)
 python3 tests/test_uat_wi01_demo_out.py       # WI-01: a quick start moves the demo aside first; no demo account reaches the CSM's views; a second list says what it replaces
 python3 tests/test_uat_wi06_morning_view.py   # WI-06: unseen actions stay eligible, credential and near non-auto renewals outside the budgets, renewals block
 python3 tests/test_edit_capture.py       # edit capture: optional, off by default, never records a decision
@@ -83,6 +84,7 @@ python3 tests/test_cycle3_status.py
 python3 tests/test_renewal_inside.py
 python3 tests/test_exclusion_lift.py
 python3 tests/test_feedback_text.py
+python3 tests/test_feedback_safety.py       # feedback is safe, confirmable and undoable (WI-08)
 python3 tests/test_start.py
 python3 tests/test_weekly.py
 python3 tests/test_thin_order.py

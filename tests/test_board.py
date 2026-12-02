@@ -75,7 +75,7 @@ check("yellow is grouped by reason with counts", all(f'data-set-reason="{r}">' i
 check("one self-contained file: no external script or stylesheet but the fonts", not re.search(r"<script[^>]+src=", page) and all("fonts.googleapis.com" in l or re.search(r'rel="icon" href="data:image/svg\+xml,', l) for l in re.findall(r"<link[^>]+>", page)))
 check("the embedded data cannot close its script tag", page.count("</script>") == 2)
 check("feedback controls build status_feedback.py commands", "python3 scripts/status_feedback.py ${id} ${c.call}" in page and 'id="copy"' in page and 'download:' in page)
-rc, out = run("scripts/status_feedback.py", up, "agree")
+rc, out = run("scripts/status_feedback.py", up, "agree", "--confirm")
 check("the command the board builds is one status_feedback.py accepts", rc == 0 and "recorded" in out, out)
 
 
