@@ -1248,7 +1248,7 @@ def drafts_page():
                 f'<div><dt>Play</dt><dd>{E(hdr.get("play",""))}</dd></div></dl></div>')
         cl = ""
         if checklist:
-            cl = '<ol class="checklist"><li><b>CSM must check before sending:</b></li>' + "".join(f"<li>{E(c)}</li>" for c in checklist) + "</ol>"
+            cl = '<p class="checklist-head"><b>CSM must check before sending:</b></p><ol class="checklist">' + "".join(f"<li>{E(c)}</li>" for c in checklist) + "</ol>"
         return f'<div class="mail" style="margin-bottom:26px">{head}<div class="mail-body">{E(bodytext)}</div>{cl}<div class="verdict">{verdicts}</div></div>'
     def drafted(fn):
         return split_draft((RUNS / "drafter" / fn).read_text(encoding="utf-8"))
@@ -1587,7 +1587,7 @@ def draft_card(dr):
         fixed = f'<p class="small muted" style="margin:10px 0 0"><b>Why the first version failed:</b> {E(fx[:420])}{"&hellip;" if len(fx) > 420 else ""} The drafter was sent back once with that list and the revised note passed. The text below is the revised one.</p>'
     cl = ""
     if h.get("csm_must_check"):
-        cl = '<ol class="checklist"><li><b>CSM must check before sending:</b></li>' + "".join(f"<li>{E(c)}</li>" for c in h["csm_must_check"]) + "</ol>"
+        cl = '<p class="checklist-head"><b>CSM must check before sending:</b></p><ol class="checklist">' + "".join(f"<li>{E(c)}</li>" for c in h["csm_must_check"]) + "</ol>"
     head = (f'<div class="mail-head"><dl><div><dt>To</dt><dd>{E(to)}</dd></div><div><dt>Subject</dt><dd><b>{E(h.get("subject", ""))}</b></dd></div>'
             f'<div><dt>Account</dt><dd>{E(h.get("account_id", ""))} ({E(h.get("segment", "").replace("_", " "))})</dd></div><div><dt>Play</dt><dd>{E(h.get("play", ""))}</dd></div></dl></div>')
     return f'<div class="mail" style="margin-bottom:26px">{head}<div class="mail-body">{E(dr["body"])}</div>{cl}<div class="verdict">{badges}</div>{fixed}</div>'

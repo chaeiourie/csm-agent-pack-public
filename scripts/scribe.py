@@ -92,7 +92,7 @@ def alert_text(a, acc):
     ren = (acc.get("renewal") or {}).get("date")
     days = plain.renewal(a["account_id"])["days"]
     return (f"{ICON[a['severity']]} {a['account_name']} | {plain.verb(a['play'], a)}\n{plain.summary(a['summary'])}\n"
-            f"Renewal: {draft_lib.fmt_date(ren) if ren else 'not available'}{(f', in {int(days)} days' if days >= 0 else f', passed {-int(days)} days ago (confirm and update the CRM)') if ren and days is not None else ''}. ARR band: {a['impact']} of 5. Segment: {a['segment'].replace('_', ' ')}.\n"
+            f"Renewal: {draft_lib.fmt_date(ren) if ren else 'not available'}{(f', {plain.when_days(int(days))}' if days >= 0 else f', passed {plain.days(-int(days))} ago (confirm and update the CRM)') if ren and days is not None else ''}. ARR band: {a['impact']} of 5. Segment: {a['segment'].replace('_', ' ')}.\n"
             + (f"Check first: {checks}\n" if checks else "") + f"Evidence: {ev_refs(a)}. [{a['trigger_id']}]")
 
 MODE_WORDS = {"shadow": "rehearsed in state/shadow", "outbox": "parked in outbox", "auto": "left for the agent to send", "deny": "not allowed"}
