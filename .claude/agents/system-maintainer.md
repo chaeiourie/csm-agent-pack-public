@@ -30,7 +30,8 @@ customers.
    present (in actions/history.jsonl the latest row per action counts; a
    "withdrawn" row takes the one before it back): which triggers are dismissed most, which checks raise false
    alarms, which drafts get rewritten. Run python3 scripts/review_outcomes.py
-   for the per-check false-alarm rates.
+   for the per-check false-alarm rates. Run python3 scripts/confirm_rates.py and copy its lines into your report: an indicator confirmed almost
+   every time says nothing about one account (or its review is a rubber stamp); propose dropping or merging it in state/maintainer_proposals.md.
 5. Guardrail activity. Read state/writes.jsonl if present. Repeated blocks
    of one tool mean a prompt is steering wrongly or a connector renamed its
    tools. Report; do not change the guard.

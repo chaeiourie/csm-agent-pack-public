@@ -94,7 +94,7 @@ def evaluate(a, m, status, cfg, now):
                 + (f"licensed {V.units}" if m.get("active_30d_basis") else f"{V.live_word} {V.units}") + f" active {ACTIVE_SHORT}.",
                 [tel_ev(f"; active share {m['active_30d_pct_30d_ago']}% on {m['active_compared_with_snapshot']}")], "usage-drop-check",
                 ["known_reason_check"] + (["seasonality_note_present"] if m.get("seasonality_note") else []), key="active")
-            out[-1]["threshold"] = f"{ad['drop_points_30d']} points (adoption.drop_points_30d, the same 30-day fall line as for the live share)"
+            out[-1]["threshold"] = f"fell {abs(ach)} points (observed), against a fall line of {ad['drop_points_30d']} points (adoption.drop_points_30d, the same 30-day fall line as for the live share)"; out[-1]["observed"] = f"{abs(ach)} points"
         act = m.get("active_30d_pct")
         of_lic = bool(m.get("active_30d_basis"))      # one active count: its share of the LICENSED count (derived), the live share not assessed
         if usable("A-05") and act is not None and not m.get("latest_in_quiet") and (m.get("activated") or of_lic) and act < ad["active_min_pct"]:

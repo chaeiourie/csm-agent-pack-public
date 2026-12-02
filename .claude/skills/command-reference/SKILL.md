@@ -42,6 +42,8 @@ python3 scripts/account_review.py plan | context --account <id> | record --accou
 python3 scripts/briefing.py context | write <file> | show   the digest's plain-words opening and bounded re-order (briefing-writer); refuses an added or dropped action, an unknown number, a promise
 python3 scripts/feedback_text.py --interpret "<sentence>" --json '{...}' | --confirm <n> | --cancel <n>   the assistant proposes a feedback record from the CSM's words; only a confirm records it
 python3 scripts/rank_actions.py            reviewed signals -> actions/queue.json
+python3 scripts/rank_actions.py release <account>   the CSM lets customer-facing adoption plays through on an account with an open exit or high competitor signal (state/adoption_release.json)
+python3 scripts/confirm_rates.py [--min-rows N] [--line PCT]   per indicator: how often the reviewer confirmed it; names any confirmed almost every time (rubber-stamp check, read-only)
 python3 scripts/health_status.py [--md]     red / yellow / green / green + expansion, from the band and reviewed signals
 python3 scripts/status_feedback.py <account> <state|agree|withdraw> [why] [--until YYYY-MM-DD] --confirm   the CSM's own call on an account's status (without --confirm: says what it would record, writes nothing; amber = yellow); a call that differs from the computed status is shown beside it everywhere (scripts/status_override.py) until the computed status changes or the date
 python3 scripts/feedback.py <action_id> <done|dismissed|wrong|snoozed|sent_unchanged|sent_edited|withdrawn> [note] [--until YYYY-MM-DD] [--follow-up YYYY-MM-DD]   what the CSM did with a ranked action -> actions/history.jsonl (the latest row per action counts)
