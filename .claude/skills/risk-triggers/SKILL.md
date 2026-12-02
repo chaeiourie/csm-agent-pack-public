@@ -83,7 +83,7 @@ The three most likely mistakes:
 3. Choosing `evaluating` when unsure. When two classes genuinely fit, take the one that scores less and say why in `judgement_reason`. This is for ambiguous wording only.
    It never applies to an explicit exit, notice-period, data-export, contract-copy or budget-cut statement ("the termination notice period", "how we export our data
    if we leave", "cash is tight and we may cut our user count by half" are `evaluating`, not `unclear`), nor when the doubt comes from text flagged X-INJECTION
-   (hold the pre-review severity and ask the CSM to confirm with the customer). Sandalwood is the worked counter-example: five reviews proposed Yellow by this rule; the
+   (hold the pre-review severity and ask the CSM to confirm with the customer). The worked counter-example (CLAUDE.md, Always 6): a customer asking for the notice period and a data export; five reviews proposed Yellow by this rule; the
    correct reading is an exit request, at least Orange. The score has a floor for it (an R-10 that names a notice period, a data export or a contract copy is never below Orange)
    and an open R-03 or R-10 gates expansion on the account whatever its band.
 
