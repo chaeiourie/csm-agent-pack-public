@@ -1,5 +1,5 @@
 ---
-description: Set this team of agents up on your own tools, whatever they are - exports, connectors or APIs. Works out the mapping for you and says what the agents can and cannot do with your data.
+description: Connect the pack to your own exports, connectors or APIs, one source at a time.
 disable-model-invocation: true
 argument-hint: [a folder of exports, or nothing to be guided]
 ---

@@ -1,7 +1,7 @@
 ---
-description: One command from nothing to a first status board - set up, ingest, candidates, the three analysts, ranking, the status table, then five accounts you disagree with to start tuning.
+description: From one customer list (or a folder of exports) to a first status board.
 disable-model-invocation: true
-argument-hint: [a folder of your exports, or nothing for the fictional data]
+argument-hint: <customer-list.csv> or nothing for the demo data
 ---
 Input: $ARGUMENTS
 
@@ -11,6 +11,8 @@ You run scripts and call agents; you judge no account yourself and do no arithme
 
 0. If state/KILL_SWITCH exists, stop and say so. If a folder of real customer data was given, first ask whether their company has approved processing it with an AI model (as /connect step 0). If they do not know, stop and offer the fictional data instead.
    If `python3 scripts/setup_interview.py is-demo` exits 0, this copy still describes the demo company: say so in one line and offer /setup first (the guided interview, about 30 minutes, resumable). Go on with the demo only if they want to explore it.
+<today> below is the date `python3 scripts/run_date.py --date` prints (the run date, never the system clock); any "in N days" comes from the fact sheet or `python3 scripts/run_date.py --days-to <date>`, never your own count.
+
 1. **Where the history is kept.** Run `python3 scripts/history.py status`. If it prints a line starting "DEMO:", this copy is still the demo: say nothing about history and go on (a folder is chosen only after /setup; history.py refuses one in the demo). If it prints the disclosure (the text that begins "Before any history is kept"), show that disclosure to the CSM word for word as the opening of your reply, then say that option 1, their own folder, is recommended for company data because it is more secure: the data never enters git, and deleting the folder really deletes it. Ask which they choose: option 1 (their own folder, with its full path) or option 2 (the runtime branch). Then run `python3 scripts/history.py choose folder <path>` or `python3 scripts/history.py choose runtime_branch` with their answer. Never choose for them. If they do not answer, continue with history off and say so. If status does not print the disclosure, a choice is already made: report what it says and go on.
 2. Run `python3 scripts/start.py $ARGUMENTS` and show its checklist unchanged. If it prints STOP, show the reason and stop. A stop that names the history store is fixed with python3 scripts/history.py choose folder <a new full path> --start-empty, not /connect. Any other stack or ingest stop is fixed with /connect from step 5 (confirm the column guesses), then /start again.
 3. Call the **adoption-monitor**, then the **risk-sentinel**, then the **expansion-scout** agent, whole portfolio, exactly as in /daily-scan step 2 (batches of 10 above 40 accounts; `python3 scripts/validate.py signals/<kind>/<today>.jsonl` after each, one retry, then stop). Run each agent in the foreground (never as a background task), one after the other, so the run finishes in one reply and a permission question can be seen. Right after each one returns, run `python3 scripts/review_check.py <adoption|risk|expansion>` (and `wins` after the adoption-monitor); add `--reason "<what stopped it>"` when the agent said why (for example a command was denied). If it prints NOT RUN or PARTIAL, tell the CSM in plain words which step did not run and why, if known; go on with the next steps, and never present the board as complete: the board shows that step as "review not run".

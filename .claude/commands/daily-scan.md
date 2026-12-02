@@ -1,5 +1,5 @@
 ---
-description: The daily run - ingest, compute, three analysts, rank, draft, verify, gatekeep, scribe. Weekdays 06:40 in your time zone (config/company.json csm.timezone).
+description: (used by /scan) The daily run. Start it with /scan.
 ---
 You are the orchestrator. Follow these steps in order, exactly. Every Bash call is one `python3 scripts/<name>.py ...` (no pipes, chains, cd, cat, ls or echo); read files with Read. An unattended run needs only the allow list in the command-reference skill (Unattended runs). You run scripts and call agents; you do not judge accounts yourself and you do no arithmetic. If a step fails, stop, write what failed to state/runs.jsonl as one JSON line, and report it. Never skip a step silently.
 

@@ -103,6 +103,9 @@ def check_profile(m=None):
         raise StoreRefused(f"history folder not found: {root()}. Reconnect the drive, or run python3 scripts/history.py choose folder {root()} --start-empty to start again")
     m = m or manifest(); prof = company().get("profile")
     if m.get("profile") and m["profile"] != prof:
+        if m["profile"] == "dummy":
+            raise StoreRefused(f"the history store at {root()} holds the demo's history, but this copy is set up for {prof}. "
+                               "The way out: python3 scripts/history.py clear-demo moves the demo's store aside (nothing of yours is in it) and the next run starts a clean history.")
         raise StoreRefused(f"the history store at {root()} belongs to profile '{m['profile']}' but config/company.json says '{prof}'. "
                            "One store holds one portfolio. If it was started from your own exports before set-up was applied, "
                            "python3 scripts/history.py adopt tags it with this profile (only when it holds none of the demo's accounts); "

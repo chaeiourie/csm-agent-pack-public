@@ -60,6 +60,10 @@ def slug(week: str) -> str:
     return f"{d.year}/{d.month:02d}/week-of-{d.day:02d}-{d.strftime('%B').lower()}"
 
 
+def _secs(stamp: str) -> datetime:
+    return datetime.fromisoformat(stamp).replace(microsecond=0)
+
+
 def run_locks(week: str) -> Locks:
     L = Locks()
     m = mk.load()
@@ -84,7 +88,9 @@ def run_locks(week: str) -> Locks:
     L.check((st.get("items_scanned") or 0) > 0, "integrity", "the sweep scanned items", str(st.get("items_scanned")))
     L.check(w.get("week") == week, "integrity", "week.json is for the week being published", str(w.get("week")))
     built = (w.get("built_at") or "")
-    L.check(bool(built and run_at) and datetime.fromisoformat(built) >= datetime.fromisoformat(run_at), "integrity",
+    # whole seconds on both sides: built_at is written in whole seconds, and a build that finishes in the same second
+    # as the sweep is after it (a sweep record with microseconds once refused about two in three fresh weeks)
+    L.check(bool(built and run_at) and _secs(built) >= _secs(run_at), "integrity",
             "week.json was written after the sweep", f"sweep {run_at}, week.json {built}")
     faults = faultlog.read()
     L.check(not faults, "integrity", "no stage failed silently", "; ".join(f"{f['where']}: {f['error']}" for f in faults[:3]))

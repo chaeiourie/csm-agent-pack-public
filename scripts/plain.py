@@ -111,18 +111,29 @@ def why(line, signals=()):
     return summary(line)
 
 def renewal(account_id):
-    """{'date', 'date_text', 'days'} from the account record and data/metrics; each None when not on record."""
+    """{'date', 'date_text', 'days', 'kind', 'note', 'next_anniversary_text', 'days_to_next_anniversary'} from the account record and data/metrics;
+    each None when not on record. kind is compute_metrics.py's renewal_kind: renewal, anniversary or unsure (WI-04)."""
     acc = load_json(f"data/accounts/{account_id}.json") or {}; met = load_json(f"data/metrics/{account_id}.json") or {}
-    d = (acc.get("renewal") or {}).get("date"); days = met.get("days_to_renewal")
-    return {"date": d, "date_text": draft_lib.fmt_date(d) if d else None, "days": days}
+    d = (acc.get("renewal") or {}).get("date"); days = met.get("days_to_renewal"); na = met.get("next_anniversary")
+    return {"date": d, "date_text": draft_lib.fmt_date(d) if d else None, "days": days, "kind": met.get("renewal_kind"), "note": met.get("renewal_note"),
+            "next_anniversary_text": draft_lib.fmt_date(na) if na else None, "days_to_next_anniversary": met.get("days_to_next_anniversary")}
 
 def renewal_text(r):
+    """The one renewal sentence every surface shows (WI-04): /today, the board, the queue, the register, the weekly page and the fact sheet."""
     if not r or not r.get("date_text") and r.get("days") is None: return "renewal date not available"
+    kind = r.get("kind") or "renewal"
     if r.get("date_text") and r.get("days") is not None and int(r["days"]) < 0:      # a date in the past is a record to fix, not a countdown (edge case D18)
-        return f"Renewal date {r['date_text']} passed {-int(r['days'])} days ago: confirm it closed and update the CRM"
-    if r.get("date_text") and r.get("days") is not None: return f"Renews {r['date_text']}, in {days(r['days'])}"
-    if r.get("date_text"): return f"Renews {r['date_text']} (days to renewal not available)"
-    return f"Renews in {days(r['days'])} (date not available)"
+        what = {"anniversary": "Contract anniversary", "unsure": "Renewal or anniversary date"}.get(kind, "Renewal date")
+        return f"{what} {r['date_text']} passed {days(-int(r['days']))} ago: confirm it closed and update the CRM"
+    when = (f"{r['date_text']}, in {days(r['days'])}" if r.get("date_text") and r.get("days") is not None else
+            f"{r['date_text']} (days to renewal not available)" if r.get("date_text") else f"in {days(r['days'])} (date not available)")
+    if kind == "anniversary": t = f"Contract anniversary {when}, not the end of the term: confirm with the AE"
+    elif kind == "unsure": t = f"Renewal or anniversary {when}: confirm with the AE"
+    else: t = f"Renews {when}" + (" (confirm the term with the AE)" if r.get("note") else "")
+    dna = r.get("days_to_next_anniversary")
+    if kind != "anniversary" and r.get("next_anniversary_text") and dna is not None and 0 <= int(dna) <= 90:
+        t += f"; contract anniversary {r['next_anniversary_text']}, in {days(dna)}"
+    return t
 
 def renewal_suffix(summary_text, r):
     """The renewal sentence to put after a signal's own summary: nothing when the summary already says the renewal date on record has passed
@@ -199,9 +210,10 @@ def verdict_text(rel):
     return VERDICT_WORDS.get(v.get("verdict"), "not checked yet")
 
 def top_actions(queue, n=5):
-    """Open actions in today's digest, by rank."""
-    acts = [a for a in (queue or {}).get("actions", []) if a.get("state") == "open" and a.get("in_digest")]
-    return sorted(acts, key=lambda a: a.get("rank") or 10**6)[:n]
+    """Open actions in today's digest, by rank: the first n, plus every action outside the daily limit (budget_exempt, WI-06), which never waits."""
+    acts = sorted((a for a in (queue or {}).get("actions", []) if a.get("state") == "open" and a.get("in_digest")), key=lambda a: a.get("rank") or 10**6)
+    keep = {id(a) for a in [a for a in acts if not a.get("budget_exempt")][:n]}
+    return [a for a in acts if id(a) in keep or a.get("budget_exempt")]
 
 def wins_in_digest(queue):
     """Wins marked for today's digest (open ones first, then held), by rank. Wins are a separate lane: never in `actions`."""

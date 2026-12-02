@@ -1,8 +1,10 @@
 ---
-description: One-page prep sheet for one account - what changed, open signals, stakeholders, three questions, matching brief cards. On demand.
+description: (advanced) Prep sheet for one account. Same as /prep <account>.
 argument-hint: <account id or name>
 ---
 Account: $ARGUMENTS
+
+<today> below is the date `python3 scripts/run_date.py --date` prints (the run date, never the system clock); any "in N days" comes from the fact sheet or `python3 scripts/run_date.py --days-to <date>`, never your own count.
 
 1. If state/KILL_SWITCH exists, stop and say so.
 2. Find the account id: if a name was given, search data/accounts/*.json for it. If more than one matches, list them and stop.

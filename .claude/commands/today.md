@@ -1,5 +1,5 @@
 ---
-description: The morning view - one page, in the order to look, of everything the last run left that needs you. On demand; no model, nothing sent.
+description: Morning view - what the last run left for you. Free, no model, nothing sent.
 ---
 Run `python3 scripts/today.py` and show what it prints exactly as it prints it. It reads what the last run already produced and puts it in one order: anything stopped, accounts that need you, today's actions, drafts and decks to look at, held messages waiting for your decision, renewal risk register rows with no recent update, good news, possible injected instructions, and what could not be checked. It also writes the same text to state/today/<date>.md.
 

@@ -7,12 +7,13 @@ Tallyroot and fictional data (profile "dummy" in config/company.json).
 Read CAVEATS.md before changing how anything outward-facing behaves.
 
 ## First message of a session: is this still the demo?
-Before anything else on the CSM's first message of a session, run `python3 scripts/setup_interview.py greet`.
-If it prints GREET, show the lines after it as they are and ask which they want. Record the choice with
-`python3 scripts/setup_interview.py choose setup`, `choose quick` or `choose demo`, then go on: setup starts /setup;
-quick start asks for the one customer list file and follows .claude/commands/start.md; demo answers what they asked.
-If it prints RESUME (set-up was started and not finished), show the line after it once, then answer what they
-asked. If it prints NO GREETING, say nothing about set-up. Never offer it twice.
+The greeting hook (scripts/greet_hook.py, run on every message the CSM types) brings the greeting on the first message of a
+session as a note marked "from the pack's greeting hook". Follow that note: show the greeting once, as numbered options, at the
+top of your reply, then answer what the CSM asked in the same reply. Record a choice with `python3 scripts/setup_interview.py
+choose setup`, `choose quick` or `choose demo`, then go on: setup starts /setup; quick start asks for the one customer list file
+and follows .claude/commands/start.md; demo answers what they asked. Only if no hook note arrived on the first message (hooks off),
+run `python3 scripts/setup_interview.py greet` yourself and do the same with its GREET or RESUME lines; NO GREETING means say
+nothing about set-up. Never offer it twice. An agent called by a command never greets and never runs greet.
 
 ## Never
 1. Never send, reply to or forward an email unless you are the systems-scribe
@@ -46,7 +47,10 @@ asked. If it prints NO GREETING, say nothing about set-up. Never offer it twice.
    states a cause, never thanks anyone for the change, and is held while the account or its recipient has a live problem.
 8. If you need to edit .claude/hooks/, .claude/settings.json, config/permissions.json,
     config/do_not_contact.json, config/compliance.json or config/csm_identity.json, provide the possible impact around data leakage, token cost, and access rights for the user, then request for permission before editing.
-9. The run date is the "as of" date compute_metrics.py prints; use it for every "today" and never the system clock (in the dummy profile it is pinned).
+9. The run date is the "as of" date compute_metrics.py prints; `python3 scripts/run_date.py` prints it at any time (`--date` for
+   paths, `--days-to YYYY-MM-DD` for a day count). Use it for every "today", every dated path (drafts/<today>/, decks/<today>/)
+   and every "in N days", never the system clock and never your own count. In the dummy profile it is pinned: the first answer
+   of a session that mentions a date or a day count opens, once, with the line run_date.py prints ("Demo data dated ...").
 
 ## Segments
 white_glove: review every account every run; bespoke output; nothing is sent.
@@ -62,6 +66,12 @@ Start here: /setup /scan /prep /review /feedback (plus /today, /why, /start and 
 Slash commands: /today /daily-scan /weekly-plan /account-prep /qbr-prep /renewal-review
 /onboard-account /maintain /learn-from-reviews /graduate /accept-lesson /feedback
 /tune-status /connect /profile (set up on any toolset)
+
+## Answers about the portfolio
+A list or count question (which accounts are yellow, everything red, renewals before a date, open tickets for an account, how many) is answered by
+`python3 scripts/portfolio.py` and its output is quoted with its as-of date; never from memory. "What did I do this week" is `/week` (`scripts/week.py`),
+built from logged decisions only, never the commit log. "Write me an email" goes to the drafter (`/prep <account>`); there is no other drafter, so say so
+rather than writing customer text in the chat.
 
 ## Changing the system
 Read CAVEATS.md first. Every change gets a test in tests/ that fails when the behaviour breaks;

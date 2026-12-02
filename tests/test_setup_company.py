@@ -2,7 +2,7 @@
 """Company-neutral setup: the example answers for an invented company, applied in a throwaway copy of the repo.
 Run: python3 tests/test_setup_company.py   (the repository itself is never written)
 """
-import hashlib, json, shutil, subprocess, sys, tempfile
+import hashlib, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,9 +18,11 @@ tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "playbooks", "schemas", "data/inbox", ".claude/skills", ".claude/agents", ".claude/commands"):
     shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
 def run(*args):
-    r = subprocess.run([sys.executable, *map(str, args)], cwd=tmp, capture_output=True, text=True)
+    env = {**os.environ, "CSM_TODAY": old_pin} if old_pin else None      # the fictional data is dated by the demo's pin, which a real profile drops (WI-45)
+    r = subprocess.run([sys.executable, *map(str, args)], cwd=tmp, capture_output=True, text=True, env=env)
     return r.returncode, r.stdout + r.stderr
 cfgp = tmp / "config/company.json"; old = json.loads(cfgp.read_text(encoding="utf-8")); before = cfgp.read_bytes()
+old_pin = old.get("today_override")
 ans = json.loads((ROOT / "config/company_answers.example.json").read_text(encoding="utf-8"))
 products = {ans["core_product"], *[a["name"] for a in ans["addons"]], *ans.get("bundles", [])}
 
@@ -46,8 +48,9 @@ rc, out = run("scripts/setup_company.py", "bad.json"); check("an answers file wi
 rc, out = run("scripts/setup_company.py", "config/company_answers.example.json"); new = json.loads(cfgp.read_text(encoding="utf-8"))
 check("without --check it writes config/company.json in the copy", rc == 0 and cfgp.read_bytes() != before, out[-300:])
 check("every threshold is unchanged (all numbers in the config)", setup_company.numbers(new) == setup_company.numbers(old))
-check("everything outside the vocabulary sections is unchanged", all(new[k] == old[k] for k in old if k not in ("company", "csm", "core_product", "products", "competitors", "ticket_categories", "ticket_category_names", "ticket_category_keywords", "ticket_category_fallback", "expansion", "risk", "adoption"))
-      and {k: v for k, v in new["writes"].items()} == old["writes"] and new["today_override"] == old["today_override"])
+check("everything outside the vocabulary sections is unchanged", all(new[k] == old[k] for k in old if k not in ("company", "csm", "core_product", "products", "competitors", "ticket_categories", "ticket_category_names", "ticket_category_keywords", "ticket_category_fallback", "expansion", "risk", "adoption", "profile", "today_override", "excluded_vendors", "_excluded_vendors_note", "_competitors_note", "_replaced_names"))
+      and {k: v for k, v in new["writes"].items()} == old["writes"] and "today_override" not in new)      # WI-45: an answers file sets the real profile, which drops the demo's pinned date
+check("an answers file with no profile sets the real one (own), not dummy", new["profile"] == "own", new.get("profile"))
 check("company, core product, add-ons, bundles and CSM come from the answers", new["company"] == ans["company"] and new["products"]["core"] == new["core_product"] == ans["core_product"]
       and new["products"]["addons"] == [a["name"] for a in ans["addons"]] and new["csm"]["name"] == ans["csm"]["name"] and new["csm"]["timezone"] == ans["csm"]["timezone"])
 check("no trigger in the config refers to a product that is not in the answers",
@@ -66,7 +69,7 @@ check("the written config no longer names the old company or its products", not 
 steps = [("scripts/ingest.py",), ("scripts/compute_metrics.py",), ("scripts/adoption_triggers.py",), ("scripts/compute_risk.py", "candidates", "--force"), ("scripts/cluster_tickets.py", "prelabel"), ("scripts/expansion_triggers.py",)]
 for s in steps:
     rc, out = run(*s); check(f"pipeline on the fictional data under the new config: {' '.join(s)}", rc == 0, out[-400:])
-day = new["today_override"]
+day = old["today_override"]
 cands = {k: [json.loads(l) for l in (tmp / f"signals/{k}/{day}.candidates.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()] if (tmp / f"signals/{k}/{day}.candidates.jsonl").is_file() else None
          for k in ("adoption", "risk", "expansion")}
 check("the three candidate files were written", all(v is not None for v in cands.values()), str({k: v is None for k, v in cands.items()}))

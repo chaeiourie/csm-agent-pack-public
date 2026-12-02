@@ -1,5 +1,6 @@
 ---
 name: meeting-deck
+user-invocable: false
 description: How to write a customer-meeting deck (kind meeting, 5 to 8 slides) for one of five purposes - kickoff, success-plan review, renewal-prep conversation, exec reconnect, onboarding check - each as questions the deck answers, with one worked example. Used by engagement-drafter when the CSM asks for /prep <account> meeting <purpose>.
 ---
 # Meeting deck

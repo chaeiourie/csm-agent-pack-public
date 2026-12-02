@@ -352,8 +352,8 @@ def fact_sheet(aid, day=None):
             d = m[key]
             add(f"The {label} " + (f"expired on {fmt_date(g[field])} ({abs(d)} days ago)" if d < 0 else f"expires on {fmt_date(g[field])} (in {d} days)"), f"data/accounts/{aid}.json gainsight.{field}", expiry_field=field)
     if (a.get("renewal") or {}).get("date"):
-        final = m.get("is_final_term_year")
-        add(f"{'Renewal date' if final is not False else 'Next contract anniversary (not a renewal)'}: {fmt_date(a['renewal']['date'])} " + (f"(in {m.get('days_to_renewal')} days)" if (m.get('days_to_renewal') or 0) >= 0 else f"(passed {-m['days_to_renewal']} days ago: confirm the renewal closed and update the CRM)"), f"data/accounts/{aid}.json renewal",
+        import plain      # WI-04: the fact sheet carries the same renewal sentence as every other surface (plain imports draft_lib, so imported here)
+        add(plain.renewal_text(plain.renewal(aid)), f"data/accounts/{aid}.json renewal; data/metrics/{aid}.json renewal_kind",
             safe=False, why="renewal timing is a commercial topic: for the CSM's preparation, not for an automatic message", kind="renewal")
     rk_ = cfg.get("risk") or {}; dtr_ = m.get("days_to_renewal")
     confirmed_none, unknown = renewal_inside_no_motion(a, m, cfg), renewal_motion_unknown(a, m, cfg)
@@ -371,11 +371,18 @@ def fact_sheet(aid, day=None):
                     why="a step from the playbook for the CSM and colleagues: for the CSM's preparation and the note to the AE, never customer copy", kind="playbook", playbook="renewal-t120", inside=tag)
     ren_on = bool((a.get("renewal") or {}).get("date")); term, yr = m.get("term_months"), m.get("contract_year")
     if not ren_on: term_text = "Renewal term type: not available (no renewal date on record)"
-    elif m.get("is_final_term_year") is None: term_text = "Renewal term type: not available (multi-year term, contract year unknown): do not call the date on record the end of the term; confirm it"
-    elif m["is_final_term_year"] is False: term_text = f"Renewal term type: contract anniversary, year {int(yr)} of a {int(term) // 12}-year term; the date on record is not the end of the term"
-    elif term: term_text = f"Renewal term type: final year of a {int(term)}-month term; the date on record is the end of the term"
+    elif m.get("is_final_term_year") is None: term_text = "Renewal term type: not available (multi-year term, and the date on record is neither the end of the term nor an anniversary): do not call the date on record the end of the term; confirm it with the AE"
+    elif m["is_final_term_year"] is False: term_text = f"Renewal term type: contract anniversary" + (f", year {int(yr)}" if yr is not None else "") + f" of a {int(term) // 12}-year term; the date on record is not the end of the term" + (f" (contract start + term: {fmt_date(m['term_end'])})" if m.get("term_end") else "")
+    elif term and term > 12 and m.get("renewal_note"): term_text = f"Renewal term type: treated as the renewal of a {int(term)}-month term because an open Renewal opportunity closes on the date on record; contract start + term gives {fmt_date(m['term_end']) if m.get('term_end') else 'not available'}: confirm the term with the AE"
+    elif term and term > 12: term_text = f"Renewal term type: end of a {int(term)}-month term; the date on record is the renewal"
+    elif term: term_text = f"Renewal term type: {int(term)}-month term; the date on record is the renewal"
     else: term_text = "Renewal term type: not available (contract term not in the export); the date on record is treated as a renewal, confirm it"
     add(term_text, f"data/metrics/{aid}.json is_final_term_year, term_months", safe=False, why="renewal timing is a commercial topic: for the CSM's preparation", kind="renewal_term")
+    if m.get("renewal_note"):
+        add(f"Renewal date check: {m['renewal_note']}", f"data/metrics/{aid}.json renewal_note", safe=False, why="a renewal date the AE must confirm: for the CSM's preparation", kind="renewal_check")
+    if m.get("next_anniversary") and m.get("renewal_kind") != "anniversary":
+        add(f"Next contract anniversary: {fmt_date(m['next_anniversary'])} (in {m['days_to_next_anniversary']} days)", f"data/metrics/{aid}.json next_anniversary", safe=False,
+            why="an anniversary inside a multi-year term: a value review is due, it is not the renewal", kind="anniversary")
     add(f"Channel: {a.get('channel_model')}" + (f", partner {a['partner_name']}" if a.get("partner_name") else ""), f"data/accounts/{aid}.json channel_model", safe=False, why="internal routing information", kind="channel")
     if a.get("ae_owner") and " ".join(a["ae_owner"].split(" (")[0].lower().split()) != " ".join(str((company() or {}).get("csm", {}).get("name") or "\0").lower().split()): add(f"Account executive: {a['ae_owner'].split(' (')[0]}", f"data/accounts/{aid}.json ae_owner", kind="ae")
     # The CSM's own note is a fact the CSM can cite: what it says is her report about the customer, never the customer's words.
@@ -387,7 +394,15 @@ def fact_sheet(aid, day=None):
         seen_notes.append(txt)
         add(f"CSM's note, {fmt_date(t.get('date')) or 'date not available'} (record timeline-{t.get('date')}-{n}): {t.get('notes') or t.get('subject')}", "csm_note", safe=False,
             why="the CSM's own report about the customer: cite it as 'reported in the CSM's note'; never attribute it to the customer", kind="csm_note", record_id=f"timeline-{t.get('date')}-{n}", date=t.get("date"), note_text=t.get("notes") or t.get("subject"))
+    # What the CSM logged with /log, contact add or handover (data/notes): each entry is its own fact, labelled CSM-reported. It is the CSM's report, never measured data.
+    reported = [r for r in a.get("csm_reported") or [] if r.get("text")]
+    for r in reported:
+        add(f"CSM-reported, {r.get('source') or 'CSM'} ({r.get('kind')}, record {r.get('id')}): {r['text']}. Reported by the CSM, not measured data and not the customer's words.", "csm_note", safe=False,
+            why="the CSM's own report, not measured data: cite it only as 'reported in the CSM's note'; any figure in it is the CSM's estimate, never a measured figure; never attribute it to the customer",
+            kind="csm_note", csm_reported=True, record_id=r.get("id"), date=r.get("date"), note_text=r["text"])
     note = (a.get("csm_notes") or "").strip()
+    for r in reported: note = note.replace(f"{r.get('source')}: {r['text']}", "", 1)      # the record's own entries, removed whole (a note may itself contain " | ")
+    if reported: note = re.sub(r"(?:\s*\|\s*){2,}", " | ", note).strip(" |")
     if note and not any(note in c for c in seen_notes):
         add(f"CSM's note, {fmt_date(now)} (record csm-notes): {note}", "csm_note", safe=False, why="the CSM's own report about the customer: cite it as 'reported in the CSM's note'; never attribute it to the customer",
             kind="csm_note", record_id="csm-notes", date=now.isoformat(), note_text=note)

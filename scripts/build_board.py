@@ -290,7 +290,7 @@ def build(out=None):
     page = (PAGE.replace("__TOPN__", str(data["top_n"])).replace("__TOP5__", top_html).replace("__REGISTER__", reg_html).replace("__GOOD__", good_html + inj_html).replace("__GLOSS__", gloss).replace("__DELIVERY__", delivery_strip(day)).replace("__DIRS__", dirs).replace("__DAY__", e(day)).replace("__ASOF__", e(draft_lib.fmt_date(day))).replace("__N__", str(len(accs))).replace("__COUNTS__", counts).replace("__BYREASON__", by_reason)
             .replace("__FYITITLE__", e(battlecard.FYI_TITLE)).replace("__FYILABEL__", e(battlecard.FYI_LABEL)).replace("__FYI__", fyi_html).replace("__PREV__", e(prev or "none")).replace("__SINCE__", since_html).replace("__WEEK__", week_html).replace("__GROUPS__", "".join(groups))
             .replace("__OPTS__", opts).replace("__ROPTS__", ropts).replace("__NOTES__", (f'<ul class="notes">{notes}</ul>' if notes else "") + dc_html)
-            .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if fictional else "")
+            .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if fictional else ('<span class="chip">Your list, demo set-up: wording, thresholds and competitors are the demo\'s until /setup</span>' if (company() or {}).get("profile") == "quick_start" else ""))
             .replace("__DATA__", json.dumps(data).replace("</", "<\\/")))
     jp = ROOT / f"state/board/{day}.json"; jp.parent.mkdir(parents=True, exist_ok=True); jp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     dest = ROOT / (out or "site/board.html"); dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(page, encoding="utf-8")

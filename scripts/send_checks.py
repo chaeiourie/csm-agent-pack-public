@@ -13,7 +13,7 @@ import json, os, re, sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from common import ROOT, company, today, load_json, read_jsonl, parse_date
+from common import ROOT, company, today, load_json, read_jsonl, parse_date, read_json_or_stop
 import draft_lib, check_playbooks, send_policy, confirm_recipients, languages
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
@@ -33,13 +33,14 @@ def now_utc():
 def check(req_path):
     req_path = Path(req_path).resolve(); cfg = company(); out = []
     def rec(cid, result, reason="", **extra): out.append({"id": cid, "result": result, "reason": reason, **extra})
-    req = json.loads(req_path.read_text(encoding="utf-8")); text = f"{req.get('subject', '')}\n{req.get('body', '')}"; body = req.get("body", "")
+    req = read_json_or_stop(req_path, "ask Claude to write this message again from its draft, then run the check again"); text = f"{req.get('subject', '')}\n{req.get('body', '')}"; body = req.get("body", "")
     md = Path(str(req_path).replace(".send_request.json", ".md")); vp = Path(str(req_path).replace(".send_request.json", ".verdict.json"))
     try: h, dbody = draft_lib.parse_draft(md)
     except Exception as e:
         return {"request": str(req_path), "checks": [{"id": "C1", "result": "flag", "reason": f"no readable draft beside the request ({e})"}], "header": None}
     aid = h["account_id"]; a = load_json(f"data/accounts/{aid}.json") or {}; m = load_json(f"data/metrics/{aid}.json", {})
     day = draft_lib.day_of(req_path); now = now_utc(); run_day = now.astimezone(ZoneInfo(cfg["csm"]["timezone"])).date()
+    run_date = today()      # WI-05: "is this date in the past" is judged against the run date (the demo's pinned date), never the host clock; run_day stays the real day for the send log
     pb = check_playbooks.load(h.get("play", "")) or {}
     # --- rendering
     raw = re.findall(r"\{\{.*?\}\}|\[CONFIRM[^\]]*\]|\[DRAFT[^\]]*\]|<[A-Za-z_ ]+>|\*\*|```|^#{1,4} |\]\(http|<!--", text, re.M)
@@ -117,7 +118,7 @@ def check(req_path):
     except ValueError: sheet = {}
     recorded = " ".join(f.get("text", "") for f in sheet.get("facts", []) if f.get("id") in (h.get("facts_used") or [])).lower()
     from_record = lambda mm: date_from_record(mm.group(0), sentence_of(mm), recorded)
-    past = [mm.group(0) for mm in DATE_TEXT.finditer(text) if "expired" not in sentence_of(mm).lower() and not from_record(mm) and (parse_date(f"{mm.group(3)}-{list(MONTHS.split('|')).index(mm.group(2)) + 1:02d}-{int(mm.group(1)):02d}") or run_day) < run_day]
+    past = [mm.group(0) for mm in DATE_TEXT.finditer(text) if "expired" not in sentence_of(mm).lower() and not from_record(mm) and (parse_date(f"{mm.group(3)}-{list(MONTHS.split('|')).index(mm.group(2)) + 1:02d}-{int(mm.group(1)):02d}") or run_date) < run_date]
     if past: v3.append(f"mentions a date already past: {past}")
     season = (a.get("gainsight") or {}).get("seasonality")
     if season: v3.append(f"the account has a seasonal note; confirm this is not a quiet period: \"{draft_lib.first_words_safe(season)}\"")

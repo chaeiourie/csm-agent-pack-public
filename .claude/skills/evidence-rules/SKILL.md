@@ -1,5 +1,6 @@
 ---
 name: evidence-rules
+user-invocable: false
 description: The evidence format every signal and draft must carry, the 40-word quote limit, what counts as two independent sources, and how to write "not available". Used by every agent.
 ---
 # Evidence rules
