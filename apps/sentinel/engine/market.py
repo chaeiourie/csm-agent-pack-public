@@ -55,6 +55,19 @@ DEFAULT_SCORING = {
     },
     "vulnerability_bonus": 20,
     "flaw_markers": ["cve-", "vulnerab", "outage", "degraded", "breach", "incident report"],
+    # a vendor's own incident or regulatory trouble: internal context only (no talk track, no customer question, never a
+    # risk or an opening on your accounts). Merged with flaw_markers.
+    "incident_markers": ["security incident", "data incident", "cyberattack", "cyber attack", "ransomware", "hacked", "data leak",
+                         "exposed records", "warning letter", "recall", "consent decree", "fined", "fine of", "penalt", "lawsuit",
+                         "sued", "class action", "enforcement action", "under investigation", "sanction", "regulator"],
+    # a vendor's own compliance or certification claim: shown as "the vendor's own claim, not verified", never repeated as fact
+    "claim_markers": ["certified", "certification", "certifies", "compliant", "soc 2", "soc2", "hipaa", "part 11", "iso 27001",
+                      "iso/iec", "fedramp", "accredit", "fda approved", "fda-approved", "fda cleared", "fda-cleared", "fda clearance"],
+    # price moves and AI launches are what customers ask about: they count toward a card even with no other marker
+    "move_markers": {"points": 20, "markers": ["price increase", "price rise", "raises prices", "raises its prices", "new pricing",
+                                               "price change", "ai agent", "ai assistant", "copilot", "generative ai", "agentic"]},
+    # pillar keywords count toward the score (an item in a watched category is not "no effect found")
+    "pillar_points": 10,
     "marketing_only": ["webinar", "register now", "join us", "ebook", "whitepaper", "podcast", "award", "case study", "customer story"],
     "movement_words": ["announc", "introduc", "launch", "release", "now available", "generally available", "deprecat", "retire",
                        "adds", "new ", "update", "unveil", "expands", "is here", "outage", "acquire", "cve-"],
@@ -287,6 +300,11 @@ def warnings(m: dict) -> list[str]:
             named = sorted(w["name"] for w in waiting if p["name"] in (w.get("competes_with") or []))
             out.append(f"no vendor with a feed competes with {p['name']!r}: no card can put it at risk"
                        + (f" until a feed is confirmed for {', '.join(named)}" if named else ""))
+    import score as _sc
+    for p in m.get("products") or []:
+        gen = [k for k in p.get("keywords") or [] if str(k).strip().lower() in _sc.GENERIC_WORDS]
+        if gen:
+            out.append(f"product {p.get('name')!r} has generic keyword(s) {', '.join(repr(k) for k in gen)}: they are ignored, because they would make every competitor item a replace; use words only your product's area uses")
     if not m.get("own_sources"):
         out.append("no own_sources: the brief cannot report your own company's changes (conflict and grow cards about your products)")
     return out
