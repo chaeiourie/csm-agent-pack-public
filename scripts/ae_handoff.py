@@ -7,7 +7,7 @@ Usage: python3 scripts/ae_handoff.py create "<account>" --what "<text>" --ask "<
        python3 scripts/ae_handoff.py export "<account>"      the text to copy to the AE
 
 Stored in reviews/ae_handoffs.jsonl (append-only; newest per account wins). "Why" and "evidence" come from the account's open action (the
---action id, else the open expansion action for the --play, else the top open expansion action); seat-overage figures from scripts/roi.py
+--action id, else the open expansion action for the --play, else the top open expansion action); licence-overage figures from scripts/roi.py
 (play licence-true-up). Refused: any price, discount, term, roadmap or SLA wording in --what or --ask (CLAUDE.md never-rule 5).
 """
 import json, re, sys
@@ -64,8 +64,8 @@ def export(r):
     L = [f"Hand-off to {r['ae']}: {r['account_name']}", f"Date: {r['date']}. Renewal: {r['renewal']}.", f"What: {r['what']}", f"Why: {r['why']}"]
     for e in r["evidence"]: L.append(f"Evidence: {e.get('source')} {e.get('record_id')} {e.get('date')}" + (f": \"{e['quote']}\"" if e.get("quote") else ""))
     roi = r.get("roi")
-    if roi and not roi.get("error"): L.append(f"Seats: {roi['summary']}")
-    elif roi: L.append(f"Seat figures: {NA} ({roi['error']})")
+    if roi and not roi.get("error"): L.append(f"Licence overage: {roi['summary']}")
+    elif roi: L.append(f"Licence overage figures: {NA} ({roi['error']})")
     L += [f"Ask of you: {r['ask']}", f"Due: {r['due']}", "No price, discount or term has been discussed or promised with the customer."]
     return "\n".join(L) + "\n"
 

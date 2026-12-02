@@ -5,8 +5,8 @@ Usage: python3 scripts/list_accounts.py [filters] [--csv <path>] [--limit N]
   filters (all must hold):
     --segment scale|white_glove      --status red|yellow|green|green_expansion      --band green|yellow|orange|red
     --renewal-within DAYS            renewal date inside this many days (and not past)
-    --no-active-30d                  no active seats in the last 30 days (telemetry). This is the closest the exports have to "no login in 30 days":
-                                     there is no login column, so the list says so and uses active seats.
+    --no-active-30d                  no active units in the last 30 days (telemetry). This is the closest the exports have to "no login in 30 days":
+                                     there is no login column, so the list says so and uses active units.
     --no-touch-days DAYS             no recorded CSM touch for this many days
     --min-arr N | --max-arr N        --country "<name>"      --csm "<name>"
 Without --csv it prints the accounts. With --csv it writes account, segment, status, band, renewal, ARR, the recipient (the champion, else
@@ -14,11 +14,15 @@ the first active contact), and a "skipped" column when an account has no recipie
 with = + - or @ is prefixed with an apostrophe, so a spreadsheet never runs it. The default CSV folder is state/lists/.
 """
 import csv, json, re, sys
-from common import ROOT, today, load_json, accounts, metrics, flag
+from common import ROOT, company, today, load_json, accounts, metrics, flag
 import plain, owners
 
 NA = "not available"
 NEEDS_VALUE = ("--segment", "--status", "--band", "--renewal-within", "--no-touch-days", "--min-arr", "--max-arr", "--country", "--csm", "--csv", "--limit")
+
+def V():
+    u = company().get("unit") or {}
+    return {"plural": u.get("plural", "units")}
 
 def safe_cell(v):
     t = "" if v is None else str(v)
@@ -61,7 +65,7 @@ def main(argv):
     bad = [a for a in argv if a.startswith("--") and a not in known]
     if bad: print(f"STOP: unknown filter {bad[0]}. See --help."); return 2
     rows = select(argv); path = flag(argv, "--csv"); lim = flag(argv, "--limit")
-    print(f"{len(rows)} account(s) match." + (" Note: the exports have no login data; 'no activity' here means no active seats in 30 days." if "--no-active-30d" in argv else ""))
+    print(f"{len(rows)} account(s) match." + (" Note: the exports have no login data; 'no activity' here means no active " + V()['plural'] + " in 30 days." if "--no-active-30d" in argv else ""))
     if flag(argv, "--csm") and not [k for k in owners.by_csm() if k != owners.NA]: print(f"CSM owner: {NA} (no CSM column in the Gainsight export), so --csm matched nothing.")
     if not path:
         for aid, a, m, st, band, r in rows[: int(lim) if lim else 50]: print(f"- {a.get('name')} ({str(a.get('segment')).replace('_', ' ')}): {st.get('label', NA)}; {plain.renewal_text(r)}")

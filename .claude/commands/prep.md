@@ -12,6 +12,7 @@ Two-word endings come first: `renewal plan` follows .claude/commands/renewal-pla
 - `meeting <purpose>` (purpose: `kickoff`, `success-plan`, `renewal`, `exec-reconnect` or `onboarding`): follow .claude/commands/meeting-deck.md (/meeting-deck). The purpose is required; without one, list the five and stop.
 - `leave-behind`: follow .claude/commands/leave-behind.md (/leave-behind), passing the account and the CSM's `covered:` text if there is one, unchanged.
 - `deck`: the attended Canva flow below. Only with the CSM at the screen; never from a scheduled run.
+Book-level requests that name no one account: `/list` (filter the book, export recipients) follows .claude/commands/list.md; `/batch-draft` (draft requests from one approved template) follows .claude/commands/batch-draft.md; `/cover <csm>` follows .claude/commands/cover.md. Handing an expansion to the AE: `<account> ae-handoff` follows .claude/commands/ae-handoff.md.
 If the name matches more than one account, list them and stop. If state/KILL_SWITCH exists, stop and say so. Internal output for the CSM only: no customer draft is created and nobody is contacted.
 
 ## deck mode (attended; the CSM is watching)
