@@ -77,7 +77,10 @@ def main_risk(v, sig_by_id):
     return {"trigger_id": x["trigger_id"], "severity": x.get("severity"), "signal_id": x.get("signal_id"),
             "summary": plain.summary(s.get("summary")) if s.get("summary") else NA, "evidence": ev}
 
-def why_enrolled(v, m, cfg):
+def why_enrolled(v, m, cfg, reviewed=None):
+    """Why an account is enrolled. reviewed: the signal ids of today's reviewed risk file; a risk row that is not in it (a candidate no
+    agent reviewed, or a review moved aside since the status was built) never enrols an account (WI-41)."""
+    if reviewed is not None: v = {**v, "open_risk": [x for x in v.get("open_risk") or [] if x.get("signal_id") in reviewed]}
     s = settings(cfg); dtr = m.get("days_to_renewal"); near = dtr is not None and dtr <= s["enrol_risk_within_days"]; w = []
     if v.get("status") == "red": w.append("red")
     if near and any(c in (v.get("reasons") or []) for c in s["enrol_reason_codes"]): w.append("risk_renewal")
@@ -92,11 +95,13 @@ def build(d=None, es=None):
     d = d or day(); h = load_json(f"state/health/{d}.json")
     if not h: return None, f"not available: state/health/{d}.json is missing (run python3 scripts/health_status.py first)"
     cfg = company(); s = settings(cfg); labels = H.labels(cfg); es = entries() if es is None else es
-    sigs = {x.get("signal_id"): x for x in read_jsonl(f"signals/risk/{d}.jsonl")}
+    if not (ROOT / f"signals/risk/{d}.jsonl").is_file():      # only reviewed signals enrol: with no review today, nothing risk-based is enrolled
+        return None, f"not built: signals/risk/{d}.jsonl (the reviewed risk signals) is missing, so no account is enrolled on unreviewed candidates. Run /scan so the risk-sentinel reviews them"
+    sigs = {x.get("signal_id"): x for x in read_jsonl(f"signals/risk/{d}.jsonl") if x.get("status") in ("confirmed", "downgraded")}
     asof = date.fromisoformat(d); rows = []
     for aid, v in h["accounts"].items():
         m = load_json(f"data/metrics/{aid}.json") or {}; acc = load_json(f"data/accounts/{aid}.json") or {}
-        why = why_enrolled(v, m, cfg)
+        why = why_enrolled(v, m, cfg, set(sigs))
         if not why: continue
         e = latest(es, aid); lu = e["last_update"]; since = (asof - date.fromisoformat(lu)).days if lu else None
         stale = since is None or since >= s["stale_days"]
@@ -104,7 +109,7 @@ def build(d=None, es=None):
         rows.append({"account_id": aid, "account_name": v["account_name"], "segment": v.get("segment"), "status": v["status"], "status_label": labels.get(v["status"], v["status"]),
                      "risk_band": v.get("risk_band"), "risk_score": v.get("risk_score"), "arr": arr_of(acc),
                      "renewal_date": ren["date"], "days_to_renewal": dtr, "renewal_text": plain.renewal_text(ren), "forecast_category": forecast_of(acc),
-                     "main_risk": main_risk(v, sigs), "owner": e["owner"], "plan": e["plan"], "due": e["due"], "due_passed": bool(e["due"] and e["due"] < d),
+                     "main_risk": main_risk({**v, "open_risk": [x for x in v.get("open_risk") or [] if x.get("signal_id") in sigs]}, sigs), "owner": e["owner"], "plan": e["plan"], "due": e["due"], "due_passed": bool(e["due"] and e["due"] < d),
                      "note": e["note"], "last_update": lu, "days_since_update": since, "stale": stale,
                      "stale_reason": ("no entry yet" if lu is None else f"no update in {since} days") if stale else None, "enrolled_by": why})
     rows.sort(key=lambda r: (r["status"] != "red", r["days_to_renewal"] is None, r["days_to_renewal"] if r["days_to_renewal"] is not None else 0, r["account_name"]))

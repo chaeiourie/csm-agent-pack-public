@@ -88,6 +88,7 @@ python3 tests/test_exclusion_lift.py
 python3 tests/test_feedback_text.py
 python3 tests/test_start.py
 python3 tests/test_weekly.py
+python3 tests/test_uat_wi40_41_ingest.py
 python3 tests/test_thin_order.py
 python3 tests/test_weekly_page.py
 python3 tests/test_brief_look.py             # brief pages and weekly page share the site look; one stylesheet, hash in MIRROR.json
