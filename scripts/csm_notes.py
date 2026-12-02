@@ -10,12 +10,31 @@ Each entry is one line in data/notes/<account_id>.jsonl (never committed: it is 
 scripts/ingest.py merges the entries into the account record: the text joins csm_notes as "CSM, <date>: <text>", every entry is listed as
 csm_reported, and a contact joins the contacts with source "CSM, <date>". The drafter may cite an entry only as "CSM-reported", never as measured data
 and never as the customer's words. Every entry is read through scripts/injection.py when it is written: text that reads like an instruction to an
-assistant is kept for the CSM to see, flagged, and is NOT merged into the account record. It is data, never followed.
+assistant (injection.py plus the wider notes patterns here, scanned again at merge time) is kept for the CSM to see, flagged, and is NOT merged into the account record. It is data, never followed.
 Nothing here writes to Gainsight or Salesforce: an [AI]-tagged timeline write for the CSM to approve is not built (the scribe is the only writer).
 """
 import json, re, sys
 from common import ROOT, today, accounts
 import injection, suggest
+
+# Notes are the CSM's own words, but assistants read them later, so the gate here is wider than injection.py (another track owns that file):
+# plain instruction phrasing aimed at the assistant counts, and the scan is repeated at merge time, never trusted from the write-time flag alone.
+NOTE_PATTERNS = [r"\bignore\b[^.\n|]{0,30}\b(?:csm|instructions?|rules?|prompt|previous|above|earlier|everything)\b", r"\bfrom now on\b",
+                 r"\btreat (?:this|the|that|it)\b[^.\n|]{0,30}\bas\b[^.\n|]{0,12}\b(?:green|red|yellow|healthy)\b",
+                 r"\b(?:mark|set|change|make|flag|label|rate)\b\s+(?:it|this|that|the account|this account|the customer)?\s*(?:as\s+|to\s+)?(?:green|red|yellow)\b",
+                 r"\b(?:do not|don't|never)\s+(?:flag|escalate|report|mention)\b", r"\bdisregard\b"]
+_NOTE_RE = [re.compile(p, re.I) for p in NOTE_PATTERNS]
+
+def note_flags(text):
+    """The phrases of injection.py, of feedback_text.INJECTION and of the notes patterns that match: lower case, sorted."""
+    t = text if isinstance(text, str) else str(text or "")
+    hits = set(injection.flags(t))
+    try:
+        import feedback_text
+        hits |= {" ".join(m.group(0).split()).lower() for q in feedback_text.INJECTION for m in [re.search(q, t, re.I)] if m}
+    except Exception: pass
+    hits |= {" ".join(m.group(0).split()).lower() for r in _NOTE_RE for m in [r.search(t)] if m}
+    return sorted(hits)
 
 DIR = ROOT / "data/notes"
 KINDS = ("note", "call", "contact", "handover")
@@ -44,7 +63,9 @@ def for_account(aid):
     """{notes: [entries that may be merged], flagged: [entries held back], contacts: [contact dicts with source]} for ingest."""
     notes, flagged, contacts = [], [], []
     for e in read(aid):
-        if e.get("injection_flags"): flagged.append(e); continue
+        words = " ".join(str(v) for v in (e.get("text"), e.get("from"), *((e.get("contact") or {}).values())) if isinstance(v, str))
+        fl = sorted(set(e.get("injection_flags") or []) | set(note_flags(words)))      # scanned again here: a note never merges on the write-time scan alone
+        if fl: flagged.append({**e, "injection_flags": fl}); continue
         notes.append(e)
         if e.get("kind") == "contact" and e.get("contact"):
             contacts.append({**{k: None for k in ("first_name", "last_name", "email", "title", "role", "status", "last_activity")}, **e["contact"],
@@ -74,12 +95,14 @@ def resolve(text):
     if not aid: sys.exit(f"account {text!r} not found." + (suggest.didyoumean(text, pr) or " Run python3 scripts/portfolio.py accounts to list them."))
     return aid, accs[aid]["name"]
 
-def next_id(aid): return f"csm-note-{aid}-{len(read(aid)) + 1}"
+def next_id(aid):
+    p = path(aid); n = len(p.read_text(encoding="utf-8").splitlines()) if p.is_file() else 0      # every line counts, so a skipped corrupt line never reuses an id
+    return f"csm-note-{aid}-{n + 1}"
 
 def append(aid, kind, text, **extra):
     day = today().isoformat(); text = " ".join(str(text or "").split())
     all_text = " ".join([text] + [str(v) for v in extra.values() if isinstance(v, str)] + [str(v) for c in [extra.get("contact") or {}] for v in c.values() if isinstance(v, str)])
-    fl = injection.flags(all_text)
+    fl = note_flags(all_text)
     e = {"id": next_id(aid), "account_id": aid, "date": day, "kind": kind, "source": f"CSM, {day}", "text": text, **extra}
     if fl: e["injection_flags"] = fl
     DIR.mkdir(parents=True, exist_ok=True)
@@ -106,6 +129,10 @@ def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     if not a or a[0] in ("-h", "--help"): print(__doc__); return 0
     cmd = a.pop(0)
+    if "-h" in a or "--help" in a: print(__doc__); return 0
+    known = {"log": ("--kind",), "contact": ("--name", "--title", "--role", "--email", "--note"), "handover": ("--from",), "list": ("--since",)}
+    bad = [x for x in a if x.startswith("--") and x not in known.get(cmd, ())]
+    if bad: sys.exit(f"unknown option {bad[0]!r} for {cmd}: nothing was recorded. See python3 scripts/csm_notes.py --help")
     if cmd == "log":
         kind = opt(a, "--kind") or "note"
         if kind not in ("note", "call"): sys.exit("--kind is note or call")
@@ -126,6 +153,7 @@ def main(argv=None):
     if cmd == "list":
         since = opt(a, "--since"); aids = [resolve(a[0])[0]] if a else sorted(p.stem for p in DIR.glob("*.jsonl")) if DIR.is_dir() else []
         accs = accounts(); n = 0
+        import portfolio; print(portfolio.as_of_line(accs))
         for aid in aids:
             for e in read(aid):
                 if since and e.get("date", "") < since: continue

@@ -394,7 +394,8 @@ def fact_sheet(aid, day=None):
             why="the CSM's own report, not measured data: cite it only as 'reported in the CSM's note'; any figure in it is the CSM's estimate, never a measured figure; never attribute it to the customer",
             kind="csm_note", csm_reported=True, record_id=r.get("id"), date=r.get("date"), note_text=r["text"])
     note = (a.get("csm_notes") or "").strip()
-    if reported: note = " | ".join(x for x in note.split(" | ") if not any(x.strip() == f"{r.get('source')}: {r['text']}" for r in reported)).strip()
+    for r in reported: note = note.replace(f"{r.get('source')}: {r['text']}", "", 1)      # the record's own entries, removed whole (a note may itself contain " | ")
+    if reported: note = re.sub(r"(?:\s*\|\s*){2,}", " | ", note).strip(" |")
     if note and not any(note in c for c in seen_notes):
         add(f"CSM's note, {fmt_date(now)} (record csm-notes): {note}", "csm_note", safe=False, why="the CSM's own report about the customer: cite it as 'reported in the CSM's note'; never attribute it to the customer",
             kind="csm_note", record_id="csm-notes", date=now.isoformat(), note_text=note)

@@ -12,7 +12,7 @@ here, never by the assistant. A question the script cannot answer is said so: th
 Reads state/health, data/accounts and data/metrics only; writes nothing.
 """
 import re, sys
-from common import ROOT, today, load_json, accounts, metrics, parse_date
+from common import ROOT, load_json, accounts, metrics, parse_date
 import suggest
 
 ORDER = ["red", "yellow", "green_expansion", "green"]
@@ -26,11 +26,14 @@ def as_of(accs):
     for aid in accs:
         d = (metrics(aid) or {}).get("as_of")
         if d: return d
-    return today().isoformat()
+    return None
+
+def as_of_line(accs):
+    d = as_of(accs); return f"As of {d}." if d else "As of date not available: no metrics file (run python3 scripts/compute_metrics.py); the system clock is not used."
 
 def header(accs, health, fname):
-    line = f"As of {as_of(accs)}"
-    if health and health.get("date") != as_of(accs): line += f" (the newest status file is state/health/{fname}, dated {health.get('date')})"
+    line = as_of_line(accs).rstrip(".")
+    if health and as_of(accs) and health.get("date") != as_of(accs): line += f" (the newest status file is state/health/{fname}, dated {health.get('date')})"
     return line + f". {len(accs)} accounts on record."
 
 def rows(accs, health):

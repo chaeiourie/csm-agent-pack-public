@@ -79,6 +79,12 @@ check("week.py reads no commit log and runs no command", "subprocess" not in src
 cmd = (ROOT / ".claude/commands/week.md").read_text(encoding="utf-8")
 check("/week runs the script and adds nothing of its own, and never uses the commit log", "scripts/week.py" in cmd and "never the commit log" in cmd and "Add nothing of your own" in cmd)
 
+shutil.rmtree(tmp / "data/metrics")
+rc, out = run("scripts/portfolio.py", "counts")
+check("with no metrics the as-of date is said to be not available, never the system clock", "As of date not available" in out and not re.search(r"As of \d{4}-", out), out)
+rc, out = run("scripts/week.py", "--bogus")
+check("week.py refuses an unknown option", rc != 0 and "unknown option" in out, out)
+
 # ---- the rule, in CLAUDE.md, the command reference and the drafter
 claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 check("CLAUDE.md says list and count answers come from scripts/portfolio.py and an email request goes to /prep", "scripts/portfolio.py" in claude and "write me an email" in claude.lower() and "/prep" in claude)

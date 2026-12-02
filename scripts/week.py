@@ -40,7 +40,9 @@ def window(rows, lo, hi):
     return inn, after
 
 def build(days=7):
-    accs = accounts(); asof = parse_date(portfolio.as_of(accs)); lo = asof - timedelta(days=days - 1)
+    accs = accounts(); asof = parse_date(portfolio.as_of(accs) or "")
+    if not asof: sys.exit("STOP: as-of date not available (no metrics file). Run python3 scripts/compute_metrics.py first; the system clock is not used.")
+    lo = asof - timedelta(days=days - 1)
     names = {k: v.get("name") or k for k, v in accs.items()}; nm = lambda x: x.get("account_name") or names.get(x.get("account_id")) or x.get("account_id") or NA
     L = [f"Your week: {lo.isoformat()} to {asof.isoformat()} (as of {asof.isoformat()}). Built only from what was logged; nothing here was written from memory."]
 
@@ -116,6 +118,8 @@ def main(argv=None):
     a = list(sys.argv[1:] if argv is None else argv)
     if "-h" in a or "--help" in a: print(__doc__); return 0
     days = 7
+    bad = [x for i, x in enumerate(a) if x.startswith("-") and x not in ("--days", "--no-write")]
+    if bad: sys.exit(f"unknown option {bad[0]!r}: nothing was written. Usage: python3 scripts/week.py [--days N] [--no-write]")
     if "--days" in a:
         i = a.index("--days")
         try: days = int(a[i + 1])
