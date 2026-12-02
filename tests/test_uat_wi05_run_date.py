@@ -59,8 +59,13 @@ check("'UTC-5' is stored as UTC-5 (Etc/GMT+5)", tz("UTC-5") == "Etc/GMT+5", tz("
 check("Etc/GMT-8 really is eight hours ahead of UTC", datetime(2026, 11, 14, 12, tzinfo=ZoneInfo("Etc/GMT-8")).utcoffset().total_seconds() == 8 * 3600)
 check("a typed 'Etc/GMT+8' is refused and the real offset (UTC-8) named", tz("Etc/GMT+8").startswith("BAD") and "UTC-8" in tz("Etc/GMT+8"), tz("Etc/GMT+8"))
 check("a part-hour offset asks for a city", tz("GMT+5:30").startswith("BAD"), tz("GMT+5:30"))
+for bad in ("utc12", "gmt58", "gmt x8", "GMT-13"):
+    check(f"'{bad}' is refused, not read as an offset", tz(bad).startswith("BAD") or tz(bad) not in ("Etc/GMT+2", "Etc/GMT+8", "Etc/GMT+13"), tz(bad))
+check("'GMT+14' (Kiribati) is accepted", tz("GMT+14") == "Etc/GMT-14", tz("GMT+14"))
 check("a city still works", tz("Singapore") == "Asia/Singapore", tz("Singapore"))
 
+check("send_checks judges past dates against the run date", "run_date = today()" in (ROOT / "scripts/send_checks.py").read_text(encoding="utf-8"))
+check("outbox.py files under the run date", "today().isoformat()" in (ROOT / "scripts/outbox.py").read_text(encoding="utf-8"))
 for script in ("feedback.py", "status_feedback.py", "feedback_text.py", "write_verdict.py"):
     src = (ROOT / "scripts" / script).read_text(encoding="utf-8")
     check(f"{script} stamps its records with the run date", "run_stamp()" in src)

@@ -225,7 +225,7 @@ def interpret(text, js, ctx):
     k, tid, disp = targets[0]; script = {"status": "status_feedback.py", "action": "feedback.py", "message": "record_decision.py"}[kind]
     PENDING.mkdir(parents=True, exist_ok=True); nf = PENDING / ".next"; n = 1 + max([int(f.stem) for f in PENDING.glob("*.json")] + [int(nf.read_text(encoding="utf-8") or 0) if nf.is_file() else 0]); nf.write_text(str(n), encoding="utf-8")      # a number is never reused, even after a cancel
     note = text.strip() + " [read by the assistant, confirmed by the CSM]"
-    (PENDING / f"{n}.json").write_text(json.dumps({"n": n, "at": datetime.now(timezone.utc).isoformat(), "text": text, "kind": kind, "id": tid, "target": disp, "decision": dec, "why": str(j.get("why") or ""), "command": ["scripts/" + script, tid, dec, note]}, indent=1) + "\n", encoding="utf-8")
+    (PENDING / f"{n}.json").write_text(json.dumps({"n": n, **run_stamp(), "text": text, "kind": kind, "id": tid, "target": disp, "decision": dec, "why": str(j.get("why") or ""), "command": ["scripts/" + script, tid, dec, note]}, indent=1) + "\n", encoding="utf-8")
     print(f"I will record: {disp} -> {dec}" + (f" (your reason: {j.get('why')})" if j.get("why") else "") + f"\nYour words stay as the note. Confirm: python3 scripts/feedback_text.py --confirm {n}   Cancel: python3 scripts/feedback_text.py --cancel {n}")
     return True
 
