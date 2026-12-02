@@ -61,6 +61,9 @@ for c in ("init", "update"):
     check(f"plugin /{c} declares allowed-tools", at.startswith("Bash("), at)
     check(f"plugin /{c} allows the plugin_install.py {c} call it makes", f'plugin_install.py* {c} --into "$PWD")' in at, at)
 check("plugin /update allows no --guards form (the CSM must say yes first)", "--guards" not in front((ROOT / "plugin/commands/update.md").read_text(encoding="utf-8")).get("allowed-tools", ""))
+for c in ("init", "update"):
+    at = front((ROOT / f"plugin/commands/{c}.md").read_text(encoding="utf-8")).get("allowed-tools", "")
+    check(f"plugin /{c} allowed-tools has no wildcard and names the plugin's own script (no extra arguments or other paths pre-approved)", "*" not in at and '"${CLAUDE_PLUGIN_ROOT}/scripts/plugin_install.py"' in at, at)
 check("plugin /init also allows the doctor check it runs", "Bash(python3 scripts/doctor.py)" in front((ROOT / "plugin/commands/init.md").read_text(encoding="utf-8")).get("allowed-tools", ""))
 
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
