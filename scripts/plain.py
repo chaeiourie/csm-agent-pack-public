@@ -125,14 +125,14 @@ def renewal_text(r):
     if r.get("date_text") and r.get("days") is not None and int(r["days"]) < 0:      # a date in the past is a record to fix, not a countdown (edge case D18)
         what = {"anniversary": "Contract anniversary", "unsure": "Renewal or anniversary date"}.get(kind, "Renewal date")
         return f"{what} {r['date_text']} passed {days(-int(r['days']))} ago: confirm it closed and update the CRM"
-    when = (f"{r['date_text']}, in {days(r['days'])}" if r.get("date_text") and r.get("days") is not None else
-            f"{r['date_text']} (days to renewal not available)" if r.get("date_text") else f"in {days(r['days'])} (date not available)")
+    when = (f"{r['date_text']}, {when_days(r['days'])}" if r.get("date_text") and r.get("days") is not None else
+            f"{r['date_text']} (days to renewal not available)" if r.get("date_text") else f"{when_days(r['days'])} (date not available)")
     if kind == "anniversary": t = f"Contract anniversary {when}, not the end of the term: confirm with the AE"
     elif kind == "unsure": t = f"Renewal or anniversary {when}: confirm with the AE"
     else: t = f"Renews {when}" + (" (confirm the term with the AE)" if r.get("note") else "")
     dna = r.get("days_to_next_anniversary")
     if kind != "anniversary" and r.get("next_anniversary_text") and dna is not None and 0 <= int(dna) <= 90:
-        t += f"; contract anniversary {r['next_anniversary_text']}, in {days(dna)}"
+        t += f"; contract anniversary {r['next_anniversary_text']}, {when_days(dna)}"
     return t
 
 def renewal_suffix(summary_text, r):
@@ -210,10 +210,9 @@ def verdict_text(rel):
     return VERDICT_WORDS.get(v.get("verdict"), "not checked yet")
 
 def top_actions(queue, n=5):
-    """Open actions in today's digest, by rank: the first n, plus every action outside the daily limit (budget_exempt, WI-06), which never waits."""
-    acts = sorted((a for a in (queue or {}).get("actions", []) if a.get("state") == "open" and a.get("in_digest")), key=lambda a: a.get("rank") or 10**6)
-    keep = {id(a) for a in [a for a in acts if not a.get("budget_exempt")][:n]}
-    return [a for a in acts if id(a) in keep or a.get("budget_exempt")]
+    """Open actions in today's digest, by rank."""
+    acts = [a for a in (queue or {}).get("actions", []) if a.get("state") == "open" and a.get("in_digest")]
+    return sorted(acts, key=lambda a: a.get("rank") or 10**6)[:n]
 
 def wins_in_digest(queue):
     """Wins marked for today's digest (open ones first, then held), by rank. Wins are a separate lane: never in `actions`."""
@@ -250,6 +249,22 @@ def days(n):
     try: k = int(n)
     except (TypeError, ValueError): return f"{n} days"
     return f"{k} day" + ("" if abs(k) == 1 else "s")
+
+def plural(n, word):
+    """A count with its noun, plural when it is not one: '1 open sign', '2 open signs', '0 use cases'. The plural comes from common.plural_word."""
+    try: k = int(n)
+    except (TypeError, ValueError): return f"{n} {word}"
+    import common
+    return f"{k} {word}" if abs(k) == 1 else f"{k} {common.plural_word(word)}"
+
+def when_days(n):
+    """A day offset in the CSM's words: 'today', 'tomorrow', 'yesterday', 'in 45 days', '3 days ago'. Never 'in 0 days'."""
+    try: k = int(n)
+    except (TypeError, ValueError): return f"in {n} days"
+    if k == 0: return "today"
+    if k == 1: return "tomorrow"
+    if k == -1: return "yesterday"
+    return f"in {k} days" if k > 0 else f"{-k} days ago"
 
 def where_word(kind):
     """Where a record lives, for 'Check the <kind> <id> ... in <where>': a ticket or case in the CSM's support tool, a call in the call-recording tool, anything else in the CS platform,

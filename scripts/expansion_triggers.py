@@ -126,7 +126,7 @@ def gate_reasons(aid, m, risk, adoption, ex, acct=None, rk=None):
     high = sorted({s["trigger_id"] for s in adoption if s["account_id"] == aid and s["severity"] == "high" and s.get("status") != "dismissed"})
     if g["open_high_adoption"] and high: why.append(f"open high-severity adoption signal(s) {', '.join(high)}")
     if g.get(RENEWAL_GATE) and acct is not None and rk is not None and renewal_inside_no_motion(acct, m, {"risk": rk}):
-        why.append(f"{RENEWAL_REASON}: renewal in {m['days_to_renewal']} days with no renewal opportunity (play renewal-t120, inside 90 days)")
+        why.append(f"{RENEWAL_REASON}: renewal {'today' if m['days_to_renewal'] == 0 else 'in ' + str(m['days_to_renewal']) + ' days'} with no renewal opportunity (play renewal-t120, inside 90 days)")
     return why
 
 def main():
