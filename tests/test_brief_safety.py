@@ -97,5 +97,8 @@ rc4, o4 = run("scripts/battlecard.py", "--account", "NOPE")
 (tmp / "data/inbox/brief/week.json").unlink()
 rc5, o5 = run("scripts/battlecard.py", "--account", next(iter(json.loads(p.read_text(encoding='utf-8'))["account_id"] for p in (tmp / "data/accounts").glob("*.json"))))
 check("battlecard.py with no brief says 'not assessed: no weekly brief', not 'no battle card touches this account'", "not assessed: no weekly brief" in o5, o5[-300:])
+src_w = (ROOT / "scripts/weekly.py").read_text(encoding="utf-8")
+check("quick start from one CSV fetches this week's brief itself when the inbox has none (no second /start needed)",
+      re.search(r"if not brief_src\.is_file\(\):[^\n]*\n\s+subprocess\.run\(\[sys\.executable, str\(ROOT / \"scripts/fetch_brief\.py\"\)\]", src_w) is not None)
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print("all passed" if not fails else f"{fails} failed"); sys.exit(1 if fails else 0)
