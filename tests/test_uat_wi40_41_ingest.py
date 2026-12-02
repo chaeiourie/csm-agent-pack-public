@@ -89,6 +89,10 @@ check("WI-40: an .xlsx is refused with how to save it as CSV (Excel, Google Shee
 
 # ---------------------------------------------------------------- the folder path: the demo exports with the usual damage
 inbox = tmp / "data/inbox"
+# the quick start above (WI-01) moved the demo aside and left the demo profile: put the demo back for this section
+shutil.rmtree(inbox, ignore_errors=True); shutil.copytree(ROOT / "data/inbox", inbox, ignore=shutil.ignore_patterns("__pycache__"))
+shutil.copy2(ROOT / "config/company.json", tmp / "config/company.json")
+shutil.rmtree(tmp / "signals", ignore_errors=True); shutil.copytree(ROOT / "signals", tmp / "signals", ignore=shutil.ignore_patterns("__pycache__"))
 def edit_csv(rel, fn):
     p = inbox / rel; rs = list(csv.reader(p.read_text(encoding="utf-8").splitlines())); rs = fn(rs)
     with p.open("w", newline="", encoding="utf-8") as fh: csv.writer(fh).writerows(rs)
