@@ -257,7 +257,7 @@ def index_page():
 <label>Thousand tokens per call, high<input type="number" id="c-thi" value="62" min="1" step="1"></label>
 <label>Your price per million tokens, in the same currency<input type="number" id="c-price" value="10" min="0" step="0.5"></label>
 <label>Average yearly value of one renewal<input type="number" id="c-acv" value="20000" min="0" step="1000"></label>
-<p class="small muted">Calls are the pack&rsquo;s own <code>scan_plan.py</code> counts for a 36-account book: the low figure always happens, the high one is a busy-day ceiling. Tokens per call (20 to 62 thousand) are one rehearsal&rsquo;s range. The price is a placeholder: use your own plan&rsquo;s rate, because the pack never converts tokens to money. Run <code>/scan plan</code> on your accounts for real counts.</p>
+<p class="small muted">Calls are the pack&rsquo;s own <code>scan_plan.py</code> counts for a 36-account book: the low figure always happens, the high one is a busy-day ceiling. Tokens per call (20 to 62 thousand) are the planning range; one measured scan on the demo averaged about 29 thousand, from 10 to 64 thousand. The price is a placeholder: use your own plan&rsquo;s rate, because the pack never converts tokens to money. Run <code>/scan plan</code> on your accounts for real counts.</p>
 </div>
 <div class="calc-out" aria-live="polite">
 <h3>What your numbers say (estimate)</h3>
@@ -371,7 +371,7 @@ def index_page():
 
 def improvements_page():
     agents = [
-        ("change-watcher", "Decides which accounts get a review today and whether a text change matters.", "Effort goes to accounts that moved, not to all of them every day."),
+        ("change-watcher", "Decides which accounts get a review today and whether a text change matters.", "Unchanged green accounts are carried forward instead of re-read, and silent accounts are caught. This is about what you are asked to look at, not model cost: in a 10-run test it did not reduce token use on a 36-account book."),
         ("signal-triage", "Confirms or escalates the small, clear-cut candidates. Never dismisses or downgrades.", "Cheap checks stay cheap; anything doubtful goes to a full analyst."),
         ("data-mapper", "In /connect: proposes where each unplaced export column belongs, to map, ask the export's owner or leave as extra.", "Proposes only. A script checks every proposal and nothing is used until you confirm."),
         ("adoption-monitor", "Judges adoption candidates: known reasons, seasonality, CSM notes, wins.", "Catches under-use before the renewal conversation, without crying wolf."),
@@ -775,6 +775,7 @@ def guardrails_page():
 
 LIMITS = [
     ("Shell commands are not sandboxed", "The path guard cannot see a Python command that builds its own file path, and the pack does not yet limit the network an agent&rsquo;s shell can reach. Claude Code&rsquo;s own sandbox would close both. It is planned as an opt-in, to be offered clearly during set-up once it has been piloted on Mac and Linux; on native Windows it needs WSL2."),
+    ("The change-watcher does not save tokens", "On a quiet day it skips unchanged green accounts (15 of 36 on the demo) and never skips white-glove or non-green ones. In a 10-run test (5 each way) the analysts used about 3% fewer tokens with it on, within run-to-run variation, and with its own call counted the on setting came out about 10% costlier. Its value is catching silent accounts and sparing you reviews, not model cost. A real saving would need a much larger book or a change to what the analysts read."),
     ("Fictional data proves the plumbing, not the judgement", "Everything here ran on invented data. Real exports will have messier headers, duplicates, mixed date formats and currencies. Expect the first real ingest to need fixes."),
     ("Nothing has been approved by any company", "Processing real customer data with an AI model, and any automatic sending, need your company&rsquo;s written approval first. The compliance checklist is model-written and is not legal advice."),
     ("Nothing is really sent", "Everything outward is a draft or a parked write. Deliverability, bounce handling and the mail connector are untested against a real mailbox, and bounce and complaint detection is specified but not built."),
@@ -831,7 +832,7 @@ def profiles_page():
 <span class="eyebrow">How deep, and what it costs</span>
 <h1>Lite, standard or full: you choose the depth of every scan.</h1>
 <p class="lede">The pack&rsquo;s agents run inside your own Claude Code, so every call is billed to your own Claude account. A run profile sets the switches that drive the number of calls, together, so you can start cheap and go deeper when the book needs it. Nothing sends on its own in any profile.</p>
-<p class="notice"><b>Read this first:</b> the companies below are invented, with fictional data. Call counts are worked out by the pack&rsquo;s own <code>scan_plan.py</code> from each company&rsquo;s accounts and caps. <b>Token figures are estimates</b>: the only figure the pack has is one rehearsal&rsquo;s range of about 20 to 62 thousand tokens a call, and speed is not shown because no run has measured it. Your own first run replaces the estimate with a measured figure.</p>
+<p class="notice"><b>Read this first:</b> the companies below are invented, with fictional data. Call counts are worked out by the pack&rsquo;s own <code>scan_plan.py</code> from each company&rsquo;s accounts and caps. <b>Token figures are estimates</b>. One measured full scan on the 36-account demo made 40 agent calls and used about 1.15 million new tokens (about 28.7 thousand a call, from 9.8 to 63.9 thousand), on invented data and one model release. Lite is about 45% below Full and Standard about 13% below, derived from those calls, so treat them as rough. Speed is not shown because no run has measured it. The change-watcher is not a cost saver: in a 10-run test it made no clear difference to token use on this book. Your own first run replaces the estimate with a measured figure.</p>
 </div></section>
 
 <section><div class="wrap">
