@@ -76,6 +76,7 @@ def verb(play, action=None):
 def summary(text):
     """A signal's own summary without trigger codes or decimal scores."""
     t = str(text or "")
+    t = re.sub(r"Risk band is \w+ \(was (.*?)\)\. Score ([\d.]+):.*$", lambda m: f"Risk score is now {m.group(2)} ({thresholds_text()})." + (" First run, no earlier score." if "first run" in m.group(1) else ""), t)
     t = re.sub(r"\s*Score \d[\d.]*:.*$", "", t)                       # R-BAND: the score and the code breakdown
     t = re.sub(r"Renewal on [\d-]+ is (\d+) days? away \(inside the T-\d+ gate\)\.\s*No renewal record in this file", lambda m: f"Renews in {days(m.group(1))}; no renewal record in this file", t)
     t = re.sub(r"\s*\(inside the T-\d+ gate\)", "", t)                               # any gate wording left over
@@ -88,14 +89,20 @@ def summary(text):
     t = re.sub(rf"\s*\(?\b{CODE}\b\)?", "", t)                                      # any code left over
     return re.sub(r"\s+", " ", t).strip()
 
+def thresholds_text():
+    """'Yellow from 20, Red from 50': the status rules' risk-score lines, read from config via tune_status (never worked out here)."""
+    try:
+        import tune_status; L = tune_status.current(_CFG); return f"Yellow from {L['yellow_min']}, Red from {L['red_min']}"
+    except Exception: return "thresholds not available"
+
 def band_word(band): return band or "not available"
 
 def why(line, signals=()):
     """One 'why' line of an account's status in plain words. `signals` are the account's signals (dicts with kind, trigger_id, severity, plain)."""
-    m = re.fullmatch(r"risk band (\w+) \(score [\d.]+\)", line)
-    if m: return f"risk band is {m.group(1)}"
-    m = re.fullmatch(r"band (\w+) pending a second run \(score [\d.]+\)", line)
-    if m: return f"risk band may move to {m.group(1)} if the next run agrees"
+    m = re.fullmatch(r"risk band (\w+) \(score ([\d.]+)\)", line)
+    if m: return status_score(float(m.group(2)))
+    m = re.fullmatch(r"band (\w+) pending a second run \(score ([\d.]+)\)", line)
+    if m: return f"a higher status may follow if the next run agrees ({status_score(float(m.group(2)))})"
     m = re.fullmatch(r"(\d+) open P1 ticket\(s\)", line)
     if m: return f"{m.group(1)} open top-priority (P1) ticket{'s' if m.group(1) != '1' else ''}"
     m = re.fullmatch(r"(\d+) P1 ticket\(s\) \(open or closed: not available[^)]*\)", line)
@@ -115,8 +122,8 @@ def renewal(account_id):
     each None when not on record. kind is compute_metrics.py's renewal_kind: renewal, anniversary or unsure (WI-04)."""
     acc = load_json(f"data/accounts/{account_id}.json") or {}; met = load_json(f"data/metrics/{account_id}.json") or {}
     d = (acc.get("renewal") or {}).get("date"); days = met.get("days_to_renewal"); na = met.get("next_anniversary")
-    return {"date": d, "date_text": draft_lib.fmt_date(d) if d else None, "days": days, "kind": met.get("renewal_kind"), "note": met.get("renewal_note"),
-            "next_anniversary_text": draft_lib.fmt_date(na) if na else None, "days_to_next_anniversary": met.get("days_to_next_anniversary")}
+    return {"date": d, "date_text": short_date(d) if d else None, "days": days, "kind": met.get("renewal_kind"), "note": met.get("renewal_note"),
+            "next_anniversary_text": short_date(na) if na else None, "days_to_next_anniversary": met.get("days_to_next_anniversary")}
 
 def renewal_text(r):
     """The one renewal sentence every surface shows (WI-04): /today, the board, the queue, the register, the weekly page and the fact sheet."""
@@ -354,11 +361,11 @@ def why(line, signals=()):                                   # noqa: F811  (the 
     """As before, plus: a green band with open risk actions does not read 'no open risk'."""
     if line == NO_RISK_LINE:
         p = open_risk_phrase(signals)
-        if p: return f"risk band green; open: {p}"
+        if p: return f"no risk level crossed; open: {p}"
     m = re.match(r"risk band (\w+) \((?:score [\d.]+|score not available)\); open risk signal\(s\): ", line)
     if m:
         p = open_risk_phrase(signals)
-        return f"risk band {m.group(1)}; open: {p}; below the yellow line, so the band stays {m.group(1)}" if p else f"risk band {m.group(1)}; risk signals are open on this account but below the yellow line (see the signals)"
+        return f"risk score below the Yellow line; open: {p}" if p else "risk score below the Yellow line; risk signals are open on this account but too small to change the status (see the signals)"
     return _why_base(line, signals)
 
 CAVEAT_RE = re.compile(r"[;,.]?\s*\bno renewal record in this file(?::\s*confirm the renewal conversation has started)?\.?", re.I)
@@ -662,3 +669,102 @@ def watch_to(w):
     r = w.get("raise_with")
     if isinstance(r, dict) and r.get("name"): return r["name"] + (f" ({r['role']})" if r.get("role") else "")
     return w.get("recipient_note") or "not available"
+
+# ---- WI-29: one vocabulary. Plain title first, the code as a small tag; one date format; one wording for status, windows, watch ----
+TITLES = (load_json("config/plain_titles.json", {}) or {})
+SEND_TITLES = TITLES.get("send") or {}
+CODE_RE = re.compile(r"\b([ARQWTE]-\d{2}|R-BAND|X-[A-Z]+)\b")
+
+def code_title(code):
+    """The plain title for a pack code (R-10, A-04, T-01 ...); falls back to the company's own trigger name, then None."""
+    t = TITLES.get(code)
+    if t: return t
+    return (((_CFG.get("risk") or {}).get("triggers") or {}).get(code) or {}).get("name")
+
+def label(code, sentence=None, html=False):
+    """'Plain title: sentence [code]' for text; with html=True the code is a small <abbr class="code"> tag. No sentence: 'Plain title [code]'.
+    A code with no known title renders as the sentence (or the code) alone, never an empty label."""
+    title = code_title(code)
+    if title and sentence and [w.lower() for w in title.split()[:2]] == [w.lower() for w in str(sentence).split()[:2]]: title = None      # the sentence already opens with the title
+    body = (f"{title}: {sentence}" if sentence else title) if title else (sentence or "")
+    if html:
+        from html import escape
+        tag = f'<abbr class="code" title="{escape(title or "pack code")}; ask: what is {escape(code)}?">{escape(code)}</abbr>'
+        return (f"{escape(body)} {tag}" if body else tag)
+    return f"{body} [{code}]" if body else f"[{code}]"
+
+def plainly(text):
+    """Replace each bare code in a CSM sentence with 'plain title [code]' (a code with no title is left as it is)."""
+    return CODE_RE.sub(lambda m: f"{code_title(m.group(1))} [{m.group(1)}]" if code_title(m.group(1)) else m.group(0), str(text or ""))
+
+def send_label(check_id):
+    """A send-review check as the CSM reads it: 'S-P1 (recipient allowed)'. The id in the data files is unchanged; the S- prefix keeps R9 from reading as risk R-09 and P1 as a P1 ticket."""
+    cid = str(check_id or "").strip()
+    return f"S-{cid} ({SEND_TITLES[cid]})" if cid in SEND_TITLES else (f"S-{cid}" if cid else "")
+
+SEND_ID_RE = re.compile(r"^(?:agent: )?([RCPVBL]\d)\b\s*")
+def send_reason(text):
+    """A gatekeeper flag such as 'P2 message type is promotional' as 'Send check S-P2 (message type): message type is promotional'; text with no leading check id is returned as it is."""
+    s = str(text or ""); m = re.match(r"([RCPVBL]\d)\b\s*(.*)", s)
+    if not m or m.group(1) not in SEND_TITLES: return s
+    return f"Send check {send_label(m.group(1))}" + (f": {m.group(2)}" if m.group(2) else "")
+
+def date(d, none="not available"):
+    """The one date format for CSM-facing text: '5 Dec 2026'. ISO stays in machine files. Not a date: `none`."""
+    return short_date(d) or none
+
+def dates_in(text):
+    """Rewrite ISO dates and long-month dates inside a CSM sentence to the one format ('14 November 2026' and '2026-11-14' -> '14 Nov 2026')."""
+    t = re.sub(r"(?<![\w/-])(\d{4}-\d{2}-\d{2})(?![\w-]|\.\w)", lambda m: short_date(m.group(1)) or m.group(1), str(text or ""))
+    return re.sub(r"\b(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})\b",
+                  lambda m: f"{int(m.group(1))} {m.group(2)[:3]} {m.group(3)}", t)
+
+def status_score(score, cfg=None):
+    """'risk score 15.0 (Yellow from 20, Red from 50)' with no colour word of its own; thresholds come from the status rules (config/company.json health), never worked out here."""
+    cfg = cfg or _CFG; h = (cfg.get("health") or {})
+    ym, rm = h.get("yellow_min"), h.get("red_min")
+    if ym is None or rm is None:
+        try:
+            import tune_status; L = tune_status.current(cfg); ym, rm = L["yellow_min"], L["red_min"]
+        except Exception: ym = rm = None
+    sc = "not available" if score is None else score
+    if ym is None or rm is None: return f"risk score {sc}"
+    return f"risk score {sc} (Yellow from {ym}, Red from {rm})"
+
+def window(change, days_n, frm=None, to=None):
+    """'down 13.0 points over 30 days' (never a drop without its window). change: signed points; days_n: window in days. frm/to are optional readings."""
+    try: c = float(change)
+    except (TypeError, ValueError): return "not available"
+    word = "down" if c < 0 else "up"
+    out = f"{word} {abs(c):.1f} points over {days(days_n)}"
+    return out + (f" ({frm} to {to})" if frm is not None and to is not None else "")
+
+WATCH_OPTIMISER = "skip unchanged accounts"      # the change-watcher cost saver (config watch.enabled): CSM-facing name; "watch" alone means Green, on watch
+
+def plural(n, word, many=None):
+    """'1 open sign', '3 open signs' (never 'sign(s)')."""
+    return f"{n} {word if n == 1 else (many or word + 's')}"
+
+SNAKE_RE = re.compile(r"(?<![/\w.\-])([a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?![/\w.]|\-)")
+SERIES_WORDS = {"active_30d_pct": "active share", "touch_gap_days": "days since last contact", "tickets_opened": "tickets opened", "features_in_use": "features in use", "health_score": "health score"}
+SEGMENT_WORDS = {"white_glove": "white-glove", "scale": "scale"}
+def unsnake(text):
+    """Internal field names and enums in a CSM sentence as words: 'crew_groups' -> 'crew groups', 'activation_pct' -> the company's live-share noun, 'white_glove' -> 'white-glove'.
+    Paths and file names (they contain / or .) are left alone."""
+    t = str(text or "")
+    for k, w in SEGMENT_WORDS.items(): t = re.sub(rf"\b{k}\b", w, t)
+    t = re.sub(r"\bactivation_pct\b", V.live_noun, t)
+    return SNAKE_RE.sub(lambda m: FEATURE_WORDS.get(m.group(1)) or SERIES_WORDS.get(m.group(1)) or m.group(1).replace("_", " "), t)
+
+def clip(text, n=30):
+    """The first n words of a sentence group, ended at a sentence end when the cut falls inside one, else with an ellipsis (never mid-sentence)."""
+    w = str(text or "").split()
+    if len(w) <= n: return " ".join(w)
+    cut = " ".join(w[:n]); i = max(cut.rfind(". "), cut.rfind(".) "))
+    return cut[:i + 1] if i > 0 else cut.rstrip(",;:") + " ..."
+
+def chip(code):
+    """The small tag beside a CSM-facing line: '<span class="tag">Plain title [code]</span>' with the title also as hover text (touch and keyboard see it in the tag itself)."""
+    from html import escape
+    t = code_title(code)
+    return f'<span class="tag" title="{escape(t or "pack code")}">{escape(f"{t} [{code}]" if t else str(code))}</span>'

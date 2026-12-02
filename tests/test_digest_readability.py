@@ -162,13 +162,13 @@ r07.update(account_id=green, account_name=names[green], signal_id=f"risk-R-07-{g
 with (tmp / f"signals/risk/{day}.jsonl").open("a", encoding="utf-8") as f: f.write(json.dumps(r07) + "\n")
 ok, tail = redo("build_board"); bj = js(f"state/board/{day}.json"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 line = bj["accounts"][green]["why"][0]
-check("board: green band with an open R-07 reads 'risk band green; open: ... support problems (2 P1 tickets in 90 days)'", line.startswith("risk band green; open: ") and "support problems (2 P1 tickets in 90 days)" in line, line)
+check("board: green band with an open R-07 reads 'no risk level crossed; open: ... support problems (2 P1 tickets in 90 days)'", line.startswith("no risk level crossed; open: ") and "support problems (2 P1 tickets in 90 days)" in line, line)
 check("board: no 'no open risk' wording on that row", "no open risk" not in line and "no open risk" not in page.split(f'data-account="{green}"', 1)[1].split("</tr>", 1)[0])
 check("an account with no open risk signal keeps the plain 'no open risk and no expansion evidence' line", any(v["why"][0] == "no open risk and no expansion evidence" for a, v in bj["accounts"].items() if a != green))
 check("states unchanged: the status file and the board's states are the baseline's", js(f"state/health/{day}.json")["accounts"][green]["status"] == "green" and all(bj["accounts"][a]["status"] == v["status"] for a, v in h0["accounts"].items())
       and {a: v["status"] for a, v in js(f"state/health/{day}.json")["accounts"].items()} == {a: v["status"] for a, v in h0["accounts"].items()})
 check("plain.why: green band, open R-07 reads as asked; with no risk signal the line is unchanged",
-      plain.why("no open risk and no expansion evidence", [{"kind": "risk", "trigger_id": "R-07", "plain": "2 P1 tickets in 90 days, 1 open.", "severity": "medium"}]) == "risk band green; open: support problems (2 P1 tickets in 90 days)"
+      plain.why("no open risk and no expansion evidence", [{"kind": "risk", "trigger_id": "R-07", "plain": "2 P1 tickets in 90 days, 1 open.", "severity": "medium"}]) == "no risk level crossed; open: support problems (2 P1 tickets in 90 days)"
       and plain.why("no open risk and no expansion evidence", []) == "no open risk and no expansion evidence")
 
 # ---- read-through: the block format with the ranking's new fields, one place for counts, plain words, one as-of date, the injection id

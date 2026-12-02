@@ -1,0 +1,27 @@
+{
+  "_about": "One map from every pack code to a plain title, read by scripts/plain.py (label, code_title). The CSM reads the plain title first; the code is a small tag. Send-review checks keep their ids in data files and show as S-<id> so they never collide with risk triggers (R-09) or ticket priorities (P1).",
+  "R-01": "A competitor is being evaluated", "R-02": "Bundling or consolidation pressure", "R-03": "Budget pressure", "R-04": "Champion or sponsor left",
+  "R-05": "Gone quiet", "R-06": "An adoption problem is open", "R-07": "Support problems", "R-08": "Low survey score (NPS)",
+  "R-09": "Renewal close with no renewal talk", "R-10": "Asked for exit terms", "R-11": "Change of ownership at the customer", "R-12": "Market news about a competitor",
+  "R-13": "A vendor or platform change affects them", "R-BAND": "Risk score moved to another level",
+  "A-01": "Nothing in use by day 30", "A-02": "Low use by day 60", "A-03": "Low use by day 90", "A-04": "Use fell", "A-05": "Seats are not being used",
+  "A-06": "A product they own is not used", "A-07": "A success-plan outcome is overdue", "A-08": "No success plan", "A-09": "Fully rolled out",
+  "A-10": "The same how-to question again and again", "A-11": "Core features unused after day 90", "A-12": "Adoption check", "A-13": "Still onboarding after too long",
+  "A-14": "An expiring connection", "A-15": "An expiring key", "A-16": "An expiring API key", "A-17": "No trained administrator",
+  "Q-01": "Only one contact", "Q-02": "Buyer or sponsor silent", "Q-03": "No trained admin", "Q-04": "Support has gone quiet", "Q-05": "No survey answer",
+  "Q-06": "Nobody has replied", "Q-07": "Active share is falling", "Q-08": "Shelfware", "Q-09": "No early renewal talk", "Q-10": "Health score sliding",
+  "Q-11": "Success plan neglected", "Q-12": "A competitor is on site", "Q-13": "Buyer or sponsor left, no replacement", "Q-14": "Fewer people signing in",
+  "Q-15": "Admins stopped changing settings", "Q-16": "Invoices paid late", "Q-17": "Contract ends without auto-renew",
+  "W-01": "Climbing", "W-02": "Rollout milestone", "W-03": "Support is calmer", "W-04": "Promoter", "W-05": "A task paid off", "W-06": "Growing into the licence",
+  "T-01": "Sustained decline", "T-02": "Recovery or climb", "T-03": "Plateau", "T-04": "Health score and use disagree", "T-05": "Ticket rate rising",
+  "T-06": "Gaps between contacts widening", "T-07": "Licence changed", "T-08": "Headroom closing", "T-09": "Deal slipping",
+  "E-01": "Over the licence", "E-02": "Booking-related support pattern", "E-03": "Compliance-related support pattern",
+  "X-NEW": "Analyst's own hypothesis", "X-INJECTION": "Possible injected instruction", "X-NOTE": "CSM note raised",
+  "send": {
+    "R1": "shows as raw text", "R2": "greeting", "R3": "subject line", "R4": "links", "R5": "length and signature", "R6": "layout", "R7": "attachment", "R9": "language",
+    "C1": "verifier pass", "C2": "tone", "C3": "one person to one person", "C4": "banned or pressure wording", "C5": "one easy ask",
+    "P1": "recipient allowed", "P2": "message type", "P3": "country rule", "P4": "other people's data", "P5": "nothing from a call", "P6": "sender named", "P7": "AI disclosure", "P8": "recipient confirmed",
+    "V1": "relevant", "V2": "live problem or renewal close", "V3": "holiday or date past", "V4": "role fits", "V5": "written to recently", "V6": "business claims", "V7": "partner-led channel",
+    "B1": "two to one person", "B2": "a third share one fault", "L1": "your saved lessons"
+  }
+}

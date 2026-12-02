@@ -144,7 +144,7 @@ check("each account row has a Next step: its top open action, or 'Nothing needed
 check("footer glossary names every state and both segments", all(w in page.split('aria-label="Glossary"')[1] for w in (lab["red"], lab["yellow"], lab["green"], lab["green_expansion"], "White glove", "Scale")))
 check("the account list is a table with a caption that scrolls with the page, not in its own box", '<table class="acc"' in page and "<caption>" in page and "max-height:760px" not in page)
 sys.path.insert(0, str(tmp / "scripts")); import plain as P
-check("plain.summary strips codes and scores", P.summary("Risk band is yellow (was none (first run)). Score 40.9: R-01+R-12 28.1; R-07 12.8.") == "Risk band is yellow (first run, no earlier band)."
+check("plain.summary strips codes and scores", P.summary("Risk band is yellow (was none (first run)). Score 40.9: R-01+R-12 28.1; R-07 12.8.") == "Risk score is now 40.9 (Yellow from 20, Red from 50). First run, no earlier score."
       and P.summary("X has two open high-severity adoption signals A-02 and A-15: activation is 39.3% at day 62.") == "X has two open high-severity adoption signals: activation is 39.3% at day 62."
       and P.summary("one open signal, A-04: activation fell 13.0 points") == "one open signal: activation fell 13.0 points")
 check("plain.renewal_text says 'not available' for a missing record", P.renewal_text({"date": None, "date_text": None, "days": None}) == "renewal date not available" and P.verb("nope") == "Review this signal")

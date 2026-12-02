@@ -25,7 +25,7 @@ Usage: python3 scripts/deck_checks.py <deck.json> [--facts <facts.json>]    one 
 import json, re, subprocess, sys
 from pathlib import Path
 from common import ROOT
-import render_deck as R
+import render_deck as R, plain_copy
 
 OK, FAIL, WARN = "ok", "fail", "warn"
 NAMES = {"K1": "K1 the deck's kind is known and its slide count is in range",
@@ -39,6 +39,7 @@ NAMES = {"K1": "K1 the deck's kind is known and its slide count is in range",
          "K10": "K10 the footer the drafter wrote names the CSM and the customer exactly as the fact sheet gives them: no internal wording, no uncited figure, a CSM name on file",
          "K11": "K11 no product the customer does not own on a customer slide, unless a Grow conversation is open",
          "K13": "K13 no customer slide says 'not available' or shows a plan status without its reading",
+         "W1": plain_copy.CODE_NAME,
          "K12": "K12 a leave-behind has no placeholder wording, a PDF beside it and a closing slide that says what happens next"}
 
 def body_slides(spec): return [s for s in spec.get("slides") or [] if s.get("type") != "appendix"]
@@ -210,6 +211,7 @@ def run(spec, sheet=None, cp=None, pdf=None, leak=None, has_open_risk=False):
     add("K10", footer_wording_problems(spec, sheet))
     add("K13", R.customer_slide_problems(spec))
     f11, n11 = unowned_product_problems(spec, sheet); add("K11", f11, n11)
+    pc = plain_copy.problems("\n".join(customer_texts(spec))); add("W1", pc)      # customer slides in plain words (separate from K1 to K12)
     if kind == "leave_behind":
         f12, w12 = leave_behind_read_alone(spec, pdf); add("K12", f12, "; ".join(w12))
     return res

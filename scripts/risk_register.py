@@ -153,27 +153,27 @@ def count_line(reg, note=""):
     """One line for the digest and the briefing's context; every figure comes from the register's counts."""
     if reg is None: return f"Renewal risk register: {note or NA}"
     c = reg["counts"]
-    lft = f" {c['left']} account(s) that left your account list are kept with their plans." if c.get("left") else ""
+    lft = f" {plain.plural(c['left'], 'account')} that left your account list are kept with their plans." if c.get("left") else ""
     if not c["rows"]: return "Renewal risk register: no account is enrolled today." + lft
-    if not c["stale"]: return f"Renewal risk register: {c['rows']} account(s) enrolled; none stale (a row is stale after {reg['stale_days']} days with no update)." + lft
-    return (f"Renewal risk register: {c['rows']} account(s) enrolled; {c['stale']} stale (no update in {reg['stale_days']} days"
+    if not c["stale"]: return f"Renewal risk register: {plain.plural(c['rows'], 'account')} enrolled; none stale (a row is stale after {reg['stale_days']} days with no update)." + lft
+    return (f"Renewal risk register: {plain.plural(c['rows'], 'account')} enrolled; {c['stale']} stale (no update in {reg['stale_days']} days"
             + (f"; {c['no_entry_yet']} of them with no entry yet" if c["no_entry_yet"] else "") + ")." + lft)
 
 def md(reg, note=""):
     if reg is None: return f"# Renewal risk register\n\n{note}\n"
-    L = [f"# Renewal risk register, {reg['date']}", "", count_line(reg), "", "Read only: it changes no status and sends nothing. Owner, plan and due date are the CSM's own words; \"not set\" means none were given.", ""]
+    L = [f"# Renewal risk register, {plain.date(reg['date'])}", "", count_line(reg), "", "Read only: it changes no status and sends nothing. Owner, plan and due date are the CSM's own words; \"not set\" means none were given.", ""]
     for r in reg["rows"]:
         mr = r["main_risk"]
         L += [f"## {r['account_name']}" + (" (STALE: " + r["stale_reason"] + ")" if r["stale"] else ""),
-              f"- Status and risk band: {r['status_text']}" + (f" ({r['your_call']['reason']})" if r.get("your_call") and r["your_call"].get("reason") else "") + f", band {r['risk_band'] or NA} (score {r['risk_score'] if r['risk_score'] is not None else NA})",
+              f"- Status: {r['status_text']}" + (f" ({r['your_call']['reason']})" if r.get("your_call") and r["your_call"].get("reason") else "") + f", {plain.status_score(r['risk_score'])}",
               f"- ARR: {r['arr']['text']}",
               f"- Renewal: {r['renewal_text']}",
               f"- CRM forecast category: {r['forecast_category']}",
-              "- Main risk: " + (f"{mr['trigger_id']} {mr['severity']}: {mr['summary']} (evidence: {'; '.join(mr['evidence']) or NA}; signal {mr['signal_id']})" if mr else f"{NA}: no open risk signal on record"),
+              "- Main risk: " + (f"{plain.label(mr['trigger_id'], mr['summary'])} ({mr['severity']}; evidence: {'; '.join(mr['evidence']) or NA}; signal {mr['signal_id']})" if mr else f"{NA}: no open risk signal on record"),
               f"- Owner: {r['owner'] or 'not set'}",
               f"- Recovery plan: {r['plan'] or 'not set'}",
-              f"- Due: {r['due'] or 'not set'}" + (" (date has passed)" if r["due_passed"] else ""),
-              f"- Last update: {r['last_update'] or 'none'}" + (f" ({r['note']})" if r["note"] else ""),
+              f"- Due: {plain.date(r['due'], 'not set')}" + (" (date has passed)" if r["due_passed"] else ""),
+              f"- Last update: {plain.date(r['last_update'], 'none')}" + (f" ({r['note']})" if r["note"] else ""),
               f"- Enrolled because: {', '.join(r['enrolled_by'])}", ""]
     for r in reg.get("left_rows") or []:
         L += [f"## {r['account_name']} (LEFT: {r['left_note']})", f"- Owner: {r.get('owner') or 'not set'}", f"- Recovery plan: {r.get('plan') or 'not set'}",
