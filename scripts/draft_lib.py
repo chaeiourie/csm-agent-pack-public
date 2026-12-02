@@ -1001,6 +1001,7 @@ def verdict_plain(path):
     if v.get("draft_sha256") != sha(p): return "not_checked", "Not checked yet: the draft was changed after the evidence-verifier checked it.", []
     n = len(v.get("checks") or [])
     if v.get("verdict") == "pass": return "checked", f"Checked: the evidence-verifier passed all {n} checks.", []
+    if v.get("verdict") == "held": return "held", "Held: two evidence-verifier reviews disagree, so the decision is yours; it is not filed.", [_first_sentence(x) for x in v.get("must_fix") or []]
     fails = [_first_sentence(x) for x in v.get("must_fix") or []]
     if v.get("dropped"): return "dropped", f"Dropped: it failed the evidence-verifier twice ({len(fails)} problem(s) left). Ask for a new draft.", fails
     return "failed", f"Not ready: the evidence-verifier failed {len(fails) or 'some'} check(s). Fix them or ask for a new draft.", fails

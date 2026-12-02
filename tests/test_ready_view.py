@@ -77,6 +77,10 @@ v.update({"verdict": "fail", "must_fix": ["D6 the figure 12 is on no listed fact
 run("scripts/ready_view.py"); em3 = (ready / "driftwood-heating-aiko-khan-accounting-sync-renewal.md").read_text(encoding="utf-8")
 check("a failed check reads 'Not ready' and lists each problem in one sentence", "Not ready: the evidence-verifier failed 2 check(s)" in em3 and "1. D6 the figure 12 is on no listed fact." in em3 and "mailto:" not in em3, em3[:700])
 
+v.update({"verdict": "held", "held_by": "second_review", "must_fix": []}); (d / "001TR00330000DUMMY-accounting-sync-renewal.verdict.json").write_text(json.dumps(v), encoding="utf-8")
+run("scripts/ready_view.py"); em4 = (ready / "driftwood-heating-aiko-khan-accounting-sync-renewal.md").read_text(encoding="utf-8")
+check("a draft held by the second review (WI-14) says so and has no mail link", "Held: two evidence-verifier reviews disagree" in em4 and "mailto:" not in em4, em4[:400])
+
 # /today: each draft under its action, by account name and recipient
 rc, out = run("scripts/today.py", "--no-write")
 def section(text, title):      # find a /today section by its title, whatever its number

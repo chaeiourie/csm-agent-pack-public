@@ -54,7 +54,7 @@ def build(day=None, account=None):
     if out.is_dir():
         alls = [draft_lib.draft_summary(p) for p in sorted((ROOT / f"drafts/{day}").glob("*.md")) if draft_lib.is_draft_file(p)]
         alls = [s for s in alls if s]
-        order = {"checked": 0, "failed": 1, "not_checked": 2, "dropped": 3}
+        order = {"checked": 0, "held": 1, "failed": 2, "not_checked": 3, "dropped": 4}
         idx = [f"# Drafts for {day}", "", "One page per draft: who it is for, what to check, what the checks said. Ready ones first.", ""]
         for s in sorted(alls, key=lambda s: (order.get(s["verdict"], 9), s["account_name"])):
             idx.append(f"- [{s['account_name']}: {low(s['kind'])} to {s['recipient_name']}]({s['ready_name']}): {s['verdict_words']}"
