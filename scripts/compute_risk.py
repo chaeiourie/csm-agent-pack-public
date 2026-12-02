@@ -155,7 +155,7 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
         season = ["seasonality_note_present"] if m.get("seasonality_note") else []
         newer = sorted((c.get("last_activity") or "" for c in a.get("contacts") or []), reverse=True)
         lt = (a.get("gainsight") or {}).get("last_touch") or ""
-        clash = f"Sources disagree: the last touch in {plain.tool_word('cs')} is {lt} but a contact shows activity on {newer[0]}. Check which is right." if newer and newer[0] > lt and lt else ""
+        clash = f"Sources disagree: the last touch in {plain.tool_word('cs')} is {lt} but a contact shows activity on {newer[0]}. Both are shown and the more recent date is used for the days of silence. Check which is right." if newer and newer[0] > lt and lt else ""
         if a["segment"] == "white_glove" and touch is not None and touch >= rk["no_contact_days_white_glove"]:
             add("R-05", f"No contact logged for {plain.days(touch)} (white-glove limit {rk['no_contact_days_white_glove']}).",
                 [touch_ev(a, m, touch)], "quiet", season + (["source_conflict"] if clash else []), uncertainty=clash or ("Derived from " + m["last_touch_source"].replace("derived: ", "") + f": {plain.tool_word('cs')} has no last touch for this account." if m.get("last_touch_source") else ""))
