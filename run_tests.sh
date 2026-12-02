@@ -29,6 +29,7 @@ python3 tests/test_guard_proof.py          # hook-health gate: the path guard st
 python3 tests/test_clone_check.py          # clone_check.py: a fresh clone or fork is read for hooks, permissions, connectors, dependencies, workflows
 python3 tests/test_guard_check.py       # guard_check.py: wiring, canned hook calls, live-probe verdict (no model session)
 python3 tests/test_connector_lines.py
+python3 tests/test_market_research.py   # set-up research proposals: sources, aliases, show
 python3 tests/test_skills_split.py        # skills that load only when used: the moved content is all there, every pointer resolves
 python3 tests/test_showcase.py
 python3 tests/test_demo_video.py          # the onboarding demo video on the site: controls, no autoplay, captions, transcript, size

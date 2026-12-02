@@ -526,7 +526,7 @@ rc, out = sh([APP / "discover_sources.py", "--vendor", "Nobody", "--site", "http
 check("an unreachable site fails soft: 'could not reach ...; not added', exit 1", rc == 1 and "could not reach https://unreachable.example/" in out and "not added" in out)
 mc = market_copy(); before = mc.read_text(encoding="utf-8")
 rc, out = sh([APP / "discover_sources.py", "--vendor", "Orbitask", "--site", "https://orbitask.example", "--add", "https://orbitask.example/rss", "--market", mc], FD)
-check("--add refuses an address that was not found and validated in the same run, and writes nothing", rc == 1 and "not found and validated" in out and mc.read_text(encoding="utf-8") == before)
+check("--add refuses an address that cannot be read as a feed or dated page even after probing, and writes nothing", rc == 1 and "could not be read" in out and mc.read_text(encoding="utf-8") == before)
 rc, out = sh([APP / "discover_sources.py", "--vendor", "Newco", "--site", "https://wrenchly.example", "--add", "https://wrenchly.example/blog/feed.xml", "--market", mc], FD)
 check("--add for a new vendor needs a pillar", "needs --pillar" in out and mc.read_text(encoding="utf-8") == before)
 rc, out = sh([APP / "discover_sources.py", "--vendor", "Newco", "--site", "https://wrenchly.example", "--add", "https://wrenchly.example/blog/feed.xml",
@@ -534,6 +534,36 @@ rc, out = sh([APP / "discover_sources.py", "--vendor", "Newco", "--site", "https
 after = json.loads(mc.read_text(encoding="utf-8"))
 check("--add after confirmation appends the vendor and the validated feed, and the file stays valid",
       rc == 0 and after["vendors"][-1]["name"] == "Newco" and after["vendors"][-1]["sources"] == [{"kind": "rss", "url": "https://wrenchly.example/blog/feed.xml"}] and mk.problems(after) == [], out)
+
+# press / newsroom pages and --add of a URL not found in the run, against a local server
+import http.server, threading, functools
+PR = TMP / "press-site"; (PR / "newsroom").mkdir(parents=True); (PR / "press").mkdir(); (PR / "media").mkdir(); (PR / "extra").mkdir()
+(PR / "index.html").write_text("<html><body>home</body></html>")
+(PR / "newsroom" / "index.html").write_text("<html><body><ul><li><a href='/newsroom/a'>Acme launches Widget</a> <time datetime='2026-10-02'>2 Oct 2026</time></li><li><a href='/newsroom/b'>Acme raises round</a> <time datetime='2026-09-11'>11 Sep 2026</time></li></ul></body></html>")
+(PR / "press" / "index.html").write_text("<html><body><h1>Press</h1><p>Contact us for press.</p></body></html>")
+(PR / "media" / "rss").write_text("<?xml version='1.0'?><rss version='2.0'><channel><title>m</title><item><title>Media item</title><link>http://x/m1</link><pubDate>Mon, 05 Oct 2026 10:00:00 GMT</pubDate></item></channel></rss>")
+(PR / "extra" / "feed.xml").write_text("<?xml version='1.0'?><rss version='2.0'><channel><title>e</title><item><title>Extra</title><link>http://x/e1</link><pubDate>Mon, 05 Oct 2026 10:00:00 GMT</pubDate></item></channel></rss>")
+class _Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def guess_type(self, path): return "text/xml" if path.endswith("/rss") else super().guess_type(path)
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Q, directory=str(PR)))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+base = f"http://127.0.0.1:{srv.server_address[1]}"
+rc, out = sh([APP / "discover_sources.py", "--vendor", "Acme", "--site", base, "--json"])
+dd = json.loads(out) if out.strip().startswith("{") else {"candidates": [], "notes": [out]}
+urls = {c["url"]: c for c in dd["candidates"]}
+check("discovery finds a /newsroom page with dated items as html_index", urls.get(base + "/newsroom", {}).get("kind") == "html_index", out[-400:])
+check("discovery finds a /media/rss feed variant", urls.get(base + "/media/rss", {}).get("kind") == "rss", out[-400:])
+check("a /press page with no dated items is listed as 'found, no feed: cannot be watched yet' with its URL, not as a source",
+      any(base + "/press" in n and "found, no feed: cannot be watched yet" in n for n in dd["notes"]) and base + "/press" not in urls, out[-500:])
+mc = market_copy()
+rc, out = sh([APP / "discover_sources.py", "--vendor", "Acme", "--site", base, "--add", base + "/extra/feed.xml", "--pillar", "field_ops", "--market", mc])
+after = json.loads(mc.read_text(encoding="utf-8"))
+check("--add accepts a confirmed URL not found in the run after probing it", rc == 0 and after["vendors"][-1]["sources"] == [{"kind": "rss", "url": base + "/extra/feed.xml"}], out[-300:])
+before = mc.read_text(encoding="utf-8")
+rc, out = sh([APP / "discover_sources.py", "--vendor", "Acme", "--site", base, "--add", base + "/press", "--market", mc])
+check("--add refuses a confirmed URL that probes as no feed", rc == 1 and mc.read_text(encoding="utf-8") == before, out[-300:])
+srv.shutdown()
 
 # ================================================================ seed and boundary
 print("seed and boundary")
