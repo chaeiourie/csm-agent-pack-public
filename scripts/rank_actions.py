@@ -18,7 +18,7 @@ import status_words as sw
 import json, re, sys
 from datetime import date, timedelta
 from common import signal_measure, ROOT, company, today, load_json, accounts, read_jsonl, parse_date, expiring_deps, vocab
-import check_playbooks, plain, injection
+import check_playbooks, plain, injection, daily_loop
 import health_status as H
 from win_triggers import headline_of
 
@@ -349,7 +349,7 @@ def apply_leads(acts, leads):
             f["folded_into"] = ld["action_id"]; f["script_state"] = "open"
     return notes
 
-def build(signals, accs, cfg, now, risk, sent, reviews=None):
+def build(signals, accs, cfg, now, risk, sent, reviews=None, decided=None):
     rk = cfg["ranking"]; q = quintiles(accs); acts = {}; meas = {}
     for s in signals:
         tid, edu = s["trigger_id"], False
@@ -407,11 +407,17 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None):
     risky = risky_accounts(acts, risk, cfg)
     week_used = sum(1 for k, v in sent.items() if v.get("segment") == "scale" and (now - date.fromisoformat(v["date"])).days < 7 and v["date"] != now.isoformat())
     per_account, scale_open = {}, 0
+    loop = daily_loop.verdicts(acts, now, rk) if decided is None else decided      # the CSM's own decisions from earlier days (actions/history.jsonl)
+    for a in acts:
+        v = loop.get(a["action_id"])
+        if v and v[0] == "open": a["csm_earlier"] = v[1]
     for n, a in enumerate(acts, 1):
         a["rank"] = n; prev = sent.get(f"{a['account_id']}:{a['trigger_id']}")
         cap = rk["open_actions_per_account"][a["segment"]]
         if a.get("folded_into"):
             a["state"], a["state_reason"] = "folded", f"folded into {a['folded_into']} by the account review: one response covers both"
+        elif (loop.get(a["action_id"]) or ("",))[0] == "closed":
+            a["state"], a["state_reason"] = "closed", loop[a["action_id"]][1]
         elif a["agent"] == "expansion-scout" and a["account_id"] in risky:
             a["state"], a["state_reason"] = "held", "open risk on this account: resolve risk first"
         elif prev and prev["date"] != now.isoformat() and (now - date.fromisoformat(prev["date"])).days < rk["cooldown_days"] and SEV.index(a["severity"]) <= SEV.index(prev["severity"]):
@@ -426,6 +432,7 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None):
             scale_open += a["segment"] == "scale"
     for a in acts:
         if a.get("folded_into"): a["rank_reason"] = f"folded into {a['folded_into']}"; continue
+        if a["state"] == "closed": a["rank_reason"] = "closed by your decision: " + a["state_reason"]; continue
         a["rank_reason"] = ("low severity: listed after every medium or high action, then by priority" if a["severity"] == "low"
                             else "red band, or exit language: first; otherwise medium or high severity first, then priority" if first(a) == 0
                             else "medium or high severity first, then priority")
@@ -473,6 +480,10 @@ def main():
            "wins": wins, "wins_counts": {"wins": len(wins), "in_digest": sum(w["in_digest"] for w in wins), **{st: sum(w["state"] == st for w in wins) for st in ("open", "held", "cooldown")}},
            "watch": watch, "watch_counts": {"watch": len(watch), "in_digest": sum(w["in_digest"] for w in watch), "open": sum(w["state"] == "open" for w in watch), "cooldown": sum(w["state"] == "cooldown" for w in watch)}}
     (ROOT / "actions").mkdir(exist_ok=True); (ROOT / "actions/queue.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+    daily_loop.save_run(day, acts)      # what this run ranked: the next run reads it to tell a cleared signal from a continuing one
+    try:
+        import portfolio_changes; portfolio_changes.write(day)
+    except Exception as ex: print(f"note: portfolio changes not written ({type(ex).__name__}: {ex})")
     print(f"{len(signals)} signals -> {len(acts)} actions {states}; {out['counts']['in_digest']} in today's digest -> actions/queue.json")
     for m in out["not_assessed"]: print(f"not assessed: {m}")
     if wins: print(f"{len(wins)} wins (good news, outside the action budget): {out['wins_counts']['in_digest']} in today's digest")

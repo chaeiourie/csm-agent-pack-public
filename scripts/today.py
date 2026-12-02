@@ -6,19 +6,22 @@ Usage: python3 scripts/today.py [--no-write]
 It gathers what other scripts already produced (the digest's actions, the status, the drafts and their checks, held messages, the renewal
 risk register, wins, possible injected instructions, what could not be assessed, and whether the run finished) and puts them in one order:
   1. Stop-the-line (kill switch, send pause, a run that did not finish, no output for today)
-  2. Accounts that need you (Red, and status moves)
-  3. The actions in today's digest, in rank order
-  4. Drafts and decks to look at (checked ones first; a draft that failed its check is listed as not ready)
-  5. Held messages waiting for your decision
-  6. Renewal risk register rows with no recent update
-  7. Good news, possible injected instructions, and what could not be checked
-  8. Where everything is (absolute paths)
+  2. Since your last run (status moves, actions closed by you or by the data, parked items with their return date, earlier drafts with
+     no decision, accounts that arrived or left)
+  3. Waiting on you or due today (follow-ups due or overdue, parked items back today, follow-ups ahead)
+  4. Accounts that need you (Red, and status moves)
+  5. The actions in today's digest, in rank order, each marked when you have already handled it ("handled today: n of m")
+  6. Drafts and decks to look at (checked ones first; a draft that failed its check is listed as not ready)
+  7. Held messages waiting for your decision
+  8. Renewal risk register rows with no recent update
+  9. Good news, possible injected instructions, and what could not be checked
+  10. Where everything is (absolute paths)
 It writes the same text to state/today/<date>.md (never under site/: it holds customer names). It counts and copies; it works out nothing,
 changes no status, sends nothing and writes to no outside system. A source that is missing is said so, never skipped silently.
 """
 import sys
 from common import ROOT, company, today, load_json, read_jsonl
-import plain, draft_lib, injection
+import plain, draft_lib, injection, loop_view
 
 def _abs(rel): return str(ROOT / rel)
 def _exists(rel): return (ROOT / rel).exists()
@@ -54,12 +57,18 @@ def attention_lines(queue, health):
         if n.get("trigger_id") == "R-BAND": out.append(f"{n.get('account_name', n.get('account_id'))}: {plain.notice_text(n)}")
     return out
 
-def action_lines(queue):
-    out = []
-    for a in plain.top_actions(queue, n=99):
+def action_lines(queue, day=None):
+    out = []; shown = plain.top_actions(queue, n=99)
+    try: done = loop_view.handled_today(queue, day or today().isoformat())
+    except Exception: done = {}
+    hit = [a for a in shown if a.get("action_id") in done]
+    if hit: out.append(f"Handled today: {len(hit)} of {len(shown)} (marked below).")
+    for a in shown:
         r = plain.renewal(a["account_id"]) if a.get("account_id") else None
         ren = f" Renewal: {plain.renewal_text(r)}." if r and plain.renewal_text(r) else ""
-        out.append(f"#{a.get('rank')} {a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}")
+        mark = f"[{done[a['action_id']]}] " if a.get("action_id") in done else ""
+        earlier = f" Note: {a['csm_earlier']}." if a.get("csm_earlier") else ""
+        out.append(f"#{a.get('rank')} {mark}{a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}{earlier}")
     return out
 
 def draft_lines(day):
@@ -123,6 +132,10 @@ def where_lines(day):
              ("Drafts folder", f"drafts/{day}"), ("Decks folder", f"decks/{day}"), ("Risk register", f"state/risk_register/{day}.json"))
     return [f"{k}: {_abs(rel)}" for k, rel in items if _exists(rel)]
 
+def _safe(f, *a):
+    try: return f(*a)
+    except Exception as ex: return [f"This part could not be read ({type(ex).__name__}): see actions/history.jsonl and actions/runs/."]
+
 def build(day=None):
     """[(heading, [lines], empty_text)], in the order of the morning. Pure reading."""
     day = day or today().isoformat()
@@ -133,8 +146,10 @@ def build(day=None):
         health = load_json(f"state/health/{files[-1].name}") if files else None
     sections = [
         ("Before anything else", stop_lines(day, queue, health), "Nothing is stopped: the run finished or no run is open, and no switch is on."),
+        ("Since your last run", _safe(loop_view.since_lines, day, queue), "No earlier run on record, so nothing to compare with yet."),
+        ("Waiting on you or due today", _safe(loop_view.waiting_lines, day), "Nothing is waiting: no follow-up is due and nothing parked comes back today."),
         ("Accounts that need you", attention_lines(queue, health), "No account is Red and no risk band moved."),
-        ("Today's actions, in order", action_lines(queue), "No open action is in today's digest."),
+        ("Today's actions, in order", action_lines(queue, day), "No open action is in today's digest."),
         ("Drafts and decks to look at", draft_lines(day), "No drafts or decks were filed for today."),
         ("Held messages waiting for your decision", held_lines(), "No held message is waiting."),
         ("Renewal risk register: rows with no recent update", register_lines(day), "Every enrolled row has a recent update, or no account is enrolled."),
