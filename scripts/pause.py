@@ -65,7 +65,9 @@ def cmd_pause(args):
     reason = None
     if "--reason" in args:
         i = args.index("--reason"); reason = " ".join(args[i + 1:]).strip() or None; args = args[:i]
-    if args[:1] and args[0].lower() == "until": args = args[1:]
+    if args[:1] and args[0].lower() == "until":
+        args = args[1:]
+        if not args: sys.exit("STOP: 'until' needs a date, for example: pause until 2026-12-20. Nothing was paused.")
     until = _parse_until(args) if args else None
     now = _today()
     if until is not None and until <= now: sys.exit(f"STOP: {until.isoformat()} is not after today ({now.isoformat()}). Nothing was paused.")

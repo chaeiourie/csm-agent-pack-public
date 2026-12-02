@@ -25,6 +25,7 @@ PRIOR_NOTE = "estimate: one rehearsal's range of about 20 to 62 thousand tokens 
 def measured():
     rows = read_jsonl("state/run_costs.jsonl"); by = {}
     for r in rows:
+        if r.get("unmeasured") or r.get("zero_tokens"): continue
         a = by.setdefault(r["agent"], {"calls": 0, "tokens": 0, "seconds": 0.0}); a["calls"] += 1; a["tokens"] += r["tokens"]; a["seconds"] += r["seconds"]
     return {k: {"calls": v["calls"], "tokens": v["tokens"] / v["calls"], "seconds": v["seconds"] / v["calls"]} for k, v in by.items()}
 
@@ -106,7 +107,7 @@ def cost_lines(p):
 
 def gate_question(p):
     t = p["total"]
-    return f"Run it? (about {t['floor']} to {t['most']} agent calls, {usd_text(money(t['tokens_floor'], t['tokens_most']))}, {minutes_text(minutes(t['floor'], t['most']))})"
+    return f"Run it? (about {t['floor']} to {t['most']} agent calls, {usd_text(money(t['tokens_floor'], t['tokens_most']))} estimated, {minutes_text(minutes(t['floor'], t['most']))})"
 
 def fmt(p):
     f = p["facts"]; out = [f"Profile {p['profile']}: {f['accounts']} accounts ({f['white_glove']} white glove), up to {f['digest']} actions a day get a draft."]
@@ -131,7 +132,7 @@ def synthetic(n, wg):
 def gate(a, accts, cur, cap):
     """The question before a scan. Exit 2 with STOP when a scan may not start; else the plan, the cost lines and the question to put to the CSM."""
     import pause
-    unattended = "--unattended" in a or os.environ.get("CSM_UNATTENDED") == "1"
+    unattended = "--unattended" in a or os.environ.get("CSM_UNATTENDED") == "1" or os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "sdk-cli"      # sdk-cli is headless `claude -p`: nobody is there to answer
     k, l = pause.kill_line(), pause.line()
     if k or l: print("STOP: " + " ".join(x for x in (k, l) if x) + " No scan was started."); sys.exit(2)
     if unattended and not cap:

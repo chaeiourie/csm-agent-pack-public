@@ -62,7 +62,12 @@ WEEKLY = [
     ("publish", "Publish the weekly page when in the cloud (step 8)", ("free",)),
     ("deliver", "deliver.py, printed last (step 9)", None),
 ]
-MODES = {"daily": DAILY, "weekly": WEEKLY}
+RENEWALS = [
+    ("data", "ingest.py and compute_metrics.py (step 2)", None),
+    ("analysts", "adoption-monitor and risk-sentinel (step 2)", None),
+    ("review", "state/renewal_review/<today>.md written (step 6)", None),
+]
+MODES = {"daily": DAILY, "weekly": WEEKLY, "renewals": RENEWALS}
 # The steps no later step may start before: the scribe is the only one that acts on outside systems.
 GATED = {"scribe"}
 
@@ -172,7 +177,7 @@ def gate(step, day=None):
 
 def cmd_start(args):
     mode = args[0] if args else None
-    if mode not in MODES: sys.exit("usage: run_tracker.py start <daily|weekly> [--day <date>]")
+    if mode not in MODES: sys.exit("usage: run_tracker.py start <daily|weekly|renewals> [--day <date>]")
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. The run did not start.")
     import pause
     if pause.line(): sys.exit("STOP: " + pause.line() + " The run did not start. Say /resume to start scans again.")

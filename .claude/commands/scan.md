@@ -11,6 +11,7 @@ Pick the procedure from the first word and follow that command file exactly, ste
 - `plan` or `preview`: run `python3 scripts/scan_plan.py --all` and show it as it is: the agent calls, estimated dollars and minutes for a day and for a week, for each run profile. Make no agent call, then say how to choose (/profile) and stop.
 - `today`, `morning` or `view`: this is the morning view, not a run. Follow .claude/commands/today.md (/today). It runs nothing, spends nothing and sends nothing. Never start a scan for these words.
 - Word map, so there is no doubt: today, morning, view = look (no run); daily, now, run = scan, after the question and a yes. "Run the morning scan" means a scan, so it asks the question first.
+- A scheduled or headless run (cron, a workflow, `claude -p`) must set `CSM_UNATTENDED=1` in its environment: then no question is asked, and the run refuses to start without a spending cap. `scan_plan.py --command` prints the line.
 - If scans are paused (/pause; /resume ends it) the first step of each scan says so and stops.
 - anything else: say which modes exist and stop; do not guess.
 - If this session runs in the cloud (no local browser), publish site/weekly.html as a private page for the CSM and give the CSM the link; never publish a page that contains real customer data outside the CSM's own account. (This applies to every mode above.)

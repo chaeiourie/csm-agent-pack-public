@@ -15,6 +15,13 @@ from common import ROOT, today, read_jsonl, flag
 LOG = "state/run_costs.jsonl"
 
 def record(args):
+    if "--unmeasured" in args:      # an honest "this call's cost was not measured" (hooks off, no figure reported): never recorded as 0 tokens
+        why = flag(args, "--reason")
+        if not why or not why.strip(): raise SystemExit("STOP: --unmeasured needs --reason \"<why no figure exists>\".")
+        row = {"date": flag(args, "--day") or today().isoformat(), "agent": flag(args, "--agent") or "run", "model": flag(args, "--model") or "unknown", "tokens": 0, "seconds": 0.0, "unmeasured": True, "reason": why.strip()}
+        p = ROOT / LOG; p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a", encoding="utf-8") as f: f.write(json.dumps(row) + "\n")
+        print(f"recorded: {row['agent']} cost NOT MEASURED ({row['reason']}). It counts as no tokens and the digest says the cost was not measured."); return
     try:
         row = {"date": flag(args, "--day") or today().isoformat(), "agent": flag(args, "--agent"), "model": flag(args, "--model"),
                "tokens": int(flag(args, "--tokens")), "seconds": float(flag(args, "--seconds"))}
@@ -80,19 +87,34 @@ def summary(day=None):
     tot = {"calls": sum(a["calls"] for a in out), "tokens": sum(a["tokens"] for a in out), "minutes": round(sum(r["seconds"] for r in rows) / 60, 1)}
     return {"day": day, "agents": sorted(out, key=lambda a: -a["tokens"]), "total": tot}
 
+def unmeasured(day=None):
+    """The reasons of the day's rows recorded with --unmeasured (a call whose cost could not be measured)."""
+    day = day or today().isoformat()
+    return [r.get("reason") or "no reason given" for r in read_jsonl(LOG) if r.get("date") == day and r.get("unmeasured")]
+
+def est_usd(tokens):
+    """Estimated dollars for recorded tokens: the HIGH end of the assumed price table (config/run_prices.json), so a cap errs on the safe side. None without a table."""
+    from common import load_json
+    pr = ((load_json("config/run_prices.json") or {}).get("usd_per_million_tokens") or {}).get("high")
+    return None if pr is None else tokens * pr / 1e6
+
 def zero_rows(day=None):
     """How many rows for the day report 0 tokens (no figure). They are listed apart and never count as a recorded run."""
     day = day or today().isoformat()
-    return sum(1 for r in read_jsonl(LOG) if r.get("date") == day and r.get("tokens", 0) <= 0)
+    return sum(1 for r in read_jsonl(LOG) if r.get("date") == day and r.get("tokens", 0) <= 0 and not r.get("unmeasured"))
 
 def cap_status(day=None):
-    """{cap, calls, tokens, reached: [plain reasons]} for the run date against the CSM's cap; None when no cap is set. Tokens and calls only: no money is worked out here."""
+    """{cap, calls, tokens, reached: [plain reasons]} for the run date against the CSM's cap; None when no cap is set. Tokens and calls, and the dollar cap through estimated dollars (assumed prices, labelled estimated)."""
     from common import run_choice
-    cap = run_choice()["cap"]; cap = {k: v for k, v in cap.items() if k in ("max_tokens", "max_agent_calls")}
+    cap = run_choice()["cap"]; cap = {k: v for k, v in cap.items() if k in ("max_tokens", "max_agent_calls", "max_usd")}
     if not cap: return None
     s = summary(day) or {"total": {"calls": 0, "tokens": 0}}; t = s["total"]; why = []; over = []
     if cap.get("max_agent_calls") and t["calls"] > cap["max_agent_calls"]: over.append(f"{t['calls']} agent calls recorded, cap {cap['max_agent_calls']}")
     if cap.get("max_tokens") and t["tokens"] > cap["max_tokens"]: over.append(f"{t['tokens']:,} tokens recorded, cap {cap['max_tokens']:,}")
+    usd = est_usd(t["tokens"])
+    if cap.get("max_usd") and usd is not None:      # the dollar cap the CSM typed: enforced on estimated dollars from the recorded tokens (assumed prices)
+        if usd > cap["max_usd"]: over.append(f"about ${usd:,.2f} estimated from {t['tokens']:,} recorded tokens, cap ${cap['max_usd']:,.2f}")
+        if usd >= cap["max_usd"]: why.append(f"about ${usd:,.2f} estimated from {t['tokens']:,} recorded tokens, cap ${cap['max_usd']:,.2f}")
     if cap.get("max_agent_calls") and t["calls"] >= cap["max_agent_calls"]: why.append(f"{t['calls']} agent calls recorded, cap {cap['max_agent_calls']}")
     if cap.get("max_tokens") and t["tokens"] >= cap["max_tokens"]: why.append(f"{t['tokens']:,} tokens recorded, cap {cap['max_tokens']:,}")
     return {"cap": cap, "calls": t["calls"], "tokens": t["tokens"], "reached": why, "exceeded": over}

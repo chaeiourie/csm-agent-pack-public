@@ -57,6 +57,8 @@ def history_summary():
 
 def main():
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was run.")
+    import pause
+    if pause.line(): sys.exit("STOP: " + pause.line() + " Nothing was run. Say /resume to start again.")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     cfg = company(); day = today().isoformat(); out = []
     if args:
