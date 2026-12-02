@@ -1,5 +1,6 @@
 ---
 name: roi-case
+user-invocable: false
 description: How the ROI figure in an expansion signal is produced, how to read it, how assumptions must be labelled, and when it may not appear in customer copy. Used by expansion-scout and engagement-drafter.
 ---
 # ROI case

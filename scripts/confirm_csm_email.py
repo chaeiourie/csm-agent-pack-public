@@ -18,7 +18,7 @@ def main():
     args = sys.argv[1:]
     if len(args) > 1: sys.exit("usage: confirm_csm_email.py [address]")
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        sys.exit("REFUSED: confirming your own address is a person's step. Run this yourself in a terminal; an agent or scheduled session cannot.")
+        sys.exit("REFUSED: confirming your own address is a person's step. Run this yourself in a terminal (on a Mac, open the Terminal app; on Windows, open PowerShell; go to the pack's folder first); an agent or scheduled session cannot.")
     addr = (args[0] if args else str(((company() or {}).get("csm") or {}).get("email") or "")).strip()
     if not addr: sys.exit("No address given and none saved by set-up. Run: python3 scripts/confirm_csm_email.py you@yourcompany.com")
     if not EMAIL.match(addr): sys.exit(f"{addr!r} does not look like an email address; nothing changed")

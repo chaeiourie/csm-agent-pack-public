@@ -1,6 +1,11 @@
 ---
+<<<<<<< HEAD
 description: Prepare for one account - a prep sheet (the default), a business review outline (qbr), its renewal position (renewal), a first look at a new account (onboard), a customer-meeting deck (meeting), a leave-behind PDF the customer reads alone (leave-behind), or a deck in Canva (deck).
 argument-hint: <account id or name> [qbr|renewal|renewal plan|handover [to: <name>]|onboard|onboard plan|deck|leave-behind [covered: ...]|meeting <purpose>]
+=======
+description: Prep one account - a sheet, QBR, renewal, deck or meeting. Nothing is sent.
+argument-hint: <account id or name> [qbr|renewal|onboard|deck|leave-behind [covered: ...]|meeting <purpose>]
+>>>>>>> fd2df71c65eee73a33790aa877bf97c3fd44a485
 ---
 Input: $ARGUMENTS
 

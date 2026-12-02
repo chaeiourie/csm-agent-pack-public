@@ -1,5 +1,5 @@
 ---
-description: Prepare per-account draft requests from ONE approved template and a list. Drafts only; nothing is sent.
+description: (advanced) Draft requests for many accounts from one approved template
 argument-hint: <template file> <list csv from /list>
 ---
 Input: $ARGUMENTS

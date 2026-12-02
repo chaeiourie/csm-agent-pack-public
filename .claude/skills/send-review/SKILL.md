@@ -1,5 +1,6 @@
 ---
 name: send-review
+user-invocable: false
 description: The send-gatekeeper's R, C, P, V, B and L checks, which are done by script and which by judgement, with one passing and one failing example of each judgement check. Used by send-gatekeeper.
 ---
 # Send review

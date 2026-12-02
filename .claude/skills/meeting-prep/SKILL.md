@@ -1,5 +1,6 @@
 ---
 name: meeting-prep
+user-invocable: false
 description: The one-page prep sheet for the CSM that accompanies every white-glove draft - goal, attendees, what changed, three questions, risks, asks. Used by engagement-drafter and the /account-prep command.
 ---
 # Meeting prep

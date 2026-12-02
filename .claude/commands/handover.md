@@ -1,5 +1,5 @@
 ---
-description: The handover pack for one account - what the next person needs to pick it up. Internal; no model; nothing sent. /prep <account> handover [to: <name>].
+description: (advanced) The handover pack for one account; nothing is sent
 argument-hint: <account id or name> [to: <name>]
 ---
 Input: $ARGUMENTS

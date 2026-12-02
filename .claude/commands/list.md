@@ -1,5 +1,5 @@
 ---
-description: Filter the book and export recipients to a CSV - for example accounts with no active units in 30 days. No model; nothing sent.
+description: (advanced) Filter your accounts and export recipients to a CSV
 argument-hint: <what you want in words>
 ---
 Input: $ARGUMENTS

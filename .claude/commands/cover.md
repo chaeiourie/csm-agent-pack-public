@@ -1,5 +1,5 @@
 ---
-description: Cover for a colleague - list their accounts and note "covering for <name>". No model; nothing sent; the sending identity is not changed.
+description: (advanced) Cover a colleague: list their accounts, note the cover
 argument-hint: <csm name> | off
 ---
 Input: $ARGUMENTS

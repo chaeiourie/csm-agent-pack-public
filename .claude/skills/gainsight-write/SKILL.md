@@ -1,5 +1,6 @@
 ---
 name: gainsight-write
+user-invocable: false
 description: What the scribe may write to Gainsight, the [AI] tag, idempotency keys and the write log. Used by systems-scribe.
 ---
 # Gainsight write

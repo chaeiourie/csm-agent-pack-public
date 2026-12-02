@@ -1,5 +1,5 @@
 ---
-description: What you did this week and what is coming - built only from what was logged (decisions, status calls, drafts, status moves, register updates, notes) plus next week's renewals. On demand; no model, nothing sent.
+description: (advanced) What you did this week and what is coming, from your logs.
 ---
 Run `python3 scripts/week.py` and show what it prints exactly as it prints it, as a fenced block in your reply. It reads only the logs the pack keeps (actions/history.jsonl, reviews/status_feedback.jsonl, state/review_ledger.jsonl, drafts, status history, the risk register entries, the notes you logged with /log) and the renewals in the next 7 days. It also writes the same text to state/week/<date>.md.
 

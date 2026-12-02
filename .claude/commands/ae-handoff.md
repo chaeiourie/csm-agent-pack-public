@@ -1,5 +1,5 @@
 ---
-description: Hand an expansion to the AE - a record (what, why, evidence, the ask, due date) and a copy-for-AE export. Nothing is sent and nothing is written to Salesforce.
+description: (advanced) Hand an expansion to the AE: a record and a copy-for-AE text
 argument-hint: <account> <what and ask in words>
 ---
 Input: $ARGUMENTS

@@ -1,5 +1,5 @@
 ---
-description: Internal renewal plan for one account - renewal position, stakeholder map, risks with proposed mitigations, asks for the AE. /prep <account> renewal plan. Internal only.
+description: (advanced) Internal renewal plan for one account, for you and the AE
 argument-hint: <account id or name>
 ---
 Input: $ARGUMENTS

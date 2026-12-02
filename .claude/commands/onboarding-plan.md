@@ -1,5 +1,5 @@
 ---
-description: Onboarding plan record for a new account - milestones, owners, dates, success criteria, time-to-value target - and the board of accounts inside their onboarding window.
+description: (advanced) Onboarding plan for a new account: milestones, owners, dates
 argument-hint: <account> [create|show|done <milestone>] | board
 ---
 Input: $ARGUMENTS
