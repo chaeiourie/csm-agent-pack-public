@@ -162,7 +162,7 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
         elif a["segment"] == "scale" and act is not None and m.get("activated") and act < rk["scale_silent_active_pct"]:
             add("R-05", f"Usage has gone quiet: {act}% of {V.live_word} {V.units} active in 30 days" + (f", and no contact logged for {touch} days." if touch is not None else "."),
                 [{"source": "telemetry", "record_id": aid, "date": m.get("telemetry_as_of"), "quote": f"active in 30 days {int(m['active_30d'])} of {int(m['activated'])} {V.live_word} ({act}%)"}] +
-                ([{"source": "gainsight", "record_id": (a.get("gainsight") or {}).get("gsid"), "date": lt, "quote": f"last touch {touch} days ago"}] if touch is not None and lt else
+                ([{"source": "gainsight", "record_id": (a.get("gainsight") or {}).get("gsid"), "date": lt, "quote": f"last touch {touch} days ago"}] if touch is not None and lt and not m.get("last_touch_source") else
                  [touch_ev(a, m, touch)] if touch is not None else []),      # no last-touch column: the derived touch carries its own date
                 "quiet", season + (["source_conflict"] if clash else []), uncertainty=clash)
     # --- R-06 open high-severity adoption signals: flat, however many

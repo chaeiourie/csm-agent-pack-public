@@ -14,7 +14,7 @@
 
 prune, forget and replace refuse unless stdin is a terminal or --i-am-the-csm is given. No agent prompt mentions that flag.
 """
-import json, os, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from common import ROOT, today, flag, parse_date, company
 import history_store as hs
@@ -131,17 +131,18 @@ def forget_run_output(aid, name):
     trend files, drafts, decks, per-account state), list the shared files that still name the account (a signal file or the board holds many
     accounts), keep a tombstone (id and date only), and say whether the CSM's exports still hold it. Returns (deleted, remaining, in_exports)."""
     deleted, remaining = [], []
+    idrx = re.compile(r"(?<![A-Za-z0-9])" + re.escape(aid) + r"(?![A-Za-z0-9])")      # the whole id, never a piece of a longer one ("DUMMY" is not "001TR0001DUMMY")
     for d in RUN_OUTPUT_DIRS:
         base = ROOT / d
         if not base.is_dir(): continue
         for f in sorted(base.rglob("*")):
             if not f.is_file() or f.name == "forgotten_accounts.json": continue
             rel = f.relative_to(ROOT).as_posix()
-            if aid in f.name:
+            if idrx.search(f.name):
                 f.unlink(); deleted.append(rel); continue
             try: txt = f.read_text(encoding="utf-8", errors="ignore")
             except OSError: continue
-            if aid in txt or (name and name in txt): remaining.append(rel)
+            if idrx.search(txt) or (name and name in txt): remaining.append(rel)
     tf = ROOT / TOMBSTONES
     tomb = json.loads(tf.read_text(encoding="utf-8")) if tf.is_file() else {}
     tomb[aid] = {"date": today().isoformat()}
@@ -154,7 +155,7 @@ def forget_run_output(aid, name):
             if not f.is_file(): continue
             try: txt = f.read_text(encoding="utf-8", errors="ignore")
             except OSError: continue
-            if aid in txt or (name and name in txt): in_exports.append(str(f.relative_to(ib)))
+            if idrx.search(txt) or (name and name in txt): in_exports.append(str(f.relative_to(ib)))
     return deleted, remaining, in_exports
 
 def cmd_forget(args):
@@ -166,6 +167,8 @@ def cmd_forget(args):
         rf = ROOT / "data/accounts" / f"{acc}.json"
         try: name = json.loads(rf.read_text(encoding="utf-8")).get("name") if rf.is_file() else None
         except ValueError: name = None
+    if acc and not (ROOT / "data/accounts" / f"{acc}.json").is_file() and not hs._acct_path(acc).is_file():
+        sys.exit(f"REFUSED: {acc} is not an account id in data/accounts or in the history store, so nothing was deleted. Use the full account id exactly as it appears in your exports.")
     r = hs.forget(account=acc, contact=con)
     if not r["accounts_removed"] and not r["event_rows_removed"]:
         print(f"{acc or con} is not in the history store: nothing removed from the store")

@@ -27,7 +27,7 @@ class Notes(list):
     def add(self, text, kind, fix_in): self.append(text); self.meta[text] = (kind, fix_in)
 
 # Unmapped columns that look like personal identifiers are not copied onto the account record (WI-19).
-SENSITIVE_COL = re.compile(r"\b(ssn|social[ _-]?security|national[ _-]?id|passport|tax[ _-]?id|date[ _-]?of[ _-]?birth|dob|password|passcode|card[ _-]?(number|no)|credit[ _-]?card|iban|account[ _-]?number|salary)\b", re.I)
+SENSITIVE_COL = re.compile(r"(?<![a-z])(ssn|social[ _-]?security|national[ _-]?id|passport|tax[ _-]?id|date[ _-]?of[ _-]?birth|dob|password|passcode|card[ _-]?(number|no)|credit[ _-]?card|iban|account[ _-]?number|salary)(?![a-z])", re.I)
 SENSITIVE_VAL = re.compile(r"\b\d{3}-\d{2}-\d{4}\b|\b(?:\d[ -]?){13,19}\b")
 
 def _add(notes, text, kind, fix_in):

@@ -30,7 +30,7 @@ nothing about set-up. Never offer it twice. An agent called by a command never g
 8. Never do arithmetic or date maths yourself. Read data/metrics/ or run a script.
 9. Never write to Gainsight or Salesforce unless you are the systems-scribe.
 10. Never save customer information (names, contacts, ARR, contract dates, handover notes, quotes) to Claude memory or to any file outside
-    this pack folder. It stays in data/, signals/ or the pack's own run output, where evidence, deletion and do-not-contact rules reach it.
+    this pack folder. It stays in data/, signals/ or the pack's own run output, where evidence, deletion and do-not-contact rules reach it. Scratch work goes in state/scratch/ (git-ignored), never in a temp or scratchpad folder outside the pack.
    
 
 ## Always

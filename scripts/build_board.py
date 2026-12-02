@@ -500,19 +500,7 @@ def build(out=None):
     import run_status; page = page.replace("<body>", "<body>" + run_status.banner_html(day), 1)      # WI-03: a failure, staleness or stop leads the board
     jp = ROOT / f"state/board/{day}.json"; jp.parent.mkdir(parents=True, exist_ok=True); jp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     dest = ROOT / (out or "site/board.html"); dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(page, encoding="utf-8")
-    if not out: keep_board_out_of_version_control(fictional)
     return dest, day, len(accs), prev, since, week
-
-def keep_board_out_of_version_control(fictional):
-    """The board holds real customer data once the CSM's own exports are scored (WI-19): outside the demo, make sure the version-control
-    ignore file lists site/board.html and stop tracking a copy committed earlier (the demo's shipped board). Never touches the demo's board."""
-    if fictional or not (ROOT / ".git").exists(): return
-    import subprocess
-    gi = ROOT / ".gitignore"; text = gi.read_text(encoding="utf-8") if gi.is_file() else ""
-    if "/site/board.html" not in text.split("\n") and "site/board.html" not in text.split("\n"):
-        gi.write_text(text.rstrip("\n") + "\n# The board holds your customers' data once your own exports are scored: never committed\n/site/board.html\n", encoding="utf-8")
-    try: subprocess.run(["git", "rm", "-q", "--cached", "--ignore-unmatch", "--", "site/board.html"], cwd=ROOT, capture_output=True, timeout=20)
-    except (OSError, subprocess.SubprocessError): pass
 
 PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
