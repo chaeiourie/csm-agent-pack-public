@@ -1499,6 +1499,7 @@ def time_budget():
 # ---------------------------------------------------------------- commands
 def cmd_greet():
     st = rj(STATUS, {}) or {}
+    if cfg().get("profile") == "quick_start": print("NO GREETING: quick start on the CSM's own customer list; wording, thresholds and competitors are still the demo's until /setup"); return
     if not is_demo(): print("NO GREETING: this copy is set up for " + str(cfg().get("company"))); return
     d = load()
     if st.get("choice") == "setup" and not st.get("applied_at") and d["answers"]:       # started and not finished: say so once per session

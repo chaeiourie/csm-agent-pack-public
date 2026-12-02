@@ -148,6 +148,7 @@ def build(day=None):
 def render(day, sections):
     cfg = company() or {}
     out = [f"# This morning, {day}" + (" (fictional demo data)" if cfg.get("profile") == "dummy" else ""), ""]
+    if cfg.get("profile") == "quick_start": out[1:1] = ["", "Your own customer list on the demo's set-up: wording, thresholds and competitors are still the demo's until /setup."]      # WI-01
     import run_date      # WI-05: say once where "today" comes from, so a pinned demo date never looks like a wrong count
     out[2:2] = [run_date.line(), ""]
     for i, (h, lines, empty) in enumerate(sections, 1):

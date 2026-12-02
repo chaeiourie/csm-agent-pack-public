@@ -55,7 +55,7 @@ def has_csm_note(c):
 def note_on_record(acc, m):
     """Anything a person wrote that could explain a structured trigger. Its presence means a reader is needed."""
     tl = " ".join(f"{t.get('subject', '')} {t.get('notes', '')}" for t in acc.get("timeline") or [])
-    return bool((acc.get("csm_notes") or "").strip() or m.get("seasonality_note") or (acc.get("gainsight") or {}).get("seasonality") or EXPLAINS.search(tl))
+    return bool((acc.get("csm_notes") or "").strip() or acc.get("csm_reported") or acc.get("csm_reported_held") or m.get("seasonality_note") or (acc.get("gainsight") or {}).get("seasonality") or EXPLAINS.search(tl))
 
 ADOPTION_LIKE = {"A-01", "A-02", "A-03", "A-04", "A-05", "A-06", "A-09", "A-10", "A-11", "A-13"}   # a "Low Adoption" CTA overlaps these, not a token expiry or a training gap
 DATE_FACTS = {"A-14", "A-15", "A-16"}          # a certificate or token expiry date is a fact; only a note on record can change what it means
