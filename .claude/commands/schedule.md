@@ -1,5 +1,5 @@
 ---
-description: Set the runs to happen on their own - the daily scan, the health check, the weekly plan, the Friday review and the monthly renewals - as Claude Code scheduled tasks or cron lines on this computer. Nothing runs on a schedule until you do this.
+description: (advanced) Set up the daily, weekly and monthly runs on a schedule.
 argument-hint: [show|cron|task|write]
 ---
 Mode: $ARGUMENTS
