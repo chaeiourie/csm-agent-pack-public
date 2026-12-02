@@ -146,7 +146,8 @@ def not_assessed_lines(queue):
 def where_lines(day):
     items = (("Board", "site/board.html"), ("Weekly page", "site/weekly.html"), ("Digest", f"outbox/slack/{day}/digest.md"),
              ("Drafts folder", f"drafts/{day}"), ("Decks folder", f"decks/{day}"), ("Risk register", f"state/risk_register/{day}.json"))
-    return [f"{k}: {_abs(rel)}" for k, rel in items if _exists(rel)]
+    # a file:// link the CSM can click (the path is shown in the link text too)
+    return [f"{k}: [{rel}](file://{_abs(rel)})" for k, rel in items if _exists(rel)]
 
 def build(day=None):
     """[(heading, [lines], empty_text)], in the order of the morning. Pure reading."""

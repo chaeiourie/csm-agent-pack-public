@@ -92,7 +92,7 @@ def cheapest(points, gap, skip=()):
 
 def say_move(m, lab, cfg, tn, have_risk, have_exp, have_cust=False, still=0):
     to = lab[m["to"]]
-    tail = (f" That is what the status rules count; it does not make the {still} other open sign(s) listed above go away." if still else "")
+    tail = (f" That is what the status rules count; it does not make the {plain.plural(still, 'other open sign')} listed above go away." if still else "")
     if m["what"] == "risk_up":
         c = cheapest({t: v["points"] for t, v in cfg["risk"]["triggers"].items()}, m["gap"], skip=have_risk)
         ex = f" For example, one new {c[1]} ({tn.get(c[1], c[1])}, {c[0]} points at full weight) would cross it." if c else " No single risk signal is worth that much; it would take more than one."
@@ -196,13 +196,13 @@ def not_counted(aid, v, other, cfg):
     """What the status rules do not look at, said plainly, so a Green or a short list of changes is never read as 'nothing else to worry about'. Every figure is copied from the run's files."""
     m = load_json(f"data/metrics/{aid}.json", {}) or {}; V = vocab()
     out = ["What the status does not count (it is decided by the risk band, an open P1 ticket, a high-severity adoption signal and expansion evidence only):"]
-    if other: out.append(f"  - {len(other)} open sign(s) that are listed above as 'Other open signals': they are on record and in the action queue, and none moves the status by itself.")
+    if other: out.append(f"  - {plain.plural(len(other), 'open sign')} listed above as 'Other open signals': they are on record and in the action queue, and none moves the status by itself.")
     d, dw = v.get("direction") or "not assessed", v.get("direction_why") or ""
     if d in ("worsening", "mixed"): out.append(f"  - the trend is {d} ({dw}): a trend sits beside the status and never moves it.")
     dr = m.get("days_to_renewal")
-    if isinstance(dr, (int, float)) and 0 <= dr <= cfg["risk"].get("renewal_window_days", 120): out.append(f"  - the renewal is in {plain.days(dr)} (data/metrics/{aid}.json): the date alone does not move the status; it counts only through a renewal risk signal when one is open.")
+    if isinstance(dr, (int, float)) and 0 <= dr <= cfg["risk"].get("renewal_window_days", 120): out.append(f"  - the renewal is {plain.when_days(dr)} (data/metrics/{aid}.json): the date alone does not move the status; it counts only through a renewal risk signal when one is open.")
     nonp1 = (m.get("tickets_open") or 0) - (m.get("p1_open") or 0)
-    if nonp1 > 0 and sw.open_known_for(aid): out.append(f"  - {nonp1} open ticket(s) that are not P1 (high priority is not P1): only P1 tickets count towards the status.")
+    if nonp1 > 0 and sw.open_known_for(aid): out.append(f"  - {plain.plural(nonp1, 'open ticket')} {'that is' if nonp1 == 1 else 'that are'} not P1 (high priority is not P1): only P1 tickets count towards the status.")
     touch, lim = m.get("days_since_last_touch"), cfg["risk"].get("no_contact_days_white_glove")
     if v.get("segment") == "scale" and isinstance(touch, (int, float)) and isinstance(lim, (int, float)) and touch >= lim:
         out.append(f"  - no contact for {plain.days(touch)} (data/metrics/{aid}.json): silence is not a scale-account trigger (rule R-05 applies to white-glove accounts), so this account stays as it is; look at it yourself if it matters.")
