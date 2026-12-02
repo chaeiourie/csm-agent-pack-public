@@ -298,6 +298,7 @@ def build(out=None):
             .replace("__OPTS__", opts).replace("__ROPTS__", ropts).replace("__NOTES__", (f'<ul class="notes">{notes}</ul>' if notes else "") + dc_html)
             .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if fictional else ('<span class="chip">Your list, demo set-up: wording, thresholds and competitors are the demo\'s until /setup</span>' if (company() or {}).get("profile") == "quick_start" else ""))
             .replace("__DATA__", json.dumps(data).replace("</", "<\\/")))
+    import run_status; page = page.replace("<body>", "<body>" + run_status.banner_html(day), 1)      # WI-03: a failure, staleness or stop leads the board
     jp = ROOT / f"state/board/{day}.json"; jp.parent.mkdir(parents=True, exist_ok=True); jp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     dest = ROOT / (out or "site/board.html"); dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(page, encoding="utf-8")
     return dest, day, len(accs), prev, since, week

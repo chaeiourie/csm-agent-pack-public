@@ -5,7 +5,8 @@ Usage: python3 scripts/today.py [--no-write]
 
 It gathers what other scripts already produced (the digest's actions, the status, the drafts and their checks, held messages, the renewal
 risk register, wins, possible injected instructions, what could not be assessed, and whether the run finished) and puts them in one order:
-  1. Stop-the-line (kill switch, send pause, a run that did not finish, no output for today)
+  1. Stop-the-line (kill switch, send pause, then scripts/run_status.py: a failed or interrupted ingest, an incomplete analyst review, a stopped
+     scribe, the last unfinished run whatever its date (in progress or stopped), a missed working day, a stale brief; then no output for today)
   2. Accounts that need you (every Red and Yellow account with its top reason, worsening first, then risk band moves)
   2b. Renewals in the next 30, 60 and 90 days, whatever the status, each with its open action or "no action" (scripts/renewals_ahead.py)
   3. The actions in today's digest, in rank order
@@ -31,13 +32,11 @@ def stop_lines(day, queue, health):
     if _exists("state/SEND_PAUSE"):
         why = (ROOT / "state/SEND_PAUSE").read_text(encoding="utf-8").strip().splitlines()
         out.append("Sending is paused (state/SEND_PAUSE)" + (f": {why[0]}" if why else "") + ". A person clears it.")
+    import run_status      # WI-03: a failed or interrupted ingest, an incomplete analyst review, a stopped scribe, the last unfinished run
+    out += run_status.lead_lines(day)      # whatever its date, a missed working day and a stale brief, before anything else
     try:
         import run_tracker
-        run = run_tracker.find(day)
-        if run:
-            line = run_tracker.summary_line(run)
-            if run_tracker.next_step(run): out.append(line + f" Resume it: python3 scripts/run_tracker.py start {run['mode']}")
-        else: out.append(f"No tracked run was opened for {day}, so there is nothing to say about whether the last run finished (python3 scripts/run_tracker.py start daily opens one).")
+        if not run_tracker.find(day): out.append(f"No tracked run was opened for {day}, so there is nothing to say about whether today's run finished (python3 scripts/run_tracker.py start daily opens one).")
     except Exception as ex: out.append(f"The run tracker could not be read ({type(ex).__name__}).")
     if not queue: out.append(f"No ranked actions were found: nothing has been run yet, or the run did not reach ranking. Run /scan.")
     elif queue.get("date") != day: out.append(f"The newest ranked actions are from {queue.get('date')}, not {day}: today's run has not reached ranking. What follows is that older output.")

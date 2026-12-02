@@ -358,6 +358,14 @@ def run_score(only=None):
     final_path = ROOT / f"signals/risk/{day}.jsonl"
     if not final_path.is_file(): sys.exit(f"STOP: {final_path.relative_to(ROOT)} does not exist. The risk-sentinel writes it from the candidates file first.")
     todays = [s for s in read_jsonl(final_path) if s["trigger_id"] != "R-BAND"]
+    import presettle      # WI-03: a candidate no analyst decided (a missing batch) is scored at the script's own reading, never dropped
+    carried = [{**{k: v for k, v in c.items() if k not in ("decision", "tier")}, "status": "confirmed", "carried_undecided": True,
+                **({"context_class": c["context_class_hint"]} if c.get("context_class_hint") else {})} for c in presettle.undecided("risk", day)]
+    if carried:
+        print(f"WARNING: risk review incomplete: {len(carried)} rows. No analyst decided {len(carried)} candidate row(s) (a missing batch); they are scored at the script's own "
+              f"reading, never dropped, until the batch is written and python3 scripts/presettle.py merge risk runs again: "
+              + ", ".join(sorted({c['account_name'] for c in carried})))
+    written = list(todays); todays = todays + carried      # carried rows are scored, never written into the reviewed day file
     keys = {s.get("dedupe_key") for s in todays}
     earlier = []
     for p in sorted((ROOT / "signals/risk").glob("*.jsonl")):
@@ -392,9 +400,9 @@ def run_score(only=None):
                           "evidence": [{"source": "compute_risk", "record_id": aid, "date": day, "quote": first_words(f"score {score}; {desc}", 40)}],
                           "confidence": 1.0, "uncertainty": "First scored run; no earlier band to confirm against." if initial else "", "status": "confirmed",
                           "band": band, "previous_band": old, "score": score, "related": [i for p in parts for i in p["signals"]]})
-    write_jsonl(final_path, todays + bands)
+    write_jsonl(final_path, written + bands)
     (ROOT / "state/risk").mkdir(parents=True, exist_ok=True)
-    (ROOT / f"state/risk/{day}.json").write_text(json.dumps({"date": day, "accounts": result}, indent=1) + "\n", encoding="utf-8")
+    (ROOT / f"state/risk/{day}.json").write_text(json.dumps({"date": day, "accounts": result, **({"incomplete": {"undecided": len(carried), "carried": [c["signal_id"] for c in carried]}} if carried else {})}, indent=1) + "\n", encoding="utf-8")
     hist_path.write_text(json.dumps(hist, indent=1) + "\n", encoding="utf-8")
     for aid, r in result.items():
         if only and aid != only: continue

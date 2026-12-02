@@ -473,5 +473,19 @@ def main():
     print(f"digest -> outbox/slack/{day}/digest.md; plan -> state/scribe_plan/{day}.json")
     return 0
 
+def _record_status():
+    """state/run_status/scribe.json (WI-03): finished, or stopped and why. A --dry or --plan run records nothing."""
+    import run_status
+    if "--dry" in sys.argv or "--plan" in sys.argv: return main()
+    try: rc = main()
+    except SystemExit as e:
+        if e.code not in (0, None): run_status.write("scribe", status="stopped", exit_code=1, why=str(e.code).splitlines()[0][:400])
+        raise
+    except BaseException as e:
+        run_status.write("scribe", status="stopped", exit_code=1, why=f"it crashed ({type(e).__name__}: {e})"[:400]); raise
+    if rc == 2: run_status.write("scribe", status="stopped", exit_code=2, why="FLOOD: more system-of-record writes than the limit, so nothing was written to your systems (digest only); python3 scripts/scribe.py --plan says what limit a first run needs")
+    else: run_status.write("scribe", status="finished" if rc == 0 else "stopped", exit_code=rc)
+    return rc
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(_record_status())

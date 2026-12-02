@@ -243,7 +243,8 @@ def render(d):
     ck = d["could_not_check"]
     gap = "<ul>" + "".join(f"<li>{e(l)}</li>" for l in ck["lines"] + [f"Not run: {x}" for x in ck["not_assessed"]]) + f'</ul><p class="muted">Full list: {e(ck["full_list"])}</p>'
     return (PAGE.replace("__DAY__", e(d["date"])).replace("__ORDER__", order_html).replace("__RENEWALS__", ren_html).replace("__BRIEF__", brief_html).replace("__FYI__", fyi_section).replace("__FYITITLE__", e(b.get("fyi_title") or battlecard.FYI_TITLE)).replace("__REST__", rest).replace("__GAP__", gap).replace("__DELIVERY__", deliver.strip_html(d["date"]))
-            .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if d["fictional"] else ""))
+            .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if d["fictional"] else "")
+            .replace("<body><main>", "<body><main>" + __import__("run_status").banner_html(d["date"]), 1))      # WI-03: a failure, staleness or stop leads the page
 
 PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

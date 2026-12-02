@@ -7,6 +7,8 @@ Prints a short plain block the CSM can click or paste from: the weekly page, the
 customer drafts, internal notes and prep sheets, and how many passed the evidence check), decks, and what was parked or rehearsed.
 It also writes the same facts to state/delivery/<date>.json for a later front end. Only what was made is listed (nothing says "not produced").
 It prints counts and paths only: never an account name, a figure or a line of a draft. It sends and writes nothing outward.
+"Your week is ready" is said only when today's tracked run reached this step with every earlier step settled and nothing failed, went stale
+or stopped (scripts/run_status.py). Otherwise the block opens with "Not ready yet" and the reasons, then lists what is there so far (WI-03).
 """
 import html, json, sys
 from pathlib import Path
@@ -71,6 +73,26 @@ def sent_words():
     cfg = company() or {}
     return "nothing was sent" if cfg.get("profile") == "dummy" else "sending follows config/permissions.json; see the digest"
 
+def not_ready(day):
+    """Why this run's output is not a finished week, in plain lines; empty when it is. A fresh copy, a quick start or first board (no tracked
+    run), a run that has not reached its last step, a failed or interrupted ingest, a missing analyst batch, a stopped scribe, stale data,
+    a stale brief and an older run that never finished each stop "Your week is ready"."""
+    from common import nothing_ingested
+    import run_status, run_tracker
+    out = []
+    if nothing_ingested(): out.append("Nothing has been ingested yet: no account has been read.")
+    out += run_status.lead_lines(day, runs=False)
+    run = run_tracker.find(day)
+    if not run:
+        out.append(f"No tracked run for {day}: the analysts, drafts and checks are not known to have run (a first board or a quick start is not a reviewed week).")
+    else:
+        last = run_tracker._ids(run["mode"])[-1]; b = run_tracker.blocking(run, last)
+        if b: out.append(f"The {run['mode']} run of {day} has not finished: it is at '{b}' ({run_tracker._label(run['mode'], b)}).")
+    out += [l for l in run_tracker.unfinished_lines(day) if not l.startswith(f"The {(run or {}).get('mode')} run of {day} ")] + run_tracker.missed_day_lines(day)
+    h = load_json(f"state/health/{day}.json")
+    if h is None and not nothing_ingested(): out.append(f"No account status was worked out for {day} (python3 scripts/health_status.py): what is listed may be older.")
+    return list(dict.fromkeys(out))
+
 def collect(day):
     c = counts(day); d = ROOT / f"drafts/{day}"; dk = ROOT / f"decks/{day}"
     made = lambda ok, v: v if ok else None
@@ -78,7 +100,7 @@ def collect(day):
             "weekly_page": _file("site/weekly.html"), "board": _file("site/board.html"), "digest": _file(f"outbox/slack/{day}/digest.md"),
             "drafts_folder": made(d.is_dir() and any(d.glob("*.md")), str(d)), "decks_folder": made(c["decks"], str(dk)),
             "outbox_folder": made(c["messages_parked"], _p(f"outbox/email/{day}")), "shadow_file": _file(f"state/shadow/{day}.jsonl"),
-            "sent_note": sent_words(), "not_produced": NONE}
+            "sent_note": sent_words(), "not_produced": NONE, "not_ready": not_ready(day)}
 
 def lines(d):
     """Only what this run produced, with absolute paths; nothing lists a thing that does not exist. The weekly page is listed when site/weekly.html exists."""
@@ -95,7 +117,10 @@ def lines(d):
     if d["outbox_folder"] or d["shadow_file"]:
         out.append(f"  Parked:       {parked_words(c, d['fictional'])}")
         out.append("                " + "; ".join(x for x in (f"outbox {d['outbox_folder']}" if d["outbox_folder"] else "", f"rehearsal {d['shadow_file']}" if d["shadow_file"] else "") if x))
-    if not out: return [f"Nothing produced yet for run date {d['date']}. The weekly page, board and digest are made by python3 scripts/weekly_page.py, scripts/build_board.py and scripts/scribe.py."]
+    why = d.get("not_ready") or []
+    head = [f"Not ready yet (run date {d['date']}): {why[0]}"] + [f"  Also: {w}" for w in why[1:]] if why else []
+    if not out: return head + [f"Nothing produced yet for run date {d['date']}. The weekly page, board and digest are made by python3 scripts/weekly_page.py, scripts/build_board.py and scripts/scribe.py."]
+    if why: return head + ["What is there so far (not a finished week):"] + out
     return [f"Your week is ready (run date {d['date']})"] + out
 
 def strip_html(day):
