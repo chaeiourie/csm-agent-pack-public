@@ -7,7 +7,7 @@ description: The deck JSON spec, the rules the renderer enforces, and worked exa
 
 A deck is two to four slides that let the customer see, weigh or show something an email cannot carry. Decide whether one helps before reading further; most actions need none.
 
-1. Write `decks/<today>/<account_id>-<slug>.deck.json`. Example (invented customer and figures; use only the fact sheet's):
+1. Write `decks/<today>/<account_id>-<slug>.deck.json`, the path `python3 scripts/draft_name.py <action_id> --deck` prints (never a name of your own; WI-14). Example (invented customer and figures; use only the fact sheet's):
 ```json
 {
   "account_id": "ACC-0003",

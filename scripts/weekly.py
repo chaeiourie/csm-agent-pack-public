@@ -256,6 +256,8 @@ def build_inbox(src):
     if tl: write(WORK / "gainsight/timeline.csv", ["company_gsid", "type", "date", "subject", "notes"], tl)
     if tl and not gs: write(WORK / "gainsight/company.csv", ["account_id", "gsid"], [{"account_id": i, "gsid": i} for i in ids])
     brief_src = ROOT / load_json("config/adapters.json")["inbox"] / "brief/week.json"
+    if not brief_src.is_file():      # fetch this week's brief now, so the first run matches it (brief UAT F-23: no second run needed)
+        subprocess.run([sys.executable, str(ROOT / "scripts/fetch_brief.py")], cwd=ROOT, capture_output=True, text=True)
     if brief_src.is_file(): (WORK / "brief").mkdir(); shutil.copyfile(brief_src, WORK / "brief/week.json")
     unmapped = [h for h in heads if h not in mapped]
     (ROOT / "state").mkdir(exist_ok=True); (ROOT / "state/unmapped_headers.json").write_text(json.dumps({src.name: unmapped} if unmapped else {}, indent=1) + "\n", encoding="utf-8")

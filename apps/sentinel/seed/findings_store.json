@@ -9,8 +9,8 @@
     "published": "2026-11-03T09:00:00+00:00",
     "role": "competitor",
     "pillar": "field_ops",
-    "score": 60,
-    "level": "high",
+    "score": 75,
+    "level": "critical",
     "tests": [
      "replace"
     ],
@@ -71,8 +71,8 @@
     "published": "2026-10-30T09:00:00+00:00",
     "role": "competitor",
     "pillar": "bookings",
-    "score": 60,
-    "level": "high",
+    "score": 75,
+    "level": "critical",
     "tests": [
      "replace"
     ],
@@ -85,7 +85,7 @@
     "published": "2026-11-02T09:00:00+00:00",
     "role": "competitor",
     "pillar": "assurance",
-    "score": 72,
+    "score": 84,
     "level": "critical",
     "tests": [
      "replace",
@@ -100,8 +100,8 @@
     "published": "2026-11-04T09:00:00+00:00",
     "role": "self",
     "pillar": null,
-    "score": 30,
-    "level": "medium",
+    "score": 45,
+    "level": "high",
     "tests": [
      "grow"
     ],

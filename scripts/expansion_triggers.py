@@ -96,8 +96,10 @@ def evaluate(a, m, status, cfg, now, cl, hits, week):
     for bm in brief_match.matches(a, cfg, week) if week else []:
         if bm["trigger_id"] == "E-06" and usable(status, "E-06"): grow.setdefault(bm["vendor"], []).append(bm)
     for vendor, bms in grow.items():
-        add("E-06", "low", f"This week's brief has {len(bms)} growth item(s) on {vendor}, which the account lists (matched by {bms[0]['matched_on']}).",
-            [{"source": "brief", "record_id": bm["card"]["id"], "date": bm.get("published") or day, "quote": first_words(bm["card"]["title"], 40)} for bm in bms[:3]], None,
+        touched = sorted({m for bm in bms for m in bm["card"].get("modules") or []} & owned) if owned is not None else []
+        add("E-06", "low", f"This week's brief has {len(bms)} growth item(s) from {vendor} that touch " + (f"{', '.join(touched)}, which the account owns." if touched else "a product the account owns."),
+            [{"source": "brief", "record_id": bm["card"]["id"], "date": bm.get("published") or day, "quote": first_words(bm["card"]["title"], 40)} for bm in bms[:3]], None, ["brief_relevance"],
+            uncertainty="A brief item is news about the market, not something this customer said or did. Check the item touches what they use.",
             brief_card=bms[0]["card"]["id"], brief_cards=[bm["card"]["id"] for bm in bms], vendor=vendor)
     if usable(status, "E-07") and owned is not None:
         addons = sorted(owned & set(cfg["products"]["addons"])); offer = (a.get("gainsight") or {}).get("offer")
@@ -124,7 +126,7 @@ def gate_reasons(aid, m, risk, adoption, ex, acct=None, rk=None):
     high = sorted({s["trigger_id"] for s in adoption if s["account_id"] == aid and s["severity"] == "high" and s.get("status") != "dismissed"})
     if g["open_high_adoption"] and high: why.append(f"open high-severity adoption signal(s) {', '.join(high)}")
     if g.get(RENEWAL_GATE) and acct is not None and rk is not None and renewal_inside_no_motion(acct, m, {"risk": rk}):
-        why.append(f"{RENEWAL_REASON}: renewal in {m['days_to_renewal']} days with no renewal opportunity (play renewal-t120, inside 90 days)")
+        why.append(f"{RENEWAL_REASON}: renewal {'today' if m['days_to_renewal'] == 0 else 'in ' + str(m['days_to_renewal']) + ' days'} with no renewal opportunity (play renewal-t120, inside 90 days)")
     return why
 
 def main():
