@@ -59,7 +59,7 @@ for c in ("init", "update"):
     t = (ROOT / f"plugin/commands/{c}.md").read_text(encoding="utf-8")
     at = front(t).get("allowed-tools", "")
     check(f"plugin /{c} declares allowed-tools", at.startswith("Bash("), at)
-    check(f"plugin /{c} allows the plugin_install.py {c} call it makes", f'plugin_install.py* {c} --into "$PWD")' in at, at)
+    check(f"plugin /{c} allows the plugin_install.py {c} call it makes", f'plugin_install.py" {c} --into "$PWD")' in at, at)
 check("plugin /update allows no --guards form (the CSM must say yes first)", "--guards" not in front((ROOT / "plugin/commands/update.md").read_text(encoding="utf-8")).get("allowed-tools", ""))
 for c in ("init", "update"):
     at = front((ROOT / f"plugin/commands/{c}.md").read_text(encoding="utf-8")).get("allowed-tools", "")
