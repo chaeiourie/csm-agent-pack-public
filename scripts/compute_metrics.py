@@ -301,8 +301,19 @@ def metrics_for(a, cfg, now, export_end=None, seat_end=None):
     m["not_available"] = na
     return m
 
+def renewal_check(out, names):
+    """WI-04 data check: every renewal date that needs the AE's confirmation (an anniversary, an unplaceable date, or a term conflict). Lines."""
+    rows = []
+    for f in sorted(out.glob("*.json")):
+        m = json.loads(f.read_text(encoding="utf-8"))
+        if m.get("renewal_note"): rows.append(f"  {names.get(f.stem, f.stem)}: {m.get('renewal_kind')}: {m['renewal_note']}")
+    return ([f"renewal date check: {len(rows)} account(s) to confirm with the AE"] + rows) if rows else ["renewal date check: every renewal date on record fits the contract dates"]
+
 def main():
     acc_dir, out = arg("--accounts", "data/accounts"), arg("--out", "data/metrics")
+    if "--renewal-check" in sys.argv:      # read-only: the stored metrics, nothing recomputed
+        names = {f.stem: (json.loads(f.read_text(encoding="utf-8")).get("name") or f.stem) for f in acc_dir.glob("*.json")}
+        print("\n".join(renewal_check(out, names))); return
     cfg, now = company(), today()
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.json"): old.unlink()
@@ -318,11 +329,8 @@ def main():
         m = metrics_for(recs[f], cfg, now, export_end, seat_end)
         (out / f.name).write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
     print(f"metrics for {len(files)} accounts as of {now} -> {out}")
-    notes = [(recs[f].get("name") or f.stem, json.loads((out / f.name).read_text(encoding="utf-8"))) for f in files]
-    notes = [(n, m) for n, m in notes if m.get("renewal_note")]
-    if notes:      # WI-04: every renewal date that needs the AE's confirmation is listed, never relabelled silently
-        print(f"renewal date check: {len(notes)} account(s) to confirm with the AE")
-        for n, m in notes: print(f"  {n}: {m['renewal_kind']}: {m['renewal_note']}")
+    lines = renewal_check(out, {f.stem: recs[f].get("name") or f.stem for f in files})
+    if len(lines) > 1: print("\n".join(lines))      # WI-04: listed on every run, never relabelled silently
 
 if __name__ == "__main__":
     main()

@@ -28,7 +28,7 @@ def facts(prefix): return {f["kind"]: f["text"] for f in draft_lib.fact_sheet(ai
 
 m = met("Meridian Quay"); t = plain.renewal_text(plain.renewal(aid("Meridian Quay"))); f = facts("Meridian Quay")
 check("Meridian: the open Renewal opportunity makes 22 Mar 2027 the renewal", m["renewal_kind"] == "renewal" and m["is_final_term_year"] is True, str(m.get("renewal_kind")))
-check("Meridian: every surface says it renews on 22 March 2027", t.startswith("Renews 22 March 2027, in 128 days") and f["renewal"].startswith("Renewal date: 22 March 2027"), t + " | " + f["renewal"])
+check("Meridian: every surface says it renews on 22 March 2027", t.startswith("Renews 22 March 2027, in 128 days") and f["renewal"] == t, t + " | " + f["renewal"])
 check("Meridian: nothing calls it an anniversary or 'not a renewal'", "anniversary" not in t.lower() and "not a renewal" not in " ".join(f.values()) and "not the end of the term" not in " ".join(f.values()), str(f))
 check("Meridian: the term conflict is named for the AE", "confirm the term with the AE" in t and "renewal_check" in f and "2028-10-26" in f["renewal_check"], str(f))
 
@@ -38,7 +38,7 @@ check("Southern Cross: the anniversary 14 days out is shown beside it", "contrac
 
 m = met("Lantern Hill"); t = plain.renewal_text(plain.renewal(aid("Lantern Hill"))); f = facts("Lantern Hill")
 check("Lantern Hill (S27): a proven anniversary is labelled so, with the end of the term", m["renewal_kind"] == "anniversary" and m["term_end"] == "2029-02-02", str(m.get("renewal_kind")))
-check("Lantern Hill: the surface and the fact sheet both say anniversary and ask the AE", t.startswith("Contract anniversary 2 February 2027") and "confirm with the AE" in t and f["renewal"].startswith("Contract anniversary"), t + " | " + f["renewal"])
+check("Lantern Hill: the surface and the fact sheet both say anniversary and ask the AE", t.startswith("Contract anniversary 2 February 2027") and "confirm with the AE" in t and f["renewal"] == t, t + " | " + f["renewal"])
 
 cfg = __import__("common").company(); now = date(2026, 11, 14)
 def kind(acc):
@@ -53,6 +53,8 @@ k = kind({"contract_start": "2025-01-15", "renewal": {"date": "2026-01-15", "ter
 check("a 12-month term is a renewal", k["renewal_kind"] == "renewal")
 check("add_months keeps the month's last day", CM.add_months(date(2024, 1, 31), 1) == date(2024, 2, 29))
 sw = draft_lib.fact_sheet(aid("Mangrove Fibre"), "2026-11-14")["facts"]
+r = subprocess.run([sys.executable, "scripts/compute_metrics.py", "--renewal-check"], cwd=ROOT, capture_output=True, text=True)
+check("compute_metrics.py --renewal-check lists the dates to confirm from data/metrics, without recomputing", r.returncode == 0 and "Lantern Hill" in r.stdout and "Meridian Quay" in r.stdout and "metrics for" not in r.stdout, r.stdout + r.stderr)
 check("a single-year contract prints '12-month term'", any(f["kind"] == "renewal_term" and "12-month term" in f["text"] for f in sw))
 
 print(f"\n{len(fails)} failed" if fails else "\nall passed")

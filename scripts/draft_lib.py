@@ -352,9 +352,8 @@ def fact_sheet(aid, day=None):
             d = m[key]
             add(f"The {label} " + (f"expired on {fmt_date(g[field])} ({abs(d)} days ago)" if d < 0 else f"expires on {fmt_date(g[field])} (in {d} days)"), f"data/accounts/{aid}.json gainsight.{field}", expiry_field=field)
     if (a.get("renewal") or {}).get("date"):
-        kind = m.get("renewal_kind") or {True: "renewal", False: "anniversary", None: "unsure"}[m.get("is_final_term_year")]
-        label = {"renewal": "Renewal date", "anniversary": "Contract anniversary (not the end of the term; confirm with the AE)", "unsure": "Renewal or contract anniversary (confirm with the AE)"}[kind]
-        add(f"{label}: {fmt_date(a['renewal']['date'])} " + (f"(in {m.get('days_to_renewal')} days)" if (m.get('days_to_renewal') or 0) >= 0 else f"(passed {-m['days_to_renewal']} days ago: confirm the renewal closed and update the CRM)"), f"data/accounts/{aid}.json renewal",
+        import plain      # WI-04: the fact sheet carries the same renewal sentence as every other surface (plain imports draft_lib, so imported here)
+        add(plain.renewal_text(plain.renewal(aid)), f"data/accounts/{aid}.json renewal; data/metrics/{aid}.json renewal_kind",
             safe=False, why="renewal timing is a commercial topic: for the CSM's preparation, not for an automatic message", kind="renewal")
     rk_ = cfg.get("risk") or {}; dtr_ = m.get("days_to_renewal")
     confirmed_none, unknown = renewal_inside_no_motion(a, m, cfg), renewal_motion_unknown(a, m, cfg)

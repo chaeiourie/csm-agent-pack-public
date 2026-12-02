@@ -145,9 +145,9 @@ from case_lib import by_name, fact, fid
 mang = by_name("Mangrove Fibre Installs"); msheet = draft_lib.fact_sheet(mang["account_id"], "2026-11-14"); coral = by_name("Coral Shelf Marine")
 nd = tmp / "internal" / "2026-11-14"; nd.mkdir(parents=True)
 (nd / f"{mang['account_id']}.facts.json").write_text(json.dumps(msheet, indent=1) + "\n", encoding="utf-8")
-used = [fid(msheet, "Account name"), fid(msheet, "Account executive"), fid(msheet, "Renewal date"), fid(msheet, "[R-01"), fid(msheet, "[R-07")]
+used = [fid(msheet, "Account name"), fid(msheet, "Account executive"), fid(msheet, "Renews"), fid(msheet, "[R-01"), fid(msheet, "[R-07")]
 NOTE = ("Dana, a heads-up on Mangrove Fibre Installs.\n\nWhat happened: on a call on 2026-11-10 (call-9105) the champion said \"This outage is the third this quarter\" and that her director asks about Wrenchly. "
-        "A P1 ticket, 48083, has been open since 2026-11-05.\n\nWhy it matters now: " + fact(msheet, "Renewal date")["text"].replace("Renewal date", "the renewal date is").replace(" (in ", ", ").replace(" days)", " days away.") +
+        "A P1 ticket, 48083, has been open since 2026-11-05.\n\nWhy it matters now: " + fact(msheet, "Renews")["text"].replace("Renews", "the renewal date is").replace(", in ", ", ") + " away." +
         "\n\nAsk: please find time to talk this through before I contact the customer, and say who should own the P1 with support.\n\nBy when: today; the playbook says to tell the AE the same day.")
 STEPS = "Your next steps\n- [ ] Add a timeline entry (internal) for the competitive risk.\n- [ ] Open the CTA 'Competitive risk', owner you, due in 3 days.\n- [ ] Tell the AE today.\n- [ ] Ask the discovery question and listen before defending."
 def inote(name, note=NOTE, steps=STEPS, facts=used, drop=(), **over):
