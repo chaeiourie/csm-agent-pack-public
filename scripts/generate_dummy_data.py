@@ -13,6 +13,13 @@ and data/dummy/SCENARIOS.json, the answer key: which account was seeded with
 which situation and which trigger it should (or should not) fire.
 
 Deterministic: the same seed gives the same files.
+
+A bigger book, for testing at volume (the 36 seeded accounts and their scenarios stay; the rest are invented, mostly scale):
+  python3 scripts/generate_dummy_data.py --accounts 300 [--noise] [--out data/inbox_scale]
+    --accounts N  total accounts, at least 36. Writes ONLY the full export set to --out (default data/inbox_scale), never the demo's
+                  data/inbox, data/inbox_sparse or answer keys, so the committed demo is untouched. Then: python3 scripts/ingest.py data/inbox_scale
+    --noise       deterministic mess of the kind real exports carry: a few blank ARR cells, padded or upper-cased names, a "TBC" renewal date,
+                  duplicate contact rows and an extra unmapped column. No flags: the demo is written exactly as before.
 """
 import csv, json, random, shutil
 from datetime import date, timedelta
@@ -24,6 +31,8 @@ from common import require_demo
 require_demo("scripts/generate_dummy_data.py")      # before anything below can touch data/inbox, data/inbox_sparse or data/dummy
 TODAY = date(2026, 11, 14)
 R = random.Random(20261114)
+def _arg(name, default=None): return sys.argv[sys.argv.index(name) + 1] if name in sys.argv and sys.argv.index(name) + 1 < len(sys.argv) else default
+N_ACCOUNTS = int(_arg("--accounts", 0) or 0); NOISE = "--noise" in sys.argv; SCALED = bool(N_ACCOUNTS) or NOISE
 
 # name, industry, country, segment, employees. The demo spreads its customers over Asia-Pacific, Europe, the Americas and Africa and the Middle East;
 # Japan, South Korea, Sri Lanka and Thailand stay where they are because the channel scenarios below are tied to them.
@@ -65,6 +74,17 @@ COMPANIES = [
  ("Glasshouse Glazing","Glazing","United Arab Emirates","scale",70),
  ("Wombat Burrow Irrigation","Irrigation","Argentina","scale",130),
 ]
+if N_ACCOUNTS and N_ACCOUNTS < len(COMPANIES): sys.exit(f"STOP: --accounts must be at least {len(COMPANIES)}: the seeded accounts and their scenarios are always included.")
+if N_ACCOUNTS > len(COMPANIES):      # invented extras, from their own random stream so the seeded accounts are drawn exactly as before
+    _X = random.Random(777); _adj = ["Amber","Birch","Cedar","Dune","Ember","Fjord","Gale","Harbor","Ivory","Juniper","Kelp","Larch","Moss","Nimbus","Opal","Pine","Quarry","Reed","Sable","Thistle"]
+    _noun = ["Plumbing","Electrical","Heating","Roofing","Cleaning","Glazing","Landscapes","Pest Control","Lift Services","Gas Services","Drainage","Solar"]
+    _ctry = ["Australia","Canada","Germany","Ireland","Japan","Singapore","Spain","United States","United Kingdom","Norway","Mexico","India"]
+    _seen = {c[0] for c in COMPANIES}
+    while len(COMPANIES) < N_ACCOUNTS:
+        k = _X.randrange(12); n = f"{_X.choice(_adj)} {_noun[k]} {len(COMPANIES) + 1}"
+        if n in _seen: continue
+        _seen.add(n)
+        COMPANIES.append((n, _noun[k], _ctry[_X.randrange(12)], "white_glove" if _X.random() < .04 else "scale", _X.randrange(40, 600)))
 FIRST = ["Aiko","Ben","Chitra","Daniel","Eun-ji","Farah","Gavin","Hana","Imran","Jia","Kiri","Liam",
          "Mei","Nikhil","Olivia","Priya","Quentin","Rahul","Siti","Tom","Uma","Vikram","Wei","Yuki"]
 LAST = ["Tan","Nguyen","Sharma","Walker","Kim","Abdullah","Brown","Sato","Khan","Lim","Parata","O'Brien",
@@ -490,6 +510,36 @@ def write(base, rel, rows, drop=()):
     cols = [c for c in rows[0] if not c.startswith("_") and c not in drop]
     with p.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(rows)
+
+if SCALED:
+    # a larger or noisier book goes to its own folder: the demo's exports and answer keys are not touched
+    out = Path(_arg("--out", "data/inbox_scale")); out = (out if out.is_absolute() else ROOT / out).resolve()
+    _data = (ROOT / "data").resolve()
+    _demo = [(ROOT / x).resolve() for x in ("data/inbox", "data/inbox_sparse", "data/dummy")]
+    if out == _data or _data not in out.parents or any(out == x or x in out.parents for x in _demo):
+        sys.exit(f"STOP: --out must be a new folder under data/ (for example data/inbox_scale), never data/ itself, data/inbox, data/inbox_sparse or data/dummy: it is emptied first. Got {out}.")
+    shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
+    _N = random.Random(4242); accts_out = [dict(a) for a in accounts]; contacts_out = [dict(c) for a in accounts for c in a["_contacts"]]
+    if NOISE:
+        for a in accts_out:
+            a["Legacy_Code__c"] = ""
+        for a in accts_out[len(accts_out) // 12:]:       # the first few stay clean
+            r = _N.random()
+            if r < .04: a["ARR__c"] = ""
+            elif r < .09: a["Name"] = "  " + a["Name"].upper() + " "
+            elif r < .14: a["Contract_End_Date__c"] = "TBC"
+            elif r < .17: a["Legacy_Code__c"] = "LEG-" + a["Id"][-6:]
+        contacts_out += [dict(c) for c in contacts_out if _N.random() < .02]
+    write(out, "salesforce/accounts.csv", accts_out); write(out, "salesforce/contacts.csv", contacts_out)
+    for rel, rows in (("salesforce/subscriptions.csv", subs), ("salesforce/opportunities.csv", opps), ("gainsight/company.csv", gs_company), ("gainsight/ctas.csv", gs_ctas),
+                      ("gainsight/timeline.csv", gs_tl_rows), ("gainsight/success_plans.csv", gs_plans), ("telemetry/seat_counts.csv", telemetry),
+                      ("telemetry/feature_usage.csv", features), ("tickets/cases.csv", cases), ("transcripts/index.csv", calls)): write(out, rel, rows)
+    for cid, text in transcripts.items(): (out/"transcripts"/f"{cid}.txt").write_text(text + "\n", encoding="utf-8")
+    (out/"web").mkdir()
+    for aid, text in web.items(): (out/"web"/f"{aid}.md").write_text(text, encoding="utf-8")
+    (out/"brief").mkdir(); (out/"brief"/"week.json").write_text(json.dumps(BRIEF, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {len(accounts)} accounts{' with noise' if NOISE else ''} to {out} (the demo's data/inbox was not touched); ingest it with: python3 scripts/ingest.py {out}")
+    sys.exit(0)
 
 full, sparse, dummy = ROOT/"data/inbox", ROOT/"data/inbox_sparse", ROOT/"data/dummy"
 _keep = (dummy/"BRIEF_PACK.json").read_text(encoding="utf-8") if (dummy/"BRIEF_PACK.json").is_file() else None      # the brief pack's answer key is not this script's to delete

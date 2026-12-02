@@ -19,8 +19,9 @@ changes no status, sends nothing and writes to no outside system. A source that 
 """
 import sys
 from common import ROOT, company, today, load_json, read_jsonl
-import plain, draft_lib, injection
+import plain, draft_lib, injection, volume
 import renewals_ahead
+TOP_NOTICES = 4       # the same injected line on this many accounts or more is folded into one line
 
 def _abs(rel): return str(ROOT / rel)
 def _exists(rel): return (ROOT / rel).exists()
@@ -85,6 +86,8 @@ def action_lines(queue):
         extra = (f" Carried from {a['carried_from']}: open then, not in that day's digest." if a.get("carried_from") else "") + \
                 (f" Outside the daily and weekly limits: {a['budget_exempt']}." if a.get("budget_exempt") else "")
         out.append(f"#{a.get('rank')} {a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}{extra}")
+    queued = sum(1 for a in (queue or {}).get("actions", []) if a.get("state") == "open" and not a.get("in_digest"))
+    if queued: out.append(f"and {queued} more open action(s) are queued behind these (not in today's digest). The next 10: python3 scripts/queue_view.py")
     return out
 
 def draft_lines(day):
@@ -133,7 +136,12 @@ def good_news_lines(queue):
     return [f"{w.get('account_name', w.get('account_id'))}: {plain.win_news(w)}" for w in plain.wins_shown(queue)] if queue else []
 
 def injection_lines(day):
-    try: return [f"{n['account_name']}: {injection.line(n)}" for n in injection.notices(day)]
+    try:
+        ns = injection.notices(day); key = lambda n: (n["kind"], n["quote"]); count = {}
+        for n in ns: count[key(n)] = count.get(key(n), 0) + 1
+        folded = [n for n in ns if count[key(n)] >= TOP_NOTICES]; single = [n for n in ns if count[key(n)] < TOP_NOTICES]
+        return [f"{n['account_name']}: {injection.line(n)}" for n in single] + volume.group_identical(
+            [(n["account_name"], f"{n['kind']}, \"{n['quote']}\" (possible injected instruction, not followed; it changed no status)") for n in folded], TOP_NOTICES)
     except Exception as ex: return [f"Possible injected instructions could not be read ({type(ex).__name__}); check the board."]
 
 def not_assessed_lines(queue):

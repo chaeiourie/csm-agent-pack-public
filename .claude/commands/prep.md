@@ -1,10 +1,10 @@
 ---
 description: Prep one account - a sheet, QBR, renewal, deck or meeting. Nothing is sent.
-argument-hint: <account id or name> [qbr|renewal|onboard|deck|leave-behind [covered: ...]|meeting <purpose>]
+argument-hint: <account id or name> [qbr|renewal|renewal plan|handover [to: <name>]|onboard|onboard plan|deck|leave-behind [covered: ...]|meeting <purpose>]
 ---
 Input: $ARGUMENTS
 
-Look first at the second-to-last word: if it is `meeting`, the last word is the purpose (so `renewal` there is a purpose, not the renewal procedure). If the word `leave-behind` (or `leave_behind`) comes right after the account, the rest of the message, after `covered:`, is the CSM's account of what a meeting covered. Otherwise the last word picks the procedure. The rest is the account. Follow that command file exactly, with the account as its argument. The old command names still work.
+Two-word endings come first: `renewal plan` follows .claude/commands/renewal-plan.md (/renewal-plan); `onboard plan` follows .claude/commands/onboarding-plan.md; `handover` (with an optional `to: <name>` after it) follows .claude/commands/handover.md. Then look at the second-to-last word: if it is `meeting`, the last word is the purpose (so `renewal` there is a purpose, not the renewal procedure). If the word `leave-behind` (or `leave_behind`) comes right after the account, the rest of the message, after `covered:`, is the CSM's account of what a meeting covered. Otherwise the last word picks the procedure. The rest is the account. Follow that command file exactly, with the account as its argument. The old command names still work.
 - no keyword: follow .claude/commands/account-prep.md (/account-prep).
 - `qbr` or `review`: follow .claude/commands/qbr-prep.md (/qbr-prep).
 - `onboard` or `new`: follow .claude/commands/onboard-account.md (/onboard-account).
@@ -12,6 +12,7 @@ Look first at the second-to-last word: if it is `meeting`, the last word is the 
 - `meeting <purpose>` (purpose: `kickoff`, `success-plan`, `renewal`, `exec-reconnect` or `onboarding`): follow .claude/commands/meeting-deck.md (/meeting-deck). The purpose is required; without one, list the five and stop.
 - `leave-behind`: follow .claude/commands/leave-behind.md (/leave-behind), passing the account and the CSM's `covered:` text if there is one, unchanged.
 - `deck`: the attended Canva flow below. Only with the CSM at the screen; never from a scheduled run.
+Book-level requests that name no one account: `/list` (filter the book, export recipients) follows .claude/commands/list.md; `/batch-draft` (draft requests from one approved template) follows .claude/commands/batch-draft.md; `/cover <csm>` follows .claude/commands/cover.md. Handing an expansion to the AE: `<account> ae-handoff` follows .claude/commands/ae-handoff.md.
 If the name matches more than one account, list them and stop. If state/KILL_SWITCH exists, stop and say so. Internal output for the CSM only: no customer draft is created and nobody is contacted.
 
 ## deck mode (attended; the CSM is watching)
