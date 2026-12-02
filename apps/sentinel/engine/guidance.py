@@ -48,14 +48,47 @@ def change_phrase(m, tests) -> str:
     return "change how a customer's tools fit together"
 
 
-def item_guidance(m, vendor: str, title: str, tests=None, products=None, pillar: str = "") -> dict:
-    """The four guidance fields as plain generic text. Always complete."""
+INTERNAL = "Internal context only: never raise this with a customer."
+CLAIM_NOTE = "the vendor's own claim, not verified"
+
+
+def regulated(m) -> bool:
+    """brief.regulated (set-up's regulated-market answer): talk tracks and customer questions never quote a competitor's headline."""
+    return bool((m.get("brief") or {}).get("regulated"))
+
+
+def by_whom(vendor: str, reported_by: str | None) -> str:
+    """'announced by Acme' for the vendor's own post; 'reported by Trade Weekly' when a publication reported it (never credited to the vendor)."""
+    rb = (reported_by or "").strip()
+    return f"announced by {vendor}" if not rb or rb == vendor else f"reported by {rb}"
+
+
+def heard(vendor: str, reported_by: str | None) -> str:
+    rb = (reported_by or "").strip()
+    return f"{vendor} announced" if not rb or rb == vendor else f"{rb} reported"
+
+
+def item_guidance(m, vendor: str, title: str, tests=None, products=None, pillar: str = "", reported_by: str | None = None,
+                  claims=None, cls: str | None = None) -> dict:
+    """The four guidance fields as plain generic text. Always complete.
+    cls "incident" (a vendor's own breach, outage, regulator action): internal context, no talk track and no customer question.
+    claims (compliance or certification words): the headline is never quoted to a customer, and the claim is labelled unverified."""
     co = mk.company(m)
     v = (vendor or "the vendor").strip()
     t = clip(title or "its latest announcement")
     a = area(m, products, pillar)
     c = change_phrase(m, tests)
     own = v == co
+    src = f"{v}: \"{t}\" ({by_whom(v, reported_by)})."
+    if cls == "incident":
+        return {
+            "why_it_matters": (f"{src} This is {'our own' if own else f'{v}' + chr(39) + 's own'} incident or regulatory matter. "
+                               f"{INTERNAL} Know it so a customer who mentions it does not surprise you."),
+            "talk_track": (f"{INTERNAL} If a customer brings it up, listen, do not comment on {v}'s situation, and offer to show how {co} "
+                           f"handles {a} for them." if not own else f"{INTERNAL} Follow the company's own statement; do not add to it."),
+            "customer_question": "None: never ask a customer about a vendor's incident or regulatory matter.",
+            "next_step": "Read the report so you are not caught out. Do not use it in outreach, a deck or an email.",
+        }
     if own:
         return {
             "why_it_matters": (f"{co} published \"{t}\", in the area of {a}. "
@@ -65,20 +98,32 @@ def item_guidance(m, vendor: str, title: str, tests=None, products=None, pillar:
             "customer_question": f"How does your team use {a} today, and would \"{t}\" change anything for you?",
             "next_step": f"This week, read the note on \"{t}\", list which of your customers use {a}, and tell one of them about it in your next call.",
         }
+    quiet = bool(claims) or regulated(m)       # never put a competitor's claim or headline in the CSM's mouth
+    said = f"{v}'s latest announcement" if quiet else f"{v}'s \"{t}\""
+    claim = (f" It contains {CLAIM_NOTE} ({joined(sorted(set(claims))[:3])}): never repeat it to a customer as fact." if claims else "")
     return {
-        "why_it_matters": (f"{v}'s \"{t}\" could {c}, in the area of {a}. How much it matters depends on how much a customer has "
+        "why_it_matters": (f"{src} It could {c}, in the area of {a}.{claim} How much it matters depends on how much a customer has "
                            f"built on {v} or on {co} there, so treat it as a prompt for a conversation and not as a finding about any one account."),
-        "talk_track": (f"I noticed that {v} announced \"{t}\". Rather than compare products, I would like to understand how your team "
+        "talk_track": (f"Rather than compare products, I would like to understand how your team handles {a} today and what you would want "
+                       f"from it next. I will listen first, and then we can look together at where {co} fits and where it does not." if quiet else
+                       f"I noticed that {heard(v, reported_by)} \"{t}\". Rather than compare products, I would like to understand how your team "
                        f"handles {a} today and what would change if this applied to you. I will listen first, and then we can look "
                        f"together at where {co} fits and where it does not."),
-        "customer_question": f"How does your team handle {a} today, and what would change for you if {v}'s \"{t}\" applied to your work?",
+        "customer_question": (f"How does your team handle {a} today, and what would you want to change?" if quiet else
+                              f"How does your team handle {a} today, and what would change for you if {said} applied to your work?"),
         "next_step": (f"This week, read the {v} announcement, note which part of {a} it touches, and raise the question with one "
-                      f"customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case."),
+                      f"customer who relies on that area. Record what they say and flag anything that sounds like a replace, reduce or conflict case."
+                      + (f" Do not repeat {v}'s claim; if a customer raises it, ask what evidence {v} gave." if claims else "")),
     }
 
 
+def incident_line(m, row: dict) -> str:
+    return f"{row['vendor']}: \"{clip(row['title'], 90)}\" (reported by {row.get('reported_by') or row['vendor']}). {INTERNAL}"
+
+
 def risk_line(m, row: dict) -> str:
-    return f"{row['vendor']}: \"{clip(row['title'], 90)}\" could {change_phrase(m, row.get('tests'))} ({area(m, row.get('products'), row.get('pillar'))})."
+    claim = f" The headline is {CLAIM_NOTE}." if row.get("claims") else ""
+    return f"{row['vendor']}: \"{clip(row['title'], 90)}\" could {change_phrase(m, row.get('tests'))} ({area(m, row.get('products'), row.get('pillar'))}).{claim}"
 
 
 def win_line(m, row: dict) -> str:
@@ -100,15 +145,22 @@ def week_text(m, cards: list[dict], risks: list[dict], wins: list[dict], stats: 
                 "summary": why + (f" Not watched yet: {joined(waiting)}." if waiting and mk.all_sources(m) else "")
                 + " There are no cards, risks or wins, and nothing from this week can be used in a customer signal.",
                 "decision": "No decision is needed from this brief this week. Add a feed for each competitor you want watched (the market tool can find one from a web address), then run the live sweep."}
+    if not cards and stats is not None and not stats.get("items_scanned"):
+        return {"headline": f"Nothing was read for {mk.company(m)} this week: the feeds that answered held no items.",
+                "summary": f"{stats.get('feeds_ok')} of {stats.get('feeds_polled')} feeds answered, with no items in them. This is not a quiet market: nothing was read, so nothing can be said about it.",
+                "decision": "No decision can be taken from this brief. Check the feeds listed under feed health, or add a feed for each competitor you want watched."}
     if not cards:
         return {"headline": "No tracked vendor published a qualifying change this week.",
-                "summary": "The sweep ran, but no item inside this week's window passed the four tests. Risks and wins below look back over the month.",
+                "summary": (f"The sweep read {stats.get('items_scanned')} item(s) from {stats.get('feeds_ok')} feed(s), but none inside this week's window passed the four tests. " if stats else
+                            "The sweep ran, but no item inside this week's window passed the four tests. ")
+                + "Risks and wins below look back over the last 30 days.",
                 "decision": "No decision is needed from this brief this week."}
     top = cards[0]
     movers = joined([c["vendor"] for c in cards[:4]]) + (f" and {len(cards) - 4} more" if len(cards) > 4 else "")
     hl = f"{len(cards)} vendor{'s' if len(cards) != 1 else ''} moved this week; the strongest move is {top['vendor']} ({top['priority']} priority): \"{clip(top['title'], 80)}\"."
     sm = (f"Vendors that moved: {movers}. "
-          + (f"Top risk: {risks[0]['vendor']}. " if risks else "No risk line this month. ")
-          + (f"Top opening: {wins[0]['vendor']}." if wins else "No opening this month."))
+          + (f"Top risk (last 30 days): {risks[0]['vendor']}. " if risks else "No risk line in the last 30 days. ")
+          + ((f"Top opening (last 30 days): our own news, \"{clip(wins[0]['title'], 60)}\"." if wins[0]["vendor"] == mk.company(m) else
+              f"Top opening (last 30 days): {wins[0]['vendor']}.") if wins else "No opening in the last 30 days."))
     dc = f"This week, decide which customers who rely on {area(m, top.get('products'), top.get('pillars'))} should hear from you about {top['vendor']}'s move first."
     return {"headline": hl, "summary": sm, "decision": dc}

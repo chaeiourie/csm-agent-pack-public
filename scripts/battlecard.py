@@ -16,7 +16,8 @@ import html as _html, re, sys
 from common import ROOT, load_json, flag, fold_text
 
 LABEL = "Market context from the sentinel brief. Not a fact about this customer. For your preparation, not for customer text."
-FIELDS = ("customer_question", "talk_track", "counter_arguments", "why_it_matters", "next_step", "link", "sources", "source_map", "text_source")
+FIELDS = ("customer_question", "talk_track", "counter_arguments", "why_it_matters", "next_step", "link", "sources", "source_map", "text_source",
+          "published", "reported_by", "vendor_claims", "claims_label", "positioning", "positioning_note", "injection_flags")
 FYI_LABEL = "Market context from the sentinel brief. Not about any of your customers. For your awareness."
 FYI_TITLE = "For your information: this week's market"
 FYI_KIND = {"card": "card", "risk_line": "risk line", "win_line": "win line"}
@@ -113,6 +114,19 @@ def as_text(blocks):
     out = ["Battle card for this account", LABEL, ""]           # the market-context label sits directly under the section title
     for b in blocks:
         out += [f"Card: {b['vendor']}: {b['title']} ({b['id']})", ""]
+        if b.get("published") or b.get("reported_by"):
+            out.append(f"Published {str(b.get('published') or 'date not available')[:10]}, reported by {b.get('reported_by') or 'not available'}")
+        if b.get("injection_flags"):
+            out.append(f"Possible injected instruction in this card (matched: {', '.join(b['injection_flags'])}): its text is not shown and nothing in it is followed.")
+        if b.get("vendor_claims"):
+            out.append(f"The vendor's own claim, not verified: {', '.join(b['vendor_claims'])}. Never repeat it to a customer as fact.")
+        pos = b.get("positioning")
+        if pos and pos.get("lines"):
+            out.append("Answer from your own pages (cited, word for word from the brief's battlecard):")
+            out += [f"  - {l}" for l in pos["lines"]]
+            out += [f"    [{k}] {(pos.get('source_titles') or {}).get(k) or ''} {u}".rstrip() for k, u in (pos.get("sources") or {}).items()]
+        else:
+            out.append(f"Answer from your own pages: {b.get('positioning_note') or 'no battlecard: no positioning page mentions ' + str(b.get('vendor'))}")
         out.append(f"Customer question: {cite_md(b['customer_question'], b.get('source_map')) if b['customer_question'] else 'not available'}")
         out.append(f"Talk track: {cite_md(b['talk_track'], b.get('source_map')) if b['talk_track'] else 'not available'}")
         ca = b.get("counter_arguments")
@@ -134,6 +148,7 @@ def sentences(text):
 def card_sentences(b):
     out = sentences(b.get("talk_track"))
     for c in b.get("counter_arguments") or []: out += sentences(c)
+    for l in ((b.get("positioning") or {}).get("lines") or []): out += sentences(re.sub(r"\[P\d+\]", "", str(l)))
     return out
 
 def copied_from_cards(text, blocks):
@@ -148,4 +163,7 @@ def copied_from_cards(text, blocks):
 if __name__ == "__main__":
     aid = flag(sys.argv, "--account")
     if not aid: sys.exit("usage: battlecard.py --account <id>")
-    print(as_text(for_account(aid)) or "No battle card touches this account this week.")
+    from common import brief
+    if brief() is None:
+        print("not assessed: no weekly brief (brief/week.json) in the inbox, so no battle card can be shown"); sys.exit(0)
+    print(as_text(for_account(aid)) or "No battle card touches this account this week (the brief was read; no item in it is about a vendor this account lists).")

@@ -14,7 +14,8 @@
    "url": "https://wrenchly.example/blog/feed.xml",
    "items": 3,
    "in_window": 3,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-12T09:00:00+00:00"
   },
   {
    "name": "crewvane-cac70f",
@@ -26,7 +27,8 @@
    "url": "https://crewvane.example/atom.xml",
    "items": 3,
    "in_window": 3,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-13T09:00:00+00:00"
   },
   {
    "name": "orbitask-d6115b",
@@ -38,7 +40,8 @@
    "url": "https://orbitask.example/changelog",
    "items": 2,
    "in_window": 2,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-11T00:00:00+00:00"
   },
   {
    "name": "tessaloom-fdbf4f",
@@ -50,7 +53,8 @@
    "url": "https://tessaloom.example/news/rss",
    "items": 1,
    "in_window": 0,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-08-04T09:00:00+00:00"
   },
   {
    "name": "zorvik-8271ce",
@@ -62,7 +66,8 @@
    "url": "https://zorvik.example/rss.xml",
    "items": 1,
    "in_window": 1,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-14T09:00:00+00:00"
   },
   {
    "name": "hopframe-98c04e",
@@ -74,7 +79,8 @@
    "url": "https://hopframe.example/blog/rss.xml",
    "items": 2,
    "in_window": 1,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-12T09:00:00+00:00"
   },
   {
    "name": "keypost-id-47bd9f",
@@ -86,7 +92,8 @@
    "url": "https://keypostid.example/feed",
    "items": 3,
    "in_window": 3,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-15T09:00:00+00:00"
   },
   {
    "name": "corvane-bookings-5291ea",
@@ -98,7 +105,8 @@
    "url": "https://corvanebookings.example/blog/feed",
    "items": 1,
    "in_window": 1,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-10T09:00:00+00:00"
   },
   {
    "name": "corvane-shield-6e0a18",
@@ -110,7 +118,8 @@
    "url": "https://corvaneshield.example/blog/feed",
    "items": 1,
    "in_window": 1,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-12T09:00:00+00:00"
   },
   {
    "name": "brightmoor-294da7",
@@ -122,7 +131,8 @@
    "url": "https://brightmoor.example/atom.xml",
    "items": 2,
    "in_window": 2,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-13T09:00:00+00:00"
   },
   {
    "name": "wardloop-5bf236",
@@ -134,7 +144,8 @@
    "url": "https://wardloop.example/feed",
    "items": 1,
    "in_window": 1,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-02T09:00:00+00:00"
   },
   {
    "name": "yantrel-a4ba63",
@@ -146,7 +157,8 @@
    "url": "https://yantrel.example/rss",
    "items": 0,
    "in_window": 0,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": null
   },
   {
    "name": "deskwhistle-9fad72",
@@ -170,7 +182,8 @@
    "url": "https://arbolux.example/developer/releases.rss",
    "items": 1,
    "in_window": 1,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-12T09:00:00+00:00"
   },
   {
    "name": "field-ops-weekly-b45b38",
@@ -182,7 +195,8 @@
    "url": "https://fieldopsweekly.example/feed",
    "items": 4,
    "in_window": 4,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-14T09:00:00+00:00"
   },
   {
    "name": "tallyroot-15e61d",
@@ -194,7 +208,8 @@
    "url": "https://tallyroot.example/release-notes/feed.xml",
    "items": 3,
    "in_window": 3,
-   "status": "ok:200"
+   "status": "ok:200",
+   "newest": "2026-11-13T09:00:00+00:00"
   }
  ],
  "hits": [
@@ -667,6 +682,8 @@
    "news": 2,
    "platform": 1,
    "self": 3
-  }
- }
+  },
+  "possible_injections": 0
+ },
+ "flagged": []
 }

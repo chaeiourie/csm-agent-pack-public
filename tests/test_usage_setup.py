@@ -49,7 +49,7 @@ def answer_all(root, answers, label):
 
 COMMON_C = [("pillars", json.dumps([{"name": "Payments APIs", "scope": "Gateway and payment APIs", "keywords": ["api gateway", "payments api"]}])),
             ("competitors", "Gatewright"), ("competitor_details", "yes"), ("platforms", "none"), ("publications", "none"), ("own_site", "none"),
-            ("feeds", "none"), ("positioning", "none"), ("brief_delivery", "monday 07:30"), ("brief_tone", "yes"), ("brief_spend", "0")]
+            ("feeds", "none"), ("positioning", "none"), ("brief_delivery", "monday 07:30"), ("brief_tone", "yes"), ("brief_spend", "0"), ("brief_regulated", "no")]
 TAIL = [("voice", "skip"), ("edit_capture", "no"), ("spend_cap", "none"), ("brand", "default"), ("confirm", "yes")]
 
 # ---------------------------------------------------------------- 1 a usage-priced company
@@ -81,7 +81,7 @@ check("stage d: the capability profile has no demo expiring item (none were name
       [(u["id"], u["name"]) for u in caps["use_cases"] if u["id"].startswith("A-1")])
 check("stage d: config/company.json is still the demo's (nothing written before apply)", json.loads((r1 / "config/company.json").read_text(encoding="utf-8"))["profile"] == "dummy")
 
-ok1 = answer_all(r1, [("ai_approval", "yes"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_veritrail", "stack": "veritrail", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"}))] + TAIL, "usage company")
+ok1 = answer_all(r1, [("ai_approval", "yes, approved, stored in our EU tenant"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_veritrail", "stack": "veritrail", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"}))] + TAIL, "usage company")
 rc, out = run(r1, "apply"); check("usage company: apply writes the set-up", ok1 and rc == 0, out[-1500:])
 check("apply's report of what still names the demo is empty: 'nothing found'", "(the guarded files are listed separately below): nothing found" in out, out[out.find("What still names"):][:900])
 res1 = json.loads((r1 / "config/resources.json").read_text(encoding="utf-8"))["resources"]; dc1 = (r1 / "config/data_contract.json").read_text(encoding="utf-8")
@@ -133,7 +133,7 @@ check("stage d: the expiring item the CSM named is the A-14 use case, reading th
       uc2.get("A-14", {}).get("name", "").startswith("Bank connection certificate") and "bank_connection_certificate_expiry" in json.dumps(uc2["A-14"]) and not {"A-15", "A-16"} & set(uc2)
       and "SSO" not in out_p, (uc2.get("A-14"), out_p[-600:]))
 check("stage d: the cadence answer is already used (no 'to confirm: the usage export looks monthly' once the CSM said monthly)", rc == 0 and "looks monthly" not in out, out[-800:])
-ok2 = ok2 and answer_all(r2, [("ai_approval", "yes"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_quillmere", "stack": "quillmere", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"}))] + TAIL, "monthly company")
+ok2 = ok2 and answer_all(r2, [("ai_approval", "yes, approved, stored in our EU tenant"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_quillmere", "stack": "quillmere", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"}))] + TAIL, "monthly company")
 rc, out = run(r2, "apply"); check("monthly company: apply writes the set-up", ok2 and rc == 0, out[-1500:])
 c2 = json.loads((r2 / "config/company.json").read_text(encoding="utf-8"))
 dc2 = json.loads((r2 / "config/data_contract.json").read_text(encoding="utf-8")); res2 = json.loads((r2 / "config/resources.json").read_text(encoding="utf-8"))["resources"]

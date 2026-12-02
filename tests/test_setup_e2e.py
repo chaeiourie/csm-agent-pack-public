@@ -138,16 +138,16 @@ ANS = [
     ("competitor_details", json.dumps({"Vanturo": {"aliases": ["Van Turo"], "competes_with": ["Marrowlake Tracker Cloud"], "tier": "primary", "pillar": "vehicle_tracking"},
                                        "Pellwick": {"competes_with": ["Marrowlake Tracker Cloud"], "tier": "watch", "pillar": "vehicle_tracking"}})),
     ("platforms", "none"), ("publications", "none"), ("own_site", "none"), ("feeds", json.dumps({"Vanturo": ["https://vanturo.example/feed"]})), ("positioning", "none"),
-    ("brief_delivery", "monday 07:30"), ("brief_tone", "yes"), ("brief_spend", "yes"),
-    ("ai_approval", "yes"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_marrowlake", "stack": "salesforce-gainsight", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"})),
+    ("brief_delivery", "monday 07:30"), ("brief_tone", "yes"), ("brief_spend", "yes"), ("brief_regulated", "no"),
+    ("ai_approval", "yes, approved, stored in our EU tenant"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_marrowlake", "stack": "salesforce-gainsight", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"})),
     ("voice", "skip"), ("edit_capture", "no"), ("spend_cap", "none"), ("brand", "default"), ("confirm", "yes")]
 ok = True
 for qid, raw in ANS:
-    q = nxt() if qid not in ("brief_tone", "brief_spend", "platform_phrases") else {"id": qid}      # these three are defaults, not asked (si.DEFAULTED)
+    q = nxt() if qid not in ("brief_tone", "platform_phrases") else {"id": qid}      # these three are defaults, not asked (si.DEFAULTED)
     if q["id"] != qid: check(f"the interview asks {qid} next", False, q["id"]); ok = False; break
     rc, out = run("answer", qid, raw)
     if rc: check(f"answer {qid} is stored", False, out); ok = False; break
-check(f"all {len(ANS)} questions of the interview answered in order (one add-on, one expiring credential, a white-glove list, two competitors)", ok and len(ANS) == 44 and nxt().get("done"))
+check(f"all {len(ANS)} questions of the interview answered in order (one add-on, one expiring credential, a white-glove list, two competitors)", ok and len(ANS) == 45 and nxt().get("done"))
 rc, out = run("apply"); check("apply writes the set-up", rc == 0 and "WRITE" in out, out[-1500:])
 rc, _ = run("is-demo"); check("the copy is no longer the demo", rc != 0)
 c = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); m = json.loads((tmp / "config/market.json").read_text(encoding="utf-8"))

@@ -48,7 +48,7 @@ ANS = [("company", "Kestrel Freight"), ("csm_name", "Lee Tan"), ("csm_email", "s
        ("core_features", "route planning, driver app"), ("ticket_categories", "yes"), ("quiet_periods", "none"), ("expiring", "none"), ("bundling_suites", "none"), ("thresholds", "yes"),
        ("pillars", json.dumps([{"name": "Route planning", "scope": "Fleet routing", "keywords": ["routing"]}])), ("competitors", "Vanturo (vanturo.example)"), ("competitor_details", "yes"),
        ("platforms", "none"), ("publications", "none"), ("own_site", "none"), ("feeds", "none"), ("positioning", "none"), ("brief_delivery", "friday 9am, me and my manager"),
-       ("brief_layout", "5 cards, without: wins"), ("brief_spend", "0"),
+       ("brief_layout", "5 cards, without: wins"), ("brief_spend", "0"), ("brief_regulated", "no"),
        ("ai_approval", "no"), ("connect", json.dumps({"status": "later"})), ("voice", "skip"), ("edit_capture", "no"), ("spend_cap", "none"), ("brand", "default"), ("confirm", "yes")]
 ok = True
 for qid, raw in ANS:
