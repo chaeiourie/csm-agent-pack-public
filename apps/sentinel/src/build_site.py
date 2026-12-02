@@ -110,6 +110,19 @@ def _guidance(row: dict) -> str:
     return "".join(out)
 
 
+def _dated(r: dict) -> str:
+    """The item's own publish date, so a reader can tell a week-old item from a month-old one."""
+    d = str(r.get("published") or "")[:10]
+    return f" <span class=\"muted\">(published {e(d)})</span>" if d else " <span class=\"muted\">(no publish date)</span>"
+
+
+def _claim(r: dict) -> str:
+    if not r.get("vendor_claims"):
+        return ""
+    return (f"<p class=\"note\"><strong>The vendor's own claim, not verified:</strong> {e(', '.join(r['vendor_claims']))}. "
+            "Never repeat it to a customer as fact.</p>")
+
+
 def week_body(w: dict) -> str:
     off = set(w.get("sections_off") or [])
     b = [f"<h1>{e(w.get('label') or label(w['week']))}</h1>",
@@ -121,23 +134,40 @@ def week_body(w: dict) -> str:
     if w.get("summary"):
         b.append(f"<p>{e(w['summary'])}</p>")
     if "risks" not in off:
-        b.append(f"<h2 id=\"risks\">Top risks ({len(w.get('risks') or [])})</h2>")
-        b += [f"<div class=\"card\"><h3>{e(r['vendor'])}: <a href=\"{e(r['link'])}\">{e(r['title'])}</a></h3><p>{e(r['line'])}</p>{_guidance(r)}</div>" for r in w.get("risks") or []] or ["<p class=\"muted\">No risk item in this brief.</p>"]
+        b.append(f"<h2 id=\"risks\">Top risks, last 30 days ({len(w.get('risks') or [])})</h2>")
+        b += [f"<div class=\"card\"><h3>{e(r['vendor'])}: <a href=\"{e(r['link'])}\">{e(r['title'])}</a>{_dated(r)}</h3><p>{e(r['line'])}</p>{_claim(r)}{_guidance(r)}</div>" for r in w.get("risks") or []] or ["<p class=\"muted\">No risk item in the last 30 days.</p>"]
     if "wins" not in off:
-        b.append(f"<h2 id=\"wins\">Top wins ({len(w.get('wins') or [])})</h2>")
-        b += [f"<div class=\"card\"><h3>{e(r['vendor'])}: <a href=\"{e(r['link'])}\">{e(r['title'])}</a></h3><p>{e(r['line'])}</p>{_guidance(r)}</div>" for r in w.get("wins") or []] or ["<p class=\"muted\">No opening this month.</p>"]
+        b.append(f"<h2 id=\"wins\">Top openings, last 30 days ({len(w.get('wins') or [])})</h2>")
+        b += [f"<div class=\"card\"><h3>{e(r['vendor'])}: <a href=\"{e(r['link'])}\">{e(r['title'])}</a>{_dated(r)}</h3><p>{e(r['line'])}</p>{_claim(r)}{_guidance(r)}</div>" for r in w.get("wins") or []] or ["<p class=\"muted\">No opening in the last 30 days.</p>"]
+    if w.get("incidents"):
+        b.append(f"<h2 id=\"incidents\">Internal context: incidents and regulatory matters ({len(w['incidents'])})</h2>"
+                 "<p class=\"note\">A vendor's own breach, outage, vulnerability or regulatory action. For your awareness only: never a talking point, "
+                 "a customer question or a risk on your accounts.</p>")
+        b += [f"<div class=\"card\"><h3>{e(r['vendor'])}: <a href=\"{e(r['link'])}\">{e(r['title'])}</a>{_dated(r)}</h3><p>{e(r['line'])}</p>{_guidance(r)}</div>" for r in w["incidents"]]
     if "vendor_cards" not in off:
-        b.append(f"<h2 id=\"cards\">Vendors that moved ({len(w.get('cards') or [])})</h2>")
+        b.append(f"<h2 id=\"cards\">Vendors that moved this week ({len(w.get('cards') or [])})</h2>")
         for c in w.get("cards") or []:
             tests = "".join(f"<span class=\"chip\">{e(t)}: {e(TEST_WORD.get(t, ''))}</span>" for t in c.get("tests") or [])
             mods = ", ".join(c.get("modules") or []) or "none named"
             via = f" <span class=\"muted\">(reported by {e(c['reported_by'])})</span>" if c.get("reported_by") else ""
-            b.append(f"<div class=\"card\"><h3>{e(c['vendor'])}: <a href=\"{e(c['link'])}\">{e(c['title'])}</a>{via}</h3>"
+            b.append(f"<div class=\"card\"><h3>{e(c['vendor'])}: <a href=\"{e(c['link'])}\">{e(c['title'])}</a>{via}{_dated(c)}</h3>{_claim(c)}"
                      f"<p><span class=\"p-{e(c.get('priority'))}\">{e(c.get('priority'))} priority</span> (score {e(c.get('score'))}); products: {e(mods)}; {tests}</p>"
                      f"{_guidance(c)}" + ("<ul>" + "".join(f"<li>{e(x)}</li>" for x in c.get("counter_arguments") or []) + "</ul>" if c.get("counter_arguments") else "")
                      + _sources(c.get("sources")) + "</div>")
         if not w.get("cards"):
-            b.append("<p class=\"muted\">No tracked vendor published a qualifying change this week.</p>")
+            st_ = w.get("stats") or {}
+            b.append("<p class=\"muted\">" + ("Nothing was read this week, so nothing can be said about the market." if not st_.get("items_scanned") else
+                     f"No tracked vendor published a qualifying change this week ({e(st_.get('items_scanned'))} items read).") + "</p>")
+    sa = w.get("set_aside") or {}
+    if sa.get("count"):
+        b.append(f"<h2 id=\"set-aside\">Items set aside this week ({e(sa['count'])})</h2><ul>"
+                 + "".join(f"<li>{e(x['vendor'])}: <a href=\"{e(x['link'])}\">{e(x['title'])}</a>{_dated(x)}: {e(x['reason'])}</li>" for x in sa.get("items") or [])
+                 + "</ul>" + (f"<p class=\"muted\">The first {len(sa.get('items') or [])} are listed.</p>" if sa["count"] > len(sa.get("items") or []) else ""))
+    if w.get("possible_injections"):
+        b.append(f"<h2 id=\"injections\">Possible injected instructions ({len(w['possible_injections'])})</h2>"
+                 "<p class=\"note\">These feed items contain text that reads like an instruction to an assistant. They were not used anywhere in this brief. "
+                 "Their text is not shown here.</p><ul>"
+                 + "".join(f"<li>{e(x['vendor'])}: <a href=\"{e(x['link'])}\">{e(x['link'])}</a>{_dated(x)}, matched: {e(', '.join(x.get('matched') or []))}</li>" for x in w["possible_injections"]) + "</ul>")
     if "battlecards" not in off:
         b.append("<h2 id=\"battlecards\">Battlecards</h2>")
         for bc in w.get("battlecards") or []:
@@ -155,10 +185,11 @@ def week_body(w: dict) -> str:
                      f"Moved then and quiet now: {e(', '.join(wow.get('quiet_again') or []) or 'none')}.</p>")
     f = w.get("feeds") or {}
     if "feed_health" not in off and f:
-        rows = "".join(f"<tr><td>{e(p.get('name', k))}</td><td>{e(p['live'])} of {e(p['feeds'])} feeds live</td><td>{'watched' if p['status'] == 'watched' else '<strong>not watched</strong>: no feed of this pillar returned items'}</td></tr>"
+        rows = "".join(f"<tr><td>{e(p.get('name', k))}</td><td>{e(p['live'])} of {e(p['feeds'])} feeds live</td><td>{'watched' if p['status'] == 'watched' else ('<strong>not watched</strong>: no feed was added for this category yet' if not p['feeds'] else '<strong>not watched</strong>: its feeds returned no items')}</td></tr>"
                        for k, p in (f.get("pillars") or {}).items())
         b.append(f"<h2 id=\"feeds\">Feed health</h2><table><tr><th>Pillar</th><th>Feeds</th><th>Status</th></tr>{rows}</table>"
-                 f"<p class=\"muted\">Feeds with no items: {e(', '.join(f.get('empty') or []) or 'none')}. Unreachable: {e(', '.join(f.get('unreachable') or []) or 'none')}. Went empty since the last sweep: {e(', '.join(f.get('went_empty') or []) or 'none')}.</p>")
+                 f"<p class=\"muted\">Feeds with no items: {e(', '.join(f.get('empty') or []) or 'none')}. Unreachable: {e(', '.join(f.get('unreachable') or []) or 'none')}. Went empty since the last sweep: {e(', '.join(f.get('went_empty') or []) or 'none')}."
+                 + (f" Quiet, probably inactive (newest item older than 90 days): {e(', '.join(f['quiet']))}." if f.get("quiet") else "") + "</p>")
         if f.get("not_watched_yet"):
             b.append(f"<p class=\"note\"><strong>Not watched yet</strong> (no feed has been confirmed for them): {e(', '.join(f['not_watched_yet']))}. "
                      "The brief carries nothing about these until a feed is added to config/market.json.</p>")
@@ -185,8 +216,9 @@ def to_markdown(w: dict) -> str:
     for k, t in (("headline", "Headline"), ("decision", "Decision of the week"), ("summary", "Summary")):
         if w.get(k):
             out += [f"**{t}:** {w[k]}", ""]
-    for key, t in (("risks", "Top risks"), ("wins", "Top wins")):
-        out += [f"## {t}", ""] + [f"- {r['line']} ({r['link']})" for r in w.get(key) or []] + [""]
+    for key, t in (("risks", "Top risks, last 30 days"), ("wins", "Top openings, last 30 days"), ("incidents", "Internal context: incidents and regulatory matters (never customer text)")):
+        if key == "incidents" and not w.get(key): continue
+        out += [f"## {t}", ""] + [f"- {r['line']} (published {str(r.get('published') or '')[:10] or 'no date'}; {r['link']})" for r in w.get(key) or []] + [""]
     out += ["## Vendors that moved", ""]
     for c in w.get("cards") or []:
         out += [f"### {c['vendor']}: {c['title']}", "", f"{c.get('priority')} priority, score {c.get('score')}; tests: {', '.join(c.get('tests') or []) or 'none'}; products: {', '.join(c.get('modules') or []) or 'none named'}", "",

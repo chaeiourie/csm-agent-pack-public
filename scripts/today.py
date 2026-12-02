@@ -77,6 +77,13 @@ def renewal_lines(queue, health):
     try: return renewals_ahead.lines(queue, health)
     except Exception as ex: return [f"Renewals could not be listed ({type(ex).__name__}); run python3 scripts/renewals_ahead.py."]
 
+def review_disagreement_lines(day):
+    """WI-14: two independent reviews of a status-changing decision or a white-glove draft disagreed (scripts/second_review.py)."""
+    try:
+        import second_review
+        return [f"Two reviews disagree. {l}" for l in second_review.lines(day)]
+    except Exception as ex: return [f"The second-review record could not be read ({type(ex).__name__}): python3 scripts/second_review.py show"]
+
 def action_lines(queue):
     out = []
     for a in plain.top_actions(queue, n=99):
@@ -146,7 +153,8 @@ def not_assessed_lines(queue):
 def where_lines(day):
     items = (("Board", "site/board.html"), ("Weekly page", "site/weekly.html"), ("Digest", f"outbox/slack/{day}/digest.md"),
              ("Drafts folder", f"drafts/{day}"), ("Decks folder", f"decks/{day}"), ("Risk register", f"state/risk_register/{day}.json"))
-    return [f"{k}: {_abs(rel)}" for k, rel in items if _exists(rel)]
+    # a file:// link the CSM can click (the path is shown in the link text too)
+    return [f"{k}: [{rel}](file://{_abs(rel)})" for k, rel in items if _exists(rel)]
 
 def build(day=None):
     """[(heading, [lines], empty_text)], in the order of the morning. Pure reading."""
@@ -158,7 +166,7 @@ def build(day=None):
         health = load_json(f"state/health/{files[-1].name}") if files else None
     sections = [
         ("Before anything else", stop_lines(day, queue, health), "Nothing is stopped: the run finished or no run is open, and no switch is on."),
-        ("Accounts that need you", attention_lines(queue, health), "No account is Red or Yellow and no risk band moved."),
+        ("Accounts that need you", attention_lines(queue, health) + review_disagreement_lines(day), "No account is Red or Yellow and no risk band moved."),
         ("Renewals in the next 30, 60 and 90 days", renewal_lines(queue, health), "No renewal date on record falls in the next 90 days."),
         ("Today's actions, in order", action_lines(queue), "No open action is in today's digest."),
         ("Drafts and decks to look at", draft_lines(day), "No drafts or decks were filed for today."),

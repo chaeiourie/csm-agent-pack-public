@@ -212,6 +212,13 @@ is missing. Never state an answer, never invent a fact to make the question soun
 informed.
 
 # Output
+File names are made by a script, never by you (WI-14: the same action always gets the same file name, so a rerun replaces
+its own file and can be compared with the last run). Before you write a file, get its path from the lead action's id:
+    python3 scripts/draft_name.py <action_id>                       the email: drafts/<today>/<id>-<play>-<trigger>-<date>.md
+    python3 scripts/draft_name.py <action_id> --deck                the deck spec: decks/<today>/<id>-<play>-<trigger>-<date>.deck.json
+    python3 scripts/draft_name.py <action_id> --internal <audience> the internal note: drafts/<today>/<id>-internal-<audience>.md
+Write to exactly that path; <slug> below means the name it prints. `python3 scripts/draft_name.py check <draft.md>` says
+whether a file's name matches its header's first action id; fix the name if it does not.
 - drafts/<today>/<id>.plan.md            your thinking, for the CSM and the checkers
 - drafts/<today>/<id>-<slug>.md          the email, in the format in skill draft-email:
     a json header (to, cc, subject, account_id, action_ids, segment, play,

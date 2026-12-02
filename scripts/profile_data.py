@@ -637,7 +637,7 @@ NUMBER_FIELDS = {"arr", "licensed", "activated", "active_30d", "active_7d", "usa
 
 def plain_lines(p):
     """What runs and what does not, in plain words: the lines connect step 6 tells the CSM."""
-    s = p["summary"]; out = [f"With these exports the agents run {s['active']} use case(s) in full, {s['degraded']} with limits, and cannot run {s['inactive']}."]
+    s = p["summary"]; out = [f"With these exports the agents run {s['active']} {'use case' if s['active'] == 1 else 'use cases'} in full, {s['degraded']} with limits, and cannot run {s['inactive']}."]
     for n in p.get("prepared") or []: out.append(f"  built from your files: {n}")
     for sh in p.get("shared_columns") or []:
         out.append(f"  WARNING: column \"{sh['column']}\" in {p['sources'][sh['source']]['file']} would feed two measures ({FIELD_WORDS.get(sh['kept'], sh['kept'])} and "
