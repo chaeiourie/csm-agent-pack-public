@@ -39,6 +39,7 @@ python3 tests/test_deck_samples.py
 python3 tests/test_render_deck_kinds.py
 python3 tests/test_meeting_deck.py        # meeting decks: skill, /prep meeting <purpose>, drafter section, purpose rules
 python3 tests/test_agent_limits.py        # every agent has a turn ceiling; verifier and gatekeeper stay on opus
+python3 tests/test_same_answer.py         # WI-14: pinned models per role, model on every row and verdict, two reviews on status decisions, script-made draft names, stability eval
 python3 tests/test_cost_hook.py          # the SubagentStop hook writes one cost row per pack agent from its transcript, and never blocks
 python3 tests/test_greet_hook.py          # WI-26: the first-message greeting comes from a UserPromptSubmit hook, once per session, never in agents
 python3 tests/test_leave_behind.py        # leave-behind decks: skill, /prep leave-behind, drafter section, readable-alone rules, the published sample
@@ -53,6 +54,7 @@ python3 tests/test_people_surname.py   # D21 does not read a surname as another 
 python3 tests/test_review_numbers.py    # review number check: P1-P4 are labels, and the refusal says what to do
 python3 tests/test_deck_fact_ids.py      # K3 does not read a fact id (F50) as a number
 python3 tests/test_help_flags.py         # --help on make_send_request.py; briefing knock-on wording
+python3 tests/test_polish_wording.py       # WI-55: --help on plugin_install and held_help, plurals, 'today' not 'in 0 days', board file:// link, history off, must-check heading, contact company
 python3 tests/test_review_facts.py     # review-deck facts: success plan, monthly series, support summary
 python3 tests/test_qbr_decks.py        # review decks: qbr-builder, review mode, the checks on the note that carries the deck
 python3 tests/test_deck_checks.py       # deck checks K1 to K10: each with a case that fails when it breaks, every published sample, the verifier guidance
@@ -177,4 +179,5 @@ python3 evals/check_scribe_run.py
 python3 evals/check_maintainer_run.py
 python3 evals/check_watcher_run.py
 python3 evals/check_mapper_run.py
+python3 evals/check_stability_run.py
 echo "run_tests.sh: every suite ran; all passed"

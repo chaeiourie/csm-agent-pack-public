@@ -130,7 +130,7 @@ def main():
         # reviewed signals already exist for this day (the demo's shipped ones, or an earlier review): score, rank, status table, then the page, in that order
         for label, a in (("risk score", ["compute_risk.py", "score"]), ("ranking", ["rank_actions.py"]), ("status table", ["health_status.py"]), ("board", ["build_board.py"])):
             step(label, a, out)
-        out.append("  [x] first board with next steps: site/board.html (scored, ranked, status table, then the page)")
+        out.append("  [x] first board with next steps: [site/board.html](file://" + str(ROOT / "site/board.html") + ") (scored, ranked, status table, then the page)")
     else: out.append("  [-] board: not built yet. The analysts review the candidates first (steps 1 to 3 below), then steps 4 and 5 and python3 scripts/build_board.py")
     caps = load_json("state/capabilities.json") or {"use_cases": []}
     off = [u for u in caps["use_cases"] if u["status"] == "inactive"]; lim = [u for u in caps["use_cases"] if u["status"] == "degraded"]

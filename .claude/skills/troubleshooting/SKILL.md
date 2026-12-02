@@ -47,4 +47,5 @@ Each of these scripts stops with a message that names the file or the setting at
 - **Renewal review** (`renewal_review.py`): today's risk file is missing, so the daily scan has not run today. Run /scan, then the review again.
 - **Updating and personal settings** (`update_pack.py`, `personal_set.py`): the copy is not set up, a file you changed is in the way, or a setting name is unknown. Do what the message names; nothing was changed.
 - **Pause** (`pause.py`): a date it could not read, or `until` with no date. Say it like "pause until 20 Dec 2026". Nothing is paused until it says so; /resume undoes a pause.
+- **Draft names and second reviews** (`draft_name.py`, `second_review.py`): the action is not in today's ranked queue, or the first review it compares against has not been written yet. Run the ranking or the first review the message names, then run the step again.
 - **Feedback text** (`feedback_text.py`): the text or file given is missing or not in the expected form. Give the text in quotes, or check the file path.
