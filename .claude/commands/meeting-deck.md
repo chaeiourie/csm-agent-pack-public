@@ -6,6 +6,8 @@ Input: $ARGUMENTS
 
 Reached through `/prep <account> meeting <purpose>`. Internal output for the CSM: nothing is sent, nobody is contacted, no calendar event is made.
 
+<today> below is the date `python3 scripts/run_date.py --date` prints (the run date, never the system clock); any "in N days" comes from the fact sheet or `python3 scripts/run_date.py --days-to <date>`, never your own count.
+
 1. If state/KILL_SWITCH exists, stop and say so. Find the account id as in /account-prep; more than one match: list them and stop.
 2. Map the purpose to the deck's `purpose` value: `kickoff` -> kickoff; `success-plan` -> success_plan_review; `renewal` -> renewal_prep (a conversation with no commercial terms); `exec-reconnect` -> exec_reconnect; `onboarding` -> onboarding_check. Any other word: list the five and stop.
 3. `python3 scripts/fact_sheet.py --account <id>`, then call the **engagement-drafter** agent for this one account with: the purpose, "meeting deck requested by the CSM", and the section "Meeting deck" of its instructions. It reads the skills meeting-deck and deck-builder, writes `decks/<today>/<id>-meeting-<purpose>.deck.json` (kind meeting, 5 to 8 slides, every word its own), a short held cover draft whose header points at the deck, and the plan. If it judges the facts cannot support the purpose it writes the plan only and says why; relay that reason and stop.
