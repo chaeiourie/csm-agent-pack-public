@@ -68,6 +68,7 @@ python3 tests/test_run_tracker.py         # the run tracker refuses a daily or w
 python3 tests/test_today.py                # the morning view: one page, in the order to look
 python3 tests/test_uat_wi05_run_date.py      # WI-05: one run date for every script, path and answer, in the CSM's time zone; GMT+N stored the right way round
 python3 tests/test_uat_wi04_renewal_date.py   # WI-04: one renewal date, worked out from dates and the open Renewal opportunity, same words on every surface
+python3 tests/test_daily_loop.py           # the daily loop closes: decisions carry to the next day in ranking and /today (WI-07)
 python3 tests/test_edit_capture.py       # edit capture: optional, off by default, never records a decision
 python3 tests/test_setup_edit_capture.py # the optional set-up question for edit capture, off by default
 python3 tests/test_fetch_brief_branch.py
@@ -77,6 +78,7 @@ python3 tests/test_cycle3_status.py
 python3 tests/test_renewal_inside.py
 python3 tests/test_exclusion_lift.py
 python3 tests/test_feedback_text.py
+python3 tests/test_feedback_safety.py       # feedback is safe, confirmable and undoable (WI-08)
 python3 tests/test_start.py
 python3 tests/test_weekly.py
 python3 tests/test_thin_order.py

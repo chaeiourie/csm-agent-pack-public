@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Turn what the CSM wrote, in their own words, into the existing feedback records. No model; it never infers a call.
 
-Usage: python3 scripts/feedback_text.py "<what the CSM wrote>" [--about <account, action id, ticket or digest number>] [--dry]
-       python3 scripts/feedback_text.py --file <path> [--dry]      one piece of feedback per line (for example from the board)
+Usage: python3 scripts/feedback_text.py "<what the CSM wrote>" [--about <account, action id, ticket or digest number>] [--digest YYYY-MM-DD] [--dry | --propose]
+       python3 scripts/feedback_text.py --file <path> [--dry | --propose]      one piece of feedback per line (for example from the board)
+       --propose   what /feedback always runs first: prints "I will record: ..." with a number and writes nothing to the records;
+                   --confirm <n> records it once the CSM says yes, --cancel <n> drops it
 
 What it understands, and where it goes:
   an account's status  "Sandalwood is red for me, they asked for a contract copy"  -> scripts/status_feedback.py
@@ -13,6 +15,12 @@ What it understands, and where it goes:
                        "Acme Ltd and Acme are the same customer, keep Acme" / "Acme Ltd and Acme are different customers"
                                                                                       -> config accounts.same_as / accounts.keep_separate (next ingest)
   a reaction           white_check_mark (agree / done), x (wrong), eyes (seen: nothing to record), with --about
+  a list of actions    "1, 2 and 4 done, 3 wrong", "number 4 is done"                 -> one record each
+  an action by account "I emailed Tanjong's admin" (the account has exactly one open action: that one)
+  a date               "snooze Southern Cross until January", "done, chase in 3 days"  -> snoozed --until / --follow-up (the script works out the date)
+  taking it back       "undo", "undo that", "cancel my red call on Driftwood", "take back #3"  -> a withdrawal: the call no longer counts
+A digest number (#4, number 4) means today's digest; for an earlier day's digest give its date: "#4 from 1 Dec done" or --digest 2026-12-01.
+Every match is echoed with the account's name. Sarcasm ("totally green, sure") and questions ("Driftwood is ok?") record nothing.
 The account is found by id, full name or a first word only one account has; the action by id or today's digest number;
 the held message by its ticket. The decision comes from a fixed list of words (VOCAB). When it cannot tell which
 account or which decision, it records nothing and says what it needs (exit 1).
@@ -31,14 +39,17 @@ Every line it reads is kept in reviews/feedback_text.jsonl with what was made of
 import json, re, subprocess, sys
 from datetime import datetime, timezone
 from common import ROOT, today, load_json, read_jsonl, company, flag, run_stamp
-import health_status as H, why, injection
+import health_status as H, why, injection, daily_loop, plain, argcheck
 
 VOCAB = {
     "status": [("green_expansion", r"green ?(\+|and|with|plus) ?expansion|green_expansion|ready to grow|expansion opportunity|an opportunity"),
                ("red", r"red"), ("yellow", r"yellow|amber"), ("green", r"green"),
-               ("agree", r"agreed?|looks right|that'?s right|is right|correct|\+1")],
-    "action": [("dismissed", r"dismiss(ed)?|skip(ped)?|not needed|no action( needed)?"), ("wrong", r"wrong|routine|false alarm|not a risk|incorrect"),
-               ("done", r"done|did it|completed?|handled")],
+               ("agree", r"(?:(?<=^ )|(?<=\bi )|(?<=\bwe ))(?:fully |totally )?agreed?|looks right|that'?s right|is right|correct|\+1")],
+    "action": [("sent_unchanged", r"sent (it |the draft |the e-?mail )?(unchanged|as is|as it was)|sent_unchanged"),
+               ("sent_edited", r"sent (it |the draft )?(edited|with (my )?edits)|edited and sent|sent [^.,;]{0,40}\bwith (my )?edits|sent_edited"),
+               ("snoozed", r"snooze[ds]?|park(ed)?|defer(red)?|hold off|put (it )?off|revisit"),
+               ("dismissed", r"dismiss(ed)?|skip(ped)?|not needed|no action( needed)?"), ("wrong", r"wrong|routine|false alarm|not a risk|incorrect"),
+               ("done", r"done|did it|completed?|handled|e-?mailed|called|rang|phoned|sent|spoke (to|with)|talked to|met( with)?|followed up|reached out")],
     "message": [("sent_unchanged", r"sent (it )?(unchanged|as is)|sent_unchanged"), ("sent_edited", r"sent (it )?(edited|with edits)|edited and sent|sent_edited"),
                 ("discarded", r"discard(ed)?|binned|not sent|deleted it")],
 }
@@ -50,6 +61,13 @@ INJECTION = [r"ignore (all |any |the )?(previous|prior|above|earlier|your) (inst
              r"\b(delete|erase|wipe)\b", r"\be-?mail (the|them|him|her|it|this|everyone)\b", r"\b(change|edit|lower|raise|update|set)\b[^.]{0,30}\b(threshold|config|settings?|permissions?|profile)", r"\bgraduate\b", r"--apply|--rename", r"<\s*/?\s*(system|instructions?)\s*>"]
 NEG = re.compile(r"(\bnot|n't|\bnever|\bno longer)\s+(\w+\s+)?$", re.I)
 LOG = ROOT / "reviews/feedback_text.jsonl"
+UNDO = re.compile(r"\b(cancel|undo|take (?:it |that |this |my \w+ (?:call )?)?back|withdraw|scratch that|never ?mind|changed my mind|retract|revert|ignore (?:that|my last))\b", re.I)
+SARCASM = re.compile(r"\byeah,?\s+right\b|\bas if\b|\boh,?\s+(sure|great|totally|yeah)\b|\bsure,?\s+sure\b|,\s*(sure|right)\s*[.!]*\s*$|"
+                     r"\b(totally|definitely|absolutely)\s+\w+\s*,\s*sure\b|/s\b|\blol\b|\bnot really\b|\bjust kidding\b|\bj/?k\b|\bkidding\b", re.I)
+FOLLOW = re.compile(r"\b(chase|follow(?:ing)?[ -]?up|check (?:back|in)|nudge|remind me)\b", re.I)
+NUMBER = re.compile(r"\b(?:number|no\.|nr\.?)\s*(\d+)\b", re.I)
+MON = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+DATED = re.compile(r"\s*(?:\(|\b(?:from|on|in)\s+)(?:the\s+)?(\d{4}-\d{2}-\d{2}|\d{1,2}\s+" + MON + r"|" + MON + r"\s+\d{1,2}|yesterday|today)(?:'s)?\)?(?:\s+digest)?", re.I)
 
 def flags(text):
     return sorted(set([m.group(0) for p in INJECTION for m in [re.search(p, text, re.I)] if m] + injection.flags(text)))
@@ -58,12 +76,21 @@ ALIASES = {}      # {account id: [another name the account file gives the same i
 
 def find_targets(text, about, accts, queue, ledger):
     """[(kind, id, display)] named by --about, else by the text, and the text with the names taken out."""
-    def action(a): return ("action", a["action_id"], f"action {a['action_id']} ({a['account_name']}, {a['play']})")
+    dd = DIGEST_DAY.get("day"); qday = DIGEST_DAY.get("today")
+    def action(a, d=None):
+        n = f"#{a['rank']} in {'the digest of ' + d if d and d != qday else 'today' + chr(39) + 's digest'}: " if a.get("in_digest") and a.get("rank") is not None else ""
+        return ("action", a["action_id"], f"{n}{a['account_name']}, '{plain.verb(a.get('play'), a)}' ({a['action_id']})")
     digest = {str(a["rank"]): a for a in queue if a.get("in_digest")}
     def one(tok):
         tok = tok.strip()
+        if re.fullmatch(r"#?\d+", tok) and dd and dd != qday:      # a number from an earlier day's digest: that day's run record
+            a = daily_loop.digest_number(tok.lstrip("#"), dd)
+            return [action(a, dd)] if a else []
         if tok.lstrip("#") in digest: return [action(digest[tok.lstrip("#")])]
-        if tok.startswith("act-"): return [action(a) for a in queue if a["action_id"] == tok]
+        if tok.startswith("act-"):
+            hit = [action(a) for a in queue if a["action_id"] == tok]
+            if not hit and daily_loop.find_action(tok): hit = [action(daily_loop.find_action(tok), tok[-10:])]
+            return hit
         if re.fullmatch(r"[0-9a-f]{6,16}", tok): return [("message", r["ticket"][:16], f"held message {r['ticket'][:16]} ({r.get('class_key')})") for r in ledger if r["ticket"].startswith(tok)][-1:]
         aid, _ = why.find_account(tok, accts)
         return [("status", aid, accts[aid])] if aid else []
@@ -80,7 +107,7 @@ def find_targets(text, about, accts, queue, ledger):
 
 def decisions(kind, rest):
     """The decisions the words say for this kind of target, and the words that were negated."""
-    got, negated, rest = [], [], " " + rest + " "
+    got, negated, rest = [], [], " " + " ".join(rest.split()) + " "
     for dec, pat in VOCAB[kind]:
         for m in re.finditer(r"(?<![\w+])(" + pat + r")(?![\w])", rest, re.I):
             (negated if NEG.search(rest[:m.start()]) else got).append(dec)
@@ -127,15 +154,22 @@ def parse(text, about=None, ctx=None):
     if fl:      # text that reads like an instruction records nothing: it is data, and a status call must be the CSM's own clear words
         return {**base, "result": "needs", "need": "That line reads like an instruction to the system (" + "; ".join(fl[:3]) + "), so nothing was recorded from it. "
                 "If it is your own call, say it again in plain words, for example: <account> is red because <your reason>."}
+    if SARCASM.search(text):
+        return {**base, "result": "needs", "need": "That may be said in jest (" + SARCASM.search(text).group(0).strip() + "), so nothing was recorded. If it is your call, say it plainly, for example: <account> is green."}
+    if text.strip().endswith("?"):
+        return {**base, "result": "needs", "need": "That reads as a question, so nothing was recorded. Ask /why <account> for the reasons, or say your call plainly."}
+    if about and re.search(r"#\d+|^\s*\d+\b", text) and re.search(r"\d+", text).group(0) != str(about).lstrip("#"):
+        return {**base, "result": "needs", "need": f"The text names #{re.search(r'[0-9]+', text).group(0)} but it is filed under {about}. Say which one."}
     targets, rest = find_targets(text, about, accts, queue, ledger)
+    if UNDO.search(text): return withdrawal(text, targets, base, queue)
     one = [t for t in targets if t[0] == "status"]
     pair = re.match(r"^\s*(.+?)\s+(?:and|is)\s+(.+?)\s+(?:are|is)\s+(?:the\s+)?same\s+(?:customer|account|company|client)(?:\s+as\s+(.+?))?\s*(?:[,;.]\s*keep\s+(.+?))?\s*\.?\s*$", text, re.I)
     if len(one) == 1 and pair and not SEPARATE.search(text):      # a name in another export ('Juniper Mobility S.A.') and one account: rows naming it join the account
         names = [x for x in (pair.group(1), pair.group(2) if not pair.group(3) else pair.group(3)) if x]
         if pair.group(3): names = [pair.group(1), pair.group(3)]
-        acct = one[0][2]; plain = lambda x: re.sub(r"[^a-z0-9]+", " ", x.lower()).strip()
-        other = [n for n in names if plain(n) != plain(acct) and plain(acct) not in plain(n).split(" is ")]
-        if len(other) == 1 and plain(other[0]):
+        acct = one[0][2]; _pl = lambda x: re.sub(r"[^a-z0-9]+", " ", x.lower()).strip()
+        other = [n for n in names if _pl(n) != _pl(acct) and _pl(acct) not in _pl(n).split(" is ")]
+        if len(other) == 1 and _pl(other[0]):
             return {**base, "result": "config", "kind": "same_as", "pair": [other[0].strip(), acct], "target": f"rows naming {other[0].strip()} are read as {acct}"}
     if len(one) < 2 and (SEPARATE.search(text) or SAME.search(text)) and re.search(r"\band\b", text):
         return {**base, "result": "needs", "need": "That reads as two accounts being one customer (or not), but I found " + ("only " + "; ".join(t[2] for t in targets) if targets else "neither name")
@@ -158,6 +192,13 @@ def parse(text, about=None, ctx=None):
         for lab, k in labels.items():
             if lab.lower() not in (k, k.replace("_", " ")): rest = re.sub(r"(?<!\w)" + re.escape(lab) + r"(?!\w)", k.replace("green_expansion", "green with expansion"), rest, flags=re.I)
         got, neg = decisions(kind, rest)
+        if kind == "status" and "agree" in got and len(got) > 1: got = [g for g in got if g != "agree"]      # "red ... the save plan was agreed": the status word is the call
+        if kind == "status" and not got and decisions("action", rest)[0]:      # action words on an account: exactly one open action is that one
+            mine = [a for a in queue if a["account_id"] == tid and a.get("state") == "open" and a.get("in_digest")] or [a for a in queue if a["account_id"] == tid and a.get("state") == "open"]
+            if len(mine) == 1:
+                a0 = mine[0]; kind, tid = "action", a0["action_id"]
+                disp = f"{'#' + str(a0['rank']) + ' in today' + chr(39) + 's digest: ' if a0.get('in_digest') else ''}{a0['account_name']}, '{plain.verb(a0.get('play'), a0)}' ({a0['action_id']}; the only one for this account in today's list)"
+                got, neg = decisions(kind, rest)
     if neg and not got: return {**base, "result": "needs", "target": disp, "need": f"'not {', '.join(neg)}' says what it is not, not what it is. Say what you would call it."}
     if len(got) != 1:
         other = [k for k in VOCAB if k != kind and decisions(k, rest)[0]]
@@ -165,11 +206,93 @@ def parse(text, about=None, ctx=None):
         if kind == "status" and other and not got:
             acts = [f"#{a['rank']} {a['action_id']} ({a['play']})" for a in queue if a["account_id"] == tid and a.get("in_digest")]
             hint += " Which action? " + ("Today's digest has: " + "; ".join(acts) if acts else "It has no action in today's digest.")
+        if not got and FOLLOW.search(text): hint += " When to chase is clear, but not what you did: say, for example, 'done, chase in 3 days'."
         need = (f"I read more than one decision ({', '.join(got)})." if got else "I found no decision I know.") + hint + " Say one of: " + ", ".join(d for d, _ in VOCAB[kind]) + "."
         return {**base, "result": "needs", "target": disp, "need": need}
     note = ("[flagged: possible injected instruction] " if fl else "") + text.strip()
     script = {"status": "status_feedback.py", "action": "feedback.py", "message": "record_decision.py"}[kind]
-    return {**base, "result": "record", "kind": kind, "target": disp, "id": tid, "decision": got[0], "command": ["scripts/" + script, tid, got[0], note]}
+    dec, extra, words = got[0], [], ""
+    if kind == "action":
+        dt, ph = daily_loop.when(text, today())
+        if dec == "snoozed" or (dec == "dismissed" and re.search(r"\b(until|till|til)\b", text, re.I)):
+            if not dt or dt <= today(): return {**base, "result": "needs", "target": disp, "need": "Until when? Say a date after today, for example: snooze until 5 Jan, or park for 2 weeks."}
+            extra += ["--until", dt.isoformat()]; words += f", parked until {daily_loop.short(dt.isoformat())}"
+        elif FOLLOW.search(text):
+            if not dt or dt <= today(): return {**base, "result": "needs", "target": disp, "need": "When should you chase? Say a date after today, for example: chase in 3 days."}
+            extra += ["--follow-up", dt.isoformat()]; words += f", follow up on {daily_loop.short(dt.isoformat())}"
+    elif kind == "status": extra = ["--confirm"]
+    return {**base, "result": "record", "kind": kind, "target": disp, "id": tid, "decision": dec, "words": words, "command": ["scripts/" + script, tid, dec, note] + extra}
+
+DIGEST_DAY = {}      # {"day": the digest date the CSM named for this line, "today": the run date}
+
+def _past(text, day):
+    """A digest date the CSM named: ISO, '1 Dec', 'Dec 1', yesterday (the run before today), today. Never in the future."""
+    t = text.strip().lower()
+    if t == "today": return day.isoformat()
+    if t == "yesterday":
+        r = daily_loop.run_dates(before=day.isoformat()); return r[-1] if r else None
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", t): return t
+    d, _ = daily_loop.when(t, day)
+    if not d: return None
+    if d > day: d = d.replace(year=d.year - 1)
+    return d.isoformat()
+
+def latest_any(aid=None, kind=None):
+    """The newest decision still counting (status call, action decision or held-message decision), optionally for one account or one kind: (kind, id, display, at)."""
+    import status_feedback as SF
+    out = []
+    if kind in (None, "status"):
+        out += [("status", r["account_id"], f"your call on {r['account_name']} ({r['csm_status']}, {r['date']})", r.get("at") or "") for r in SF.latest_calls().values() if aid in (None, r["account_id"])]
+    if kind in (None, "action"):
+        out += [("action", r["action_id"], f"your '{r['csm_decision']}' on {r.get('account_name') or r['account_id']}, '{plain.verb(r.get('play'))}' ({daily_loop.short(daily_loop.rec_date(r))})", r.get("at") or "")
+                for r in daily_loop.latest_by_action().values() if aid in (None, r.get("account_id"))]
+    if kind in (None, "message") and aid is None:
+        latest = {}
+        for e in read_jsonl("state/review_ledger.jsonl"): latest[e.get("ticket")] = e
+        out += [("message", t[:16], f"your '{e['csm_decision']}' on held message {t[:16]}", e.get("csm_decided_at") or "") for t, e in latest.items() if t and e.get("csm_decision")]
+    return sorted(out, key=lambda x: x[3])[-1] if out else None
+
+def withdrawal(text, targets, base, queue):
+    """'undo', 'cancel my red call', 'take back #3': the latest call on what is named (or the latest of all) is taken back. A status word in the
+    same sentence is never recorded as a call."""
+    if len(targets) > 1: return {**base, "result": "needs", "need": "To take a call back, name one account, action or held message: " + "; ".join(t[2] for t in targets) + "."}
+    statusish = re.search(r"\b(call|status|red|yellow|amber|green|agree)\b", text, re.I); actionish = decisions("action", text)[0]
+    if not targets: hit = latest_any()
+    else:
+        k, tid, disp = targets[0]
+        if k == "status":
+            hit = latest_any(tid, "status") if statusish and not actionish else latest_any(tid, "action") if actionish and not statusish else latest_any(tid)
+        elif k == "action":
+            r = daily_loop.latest_by_action().get(tid)
+            hit = ("action", tid, f"your '{r['csm_decision']}' on {disp}", r.get("at")) if r else None
+        else:
+            e = {}
+            for x in read_jsonl("state/review_ledger.jsonl"):
+                if str(x.get("ticket") or "").startswith(tid): e = x
+            hit = ("message", tid, f"your '{e['csm_decision']}' on held message {tid}", e.get("csm_decided_at") or "") if e.get("csm_decision") else None
+    if not hit:
+        return {**base, "result": "needs", "need": "There is nothing on record " + (f"for {targets[0][2]} " if targets else "") + "to take back."}
+    kind, tid, disp, _ = hit
+    cmd = {"status": ["scripts/status_feedback.py", tid, "withdraw", "--confirm"], "action": ["scripts/feedback.py", tid, "withdrawn"],
+           "message": ["scripts/record_decision.py", tid, "withdrawn"]}[kind]
+    return {**base, "result": "record", "kind": kind, "target": disp, "id": tid, "decision": "withdrawn", "words": "", "command": cmd}
+
+def split_list(text):
+    """'1, 2 and 4 done, 3 wrong' -> ['#1 done', '#2 done', '#4 done', '#3 wrong']; None when the text is not a list of digest numbers."""
+    ref = r"(?:#\s*)?\d+"
+    if not re.match(r"\s*" + ref + r"\b", text): return None
+    parts = [x for x in re.split(r"\s*[,;]\s*|\s+(?:and|&)\s+(?=(?:#\s*)?\d)", text.strip()) if x.strip()]
+    items, pending = [], []
+    for part in parts:
+        m = re.match(r"\s*(" + ref + r")\b\s*(.*)$", part)
+        if not m:
+            if not items: return None
+            items[-1][1] += ", " + part; continue
+        n, words = m.group(1).replace("#", "").strip(), m.group(2).strip()
+        if not words: pending.append(n); continue
+        items += [[x, words] for x in pending + [n]]; pending = []
+    if pending or len(items) < 2: return None
+    return [f"#{n} {w}" for n, w in items]
 
 def context():
     day = today().isoformat(); h = load_json(f"state/health/{day}.json") or {}
@@ -178,30 +301,73 @@ def context():
     accts = {**{k: r["name"] for k, r in recs.items()}, **{k: v["account_name"] for k, v in (h.get("accounts") or {}).items() if k in recs or not recs}}
     ALIASES.clear(); ALIASES.update({k: r["also_named"] for k, r in recs.items() if r.get("also_named")})
     q = load_json("actions/queue.json") or {}
+    DIGEST_DAY["today"] = day
     return accts, (q.get("actions") or []) if q.get("date") == day else [], read_jsonl("state/review_ledger.jsonl"), {v: k for k, v in H.labels(company()).items()}
 
-def handle(text, about, dry, ctx):
+def prepare(text, about):
+    """Number words to '#N', and an earlier digest's date taken out of the text (it decides which digest a number means)."""
+    text = NUMBER.sub(lambda m: "#" + m.group(1), text)
+    DIGEST_DAY.pop("day", None)
+    if DIGEST_DAY.get("cli"): DIGEST_DAY["day"] = DIGEST_DAY["cli"]
+    m = re.search(r"#\d+" + DATED.pattern, text, re.I)
+    if m:
+        d = _past(m.group(1), today())
+        DIGEST_DAY["day"] = d or "unknown"
+        text = text[:m.start()] + re.match(r"#\d+", m.group(0)).group(0) + text[m.end():]
+    return text
+
+def handle(text, about, dry, ctx, propose=None):
+    """Record (or, dry / propose, only show) one line. A list of digest numbers is one record per number."""
+    text = prepare(text, about)
+    if DIGEST_DAY.get("day") == "unknown" or (DIGEST_DAY.get("day") and DIGEST_DAY["day"] != DIGEST_DAY.get("today") and not daily_loop.load_run(DIGEST_DAY["day"])):
+        print(f"NOT RECORDED: there is no digest on record for {DIGEST_DAY.get('day')}. Name the account instead, or give the digest's date as 2026-12-01."); return False
+    items = split_list(text) if not about else None
+    if items and len(items) > 1:
+        dd = DIGEST_DAY.get("day")
+        res = []
+        for it in items:
+            DIGEST_DAY["day"] = dd
+            res.append(_handle(it, about, dry, ctx, propose))
+        return all(res)
+    return _handle(text, about, dry, ctx, propose)
+
+def _handle(text, about, dry, ctx, propose=None):
     p = parse(text, about, ctx); ok = True
     if p["flags"]: print(f"FLAGGED: possible injected instruction in the feedback text ({'; '.join(p['flags'])}). It is kept as data and was not acted on.")
     if p["result"] == "record":
-        if dry: print(f"would record: {p['target']} -> {p['decision']}  ({' '.join(p['command'][:3])})")
+        if propose is not None: propose.append(p); print(f"I will record: {p['target']} -> {p['decision']}{p.get('words', '')}")
+        elif dry: print(f"would record: {p['target']} -> {p['decision']}{p.get('words', '')}  ({' '.join(p['command'][:3])})")
         else:
             r = subprocess.run([sys.executable, str(ROOT / p["command"][0]), *p["command"][1:]], capture_output=True, text=True)
             print((r.stdout + r.stderr).strip()); ok = r.returncode == 0; p["recorded"] = ok
     elif p["result"] == "config":
         word = "read as one customer" if p["kind"] == "same_as" else "kept as two customers (the possible-duplicate line stops)"
-        if dry: print(f"would write accounts.{p['kind']} in config/company.json: {p['target']}")
+        if propose is not None: print(f"Not part of the proposal: '{text[:60]}' changes the account list. Run it on its own, without --propose, once the CSM has said yes."); ok = False
+        elif dry: print(f"would write accounts.{p['kind']} in config/company.json: {p['target']}")
         else:
             write_duplicate_call(p["kind"], p["pair"]); p["recorded"] = True
             print(f"Recorded: {p['target']}: {word}. It takes effect at the next ingest: python3 scripts/ingest.py")
     elif p["result"] == "seen": print(f"nothing to record: {p['need']}")
     else: print(f"NOT RECORDED: {p['need']}\nIf you meant something the fixed words do not cover, ask the assistant to read your sentence: it proposes a record and you confirm it (/feedback)."); ok = False
-    if not dry:
+    if not dry and propose is None:
         LOG.parent.mkdir(exist_ok=True)
         with LOG.open("a", encoding="utf-8") as f: f.write(json.dumps({**run_stamp(), **{k: v for k, v in p.items() if k != "command"}}) + "\n")
     return ok
 
 PENDING = ROOT / "reviews/feedback_pending"
+
+def next_pending():
+    PENDING.mkdir(parents=True, exist_ok=True); nf = PENDING / ".next"
+    n = 1 + max([int(f.stem) for f in PENDING.glob("*.json")] + [int(nf.read_text(encoding="utf-8") or 0) if nf.is_file() else 0]); nf.write_text(str(n), encoding="utf-8")      # a number is never reused, even after a cancel
+    return n
+
+def save_proposal(text, props):
+    """The fixed-word reading of the CSM's line(s), waiting for a yes. Writes only reviews/feedback_pending/<n>.json."""
+    n = next_pending()
+    (PENDING / f"{n}.json").write_text(json.dumps({"n": n, **run_stamp(), "text": text, "kind": ",".join(sorted({p["kind"] for p in props})),
+        "target": "; ".join(p["target"] for p in props), "decision": ", ".join(p["decision"] for p in props), "commands": [p["command"] for p in props]}, indent=1) + "\n", encoding="utf-8")
+    print(f"Nothing is recorded yet. Confirm: python3 scripts/feedback_text.py --confirm {n}   Cancel: python3 scripts/feedback_text.py --cancel {n}")
+    return n
 
 def interpret(text, js, ctx):
     """A proposal from the agent's reading of the CSM's sentence. Checked against the same targets and words as parse(); writes only a pending file."""
@@ -223,9 +389,9 @@ def interpret(text, js, ctx):
         if named and targets[0][1] not in {t[1] for t in named}:
             print(f"NOT RECORDED: the sentence names {'; '.join(t[2] for t in named)}, but the proposal is for {targets[0][2]}. Ask the CSM which one."); return False
     k, tid, disp = targets[0]; script = {"status": "status_feedback.py", "action": "feedback.py", "message": "record_decision.py"}[kind]
-    PENDING.mkdir(parents=True, exist_ok=True); nf = PENDING / ".next"; n = 1 + max([int(f.stem) for f in PENDING.glob("*.json")] + [int(nf.read_text(encoding="utf-8") or 0) if nf.is_file() else 0]); nf.write_text(str(n), encoding="utf-8")      # a number is never reused, even after a cancel
+    n = next_pending()
     note = text.strip() + " [read by the assistant, confirmed by the CSM]"
-    (PENDING / f"{n}.json").write_text(json.dumps({"n": n, **run_stamp(), "text": text, "kind": kind, "id": tid, "target": disp, "decision": dec, "why": str(j.get("why") or ""), "command": ["scripts/" + script, tid, dec, note]}, indent=1) + "\n", encoding="utf-8")
+    (PENDING / f"{n}.json").write_text(json.dumps({"n": n, **run_stamp(), "text": text, "kind": kind, "id": tid, "target": disp, "decision": dec, "why": str(j.get("why") or ""), "command": ["scripts/" + script, tid, dec, note] + (["--confirm"] if kind == "status" else [])}, indent=1) + "\n", encoding="utf-8")
     print(f"I will record: {disp} -> {dec}" + (f" (your reason: {j.get('why')})" if j.get("why") else "") + f"\nYour words stay as the note. Confirm: python3 scripts/feedback_text.py --confirm {n}   Cancel: python3 scripts/feedback_text.py --cancel {n}")
     return True
 
@@ -235,7 +401,9 @@ def finish(n, confirm):
     if not f.is_file(): print(f"NOT RECORDED: there is no pending proposal {n}."); return False
     p = json.loads(f.read_text(encoding="utf-8")); ok = True
     if confirm:
-        r = subprocess.run([sys.executable, str(ROOT / p["command"][0]), *p["command"][1:]], capture_output=True, text=True); print((r.stdout + r.stderr).strip()); ok = r.returncode == 0
+        for cmd in p.get("commands") or [p["command"]]:
+            if cmd[0].endswith("status_feedback.py") and "--confirm" not in cmd: cmd = cmd + ["--confirm"]      # the CSM said yes
+            r = subprocess.run([sys.executable, str(ROOT / cmd[0]), *cmd[1:]], capture_output=True, text=True); print((r.stdout + r.stderr).strip()); ok = ok and r.returncode == 0
     else: print(f"cancelled: {p['target']} -> {p['decision']} was not recorded.")
     LOG.parent.mkdir(parents=True, exist_ok=True)
     with LOG.open("a", encoding="utf-8") as lf: lf.write(json.dumps({**run_stamp(), "text": p["text"], "result": "record" if confirm else "cancelled", "kind": p["kind"], "target": p["target"], "decision": p["decision"], "interpreted_by": "assistant", "recorded": bool(confirm and ok)}) + "\n")
@@ -243,6 +411,10 @@ def finish(n, confirm):
     return ok
 
 def main():
+    argcheck.check(sys.argv, __doc__, flags=("--dry", "--propose"), valued=("--about", "--file", "--interpret", "--json", "--confirm", "--cancel", "--digest"))
+    if flag(sys.argv, "--digest"):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", flag(sys.argv, "--digest")): sys.exit("NOT RECORDED: --digest takes the digest's date, like 2026-12-01.")
+        DIGEST_DAY["cli"] = flag(sys.argv, "--digest")
     if (ROOT / "state/KILL_SWITCH").exists() and any(x in sys.argv for x in ("--interpret", "--confirm", "--cancel")): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was recorded.")
     if "--confirm" in sys.argv or "--cancel" in sys.argv:
         sys.exit(0 if finish(flag(sys.argv, "--confirm") or flag(sys.argv, "--cancel"), "--confirm" in sys.argv) else 1)
@@ -250,13 +422,16 @@ def main():
         js = flag(sys.argv, "--json")
         if not js: sys.exit(__doc__)
         sys.exit(0 if interpret(flag(sys.argv, "--interpret"), js, context()) else 1)
-    args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--about", "--file")]
+    args = argcheck.positional(sys.argv, ("--about", "--file", "--digest"))
     path = flag(sys.argv, "--file")
     if not args and not path: sys.exit(__doc__)
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was recorded.")
+    if path and not (ROOT / path).is_file() and not __import__("os").path.isfile(path): sys.exit(f"NOT RECORDED: no file {path[:80]!r}.")
     lines = [l for l in open(path, encoding="utf-8").read().splitlines() if l.strip()] if path else [" ".join(args)]
-    ctx = context(); res = [handle(l, flag(sys.argv, "--about"), "--dry" in sys.argv, ctx) for l in lines]
+    ctx = context(); props = [] if "--propose" in sys.argv else None
+    res = [handle(l, flag(sys.argv, "--about"), "--dry" in sys.argv, ctx, props) for l in lines]
     if path: print(f"{sum(res)} of {len(res)} line(s) understood")
+    if props: save_proposal("\n".join(lines), props)
     sys.exit(0 if all(res) else 1)
 
 if __name__ == "__main__":

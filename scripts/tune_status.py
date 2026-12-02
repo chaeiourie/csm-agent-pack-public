@@ -32,7 +32,7 @@ def current(cfg):
 def latest(calls):
     by = {}
     for c in calls: by[c["account_id"]] = c
-    return list(by.values())
+    return [c for c in by.values() if c.get("csm_status") != "withdrawn"]      # a withdrawn call is taken back: the account has no call
 
 def agreement(calls, s):
     return [c for c in calls if H.decide(c["features"], s["yellow_min"], s["red_min"], s["exp_min"], s["count_adoption"], s["count_p1"]) == c["csm_status"]]
@@ -82,7 +82,7 @@ def main():
         print(f"{state} is now shown as {term!r}. The rules are unchanged."); return
     calls = latest(status_feedback.read()); cur = current(cfg)
     print(f"{len(calls)} account(s) with a recorded CSM call (reviews/status_feedback.jsonl; the latest call per account counts)")
-    if not calls: print("Nothing to tune yet. Record calls with: python3 scripts/status_feedback.py <account> <red|yellow|green|green_expansion|agree> [why]"); return
+    if not calls: print("Nothing to tune yet. Record calls with: python3 scripts/status_feedback.py <account> <red|yellow|green|green_expansion|agree> [why] --confirm"); return
     best, hit, base = propose(calls, cur)
     print(f"today's lines agree with {len(base)} of {len(calls)}")
     for c in calls:
