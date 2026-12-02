@@ -79,10 +79,12 @@ check("a failed check reads 'Not ready' and lists each problem in one sentence",
 
 # /today: each draft under its action, by account name and recipient
 rc, out = run("scripts/today.py", "--no-write")
-blk = out.split("## 3.")[1].split("## 4.")[0] if "## 3." in out else ""
-line = next((l for l in blk.splitlines() if "Driftwood Heating" in l), ""); nxt = blk.splitlines()[blk.splitlines().index(line) + 1] if line else ""
+def section(text, title):      # find a /today section by its title, whatever its number
+    m = re.search(r"^## \d+\. " + re.escape(title) + r".*?$(.*?)(?=^## |\Z)", text, re.M | re.S); return m.group(1) if m else ""
+blk = section(out, "Today's actions, in order")
+bl = blk.strip().splitlines(); line = next((l for l in bl if "Driftwood Heating" in l), ""); nxt = bl[bl.index(line) + 1] if line and bl.index(line) + 1 < len(bl) else ""
 check("/today shows the draft right under its action, by recipient, with its page", nxt.startswith("  - Draft email to Aiko Khan:") and "ready/driftwood-heating-aiko-khan" in nxt, nxt)
-d4 = out.split("## 4.")[1].split("## 5.")[0] if "## 4." in out else ""
+d4 = section(out, "Drafts and decks to look at")
 check("/today's drafts list names the account and recipient, never the record id (E2E section 12)", "for Meridian Quay Building Services, to Dana Whitlock" in d4 and "for 001TR" not in d4, d4[:500])
 
 # write_verdict rebuilds the page
