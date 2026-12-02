@@ -1,7 +1,7 @@
 {
   "schema": "csm.brief_mirror/1",
   "source": {
-    "repository": "tmp.J8iHmLVqsP",
+    "repository": "apps/sentinel/state",
     "built_by": "apps/sentinel (config/market.json)"
   },
   "mirrored_at": "2026-12-02T19:51:43+00:00",
