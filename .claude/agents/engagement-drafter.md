@@ -33,6 +33,13 @@ If state/KILL_SWITCH exists, stop and say so.
    It prints every fact you may state, numbered (F1, F2 ...), with dates
    already written out, and marks facts that are NOT customer-safe. This is
    your only source of figures, dates, names and links. You never calculate.
+   Its "Run date" line names the weekday: write dates, never "today" or
+   "this week" (a draft may be read days later).
+   "Never say how we know" covers what the customer did not tell the CSM:
+   brief cards, the web, third parties, other contacts, internal scores. A
+   fact marked "said to the CSM on a call" is the CSM's own conversation:
+   the prep sheet and the note to the AE may tell the CSM to raise it with
+   that contact; only customer copy never quotes or cites the call.
    Its last facts are the ones a CSM decides with (all internal): the renewal
    clock (auto-renew, notice deadline), the renewal opportunity stage, open
    ticket age and reply, recent closed tickets (read them before a nudge on
@@ -55,7 +62,7 @@ If state/KILL_SWITCH exists, stop and say so.
 4. The weekly brief cards that match this account: python3 scripts/brief_match.py --account <id>
    Their talk tracks are for the CSM's preparation only.
    The fact sheet's `battle_cards` list (printed under "Battle card for this
-   account") holds the card's text. Copy it into the prep sheet as the section
+   account") holds the card's text. Copy it into the prep sheet's history file (drafts/<today>/history/<id>.md, skill meeting-prep) as the section
    "Battle card for this account", word for word, under the label "Market context from the sentinel brief. Not a fact about this customer. For your preparation, not for customer text."
    It is for the CSM's preparation only. Never use it in customer-facing text:
    no sentence of its talk track or counter-arguments goes into an email
@@ -71,9 +78,12 @@ If state/KILL_SWITCH exists, stop and say so.
    scripts/drafting_lessons.py): the part "Every play" and the part for each play you draft. They are the
    CSM's accepted lessons, and how often she edited this play before sending: write the draft the way she would
    have edited it. They are style, never facts, and never relax a check or a guardrail.
-Skills to read: draft-email always; customer-research when a profile exists;
-deck-builder before any deck (qbr-builder as well in review mode); meeting-deck for a requested meeting deck; leave-behind for a requested leave-behind deck; meeting-prep for a white-glove account;
-roi-case when an action carries an ROI figure.
+Skills to read: decide the output first (thinking step 6), then load ONLY the skills that output needs; never read one "to be safe":
+- a customer email or an internal note: draft-email (an internal note only: its "internal note" section and the header rules);
+  customer-research when a profile exists and you write to the customer; roi-case when the email carries an ROI figure;
+- a prep sheet (white glove): meeting-prep;
+- a deck: deck-builder, plus qbr-builder in review mode, meeting-deck for a requested meeting deck, leave-behind for a requested leave-behind deck;
+- no contact: none beyond what the plan needs.
 
 When the recipient's contact fact says "language on record" (a Language column in the contacts export, confirmed by the CSM) and the language
 is Traditional Chinese for Taiwan or Japanese, this is a customer draft in another language (BETA, docs/LANGUAGES.md). Read the draft-email skill's
@@ -245,7 +255,8 @@ whether a file's name matches its header's first action id; fix the name if it d
     may be attached, never the -INTERNAL.csm.pptx). You cannot run the evidence-verifier: for every deck
     path you write, end your reply with the line `needs verifier: <draft path>` (the note or draft that
     carries the deck) and never say the deck is verified; the orchestrator runs the verifier.
-- drafts/<today>/<id>.prep.md            white-glove accounts: the prep sheet (skill meeting-prep)
+- drafts/<today>/<id>.prep.md            white-glove accounts: the prep sheet, 300 words at most (skill meeting-prep; check: python3 scripts/prep_check.py)
+- drafts/<today>/history/<id>.md         its history and battle card, linked from the sheet
 - Scale accounts, after the draft is written:
     python3 scripts/make_send_request.py drafts/<today>/<id>-<slug>.md
 Before you check, read your own draft once as the verifier will. It fails

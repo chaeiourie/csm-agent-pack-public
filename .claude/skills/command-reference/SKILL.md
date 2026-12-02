@@ -94,6 +94,7 @@ python3 scripts/clone_check.py [--list]   read before you trust a clone or fork:
 python3 scripts/plugin_install.py init|update|status --into <folder> [--guards]   plugin route: copy the pack from the installed plugin into the CSM's own folder, then bring it up to date; never replaces a file the CSM changed; /csm-agent-pack:init and /csm-agent-pack:update call it
 python3 scripts/generate_brief_pack.py [dir]   base inbox + 24 fictional accounts built around a stored brief (never data/inbox)
 python3 scripts/fact_sheet.py --account <id>   the only source of figures for a draft
+python3 scripts/prep_check.py <drafts/<day>/<id>.prep.md>   the prep sheet is at most drafts.prep_max_words words (300), starts INTERNAL, and keeps its history and battle card in history/<id>.md
 python3 scripts/draft_checks.py <draft.md> ; write_verdict.py ; send_checks.py ; write_review.py
 python3 scripts/prepare_account.py --account <id or name> [--refresh]   one account ready for a draft without a full scan: ingest and metrics when it is not on file yet, then its fact sheet (no model)
 python3 scripts/ready_view.py [--account <id>] [--day <date>]   one readable page per draft in drafts/<day>/ready/ (to, subject, body, what to check, the verdict in plain words; INTERNAL banner on notes) and an index; write_verdict.py rebuilds a draft's page
