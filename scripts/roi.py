@@ -16,7 +16,26 @@ import json, sys
 from common import company, today, load_json, flag
 import cluster_tickets
 
+def seat_overage_case(aid, cfg=None):
+    """ROI rule for the licence true-up play (E-01): seats used over seats licensed, and what that is worth at the account's CURRENT ARR per
+    licensed seat. Derived, never a price or a quote: for the CSM and the AE only, never customer copy (commercial play, CLAUDE.md never-rule 5).
+    Used = activated seats, else active in the last 30 days. Assumption stated: the account's ARR is spread evenly over its licensed seats."""
+    cfg = cfg or company(); m = load_json(f"data/metrics/{aid}.json", {}) or {}; a = load_json(f"data/accounts/{aid}.json", {}) or {}
+    lic = m.get("licensed"); used = m.get("activated") if m.get("activated") is not None else m.get("active_30d"); basis = "activated" if m.get("activated") is not None else "active in the last 30 days"
+    arr = (a.get("arr") or {}).get("amount"); cur = (a.get("arr") or {}).get("currency")
+    if not lic or used is None: return {"play": "licence-true-up", "error": "licensed or used seat counts are not available"}
+    if used <= lic: return {"play": "licence-true-up", "error": f"seats used ({used:g}, {basis}) are not over seats licensed ({lic:g})"}
+    over = round(used - lic, 1); out = {"play": "licence-true-up", "licensed": lic, "used": used, "used_basis": basis, "seats_over": over, "pct_over": round(over * 100 / lic, 1),
+           "use_in_customer_copy": False, "label": "derived", "note": "For the CSM and the AE only. A figure of this kind is never a price or a quote and never goes to the customer."}
+    if arr is None: out["summary"] = f"{over:g} seats over licence ({used:g} {basis} against {lic:g} licensed). Value at current ARR per seat: not available (no ARR on record)."
+    else:
+        per = round(arr / lic, 2); val = round(per * over)
+        out.update({"arr_per_licensed_seat": per, "indicative_annual_value": val, "currency": cur, "assumptions": [{"input": "ARR spread evenly over licensed seats", "label": "assumption, please confirm"}]})
+        out["summary"] = f"{over:g} seats over licence ({used:g} {basis} against {lic:g} licensed). At the current ARR per licensed seat ({per:,.2f} {cur}) that is about {val:,} {cur} a year (derived, assumption: ARR spread evenly over licensed seats; not a price)."
+    return out
+
 def case(aid, play, cfg=None, clusters=None):
+    if play == "licence-true-up": return seat_overage_case(aid, cfg)
     cfg = cfg or company(); r = cfg["roi"]
     rule = next((v for k, v in cfg["expansion"].items() if isinstance(v, dict) and v.get("play") == play), None)
     if not rule: return {"play": play, "error": f"no ROI rule for play '{play}'"}

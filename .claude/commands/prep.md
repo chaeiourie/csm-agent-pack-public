@@ -1,10 +1,10 @@
 ---
 description: Prepare for one account - a prep sheet (the default), a business review outline (qbr), its renewal position (renewal), a first look at a new account (onboard), a customer-meeting deck (meeting), a leave-behind PDF the customer reads alone (leave-behind), or a deck in Canva (deck).
-argument-hint: <account id or name> [qbr|renewal|onboard|deck|leave-behind [covered: ...]|meeting <purpose>]
+argument-hint: <account id or name> [qbr|renewal|renewal plan|handover [to: <name>]|onboard|onboard plan|deck|leave-behind [covered: ...]|meeting <purpose>]
 ---
 Input: $ARGUMENTS
 
-Look first at the second-to-last word: if it is `meeting`, the last word is the purpose (so `renewal` there is a purpose, not the renewal procedure). If the word `leave-behind` (or `leave_behind`) comes right after the account, the rest of the message, after `covered:`, is the CSM's account of what a meeting covered. Otherwise the last word picks the procedure. The rest is the account. Follow that command file exactly, with the account as its argument. The old command names still work.
+Two-word endings come first: `renewal plan` follows .claude/commands/renewal-plan.md (/renewal-plan); `onboard plan` follows .claude/commands/onboarding-plan.md; `handover` (with an optional `to: <name>` after it) follows .claude/commands/handover.md. Then look at the second-to-last word: if it is `meeting`, the last word is the purpose (so `renewal` there is a purpose, not the renewal procedure). If the word `leave-behind` (or `leave_behind`) comes right after the account, the rest of the message, after `covered:`, is the CSM's account of what a meeting covered. Otherwise the last word picks the procedure. The rest is the account. Follow that command file exactly, with the account as its argument. The old command names still work.
 - no keyword: follow .claude/commands/account-prep.md (/account-prep).
 - `qbr` or `review`: follow .claude/commands/qbr-prep.md (/qbr-prep).
 - `onboard` or `new`: follow .claude/commands/onboard-account.md (/onboard-account).
