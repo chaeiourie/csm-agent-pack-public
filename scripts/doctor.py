@@ -47,6 +47,16 @@ def personal_check(root, cfg):
     return [(WARN, "no personal settings here (config/personal.local.json): drafts, decks and the digest sign with the name in the shared company file (%s)" % shared,
              "if that is not you, say /setup personal in Claude Code (your name, address and time zone, about 2 minutes)")]
 
+def team_cap_check(root, run=None):
+    """A note when config/team_cap.json (the admin's cap) was edited in this copy: a CSM's own cap can only lower it, so a local edit is the admin's to approve."""
+    import subprocess
+    run = run or (lambda a: subprocess.run(a, cwd=root, capture_output=True, text=True, timeout=10))
+    try:
+        if run(["git", "diff", "--quiet", "HEAD", "--", "config/team_cap.json"]).returncode != 1: return []
+    except Exception: return []
+    return [(WARN, "config/team_cap.json differs from the version your team committed: that file is the admin's spending cap and a local edit is not a CSM's to make",
+             "put it back with: git checkout config/team_cap.json (your own, lower cap goes in /profile), or ask your admin to commit the change")]
+
 def checks(version=None, system=None, have=None, root=None, managed=None, which=None):
     """The list of (level, what, fix). Arguments exist so the checks can be tested for any machine."""
     managed = externally_managed() if managed is None else managed
@@ -72,6 +82,7 @@ def checks(version=None, system=None, have=None, root=None, managed=None, which=
     except Exception:
         out.append((FAIL, "this folder is not writable (the pack writes its state, signals and drafts here)", "move the folder somewhere you can write, such as your home folder"))
     out += tool_checks(which)
+    out += team_cap_check(root)
     enc = (getattr(sys.stdout, "encoding", None) or "unknown")
     if enc.lower().replace("-", "") != "utf8":
         out.append((WARN, "the terminal prints %s, so some names may show as ? (files are always read and written as UTF-8)" % enc, "optional: set PYTHONUTF8=1 (Windows: setx PYTHONUTF8 1) and open a new terminal"))

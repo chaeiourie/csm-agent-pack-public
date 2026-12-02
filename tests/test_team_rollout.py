@@ -89,6 +89,10 @@ check("clearing the own cap leaves the team's, and says so", caps() == {"max_tok
 check("a broken team cap file is ignored, not a crash", caps() == {}, caps())
 check("the shipped team cap file sets no cap", json.loads((ROOT / "config/team_cap.json").read_text(encoding="utf-8")).get("cap") == {})
 
+import doctor, types
+fake = lambda rc: (lambda a: types.SimpleNamespace(returncode=rc))
+check("doctor notes a local edit of config/team_cap.json (the admin's file)", any("team_cap.json differs" in w for l, w, f in doctor.team_cap_check(str(ROOT), fake(1))))
+check("doctor says nothing when the team cap is as committed, or when version control is unavailable", doctor.team_cap_check(str(ROOT), fake(0)) == [] and doctor.team_cap_check(str(ROOT), lambda a: 1 / 0) == [])
 doc = (ROOT / "docs/TEAM_ROLLOUT.md").read_text(encoding="utf-8")
 check("TEAM_ROLLOUT.md covers the interview once, /setup personal, the cap, and the per-user identity file as left", all(k in doc for k in ("/setup personal", "setup_company.py", "team_cap.json", "csm_identity.json", "personal.local.json")))
 check("/setup has a personal mode", "`personal`" in (ROOT / ".claude/commands/setup.md").read_text(encoding="utf-8"))

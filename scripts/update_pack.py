@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/update_pack.py            what an update would do (same as --check); writes nothing but git's own fetch
        python3 scripts/update_pack.py --check    the same, said plainly
-       python3 scripts/update_pack.py --yes      do it
+       python3 scripts/update_pack.py --yes      do it (an update that changes safety guard files also needs --guards, after you read the list)
 
 Why this exists: set-up (`setup_interview.py apply`) rewrites tracked files (config/company.json and five more config files, the playbooks,
 the weekly workflow, and moves the demo's data to demo/). A plain `git pull` then stops, or leaves a JSON conflict nobody can read.
@@ -42,6 +42,22 @@ def owned_dirs():
 def is_owned(path):
     return path in APPLY_FILES or any(path == d or path.startswith(d + "/") for d in owned_dirs())
 
+GUARDED = {"config/do_not_contact.json": "who may never be contacted: a change here can allow or block outreach",
+           "config/permissions.json": "what agents may do outside this folder: a change can widen access to mail, calendar or chat",
+           "config/compliance.json": "country and consent rules for sending: a change can alter what may be sent where",
+           "config/csm_identity.json": "the one address the safety guard trusts as yours: a change can change who counts as you",
+           ".claude/settings.json": "wires the safety hooks: a change can switch a guard on or off",
+           "plugin/hooks.json": "wires the plugin's safety hooks: a change can switch a guard on or off"}
+
+def guard_note(path):
+    if path in GUARDED: return GUARDED[path]
+    if path.startswith(".claude/hooks/") or path.startswith("plugin/guards/"): return "a safety guard script: a change alters what an agent may read, write or send"
+    return None
+
+def is_demo_data(path):
+    import setup_interview as si
+    return any(path == d or path.startswith(d + "/") for d in si.TRACKED_DEMO)
+
 def local_changes():
     """[(status, path)] of tracked files that differ from HEAD (untracked files are never in the way of a pull unless upstream adds the same name)."""
     out = []
@@ -70,13 +86,24 @@ def plan():
     if ahead:
         return "stop", (f"This copy has {ahead} commit(s) of its own that the pack's repository does not have, so it cannot be moved forward in one safe step. Nothing was changed. "
                         "Ask whoever looks after your copy to merge them, or keep a copy without local commits (set-up files stay uncommitted).")
-    changes = local_changes(); mine = [p for s, p in changes if not is_owned(p)]; owned = [p for s, p in changes if is_owned(p)]
+    changes = local_changes()
+    demo_gone = [p for s, p in changes if is_demo_data(p) and s[0] == "D" or (is_demo_data(p) and s.strip() == "D")]    # demo data set-up moved out of the working copy
+    hidden = [p for p in demo_gone if not (ROOT / p).exists()]       # absent, so safe to bring back for the pull
+    set_up_own = lambda p: p in APPLY_FILES or any(p.startswith(d + "/") for d in APPLY_DIRS)
+    mine = [p for s, p in changes if not set_up_own(p) and p not in demo_gone]
+    owned = [p for s, p in changes if set_up_own(p)]
     up_files = git("diff", "--name-only", "HEAD", up).stdout.split()
+    added = git("diff", "--name-only", "--diff-filter=A", "HEAD", up).stdout.split()
+    touched_demo = {p for s, p in changes if is_demo_data(p)}
+    in_way = [f for f in added if (ROOT / f).exists()] + [f for f in up_files if f in touched_demo and (ROOT / f).exists() and f not in added]
+    if in_way:
+        return "stop", ("A file of yours is in the way of a new file in the update: " + ", ".join(in_way[:8]) + ". Nothing was changed. Rename or move your file, then run this again.")
+    guards = [(f, guard_note(f)) for f in up_files if guard_note(f)]
     st = {}
     try: st = json.loads((ROOT / "state/setup/status.json").read_text(encoding="utf-8"))
     except (OSError, ValueError): pass
     answers = (ROOT / "state/setup/answers.json").is_file() and bool(st.get("applied_at"))
-    return "ok", {"up": up, "behind": behind, "mine": mine, "owned": owned, "up_files": up_files, "answers": answers,
+    return "ok", {"up": up, "behind": behind, "mine": mine, "owned": owned, "hidden": [f for f in hidden if f in up_files], "added": added, "guards": guards, "up_files": up_files, "answers": answers,
                   "log": git("log", "--oneline", "-n", "10", f"HEAD..{up}").stdout.strip().splitlines()}
 
 def say_plan(p):
@@ -89,86 +116,116 @@ def say_plan(p):
     else:
         print("Set-up was not applied here (no saved answers), so the update is a plain pull.")
     if p["mine"]: print("Your own edits to these files are kept (set aside, then put back; a conflict is reported, never forced): " + ", ".join(p["mine"][:12]) + (" ..." if len(p["mine"]) > 12 else ""))
+    if p["guards"]:
+        print("\nThe update changes SAFETY GUARD files. Read each line before you say yes:")
+        for f, n in p["guards"]: print(f"  {f}: {n}")
+        print("These files decide what an agent may read, write or send. Nothing changes them until you run --yes --guards.\n")
     print("Your name, address and exports folder (config/personal.local.json), your answers and your customers' data are not touched.")
 
 def snapshot(stamp):
     d = ROOT / "state/update_backup" / stamp; d.mkdir(parents=True, exist_ok=True)
     (d / "all-local-changes.patch").write_text(git("diff", "--binary", "HEAD").stdout, encoding="utf-8")
-    for rel in APPLY_FILES + ["config/personal.local.json"]:
+    try: shutil.copy2(Path(git("rev-parse", "--path-format=absolute", "--git-path", "index").stdout.strip()), d / "index.before")
+    except OSError: pass
+    (d / "untracked-before.txt").write_text(git("ls-files", "--others", "--exclude-standard").stdout, encoding="utf-8")
+    for rel in APPLY_FILES + ["config/personal.local.json", "state/setup/answers.json", "state/setup/status.json", "demo/MANIFEST.json"]:
         s = ROOT / rel
         if s.is_file(): (d / "files" / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(s, d / "files" / rel)
-    for k in ("state/setup/answers.json", "state/setup/status.json", "demo/MANIFEST.json"):
-        s = ROOT / k
-        if s.is_file(): (d / "files" / k).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(s, d / "files" / k)
+    if (ROOT / "demo/config").is_dir(): shutil.copytree(ROOT / "demo/config", d / "demo-config-before", dirs_exist_ok=True)
     return d
 
-def refresh_demo(sha):
-    """Put the new shipped demo in demo/ and take the demo's tracked data out of the working tree again, as set-up did the first time."""
+def refresh_demo(sha, hide):
+    """Refresh the demo archive in demo/ only, and take the demo's data files back out of the working tree: exactly the files in `hide` (files that were
+    absent before the update, or are new upstream), never anything else. Nothing outside demo/ is deleted except those files."""
     import setup_interview as si
-    man = si.rj(si.DEMO / "MANIFEST.json", {}) or {}
     if not (si.DEMO / "config/company.json").is_file(): return []
-    out = []
+    man = si.rj(si.DEMO / "MANIFEST.json", {}) or {}
     shutil.rmtree(si.DEMO / "config", ignore_errors=True)
     si.export_from_commit(sha, ["config", ".gitignore"], si.DEMO)
     (si.DEMO / "config/company_answers.json").unlink(missing_ok=True)
-    out.append("demo/config refreshed from the new version")
-    inbox = None
-    try:
-        con = (si.values().get("connect") or {})
-        if con.get("status") == "done" and con.get("inbox"): inbox = (Path(con["inbox"]) if Path(con["inbox"]).is_absolute() else ROOT / con["inbox"]).resolve()
-    except Exception: pass
-    for rel in man.get("tracked") or []:
-        if rel not in si.TRACKED_DEMO: continue
-        old = si.DEMO / rel
-        if old.exists(): shutil.rmtree(old) if old.is_dir() else old.unlink()
-        si.export_from_commit(sha, [rel], si.DEMO)
-        src = ROOT / rel
-        if not src.exists(): continue
-        if inbox is not None and src.resolve() == inbox:
-            for f in sorted(q for q in src.rglob("*") if q.is_file()):
-                if si._same_file(f, si.DEMO / rel / f.relative_to(src)): f.unlink()
-        else:
-            shutil.rmtree(src) if src.is_dir() else src.unlink()
+    out = ["demo/config refreshed from the new version"]
+    for f in hide:
+        si.export_from_commit(sha, [f], si.DEMO)
+        t = ROOT / f
+        if t.is_file(): t.unlink()
+        git("rm", "--cached", "--quiet", "--ignore-unmatch", "--", f)
     man["commit"] = sha; man["snapshot_on"] = si.now(); man["source"] = f"git commit {sha} (refreshed by update_pack.py)"; si.wj(si.DEMO / "MANIFEST.json", man)
-    out.append("the demo's tracked data taken out of your working copy again (kept in demo/)")
+    if hide: out.append(f"{len(hide)} demo data file(s) kept in demo/ and out of your working copy; your own files in the same folders were not touched")
     return out
 
-def rollback(old_head, backup, why):
-    git("reset", "--hard", "--quiet", old_head)
-    r = git("apply", "--binary", "--whitespace=nowarn", str(backup / "all-local-changes.patch"))
-    for k in ("demo/MANIFEST.json",):
-        s = backup / "files" / k
-        if s.is_file(): shutil.copy2(s, ROOT / k)
-    print(f"STOP: {why}\nEverything was put back as it was before the update" + ("" if r.returncode == 0 else f" EXCEPT that the saved changes did not re-apply cleanly; they are in {backup / 'all-local-changes.patch'}") + f". Backup: {backup}")
+def rollback(old_head, backup, why, p=None):
+    """Put everything back without ever overwriting the CSM's untracked files: files the update changed are checked out from the old version one by one
+    (demo data files the CSM has a file for are never touched), files it added are removed, the saved index and the saved patches of the CSM's own and
+    set-up's tracked changes are put back, set-up's files and the demo archive come from the backup, and only new untracked files under playbooks/,
+    config/ and .github/ are removed. Run output (signals, data, site, state) is never touched."""
+    p = p or {}; cur = git("rev-parse", "HEAD").stdout.strip()
+    if cur != old_head:
+        changed = git("diff", "--name-only", "--no-renames", old_head, cur).stdout.split()
+        git("reset", "--soft", "--quiet", old_head)
+        for f in changed:
+            if git("cat-file", "-e", f"{old_head}:{f}").returncode:
+                if (ROOT / f).is_file(): (ROOT / f).unlink()           # added by the update
+            elif is_demo_data(f):
+                if f in p.get("hidden", []) and (ROOT / f).is_file(): (ROOT / f).unlink()
+            else: git("checkout", "--quiet", old_head, "--", f)
+    for f in p.get("hidden", []):
+        if (ROOT / f).is_file(): (ROOT / f).unlink()           # absent before the update, brought back only for the pull
+    idx = backup / "index.before"
+    if idx.is_file(): shutil.copy2(idx, Path(git("rev-parse", "--path-format=absolute", "--git-path", "index").stdout.strip()))
+    bad = []
+    for name in ("owned.patch", "own-edits.patch", "own-guard-edits.patch"):
+        pf = backup / name
+        if pf.is_file() and pf.read_text(encoding="utf-8").strip() and git("apply", "--binary", "--whitespace=nowarn", str(pf)).returncode: bad.append(name)
+    before = set((backup / "untracked-before.txt").read_text(encoding="utf-8").split("\n"))
+    for f in git("ls-files", "--others", "--exclude-standard").stdout.split("\n"):
+        if f and f not in before and f.split("/")[0] in ("playbooks", "config", ".github") and (ROOT / f).is_file(): (ROOT / f).unlink()
+    for src in sorted((backup / "files").rglob("*")):
+        if src.is_file(): rel = src.relative_to(backup / "files"); (ROOT / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(src, ROOT / rel)
+    if (backup / "demo-config-before").is_dir():
+        shutil.rmtree(ROOT / "demo/config", ignore_errors=True); shutil.copytree(backup / "demo-config-before", ROOT / "demo/config")
+    print(f"STOP: {why}\nEverything was put back as it was before the update" + ("" if not bad else f" EXCEPT that these saved changes did not re-apply cleanly: {', '.join(bad)} in {backup}") + f". Backup: {backup}")
 
 def do_update(p):
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S"); backup = snapshot(stamp)
     old_head = git("rev-parse", "HEAD").stdout.strip(); up_sha = git("rev-parse", p["up"]).stdout.strip()
-    # your own edits, set aside as a patch; set-up's files put back to the shipped version
-    mine_patch = backup / "own-edits.patch"
-    mine_patch.write_text(git("diff", "--binary", "HEAD", "--", *p["mine"]).stdout if p["mine"] else "", encoding="utf-8")
-    git("checkout", "--quiet", "HEAD", "--", ".")
+    stay = [f for f in p["mine"] if is_demo_data(f)]      # a CSM export that has a demo file's name: never checked out, never deleted; the pull refuses (and rolls back) if upstream changes it
+    mine = [f for f in p["mine"] if f not in stay]
+    guarded_mine = [f for f in mine if guard_note(f)]; other_mine = [f for f in mine if f not in guarded_mine]
+    gpatch, mpatch = backup / "own-guard-edits.patch", backup / "own-edits.patch"
+    (backup / "owned.patch").write_text(git("diff", "--binary", "HEAD", "--", *p["owned"]).stdout if p["owned"] else "", encoding="utf-8")
+    gpatch.write_text(git("diff", "--binary", "HEAD", "--", *guarded_mine).stdout if guarded_mine else "", encoding="utf-8")
+    mpatch.write_text(git("diff", "--binary", "HEAD", "--", *other_mine).stdout if other_mine else "", encoding="utf-8")
+    # only set-up's own files, the demo data it moved out (absent now) and the CSM's edited tracked files are put at the shipped version; nothing else is checked out
+    reset = [f for f in p["owned"] + p["hidden"] + mine if git("cat-file", "-e", f"HEAD:{f}").returncode == 0]
+    if reset: git("checkout", "--quiet", "HEAD", "--", *reset)
     r = git("merge", "--ff-only", "--quiet", p["up"])
-    if r.returncode: return rollback(old_head, backup, f"the pull did not go through ({(r.stderr or r.stdout).strip()[:300]})") or 1
-    lines = []
-    kept_msg = ""
-    if p["mine"] and mine_patch.read_text(encoding="utf-8").strip():
-        chk = git("apply", "--3way", "--check", str(mine_patch))
-        if chk.returncode:
-            kept_msg = f"Your own edits to {', '.join(p['mine'][:6])} conflict with the new version, so they were NOT put back. They are saved in {mine_patch}; nothing is lost."
-        else:
-            git("apply", "--3way", str(mine_patch)); git("reset", "--quiet"); kept_msg = f"Your own edits to {len(p['mine'])} file(s) were put back."
+    if r.returncode: return rollback(old_head, backup, p=p, why=f"the pull did not go through ({(r.stderr or r.stdout).strip()[:300]})") or 1
+    def put_back(patch, files):
+        """Apply a saved patch of the CSM's own edits; on a conflict undo the attempt and say False (nothing half-merged is left)."""
+        if git("apply", "--3way", str(patch)).returncode:
+            git("reset", "--quiet", "--", *files); git("checkout", "--quiet", "--", *files); return False
+        git("reset", "--quiet", "--", *files); return True
+    lines = []; kept_msg = ""
+    if guarded_mine and not put_back(gpatch, guarded_mine):
+        return rollback(old_head, backup, p=p, why=f"your own edits to safety guard files ({', '.join(guarded_mine)}) conflict with the new version. Ask whoever owns those files to merge them, then run this again") or 1
+    if other_mine and mpatch.read_text(encoding="utf-8").strip():
+        if not put_back(mpatch, other_mine):
+            kept_msg = f"Your own edits to {', '.join(other_mine[:6])} conflict with the new version, so they were NOT put back. They are saved in {mpatch}; nothing is lost."
+        else: kept_msg = f"Your own edits to {len(mine)} file(s) were put back."
+    elif guarded_mine: kept_msg = f"Your own edits to {len(mine)} file(s) were put back."
     if p["answers"]:
-        try: lines += refresh_demo(up_sha)
-        except Exception as e: return rollback(old_head, backup, f"the demo archive could not be refreshed ({e})") or 1
+        hide = list(dict.fromkeys(p["hidden"] + [a for a in p["added"] if is_demo_data(a)]))
+        try: lines += refresh_demo(up_sha, hide)
+        except Exception as e: return rollback(old_head, backup, p=p, why=f"the demo archive could not be refreshed ({e})") or 1
         r = subprocess.run([sys.executable, str(ROOT / "scripts/setup_interview.py"), "apply"], cwd=ROOT, capture_output=True, text=True)
         if r.returncode:
             tail = "\n".join((r.stdout + r.stderr).strip().splitlines()[-8:])
-            return rollback(old_head, backup, "applying your saved answers to the new version stopped:\n" + tail) or 1
+            return rollback(old_head, backup, p=p, why="applying your saved answers to the new version stopped:\n" + tail) or 1
         lines.append("your saved answers were applied again (setup_interview.py apply)")
     print(f"Updated: {old_head[:7]} -> {up_sha[:7]} ({p['behind']} change(s)). Backup of everything touched: {backup}")
     for l in lines: print(f"  {l}")
     if kept_msg: print("  " + kept_msg)
+    if p["guards"]: print("  Safety guard files changed by this update: " + ", ".join(f for f, n in p["guards"]) + ". Check them with python3 scripts/guard_check.py.")
     print("What changed in the files set-up owns, compared with before the update:")
     for rel in APPLY_FILES:
         b, n = backup / "files" / rel, ROOT / rel
@@ -186,9 +243,11 @@ def main(argv):
     if kind == "stop": print("STOP: " + p); return 1
     say_plan(p)
     if "--yes" not in argv:
-        print("\nNothing was changed. To update: python3 scripts/update_pack.py --yes" if p["behind"] else "\nNothing to do.")
+        print(("\nNothing was changed. To update: python3 scripts/update_pack.py --yes" + (" --guards" if p["guards"] else "")) if p["behind"] else "\nNothing to do.")
         return 0
     if not p["behind"]: print("\nNothing to do."); return 0
+    if p["guards"] and "--guards" not in argv:
+        print("STOP: this update changes safety guard files (listed above). Nothing was changed. Read the list, then run: python3 scripts/update_pack.py --yes --guards"); return 1
     print()
     return do_update(p)
 
