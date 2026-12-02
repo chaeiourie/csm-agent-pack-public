@@ -68,7 +68,7 @@ def _page(title, body, depth=0, current="", desc="", scripts="", company=""):
 <p class="foot-brand"><svg class="brand-bird foot-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip2"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip2)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><b>Stuey</b>, a CSM agent pack. A team of Claude agents for customer success. Every call is billed to your own Claude account.</p>
 <p>{foot_a}</p>
 <p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source.</p>
-<p class="foot-links"><a href="{root}start.html">Get started</a> &middot; <a href="{root}setup.html">Set-up</a> &middot; <a href="{root}limits.html">Honest limits</a> &middot; <a href="https://github.com/chaeiourie/csm-agent-pack-public">Source</a></p>
+<p class="foot-links"><a href="{root}start.html">Get started</a> &middot; <a href="{root}setup.html">Set-up</a> &middot; <a href="{root}limits.html">Honest limits</a> &middot; <a href="{root}guardrails.html">Guardrails</a></p>
 </div></footer>
 {scripts}
 </body>
