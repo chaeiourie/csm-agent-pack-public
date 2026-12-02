@@ -70,6 +70,7 @@ def check(sig, known_accounts, known_triggers):
         if "judgement_reason" in sig and not isinstance(sig["judgement_reason"], str): errs.append("'judgement_reason' must be a string")
         if "also_open" in sig and not (isinstance(sig["also_open"], list) and all(isinstance(x, str) for x in sig["also_open"])): errs.append("'also_open' must be a list of trigger ids")
     if sig["status"] in ("downgraded", "dismissed") and not sig.get("judgement_reason"): errs.append("a downgraded or dismissed signal needs judgement_reason")
+    if sig.get("origin") in SCRIPT_ORIGINS and sig["status"] == "dismissed": errs += origin_errors(sig, None)
     if sig["status"] in ("downgraded", "dismissed"):
         try:
             import injection
@@ -131,6 +132,16 @@ def rewrite_errors(sig, cand):
         if fl and not flags(allowed): errs.append(f"rewritten summary is flagged by injection.py ({', '.join(fl)}): report it as a possible injected instruction, never copy it")
     except ImportError: pass
     return errs
+
+SCRIPT_ORIGINS = ("llm_read", "account_review")
+
+def origin_errors(sig, cand):
+    """A row claiming a script's origin (llm_read, account_review) adds a half-weight finding; it is never a downgrade or dismissal of anything. So it may not be
+    dismissed and may not replace a script candidate (same signal id). This closes the exemption cites_flagged gives such rows."""
+    if sig.get("origin") not in SCRIPT_ORIGINS: return []
+    if sig.get("status") == "dismissed": return [f"a row with origin {sig['origin']} adds a finding; it can never be dismissed"]
+    if cand: return [f"a row with origin {sig['origin']} cannot replace the script's candidate {sig.get('signal_id')}: it adds a finding, it never downgrades or dismisses one"]
+    return []
 
 def lowered_errors(sig, cand):
     """A row still marked confirmed whose severity is below its candidate's is a downgrade: it needs a judgement_reason, and the same flagged-line checks apply."""
@@ -212,6 +223,7 @@ def main(paths):
                 if cfp not in _CANDS: _CANDS[cfp] = {json.loads(l)["signal_id"]: json.loads(l) for l in cfp.read_text(encoding="utf-8").splitlines() if l.strip()}
                 for err in rewrite_errors(sig, _CANDS[cfp].get(sig.get("signal_id"))): print(f"{path}:{n}: {err}"); bad += 1
                 for err in lowered_errors(sig, _CANDS[cfp].get(sig.get("signal_id"))): print(f"{path}:{n}: {err}"); bad += 1
+                for err in origin_errors(sig, _CANDS[cfp].get(sig.get("signal_id"))): print(f"{path}:{n}: {err}"); bad += 1
             fc = sig.get("from_candidate"); cf = Path(path).with_name(Path(path).name.replace(".jsonl", ".candidates.jsonl"))
             if fc and ".candidates." not in str(path) and cf.is_file():       # a re-filed row must name a note-review candidate of the same account
                 src = {json.loads(l)["signal_id"]: json.loads(l) for l in cf.read_text(encoding="utf-8").splitlines() if l.strip()}.get(fc)
