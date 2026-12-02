@@ -98,7 +98,18 @@ def load(path=None) -> dict:
     """The market with every default filled in. Raises when the file is missing or not JSON."""
     m = read_raw(path)
     m["brief"] = _merge(DEFAULT_BRIEF, m.get("brief") or {})
-    m["scoring"] = _merge(DEFAULT_SCORING, m.get("scoring") or {})
+    raw_sc = m.get("scoring") or {}
+    m["scoring"] = _merge(DEFAULT_SCORING, raw_sc)
+    # the incident, claim and move words a market file names are added to the defaults, never in place of them
+    # (set-up's reviewed scoring_changes answer writes only the words the CSM added)
+    for k in ("incident_markers", "claim_markers"):
+        if isinstance(raw_sc.get(k), list):
+            m["scoring"][k] = list(dict.fromkeys(DEFAULT_SCORING[k] + [str(x).lower() for x in raw_sc[k]]))
+    mv = raw_sc.get("move_markers")
+    if isinstance(mv, (list, dict)):
+        extra = mv if isinstance(mv, list) else mv.get("markers") or []
+        m["scoring"]["move_markers"] = {"points": (mv.get("points") if isinstance(mv, dict) and mv.get("points") is not None else DEFAULT_SCORING["move_markers"]["points"]),
+                                        "markers": list(dict.fromkeys(DEFAULT_SCORING["move_markers"]["markers"] + [str(x).lower() for x in extra]))}
     for key in ("products", "pillars", "vendors", "publications", "own_sources", "positioning_sources", "bundles"):
         m.setdefault(key, [])
     for v in m["vendors"]:

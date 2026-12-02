@@ -240,6 +240,10 @@ check("levels come from the market file", score.priority(hit("Wrenchly launches 
 mk2 = loaded(lambda r_: r_["scoring"]["tests"]["grow"]["markers"].append("weather"))
 check("marker words come from the market file (a new grow marker fires)",
       "grow" in score.priority(hit("Wrenchly adds weather alerts"), mk2)["tests"] and "grow" not in P(hit("Wrenchly adds weather alerts"))["tests"])
+ml = loaded(lambda r_: r_["scoring"].update(incident_markers=["data spill"], claim_markers=["gxp validated"], move_markers=["price hike"]))
+check("incident, claim and move words in the market file are added to the defaults (set-up's reviewed scoring change), never in place of them",
+      {"data spill", "warning letter"} <= set(ml["scoring"]["incident_markers"]) and {"gxp validated", "hipaa"} <= set(ml["scoring"]["claim_markers"])
+      and {"price hike", "copilot"} <= set(ml["scoring"]["move_markers"]["markers"]) and ml["scoring"]["move_markers"]["points"] == 20)
 check("markers match at the start of a word ('api' does not fire on 'rapid')", score.has(" rapid growth ", ["api"]) == [] and score.has(" new api ", ["api"]) == ["api"])
 
 # ================================================================ staleness

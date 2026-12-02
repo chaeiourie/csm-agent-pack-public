@@ -1,10 +1,10 @@
 {
   "schema": "csm.brief_mirror/1",
   "source": {
-    "repository": "apps/sentinel/state",
+    "repository": "tmp.J8iHmLVqsP",
     "built_by": "apps/sentinel (config/market.json)"
   },
-  "mirrored_at": "2026-11-29T23:26:00+08:00",
+  "mirrored_at": "2026-12-02T19:51:43+00:00",
   "newest_published_week": "2026-11-16",
   "newest_week_in_state": "2026-11-16",
   "unpublished_weeks": [],
@@ -23,15 +23,15 @@
     {
       "path": "2026/11/week-of-09-november.html",
       "source": "dist/2026/11/week-of-09-november.html",
-      "source_sha256": "b29edaa240d875f2665b01340a6592b04e84afdc232c39a62eb515dc907f6fc6",
-      "mirrored_sha256": "b29edaa240d875f2665b01340a6592b04e84afdc232c39a62eb515dc907f6fc6",
+      "source_sha256": "ba57c6874d204b3def73a37d93d3fc043a0c87d684e1142c28091b1d8fa89200",
+      "mirrored_sha256": "ba57c6874d204b3def73a37d93d3fc043a0c87d684e1142c28091b1d8fa89200",
       "mode": "copied_unchanged"
     },
     {
       "path": "2026/11/week-of-16-november.html",
       "source": "dist/2026/11/week-of-16-november.html",
-      "source_sha256": "ee40fe23d58435ca4d2154fdadc5f25fe5e3f13176f0a37c1290a5f4ef783ba5",
-      "mirrored_sha256": "ee40fe23d58435ca4d2154fdadc5f25fe5e3f13176f0a37c1290a5f4ef783ba5",
+      "source_sha256": "43742cb9e17b9cfa710597df99aa19b2c73b8b74466a3ead88bdde03649a17aa",
+      "mirrored_sha256": "43742cb9e17b9cfa710597df99aa19b2c73b8b74466a3ead88bdde03649a17aa",
       "mode": "copied_unchanged"
     },
     {
@@ -44,8 +44,8 @@
     {
       "path": "index.html",
       "source": "dist/index.html",
-      "source_sha256": "726f37152c032e48aef890a73417d719b67c8936f333a06a724321dcc5ed69d5",
-      "mirrored_sha256": "726f37152c032e48aef890a73417d719b67c8936f333a06a724321dcc5ed69d5",
+      "source_sha256": "937c68aa3bb6b558312f474cd90c9ec5f1733028b881e21b8e619334bfd951ba",
+      "mirrored_sha256": "937c68aa3bb6b558312f474cd90c9ec5f1733028b881e21b8e619334bfd951ba",
       "mode": "copied_unchanged"
     },
     {
