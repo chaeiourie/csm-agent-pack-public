@@ -30,6 +30,7 @@ sys.path.insert(0, str(HERE))
 
 import faultlog
 import feeds
+import injection
 import market as mk
 from sentinel_paths import STATE
 
@@ -80,6 +81,7 @@ def sweep(m, now: datetime | None = None) -> dict:
     window = timedelta(days=int(m["scoring"]["sweep_window_days"]))
     kw = _keywords(m)
     feed_rows, hits, scanned, undated, future = [], [], 0, 0, 0
+    flagged = []
     for src in mk.all_sources(m):
         sid = mk.source_id(src)
         row = {"name": sid, "vendor": src["vendor"], "role": src["role"], "pillar": src.get("pillar"),
@@ -88,6 +90,8 @@ def sweep(m, now: datetime | None = None) -> dict:
             raw, status = feeds.fetch(src["url"])
             items = feeds.parse(src["kind"], raw, src["url"])
             row.update(status=status, items=len(items))
+            dated = [d for d in (feeds.parse_date(i.get("published")) for i in items) if d is not None]
+            row["newest"] = max(dated).isoformat() if dated else None
         except feeds.FetchError as e:
             row["status"] = f"error: {e}"; feed_rows.append(row); continue
         except ValueError as e:
@@ -105,6 +109,11 @@ def sweep(m, now: datetime | None = None) -> dict:
                 continue
             row["in_window"] += 1
             text = f"{it['title']} {it.get('summary', '')}"
+            planted = injection.flags(text)
+            if planted:      # text that reads like an instruction to an assistant: reported, never scored or copied
+                flagged.append({"vendor": src["vendor"], "feed": sid, "link": it.get("link") or src["url"], "published": when.isoformat(),
+                                "matched": planted, "note": "possible injected instruction: not used in the brief"})
+                continue
             keys = matched_keywords(text, kw)
             named = mk.vendors_named(m, text)
             # a vendor's or the company's own post is always kept (it may be a commercial move with no market
@@ -130,9 +139,11 @@ def sweep(m, now: datetime | None = None) -> dict:
         "items_scanned": scanned, "keyword_hits": len(hits), "undated_items": undated, "future_dated_items": future,
         "by_pillar": dict(sorted(_count(h.get("pillar") or "none" for h in hits).items())),
         "by_role": dict(sorted(_count(h["role"] for h in hits).items())),
+        "possible_injections": len(flagged),
     }
     return {"schema": "sentinel.ingest/1", "run_at": now.isoformat(), "company": mk.company(m),
-            "window_days": int(m["scoring"]["sweep_window_days"]), "feeds": feed_rows, "hits": hits, "stats": stats}
+            "window_days": int(m["scoring"]["sweep_window_days"]), "feeds": feed_rows, "hits": hits, "stats": stats,
+            "flagged": flagged}
 
 
 def no_sweep(m, now: datetime, reason: str) -> dict:

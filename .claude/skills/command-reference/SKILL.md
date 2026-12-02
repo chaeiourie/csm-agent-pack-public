@@ -75,6 +75,7 @@ python3 scripts/onboarding_plan.py create|show|done|board   the onboarding plan 
 python3 scripts/ae_handoff.py create|show|export "<account>"   the AE hand-off record and the copy-for-AE text; refuses price or discount wording
 python3 scripts/edit_capture.py status | snapshot | collect | compare <draft> --final <file> | summary | suggest   edit capture: OPTIONAL, off by default (config/company.json edit_capture.enabled); how the CSM changed each draft, kept under state/edit_capture/ as evidence for the learning review; never records a decision, never edits permissions
 python3 scripts/setup_interview.py greet | choose | status | next | answer <id> <value> | reopen <id|stage> | summary | apply [--check] | reset   the /setup interview (resumable; state/setup/answers.json; reopen changes one answer later, then apply again)
+python3 scripts/research_market.py prompt [--product "<line>"] [--site <url>] [--out <file>] | check [<file>] | show [<file>]   set-up stage c: what to research for competitors, aliases and feeds, validate the proposal file (sources, aliases), show it to confirm one by one; proposal only, stores nothing
 python3 scripts/optional_fields.py [inbox] [--md|--json]   optional data fields your exports lack: where each could come from, which checks it would switch on (read-only, never required)
 python3 scripts/setup_guide.py [--check]   docs/SETUP_GUIDE.md, generated from the interview, the data contract and the settings code
 python3 scripts/confirm_csm_email.py [address]   the CSM's own address for the guard; a person's, at a terminal (agents cannot write config/csm_identity.json)
@@ -97,9 +98,14 @@ python3 scripts/draft_checks.py <draft.md> ; write_verdict.py ; send_checks.py ;
 python3 scripts/scribe.py [--dry | --plan]  park outward writes; write the digest; --plan shows write counts against the limit
 python3 scripts/summarise_signals.py <file>   counts for a summary (never count yourself)
 python3 scripts/brief_match.py [--by-vendor]  this week's brief joined to the portfolio; says which cards relate to no account; writes state/brief/<date>.match.json
-python3 scripts/validate.py <file>         check a signals file
+python3 scripts/validate.py <file>         check a signals file (--require-model: every reviewed row must carry "model"; the daily scan uses it)
+python3 scripts/models.py get <role> | check | stamp <signals.jsonl>   the model each role is pinned to (config/models.json); check the agent files match; record "model" on reviewed rows
+python3 scripts/second_review.py plan | compare risk | compare-verdict <draft.md> | show   two independent reviews for R-10, high R-01 and white-glove verifier passes; a disagreement keeps the higher reading or holds the draft, one line on /today
+python3 scripts/draft_name.py <action_id> [--deck | --internal <audience>] ; draft_name.py check <draft.md>   the file name of a draft, deck or internal note, from the play and the action id (never chosen by the drafter)
+python3 scripts/write_verdict.py --second <draft.md> '<judgement JSON>'   the second, independent verifier's verdict on a white-glove customer draft; compares with the first
 python3 scripts/validate_outputs.py        check everything a run produced
 python3 evals/run.py                       scorecard: every test and every agent eval
+python3 evals/check_stability_run.py [folder] ; check_stability_run.py store <case> <run-label> <account_id>   same data, same answer: three stored runs of one account must give the same band, status and deliverables
 python3 evals/edge_cases/run_edges.py [--only <ids>] [--save]   edge cases (odd data, steps out of order) in throwaway copies
 python3 evals/playbook_cycles/run_pb_cycle.py --cycle <n> --runs <k> --seed <s> [--keep <dir>]   random portfolios with seeded wins and traps, checked against fixed invariants
 python3 evals/edge_cases/fuzz.py --runs <n> --seed <n> --days <n> [--save]   random mixes of bad data and skipped steps, checked against fixed invariants

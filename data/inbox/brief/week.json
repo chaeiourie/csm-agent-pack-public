@@ -10,6 +10,39 @@
  "summary_sources": {},
  "risks": [],
  "wins": [],
+ "incidents": [
+  {
+   "vendor": "Orbitask",
+   "title": "Orbitask reports a service outage in its EU region (fictional)",
+   "link": "https://brief.example/orbitask-outage",
+   "published": "2026-11-09T06:00:00+08:00",
+   "modules": [],
+   "reported_by": "Field Ops Weekly",
+   "internal_only": true,
+   "line": "Orbitask: \"Orbitask reports a service outage in its EU region (fictional)\" (reported by Field Ops Weekly). Internal context only: never raise this with a customer.",
+   "why_it_matters": "Internal context only: never raise this with a customer.",
+   "talk_track": "Internal context only: never raise this with a customer.",
+   "customer_question": "None: never ask a customer about a vendor's incident or regulatory matter.",
+   "next_step": "Read the report so you are not caught out."
+  }
+ ],
+ "battlecards": [
+  {
+   "vendor": "Wrenchly",
+   "answers": "Wrenchly bundles more field scheduling into Corvane Max (fictional card)",
+   "lines": [
+    "Tallyroot Dispatch keeps every crew, job and route in one record, so a field team does not rebuild its workflows in another tool [P1]"
+   ],
+   "sources": {
+    "P1": "https://brief.example/positioning/why-tallyroot-dispatch"
+   },
+   "source_titles": {
+    "P1": "Why Tallyroot Dispatch (fictional page)"
+   },
+   "text_source": "template"
+  }
+ ],
+ "battlecards_note": "",
  "cards": [
   {
    "id": "brief-2026w46-01",
