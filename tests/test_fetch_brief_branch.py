@@ -32,7 +32,13 @@ check("a missing branch yields no brief", fb.branch_weeks(spec, fetch=False) is 
 # 3. the real branch, if this session has it: week files and Markdown only, no manager pages
 real = {"state_branch": {"ref": "origin/sentinel-state", "fetch": "sentinel-state", "dir": "apps/sentinel/state/store"}}
 has_branch = subprocess.run(["git", "rev-parse", "--verify", "-q", "origin/sentinel-state"], cwd=ROOT, capture_output=True).returncode == 0
-if has_branch:
+# The branch can exist before the engine has published any week to it (no store folder yet): that is not a fault
+# of this pack, so skip with the reason rather than fail the whole gate (UAT WI-54).
+has_store = has_branch and bool(subprocess.run(["git", "ls-tree", "--name-only", "origin/sentinel-state:apps/sentinel/state/store"],
+                                               cwd=ROOT, capture_output=True, text=True).stdout.strip())
+if has_branch and not has_store:
+    print("SKIP  the sentinel-state branch is here but holds no published week yet (apps/sentinel/state/store is empty)")
+elif has_branch:
     tmp = fb.branch_weeks(real, fetch=False)
     names = sorted(p.name for p in tmp.iterdir()) if tmp else []
     check("the branch yields a week file", any(n.endswith(".week.json") for n in names), str(names))
