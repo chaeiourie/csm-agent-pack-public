@@ -1,5 +1,5 @@
 ---
-description: (advanced) Compare status lines with your calls, list every account a change would move, and propose fixes; you apply them with one terminal command.
+description: (advanced) Preview status-line fixes against your calls; apply in a terminal.
 disable-model-invocation: true
 argument-hint: [account <red|yellow|green|green_expansion|agree> why]
 ---
