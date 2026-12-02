@@ -48,7 +48,7 @@ tmp = Path(tempfile.mkdtemp()); nd = tmp / "internal" / day; nd.mkdir(parents=Tr
 sheet = draft_lib.fact_sheet(kopi, day); (nd / f"{kopi}.facts.json").write_text(json.dumps(sheet) + "\n", encoding="utf-8")
 fid = lambda start: next(f["id"] for f in sheet["facts"] if f["text"].startswith(start))
 a = load_json(f"data/accounts/{kopi}.json")
-used = [fid("Account name"), fid("Renewal date")] + [f["id"] for f in pf]
+used = [fid("Account name"), fid("Renews")] + [f["id"] for f in pf]
 
 ren = next(f for f in sheet["facts"] if f["kind"] == "renewal")["text"]
 body = (f"Renewal in 74 days, not yet in motion. {ren}\n\nBlockers on file: none found in the fact sheet.\n\nAsk: please open the renewal opportunity today; the CTA 'Secure renewal' is due in 2 working days.\n\nBy when: today.")

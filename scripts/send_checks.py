@@ -40,6 +40,7 @@ def check(req_path):
         return {"request": str(req_path), "checks": [{"id": "C1", "result": "flag", "reason": f"no readable draft beside the request ({e})"}], "header": None}
     aid = h["account_id"]; a = load_json(f"data/accounts/{aid}.json") or {}; m = load_json(f"data/metrics/{aid}.json", {})
     day = draft_lib.day_of(req_path); now = now_utc(); run_day = now.astimezone(ZoneInfo(cfg["csm"]["timezone"])).date()
+    run_date = today()      # WI-05: "is this date in the past" is judged against the run date (the demo's pinned date), never the host clock; run_day stays the real day for the send log
     pb = check_playbooks.load(h.get("play", "")) or {}
     # --- rendering
     raw = re.findall(r"\{\{.*?\}\}|\[CONFIRM[^\]]*\]|\[DRAFT[^\]]*\]|<[A-Za-z_ ]+>|\*\*|```|^#{1,4} |\]\(http|<!--", text, re.M)
@@ -117,7 +118,7 @@ def check(req_path):
     except ValueError: sheet = {}
     recorded = " ".join(f.get("text", "") for f in sheet.get("facts", []) if f.get("id") in (h.get("facts_used") or [])).lower()
     from_record = lambda mm: date_from_record(mm.group(0), sentence_of(mm), recorded)
-    past = [mm.group(0) for mm in DATE_TEXT.finditer(text) if "expired" not in sentence_of(mm).lower() and not from_record(mm) and (parse_date(f"{mm.group(3)}-{list(MONTHS.split('|')).index(mm.group(2)) + 1:02d}-{int(mm.group(1)):02d}") or run_day) < run_day]
+    past = [mm.group(0) for mm in DATE_TEXT.finditer(text) if "expired" not in sentence_of(mm).lower() and not from_record(mm) and (parse_date(f"{mm.group(3)}-{list(MONTHS.split('|')).index(mm.group(2)) + 1:02d}-{int(mm.group(1)):02d}") or run_date) < run_date]
     if past: v3.append(f"mentions a date already past: {past}")
     season = (a.get("gainsight") or {}).get("seasonality")
     if season: v3.append(f"the account has a seasonal note; confirm this is not a quiet period: \"{draft_lib.first_words_safe(season)}\"")

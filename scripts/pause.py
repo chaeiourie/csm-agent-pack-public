@@ -17,12 +17,10 @@ ROOT = Path(__file__).resolve().parent.parent
 FILE = "state/SCAN_PAUSE"
 
 def _today():
-    try:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        import common
-        return common.today()
-    except Exception:
-        return date.today()
+    """The run date (common.today(): csm.timezone, or the pinned demo date), never a clock of this file's own."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import common
+    return common.today()
 
 def _read(root):
     try: d = json.loads((Path(root) / FILE).read_text(encoding="utf-8"))
@@ -72,7 +70,8 @@ def cmd_pause(args):
     now = _today()
     if until is not None and until <= now: sys.exit(f"STOP: {until.isoformat()} is not after today ({now.isoformat()}). Nothing was paused.")
     p = ROOT / FILE; p.parent.mkdir(parents=True, exist_ok=True)
-    d = {"since": now.isoformat(), "until": until.isoformat() if until else None, "reason": reason}
+    import common
+    d = {**common.run_stamp(), "since": now.isoformat(), "until": until.isoformat() if until else None, "reason": reason}
     p.write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
     print(line() or "paused")
     print("Nothing was sent or changed anywhere else. Say /resume to start scans again" + (" (they also start again on that date)." if until else "."))

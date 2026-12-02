@@ -11,7 +11,7 @@ scripts/tune_status.py and applies a proposal. Record exactly what the CSM said;
 """
 import json, sys
 from datetime import datetime, timezone
-from common import ROOT, today, load_json
+from common import ROOT, today, load_json, run_stamp
 import suggest
 import health_status as H
 
@@ -36,7 +36,7 @@ def main():
     v = h["accounts"][aid]; call = v["status"] if sys.argv[2] == "agree" else sys.argv[2]
     LOG.parent.mkdir(exist_ok=True)
     with LOG.open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"at": datetime.now(timezone.utc).isoformat(), "date": day, "account_id": aid, "account_name": v["account_name"], "segment": v["segment"],
+        f.write(json.dumps({**run_stamp(), "date": day, "account_id": aid, "account_name": v["account_name"], "segment": v["segment"],
                             "script_status": v["status"], "csm_status": call, "why": " ".join(sys.argv[3:]) or None, "features": v["features"], "reasons": v["reasons"]}) + "\n")
     print(f"recorded: {v['account_name']}: script said {v['status']}, CSM says {call}. {len(read())} call(s) on record; tune with python3 scripts/tune_status.py")
 
