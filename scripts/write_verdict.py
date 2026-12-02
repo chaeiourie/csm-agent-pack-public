@@ -16,6 +16,7 @@ import json, sys
 from datetime import datetime, timezone
 from pathlib import Path
 import draft_checks, draft_lib
+from common import run_stamp
 
 NEED = {"J1": "every factual claim (names, events, products, numbers) traces to the fact sheet or a cited page",
         "J2": "what the draft says about the account is a fair reading of the signals",
@@ -53,7 +54,7 @@ if __name__ == "__main__":
     prior = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
     fails_before = prior.get("fail_count", 0)
     verdict = "pass" if not must else "fail"
-    data = {"verdict": verdict, "draft": res.get("draft"), "account_id": res.get("account_id"), "at": datetime.now(timezone.utc).isoformat(),
+    data = {"verdict": verdict, "draft": res.get("draft"), "account_id": res.get("account_id"), **run_stamp(),
             "checks": checks, "must_fix": must, "draft_sha256": res.get("draft_sha256"), "send_request_sha256": res.get("send_request_sha256"),
             "fail_count": fails_before + (verdict == "fail"), "dropped": fails_before + (verdict == "fail") >= 2}
     out.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")

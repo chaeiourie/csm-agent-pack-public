@@ -6,6 +6,8 @@ Account: $ARGUMENTS
 
 A review deck is the CSM's slides for a business review. The engagement-drafter writes every word; scripts only compute the facts, check the deck and lay it out. Nothing is sent and nothing goes to the customer: the deck is held for the CSM.
 
+<today> below is the date `python3 scripts/run_date.py --date` prints (the run date, never the system clock); any "in N days" comes from the fact sheet or `python3 scripts/run_date.py --days-to <date>`, never your own count.
+
 1. If state/KILL_SWITCH exists, stop and say so. Find the account id as in /account-prep. If the account is a scale account, say a review deck is for white-glove accounts and stop (the account's open actions still get their usual drafts).
 2. `python3 scripts/fact_sheet.py --account <id>` and `python3 scripts/render_playbook.py qbr`, so the sheet and the play are current. Read state/capabilities.md; anything not assessed goes in the summary.
 3. Call the **engagement-drafter** agent for this one account in **review mode** (tell it so: "review mode, account <id>, today <today>"). It reads the skills qbr-builder and deck-builder and writes drafts/<today>/<id>.plan.md, decks/<today>/<id>-review.deck.json (the deck, with `"kind": "review"`) and drafts/<today>/<id>-internal-self.md (the note to the CSM that names the deck). It then renders `<id>-review.pptx` (customer copy), `<id>-review.csm.pptx` (the CSM's copy with notes and an appendix) and the PDF. If it decides the facts are too thin for a deck, it writes the plan and the note only; report that as the result.
