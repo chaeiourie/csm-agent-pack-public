@@ -349,8 +349,10 @@ def q12(a, m, raw, now, c):
         # WI-50: a competitor listed in the CRM was on 15 accounts and said nothing about the customer. It counts only when a call, ticket or note names it
         # (said by the customer side, not a place name); the CRM field alone is background.
         import keyword_hits
-        try: hs = keyword_hits.hits_for(a, company(), keyword_hits.cases_by_account())
-        except Exception: hs = []
+        try: cases = keyword_hits.cases_by_account()
+        except (Exception, SystemExit): cases = {}      # no ticket export readable here: calls and notes are still read
+        try: hs = keyword_hits.hits_for(a, company(), cases)
+        except (Exception, SystemExit): hs = []
         named = [h for h in hs if h["group"] == "competitor" and h["speaker"] != "us" and not h.get("name_clash")]
         if not named: return "no", None, None
         h = named[0]; words = sorted({k for x in named for k in x["keywords"]})

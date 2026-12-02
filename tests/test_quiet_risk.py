@@ -19,6 +19,10 @@ TMP = Path(tempfile.mkdtemp())
 REPO, HIST = TMP / "repo", TMP / "hist"
 for d in ("scripts", "config"): shutil.copytree(ROOT / d, REPO / d, ignore=shutil.ignore_patterns("__pycache__"))
 for d in ("data/accounts", "data/metrics", "signals/quiet"): (REPO / d).mkdir(parents=True)
+# WI-50 made Q-11 (no success plan) and Q-12 (competitor in the CRM) stricter by default (tests/test_signal_quality.py covers that). These fixtures test the
+# indicator mechanics (points, families, cap, watch), so they switch the two original behaviours back on in the copy's config.
+_hc = json.loads((REPO / "config/history.json").read_text(encoding="utf-8")); _hc.setdefault("quiet", {}).update({"count_no_success_plan": True, "q12_needs_text": False})
+(REPO / "config/history.json").write_text(json.dumps(_hc), encoding="utf-8")
 (HIST / "accounts").mkdir(parents=True)
 NOW = date(2026, 11, 14)
 ENV = {**os.environ, "CSM_TODAY": NOW.isoformat(), "CSM_HISTORY": "1", "CSM_HISTORY_DIR": str(HIST)}
