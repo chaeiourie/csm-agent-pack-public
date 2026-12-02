@@ -161,7 +161,8 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         clean[id(a)], had = plain.drop_renewal_caveat(plain.summary(a["summary"]))
         if had and a["account_name"] not in cav: cav.append(a["account_name"])
     if cav: L += [f"_Renewal note: for {', '.join(cav)} there is no renewal record in this file, so the renewal date alone is used. Confirm the renewal conversation has started._", ""]
-    L.append(f"*Top {len(top)} actions* (of {queue['counts']['actions']}; {queue['counts'].get('open', 0)} open, {queue['counts'].get('queued', 0)} queued, {queue['counts'].get('held', 0)} held, {queue['counts'].get('cooldown', 0)} in cooldown)")
+    n_ex = sum(1 for a in top if a.get("budget_exempt"))      # WI-06: shown outside the daily limit, said so in the header and on the line
+    L.append(f"*Top {len(top) - n_ex} actions*" + (f" plus {n_ex} outside the daily limit (a credential about to expire or expired, or a renewal inside 30 days that does not auto-renew)" if n_ex else "") + f" (of {queue['counts']['actions']}; {queue['counts'].get('open', 0)} open, {queue['counts'].get('queued', 0)} queued, {queue['counts'].get('held', 0)} held, {queue['counts'].get('cooldown', 0)} in cooldown)")
     if queue.get("waiting"): L.append("_" + queue["waiting"] + "_")
     if queue.get("order_note"): L.append(queue["order_note"] + ".")
     wt = plain.listed_watch(queue); shown_w = [w for w in wt if w.get("in_digest")][:plain.watch_per_day()]
@@ -169,6 +170,8 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     for n_, a in enumerate(top, 1):      # numbered in the order shown, never by queue rank (a held or watch-listed action in between left gaps: 1, 2, 3, 6)
         ren = plain.renewal(a["account_id"])
         L.append(f"{n_}. {ICON[a['severity']]} {plain.verb(a['play'], a)} | {a['account_name']} | {(clean[id(a)] + ' ' + plain.renewal_suffix(a['summary'], ren)).strip().rstrip('.')}. Evidence: {plain.evidence_plain(a)}." + (" (also on watch, see below)" if a["account_id"] in on_watch else ""))
+        if a.get("budget_exempt"): L.append(f"    outside the daily and weekly limits: {a['budget_exempt']}")
+        if a.get("carried_from"): L.append(f"    carried from {a['carried_from']}: open then, not in that day's digest")
         if a.get("folded"): L.append("    one response covers: " + "; ".join(f"{plain.verb(f['play'])} ({f['trigger_id']})" for f in a["folded"]) + " (folded in by the account review)")
         if a.get("play_changed_by"): L.append(f"    play chosen by the account review instead of the script's {plain.verb(a.get('script_play'))}: {a.get('review_reason')}")
         if brf and brf["order_reasons"].get(a["action_id"]): L.append(f"    Why here: {brf['order_reasons'][a['action_id']]}")
@@ -408,6 +411,7 @@ def main():
                     f"(every account gets its first entry). The list below is still today's; the owner can raise the limit for one run (python3 scripts/scribe.py --plan)._\n\n")
             (sl / "digest.md").write_text(head + make_digest((0, 0, 0, dummy)), encoding="utf-8")
             print(f"digest only -> outbox/slack/{day}/digest.md (no write was parked or made)")
+        if dry: print("\nThe digest a run would still write (nothing written, --dry):\n" + make_digest((0, 0, 0, dummy)))
         return 2
     def run_lines():      # for the agent and the log: printed after the digest in a dry run, never above its title
         out = [f"{len(writes)} new write(s), {skipped} skipped as already written: {plan['by_effective_mode']}. Drafts: {sum(s['file_it'] for s in drafts)} to file, {sum(not s['file_it'] for s in drafts)} not verified."]
@@ -436,8 +440,15 @@ def main():
         for x in writes:
             if x["effective_mode"] != "deny": f.write(json.dumps({"key": x["key"], "at": day, "capability": x["capability"], "mode": x["effective_mode"], "record_id": None}) + "\n")
     sent = load_json("state/alerts_sent.json", {}) or {}
-    for a in queue["actions"]:
-        if a["state"] == "open": sent.setdefault(f"{a['account_id']}:{a['trigger_id']}", {}).update(date=day, severity=a["severity"], segment=a["segment"])
+    for a in queue["actions"]:      # only what today's digest showed goes into the cooldown (WI-06): an open action the CSM never saw stays eligible
+        if a["state"] == "open" and a.get("in_digest"):
+            sent[f"{a['account_id']}:{a['trigger_id']}"] = {"date": day, "severity": a["severity"], "segment": a["segment"], **({"exempt": True} if a.get("budget_exempt") else {})}
+    old_c = load_json("state/actions_carried.json", {}) or {}; carried = {}
+    for a in queue["actions"]:      # open but not shown: carried forward with the date it was first left out (kept while it waits in the queue)
+        k = f"{a['account_id']}:{a['trigger_id']}"
+        if a.get("in_digest") or a["state"] not in ("open", "queued"): continue
+        if a["state"] == "open" or k in old_c: carried[k] = {"date": (old_c.get(k) or {}).get("date") or day, "severity": a["severity"]}
+    (ROOT / "state/actions_carried.json").write_text(json.dumps(carried, indent=1) + "\n", encoding="utf-8")
     for w in queue.get("watch") or []:      # the watch cooldown: an account shown in today's digest is not shown again inside quiet.cooldown_days
         if w.get("in_digest") and w.get("state") == "open": sent[f"{w['account_id']}:Q-WATCH"] = {"date": day, "severity": "info", "segment": w["segment"]}
     (ROOT / "state/alerts_sent.json").write_text(json.dumps(sent, indent=1) + "\n", encoding="utf-8")

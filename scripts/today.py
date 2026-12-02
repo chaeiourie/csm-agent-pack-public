@@ -6,7 +6,8 @@ Usage: python3 scripts/today.py [--no-write]
 It gathers what other scripts already produced (the digest's actions, the status, the drafts and their checks, held messages, the renewal
 risk register, wins, possible injected instructions, what could not be assessed, and whether the run finished) and puts them in one order:
   1. Stop-the-line (kill switch, send pause, a run that did not finish, no output for today)
-  2. Accounts that need you (Red, and status moves)
+  2. Accounts that need you (every Red and Yellow account with its top reason, worsening first, then risk band moves)
+  2b. Renewals in the next 30, 60 and 90 days, whatever the status, each with its open action or "no action" (scripts/renewals_ahead.py)
   3. The actions in today's digest, in rank order
   4. Drafts and decks to look at (checked ones first; a draft that failed its check is listed as not ready)
   5. Held messages waiting for your decision
@@ -19,6 +20,7 @@ changes no status, sends nothing and writes to no outside system. A source that 
 import sys
 from common import ROOT, company, today, load_json, read_jsonl
 import plain, draft_lib, injection
+import renewals_ahead
 
 def _abs(rel): return str(ROOT / rel)
 def _exists(rel): return (ROOT / rel).exists()
@@ -42,24 +44,44 @@ def stop_lines(day, queue, health):
     if health and health.get("date") != day: out.append(f"The newest account statuses are from {health.get('date')}, not {day}.")
     return out
 
+FIRST_BAND = "first run, no earlier band"
+
 def attention_lines(queue, health):
-    """Red accounts first (the status's own words), then every account whose risk band moved today (R-BAND notices)."""
-    out = []
+    """Every Red and every Yellow account with its top reason (the status's own words), worsening accounts first, then Red before Yellow;
+    then every account whose risk band moved today (R-BAND notices) that is not already listed. Band notices that only say this is the
+    first run are said once, as one line, not once per account."""
+    out = []; listed = set()
     accts = (health or {}).get("accounts") or {}
-    for aid, v in sorted(accts.items(), key=lambda kv: kv[1].get("account_name", "")):
-        if v.get("status") == "red":
-            why = (v.get("why") or [""])[0]
-            out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {v.get('label', 'Red')}. {plain.summary(why)}".rstrip())
+    need = [(aid, v) for aid, v in accts.items() if v.get("status") in ("red", "yellow")]
+    need.sort(key=lambda kv: (kv[1].get("direction") != "worsening", kv[1].get("status") != "red", kv[1].get("account_name", "")))
+    for aid, v in need:
+        why = (v.get("why") or [""])[0]
+        worse = " Worsening." if v.get("direction") == "worsening" else ""
+        out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {v.get('label', str(v.get('status', '')).capitalize())}.{worse} {plain.summary(why)}".rstrip())
+        listed.add(aid)
+    first = []
     for n in (queue or {}).get("notices") or []:
-        if n.get("trigger_id") == "R-BAND": out.append(f"{n.get('account_name', n.get('account_id'))}: {plain.notice_text(n)}")
+        if n.get("trigger_id") != "R-BAND": continue
+        txt = plain.notice_text(n)
+        if FIRST_BAND in str(txt): first.append(n.get("account_name", n.get("account_id"))); continue
+        if n.get("account_id") in listed: continue
+        out.append(f"{n.get('account_name', n.get('account_id'))}: {txt}")
+    if first: out.append(f"First run, so no risk band moved: {len(first)} account(s) got their first band ({', '.join(first)}).")
     return out
+
+def renewal_lines(queue, health):
+    """Renewals in the next 30, 60 and 90 days, whatever the status (scripts/renewals_ahead.py; no model)."""
+    try: return renewals_ahead.lines(queue, health)
+    except Exception as ex: return [f"Renewals could not be listed ({type(ex).__name__}); run python3 scripts/renewals_ahead.py."]
 
 def action_lines(queue):
     out = []
     for a in plain.top_actions(queue, n=99):
         r = plain.renewal(a["account_id"]) if a.get("account_id") else None
         ren = f" Renewal: {plain.renewal_text(r)}." if r and plain.renewal_text(r) else ""
-        out.append(f"#{a.get('rank')} {a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}")
+        extra = (f" Carried from {a['carried_from']}: open then, not in that day's digest." if a.get("carried_from") else "") + \
+                (f" Outside the daily and weekly limits: {a['budget_exempt']}." if a.get("budget_exempt") else "")
+        out.append(f"#{a.get('rank')} {a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}{extra}")
     return out
 
 def draft_lines(day):
@@ -133,7 +155,8 @@ def build(day=None):
         health = load_json(f"state/health/{files[-1].name}") if files else None
     sections = [
         ("Before anything else", stop_lines(day, queue, health), "Nothing is stopped: the run finished or no run is open, and no switch is on."),
-        ("Accounts that need you", attention_lines(queue, health), "No account is Red and no risk band moved."),
+        ("Accounts that need you", attention_lines(queue, health), "No account is Red or Yellow and no risk band moved."),
+        ("Renewals in the next 30, 60 and 90 days", renewal_lines(queue, health), "No renewal date on record falls in the next 90 days."),
         ("Today's actions, in order", action_lines(queue), "No open action is in today's digest."),
         ("Drafts and decks to look at", draft_lines(day), "No drafts or decks were filed for today."),
         ("Held messages waiting for your decision", held_lines(), "No held message is waiting."),

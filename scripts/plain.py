@@ -210,9 +210,10 @@ def verdict_text(rel):
     return VERDICT_WORDS.get(v.get("verdict"), "not checked yet")
 
 def top_actions(queue, n=5):
-    """Open actions in today's digest, by rank."""
-    acts = [a for a in (queue or {}).get("actions", []) if a.get("state") == "open" and a.get("in_digest")]
-    return sorted(acts, key=lambda a: a.get("rank") or 10**6)[:n]
+    """Open actions in today's digest, by rank: the first n, plus every action outside the daily limit (budget_exempt, WI-06), which never waits."""
+    acts = sorted((a for a in (queue or {}).get("actions", []) if a.get("state") == "open" and a.get("in_digest")), key=lambda a: a.get("rank") or 10**6)
+    keep = {id(a) for a in [a for a in acts if not a.get("budget_exempt")][:n]}
+    return [a for a in acts if id(a) in keep or a.get("budget_exempt")]
 
 def wins_in_digest(queue):
     """Wins marked for today's digest (open ones first, then held), by rank. Wins are a separate lane: never in `actions`."""

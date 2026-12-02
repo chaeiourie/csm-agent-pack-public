@@ -83,16 +83,18 @@ check("the command the board builds is one status_feedback.py accepts", rc == 0 
 rc, out = run("scripts/rank_actions.py"); q = js("actions/queue.json")
 check("rank_actions runs in the copy", rc == 0 and q and q["date"] == D2, out[-200:])
 allq = sorted((a for a in q["actions"] if a["state"] == "open" and a["in_digest"]), key=lambda a: a["rank"])
+reg7 = [a["action_id"] for a in allq if not a.get("budget_exempt")][:7]      # WI-06: the daily limit's 7, plus every action outside the limit (budget_exempt)
+allq = [a for a in allq if a["action_id"] in reg7 or a.get("budget_exempt")]; n_ex = sum(1 for a in allq if a.get("budget_exempt"))
 openq = []
 for a_ in allq:      # the top 5 lists ACCOUNTS, each led by its highest-ranked action
     if a_["account_id"] not in [x["account_id"] for x in openq]: openq.append(a_)
-openq = openq[:7]      # config ranking.daily_digest: the same number as the digest
+openq = openq[:7 + n_ex]      # config ranking.daily_digest: the same number as the digest, plus the exempt ones
 first = openq[0]; (tmp / f"drafts/{D2}").mkdir(parents=True, exist_ok=True)
 (tmp / f"drafts/{D2}/{first['account_id']}-reminder.md").write_text("x", encoding="utf-8"); (tmp / f"drafts/{D2}/{openq[1]['account_id']}.prep.md").write_text("INTERNAL", encoding="utf-8")
 rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8"); bj = js(f"state/board/{D2}.json")
 check("the board also writes state/board/<day>.json with the top five, accounts and glossary", rc == 0 and bj and bj["day"] == D2 and {"top5", "accounts", "glossary", "movement", "counts"} <= set(bj), out[-200:])
 top = bj["top5"]; sec = re.search(r'<ol class="top5">(.*?)</ol>', page, re.S)
-check("top list: up to daily_digest (7) accounts, each once, in the order of their top open in-digest action; each account's other actions are short lines under it", [t["account_id"] for t in top] == [a["account_id"] for a in openq] and sec and sec.group(1).count("<li ") == len(openq) <= 7 and all(len(t["also"]) == sum(x["account_id"] == t["account_id"] for x in allq) - 1 for t in top)
+check("top list: up to daily_digest (7) accounts, each once, in the order of their top open in-digest action; each account's other actions are short lines under it", [t["account_id"] for t in top] == [a["account_id"] for a in openq] and sec and sec.group(1).count("<li ") == len(openq) <= 7 + n_ex and all(len(t["also"]) == sum(x["account_id"] == t["account_id"] for x in allq) - 1 for t in top)
       and sec.group(1).count('class="t-also') == sum(len(t["also"]) for t in top), str([t["rank"] for t in top]))
 check("top 5 appears before the state tiles", page.index('id="h-top"') < page.index('id="h-states"'))
 check("top 5 line: verb phrase, account, reason, renewal date and days read from the record",
