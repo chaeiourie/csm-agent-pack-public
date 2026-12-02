@@ -1,5 +1,5 @@
 ---
-description: Explain in plain words why an account has its status - the reasons, the signals and evidence behind it, what was set aside, what would change it, and how to disagree.
+description: Explain why an account has its status, and how to tell the pack you disagree.
 argument-hint: <account id or name>
 ---
 Account: $ARGUMENTS

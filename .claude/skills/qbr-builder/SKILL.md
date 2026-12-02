@@ -1,5 +1,6 @@
 ---
 name: qbr-builder
+user-invocable: false
 description: How to plan and write a review deck (a business review, QBR, EBR or annual value review) for one white-glove account. Guidance and a worked example, not a template. Used by engagement-drafter in review mode.
 ---
 # Review deck builder

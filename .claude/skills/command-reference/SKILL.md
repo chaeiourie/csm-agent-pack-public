@@ -1,5 +1,6 @@
 ---
 name: command-reference
+user-invocable: false
 description: Every script and evals command in the pack with its arguments and what it does. Read it when you need to know whether a script exists or how to call it; never guess a script name.
 ---
 # Command reference

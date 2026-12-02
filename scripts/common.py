@@ -9,6 +9,28 @@ def load_json(rel, default=None):
     p = ROOT / rel
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
 
+def _shown(path):
+    p = Path(path) if Path(path).is_absolute() else ROOT / path
+    return p, (p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else str(p))
+
+def require(path, command):
+    """Return the path if the file exists; otherwise STOP and name the file and the command that makes it.
+    command: a plain instruction, e.g. "python3 scripts/ingest.py" (the assistant runs it when the CSM asks)."""
+    p, shown = _shown(path)
+    if p.is_file(): return p
+    sys.exit(f"STOP: {shown} is missing, so nothing was run. Make it by running: {command}. "
+             "If you are not sure how, ask Claude to run that for you.")
+
+def read_json_or_stop(path, fix="ask Claude to move the file aside and run the step that wrote it again"):
+    """Read a JSON file. If it is missing, STOP naming it; if it is not valid JSON, STOP naming the file, the line and the
+    way out (fix: one plain sentence). Nothing is written to the file."""
+    p, shown = _shown(path)
+    if not p.is_file(): sys.exit(f"STOP: {shown} is missing, so nothing was run. Ask Claude to run the step that makes it.")
+    try: return json.loads(p.read_text(encoding="utf-8"))
+    except ValueError as e:
+        where = f" (line {e.lineno}, column {e.colno})" if isinstance(e, json.JSONDecodeError) else ""
+        sys.exit(f"STOP: {shown} is not valid JSON{where}, so nothing was read from it. Way out: {fix}. The file itself has not been changed.")
+
 # What a CSM or an organisation may change about the account status without touching the main config: the words, and the
 # numbers that draw the lines. Nothing else in config/company.json can be overridden from the profile file.
 STATUS_PROFILE = "config/status_profile.json"
