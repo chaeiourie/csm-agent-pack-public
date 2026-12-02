@@ -37,7 +37,7 @@ Dates, names and currencies from any country are handled: `03/04/2026` is settle
 
 ## Before you start
 
-- Your company must have approved processing customer data with an AI model before any real customer record is read. Set-up asks you this first; if the answer is no or you do not know, you can still finish the questions and look at the fictional sample data.
+- Your company must have approved processing customer data with an AI model before any real customer record is read. Set-up asks before any real data is read; if the answer is no or you do not know, you can still finish the questions and look at the fictional sample data.
 - Have one customer list ready if you can: a CSV or spreadsheet export with one row per customer (an account name is the only required column; a renewal date and annual revenue help a lot). Usage, tickets and contacts are optional and come later, one at a time.
 
 ## Set it up for your company (about 30 minutes)
@@ -48,7 +48,7 @@ Open the folder in Claude Code and type **`/setup`**. It asks one short question
 
 | Stage | About |
 |---|---|
-| You and your company: products, add-ons, what you sell by, how value shows, which accounts are white-glove (the ones you handle by hand: reviewed on every run, and nothing is ever sent to them) | 10 min |
+| You and your company: products, add-ons, what you sell by, how value shows, which accounts are white-glove (the ones you handle by hand: reviewed on every run, and the pack never sends anything to them) | 10 min |
 | How your customers succeed and fail: features, ticket categories, quiet periods, things that expire, thresholds | 7 min |
 | Your market and the weekly brief: categories, competitors, feeds, delivery day | 7 min |
 | Your tools: the approval question, and whether to connect your files now | 2 min |
@@ -104,7 +104,7 @@ Three run profiles set the cost-driving switches together: **lite** (no extra re
 
 ## What it never does on its own
 
-- **Sending:** drafts only by default. Nothing goes to a customer unless you graduate a scale message class and the send-gatekeeper releases each message; white-glove mail is never sent.
+- **Sending:** drafts only by default. With the shipped permissions, nothing goes to a customer unless you graduate a scale message class and the send-gatekeeper releases each message; white-glove mail is never sent automatically.
 - It writes nothing to your customer system (Gainsight, Salesforce or any other). Those writes are parked.
 - It posts in no Slack channel except the one alert channel you allow in `config/permissions.json`.
 - It creates no calendar event that has anyone else on it.

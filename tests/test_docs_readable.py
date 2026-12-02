@@ -53,10 +53,10 @@ items = re.findall(r"^> (\d)\. \*\*", top, re.M)
 check("CAVEATS.md opens with a five-item admin box", "For your admin" in top and items == ["1", "2", "3", "4", "5"], items)
 files = set(re.findall(r"`((?:config|scripts|\.claude)/[A-Za-z0-9_./-]+\.(?:json|py))`", top))
 check("the admin box cites only files that exist, and the five topics", files and all((ROOT / f).is_file() for f in files)
-      and all(k in top for k in ("AI-processing approval", "guard hooks", "alert channel", "graduation", "do-not-contact")), [f for f in files if not (ROOT / f).is_file()])
+      and all(k in top for k in ("AI-processing approval", "guard hooks", "alert channel", "Sending stays off", "do-not-contact")), [f for f in files if not (ROOT / f).is_file()])
 
 # 6. one statement about sending
-TRUE = "Nothing goes to a customer unless you graduate a scale message class and the send-gatekeeper releases each message; white-glove mail is never sent."
+TRUE = "With the shipped permissions, nothing goes to a customer unless you graduate a scale message class and the send-gatekeeper releases each message; white-glove mail is never sent automatically."
 check("README and HOW_IT_WORKS carry the one statement about sending", TRUE in readme and TRUE in rd("docs/HOW_IT_WORKS.md"))
 bad = []
 for p in [ROOT / "README.md", ROOT / "CAVEATS.md", *sorted((ROOT / "docs").glob("*.md"))]:

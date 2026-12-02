@@ -155,7 +155,7 @@ relates to your customers: the summary says how many do, and which accounts, and
 
 ### What is never done automatically, in full
 
-- Drafts only by default. Nothing goes to a customer unless you graduate a scale message class and the send-gatekeeper releases each message; white-glove mail is never sent. A scale email goes only after you approve its type, legal signs, two checkers and the gatekeeper pass it, and the send policy allows it. Today nothing is switched on.
+- Drafts only by default. With the shipped permissions, nothing goes to a customer unless you graduate a scale message class and the send-gatekeeper releases each message; white-glove mail is never sent automatically. A scale email goes only after you approve its type, legal signs, two checkers and the gatekeeper pass it, and the send policy allows it. Today nothing is switched on.
 - No write to Gainsight or Salesforce except by the systems-scribe, within `config/permissions.json`. Today writes are parked in `state/shadow/`.
 - No Slack post outside the alert channel in `config/permissions.json`.
 - No calendar event with an attendee other than you.

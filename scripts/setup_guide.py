@@ -10,7 +10,7 @@ Everything below comes from code or config: the interview's stages and questions
 (scripts/common.py). The showcase site's set-up page takes its field table from sources_rows() here, so the two cannot disagree.
 tests/test_setup_guide.py fails when the committed guide differs from a fresh one.
 """
-import json, sys
+import json, os, sys
 from pathlib import Path
 from common import ROOT, contract as _contract, PERSONAL, PERSONAL_CSM_KEYS
 
@@ -78,7 +78,7 @@ def text_now():
 
 def write():
     """Regenerate docs/SETUP_GUIDE.md in-process (set-up's apply calls this). Returns the path written."""
-    OUT.write_text(text_now(), encoding="utf-8")
+    tmp = OUT.with_suffix(".md.tmp"); tmp.write_text(text_now(), encoding="utf-8"); os.replace(tmp, OUT)   # atomic: never a half-written guide
     return OUT
 
 def main():

@@ -27,7 +27,8 @@ from common import ROOT, flag
 
 # The files `setup_interview.py apply` writes in a git clone: set-up owns them, so an update takes the shipped version and applies again.
 APPLY_FILES = ["config/company.json", "config/market.json", "config/voice.md", "config/resources.json", "config/data_contract.json",
-               "config/adapters.json", "config/deck_theme.json", ".github/workflows/sentinel-weekly.yml"]
+               "config/adapters.json", "config/deck_theme.json", ".github/workflows/sentinel-weekly.yml",
+               "docs/SETUP_GUIDE.md"]   # apply regenerates the guide from your answers (WI-51)
 APPLY_DIRS = ["playbooks"]          # generated pitch and renewal playbooks are added; the demo's own unused ones are removed
 
 def git(*a, check=False):

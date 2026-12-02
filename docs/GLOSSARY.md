@@ -5,7 +5,7 @@ A short list for a CSM in the first week. It uses the pack's own words, in plain
 | Word | What it means |
 |---|---|
 | **Account** | One customer company, one row in your customer list. |
-| **White-glove** | An account you handle by hand. The pack reviews every white-glove account on every run, writes a bespoke prep sheet and draft, and never sends anything to it: you edit and send yourself. Set-up asks which accounts are white-glove; an account the pack is not sure about is treated as white-glove. |
+| **White-glove** | An account you handle by hand. The pack reviews every white-glove account on every run, writes a bespoke prep sheet and draft, and never sends anything to it: you edit and send yourself. Set-up asks which accounts are white-glove; without a white-glove column or list, the top accounts by revenue are white-glove, and every account is when there is no revenue to rank by. |
 | **Scale** | An account you handle with light touch. The pack acts only when a threshold is crossed, keeps to a weekly budget and writes short drafts from the account's own facts. Only a scale message class that you have graduated can ever go out without you reading it first. |
 | **Segment** | Whether an account is white-glove or scale. |
 | **Run, scan** | One pass over your accounts: the daily scan (weekdays), the weekly plan (after the weekly brief) or the monthly renewal review. Start one with `/scan`. |
