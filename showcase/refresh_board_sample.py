@@ -24,7 +24,7 @@ def build_current_board():
     return (tmp / "site/board.html").read_text(encoding="utf-8"), tmp
 
 def h2s(html):
-    return [re.sub(r"<[^>]+>", "", x).strip() for x in re.findall(r"<h2[^>]*>(.*?)</h2>", html, re.S)]
+    return [re.sub(r"\d+", "N", re.sub(r"<[^>]+>", "", x).strip()) for x in re.findall(r"<h2[^>]*>(.*?)</h2>", html, re.S)]
 
 if __name__ == "__main__":
     current, tmp = build_current_board()
