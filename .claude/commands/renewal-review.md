@@ -1,5 +1,5 @@
 ---
-description: Monthly review of every account inside 180 days of a renewal - gate status and risk band. 1st of each month.
+description: (used by /scan) The monthly renewal review. Start it with /scan renewals.
 ---
 1. If state/KILL_SWITCH exists, stop and say so.
 2. `python3 scripts/ingest.py`, `python3 scripts/compute_metrics.py`, then call the adoption-monitor and the risk-sentinel as in /daily-scan.

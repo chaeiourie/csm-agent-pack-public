@@ -1,6 +1,7 @@
 ---
 description: Bring this folder's pack files up to the installed plugin version. Never replaces a file you changed; asks before replacing the guard files.
 disable-model-invocation: true
+allowed-tools: Bash(python3 *plugin_install.py* update --into "$PWD")
 ---
 Update the pack files in the folder Claude Code is open in. The CSM must first have updated the plugin itself (`/plugin marketplace update csm-agent-pack`, then `/reload-plugins`); say so if the version below did not change.
 

@@ -1,5 +1,5 @@
 ---
-description: Set the system up and keep it healthy - the guided set-up interview for your company (interview, the default until it is done), a first board (start), connecting your own tools one source at a time (connect), changing one answer later (a question name such as competitors), or the daily health check (maintain).
+description: Set the pack up for your company (guided interview), or change one answer later.
 disable-model-invocation: true
 argument-hint: [interview | start [folder] | connect [folder] | profile | <question id, for example competitors> | maintain]
 ---

@@ -1,7 +1,7 @@
 ---
-description: One command from nothing to a first status board - set up, ingest, candidates, the three analysts, ranking, the status table, then five accounts you disagree with to start tuning.
+description: From one customer list (or a folder of exports) to a first status board.
 disable-model-invocation: true
-argument-hint: [a folder of your exports, or nothing for the fictional data]
+argument-hint: <customer-list.csv> or nothing for the demo data
 ---
 Input: $ARGUMENTS
 

@@ -160,6 +160,8 @@ After that, `/scan` runs the daily scan (weekdays) or the Monday plan. The weekl
 | `/feedback` | What you did, or what you would call an account, in your own words |
 | `/why "<account>"` | Why an account has its status, in plain words |
 
+Never run Claude Code's built-in `/init` in this folder. It rewrites this pack's `CLAUDE.md`, the file that sets the rules for every agent. If Claude Code asks whether to create or change `CLAUDE.md`, answer No and type `/setup` instead.
+
 ## What each status means
 
 A script sets the status from the account's risk score and the signals you have reviewed. No agent chooses it. The status Red starts at a risk score of 50 (band orange); the red band itself starts at 75; Yellow starts at 20. The bands are in `config/company.json` (`risk.bands`, `health.red_bands`).

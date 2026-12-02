@@ -1,5 +1,5 @@
 ---
-description: A customer-meeting deck (5 to 8 slides) for one account and one purpose - kickoff, success-plan, renewal, exec-reconnect or onboarding. On demand, held for the CSM, never sent.
+description: (advanced) Customer-meeting deck for one account. Use /prep <account> meeting.
 argument-hint: <account id or name> <purpose>
 ---
 Input: $ARGUMENTS

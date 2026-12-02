@@ -30,6 +30,7 @@ python3 tests/test_clone_check.py          # clone_check.py: a fresh clone or fo
 python3 tests/test_guard_check.py       # guard_check.py: wiring, canned hook calls, live-probe verdict (no model session)
 python3 tests/test_connector_lines.py
 python3 tests/test_skills_split.py        # skills that load only when used: the moved content is all there, every pointer resolves
+python3 tests/test_menu.py                # slash menu: entry points first, advanced and used-by-scan marks, short descriptions, internal skills hidden
 python3 tests/test_showcase.py
 python3 tests/test_demo_video.py          # the onboarding demo video on the site: controls, no autoplay, captions, transcript, size
 python3 tests/test_deck_samples.py
