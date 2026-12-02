@@ -124,6 +124,24 @@ os.environ.pop("CSM_TODAY")
 # ---- F-11 the spend cap is asked; status counts match what is asked
 check("brief_spend is asked (not a silent default); tone and layout stay reopen-only", "brief_spend" in [q["id"] for q in si.ASKED] and "brief_spend" not in si.DEFAULTED)
 
+
+# ---- finding 7: reviewed scoring changes; generic product words; finding 3: regulated answer
+sc = si.p_scoring_changes({"add": {"grow": ["price rise"]}, "remove": {"reduce": ["pricing"]}, "incident_markers": ["security incident"], "move_markers": ["price rise"]}, {})
+base_sc = si.baseline_market()["scoring"]; new_sc = si.apply_scoring_changes(base_sc, sc)
+check("scoring changes add and remove markers on top of the baseline, and the baseline is untouched",
+      "price rise" in new_sc["tests"]["grow"]["markers"] and "pricing" not in new_sc["tests"]["reduce"]["markers"] and "pricing" in base_sc["tests"]["reduce"]["markers"] and new_sc["incident_markers"] == ["security incident"] and new_sc["move_markers"] == ["price rise"], new_sc.get("incident_markers"))
+check("scoring changes: an unknown test, a marker not there to remove, and a too-short marker are refused",
+      bad(si.p_scoring_changes, {"add": {"nope": ["abc"]}}, {}, word="not a scoring test") and bad(si.p_scoring_changes, {"remove": {"grow": ["zzzz"]}}, {}, word="cannot remove") and bad(si.p_scoring_changes, {"add": {"grow": ["ab"]}}, {}, word="shorter"))
+check("scoring changes text names the change", "add price rise to grow" in si.scoring_changes_text(sc))
+for w in ("support", "help", "better", "platform", "software", "solution", "service", "tool", "app", "customer", "team", "work", "business", "data", "cloud", "management", "system", "product"):
+    assert w in si.PRODUCT_GENERIC_WORDS, w
+check("generic product words are the 18 named ones at least", len(si.PRODUCT_GENERIC_WORDS) >= 18)
+r = bad(si.p_core, {"name": "Kestrel Route", "what": "plans routes", "words": ["route planner", "platform"]}, {}, word="too generic")
+check("a generic word for the main product is asked about, not stored", r and "'platform'" in r, r)
+check("a generic word for an add-on is asked about", bad(si.p_addons, [{"name": "Shield", "what": "sso", "words": ["support"]}], A, word="too generic"))
+check("specific words are stored", si.p_core({"name": "Kestrel Route", "what": "plans routes", "words": ["route planner"]}, {})["words"] == ["route planner"])
+check("the scoring and regulated questions exist: regulated is asked (default no), scoring changes are reopen-only", "brief_regulated" in [q["id"] for q in si.ASKED] and "scoring_changes" in si.DEFAULTED and si.QBY["brief_regulated"]["default"](A) is False)
+
 # ---- finding 10 and F-11 end to end, in a throwaway copy
 tmp = tmpd / "repo"
 SKIP = {".git", "__pycache__", "state", "dist", "worktrees", "demo", "actions", "drafts", "decks", "outbox"}
@@ -160,6 +178,23 @@ m = re.search(r"c\. Your market and the weekly brief: (\d+) of (\d+) answered", 
 check("status counts only the questions asked in the stage (the spend cap is one of them)", m and int(m.group(2)) == sum(q["stage"] == "c" for q in si.ASKED), st)
 rc, out = run("answer", "ai_approval", "Yes, the default")
 check("an ambiguous approval is rejected at the real answer", rc != 0 and "where the data may be stored" in out and stored("ai_approval") is None, out)
+
+# apply: regulated and reviewed scoring changes reach market.json; any other scoring difference still stops
+for qid, raw in [("customer_countries", "skip"), ("timezone", "UTC"), ("csm_name", "Lee Tan"), ("csm_email", "skip"), ("date_order", "skip"), ("customer_languages", "skip"),
+                 ("plan_tiers", "none"), ("bundles", "none"), ("unit", "vehicle"), ("live", "active"), ("value_basis", "units"), ("telemetry_cadence", "weekly"), ("channel", "direct"), ("segment", "top 3"),
+                 ("speaker_marker", "none"), ("core_features", "route planning, driver app"), ("ticket_categories", "yes"), ("quiet_periods", "none"), ("expiring", "none"), ("bundling_suites", "none"), ("thresholds", "yes"),
+                 ("platforms", "none"), ("publications", "none"), ("own_site", "none"), ("feeds", "none"), ("positioning", "none"), ("brief_delivery", "friday 9am"), ("brief_spend", "2"),
+                 ("brief_regulated", "yes"), ("ai_approval", "no"), ("connect", json.dumps({"status": "later"})), ("voice", "skip"), ("edit_capture", "no"), ("brand", "default")]:
+    rc, out = run("answer", qid, raw)
+    if rc: check(f"answer {qid}", False, out); break
+rc, out = run("answer", "competitors", "Vanturo (vanturo.example), Gridline Fleet (gridline.example)"); rc, out = run("answer", "competitor_details", "yes"); rc, out = run("answer", "feeds", "none")
+rc, out = run("answer", "scoring_changes", json.dumps({"add": {"grow": ["price rise"]}, "incident_markers": ["security incident"]}))
+check("scoring_changes can be answered although it is not asked", rc == 0 and "price rise" in out, out)
+run("answer", "confirm", "yes"); rc, summ = run("summary")
+check("the summary shows the scoring changes and the regulated answer", "scoring changes you asked for" in summ.lower() and "add price rise to grow" in summ and "Regulated market: yes" in summ, summ[-1800:])
+rc, out = run("apply")
+mk = json.loads((tmp / "config/market.json").read_text(encoding="utf-8")) if rc == 0 else {}
+check("apply accepts exactly the reviewed scoring difference and writes brief.regulated", rc == 0 and mk["brief"].get("regulated") is True and "price rise" in mk["scoring"]["tests"]["grow"]["markers"] and mk["scoring"]["incident_markers"] == ["security incident"], out[-600:])
 shutil.rmtree(tmpd, ignore_errors=True)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)

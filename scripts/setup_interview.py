@@ -391,9 +391,23 @@ def p_draft_view(v, A):
     if any(x in s for x in ("only", "just", "alone", "no english", "without english")) and "english check" not in s: return "language_only"
     if "english" in s or "check" in s or "with" in s: return "with_english_check"
     raise Bad("say 'language only' (just the customer's language), 'with English' (the draft plus an English version for you to check, never sent) or 'both' (the email itself carries both languages)")
+PRODUCT_GENERIC_WORDS = {"support", "help", "better", "platform", "software", "solution", "service", "tool", "app", "customer", "team", "work", "business", "data", "cloud", "management", "system", "product"}
+def _engine_generic():
+    """The engine's own list (apps/sentinel/engine/score.py GENERIC_WORDS) when it has one; read by file so no pack module is pulled in."""
+    try:
+        import importlib.util
+        sp = importlib.util.spec_from_file_location("_engine_score_words", ROOT / "apps/sentinel/engine/score.py"); mod = importlib.util.module_from_spec(sp); sp.loader.exec_module(mod)
+        g = getattr(mod, "GENERIC_WORDS", None); return {str(x).lower() for x in g} if g else None
+    except Exception: return None
+PRODUCT_GENERIC_WORDS = _engine_generic() or PRODUCT_GENERIC_WORDS
+def check_generic_words(items, what):
+    """Words customers use for a product that fit any text ('support', 'platform') match every competitor item: ask for a more specific word instead of storing them."""
+    hits = [(x["name"], w) for x in items for w in x.get("words") or [] if str(w).strip().lower() in PRODUCT_GENERIC_WORDS]
+    if hits: raise Bad("; ".join(f"{n}: '{w}' is too generic to match news to a product (it would match nearly every competitor item, and the brief ignores it)" for n, w in hits) + f". Ask the CSM for a more specific word customers use for {what} (a feature or product name, for example 'route planner', not 'support' or 'platform')")
 def p_core(v, A):
     x = name_what(v if isinstance(v, dict) else v, "Your main product")
     if x["name"].lower() == str(baseline().get("core_product", "")).lower(): raise Bad("that is the demo product; give your own product's name")
+    check_generic_words([x], "it")
     return x
 def p_addons(v, A):
     items = []
@@ -403,6 +417,7 @@ def p_addons(v, A):
             if m and not re.search(r"\s(?:-|\u2013)\s", x): x = f"{m.group(1)}: {m.group(2)}"      # "Name (what it does)"
         items.append(name_what(x, "Add-ons"))
     core = (A.get("core_product") or {}).get("name")
+    check_generic_words(items, "each of them")
     if len(items) > 6: raise Bad("at most six add-ons; name the ones you actually pitch")      # none is fine: no add-on, no add-on growth signal
     names = [i["name"] for i in items]
     if len(set(n.lower() for n in names)) != len(names) or (core and core.lower() in [n.lower() for n in names]): raise Bad("each add-on needs its own name, different from your main product")
@@ -985,6 +1000,47 @@ def p_delivery(v, A):
     if d not in DAYS: raise Bad("say which weekday, for example 'monday 07:30' or 'monday 9am' (add 'me and my manager' if your manager reads it too)")
     if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", t_): raise Bad("give the time as hours and minutes, for example 07:30 or 9am")
     return {"day": d, "time": t_, "audience": aud}
+SCORE_TESTS = ("replace", "reduce", "conflict", "grow")
+SCORE_LISTS = ("incident_markers", "claim_markers", "move_markers")
+def p_scoring_changes(v, A):
+    """A reviewed change to the brief's scoring words: {"add": {"<test>": [markers]}, "remove": {"<test>": [markers]}, "incident_markers": [...], "claim_markers": [...], "move_markers": [...]}. Points, levels and weights are not changed here."""
+    if isinstance(v, str) and v.strip().lower() in NONE | YES: return {}
+    if not isinstance(v, dict): raise Bad('give the change as {"add": {"grow": ["price rise"]}, "remove": {"reduce": ["pricing"]}, "incident_markers": [...], "claim_markers": [...], "move_markers": [...]}, or none')
+    extra = [k for k in v if k not in ("add", "remove") + SCORE_LISTS]
+    if extra: raise Bad(f"unknown key {', '.join(extra)}; allowed: add, remove, {', '.join(SCORE_LISTS)}")
+    base = (baseline_market().get("scoring") or {}); out = {}
+    for side in ("add", "remove"):
+        for t, ms in (v.get(side) or {}).items():
+            if t not in SCORE_TESTS: raise Bad(f"'{t}' is not a scoring test; use {', '.join(SCORE_TESTS)}")
+            ms = [str(m).strip().lower() for m in as_list(ms) if str(m).strip()]
+            short = [m for m in ms if len(m) < 3]
+            if short: raise Bad(f"marker {', '.join(map(repr, short))} is shorter than 3 characters and would match unrelated text")
+            gen = [m for m in ms if m in PRODUCT_GENERIC_WORDS]
+            if side == "add" and gen: raise Bad(f"marker {', '.join(map(repr, gen))} is too generic: it fits nearly every item")
+            have = ((base.get("tests") or {}).get(t) or {}).get("markers") or []
+            if side == "remove":
+                miss = [m for m in ms if m not in have]
+                if miss: raise Bad(f"cannot remove {', '.join(map(repr, miss))} from {t}: it is not one of its markers ({', '.join(have)})")
+            if ms: out.setdefault(side, {})[t] = list(dict.fromkeys(ms))
+    for k in SCORE_LISTS:
+        ms = [str(m).strip().lower() for m in as_list(v.get(k)) if str(m).strip()]
+        if any(len(m) < 3 for m in ms): raise Bad(f"{k}: a marker shorter than 3 characters would match unrelated text")
+        if ms: out[k] = list(dict.fromkeys(ms))
+    return out
+def apply_scoring_changes(scoring, ch):
+    """The baseline scoring with the reviewed changes on top (a copy)."""
+    sc = copy.deepcopy(scoring or {})
+    for t, ms in ((ch or {}).get("add") or {}).items():
+        cur = sc.setdefault("tests", {}).setdefault(t, {}).setdefault("markers", []); cur += [m for m in ms if m not in cur]
+    for t, ms in ((ch or {}).get("remove") or {}).items():
+        cur = (sc.get("tests") or {}).get(t, {}).get("markers")
+        if cur is not None: sc["tests"][t]["markers"] = [m for m in cur if m not in ms]
+    for k in SCORE_LISTS:
+        if (ch or {}).get(k): cur = sc.setdefault(k, []); cur += [m for m in ch[k] if m not in cur]
+    return sc
+def scoring_changes_text(ch):
+    parts = [f"add {', '.join(ms)} to {t}" for t, ms in (ch.get("add") or {}).items()] + [f"remove {', '.join(ms)} from {t}" for t, ms in (ch.get("remove") or {}).items()] + [f"add {', '.join(ch[k])} to {k.replace('_', ' ')}" for k in SCORE_LISTS if ch.get(k)]
+    return "; ".join(parts)
 def p_tone(v, A): return text(v, "The tone", 300)
 def p_spend(v, A):
     if isinstance(v, str) and v.strip().lower() in YES: return d_spend(A)
@@ -1201,6 +1257,10 @@ QUESTIONS = [
     Q("brief_tone", "c", "Any notes on tone for the brief? Keep the default or say yours.", "Model-written lines follow it; the rules against promises stay whatever you say.", p_tone, default=d_tone),
     Q("brief_spend", "c", "What is the most the brief may spend on the model each month, in US dollars? 0 means it never calls a model and uses plain template text.",
       "A hard cap; the brief falls back to template text when it is reached.", p_spend, default=d_spend, shape="a number"),
+    Q("brief_regulated", "c", "Do you sell into a regulated market such as healthcare, life sciences, finance or government? yes or no.",
+      "With yes the brief never puts a competitor's headline into a talk track or a customer question (a vendor's own compliance claims are not repeated to customers).", p_allowance, default=lambda A: False, shape="yes or no"),
+    Q("scoring_changes", "c", "Reopen-only: change the words that score a competitor item (add or remove a marker per test: replace, reduce, conflict, grow; or add incident, claim or move markers).",
+      "The shipped scoring words are kept unless you ask; apply accepts exactly the change you reviewed and stops on any other scoring difference.", p_scoring_changes, default=lambda A: {}, optional=True, shape='{"add": {"grow": ["price rise"]}, "remove": {...}, "incident_markers": [...], "claim_markers": [...], "move_markers": [...]} or none'),
     Q("brief_layout", "c", "How big should the brief be: the most vendor cards in a week (1 to 20), and any section to leave out? Sections: " + ", ".join(SECTIONS) + ". Say yes to keep 8 cards and every section.",
       "A smaller brief is read faster; a section left out is not built.", p_layout, default=lambda A: {"cards": d_cards(A), "sections": {x: True for x in SECTIONS}}, shape='"5 cards, without: wins, battlecards" or yes'),
     Q("ai_approval", "d", "Before I read any real customer data: has your company approved processing it with an AI model, and where may it be stored? Answer yes, no, or I don't know.",
@@ -1304,7 +1364,7 @@ def values(d=None):
     return out
 # Questions with a safe shipped default that are not asked: they are used as they are, listed in the summary, and any can be answered later with reopen.
 # (Testers measured 35 to 45 minutes for 40 questions; these three were the ones nobody had an opinion on.)
-DEFAULTED = ("brief_tone", "brief_layout", "platform_phrases")      # brief_spend is asked: a monthly cost nobody chose must not be a silent default
+DEFAULTED = ("brief_tone", "brief_layout", "platform_phrases", "scoring_changes")      # brief_spend is asked: a monthly cost nobody chose must not be a silent default
 ASKED = [q for q in QUESTIONS if q["id"] not in DEFAULTED]
 def pending(d=None):
     d = d or load(); return [q for q in ASKED if q["id"] not in d["answers"]]
@@ -1463,7 +1523,7 @@ def cmd_next():
         print(json.dumps({"done": True, "next": "apply" if (not st_.get("applied_at") or st_.get("dirty")) else "/start", "minutes_left": 0}, indent=1)); return
     print(json.dumps(question_json(p[0], d), indent=1, ensure_ascii=False))
 
-YES_MEANS_YES = ("confirm", "volume_allowance", "ai_approval", "edit_capture")      # a yes/no question: "yes" is the answer, not "take the default"
+YES_MEANS_YES = ("confirm", "volume_allowance", "ai_approval", "edit_capture", "brief_regulated")      # a yes/no question: "yes" is the answer, not "take the default"
 # questions that are not asked when an earlier answer makes them pointless: {answered id: [(skipped id, skipped when..., value stored instead)]}
 NOT_ASKED = "not asked: does not apply to your answers"
 AUTO = {"customer_languages": [("draft_view", lambda A: not A.get("customer_languages"), "with_english_check")],
@@ -1564,7 +1624,7 @@ def cmd_answer(args):
         if qid == "brief_tone" and val != d_tone(A): note.append("stored as you wrote it, in any language. It steers only the model-written lines of the weekly brief (none when the monthly spend cap is 0); fixed texts and drafts are not changed by it, and the rules against promising a price, discount, term or date stay whatever it says")
         if qid == "segment" and val.get("rule") == "top_n": note.append(f"top {val['n']} by revenue needs a revenue column in your customer list. If you have none, answer again with a list of the accounts ('list: <account>, <account>') or a column rule ('column Tier = Strategic'); without a revenue column no account is ranked by size")
         if qid == "core_product" and not (val.get("words") or []):
-            sug = derive_keywords(val["name"] + " " + val["what"])[:3]; DERIVED.clear()
+            sug = [w for w in derive_keywords(val["name"] + " " + val["what"]) if w not in PRODUCT_GENERIC_WORDS][:3]; DERIVED.clear()
             note.append("no words customers use for it were given; the weekly brief matches news to your product by them. Ask the CSM: what do your customers call it? " + (f"From your line I would suggest: {', '.join(sug)}. Show them and store the confirmed ones with answer core_product {{\"name\": ..., \"what\": ..., \"words\": [...]}}" if sug else "Store them with answer core_product {\"name\": ..., \"what\": ..., \"words\": [...]}"))
         if qid == "addons" and any(not (x.get("words") or []) for x in val):
             note.append("no words customers use were given for " + ", ".join(x["name"] for x in val if not (x.get("words") or [])) + "; the weekly brief matches news to a product by them, so until they are added it cannot match news to it. Ask the CSM what customers call each, show your suggestions, and store them with answer addons [{\"name\", \"what\", \"words\": [...]}]")
@@ -1737,8 +1797,10 @@ def build_market(A):
     b.update({"audience": (A.get("brief_delivery") or {}).get("audience") or A.get("brief_audience") or "csm", "sections": (A.get("brief_layout") or {}).get("sections") or A.get("brief_sections") or {s: True for s in SECTIONS}, "max_cards": (A.get("brief_layout") or {}).get("cards", A.get("brief_cards", d_cards(A))),
               "delivery": {**{k: v for k, v in (A.get("brief_delivery") or {"day": "monday", "time": "07:30"}).items() if k in ("day", "time")}, "timezone": A["timezone"]}, "tone": A.get("brief_tone") or d_tone(A),
               "monthly_spend_cap_usd": A.get("brief_spend", d_spend(A)), "publish": {"target": "none"}})
+    if A.get("brief_regulated") is True: b["regulated"] = True
+    else: b.pop("regulated", None)
     m["brief"] = b
-    if base.get("scoring"): m["scoring"] = copy.deepcopy(base["scoring"])
+    if base.get("scoring"): m["scoring"] = apply_scoring_changes(base["scoring"], A.get("scoring_changes"))
     return m
 
 def schedule_for(delivery, tz, today=None):
@@ -1841,6 +1903,8 @@ def summary_md(A):
                  + (f"{len(feeds_[c['name']])} feed(s)" if feeds_.get(c["name"]) else f"{feed_state(A, c)}, so the brief does not watch it until a feed is added"))
     L += [f"- Platforms: {', '.join(p['name'] for p in A.get('platforms') or []) or 'none'}; publications: {', '.join(p['name'] for p in A.get('publications') or []) or 'none'}; your own feed: {'yes' if feeds_.get(A.get('company')) else 'none'}",
           f"- Battlecards: " + (f"from {len(A['positioning'])} of your own public pages" if A.get("positioning") else "none (no positioning pages given; the brief says so)"),
+          f"- Regulated market: {'yes: competitor headlines are kept out of talk tracks and customer questions' if A.get('brief_regulated') is True else 'no'}",
+          *([f"- Scoring changes you asked for: {scoring_changes_text(A['scoring_changes'])}"] if A.get("scoring_changes") else []),
           f"- Brief tone: {A.get('brief_tone') or d_tone(A)}" + ("" if "brief_tone" in A else " (default, not asked; change it with reopen brief_tone)"),
           f"- The most the brief may spend on the model: ${A.get('brief_spend', d_spend(A))} a month" + ("" if "brief_spend" in A else " (default, not asked; change it with reopen brief_spend; 0 means plain template text only)"),
           f"- Brief: for {'you and your manager' if ((A.get('brief_delivery') or {}).get('audience') or A.get('brief_audience')) == 'csm_and_manager' else 'you'}; up to {(A.get('brief_layout') or {}).get('cards', A.get('brief_cards', d_cards(A)))} cards{layout_off(A)}{'' if 'brief_layout' in A else ' (default, not asked; change it with reopen brief_layout)'}; ready {((A.get('brief_delivery') or {}).get('day') or 'monday').title()} {(A.get('brief_delivery') or {}).get('time') or '07:30'} your time; model cap {A.get('brief_spend', d_spend(A))} US dollars a month",
@@ -2055,7 +2119,8 @@ def cmd_apply(args):
     rc, out = market_problems(m)
     if rc: sys.exit("STOP: nothing written. The market file would not pass the brief's own check:\n" + out)
     bm = baseline_market()
-    if json.dumps(m.get("scoring"), sort_keys=True) != json.dumps(bm.get("scoring"), sort_keys=True): sys.exit("STOP: nothing written. The brief's scoring would change.")
+    want = apply_scoring_changes(bm.get("scoring"), A.get("scoring_changes"))      # only the difference the CSM reviewed (scoring_changes) is accepted
+    if json.dumps(m.get("scoring"), sort_keys=True) != json.dumps(want, sort_keys=True): sys.exit("STOP: nothing written. The brief's scoring would change in a way you did not ask for" + (f" (you asked for: {scoring_changes_text(A['scoring_changes'])})" if A.get("scoring_changes") else "") + ".")
     comp_c = {c["name"] for c in new["competitors"]}
     comp_m = {v["name"] for v in m["vendors"] if v.get("role", "competitor") == "competitor"} | {v["name"] for v in m.get("_without_feeds") or [] if v.get("role") == "competitor"}
     if comp_c != comp_m: sys.exit(f"STOP: nothing written. The two competitor lists would differ: {sorted(comp_c ^ comp_m)}")
