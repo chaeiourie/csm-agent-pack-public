@@ -163,6 +163,7 @@ def drafts_status(day, cfg):
         s["not_filed"] = held_help.gates(s) if (s["file_it"] and gate_on) else []      # do-not-contact, country, a rejected message: a passing draft is still not filed
         if s["not_filed"]: s["file_it"] = False
         s["must_fix"] = (v or {}).get("must_fix", []) if not s["file_it"] else []; s["dropped"] = bool((v or {}).get("dropped"))
+        s["hold_reason"] = (v or {}).get("hold_reason") if s["verdict"] == "hold_timing" else None
         out.append(s)
     return out
 
@@ -352,6 +353,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
             for c in s["csm_must_check"]: L.append(f"    check first: {c}")
         else:
             L.append(f"- NOT filed: {s['draft']} (verifier: {s['verdict']}" + ("; failed twice, dropped" if s.get("dropped") else "") + "). Yours to rewrite or discard; nothing was sent." + (" Why and what to add: python3 scripts/held_help.py " + s["draft"] if s["verdict"] == "pass" or s.get("not_filed") else ""))
+            if s.get("hold_reason"): L.append(f"    HELD FOR TIMING (accurate, but not for sending now): {s['hold_reason']}")
             for g in s.get("not_filed", []): L.append(f"    held: {g['code']}: {g['words']}")
             for m in s.get("must_fix", [])[:3]: L.append(f"    verifier: {m[:300]}")
     if not drafts: L.append("- none" if not internal else "- no email to a customer; the internal note(s) above are ready for you")

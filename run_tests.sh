@@ -24,6 +24,7 @@ python3 tests/test_guard_default_deny.py
 python3 tests/test_path_guard.py
 python3 tests/test_path_guard_bash.py
 python3 tests/test_path_guard_allowlist.py  # control files closed to agents; reader agents write only their own folders
+python3 tests/test_verifier_timing.py     # WI-33: hold_timing, D6 durations and number words, D40 to D43, leak-check gaps, one fix round
 python3 tests/test_link_gaps.py            # draft link check: outside links, images and web addresses in any spelling
 python3 tests/test_guard_proof.py          # hook-health gate: the path guard stamps, the scribe of a real run needs a fresh stamp
 python3 tests/test_clone_check.py          # clone_check.py: a fresh clone or fork is read for hooks, permissions, connectors, dependencies, workflows
