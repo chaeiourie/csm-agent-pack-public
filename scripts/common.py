@@ -625,16 +625,20 @@ def normalise_brief(week):
     if not week: return None
     co = company()["company"]; day = (week.get("built_at") or week.get("published") or week.get("week") or "")[:10]
     full = lambda m: m if m.lower().startswith(co.lower()) else f"{co} {m}"
-    out = {**week, "published": day, "cards": []}; notices = []
+    out = {**week, "published": day, "cards": []}; notices = []; seen = {}
     for k in ("headline", "summary", "decision"):
         if week.get(k):
             import injection
             if injection.flags(week[k]): notices.append({"where": k, "id": None, "vendor": None, "link": None, "matched": injection.flags(week[k])}); out[k] = NOT_SHOWN
     for n, c in enumerate(week.get("cards") or [], 1):
         src = c.get("sources") or []
-        c, note = _scrub_brief_item({**c, "id": c.get("id") or f"brief-{week.get('week')}-c{n}"}, "card")
+        orig = c.get("id"); cid = orig or f"brief-{week.get('week')}-c{n}"
+        if cid in seen:      # a repeated id would attach one card's talk track to another card's accounts: re-key, keep the original visible
+            seen[cid] += 1; cid = f"{cid}~dup{seen[cid]}"
+        seen.setdefault(cid, 1)
+        c, note = _scrub_brief_item({**c, "id": cid}, "card")
         if note: notices.append(note)
-        out["cards"].append({**c, "modules": [full(m) for m in c.get("modules") or []],
+        out["cards"].append({**c, "id_rekeyed": bool(orig) and cid != orig, "modules": [full(m) for m in c.get("modules") or []],
                              "tests": list(c.get("tests") or []), "sources": list(src.values()) if isinstance(src, dict) else list(src),
                              "source_map": source_map(src)})      # the keys ("S1", "S3") the card's own text cites, kept
     for key in ("risks", "wins", "incidents", "battlecards"):
@@ -657,7 +661,10 @@ def brief():
     """The weekly brief (normalised), or None when it was not delivered, or was built for another company (the demo's,
     after set-up): another company's brief is never read. Fetched by scripts/fetch_brief.py."""
     week = load_json(f"{brief_inbox()}/brief/week.json")
-    return None if brief_for_other_company(week) else normalise_brief(week)
+    if brief_for_other_company(week): return None
+    import brief_age       # the newest week was refused: the older brief left in the inbox is not used in its place
+    if week and brief_age.blocked_reason((week or {}).get("week")): return None
+    return normalise_brief(week)
 
 def brief_inbox():
     """The inbox folder the brief sits in: state/capabilities.json's, or data/inbox on a fresh set-up before the first ingest

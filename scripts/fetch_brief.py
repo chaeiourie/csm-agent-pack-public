@@ -25,6 +25,7 @@ import json, re, shutil, subprocess, sys, tempfile
 from datetime import date
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_json_or_stop
+import brief_age
 
 NEED_CARD = ("vendor", "title", "tests", "modules")
 LOCAL_DIRS = ["apps/sentinel/state/store"]
@@ -70,6 +71,9 @@ def problems(week, schema):
         if miss: out.append(f"card {n} lacks {', '.join(miss)}")
     try: date.fromisoformat(str(week.get("week")))
     except ValueError: out.append(f"week is {week.get('week')!r}, not a date")
+    ids = [c.get("id") for c in week.get("cards") or [] if isinstance(c, dict) and c.get("id")]
+    dup = sorted({i for i in ids if ids.count(i) > 1})
+    if dup: out.append(f"duplicate card id(s): {', '.join(dup)} (a repeated id would put one card's talk track under another card's accounts)")
     return out
 
 def norm(s): return " ".join(str(s or "").split()).casefold()
@@ -98,6 +102,7 @@ def main():
     ad = load_json("config/adapters.json"); spec = ad["sources"]["brief"]; cfg = company(); now = today()
     STATUS.update(max_age_days=spec.get("max_age_days"), result="none", week=None, age_days=None)
     dest = ROOT / ad["inbox"] / "brief/week.json"
+    kept = (load_json(str(dest.relative_to(ROOT))) or {}).get("week")      # the week already in the inbox, if any
     local_dirs = spec.get("local_dirs", LOCAL_DIRS)
     branch = branch_weeks(spec) if "state_branch" in spec else None      # the branch first: it holds the weekly run's output
     local = None if branch else next((d for d in ((ROOT / p).resolve() for p in local_dirs) if d.is_dir() and newest(d, spec["file_pattern"])), None)
@@ -117,13 +122,20 @@ def main():
         print("  Without git (a plugin install or a copied folder): schedule the local build an hour before your weekly plan: python3 scripts/schedule.py (the 'brief' line).")
         if have and have.get("company") and norm(have.get("company")) != norm(cfg.get("company")):
             print(f"  The brief in the inbox (week {have.get('week')}) was built for {have.get('company')}, not {cfg.get('company')}: not usable. R-12, R-13 and E-06 are not assessed.")
-            STATUS.update(result="refused", message=f"the brief in the inbox was built for {have.get('company')}, not {cfg.get('company')}"); return 1
-        if have: print(f"  Using the brief already in the inbox: week {have.get('week')}. R-12, R-13 and E-06 run on that file and may be stale.")
+            STATUS.update(result="refused", message=f"the brief in the inbox was built for {have.get('company')}, not {cfg.get('company')}")
+            brief_age.write_status("not_connected", reason="no source; the inbox brief belongs to another company", inbox_week=kept); return 1
+        if have:
+            a = brief_age.age(have.get("week")); print(f"  Using the brief already in the inbox: {a['label']}. R-12, R-13 and E-06 run on that file and may be stale.")
+            if a["banner"]: print("  " + a["banner"])
         else: print("  No brief in the inbox either: R-12, R-13 and E-06 are not assessed.")
+        brief_age.write_status("not_connected" if have else "no_week", week=(have or {}).get("week"), reason="no sentinel output and no week on the sentinel-state branch", inbox_week=kept)
+        ok, why = brief_age.brief_active()
+        if not ok: print("  " + why)
         return 0 if have else 1
     src = newest(store, spec["file_pattern"])
     if src is None:
-        print(f"CONNECTED to {store}, but no file matches {spec['file_pattern']}. R-12, R-13 and E-06 are not assessed."); return 1
+        print(f"CONNECTED to {store}, but no file matches {spec['file_pattern']}. R-12, R-13 and E-06 are not assessed.")
+        brief_age.write_status("no_week", reason=f"no file matches {spec['file_pattern']}", inbox_week=kept); return 1
     week = read_json_or_stop(src, "ask Claude to fetch this week's brief again once the sentinel output is complete"); bad = problems(week, spec["schema"])
     index = json.loads((store / "weeks.json").read_text(encoding="utf-8")) if (store / "weeks.json").is_file() else []
     latest_indexed = max((w.get("week", "") for w in index), default=None)
@@ -133,14 +145,21 @@ def main():
     # one verdict on the first line: a week found but refused never reads as CONNECTED (brief UAT F-22)
     print(f"{'CONNECTED' if not (bad or why) else 'FOUND, NOT USED'}: {src}")
     print(f"  source: {used}")
+    ag = brief_age.age(week.get("week"), now)
+    print(f"  {ag['label'] or 'week not available'}: {ag['state']}" + (f". {ag['banner']}" if ag["banner"] else ""))
     print(f"  week {week.get('week')} ({week.get('label')}), built {week.get('built_at')}, {len(week.get('cards') or [])} cards, {len(week.get('risks') or [])} risks, {len(week.get('wins') or [])} wins")
     if latest_indexed and latest_indexed != week.get("week"): print(f"  WARNING: weeks.json lists {latest_indexed} as the latest week but the newest week file is {week.get('week')}")
     if age is not None and age > spec["max_age_days"]: print(f"  STALE: built {age} days before the run date {now} (limit {spec['max_age_days']}). The Monday run may have failed; say so wherever a brief card is used.")
     elif age is not None and age < 0: print(f"  built {-age} day(s) after the run date {now} (the dummy profile pins its date; on real data this would mean a clock problem)")
     elif age is not None: print(f"  fresh: built {age} day(s) before the run date {now}")
     for b in bad: print(f"  PROBLEM: {b}")
-    if bad: print("  Not copied: fix the problem first."); STATUS.update(result="refused", message="; ".join(bad)); return 1
-    if why: print(f"  REFUSED: {why}"); print("  Not copied."); STATUS.update(result="refused", message=why); return 1
+    if bad:
+        print("  Not copied: fix the problem first."); STATUS.update(result="refused", message="; ".join(bad))
+        brief_age.write_status("problem", week=week.get("week"), reason="; ".join(bad)[:400], inbox_week=kept, source=used); return 1
+    if why:
+        print(f"  REFUSED: {why}"); print("  Not copied."); STATUS.update(result="refused", message=why)
+        if kept: print(f"  The brief still in the inbox (week {kept}) is NOT used in its place: later steps say not assessed.")
+        brief_age.write_status("refused", week=week.get("week"), reason=why[:400], inbox_week=kept, source=used); return 1
     if not src.with_name(src.name.replace(".week.json", ".check.json")).is_file():
         print("  note: no publish-check record for this week (week-of-<monday>.check.json): it was built before checks were recorded")
     tests = sorted({t for c in week["cards"] for t in c.get("tests") or []}); mods = sorted({m for c in week["cards"] for m in c.get("modules") or []})
@@ -164,6 +183,9 @@ def main():
         if md.is_file(): shutil.copyfile(md, dest.parent / "week.md"); print(f"  copied the week's Markdown to {(dest.parent / 'week.md').relative_to(ROOT)}")
     else:
         print("  not copied (" + ("--check" if "--check" in sys.argv else "dummy profile keeps its fictional brief; use --write to replace it") + ")")
+    brief_age.write_status("used" if write else "checked", week=week.get("week"), inbox_week=week.get("week") if write else kept, copied=write, source=used)
+    ok, why_off = brief_age.brief_active()
+    if not ok: print("  " + why_off)
     return 0
 
 if __name__ == "__main__":
