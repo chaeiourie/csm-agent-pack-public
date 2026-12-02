@@ -64,7 +64,7 @@ check("the kill switch and the send pause are the first lines", s1.strip().split
 # a run that stopped is said, and how to resume
 rc, o = run("scripts/run_tracker.py", "start", "daily"); rc, o = run("scripts/run_tracker.py", "done", "data")
 rc, out3 = run("scripts/today.py", "--no-write")
-check("a stopped run is reported with where it stopped and how to resume", "stopped before 'watch'" in section(1, out3) and "run_tracker.py start daily" in section(1, out3), section(1, out3))
+check("a stopped run is reported with where it stopped and how to resume, said in chat (WI-28)", "stopped before 'watch'" in section(1, out3) and "Resume it: say /scan" in section(1, out3) and "python3" not in section(1, out3), section(1, out3))
 sys.path.insert(0, str(tmp / "scripts")); import run_tracker as rt
 cfgp = tmp / "config/company.json"
 for s in rt._ids("daily"):
@@ -88,7 +88,7 @@ check("paths are absolute", str(tmp) in s4, s4)
 (tmp / "state/review_ledger.jsonl").write_text(json.dumps({"at": "x", "ticket": "abcd1234abcd1234", "gatekeeper_verdict": "hold", "class_key": "service/x", "flags": ["P3 country missing"], "csm_decision": None}) + "\n"
     + json.dumps({"at": "x", "ticket": "ffff0000ffff0000", "gatekeeper_verdict": "hold", "class_key": "service/x", "flags": [], "csm_decision": "sent_unchanged"}) + "\n", encoding="utf-8")
 rc, out6 = run("scripts/today.py", "--no-write"); s5 = section(5, out6)
-check("a held message waiting for the CSM is listed with the command to record the decision", "abcd1234abcd1234" in s5 and "record_decision.py abcd1234abcd1234" in s5, s5)
+check("a held message waiting for the CSM is listed with what to say in chat to record the decision (WI-28)", "abcd1234abcd1234" in s5 and "say \"ticket abcd1234abcd1234 discarded\"" in s5 and "python3" not in s5, s5)
 check("a held message the CSM already decided is not listed", "ffff0000ffff0000" not in s5)
 
 # a missing source is said, not skipped
