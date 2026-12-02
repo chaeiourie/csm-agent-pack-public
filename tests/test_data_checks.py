@@ -30,7 +30,7 @@ def append_row(p, edit):
     with open(p, "a", newline="", encoding="utf-8") as fh: csv.DictWriter(fh, fieldnames=list(rs[0].keys())).writerow(row)
 
 def run_all(r):
-    for a in (["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/adoption_triggers.py"], ["scripts/compute_trends.py"], ["scripts/trend_triggers.py"],
+    for a in (["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/adoption_triggers.py", "--force"], ["scripts/compute_trends.py"], ["scripts/trend_triggers.py"],
               ["scripts/account_history.py"], ["scripts/compute_risk.py", "candidates", "--force"], ["scripts/rank_actions.py"], ["scripts/health_status.py"], ["scripts/build_board.py"]):
         rc, o = sh(r, *a)
         if rc: return False, f"{a}: {o}"

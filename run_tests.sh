@@ -52,6 +52,7 @@ python3 tests/test_review_numbers.py    # review number check: P1-P4 are labels,
 python3 tests/test_deck_fact_ids.py      # K3 does not read a fact id (F50) as a number
 python3 tests/test_help_flags.py         # --help on make_send_request.py; briefing knock-on wording
 python3 tests/test_uat_wi17_stable_ids.py  # WI-17: ids from names are stable, non-Latin names do not collapse, duplicate names stop
+python3 tests/test_uat_wi21_no_data_loss.py  # WI-21: parallel answers kept, damaged answers file refused, killed apply detected, adoption file guarded, --help runs nothing
 python3 tests/test_review_facts.py     # review-deck facts: success plan, monthly series, support summary
 python3 tests/test_qbr_decks.py        # review decks: qbr-builder, review mode, the checks on the note that carries the deck
 python3 tests/test_deck_checks.py       # deck checks K1 to K10: each with a case that fails when it breaks, every published sample, the verifier guidance

@@ -56,6 +56,12 @@ def history_summary():
     return f"History: on, kept in {hs.mode()} ({hs.root()})" if hs.enabled() else "History: off"
 
 def main():
+    unknown = [a for a in sys.argv[1:] if a.startswith("-")]
+    if unknown:      # before anything is read, written or moved aside (-h/--help is answered earlier, in common.py)
+        print(f"unknown option {unknown[0]}; nothing was run. Usage: python3 scripts/start.py [folder | one.csv]", file=sys.stderr); sys.exit(2)
+    import setup_interview as _si
+    half = _si.unfinished_apply()
+    if half: sys.exit(half)
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was run.")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     cfg = company(); day = today().isoformat(); out = []

@@ -7,7 +7,10 @@ GATEKEEPER_PRIVATE_KEY_PEM in the environment of the gatekeeper's own scheduled
 session, and nowhere else. No other session should be able to read it. That is
 what stops any other agent from issuing a release.
 """
+import sys
 from pathlib import Path
+if len(sys.argv) > 1:      # it takes no arguments: -h/--help or any other flag prints this text and writes no key
+    print(__doc__.strip()); sys.exit(0 if sys.argv[1] in ("-h", "--help") else 2)
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
