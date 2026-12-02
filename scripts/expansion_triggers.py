@@ -96,8 +96,10 @@ def evaluate(a, m, status, cfg, now, cl, hits, week):
     for bm in brief_match.matches(a, cfg, week) if week else []:
         if bm["trigger_id"] == "E-06" and usable(status, "E-06"): grow.setdefault(bm["vendor"], []).append(bm)
     for vendor, bms in grow.items():
-        add("E-06", "low", f"This week's brief has {len(bms)} growth item(s) on {vendor}, which the account lists (matched by {bms[0]['matched_on']}).",
-            [{"source": "brief", "record_id": bm["card"]["id"], "date": bm.get("published") or day, "quote": first_words(bm["card"]["title"], 40)} for bm in bms[:3]], None,
+        touched = sorted({m for bm in bms for m in bm["card"].get("modules") or []} & owned) if owned is not None else []
+        add("E-06", "low", f"This week's brief has {len(bms)} growth item(s) from {vendor} that touch " + (f"{', '.join(touched)}, which the account owns." if touched else "a product the account owns."),
+            [{"source": "brief", "record_id": bm["card"]["id"], "date": bm.get("published") or day, "quote": first_words(bm["card"]["title"], 40)} for bm in bms[:3]], None, ["brief_relevance"],
+            uncertainty="A brief item is news about the market, not something this customer said or did. Check the item touches what they use.",
             brief_card=bms[0]["card"]["id"], brief_cards=[bm["card"]["id"] for bm in bms], vendor=vendor)
     if usable(status, "E-07") and owned is not None:
         addons = sorted(owned & set(cfg["products"]["addons"])); offer = (a.get("gainsight") or {}).get("offer")

@@ -528,19 +528,51 @@ def source_map(src):
     if isinstance(src, dict): return {str(k): v for k, v in src.items()}
     return {f"S{i}": v for i, v in enumerate(src or [], 1)}
 
+BRIEF_TEXT = ("title", "summary", "why_it_matters", "talk_track", "customer_question", "next_step", "line", "headline")
+NOT_SHOWN = "[possible injected instruction in the brief: not shown]"
+
+def _scrub_brief_item(it, where):
+    """(item, notice or None): an item whose text reads like an instruction to an assistant keeps its vendor, link and id and
+    loses its text (CLAUDE.md Never 7: brief text is data). The notice says where and what matched; the text is never copied on."""
+    import injection
+    blob = " ".join(str(it.get(k) or "") for k in BRIEF_TEXT) + " " + " ".join(str(x) for x in it.get("counter_arguments") or []) \
+           + " " + " ".join(str(x) for x in it.get("lines") or [])
+    hits = injection.flags(blob)
+    if not hits: return it, None
+    out = {**it, "injection_flags": hits, **{k: NOT_SHOWN for k in BRIEF_TEXT if it.get(k)}}
+    if it.get("counter_arguments"): out["counter_arguments"] = []
+    if it.get("lines"): out["lines"] = [NOT_SHOWN]
+    return out, {"where": where, "id": it.get("id"), "vendor": it.get("vendor"), "link": it.get("link"), "matched": hits}
+
 def normalise_brief(week):
     """The brief as the matcher wants it, from the sentinel's own shape (schema sentinel.week/1).
     The sentinel writes module short names ("Pro", "Access"), no card ids and a sources dict; this adds
-    full product names, a stable id per card and a publication date. The file on disk is left verbatim."""
+    full product names, a stable id per card and a publication date. The file on disk is left verbatim.
+    Every card, line, incident and battlecard, and the week's own text, goes through the injection check (scripts/injection.py):
+    a flagged item keeps its vendor and link, loses its text, carries injection_flags, and is listed under injected_items."""
     if not week: return None
     co = company()["company"]; day = (week.get("built_at") or week.get("published") or week.get("week") or "")[:10]
     full = lambda m: m if m.lower().startswith(co.lower()) else f"{co} {m}"
-    out = {**week, "published": day, "cards": []}
+    out = {**week, "published": day, "cards": []}; notices = []
+    for k in ("headline", "summary", "decision"):
+        if week.get(k):
+            import injection
+            if injection.flags(week[k]): notices.append({"where": k, "id": None, "vendor": None, "link": None, "matched": injection.flags(week[k])}); out[k] = NOT_SHOWN
     for n, c in enumerate(week.get("cards") or [], 1):
         src = c.get("sources") or []
-        out["cards"].append({**c, "id": c.get("id") or f"brief-{week.get('week')}-c{n}", "modules": [full(m) for m in c.get("modules") or []],
+        c, note = _scrub_brief_item({**c, "id": c.get("id") or f"brief-{week.get('week')}-c{n}"}, "card")
+        if note: notices.append(note)
+        out["cards"].append({**c, "modules": [full(m) for m in c.get("modules") or []],
                              "tests": list(c.get("tests") or []), "sources": list(src.values()) if isinstance(src, dict) else list(src),
                              "source_map": source_map(src)})      # the keys ("S1", "S3") the card's own text cites, kept
+    for key in ("risks", "wins", "incidents", "battlecards"):
+        rows = []
+        for n, r in enumerate(week.get(key) or [], 1):
+            r, note = _scrub_brief_item(r, key[:-1])
+            if note: notices.append({**note, "id": note["id"] or f"brief-{week.get('week')}-{key[0]}{n}"})
+            rows.append(r)
+        if key in week: out[key] = rows
+    out["injected_items"] = notices
     return out
 
 def brief_for_other_company(week):
@@ -552,8 +584,14 @@ def brief_for_other_company(week):
 def brief():
     """The weekly brief (normalised), or None when it was not delivered, or was built for another company (the demo's,
     after set-up): another company's brief is never read. Fetched by scripts/fetch_brief.py."""
-    week = load_json(f"{caps()['inbox']}/brief/week.json")
+    week = load_json(f"{brief_inbox()}/brief/week.json")
     return None if brief_for_other_company(week) else normalise_brief(week)
+
+def brief_inbox():
+    """The inbox folder the brief sits in: state/capabilities.json's, or data/inbox on a fresh set-up before the first ingest
+    (the brief can be matched and read without ingest having run; brief UAT F-22)."""
+    c = load_json("state/capabilities.json")
+    return (c or {}).get("inbox") or "data/inbox"
 
 def flag(args, name, default=None):
     return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else default
