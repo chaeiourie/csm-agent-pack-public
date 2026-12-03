@@ -7,6 +7,8 @@ description: Every script and evals command in the pack with its arguments and w
 
 One line per script, as it was in CLAUDE.md. A script that is not on this list does not exist: do not invent one.
 
+Run one `python3 scripts/<name>.py ...` per Bash call: no pipes, chains (; &&), cd, cat, ls, echo or heredoc Python, which stop an unattended run on a permission prompt. Read files with Read, Grep and Glob.
+
 ```
 python3 scripts/generate_dummy_data.py     rebuild the fictional exports (the demo profile only: it refuses in a copy set up for a real company)
 python3 scripts/fetch_brief.py [--check]   check the weekly brief's store (apps/sentinel) and copy the week

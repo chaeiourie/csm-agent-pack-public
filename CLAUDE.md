@@ -59,8 +59,7 @@ white_glove: review every account every run; bespoke output; nothing is sent.
 scale: act on threshold crossings; respect the weekly budget and the send policy.
 
 ## Commands
-Run one `python3 scripts/<name>.py ...` per Bash call: no pipes, chains (; &&), cd, cat, ls, echo or heredoc Python, which stop an unattended run on a
-permission prompt; read files with Read, Grep and Glob. Every script and its arguments are in the skill `.claude/skills/command-reference/SKILL.md`. Read it when you need to know whether a script exists
+Every script and its arguments are in the skill `.claude/skills/command-reference/SKILL.md`. Read it when you need to know whether a script exists
 or how to call it, and never guess a script name or its arguments.
 When the CSM asks what a code means (R-06, Q-07, W-02, a K or P check), read the skill `glossary`; when a run stops or holds something (STOP, FLOOD,
 a missing country), read `troubleshooting`; when they ask where to start, read `first-week`.
