@@ -12,7 +12,7 @@ For a CSM who wants the detail behind the README. Nothing here is needed to use 
 | Fridays 16:10 | Learning review of held messages (`/review`) | Proposed lessons, for you to accept |
 | 1st of the month | Renewal review for accounts inside 180 days of renewal | Gate status and risk band per account |
 
-All times are in your time zone (`config/company.json` `csm.timezone`); the brief's day and time are your set-up answer (`config/market.json` `brief.delivery`). Nothing runs if `state/KILL_SWITCH` exists.
+All times are in your time zone (`config/company.json` `csm.timezone`); the brief's day and time are your set-up answer (`config/market.json` `brief.delivery`). Nothing runs if `state/KILL_SWITCH` exists. **Nothing runs on its own until you schedule it**: these times are the rhythm the pack is built for, and `/schedule` sets them up as Claude Code scheduled tasks or cron lines, only once you have set a dollar spending cap ([SCHEDULING.md](SCHEDULING.md)).
 
 ### What the four statuses mean, in detail
 

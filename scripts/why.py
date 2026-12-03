@@ -19,7 +19,7 @@ A name may be the full name or its first word(s) when only one account starts th
 import status_words as sw
 import difflib, sys
 from common import licence_words, red_sentence, ROOT, company, today, load_json, read_jsonl, final_signals, flag, vocab
-import health_status as H, tune_status, plain, injection
+import health_status as H, tune_status, plain, injection, status_override
 
 CAUSE = {"risk": "the risk score has reached the yellow line or more",      # replaced by cause_text() with the account's real band "risk-pending": "a higher risk band is waiting for a second run to confirm it",
          "support": "a P1 (urgent) support ticket is open", "adoption": "a high-severity adoption signal is open", "champion": "the champion or sponsor has left (an open R-04): a departure is a fact on the contact record, so it is never left under Green",
@@ -229,6 +229,10 @@ def explain(q, day=None):
         if src != "final": notes.append(f"{kind} signals are {src}")
         sigs.update({s["signal_id"]: s for s in rows if s["account_id"] == aid})
     out = [f"{v['account_name']} ({v['segment']}) is {lab[v['status']]} on {plain.long_date(day) or day}."]
+    ov = status_override.for_account(aid, v["status"], day)
+    if ov: out.append("Your call: " + status_override.line(v["status"], ov, lab))
+    tm = status_override.tuning_text(aid, v["status"])
+    if tm: out.append(f"Status tuning: {tm}.")
     watched = bool(v.get("watch"))
     first = [f"  - {cause_text(r, v, cfg)}" for r in v["reasons"]] or ["  - " + (WATCH_WHY if watched else "nothing the status rules count pushes it to yellow or red (see 'What the status does not count' below)")]
     if watched and v["reasons"]: first.append("  - but on watch: several quiet signs together. The watch weight is a separate count and never adds to the risk score.")
