@@ -64,24 +64,30 @@ def d6_numbers(text, cfg, nums):
 
 _NUMRX = re.compile(r"\d+(?:[.,]\d+)*")
 def _stem(w): return ("percent" if w == "%" else w.lower().rstrip("s"))[:6]
+FILLER = {"in", "on", "of", "the", "a", "an", "to", "by", "at", "for", "is", "are", "was", "were", "and", "or", "as", "from", "with", "about", "around", "than", "over"}
 def _following(text):
-    """{figure: set of stems of the one or two words that follow it} for every digit figure in text; an empty set when nothing follows it."""
+    """{figure: (stems of the one or two words after it, stems of the up to three content words before it)} for every digit figure in text."""
     out = {}
     for m in _NUMRX.finditer(text):
-        n = m.group(0).replace(",", "").rstrip("."); words = re.findall(r"%|[A-Za-z]+", text[m.end():m.end() + 40])[:2]
-        out.setdefault(n, set()).update(_stem(w) for w in words) if words else out.setdefault(n, set())
+        n = m.group(0).replace(",", "").rstrip(".")
+        after = {_stem(w) for w in re.findall(r"%|[A-Za-z]+", text[m.end():m.end() + 40])[:2]}
+        before = {_stem(w) for w in re.findall(r"[A-Za-z]+", text[max(0, m.start() - 40):m.start()])[-3:] if w.lower() not in FILLER}
+        a, b = out.setdefault(n, (set(), set())); a.update(after); b.update(before)
     return out
 
 def unlisted_but_on_sheet(stray, sheet, nums, text, safe_only=True):
     """Stray figures that the fact sheet carries in a fact (customer-safe when safe_only) that facts_used does not list: {figure: fact id}. The same digits are not enough:
-    the word counted after the figure in the text ("40 tickets") must also follow it in the fact ("40 licensed seats" is another thing). A figure that came from a number word
-    has no digits in the text and is never matched here. These are a warning for the verifier to fix by listing the id, not a failure."""
+    the word counted after the figure in the text ("40 tickets") must also follow it in the fact ("40 licensed seats" is another thing), and when both name what came before it
+    ("due in 9 days" against "open 9 days") those words must overlap. A figure that came from a number word has no digits in the text and is never matched here.
+    These are a warning for the verifier to fix by listing the id, not a failure."""
     found = {}; want = _following(text)
     for f in (sheet or {}).get("facts", []):
         if safe_only and not f.get("customer_safe"): continue
         have = _following(f.get("text", ""))
         for n in stray:
-            if n in have and n in want and (not want[n] or want[n] & have[n]): found.setdefault(n, f["id"])
+            if n not in have or n not in want: continue
+            wa, wb = want[n]; ha, hb = have[n]
+            if (not wa or wa & ha) and (not wb or not hb or wb & hb): found.setdefault(n, f["id"])
     return found
 
 # ------------------------------------------------------------------ D40 to D43
