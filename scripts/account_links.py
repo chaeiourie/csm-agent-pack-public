@@ -11,18 +11,21 @@ records (actions/runs/) are keyed by account id, so without a link a re-keyed ac
 A link joins an id that is no longer in the account list to one that is, and comes from one of two places:
   - you said so: config accounts.same_as names the two (by name or id, in either order), written by /feedback
     ("Acme Ltd and Acme Group are the same customer, keep Acme Group"; scripts/feedback_text.py);
-  - the same name: an id that left the list and an account in it today carry the same name (case, spacing and punctuation set aside),
-    and exactly one account today has that name.
+  - the same name, at once: an id that was on the account list of the run just before and has left it today, while exactly one account
+    today carries the same name (case, spacing and punctuation set aside). The link is then kept in state/account_links.json, so it holds
+    on later days. An id that left on an earlier run (a customer that churned and came back months later, or another company with the
+    same name) is never linked by itself: portfolio_changes.py says it may be the same customer and how to link it in words.
 A link is undone by saying the two are different customers (config accounts.keep_separate), or by taking the same_as line out.
 Earlier names come from the account lists each run keeps (state/portfolio_changes/), the id registry (state/account_ids.json) and the
 names on the decision rows. Nothing is rewritten on disk: readers map an old id to today's id when they read (daily_loop.py,
 status_override.py, loop_view.py, portfolio_changes.py).
 """
 import json, re, sys
-from common import ROOT, load_json, read_jsonl, company
+from common import ROOT, load_json, read_jsonl, company, today
 
 PC_DIR = "state/portfolio_changes"
 REGISTRY = "state/account_ids.json"
+STORED = "state/account_links.json"      # same-name links found on the run an id left, kept so they hold on later days
 HISTORY = "actions/history.jsonl"
 STATUS_LOG = "reviews/status_feedback.jsonl"
 _CACHE = {}
@@ -44,20 +47,31 @@ def _current():
 
 def _signature():
     parts = []
-    for rel in ("data/accounts", PC_DIR, "config/company.json", REGISTRY, HISTORY, STATUS_LOG):
+    for rel in ("data/accounts", PC_DIR, "config/company.json", REGISTRY, HISTORY, STATUS_LOG, STORED):
         p = ROOT / rel
         try: st = p.stat(); parts.append((rel, st.st_mtime_ns, st.st_size))
         except OSError: parts.append((rel, None, None))
-    return tuple(parts)
+    return tuple(parts) + (today().isoformat(),)
+
+
+LAST_SEEN = {}
+
+def _prev_ids():
+    """The ids on the account list of the newest run before today (state/portfolio_changes/<date>.json), or an empty set."""
+    d = ROOT / PC_DIR; day = today().isoformat()
+    files = sorted(p.stem for p in d.glob("*.json") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", p.stem) and p.stem < day) if d.is_dir() else []
+    return set(((load_json(f"{PC_DIR}/{files[-1]}.json") or {}).get("accounts") or {})) if files else set()
 
 
 def _past_names():
-    """{account id: its last known name} for every id on a run's account list or a decision row (the id registry names an id that has no name)."""
-    names = {}
+    """{account id: its last known name} for every id on a run's account list or a decision row (the id registry names an id that has no name).
+    LAST_SEEN gets the last run date each id was on a list."""
+    names = {}; LAST_SEEN.clear()
     d = ROOT / PC_DIR
     for p in sorted(d.glob("*.json")) if d.is_dir() else []:
         for k, v in ((load_json(f"{PC_DIR}/{p.name}") or {}).get("accounts") or {}).items():
             if (v or {}).get("name"): names[k] = v["name"]
+            LAST_SEEN[k] = p.stem
     for f in (HISTORY, STATUS_LOG):
         for r in read_jsonl(f):
             if r.get("account_id") and not names.get(r["account_id"]): names[r["account_id"]] = r.get("account_name")
@@ -89,12 +103,43 @@ def build():
                 for o in old:
                     if not separate(o, cur[0]):
                         out[o] = {"to": cur[0], "why": "you said", "from_name": past.get(o) or o, "to_name": now[cur[0]]}
+    stored = (load_json(STORED) or {}).get("links") or {}
+    for o, s in stored.items():      # same-name links found on the day the old id left
+        t = (s or {}).get("to")
+        if o in now or o in out or t not in now or separate(o, t): continue
+        out[o] = {"to": t, "why": "same name", "from_name": s.get("from_name") or past.get(o) or o, "to_name": now[t]}
+    prev = _prev_ids()
     for o, nm in past.items():
-        if o in now or o in out: continue
+        if o in now or o in out or o not in prev: continue      # only an id that was on the run just before and left today
         hit = by_name_now.get(_n(nm)) or []
         if len(hit) == 1 and _n(nm) and not separate(o, hit[0]):
             out[o] = {"to": hit[0], "why": "same name", "from_name": nm, "to_name": now[hit[0]]}
     return out
+
+
+def same_name_unlinked(lk=None):
+    """[{old_id, name, new_id, last_seen}]: an id that left on an earlier run (not the one just before), with no link, whose name exactly one
+    account today carries. Never linked by itself; portfolio_changes.py says it in words."""
+    lk = links() if lk is None else lk
+    now = _current(); past = _past_names(); by = {}
+    for k, v in now.items(): by.setdefault(_n(v), []).append(k)
+    out = []
+    for o, nm in sorted(past.items()):
+        hit = by.get(_n(nm)) or []
+        if o in now or o in lk or len(hit) != 1 or not _n(nm): continue
+        out.append({"old_id": o, "name": now[hit[0]], "new_id": hit[0], "last_seen": LAST_SEEN.get(o) or "not available"})
+    return out
+
+
+def record(day=None):
+    """Keep today's same-name links in state/account_links.json, so they hold once the old id is no longer on the run just before."""
+    lk = {o: l for o, l in links().items() if l["why"] == "same name"}
+    st = load_json(STORED) or {}; have = st.get("links") or {}; new = False
+    for o, l in lk.items():
+        if have.get(o, {}).get("to") != l["to"]: have[o] = {"to": l["to"], "from_name": l["from_name"], "since": day or today().isoformat()}; new = True
+    if new:
+        p = ROOT / STORED; p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps({"_about": "same-name links found on the run an account id left (scripts/account_links.py); undo with '<A> and <B> are different customers'", "links": have}, indent=1) + "\n", encoding="utf-8")
 
 
 def links():
@@ -110,6 +155,13 @@ def canon(aid):
     return l["to"] if l else aid
 
 
+def _swap_key(k, old, new):
+    """An evidence key 'source|record id' whose record id IS the old account id gets the new one; any other key is left exactly as it is
+    (an id that only appears inside another token is never rewritten)."""
+    src, sep, rec = str(k).partition("|")
+    return f"{src}|{new}" if sep and rec == old else str(k)
+
+
 def rekey(row, key="account_id"):
     """A copy of a row whose account id is today's id; the earlier id and name are kept as was_account_id / was_account_name."""
     l = links().get((row or {}).get(key))
@@ -117,7 +169,7 @@ def rekey(row, key="account_id"):
     out = {**row, key: l["to"], "was_" + key: row[key]}
     if "account_name" in row: out["account_name"], out["was_account_name"] = l["to_name"], row.get("account_name")
     if isinstance(row.get("evidence_keys"), list):      # a record named by the old id is the same record under the new one (a "wrong" stays closed)
-        out["evidence_keys"] = sorted({str(k).replace(row[key], l["to"]) for k in row["evidence_keys"]})
+        out["evidence_keys"] = sorted({_swap_key(k, row[key], l["to"]) for k in row["evidence_keys"]})
     return out
 
 

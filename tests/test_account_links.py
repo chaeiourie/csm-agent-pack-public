@@ -93,6 +93,11 @@ check("daily_loop lists the decisions under today's names", NEW_NAME in o and "K
 code = f"import account_links as A; r=A.rekey({{'account_id': {OLD_K!r}, 'account_name': 'x', 'evidence_keys': ['salesforce|{OLD_K}']}}); print(r['account_id'], r['evidence_keys'])"
 r = subprocess.run([sys.executable, "-c", code], cwd=tmp / "scripts", capture_output=True, text=True, env=dict(env, CSM_TODAY=D2))
 check("a 'wrong' keeps its evidence: a record named by the old id is the same record", r.stdout.strip() == f"{NEW_K} ['salesforce|{NEW_K}']", r.stdout + r.stderr)
+code = (f"import account_links as A; r=A.rekey({{'account_id': {OLD_K!r}, 'evidence_keys': ['salesforce|{OLD_K}', 'salesforce|{OLD_K}X', '{OLD_K}|x', 'risk|pre-{OLD_K}']}});"
+        "print(r['evidence_keys'])")
+r = subprocess.run([sys.executable, "-c", code], cwd=tmp / "scripts", capture_output=True, text=True, env=dict(env, CSM_TODAY=D2))
+check("only a key whose record id IS the old id is rewritten (an id inside another token is left alone)",
+      r.stdout.strip() == str(sorted([f"salesforce|{NEW_K}", f"salesforce|{OLD_K}X", f"{OLD_K}|x", f"risk|pre-{OLD_K}"])), r.stdout + r.stderr)
 
 # undo: she says they are different customers
 rc, o = run("scripts/feedback_text.py", f"{OLD_NAME} and {NEW_NAME} are different customers", day=D2)
@@ -102,6 +107,29 @@ s3 = act(queue(), "Southern Cross", SC["trigger_id"])
 check("after the undo the renamed account's action is open again", (s3 or {}).get("state") != "closed", s3)
 k3 = act(queue(), "Kopi Lane", KL["trigger_id"])
 check("the undo touches only that pair: Kopi Lane stays parked", (k3 or {}).get("state") == "closed", k3)
+
+# a same-name link found on the day the old id left keeps holding later (state/account_links.json)
+D3 = (date.fromisoformat(D1) + timedelta(days=2)).isoformat()
+def links_on(day):
+    r = subprocess.run([sys.executable, "-c", "import json, account_links as A; print(json.dumps(A.links()))"], cwd=tmp / "scripts", capture_output=True, text=True, env=dict(env, CSM_TODAY=day))
+    try: return json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError): return {"error": r.stdout + r.stderr}
+rc, o = run("scripts/portfolio_changes.py", day=D3)
+check("a same-name link still holds two runs later (kept when it was found)", links_on(D3).get(OLD_K, {}).get("to") == NEW_K, links_on(D3))
+
+# an account that left on an earlier run and comes back with the same name months later is NOT linked by itself
+accs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (tmp / "data/accounts").glob("*.json")}
+H_OLD = next(k for k, v in accs.items() if k not in (NEW_K, NEW_S) and v.get("segment") == "scale"); H_NAME = accs[H_OLD]["name"]; H_NEW = H_OLD + "-NEW"
+held = (tmp / f"data/accounts/{H_OLD}.json").read_text(encoding="utf-8"); (tmp / f"data/accounts/{H_OLD}.json").unlink()
+D4, D60 = (date.fromisoformat(D1) + timedelta(days=3)).isoformat(), (date.fromisoformat(D1) + timedelta(days=60)).isoformat()
+run("scripts/portfolio_changes.py", day=D3); run("scripts/portfolio_changes.py", day=D4)
+(tmp / f"data/accounts/{H_NEW}.json").write_text(held.replace(H_OLD, H_NEW), encoding="utf-8")
+rc, o = run("scripts/portfolio_changes.py", day=D60)
+flat = " ".join(o.split())
+check("same name, but the old id left on an earlier run: no link", H_OLD not in links_on(D60), links_on(D60).get(H_OLD))
+check("portfolio changes say it may be the same customer, with the words to link it", "possibly the same customer, so nothing was linked" in flat and f"say '{H_OLD} and {H_NAME} are the same customer'" in flat, o)
+rc, o = run("scripts/feedback_text.py", f"{H_OLD} and {H_NAME} are the same customer", day=D60)
+check("saying those words links it", rc == 0 and "Recorded" in o and links_on(D60).get(H_OLD, {}).get("to") == H_NEW and links_on(D60)[H_OLD]["why"] == "you said", (o, links_on(D60).get(H_OLD)))
 
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print(f"\n{'all passed' if not fails else f'{len(fails)} failed'}")

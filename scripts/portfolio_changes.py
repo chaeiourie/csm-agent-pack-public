@@ -47,6 +47,9 @@ def build(day=None, accs=None):
         if t and t in now:
             out["left"].remove(l); out["added"] = [a for a in out["added"] if a["account_id"] != t]
             out["relinked"].append({"old_id": l["account_id"], "new_id": t, "from": l["name"], "to": now[t]["name"], "why": lk[l["account_id"]]["why"]})
+    try:
+        out["possible_same_customer"] = [x for x in account_links.same_name_unlinked(lk) if x["new_id"] in {a["account_id"] for a in out["added"]}]
+    except Exception: out["possible_same_customer"] = []
     for l in out["left"]:
         for a in out["added"]:
             if _norm(l["name"]) and _norm(l["name"]) == _norm(a["name"]):
@@ -65,12 +68,17 @@ def lines(ch):
     out += [f"{x['from']} is now {x['to']} under a new id ({x['old_id']} -> {x['new_id']}" + (", you said they are one customer" if x.get("why") == "you said" else ", same name")
             + f"): your decisions, parked dates and status calls carry over. If they are different customers, say '{x['from']} and {x['to']} are different customers'"
             for x in ch.get("relinked") or []]
+    out += [f"{x['name']} is new in your list, and an account with the same name ({x['old_id']}) was last in it on {x['last_seen']}: possibly the same"
+            f" customer, so nothing was linked. If it is, say '{x['old_id']} and {x['name']} are the same customer'" for x in ch.get("possible_same_customer") or []]
     out += [f"{x['name']} left under one id and came back under another ({x['old_id']} -> {x['new_id']}): possibly the same customer; its earlier history stays under the old id" for x in ch.get("possible_id_change") or []]
     return out
 
 
 def write(day=None):
     ch = build(day); p = ROOT / DIR / f"{ch['date']}.json"; p.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        import account_links; account_links.record(ch["date"])      # a same-name link found today keeps holding on later days
+    except Exception: pass
     p.write_text(json.dumps(ch, indent=1) + "\n", encoding="utf-8")
     return ch
 
