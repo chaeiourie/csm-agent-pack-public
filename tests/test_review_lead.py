@@ -22,6 +22,13 @@ def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
 def queue(): return json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8"))
 subprocess.run([sys.executable, "scripts/bootstrap_state.py"], cwd=tmp, capture_output=True, text=True)
+# WI-11 holds a customer-facing adoption action while an exit or high competitor signal is open. This test is about the reviewer's fold and lead choices on
+# an account that has both, so the CSM's release is recorded for every account first (the hold itself is tested in tests/test_exit_budget.py).
+# Likewise the AE-first routing of an adoption drop near the renewal (WI-11) is switched off in this copy: these checks are about the reviewer's own play choice.
+_cc = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); _cc["ranking"]["ae_first"] = {"days": -1}
+(tmp / "config/company.json").write_text(json.dumps(_cc), encoding="utf-8")
+(tmp / "state").mkdir(exist_ok=True)
+(tmp / "state/adoption_release.json").write_text(json.dumps({f.stem: day for f in (tmp / "data/accounts").glob("*.json")}), encoding="utf-8")
 run("scripts/rank_actions.py"); run("scripts/health_status.py")
 health0 = (tmp / f"state/health/{day}.json").read_text(encoding="utf-8"); q0 = queue()
 rc, out = run("scripts/account_review.py", "plan"); plan = json.loads((tmp / f"state/account_review/{day}/plan.json").read_text(encoding="utf-8"))["accounts"]
