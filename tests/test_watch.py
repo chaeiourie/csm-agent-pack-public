@@ -147,7 +147,7 @@ check("a carried signal keeps its id, date, status and severity, marked carried_
 check("a candidate is never carried", not any(s["status"] == "candidate" or s["signal_id"].endswith("-cand") for s in got))
 check("no R-BAND is carried (the score writes those)", not any(s["trigger_id"] == "R-BAND" for s in got))
 rc, out = run(r, "scripts/change_watch.py", "carry"); again = (r / f"signals/risk/{DAY2}.jsonl").read_text(encoding="utf-8").splitlines()
-check("carrying twice adds nothing", len(again) == len(got) and "0 decision(s)" in out, out)
+check("carrying twice adds nothing", len(again) == len(got) and "0 decisions" in out, out)
 rc, out = run(r, "scripts/compute_risk.py", "score"); check("the score runs on a file of carried decisions", rc == 0, out[-300:])
 
 # ---- stale: nobody goes more than a week without a full review

@@ -13,7 +13,7 @@ It never writes a candidates file, another day's file, or anything outside signa
 """
 import json, re, subprocess, sys
 from pathlib import Path
-from common import ROOT, today
+from common import ROOT, today, plural as count_noun
 
 PREFIX = {"adoption": ("A-", "X-"), "risk": ("R-", "X-"), "expansion": ("E-", "X-"), "wins": ("W-",), "quiet": ("Q-",)}
 
@@ -54,7 +54,7 @@ def run(target, rows_file, day=None):
         if old is None: tgt.unlink()
         else: tgt.write_text(old, encoding="utf-8")
         return 1, f"NOT ADDED: {rel} did not validate with these rows, so it was put back as it was:\n{out[-1500:]}"
-    return 0, f"added {len(new)} row(s) to signals/{rel}; validate.py: valid"
+    return 0, f"added {count_noun(len(new), 'row')} to signals/{rel}; validate.py: valid"
 
 if __name__ == "__main__":
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was written.")

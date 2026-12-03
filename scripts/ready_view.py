@@ -12,6 +12,7 @@ evidence-verifier passed it. White-glove mail and internal notes are never sent 
 import sys
 from urllib.parse import quote
 from common import ROOT, today, flag
+from common import plural as count_noun
 import draft_lib
 
 INTERNAL_BANNER = "> **INTERNAL: not for the customer.** For {who} only. Never forward it to anyone at {account}."
@@ -58,7 +59,7 @@ def build(day=None, account=None):
         idx = [f"# Drafts for {day}", "", "One page per draft: who it is for, what to check, what the checks said. Ready ones first.", ""]
         for s in sorted(alls, key=lambda s: (order.get(s["verdict"], 9), s["account_name"])):
             idx.append(f"- [{s['account_name']}: {low(s['kind'])} to {s['recipient_name']}]({s['ready_name']}): {s['verdict_words']}"
-                       + (f" {len(s['must_check'])} thing(s) to check." if s["must_check"] else ""))
+                       + (f" {count_noun(len(s['must_check']), 'thing')} to check." if s["must_check"] else ""))
         (out / "index.md").write_text("\n".join(idx) + "\n", encoding="utf-8")
     return day, rows
 
@@ -74,5 +75,5 @@ if __name__ == "__main__":
     if any(a in ("-h", "--help") for a in sys.argv[1:]): sys.exit(__doc__)
     day, rows = build(flag(sys.argv, "--day"), flag(sys.argv, "--account"))
     if not rows: print(f"No drafts filed under drafts/{day}" + (f" for {flag(sys.argv, '--account')}" if flag(sys.argv, "--account") else "") + "."); sys.exit(0)
-    print(f"{len(rows)} ready page(s) in drafts/{day}/ready/ (index: drafts/{day}/ready/index.md)")
+    print(f"{count_noun(len(rows), 'ready page')} in drafts/{day}/ready/ (index: drafts/{day}/ready/index.md)")
     for s in rows: print(f"  {s['account_name']}: {low(s['kind'])} to {s['recipient_name']}: {s['verdict_words']} -> drafts/{day}/ready/{s['ready_name']}")

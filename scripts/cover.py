@@ -8,7 +8,7 @@ Drafts for those accounts still go to the covering CSM's own drafts; the line "c
 Needs a CSM column in the Gainsight export (scripts/owners.py); without one it says "not available" and records nothing.
 """
 import json, sys
-from common import ROOT, today, load_json
+from common import ROOT, today, load_json, plural as count_noun
 import owners, plain
 
 P = "state/cover.json"
@@ -41,7 +41,7 @@ def main(argv):
     p.write_text(json.dumps({"covering_for": names[0], "since": today().isoformat(), "accounts": [r["account_id"] for r in rows]}, indent=1), encoding="utf-8")
     print(f"Covering for {names[0]} ({len(rows)} accounts) as of {today().isoformat()}. This is a note, not a hand-over of ownership: no CRM field and no sending identity changed.")
     for r in sorted(rows, key=lambda r: (-r["open_actions"], r["name"])):
-        print(f"- {r['name']}: {r['status']}; {r['renewal']}; {r['open_actions']} open action(s). Pack: /prep {r['name']} handover")
+        print(f"- {r['name']}: {r['status']}; {r['renewal']}; {count_noun(r['open_actions'], 'open action')}. Pack: /prep {r['name']} handover")
     return 0
 
 if __name__ == "__main__":

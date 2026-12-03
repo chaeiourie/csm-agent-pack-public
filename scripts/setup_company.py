@@ -27,6 +27,7 @@ import copy, json, re, shutil, sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from common import ROOT, kw_regex, tickets_of
+from common import plural as count_noun
 import cluster_tickets
 
 CFG = ROOT / "config/company.json"
@@ -121,7 +122,7 @@ def validate(ans, old):
     for k, v in (ans.get("threshold_changes") or {}).items():
         mt = re.fullmatch(r"expansion\.(E-\d+)\.min_tickets_90d", k)
         if mt:      # the ticket count of an add-on pitch: any trigger this company has, so it is checked against the add-ons given, not the config being replaced
-            if mt.group(1) not in TICKET_TRIGGER_IDS[:n_cat]: errs.append(f"answers: threshold_changes names '{k}', but you have {n_cat} add-on(s) with a ticket category")
+            if mt.group(1) not in TICKET_TRIGGER_IDS[:n_cat]: errs.append(f"answers: threshold_changes names '{k}', but you have {count_noun(n_cat, 'add-on')} with a ticket category")
             elif isinstance(v, bool) or not isinstance(v, int) or v < 1: errs.append(f"answers: threshold_changes '{k}' needs a whole number above zero")
             continue
         cur = old
@@ -384,7 +385,7 @@ def company_contract(new, old, root=None):
         if d_["field"] not in gs:
             gs[d_["field"]] = {"need": "useful", "sparse_ok": False, "aliases": [x for x in dict.fromkeys([d_.get("column"), *(d_.get("aliases") or [])]) if x],
                                "note": "An expiry date configured in adoption.expiring_dependencies."}
-    if gone or deps: done.append(f"expiring items: {len(gone)} demo field(s) removed, {len(deps)} of yours written")
+    if gone or deps: done.append(f"expiring items: {count_noun(len(gone), 'demo field')} removed, {len(deps)} of yours written")
     uc = []
     for u in c.get("use_cases") or []:
         if u.get("id") in ("A-14", "A-15", "A-16"):
@@ -403,7 +404,7 @@ def company_contract(new, old, root=None):
             if len(kept) != len(al): n_al += len(al) - len(kept); fld["aliases"] = kept
     pv = gs.get("product_version")
     if pv is not None: pv["aliases"] = list(dict.fromkeys((pv.get("aliases") or []) + ["Product_Version__gc", "Product Version", "Version"]))
-    if n_al: done.append(f"{n_al} alias(es) that carried a demo product name removed")
+    if n_al: done.append(f"{n_al} {'alias' if n_al == 1 else 'aliases'} that carried a demo product name removed")
     p.write_text(json.dumps(c, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return done
 
@@ -430,7 +431,7 @@ def main():
     if moved: sys.exit(f"STOP: nothing written. A threshold would change, which this script never does: {moved}")
     changed = [k for k in new if new[k] != old.get(k)] + [f"{s}.{k}" for s in ("expansion", "risk", "adoption") for k in new[s] if new[s][k] != old[s].get(k)]
     print(f"{'CHECK (nothing written)' if check else 'WRITE'}: {old['company']} -> {ans['company']}; core {old['core_product']} -> {ans['core_product']}; "
-          f"add-ons {', '.join(new['products']['addons'])}; {len(new['competitors'])} competitor(s); {len(new['ticket_categories'])} ticket categories")
+          f"add-ons {', '.join(new['products']['addons'])}; {count_noun(len(new['competitors']), 'competitor')}; {len(new['ticket_categories'])} ticket categories")
     print(f"sections replaced: {', '.join(c for c in changed if c not in ('expansion', 'risk', 'adoption'))}")
     trig = ticket_triggers(new["expansion"])
     print("; ".join(f"{t} -> {r['product']} on {r['category']} tickets (play {r['play']})" for t, r in trig) if trig else "no add-on expansion trigger (no add-on answers a ticket category)")
@@ -438,8 +439,8 @@ def main():
     if len([a for a in ans["addons"] if not a.get("ticket_category")]):
         print("note: an add-on with no ticket category has no ticket-pattern trigger; it is listed as an add-on only")
     files, plays = still_naming(gone, new, old)
-    print(f"\nStill naming the old company or products ({', '.join(gone) or 'none'}): {len(files)} file(s) for a person to review")
-    for rel, lines in files: print(f"  {rel}: {len(lines)} line(s), first at {', '.join(map(str, lines[:5]))}")
+    print(f"\nStill naming the old company or products ({', '.join(gone) or 'none'}): {count_noun(len(files), 'file')} for a person to review")
+    for rel, lines in files: print(f"  {rel}: {count_noun(len(lines), 'line')}, first at {', '.join(map(str, lines[:5]))}")
     if plays: print(f"Play ids named after old products (kept: playbooks/<id>.md and the ranking are keyed by them): {', '.join(plays)}")
     if check: return
     created, removed, unused = write_playbooks(new, old, ans=ans)
@@ -449,9 +450,9 @@ def main():
     if removed: print(f"removed the shipped demo playbooks nothing names now: {', '.join(removed)} (in git history)")
     if unused: print(f"playbooks nothing names any more, left in place: {', '.join(unused)}")
     if new.get("profile") not in (None, "dummy"):
-        print(f"config/resources.json: {blank_resource_links()} demo link(s) blanked; add your own links there")
+        print(f"config/resources.json: {count_noun(blank_resource_links(), 'demo link')} blanked; add your own links there")
         n_res, n_drop = company_resources(new, old)
-        if n_res: print(f"config/resources.json: {n_drop} demo entr(ies) replaced by {n_res} for your own features, expiring items and add-ons (no link yet)")
+        if n_res: print(f"config/resources.json: {count_noun(n_drop, 'demo entry')} replaced by {n_res} for your own features, expiring items and add-ons (no link yet)")
         for line in company_contract(new, old): print(f"config/data_contract.json: {line}")
 
 if __name__ == "__main__":

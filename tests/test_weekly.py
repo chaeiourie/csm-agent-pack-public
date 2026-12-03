@@ -49,7 +49,7 @@ for label, f, n, extra in (("rich", "weekly_rich.csv", 12, {"SSO certificate": 0
     check(f"{label}: a source the file provided is never called missing in the tail line", all(not any(w in t_.split("Partly present")[0] for w in ("account details", "contacts", "products owned")) for t_ in tail), str(tail))
     m = js(f"state/brief/{day}.match.json"); cards = [i for i in m["items"] if i["kind"] == "card"]
     check(f"{label}: the brief match marks at least one card relevant and at least one not relevant", any(c["relevant"] for c in cards) and any(not c["relevant"] for c in cards), str([(c["vendor"], c["relevant"]) for c in cards]))
-    check(f"{label}: the summary says so in plain words", "card(s) relate to at least one of the" in out and "not relevant to this portfolio this week (expected, not a gap)" in out)
+    check(f"{label}: the summary says so in plain words", "cards relate to at least one of the" in out and "not relevant to this portfolio this week (expected, not a gap)" in out)
     accs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (tmp / "data/accounts").glob("*.json")}
     wrong = [(c["vendor"], x["name"]) for c in cards for x in c["accounts"] if brief_match.canonical(c["vendor"], cfg) not in {brief_match.canonical(v, cfg) for v in accs[x["account_id"]]["competitors_present"] or []}]
     check(f"{label}: no account gets a card for a vendor it does not name", not wrong and any(c["accounts"] for c in cards), str(wrong))
@@ -194,7 +194,7 @@ check("start.py <one.csv> runs the weekly path", rc == 0 and "Weekly run on week
 run("weekly.py", str(FIX / "weekly_thin.csv"))      # the same weekly run in this copy, which the brief checks below read
 
 # brief_match: relevance rules, --by-vendor still works, nothing is forced
-rc, out = run("brief_match.py", "--by-vendor"); check("brief_match --by-vendor still works", rc == 0 and "Wrenchly" in out and "item(s)" in out, out[:200])
+rc, out = run("brief_match.py", "--by-vendor"); check("brief_match --by-vendor still works", rc == 0 and "Wrenchly" in out and re.search(r"Wrenchly: \d+ items?;", out), out[:200])
 week = {"week": "w", "cards": [
     {"id": "c1", "vendor": "Tallyroot", "title": "Tallyroot Assure change", "tests": ["conflict"], "modules": ["Tallyroot Assure"]},
     {"id": "c2", "vendor": "Tallyroot", "title": "Tallyroot Access launch", "tests": ["grow"], "modules": ["Tallyroot Access"]},

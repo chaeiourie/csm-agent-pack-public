@@ -131,7 +131,7 @@ rc, out = run("scripts/build_board.py")
 page = (tmp / "site/board.html").read_text(encoding="utf-8") if rc == 0 else ""
 check("board: a grey Not assessed tile and badge, coverage beside Green", rc == 0 and 'class="tile na"' in page and 'badge na' in page and "--na-soft" in page and "Green · " in page and "checks available with this data" in page, out[-300:])
 rc, out = run("scripts/today.py", "--no-write")
-check("/today lists the Not assessed accounts, flagged first, and the coverage", rc == 0 and "Not assessed (4 account(s))" in out and out.index("Acme Robotics: Not assessed") < out.index("Delta Bakeries: Not assessed")
+check("/today lists the Not assessed accounts, flagged first, and the coverage", rc == 0 and "Not assessed (4 accounts)" in out and out.index("Acme Robotics: Not assessed") < out.index("Delta Bakeries: Not assessed")
       and "Coverage:" in out and "No account is Red" not in out, out[:1500])
 rc, out = run("scripts/status_feedback.py", "Delta Bakeries", "not_assessed")
 check("Not assessed is never recorded as the CSM's call", rc != 0 and not (tmp / "state/status_feedback.jsonl").is_file(), out[-200:])

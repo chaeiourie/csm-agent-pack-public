@@ -191,7 +191,7 @@ head, _, log = dg.partition("*For the log*")
 check("the digest does not open with the write counts, and they are not above 'For the log'", dg.startswith("*Daily digest for ") and not re.search(r"new write\(s\)|skipped as already written|connector calls for the agent|\{'shadow'", head), head[:200])
 check("'For the log' says in plain words how many writes were new, skipped, and how many connector calls are left", re.search(r"Writes in plain words: \d+ new, \d+ skipped because they were already written earlier; (where they went: |none went anywhere)", log) and "Connector calls left for the agent to make: 0" in log, log[-700:])
 rc, out = run("scripts/scribe.py", "--dry")
-check("scribe --dry prints the digest first and the run counts after it", rc == 0 and out.startswith("*Daily digest for ") and out.index("new write(s)") > out.index("*For the log*") and out.index("connector calls for the agent to make") > out.index("*For the log*"), out[:120])
+check("scribe --dry prints the digest first and the run counts after it", rc == 0 and out.startswith("*Daily digest for ") and out.index("new write") > out.index("*For the log*") and out.index("connector calls for the agent to make") > out.index("*For the log*"), out[:120])
 
 # no codes or commands in the CSM-facing text
 qj = js("actions/queue.json")

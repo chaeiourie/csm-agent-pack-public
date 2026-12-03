@@ -17,6 +17,7 @@ prune, forget and replace refuse unless stdin is a terminal or --i-am-the-csm is
 import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from common import ROOT, today, flag, parse_date, company
+from common import plural as count_noun
 import history_store as hs
 
 def person_only(args, what):
@@ -173,12 +174,12 @@ def cmd_forget(args):
     if not r["accounts_removed"] and not r["event_rows_removed"]:
         print(f"{acc or con} is not in the store: nothing removed")
     else:
-        print(f"Removed {r['accounts_removed']} account file(s) and {r['event_rows_removed']} event row(s) from the store. The manifest keeps the account id and the date only.")
+        print(f"Removed {count_noun(r['accounts_removed'], 'account file')} and {count_noun(r['event_rows_removed'], 'event row')} from the store. The manifest keeps the account id and the date only.")
     if con: print("Note: the contact is also held in the account records and exports of the CSM's own tools; this command removes only the history store's rows.")
     if acc:
         deleted, remaining, in_exports = forget_run_output(acc, name)
-        print(f"Also deleted {len(deleted)} run-output file(s) named for the account" + (": " + ", ".join(deleted[:12]) + (" ..." if len(deleted) > 12 else "") if deleted else "") + ".")
-        if remaining: print(f"Still naming the account ({len(remaining)} shared file(s), rebuilt by the next scan or edited by hand): " + ", ".join(remaining[:12]) + (" ..." if len(remaining) > 12 else ""))
+        print(f"Also deleted {count_noun(len(deleted), 'run-output file')} named for the account" + (": " + ", ".join(deleted[:12]) + (" ..." if len(deleted) > 12 else "") if deleted else "") + ".")
+        if remaining: print(f"Still naming the account ({count_noun(len(remaining), 'shared file')}, rebuilt by the next scan or edited by hand): " + ", ".join(remaining[:12]) + (" ..." if len(remaining) > 12 else ""))
         else: print("No other run-output file names the account.")
         print(f"Tombstone kept in {TOMBSTONES} (account id and date only).")
         if in_exports: print(f"WARNING: the account is still in your exports ({', '.join(in_exports[:5])}). The next ingest would add it back: remove it from the exports first.")

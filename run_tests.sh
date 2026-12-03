@@ -97,6 +97,7 @@ python3 tests/test_fetch_brief_branch.py
 python3 tests/test_why.py
 python3 tests/test_tune_apply.py          # a status tuning lists what it will move, needs a reason, rebuilds the board
 python3 tests/test_status_override.py     # the CSM's own status call, shown beside the computed status everywhere
+python3 tests/test_plural_literals.py     # WI-55: no (s) plural literals, counts and day offsets in words
 python3 tests/test_plain_words.py        # WI-29: plain words, send-check names, one date format, customer-copy check CC1
 python3 tests/test_status_honesty.py
 python3 tests/test_cycle3_status.py

@@ -17,6 +17,7 @@ confirmed file (.claude/settings.json denies it and the path guard refuses it in
 import json, sys
 from datetime import datetime, timezone
 from common import ROOT, load_json, accounts
+from common import plural as count_noun
 import status_words as sw
 
 PROPOSED, FINAL = ROOT / "state/confirmed_recipients.proposed.json", ROOT / "state/confirmed_recipients.json"
@@ -72,7 +73,7 @@ def cmd_propose(arg):
     merged = {**(old.get("accounts") or {}), **out}
     PROPOSED.parent.mkdir(exist_ok=True)
     PROPOSED.write_text(json.dumps({"proposed_at": datetime.now(timezone.utc).isoformat(), "accounts": merged}, indent=1) + "\n", encoding="utf-8")
-    print(f"Proposed lists for {len(out)} account(s) -> state/confirmed_recipients.proposed.json ({no_data} account(s) with no contact email skipped).")
+    print(f"Proposed lists for {count_noun(len(out), 'account')} -> state/confirmed_recipients.proposed.json ({count_noun(no_data, 'account')} with no contact email skipped).")
     for aid, v in out.items(): print(f"  {aid}: {len(v['recipients'])} proposed, {len(v['left_out'])} left out" + ("".join(f"\n      left out {x['email']}: {x['reason']}" for x in v['left_out'][:3])))
     print("Nothing is trusted yet. For each account you agree with, at a terminal:  python3 scripts/confirm_recipients.py confirm <account>")
     return 0
@@ -83,7 +84,7 @@ def cmd_status(arg):
         if not contacts_with_email(acc): continue
         rows += 1; mine = (conf.get(aid) or {}).get("recipients") or {}; now, _ = proposal(aid, acc, dnc)
         if not mine:
-            print(f"{aid}: NOT confirmed ({len(now)} contact(s) could be proposed){'; a proposal is waiting' if aid in prop else ''}. P8 holds every draft for it.")
+            print(f"{aid}: NOT confirmed ({count_noun(len(now), 'contact')} could be proposed){'; a proposal is waiting' if aid in prop else ''}. P8 holds every draft for it.")
             continue
         new, gone = sorted(set(now) - set(mine)), sorted(set(mine) - set(now))
         print(f"{aid}: {len(mine)} confirmed on {(conf[aid].get('confirmed_at') or 'date not available')[:10]}" + (f"; new in the record since: {', '.join(new)}" if new else "") +
@@ -98,13 +99,13 @@ def cmd_confirm(aid):
     p = ((load_json("state/confirmed_recipients.proposed.json", {}) or {}).get("accounts") or {}).get(aid)
     if not p or not p.get("recipients"): sys.exit(f"No proposal for {aid} (or it is empty). Run  python3 scripts/confirm_recipients.py propose {aid}  first.")
     rec = p["recipients"]; n = len(rec); cur = len((confirmed().get(aid) or {}).get("recipients") or {})
-    print(f"This replaces the confirmed list for {aid} ({cur} now) with {n} recipient(s):")
+    print(f"This replaces the confirmed list for {aid} ({cur} now) with {count_noun(n, 'recipient')}:")
     for e, v in rec.items(): print(f"  {e}  ({v.get('name') or 'name not available'}{', ' + v['title'] if v.get('title') else ''})")
     if input(f"Type the number of recipients ({n}) to confirm: ").strip() != str(n): sys.exit("not confirmed; nothing changed")
     data = load_json("state/confirmed_recipients.json", {}) or {}; accs = data.get("accounts") or {}
     accs[aid] = {"recipients": rec, "confirmed_by": "the CSM at a terminal", "confirmed_at": datetime.now(timezone.utc).isoformat()}
     FINAL.write_text(json.dumps({"accounts": accs}, indent=1) + "\n", encoding="utf-8")
-    print(f"Confirmed: {n} recipient(s) for {aid} in state/confirmed_recipients.json. P8 now holds any draft for {aid} that is addressed to someone else.")
+    print(f"Confirmed: {count_noun(n, 'recipient')} for {aid} in state/confirmed_recipients.json. P8 now holds any draft for {aid} that is addressed to someone else.")
     return 0
 
 def cmd_revoke(aid):

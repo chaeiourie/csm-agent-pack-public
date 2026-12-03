@@ -32,7 +32,7 @@ def main(argv):
     if p is None: print(f"STOP: no playbook named {names[0]} in playbooks/"); return 1
     out = p["text"]
     left = VOCAB_TOKEN.findall(out)
-    if left: print(f"STOP: unresolved placeholder(s) {sorted(set(left))}"); return 1
+    if left: print(f"STOP: unresolved placeholder{'' if len(set(left)) == 1 else 's'} {sorted(set(left))}"); return 1
     if measure is None and ((company() or {}).get("usage") or {}).get("value_basis") == "both" and "licence or allowance" in out.splitlines()[0]:
         print("NOTE: this company counts units and a usage volume; the title below names both. Read the play again with --measure units or --measure volume (or --signal <signal id>) for the measure that fired.", file=sys.stderr)
     print(out); return 0

@@ -17,6 +17,7 @@ figure from it is marked "estimate". Minutes are shown only from recorded calls.
 """
 import json, math, os, sys
 from common import default_run_profile, ROOT, company, accounts, read_jsonl, run_choice, apply_run_profile, flag, load_json, today
+from common import plural as count_noun
 import run_profile
 
 PRIOR = (20000, 62000)      # tokens per agent call: one rehearsal, from the harness (an estimate, not a measurement)
@@ -39,7 +40,7 @@ def lines_for(cfg, accts):
     watch = bool((cfg.get("watch") or {}).get("enabled"))
     L = []
     if watch: L.append(("change-watcher", 1, 1, "on: unchanged accounts are carried forward"))
-    L += [("signal-triage", 0, b, "only candidates a rule left small"), ("adoption-monitor", b, b, f"{b} call(s) for {n} accounts")]
+    L += [("signal-triage", 0, b, "only candidates a rule left small"), ("adoption-monitor", b, b, f"{count_noun(b, 'call')} for {n} accounts")]
     if lr["enabled"]: L.append(("transcript-reader", 0, math.ceil(min(n, lr["max_records_per_run"]) / 10), f"up to {lr['max_records_per_run']} new records; none when nothing is new"))
     L += [("risk-sentinel", b + 1, b + 1, "the risk review, plus the quiet-risk review"), ("expansion-scout", b, b, "")]
     if ar["enabled"]: L.append(("account-reviewer", min(wg, ar["max_accounts"]), min(n, ar["max_accounts"]), f"one per account; white glove always, scale only when red or yellow (max {ar['max_accounts']})"))
@@ -59,7 +60,7 @@ def plan(name, accts, cfg=None, use_measured=True):
     else: apply_run_profile(cfg, name)
     L, facts = lines_for(cfg, accts); m = measured() if use_measured else {}; rows = []
     for agent, lo, hi, note in L:
-        if agent in m: tlo = thi = m[agent]["tokens"]; src = f"measured, {m[agent]['calls']} recorded call(s)"
+        if agent in m: tlo = thi = m[agent]["tokens"]; src = f"measured, {count_noun(m[agent]['calls'], 'recorded call')}"
         else: tlo, thi = PRIOR; src = "estimate"
         rows.append({"agent": agent, "floor": lo, "most": hi, "tokens_floor": round(lo * tlo), "tokens_most": round(hi * thi), "note": note, "source": src})
     tot = {"floor": sum(r["floor"] for r in rows), "most": sum(r["most"] for r in rows), "tokens_floor": sum(r["tokens_floor"] for r in rows), "tokens_most": sum(r["tokens_most"] for r in rows),

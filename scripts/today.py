@@ -24,6 +24,7 @@ changes no status, sends nothing and writes to no outside system. A source that 
 import sys, textwrap
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_jsonl
+from common import plural as count_noun
 import plain, draft_lib, injection, volume, loop_view, status_override
 import renewals_ahead
 TOP_NOTICES = 4       # the same injected line on this many accounts or more is folded into one line
@@ -81,17 +82,17 @@ def attention_lines(queue, health):
         if n.get("first_run"): first.append(n.get("account_name", n.get("account_id"))); continue
         if n.get("account_id") in listed: continue
         out.append(f"{n.get('account_name', n.get('account_id'))}: {txt}")
-    if first: out.append(f"First run, so no risk band moved: {len(first)} account(s) got their first band ({', '.join(first)}).")
+    if first: out.append(f"First run, so no risk band moved: {count_noun(len(first), 'account')} got their first band ({', '.join(first)}).")
     for aid, v in sorted(accts.items(), key=lambda kv: kv[1].get("account_name", "")):      # held because a source went stale or missing: never read as a move
         if v.get("stale_hold"): out.append(f"{v.get('account_name', aid)}: held at {v.get('label')} ({v['stale_hold'].get('note') or 'stale, direction unknown'}). {(v.get('why') or [''])[0]}".rstrip())
     na = sorted(((aid, v) for aid, v in accts.items() if v.get("status") == "not_assessed"),
                 key=lambda kv: (not ((kv[1].get("derived_flag") or {}).get("flags")), kv[1].get("account_name", "")))
     if na:
-        out.append(f"Not assessed ({len(na)} account(s)): no status yet, so none of them is Green. The ones your file flags come first (derived from your file, not a risk assessment).")
+        out.append(f"Not assessed ({count_noun(len(na), 'account')}): no status yet, so none of them is Green. The ones your file flags come first (derived from your file, not a risk assessment).")
         for aid, v in na[:NA_SHOWN]:
             d = v.get("derived_flag") or {}
             out.append(f"{v.get('account_name', aid)}: Not assessed ({', '.join(v.get('reasons') or []) or 'no reason recorded'})" + (f". {d['text']}" if d.get("text") else ""))
-        if len(na) > NA_SHOWN: out.append(f"and {len(na) - NA_SHOWN} more Not assessed account(s): see the board or python3 scripts/health_status.py")
+        if len(na) > NA_SHOWN: out.append(f"and {count_noun(len(na) - NA_SHOWN, 'more Not assessed account')}: see the board or python3 scripts/health_status.py")
     return out
 
 NA_SHOWN = 10
@@ -134,9 +135,9 @@ def action_lines(queue, day=None):
         earlier = f" Note: {a['csm_earlier']}." if a.get("csm_earlier") else ""
         out.append(f"#{a.get('rank')} {mark}{a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}{extra}{earlier}"
                    + (f"\n{a['ranked_because']}." if a.get("ranked_because") else ""))      # the one final order: why it is here, with status, severity, segment and ARR (final_order.py)
-        out += [f"    {s['kind']} to {s['recipient_name']}: {s['verdict_words']} {len(s['must_check'])} thing(s) to check first. Open: {_abs(_ready(s))}" for s in drafts.get(a.get("action_id"), [])]
+        out += [f"    {s['kind']} to {s['recipient_name']}: {s['verdict_words']} {count_noun(len(s['must_check']), 'thing')} to check first. Open: {_abs(_ready(s))}" for s in drafts.get(a.get("action_id"), [])]
     queued = sum(1 for a in (queue or {}).get("actions", []) if a.get("state") == "open" and not a.get("in_digest"))
-    if queued: out.append(f"and {queued} more open action(s) are queued behind these (not in today's digest). To see the next 10, say 'show the next 10 actions'.")
+    if queued: out.append(f"and {queued} more open {'action is' if queued == 1 else 'actions are'} queued behind these (not in today's digest). To see the next 10, say 'show the next 10 actions'.")
     return out
 
 def _ready(s):
@@ -197,7 +198,7 @@ def injection_lines(day):
         try:      # the CSM's own notes held at /log (WI-22): said here in chat words, so she can look at them and re-word one she meant
             import csm_notes; out += csm_notes.held_lines(day)
         except Exception as ex: out.append(f"Your held notes could not be read ({type(ex).__name__}); ask me to list your notes.")
-        out += [f"{v['account_name']}: {len(v['held_by_injection'])} downgrade(s) rested on a flagged line and were not applied; confirm with the customer." for v in (risk.get("accounts") or {}).values() if v.get("held_by_injection")]
+        out += [f"{v['account_name']}: {count_noun(len(v['held_by_injection']), 'downgrade')} rested on a flagged line and were not applied; confirm with the customer." for v in (risk.get("accounts") or {}).values() if v.get("held_by_injection")]
         return out + [injection.DETECTION_NOTE] if out else out
     except Exception as ex: return [f"Possible injected instructions could not be read ({type(ex).__name__}); check the board."]
 

@@ -16,6 +16,7 @@ Writes JSON and prints a short plain-language summary. Exit 0 always, unless the
 import csv, json, sys
 from pathlib import Path
 from common import ROOT, flag, parse_date, read_csv, plain_name
+from common import plural as count_noun
 import profile_data
 
 ID_FIELD = {"gs_company": "account_id", "contact": "account_id", "subscription": "account_id", "opportunity": "account_id", "telemetry": "account_id",
@@ -92,9 +93,9 @@ def main():
         line = f"  {s}: {e.get('rows', '?')} rows"
         if "in_source_not_in_accounts" in e:
             o, u = e["in_source_not_in_accounts"], e["accounts_not_in_source"]
-            line += f"; {o['count']} id(s) not in the account list" + (f" ({', '.join(o['ids'][:5])})" if o["count"] else "") + f"; {u['count']} account(s) with no rows" + (f" ({', '.join(u['ids'][:5])})" if u["count"] else "")
-            if e["blank_ids"]: line += f"; {e['blank_ids']} row(s) with a blank id"
-        if e.get("as_of"): line += f"; as of {e['as_of']}, from {e['earliest']}, {e['depth']} distinct date(s)"
+            line += f"; {count_noun(o['count'], 'id')} not in the account list" + (f" ({', '.join(o['ids'][:5])})" if o["count"] else "") + f"; {count_noun(u['count'], 'account')} with no rows" + (f" ({', '.join(u['ids'][:5])})" if u["count"] else "")
+            if e["blank_ids"]: line += f"; {count_noun(e['blank_ids'], 'row')} with a blank id"
+        if e.get("as_of"): line += f"; as of {e['as_of']}, from {e['earliest']}, {count_noun(e['depth'], 'distinct date')}"
         print(line)
     if overlap: print(f"  overlap of dated sources: {overlap['from']} to {overlap['to']}" if overlap["from"] else "  dated sources do not overlap")
     print(f"Written to {out}")

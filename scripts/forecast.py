@@ -15,7 +15,7 @@ Scope: one CSM's book. Nothing is rolled up across CSMs (docs/TEAM_LEADS.md).
 """
 import json, sys
 from datetime import date, timedelta
-from common import ROOT, today, load_json, accounts, metrics, flag
+from common import ROOT, today, load_json, accounts, metrics, flag, plural as count_noun
 import plain, renewals_ahead
 
 NA = "not available"
@@ -138,7 +138,7 @@ def _signed(d): return ", ".join(f"{v:+,.0f} {c}" for c, v in sorted(d.items()))
 def summary(f):
     """Five lines, no more, to paste. Every figure is the forecast's own."""
     s = f["arr_by_status"]; c = lambda k: s.get(k, {"count": 0})["count"]; ch = f["change"]
-    l5 = (f"Change since {ch['since']}: ARR {_signed(ch['arr_total_change'])}, ARR at risk {_signed(ch['arr_at_risk_change'])}, {len(ch['status_moves'])} account(s) changed status."
+    l5 = (f"Change since {ch['since']}: ARR {_signed(ch['arr_total_change'])}, ARR at risk {_signed(ch['arr_at_risk_change'])}, {count_noun(len(ch['status_moves']), 'account')} changed status."
           if ch["available"] else f"Change since last week: {NA} (no earlier snapshot yet). GRR and NRR: {NA}.")
     return [f"Book as of {f['as_of']} (one CSM's book): {f['accounts']} accounts, ARR {_money(f['arr_total'])}.",
             f"Renewals: {f['renewals_inside_30']['count']} inside 30 days ({_money(f['renewals_inside_30']['arr'])}), {f['renewals_inside_window']['count']} inside {f['window_days']} days ({_money(f['renewals_inside_window']['arr'])}).",

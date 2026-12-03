@@ -57,7 +57,7 @@ check("the digest lists 'Your status calls' with both statuses", rc == 0 and "Yo
 
 # it still counts for tuning
 rc, out = run("scripts/tune_status.py")
-check("the call still counts for tuning", rc == 0 and "1 account(s) with a recorded CSM call" in out, out[:300])
+check("the call still counts for tuning", rc == 0 and "1 account with a recorded CSM call" in out, out[:300])
 
 # expiry: a past --until date
 rc, out = run("scripts/status_feedback.py", aid2, "red", "watch this one", "--until", "2026-01-01", "--confirm")
