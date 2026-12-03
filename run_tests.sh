@@ -190,6 +190,8 @@ python3 tests/test_no_secrets.py        # no key-like secret, no direct model ca
 python3 tests/test_install_doc.py      # WI-36: the install block, the venv recipe and doctor's externally-managed and PATH checks
 python3 tests/test_update_pack.py      # WI-37: updating a set-up clone (upstream config change, answers re-applied, own edits kept)
 python3 tests/test_team_rollout.py      # WI-45: one company set-up for several CSMs (interview answers via setup_company, personal name, team cap)
+python3 tests/test_doc_links.py       # WI-51: no broken relative link in README, CAVEATS, docs or the skills
+python3 tests/test_docs_readable.py   # WI-51: README order and command table, one first-week guide, admin box, one sending statement, glossary, apply regenerates the set-up guide
 python3 tests/test_no_conflict_markers.py   # no leftover <<<<<<< / >>>>>>> in any tracked file
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.

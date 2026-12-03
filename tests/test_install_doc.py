@@ -17,7 +17,7 @@ def check(name, ok, detail=""):
     if not ok: fails.append(name)
 
 readme = (ROOT / "README.md").read_text(encoding="utf-8"); inst = (ROOT / "docs/INSTALL.md").read_text(encoding="utf-8")
-start = readme[readme.index("## Start here"):readme.index("## Decks the agents draft")]
+start = readme[readme.index("## Start here"):readme.index("\n## ", readme.index("## Start here") + 5)]
 url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 check("README has a What you need box", "What you need" in start and "Claude Code" in start and "Python 3.11" in start and "terminal" in start.lower())
 check("README gives the real clone URL, not a placeholder", "git clone https://github.com/chaeiourie/csm-agent-pack-public.git" in start and "<owner>" not in start.split("Other ways in")[0])

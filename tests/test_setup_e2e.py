@@ -149,6 +149,7 @@ for qid, raw in ANS:
     if rc: check(f"answer {qid} is stored", False, out); ok = False; break
 check(f"all {len(ANS)} questions of the interview answered in order (one add-on, one expiring credential, a white-glove list, two competitors)", ok and len(ANS) == 45 and nxt().get("done"))
 rc, out = run("apply"); check("apply writes the set-up", rc == 0 and "WRITE" in out, out[-1500:])
+check("apply regenerates docs/SETUP_GUIDE.md in the copy (WI-51)", "docs/SETUP_GUIDE.md: regenerated" in out and (tmp / "docs/SETUP_GUIDE.md").read_text(encoding="utf-8") != (ROOT / "docs/SETUP_GUIDE.md").read_text(encoding="utf-8"), out[-900:])
 rc, _ = run("is-demo"); check("the copy is no longer the demo", rc != 0)
 c = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); m = json.loads((tmp / "config/market.json").read_text(encoding="utf-8"))
 

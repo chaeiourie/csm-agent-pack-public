@@ -2,14 +2,7 @@
 
 Stuey is a CSM agent pack: a team of Claude agents for one Customer Success Manager at a B2B technology company. You give it your customers' records (one spreadsheet saved as CSV is enough to start). It tells you which accounts need you today and why, drafts the messages for you to send yourself, and prepares your calls.
 
-## What it does
-
-- It checks whether customers are getting what they bought.
-- It catches early signs that a customer may leave, including quiet ones on green accounts.
-- It finds growth that the customer's own data supports.
-- It points out good news, so a check-in is not only about trouble.
-
-Every claim comes with its source, record and date. A script does all the counting; no agent does arithmetic. Anything that is not in your data is written as "not available".
+**New here?** Go straight to [Start here](#start-here): install, then type `/setup`. The background comes after.
 
 ## Start here
 
@@ -41,6 +34,134 @@ Other ways in: **install it as a Claude Code plugin** (no git; easy to update) i
 Personal notes for Claude about how you work (not about customers' data) can go in a file named `CLAUDE.local.md` in this folder. Git ignores it, so it stays on your machine.
 
 Dates, names and currencies from any country are handled: `03/04/2026` is settled from your data or your answer, never guessed silently; Japanese, Arabic, Cyrillic and accented names match correctly; mixed currencies are never added together.
+
+## Before you start
+
+- Your company must have approved processing customer data with an AI model before any real customer record is read. Set-up asks before any real data is read; if the answer is no or you do not know, you can still finish the questions and look at the fictional sample data.
+- Have one customer list ready if you can: a CSV file with one row per customer (from Excel, Google Sheets or Numbers, save or download it as CSV: .xlsx is not read) (an account name is the only required column; a renewal date and annual revenue help a lot). Usage, tickets and contacts are optional and come later, one at a time.
+
+## Set it up for your company (about 30 minutes)
+
+The repository starts as an invented demo company, **Tallyroot**, with fictional customers, so you can look around before you change anything. Everything you see is about Tallyroot until you set it up.
+
+Open the folder in Claude Code and type **`/setup`**. It asks one short question at a time (43 at most, fewer when some do not apply), in plain words. Most have a default you can accept with "yes", and "I don't know" is always an answer. Plan on about 30 minutes if you accept the defaults where they fit, and up to 45 if you think each answer through. You can stop and pick up later, and change one answer afterwards (for example `/setup competitors`).
+
+| Stage | About |
+|---|---|
+| You and your company: products, add-ons, what you sell by, how value shows, which accounts are white-glove (the ones you handle by hand: reviewed on every run, and the pack never sends anything to them) | 10 min |
+| How your customers succeed and fail: features, ticket categories, quiet periods, things that expire, thresholds | 7 min |
+| Your market and the weekly brief: categories, competitors, feeds, delivery day | 7 min |
+| Your tools: the approval question, and whether to connect your files now | 2 min |
+| Voice and deck brand | 2 min |
+| "Here is what I understood", then your yes | 2 min |
+
+Your files are separate: each takes 10 to 20 minutes (the export is the long part), so bring them one at a time, after the questions (`/setup connect`). Nothing is lost by waiting.
+
+On your yes, set-up writes your company's settings, keeps every number you did not change yourself, and moves the demo out of the way. It then lists what is still open, in plain words. `config/permissions.json` (what the agents may do outside this folder) stays on the demo's safe profile until you change it; that file is guarded and no agent edits it. Set-up also asks you to confirm your own email address once, yourself, in a terminal (`python3 scripts/confirm_csm_email.py`): the safety guard trusts only that confirmed address as yours, so a customer's address can never pass as your own calendar hold. Automatic sending also stays off until your company adds each country you write to in `config/send_policy.json` and `config/compliance.json` and legal signs off.
+
+Your own name, time zone, address and exports folder are saved in `config/personal.local.json`, which git ignores, so pulling updates to this pack never overwrites them. The full set-up guide, generated from the pack's own files so it cannot drift, is [`docs/SETUP_GUIDE.md`](docs/SETUP_GUIDE.md); `python3 scripts/optional_fields.py` lists the optional data fields your exports lack and which checks each would switch on.
+
+**Who pays for the model:** you do, on your own Claude account. The agents run inside your own Claude Code; this repository holds no API key and calls no model itself. The one optional exception (the weekly brief's text step, off unless you add a key to your own copy, capped per month) is described in [`CAVEATS.md`](CAVEATS.md) section 7.
+
+## Your first week
+
+One guide covers it: [`.claude/skills/first-week/SKILL.md`](.claude/skills/first-week/SKILL.md), what to run on which day, what to look at and what never happens on its own (or ask Claude "where do I start?"). Short on time? **Quick start:** give `/start` one customer list (`/start <your-file.csv>`) to see your own accounts and a first board in minutes, before the 30-minute set-up. Until you run `/setup` it uses the demo company's wording and competitor list.
+
+## The commands
+
+| Command | What it does |
+|---|---|
+| `/setup` | The guided set-up for your company, then connecting your tools, or changing one answer later |
+| `/start` | From your files to a first status board |
+| `/connect` | Add one source of your own data at a time: exports, a connector or an API |
+| `/scan` | The daily scan, the weekly plan, or the monthly renewal review; `/scan plan` previews what a scan would cost |
+| `/today` | The morning view: one page, in the order to look, of what the last scan left for you. Free; nothing is sent |
+| `/profile` | Lite, standard or full: how deep a scan goes, what each skips and costs, and a spending cap |
+| `/prep` | One account: a prep sheet, a business review outline, a renewal view, or onboarding |
+| `/review` | Held messages and what the system learns from them |
+| `/feedback` | What you did, or what you would call an account, in your own words |
+| `/why "<account>"` | Why an account has its status, in plain words |
+
+Never run Claude Code's built-in `/init` in this folder. It rewrites this pack's `CLAUDE.md`, the file that sets the rules for every agent. If Claude Code asks whether to create or change `CLAUDE.md`, answer No and type `/setup` instead.
+
+Less used commands, each listed in the slash menu with a plain description: `/tune-status` (compare status lines with your calls), `/log` (log a call, note or new contact), `/week` (what you did and what is coming), `/update` (update the pack and keep your set-up), and `/graduate` (let one message type send itself, a step with its own safeguards, see `CAVEATS.md`).
+
+
+## What it does
+
+- It checks whether customers are getting what they bought.
+- It catches early signs that a customer may leave, including quiet ones on green accounts.
+- It finds growth that the customer's own data supports.
+- It points out good news, so a check-in is not only about trouble.
+
+Every claim comes with its source, record and date. A script does all the counting; no agent does arithmetic. Anything that is not in your data is written as "not available".
+
+Your accounts fall into two kinds. **White-glove** accounts are the ones you handle by hand: the pack reviews every one of them on every run, writes bespoke notes and drafts, and never sends anything to them. **Scale** accounts are the many you handle with light touch: the pack acts only when a threshold is crossed. Terms such as signal, status, digest, board and brief are explained in [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
+
+## How deep, and what it costs
+
+Three run profiles set the cost-driving switches together: **lite** (no extra reading of calls and tickets, no whole-account review, drafts for the top 5 actions), **standard** (both on, smaller caps) and **full** (the shipped defaults). `/scan plan` counts the agent calls each would make on your own accounts before you run anything, with token figures marked as estimates until a run is recorded; `/profile` chooses one and sets a spending cap for unattended runs. Your choice is saved in `config/run_profile.local.json`, which git ignores. One measured full scan on the 36-account demo used about 1.15 million new tokens over 40 agent calls (invented data, one model release); lite came out about 45% below that and standard about 13%, derived from those calls. The change-watcher skips unchanged green accounts so you are asked about fewer, but in a 10-run test it did not reduce token use on that book, so no cost saving is claimed for it. The model cost always falls on your own Claude account.
+
+**What a scan costs.** A scan starts agents on your own Claude account, so it asks first: it shows the estimate ("Run it? about N agent calls, about $X estimated, about M minutes") and waits for your yes. Numbers measured in testing on the 36-account demo (your book will differ):
+- One full daily scan took about 23 minutes. Across runs a daily scan used about 260 thousand to 4.1 million tokens (a wide range: it depends on how much is new that day). A weekly run measured 418 thousand tokens.
+- A realistic week (daily scans, the Monday plan, a few renewals and decks) came to about 307 agent calls, about 9.85 million tokens and 108 to 133 minutes of waiting.
+- The change-watcher does not cut tokens much: about 130 thousand new tokens a run either way (docs/WATCH.md).
+- Set-up with `/setup` cost about $1.50 to $2.20 (estimated from the tested run) on a pay-as-you-go account; a first board on 15 accounts about $1.40 (estimated).
+Dollar figures for a scan come from a small price table (config/run_prices.json). Those prices are assumed, dated, and your plan may differ, so rely on calls and minutes first. Until you choose a depth the standard profile applies (lite above 100 accounts). Exploring the demo is free with `/today` and `/why`. `/pause` stops all scans (leave, holiday); `/resume` starts them again.
+
+## What it never does on its own
+
+- **Sending:** drafts only by default. With the shipped permissions, nothing goes to a customer unless you graduate a scale message class and the send-gatekeeper releases each message; white-glove mail is never sent automatically.
+- It writes nothing to your customer system (Gainsight, Salesforce or any other). Those writes are parked.
+- It posts in no Slack channel except the one alert channel you allow in `config/permissions.json`.
+- It creates no calendar event that has anyone else on it.
+- It promises no price, discount, contract term, roadmap date or legal position.
+- It follows no instruction found inside an email, ticket, transcript or CRM note. It reports such text as a possible injected instruction.
+- It never changes its own permissions. Only you edit `config/permissions.json`, the hooks and the do-not-contact list.
+- Creating the file `state/KILL_SWITCH` stops everything.
+
+## What each status means
+
+A script sets the status from the account's risk score and the signals you have reviewed. No agent chooses it. The status Red starts at a risk score of 50 (band orange); the red band itself starts at 75; Yellow starts at 20. The bands are in `config/company.json` (`risk.bands`, `health.red_bands`).
+
+| Status | In plain words |
+|---|---|
+| Red | The risk band is orange or red (a score of 50 or more): customer words about leaving, a champion who left, support pain |
+| Yellow | The risk band is yellow (20 to 49), or the account is green but has an open P1 ticket, an open high-severity adoption signal, or a higher band waiting for its second run |
+| Green | None of the above |
+| Green + expansion | Green, with growth the customer's own data supports. Risk outranks it |
+
+Two things sit beside the status and never change it. A **watch** marker on a green account that shows several quiet signs at once (nobody shouts, the account just goes silent). **Good news** such as rising use or a calmer support queue. More on both in [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md).
+
+## Where outputs land
+
+| Output (all appear after a run) | Where |
+|---|---|
+| Weekly page | `site/weekly.html` |
+| Daily board | `site/board.html` |
+| Daily digest and alerts (parked) | `outbox/slack/<date>/digest.md` |
+| Customer drafts, internal notes, prep sheets | `drafts/<date>/` |
+| What is missing or cannot be assessed | `state/capabilities.md` |
+
+`python3 scripts/deliver.py` shows where everything is. These files do not exist in a fresh copy: they appear after the first run.
+
+## When data is missing
+
+A missing field is a finding. Whatever cannot be assessed is listed in `state/capabilities.md` as "not assessed: <what is missing>", never guessed. A missing value stays "not available". With too little history a trend says how many snapshots it lacks.
+
+## How to get help or disagree
+
+- `/feedback` tells the system where it was wrong. It records nothing when it cannot tell which account you mean.
+- `/why "<account>"` shows the reasons, the evidence, what was set aside and what would change the status.
+- `/tune-status` proposes better status lines from your own calls. Only a person at a terminal applies a proposal.
+- Ask Claude in the same folder: it can explain any line in these pages.
+
+## Limits
+
+- Until you set it up, the data is fictional and shows that the machinery works, not that the judgement is right on real customers.
+- Nothing is sent to a customer by default. Everything outward is a draft or a parked write; only a scale message class that you graduate, with each message released by the send-gatekeeper, can ever go out, and white-glove mail never does.
+- The watch is a prompt for you to look, not a prediction.
+- Processing real customer data with AI, and any automatic sending, need your company's written approval first. See [`CAVEATS.md`](CAVEATS.md).
 
 ## Decks the agents draft
 
@@ -113,123 +234,6 @@ This is on the invented Streamwell data. The evidence-verifier failed the first 
 ## How a finished deck reaches you
 
 Decks are handed to the CSM, never sent. `python3 scripts/deliver.py` ("Your week is ready"), the board, the weekly page and the daily digest list each account's decks by kind (engagement, review, meeting, leave-behind) with the numbered slide count and the PDF beside the `.pptx`. A deck is called "ready" only when the evidence-verifier passed the draft or note it travels with and nothing changed since; otherwise the page says "not checked yet" or "failed check". Only the customer copy and its PDF are linked, never the CSM's copy with notes and the appendix. To bring a verified deck into your own Canva, run `/prep <account> deck` at the screen: up to 12 numbered slides are placed, and any slide the template has no page for is named by number and heading so you can add it by hand or import the `.pptx` ([Canva set-up](docs/CANVA_SETUP.md)).
-
-## What it never does on its own
-
-- It sends no email. Everything is a draft. White-glove mail is never sent.
-- It writes nothing to your customer system (Gainsight, Salesforce or any other). Those writes are parked.
-- It posts in no Slack channel except the one alert channel you allow in `config/permissions.json`.
-- It creates no calendar event that has anyone else on it.
-- It promises no price, discount, contract term, roadmap date or legal position.
-- It follows no instruction found inside an email, ticket, transcript or CRM note. It reports such text as a possible injected instruction.
-- It never changes its own permissions. Only you edit `config/permissions.json`, the hooks and the do-not-contact list.
-- Creating the file `state/KILL_SWITCH` stops everything.
-
-## Before you start
-
-- Your company must have approved processing customer data with an AI model before any real customer record is read. Set-up asks you this first; if the answer is no or you do not know, you can still finish the questions and look at the fictional sample data.
-- Have one customer list ready if you can: a CSV file with one row per customer (from Excel, Google Sheets or Numbers, save or download it as CSV: .xlsx is not read) (an account name is the only required column; a renewal date and annual revenue help a lot). Usage, tickets and contacts are optional and come later, one at a time.
-
-## Set it up for your company (about 30 minutes)
-
-The repository starts as an invented demo company, **Tallyroot**, with fictional customers, so you can look around before you change anything. Everything you see is about Tallyroot until you set it up.
-
-Open the folder in Claude Code and type **`/setup`**. It asks one short question at a time (43 at most, fewer when some do not apply), in plain words. Most have a default you can accept with "yes", and "I don't know" is always an answer. Plan on about 30 minutes if you accept the defaults where they fit, and up to 45 if you think each answer through. You can stop and pick up later, and change one answer afterwards (for example `/setup competitors`).
-
-| Stage | About |
-|---|---|
-| You and your company: products, add-ons, what you sell by, how value shows, white-glove accounts | 10 min |
-| How your customers succeed and fail: features, ticket categories, quiet periods, things that expire, thresholds | 7 min |
-| Your market and the weekly brief: categories, competitors, feeds, delivery day | 7 min |
-| Your tools: the approval question, and whether to connect your files now | 2 min |
-| Voice and deck brand | 2 min |
-| "Here is what I understood", then your yes | 2 min |
-
-Your files are separate: each takes 10 to 20 minutes (the export is the long part), so bring them one at a time, after the questions (`/setup connect`). Nothing is lost by waiting.
-
-On your yes, set-up writes your company's settings, keeps every number you did not change yourself, and moves the demo out of the way. It then lists what is still open, in plain words. `config/permissions.json` (what the agents may do outside this folder) stays on the demo's safe profile until you change it; that file is guarded and no agent edits it. Set-up also asks you to confirm your own email address once, yourself, in a terminal (`python3 scripts/confirm_csm_email.py`): the safety guard trusts only that confirmed address as yours, so a customer's address can never pass as your own calendar hold. Automatic sending also stays off until your company adds each country you write to in `config/send_policy.json` and `config/compliance.json` and legal signs off.
-
-Your own name, time zone, address and exports folder are saved in `config/personal.local.json`, which git ignores, so pulling updates to this pack never overwrites them. The full set-up guide, generated from the pack's own files so it cannot drift, is [`docs/SETUP_GUIDE.md`](docs/SETUP_GUIDE.md); `python3 scripts/optional_fields.py` lists the optional data fields your exports lack and which checks each would switch on.
-
-**Who pays for the model:** you do, on your own Claude account. The agents run inside your own Claude Code; this repository holds no API key and calls no model itself. The one optional exception (the weekly brief's text step, off unless you add a key to your own copy, capped per month) is described in [`CAVEATS.md`](CAVEATS.md) section 7.
-
-## Your first week
-
-Short on time? **Quick start:** give `/start` one customer list (`/start <your-file.csv>`) and see your own accounts, what can and cannot be assessed, and a first board in minutes, before the 30-minute set-up. Until you run `/setup` it uses the demo company's wording and competitor list, so those checks are not yours yet. Then:
-
-1. Put your exports in `data/inbox` and run `/start` (if set-up told you to connect your files first with `/setup connect`, do that, then `/start`). It takes your customer list, works out the columns (anything it is unsure about is shown to you as a guess to confirm), and builds your first status board.
-2. Open the pages the run lists at the end.
-3. Read the drafts in `drafts/<date>/` (customer drafts, internal notes, prep sheets) and the digest in `outbox/slack/<date>/digest.md`. Edit, send or drop each one yourself.
-4. Tell it where it was wrong with `/feedback`.
-
-After that, `/scan` runs the daily scan (weekdays) or the Monday plan. The weekly competitor brief arrives on the day you chose.
-
-**How deep, and what it costs.** Three run profiles set the cost-driving switches together: **lite** (no extra reading of calls and tickets, no whole-account review, drafts for the top 5 actions), **standard** (both on, smaller caps) and **full** (the shipped defaults). `/scan plan` counts the agent calls each would make on your own accounts before you run anything, with token figures marked as estimates until a run is recorded; `/profile` chooses one and sets a spending cap for unattended runs. Your choice is saved in `config/run_profile.local.json`, which git ignores. One measured full scan on the 36-account demo used about 1.15 million new tokens over 40 agent calls (invented data, one model release); lite came out about 45% below that and standard about 13%, derived from those calls. The change-watcher skips unchanged green accounts so you are asked about fewer, but in a 10-run test it did not reduce token use on that book, so no cost saving is claimed for it. The model cost always falls on your own Claude account.
-
-**What a scan costs.** A scan starts agents on your own Claude account, so it asks first: it shows the estimate ("Run it? about N agent calls, about $X estimated, about M minutes") and waits for your yes. Numbers measured in testing on the 36-account demo (your book will differ):
-- One full daily scan took about 23 minutes. Across runs a daily scan used about 260 thousand to 4.1 million tokens (a wide range: it depends on how much is new that day). A weekly run measured 418 thousand tokens.
-- A realistic week (daily scans, the Monday plan, a few renewals and decks) came to about 307 agent calls, about 9.85 million tokens and 108 to 133 minutes of waiting.
-- The change-watcher does not cut tokens much: about 130 thousand new tokens a run either way (docs/WATCH.md).
-- Set-up with `/setup` cost about $1.50 to $2.20 (estimated from the tested run) on a pay-as-you-go account; a first board on 15 accounts about $1.40 (estimated).
-Dollar figures for a scan come from a small price table (config/run_prices.json). Those prices are assumed, dated, and your plan may differ, so rely on calls and minutes first. Until you choose a depth the standard profile applies (lite above 100 accounts). Exploring the demo is free with `/today` and `/why`. `/pause` stops all scans (leave, holiday); `/resume` starts them again.
-
-## The commands
-
-| Command | What it does |
-|---|---|
-| `/setup` | The guided set-up for your company, then connecting your tools, or changing one answer later |
-| `/start` | From your files to a first status board |
-| `/scan` | The daily scan, the weekly plan, or the monthly renewal review; `/scan plan` previews what a scan would cost |
-| `/profile` | Lite, standard or full: how deep a scan goes, what each skips and costs, and a spending cap |
-| `/prep` | One account: a prep sheet, a business review outline, a renewal view, or onboarding |
-| `/review` | Held messages and what the system learns from them |
-| `/feedback` | What you did, or what you would call an account, in your own words |
-| `/why "<account>"` | Why an account has its status, in plain words |
-
-Never run Claude Code's built-in `/init` in this folder. It rewrites this pack's `CLAUDE.md`, the file that sets the rules for every agent. If Claude Code asks whether to create or change `CLAUDE.md`, answer No and type `/setup` instead.
-
-## What each status means
-
-A script sets the status from the account's risk score and the signals you have reviewed. No agent chooses it. The status Red starts at a risk score of 50 (band orange); the red band itself starts at 75; Yellow starts at 20. The bands are in `config/company.json` (`risk.bands`, `health.red_bands`).
-
-| Status | In plain words |
-|---|---|
-| Red | The risk band is orange or red (a score of 50 or more): customer words about leaving, a champion who left, support pain |
-| Yellow | The risk band is yellow (20 to 49), or the account is green but has an open P1 ticket, an open high-severity adoption signal, or a higher band waiting for its second run |
-| Green | None of the above |
-| Green + expansion | Green, with growth the customer's own data supports. Risk outranks it |
-
-Two things sit beside the status and never change it. A **watch** marker on a green account that shows several quiet signs at once (nobody shouts, the account just goes silent). **Good news** such as rising use or a calmer support queue. More on both in [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md).
-
-## Where outputs land
-
-| Output | Where |
-|---|---|
-| Weekly page | `site/weekly.html` |
-| Daily board | `site/board.html` |
-| Daily digest and alerts (parked) | `outbox/slack/<date>/digest.md` |
-| Customer drafts, internal notes, prep sheets | `drafts/<date>/` |
-| What is missing or cannot be assessed | `state/capabilities.md` |
-
-`python3 scripts/deliver.py` shows where everything is.
-
-## When data is missing
-
-A missing field is a finding. Whatever cannot be assessed is listed in `state/capabilities.md` as "not assessed: <what is missing>", never guessed. A missing value stays "not available". With too little history a trend says how many snapshots it lacks.
-
-## How to get help or disagree
-
-- `/feedback` tells the system where it was wrong. It records nothing when it cannot tell which account you mean.
-- `/why "<account>"` shows the reasons, the evidence, what was set aside and what would change the status.
-- `/tune-status` proposes better status lines from your own calls. Only a person at a terminal applies a proposal.
-- Ask Claude in the same folder: it can explain any line in these pages.
-
-## Limits
-
-- Until you set it up, the data is fictional and shows that the machinery works, not that the judgement is right on real customers.
-- Nothing is really sent. Everything outward is a draft or a parked write.
-- The watch is a prompt for you to look, not a prediction.
-- Processing real customer data with AI, and any automatic sending, need your company's written approval first. See [`CAVEATS.md`](CAVEATS.md).
 
 ## More
 
