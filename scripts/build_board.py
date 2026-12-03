@@ -17,18 +17,20 @@ Direction summary sits beside the counts. The direction never changes the state;
 The state words come from the status profile when one exists. The page adds no judgement of its own.
 
 A static page cannot write to the repository, so agree / disagree builds a list of
-`python3 scripts/status_feedback.py <account> <state|agree> [why]` commands to copy or download and run on the
-same day (the command records against that day's status file). Nothing on the page is sent anywhere.
+`/feedback <account> is <status> because <reason>` lines ("Copy for Claude") to paste to Claude on the same day: /feedback
+shows "I will record: ..." (scripts/feedback_text.py --propose) and records it through scripts/status_feedback.py only once the
+CSM says yes (--confirm). Nothing on the page is sent anywhere.
 """
 import html, json, re, sys
 from datetime import date, timedelta
 from common import red_sentence, ROOT, company, today, load_json, read_jsonl, final_signals, flag, vocab
 import health_status as H
-import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register
+import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register, status_override
 
-REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "champion": "Champion left", "expansion": "Expansion"}
+REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "champion": "Champion left", "expansion": "Expansion",
+           "not-assessed": "Risk not scored", "churned": "Churned", "stale": "Stale, direction unknown"}
 YELLOW_BY = ["risk", "risk-pending", "support", "adoption", "champion"]
-TONE = {"red": "bad", "yellow": "warn", "green_expansion": "exp", "green": "ok", None: "none"}
+TONE = {"red": "bad", "yellow": "warn", "green_expansion": "exp", "green": "ok", "not_assessed": "na", None: "none"}
 e = lambda s: html.escape(str(s if s is not None else ""), quote=True)
 
 def movement(hist, day):
@@ -39,10 +41,11 @@ def movement(hist, day):
     for aid, v in hist.items():
         runs = v["runs"]; now = next((r for r in runs if r["date"] == day), None)
         if not now: continue
-        before = [r for r in runs if r["date"] < day]
-        if prev and (not before or before[-1]["status"] != now["status"]):
+        assessed = [r for r in runs if r["status"] != "not_assessed"]      # Not assessed is no reading: a move is against the last assessed run (Yellow, Not assessed, Green is a move)
+        before = [r for r in assessed if r["date"] < day]
+        if prev and now["status"] != "not_assessed" and (not before or before[-1]["status"] != now["status"]):
             since.append({"account_id": aid, "from": before[-1]["status"] if before else None, "from_date": before[-1]["date"] if before else None, "to": now["status"]})
-        for a, b in zip(runs, runs[1:]):
+        for a, b in zip(assessed, assessed[1:]):
             if start < b["date"] <= day and a["status"] != b["status"]: week.append({"account_id": aid, "date": b["date"], "from": a["status"], "from_date": a["date"], "to": b["status"]})
     return prev, since, sorted(week, key=lambda m: (m["date"], m["account_id"]), reverse=True)
 
@@ -104,6 +107,7 @@ def glossary(labels):
             (labels["yellow"], "= risk band yellow or pending, an open top-priority (P1) ticket, or an open high-severity adoption problem."),
             (labels["green"], "= risk band green and no strong expansion evidence."),
             (labels["green_expansion"], "= risk band green and enough expansion evidence, with something the customer did or said behind it."),
+            (labels.get("not_assessed", "Not assessed"), "= risk was not scored for this account in this run, the account has churned, or the usage data it rests on is stale. Never shown as Green; what your file says is listed beside it, labelled derived."),
             ("White glove", "= reviewed every run, bespoke work, nothing is ever sent."),
             ("Scale", "= acted on when a threshold is crossed, within a weekly budget and the send policy.")]
 
@@ -176,9 +180,11 @@ def build(out=None):
     cards_by_account = battlecard.for_day(day)      # the sentinel's battle card text, word for word, next to each account the card touches
     inj_all = injection.notices(day); inj_by = {}
     for n_ in inj_all: inj_by.setdefault(n_["account_id"], []).append(n_)
+    ovs = status_override.from_health(h, day)      # the CSM's own calls, beside the computed status
     def acct(aid, v):
         sg = sigs.get(aid, []); ren = plain.renewal(aid)
         return {"name": v["account_name"], "segment": v["segment"], "status": v["status"], "reasons": v["reasons"], "why": [plain.why(w, sg) for w in v["why"]] + ([champion_line(v["champion_watch"])] if v.get("champion_watch") else []), "risk_band": v.get("risk_band"),
+                "call": ovs.get(aid), "call_text": status_override.beside(v["status"], ovs[aid], labels) if aid in ovs else "", "call_line": status_override.line(v["status"], ovs.get(aid), labels), "tuned": status_override.tuning_text(aid, v["status"]),
                 "risk_score": v.get("risk_score"), "expansion_points": v.get("expansion_points"), "expansion_parts": v.get("expansion_parts") or [],
                 "expansion_word": "enough evidence" if v["status"] == "green_expansion" else ("some, not enough yet" if v.get("expansion_points") else "none"),
                 "parked": ({**v["parked_expansion"], "note": plain.summary(v["parked_expansion"].get("note"))} if v.get("parked_expansion") else None),
@@ -200,10 +206,12 @@ def build(out=None):
     def item(aid, v):
         rs = " ".join(v["reasons"])
         return (f'<button class="item" type="button" data-account="{e(aid)}" data-state="{e(v["status"])}" data-reasons="{e(rs)}" data-q="{e((v["account_name"] + " " + v["segment"]).lower())}" aria-pressed="false">'
-                f'<b>{e(v["account_name"])}{(HELDMARK if data["accounts"][aid]["win_state"] == "held" else WINMARK) if v.get("wins") else ""}{WATCHMARK if data["accounts"][aid]["watch"] else ""}{INJMARK if data["accounts"][aid]["injections"] else ""}</b><span>{badge(v["status"], labels)} {e(v["segment"].replace("_", " "))}{" · " + e(", ".join(REASONS.get(r, r) for r in v["reasons"])) if v["reasons"] else ""}</span>'
+                f'<b>{e(v["account_name"])}{(HELDMARK if data["accounts"][aid]["win_state"] == "held" else WINMARK) if v.get("wins") else ""}{WATCHMARK if data["accounts"][aid]["watch"] else ""}{INJMARK if data["accounts"][aid]["injections"] else ""}</b><span>{badge(v["status"], labels)}{(" <small>" + e(data["accounts"][aid]["call_text"]) + "</small>") if data["accounts"][aid]["call"] else ""}{(" <small>" + e(data["accounts"][aid]["tuned"]) + "</small>") if data["accounts"][aid]["tuned"] else ""} {e(v["segment"].replace("_", " "))}{" · " + e(", ".join(REASONS.get(r, r) for r in v["reasons"])) if v["reasons"] else ""}</span>'
                 f'<span class="why">{e(data["accounts"][aid]["why"][0] if v["why"] else "")}</span>{trend_line(tr[aid][0], tr[aid][2])}'
                 f'<span class="next"><small>Next step</small> {e(data["accounts"][aid]["next_step"])}</span>'
                 + (f'<span class="also"><small>Also</small> {e(data["accounts"][aid]["also_step"])}</span>' if data["accounts"][aid]["also_step"] else "") + '</button>')
+    cov = next((v.get("coverage") for v in accs.values() if v.get("coverage")), None)
+    def cov_tail(st): return f" · {cov['text']}" if cov and st in H.GREENS else ""      # coverage beside every Green: "Green · 6 of 58 checks available with this data"
     groups = []
     for st in H.ORDER:
         mine = sorted(((a, v) for a, v in accs.items() if v["status"] == st), key=lambda kv: kv[1]["account_name"])
@@ -212,8 +220,8 @@ def build(out=None):
             body = "".join(f'<div class="sub" data-grp><h4>{e(labels[st])} · {e(REASONS.get(r, "Other"))} <small>{len(xs)}</small></h4>{"".join(item(a, v) for a, v in xs)}</div>' for r, xs in subs if xs)
         else: body = "".join(item(a, v) for a, v in mine)
         none_today = '<p class="empty">None today.</p>'
-        groups.append(f'<div class="grp" data-grp><h3>{badge(st, labels)} <small>{len(mine)}</small></h3>{body or none_today}</div>')
-    counts = "".join(f'<button class="tile {TONE[st]}" type="button" data-set-state="{st}"><b>{sum(v["status"] == st for v in accs.values())}</b><span>{e(labels[st])}{(" (" + str(sum(1 for v in accs.values() if v["status"] == st and v.get("watch"))) + " on watch)") if any(v["status"] == st and v.get("watch") for v in accs.values()) else ""}</span></button>' for st in H.ORDER)
+        groups.append(f'<div class="grp" data-grp><h3>{badge(st, labels)} <small>{len(mine)}{cov_tail(st)}</small></h3>{body or none_today}</div>')
+    counts = "".join(f'<button class="tile {TONE[st]}" type="button" data-set-state="{st}"><b>{sum(v["status"] == st for v in accs.values())}</b><span>{e(labels[st])}{e(cov_tail(st))}{(" (" + str(sum(1 for v in accs.values() if v["status"] == st and v.get("watch"))) + " on watch)") if any(v["status"] == st and v.get("watch") for v in accs.values()) else ""}</span></button>' for st in H.ORDER)
     dirs = "".join(f'<span class="chip dir {DIR_TONE[k]}">{DIR_MARK[k]} {e(k)} <b>{dcount[k]}</b></span>' for k in H.DIRECTIONS)
     yel = [a for a, v in accs.items() if v["status"] == "yellow"]
     by_reason = "".join(f'<button class="tab" type="button" data-set-reason="{r}">{e(REASONS[r])} <b>{sum(r in accs[a]["reasons"] for a in yel)}</b></button>' for r in YELLOW_BY)
@@ -226,7 +234,8 @@ def build(out=None):
             f'<span class="muted small">{e(m.get("date") or day)}{" (from " + e(m["from_date"]) + ")" if m.get("from_date") else ""}</span></li>' for m in ms) + "</ul>"
     since_html = moves(since, "since", "No account changed state since the last run.") if prev else '<p class="empty">No earlier run on record: movement starts with the next run.</p>'
     week_html = moves(week, "week", "No account changed state in the last seven days.")
-    notes = "".join(f'<li>{e(n)}</li>' for n in h.get("notes") or [])
+    ci = H.coverage_info()
+    notes = "".join(f'<li>{e(n)}</li>' for n in (h.get("notes") or []) + ([f"Coverage: {ci['text']} ({ci['full']} in full, {ci['limited']} with limits); every Green rests on these only."] + [f"{r['text']}. {r['action']}" for r in ci["reasons"]] if ci else []))
     dc_html = ('<h3>Data checks</h3><ul class="notes">' + "".join(f'<li>{e(c["text"])} (fix in: {e(c["fix_in"])})</li>' for c in dchecks) + '</ul>') if dchecks else ""
     opts = "".join(f'<option value="{st}">{e(labels[st])}</option>' for st in H.ORDER)
     ropts = "".join(f'<option value="{r}">{e(l)}</option>' for r, l in REASONS.items())
@@ -292,6 +301,7 @@ def build(out=None):
             .replace("__OPTS__", opts).replace("__ROPTS__", ropts).replace("__NOTES__", (f'<ul class="notes">{notes}</ul>' if notes else "") + dc_html)
             .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if fictional else ('<span class="chip">Your list, demo set-up: wording, thresholds and competitors are the demo\'s until /setup</span>' if (company() or {}).get("profile") == "quick_start" else ""))
             .replace("__DATA__", json.dumps(data).replace("</", "<\\/")))
+    import run_status; page = page.replace("<body>", "<body>" + run_status.banner_html(day), 1)      # WI-03: a failure, staleness or stop leads the board
     jp = ROOT / f"state/board/{day}.json"; jp.parent.mkdir(parents=True, exist_ok=True); jp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     dest = ROOT / (out or "site/board.html"); dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(page, encoding="utf-8")
     return dest, day, len(accs), prev, since, week
@@ -304,17 +314,17 @@ PAGE = r"""<!doctype html>
 :root{
   --bg:#ffffff; --surface:#ffffff; --sunk:#f5eee2; --ink:#1f2130; --muted:#655f55; --line:#e1ccb1;
   --accent:#1f2130; --accent-ink:#ffffff; --accent-soft:#f1e7d6;
-  --ok:#18794e; --ok-soft:#e2f3ea; --warn:#8f5a00; --warn-soft:#fbefd7; --bad:#b8430f; --bad-soft:#fbe8db; --info:#0b6f8a; --info-soft:#d8eef4;
+  --ok:#18794e; --ok-soft:#e2f3ea; --warn:#8f5a00; --warn-soft:#fbefd7; --bad:#b8430f; --bad-soft:#fbe8db; --info:#0b6f8a; --info-soft:#d8eef4; --na:#5d5f6b; --na-soft:#ececef;
   --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#1f2130; --surface:#272a3d; --sunk:#30344a; --ink:#f3e9da; --muted:#b9ae9e; --line:#3d4158;
   --accent:#e1ccb1; --accent-ink:#1f2130; --accent-soft:#2f3350;
-  --ok:#5fd09a; --ok-soft:#173327; --warn:#f0b95a; --warn-soft:#3a2c12; --bad:#f2845a; --bad-soft:#3a2c33; --info:#8fd3e6; --info-soft:#1c3447; color-scheme:dark } }
+  --ok:#5fd09a; --ok-soft:#173327; --warn:#f0b95a; --warn-soft:#3a2c12; --bad:#f2845a; --bad-soft:#3a2c33; --info:#8fd3e6; --info-soft:#1c3447; --na:#c3c5d0; --na-soft:#363a4f; color-scheme:dark } }
 :root[data-theme="dark"]{
   --bg:#1f2130; --surface:#272a3d; --sunk:#30344a; --ink:#f3e9da; --muted:#b9ae9e; --line:#3d4158;
   --accent:#e1ccb1; --accent-ink:#1f2130; --accent-soft:#2f3350;
-  --ok:#5fd09a; --ok-soft:#173327; --warn:#f0b95a; --warn-soft:#3a2c12; --bad:#f2845a; --bad-soft:#3a2c33; --info:#8fd3e6; --info-soft:#1c3447; color-scheme:dark }
+  --ok:#5fd09a; --ok-soft:#173327; --warn:#f0b95a; --warn-soft:#3a2c12; --bad:#f2845a; --bad-soft:#3a2c33; --info:#8fd3e6; --info-soft:#1c3447; --na:#c3c5d0; --na-soft:#363a4f; color-scheme:dark }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
 .wrap{max-width:1080px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:32px}
@@ -328,15 +338,15 @@ p{margin:0;max-width:70ch} small{color:var(--muted);font-weight:500}
 .injmark{display:inline-block;margin-left:6px;font-size:11px;font-weight:500;padding:0 6px;border-radius:999px;border:1px solid var(--warn);background:var(--warn-soft);color:var(--warn);vertical-align:middle}
 .tag{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:1px 6px;border-radius:4px;background:var(--sunk);color:var(--ink);overflow-wrap:anywhere}
 .ok{background:var(--ok-soft);color:var(--ok)} .warn{background:var(--warn-soft);color:var(--warn)} .bad{background:var(--bad-soft);color:var(--bad)} .info{background:var(--info-soft);color:var(--info)}
-.exp{background:var(--accent-soft);color:var(--accent)} .none{background:var(--sunk);color:var(--muted)}
+.exp{background:var(--accent-soft);color:var(--accent)} .none{background:var(--sunk);color:var(--muted)} .na{background:var(--na-soft);color:var(--na)}
 .badge{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap;border:1px solid currentColor}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0} .pad{padding:16px}
 button{font:inherit;color:inherit;cursor:pointer}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .tile{all:unset;box-sizing:border-box;cursor:pointer;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);min-width:0}
 .tile b{font-family:var(--display);font-size:30px;line-height:1.1} .tile span{font-size:13px;font-weight:600;overflow-wrap:anywhere}
 .tile[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:1px}
-.tile.bad{background:var(--bad-soft);color:var(--bad)} .tile.warn{background:var(--warn-soft);color:var(--warn)} .tile.exp{background:var(--accent-soft);color:var(--accent)} .tile.ok{background:var(--ok-soft);color:var(--ok)}
+.tile.bad{background:var(--bad-soft);color:var(--bad)} .tile.warn{background:var(--warn-soft);color:var(--warn)} .tile.exp{background:var(--accent-soft);color:var(--accent)} .tile.ok{background:var(--ok-soft);color:var(--ok)} .tile.na{background:var(--na-soft);color:var(--na)}
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
 .tab{all:unset;box-sizing:border-box;cursor:pointer;padding:5px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;background:var(--surface)}
 .tab[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -355,7 +365,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--ink);background:va
 .item:hover{background:var(--sunk)} .item[aria-pressed="true"]{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
 .item:focus-visible,.tab:focus-visible,.tile:focus-visible,.link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .item b{font-weight:600;font-size:14px} .item span{font-size:12.5px;color:var(--muted)} .item .why{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.item.picked b::after{content:" · your call recorded";font-weight:500;font-size:11.5px;color:var(--accent)}
+.item.picked b::after{content:" · not saved yet";font-weight:500;font-size:11.5px;color:var(--accent)}
 .body{padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .kv div{background:var(--sunk);border-radius:8px;padding:8px 10px;min-width:0}
@@ -371,6 +381,7 @@ ul.why{margin:0;padding-left:20px} .notes{margin:0;padding-left:20px;font-size:1
 pre{font-family:var(--mono);font-size:12.5px;background:var(--sunk);padding:12px;border-radius:8px;overflow-x:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font-size:13.5px} .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn:disabled{opacity:.5;cursor:default}
+.callbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:10px 16px;background:var(--surface);border-top:2px solid var(--accent)} .callbar[hidden]{display:none} body.has-calls{padding-bottom:84px}
 .fb{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center}
 .muted{color:var(--muted)} .small{font-size:13px} .empty{color:var(--muted);font-size:14px;padding:6px 14px}
 .trend{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-width:0} .dir{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:0 8px;white-space:nowrap}
@@ -415,9 +426,10 @@ pre{font-family:var(--mono);font-size:12.5px;background:var(--sunk);padding:12px
     <div class="panel pick"><div class="list" id="list" role="group" aria-label="Accounts">__GROUPS__</div>
       <div class="body" id="detail" tabindex="-1"><p class="muted">Pick an account to see why it is in its state, the signals behind it and any parked expansion.</p></div></div></section>
   <section class="stack" aria-labelledby="h-fb"><h2 id="h-fb">Your calls</h2>
-    <div class="panel pad stack"><p class="small">This page cannot write to the repository. Each agree or disagree adds a command below; copy them, or download them, and run them in the repository on __DAY__ (they record against that day's status file). Nothing changes until a person tunes and applies new lines with <span class="tag">scripts/tune_status.py</span>.</p>
-      <pre id="cmds" aria-live="polite"># no calls yet</pre>
-      <div class="row"><button class="btn primary" id="copy" type="button" disabled>Copy commands</button><button class="btn" id="dl" type="button" disabled>Download</button><button class="btn" id="clear" type="button" disabled>Clear</button><span class="small muted" id="copied"></span></div></div></section>
+    <div class="panel pad stack"><p class="small"><b>Nothing here is saved yet.</b> This page cannot write anything: a call you pick waits in this browser until you paste it to Claude, and Claude saves it (for __DAY__). Use "Copy for Claude" in the bar, paste into Claude: Claude shows what it will record, and it is recorded only once you say yes. Nothing else changes until you tune the status lines with <span class="tag">/tune-status</span>.</p>
+      <pre id="cmds" aria-live="polite"># no calls waiting</pre></div></section>
+<div class="callbar" id="callbar" role="region" aria-label="Calls waiting to be saved" hidden><span id="callmsg" role="status" aria-live="polite">Not saved yet: 0 calls waiting</span>
+  <button class="btn" id="copy" type="button" disabled>Copy for Claude</button><button class="btn" id="dl" type="button" disabled>Download as text</button><button class="btn" id="clear" type="button" disabled>Clear</button><span class="small muted" id="copied" role="status"></span></div>
   <footer class="stack glossary" aria-label="Glossary"><h2>Glossary</h2><ul>__GLOSS__</ul></footer>
   __DELIVERY__
 </div>
@@ -426,7 +438,7 @@ pre{font-family:var(--mono);font-size:12.5px;background:var(--sunk);padding:12px
 const D = JSON.parse(document.getElementById('data').textContent), L = D.labels, R = D.reasons;
 const $ = (s, r=document) => r.querySelector(s), $$ = (s, r=document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const tone = {red:'bad', yellow:'warn', green_expansion:'exp', green:'ok'}, sev = {high:'bad', medium:'warn', low:'info', info:'info'};
+const tone = {red:'bad', yellow:'warn', green_expansion:'exp', green:'ok', not_assessed:'na'}, sev = {high:'bad', medium:'warn', low:'info', info:'info'};
 const badge = s => `<span class="badge ${tone[s]||'none'}">${esc(L[s]||s)}</span>`;
 const KEY = 'board-calls-' + D.day; let calls = {}, sel = null;
 try { calls = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { calls = {}; }
@@ -441,9 +453,11 @@ function filter(){
   $('#shown').textContent = `${n} of ${Object.keys(D.accounts).length} accounts shown` + (n ? '' : ': clear a filter to see more');
 }
 function commands(){
-  const ids = Object.keys(calls), out = ids.map(id => { const c = calls[id], a = D.accounts[id];
-    return `python3 scripts/status_feedback.py ${id} ${c.call}` + (c.why ? ' ' + sq(c.why) : '') + `   # ${a.name.replace(/[\r\n]/g,' ')}: board said ${L[a.status]}`; });
-  $('#cmds').textContent = out.length ? out.join('\n') : '# no calls yet';
+  const ids = Object.keys(calls), clean = s => String(s).replace(/[\r\n]+/g, ' ').trim(), out = ids.map(id => { const c = calls[id], a = D.accounts[id], to = c.call === 'agree' ? a.status : c.call;
+    return `/feedback ${clean(a.name)} is ${L[to]}` + (c.why ? ' because ' + clean(c.why) : ''); });
+  $('#cmds').textContent = out.length ? out.join('\n') : '# no calls waiting';
+  $('#callmsg').textContent = out.length ? `Not saved yet: ${out.length} call${out.length > 1 ? 's' : ''} waiting` : 'Not saved yet: 0 calls waiting';
+  $('#callbar').hidden = !out.length; document.body.classList.toggle('has-calls', !!out.length);
   ['#copy','#dl','#clear'].forEach(s => $(s).disabled = !out.length);
   $$('.item').forEach(b => b.classList.toggle('picked', !!calls[b.dataset.account]));
   return out;
@@ -471,8 +485,9 @@ function detail(id, focus){
   $$('.item').forEach(b => b.setAttribute('aria-pressed', b.dataset.account === id));
   const sigs = a.signals.map(s => `<div class="sig"><div class="head"><span class="badge ${sev[s.severity]||'none'}">${esc(s.severity)}</span><span class="chip">${esc(s.kind)} · ${esc(s.status)}</span><span class="tag" title="trigger code">${esc(s.trigger_id)}</span></div>
       <div>${esc(s.plain)}</div><div class="renew">${esc(s.renewal)}${s.evidence_dates.length ? ' · ' + s.evidence_dates.map(esc).join('; ') : ''}</div>${s.evidence.map(ev => `<div class="quote"><span class="tag">${esc(ev.tool || ev.source)} ${esc(ev.record_id)}</span> ${esc(ev.date || 'date not available')}${ev.speaker ? ' · ' + esc(ev.speaker) : ''}${ev.quote && ev.source !== 'compute_risk' ? `<br>“${esc(ev.quote)}”` : ''}</div>`).join('')}</div>`).join('');
-  const c = calls[id], others = D.order.filter(s => s !== a.status).map(s => `<option value="${s}">${esc(L[s])}</option>`).join('');
+  const c = calls[id], others = '<option value="">It should be...</option>' + D.order.filter(s => s !== a.status).map(s => `<option value="${s}">${esc(L[s])}</option>`).join('');
   $('#detail').innerHTML = `<div class="row"><h3>${esc(a.name)}</h3>${badge(a.status)}<span class="chip">${esc(a.segment.replace('_',' '))}</span></div>
+    ${a.call ? `<div class="note" data-your-call="1"><b>${esc(a.call_text)}</b>: ${esc(a.call.reason || 'no reason given')}. <span class="muted small">Your call holds ${a.call.until ? 'until ' + esc(a.call.until) : 'until the computed status changes'}; the computed status is unchanged.</span></div>` : ''}${a.tuned ? `<p class="small muted" data-tuned="1">${esc(a.tuned)}.</p>` : ''}
     <div title="${esc(a.direction_why)}">${a.trend_html}<p class="small muted">${esc(a.direction_why)}</p></div>
     <div class="kv"><div><small>Reasons</small><b>${a.reasons.length ? a.reasons.map(r => esc(R[r]||r)).join(', ') : 'none'}</b></div><div><small>Risk band</small><b title="${a.risk_score == null ? 'score not available' : 'score ' + esc(a.risk_score)}">${esc(a.risk_band || 'not available')}</b></div>
       <div><small>Expansion evidence</small><b>${esc(a.expansion_word)}</b></div><div><small>Renewal</small><b>${esc(a.renewal_text)}</b></div><div><small>Next step</small><b>${esc(a.next_step)}</b>${a.also_step ? `<br><small>Also</small> ${esc(a.also_step)}` : ''}</div></div>
@@ -485,11 +500,13 @@ function detail(id, focus){
     ${(a.quiet || []).length ? `<div class="stack"><p class="muted small">${a.quiet.map(esc).join('<br>')}</p></div>` : ''}
     <div class="stack"><h4>Signals today (${a.signals.length}, dismissed ones not shown)</h4>${sigs || (D.unreviewed.length ? `<p class="muted small">Not assessed: ${esc(D.unreviewed.join(', '))} signals were not reviewed today, so an empty list is not good news.</p>` : '<p class="muted small">No open signal today.</p>')}</div>
     <div><h4>History</h4><div class="row">${a.history.map(r => `<span class="small">${esc(r.date)} ${badge(r.status)}</span>`).join('') || '<span class="muted small">not available</span>'}</div></div>
-    <div class="panel pad stack"><h4>Your call on ${esc(a.name)}</h4>${c ? `<p class="small">Recorded below: <b>${c.call === 'agree' ? 'agree with ' + esc(L[a.status]) : esc(L[c.call])}</b>${c.why ? ' (' + esc(c.why) + ')' : ''}. <button class="link" type="button" id="undo">Remove</button></p>` : ''}
-      <div class="fb"><button class="btn" type="button" id="agree">Agree</button><select id="should" aria-label="It should be">${others}</select><input id="why" type="text" placeholder="Why (optional)" aria-label="Why"><button class="btn primary" type="button" id="dis">Disagree</button></div></div>`;
-  $('#agree').onclick = () => { calls[id] = {call:'agree', why: $('#why').value.trim()}; save(); commands(); detail(id); };
-  $('#dis').onclick = () => { calls[id] = {call: $('#should').value, why: $('#why').value.trim()}; save(); commands(); detail(id); };
-  if ($('#undo')) $('#undo').onclick = () => { delete calls[id]; save(); commands(); detail(id); };
+    <div class="panel pad stack" id="callpanel" tabindex="-1"><h4>Your call on ${esc(a.name)}</h4>${c ? `<p class="small" data-waiting="1">Not saved yet: <b>${c.call === 'agree' ? 'agree with ' + esc(L[a.status]) : esc(L[c.call])}</b>${c.why ? ' (' + esc(c.why) + ')' : ''} is waiting. Copy it for Claude from the bar. <button class="link" type="button" id="undo">Remove</button></p>` : ''}
+      <div class="fb"><button class="btn" type="button" id="agree">Agree</button><select id="should" aria-label="It should be">${others}</select><input id="why" type="text" placeholder="Why (optional)" aria-label="Why"><button class="btn" type="button" id="dis" disabled>Disagree</button></div></div>`;
+  const back = () => { const p = $('#callpanel'); if (p) p.focus({preventScroll:true}); };
+  $('#should').onchange = () => { const v = $('#should').value; $('#dis').disabled = !v; $('#dis').textContent = v ? 'Disagree: record ' + L[v] : 'Disagree'; };
+  $('#agree').onclick = () => { calls[id] = {call:'agree', why: $('#why').value.trim()}; save(); commands(); detail(id); back(); };
+  $('#dis').onclick = () => { const v = $('#should').value; if (!v) return; calls[id] = {call: v, why: $('#why').value.trim()}; save(); commands(); detail(id); back(); };
+  if ($('#undo')) $('#undo').onclick = () => { delete calls[id]; save(); commands(); detail(id); back(); };
   if (focus) { $('#detail').focus({preventScroll:true}); if (matchMedia('(max-width:760px)').matches) $('#detail').scrollIntoView({block:'start'}); }
 }
 $$('.item').forEach(b => b.onclick = () => detail(b.dataset.account, true));
@@ -497,9 +514,9 @@ $$('[data-open]').forEach(b => b.onclick = () => { $('#q').value = ''; $('#fs').
 $$('[data-set-state]').forEach(t => t.onclick = () => { $('#fs').value = $('#fs').value === t.dataset.setState ? '' : t.dataset.setState; $('#fr').value = ''; filter(); });
 $$('[data-set-reason]').forEach(t => t.onclick = () => { $('#fr').value = $('#fr').value === t.dataset.setReason ? '' : t.dataset.setReason; $('#fs').value = $('#fr').value ? 'yellow' : ''; filter(); });
 ['#q','#fs','#fr'].forEach(s => $(s).addEventListener('input', filter));
-$('#copy').onclick = async () => { const t = commands().join('\n') + '\n'; try { await navigator.clipboard.writeText(t); $('#copied').textContent = 'Copied.'; } catch (e) { const r = document.createRange(); r.selectNodeContents($('#cmds')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#copied').textContent = 'Selected: press Ctrl+C or ⌘C.'; } };
-$('#dl').onclick = () => { const b = new Blob(['#!/bin/sh\n# status calls from the board of ' + D.day + '; run from the repository root on that day\n' + commands().join('\n') + '\n'], {type:'text/plain'});
-  const u = URL.createObjectURL(b), l = Object.assign(document.createElement('a'), {href:u, download:`status_calls_${D.day}.sh`}); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+$('#copy').onclick = async () => { const t = commands().join('\n') + '\n'; try { await navigator.clipboard.writeText(t); $('#copied').textContent = 'Copied. Paste into Claude: still not saved until Claude confirms.'; } catch (e) { const r = document.createRange(); r.selectNodeContents($('#cmds')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#copied').textContent = 'Selected: press Ctrl+C or ⌘C.'; } };
+$('#dl').onclick = () => { const b = new Blob(['Status calls from the board of ' + D.day + '. Not saved yet: paste these into Claude.\n' + commands().join('\n') + '\n'], {type:'text/plain'});
+  const u = URL.createObjectURL(b), l = Object.assign(document.createElement('a'), {href:u, download:`status_calls_${D.day}.txt`}); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
 $('#clear').onclick = () => { calls = {}; save(); commands(); if (sel) detail(sel); };
 commands(); filter();
 </script></body></html>

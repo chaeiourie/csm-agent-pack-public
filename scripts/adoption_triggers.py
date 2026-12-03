@@ -175,7 +175,7 @@ def main():
     for f in sorted(acc_dir.glob("*.json")):
         signals += evaluate(json.loads(f.read_text(encoding="utf-8")), json.loads((met_dir / f.name).read_text(encoding="utf-8")), status, cfg, now)
     out = arg("--out", f"signals/adoption/{now.isoformat()}.candidates.jsonl")
-    guard_candidates(out, "--force" in sys.argv)
+    guard_candidates(out, "--force" in sys.argv, protect=True)      # a reviewed adoption file is never moved aside without --force (same guard as compute_risk.py)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(s) + "\n" for s in label_evidence(signals, caps)), encoding="utf-8")
     ms = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(met_dir.glob("*.json"))]

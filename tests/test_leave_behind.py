@@ -63,7 +63,7 @@ nt = deck(); nt["slides"][0] = {"heading": "Where the Acme rollout stands now", 
 check("a leave-behind must open with a title slide", any("opens with a title slide" in p for p in pr(nt)), pr(nt))
 hd = deck(); hd["slides"][2] = {"heading": "Two steps would make the reports easier", "evidence": []}
 check("a slide with only a heading is refused (it needs a presenter)", any("slide 3" in p and "body text" in p for p in pr(hd)), pr(hd))
-tb = deck(); tb["slides"][2] = {"type": "table", "heading": "Where each report stands today", "table": {"columns": ["Report", "State"], "rows": [["Usage", "not available"]]}, "evidence": []}
+tb = deck(); tb["slides"][2] = {"type": "table", "heading": "Where each report stands today", "table": {"columns": ["Report", "State"], "rows": [["Usage", "Four readings on file"]]}, "evidence": []}
 check("a table, tiles or a chart count as body", pr(tb) == [], pr(tb))
 for w in ("See the notes for the detail", "As I said earlier we will begin", "Let me walk you through the figures", "I will talk about this"):
     check(f"presenter wording is refused: {w}", any("no presenter" in p for p in pr(deck(texts={0: w}))), w)

@@ -7,6 +7,7 @@
   python3 scripts/accept_data.py confirm <id> ...    YOUR decision on a rule match or a checked proposal: a map is written to the stack file; an ask or an extra is recorded
   python3 scripts/accept_data.py confirm <id>=<source.field>   your choice where there is a conflict (the column and the field you name; nothing else decides)
   python3 scripts/accept_data.py reject <id> ...     the column is never mapped or proposed again (it stays as extra)
+  python3 scripts/accept_data.py move <account id>   YOUR confirmation of a white-glove-to-scale move the ingest held (scale opens sending); the next ingest applies it
 
 A rule (scripts/flex_rules.py) can only PROPOSE a reading of a renamed column (a "rule match"). Every column the rules read or cannot place goes
 into state/mapping/pack.json for the data-mapper agent, which reads only that pack and the data contract. The agent proposes; this script checks
@@ -289,6 +290,41 @@ def do_decide(kind, targets, inbox):
     MAP.mkdir(parents=True, exist_ok=True); (MAP / "decisions.json").write_text(json.dumps(done, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     if bad: sys.exit(1)
 
+MOVES = MAP / "segment_moves.json"
+
+def confirmed_moves():
+    """{account id: the move the CSM confirmed (from, to, because, date)} for confirmations not yet applied. A confirmation is for that one move:
+    once an ingest applies it, it is used; a later move needs a new confirmation."""
+    return {m["account_id"]: m for m in (_load(MOVES, {}) or {}).get("moves") or [] if isinstance(m, dict) and m.get("account_id") and not m.get("applied")}
+
+def same_move(confirmed, move):
+    """True when the confirmation is for this move: the same from, to and reason."""
+    return all(confirmed.get(k) == move.get(k) for k in ("from", "to", "because"))
+
+def mark_applied(ids, day):
+    cur = _load(MOVES, {}) or {}
+    for m in cur.get("moves") or []:
+        if m.get("account_id") in ids and not m.get("applied"): m["applied"] = day
+    MAP.mkdir(parents=True, exist_ok=True); MOVES.write_text(json.dumps(cur, indent=1) + "\n", encoding="utf-8")
+
+def do_move(ids):
+    """Record the CSM's confirmation of held white-glove-to-scale moves. Only an account the last ingest held can be confirmed."""
+    import glob
+    held = {}
+    for f in glob.glob(str(ROOT / "data/accounts/*.json")):
+        a = _load(f, {})
+        if a.get("segment_pending"): held[a["account_id"]] = (a.get("name"), a["segment_pending"])
+    if not ids: sys.exit("usage: accept_data.py move <account id> ... (held moves: " + (", ".join(f"{k} ({v[0]})" for k, v in held.items()) or "none") + ")")
+    cur = _load(MOVES, {}) or {}; moves = [m for m in cur.get("moves") or [] if isinstance(m, dict)]; bad = 0
+    for i in ids:
+        if i not in held: print(f"refused: {i} has no held move (held: {', '.join(held) or 'none'})"); bad += 1; continue
+        p = held[i][1]
+        moves = [m for m in moves if not (m.get("account_id") == i and not m.get("applied"))] + [
+            {"account_id": i, "from": p.get("from", "white_glove"), "to": p.get("to", "scale"), "because": p.get("because"), "date": today().isoformat()}]
+        print(f"confirmed: {held[i][0]} ({i}) moves to scale on the next ingest (python3 scripts/ingest.py). This confirms this one move; a later move is held again")
+    MAP.mkdir(parents=True, exist_ok=True); MOVES.write_text(json.dumps({"moves": moves}, indent=1) + "\n", encoding="utf-8")
+    if bad: sys.exit(1)
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
     args = [a for a in sys.argv[2:] if not a.startswith("--")]
@@ -302,10 +338,11 @@ def main():
         if cmd == "pack": print(f"pack written: state/mapping/pack.json ({len(pack['columns'])} column(s))")
         return
     if cmd == "check": return do_check()
+    if cmd == "move": return do_move(args)
     if cmd in ("confirm", "reject"):
         targets = [a for a in sys.argv[2:] if not a.startswith("--")]
         return do_decide(cmd, [x for t in targets for x in t.split(",") if x], default_inbox())
-    sys.exit("usage: accept_data.py pack [inbox] | status [inbox] | check | confirm <id|source.field|id=source.field> ... | reject <id|source.field> ...")
+    sys.exit("usage: accept_data.py pack [inbox] | status [inbox] | check | confirm <id|source.field|id=source.field> ... | reject <id|source.field> ... | move <account id> ...")
 
 if __name__ == "__main__":
     main()

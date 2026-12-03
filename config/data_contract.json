@@ -45,7 +45,9 @@
       "ARR (USD)",
       "ARR (GBP)",
       "Annual Recurring Revenue (EUR)",
-      "Contract Value"
+      "Contract Value",
+      "Annual Contract Value",
+      "Annual Contract Value (USD)"
      ]
     },
     "renewal_date": {
@@ -1025,7 +1027,11 @@
       "customer_id",
       "company_id",
       "Customer ID",
-      "Company ID"
+      "Company ID",
+      "org_name",
+      "Org Name",
+      "Organization Name",
+      "Organisation Name"
      ]
     },
     "snapshot_date": {

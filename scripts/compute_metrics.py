@@ -315,6 +315,7 @@ def main():
         names = {f.stem: (json.loads(f.read_text(encoding="utf-8")).get("name") or f.stem) for f in acc_dir.glob("*.json")}
         print("\n".join(renewal_check(out, names))); return
     cfg, now = company(), today()
+    import common; common.stop_if_nothing_ingested(acc_dir)      # nothing ingested: stop, never write clean zeros
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.json"): old.unlink()
     files = sorted(acc_dir.glob("*.json"))
