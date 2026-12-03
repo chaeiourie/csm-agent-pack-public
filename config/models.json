@@ -1,0 +1,30 @@
+{
+ "_about": "Same data, same answer (WI-14). The model each agent role runs on, in one place. Each agent's frontmatter `model:` must say the same (tests/test_same_answer.py enforces it), scripts/models.py reads this file, and every reviewed signal, verdict, gatekeeper review and account review records the model of the role that wrote it. A role that decides a status or reads customer words for risk never runs on a model that showed run-to-run variance in the output-quality UAT (haiku downgraded a customer's exit language in 2 of 3 runs). Change a model only with a rerun of the stability evals (evals/check_stability_run.py) on three stored runs.",
+ "roles": {
+  "account-reviewer": "sonnet",
+  "adoption-monitor": "sonnet",
+  "briefing-writer": "sonnet",
+  "change-watcher": "haiku",
+  "data-mapper": "sonnet",
+  "engagement-drafter": "sonnet",
+  "evidence-verifier": "opus",
+  "expansion-scout": "sonnet",
+  "market-sentinel": "haiku",
+  "risk-sentinel": "sonnet",
+  "send-gatekeeper": "opus",
+  "signal-triage": "sonnet",
+  "system-maintainer": "opus",
+  "systems-scribe": "sonnet",
+  "transcript-reader": "sonnet"
+ },
+ "stable_only": {
+  "_about": "Roles that may run only on these models: the ones that held the same reading over repeated runs.",
+  "models": ["sonnet", "opus"],
+  "roles": ["risk-sentinel", "account-reviewer", "transcript-reader", "signal-triage", "engagement-drafter", "evidence-verifier", "send-gatekeeper"]
+ },
+ "two_reviews": {
+  "_about": "Decisions that change a status or create white-glove customer copy get two independent reviews (scripts/second_review.py). When the two differ, the higher severity is kept, a draft is held, and the CSM sees one line on /today.",
+  "risk": [{"trigger_id": "R-10"}, {"trigger_id": "R-01", "severity": "high"}],
+  "verdict_segments": ["white_glove"]
+ }
+}

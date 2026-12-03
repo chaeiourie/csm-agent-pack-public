@@ -166,6 +166,8 @@
   "drafts": {"stale_after_days": 7, "email_max_words": {"scale": 150, "white_glove": 220}, "subject_max_chars": 60,
              "banned_phrases": ["discount", "% off", "price", "pricing", "roadmap", "guarantee", "SLA", "our AI", "AI flagged", "monitoring flagged", "health score", "risk score", "risk band", "call recording", "on our call you said"],
              "pressure_phrases": ["act now", "last chance", "don't miss", "urgent action required", "limited time", "final notice"],
+             "promise_phrases": ["discount", "% off", "price", "pricing", "roadmap", "guarantee", "SLA"],
+             "prep_max_words": 300,
              "languages": {
                "_about": "BETA. Starter settings for customer drafts written in another language (docs/LANGUAGES.md). Chinese and Japanese have no spaces between words, so length is counted in characters and a listed phrase matches wherever it appears. These lists and caps are starting points written by the pack's maker, not a native reviewer: reviewed_by_csm stays false until the CSM (or a native colleague) has read and edited them, and a language whose list is missing or unreviewed is never passed on its own. The English lists above still apply to any English words inside the text.",
                "zh-TW": {"reviewed_by_csm": false,

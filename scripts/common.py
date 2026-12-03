@@ -5,6 +5,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def _help_before_anything():
+    """A script run directly with -h/--help prints its own docstring and exits 0 before it reads, writes or moves anything. Runs when common is
+    imported, which every writing script does first. A script that handles --help itself (argparse, its own text) is left to do so."""
+    if not ({"-h", "--help"} & set(sys.argv[1:])): return
+    m = sys.modules.get("__main__"); f = getattr(m, "__file__", None)
+    try:
+        if not f or Path(f).resolve().parent != Path(__file__).resolve().parent: return
+        src = Path(f).read_text(encoding="utf-8")
+    except OSError: return
+    if "argparse" in src or re.search(r"""["']--help["']|["']-h["']""", src): return
+    print((getattr(m, "__doc__", None) or f"{Path(f).name}: no usage text.").strip()); sys.exit(0)
+_help_before_anything()
+
 def load_json(rel, default=None):
     p = ROOT / rel
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
@@ -154,9 +167,18 @@ def run_choice():
     for k, v in team_cap().items(): out["cap"][k] = min(v, out["cap"][k]) if k in out["cap"] else v      # the team's cap holds; a local file can only go lower
     return out
 
+def default_run_profile(n_accounts=None):
+    """The profile in force until the CSM chooses one: config/run_profiles.json default_when_unset (standard), and lite for a book over lite_above_accounts accounts (100)."""
+    P = load_json(RUN_PROFILES) or {}
+    try: n = n_accounts if n_accounts is not None else sum(1 for _ in (ROOT / "data/accounts").glob("*.json"))
+    except OSError: n = 0
+    if n > (P.get("lite_above_accounts") or 10**9): return "lite"
+    return P.get("default_when_unset") or "full"
+
 def apply_run_profile(cfg, name=None):
-    """Overlay the chosen run profile's settings (dotted keys, from config/run_profiles.json only) onto the config. Returns the profile name applied, or None."""
-    name = name or run_choice()["run_profile"]
+    """Overlay the chosen run profile's settings (dotted keys, from config/run_profiles.json only) onto the config. Returns the profile name applied, or None.
+    No choice made: the default profile applies (default_run_profile), so the unchosen run is never the costliest one."""
+    name = name or run_choice()["run_profile"] or default_run_profile()
     if not name or cfg is None: return None
     prof = ((load_json(RUN_PROFILES) or {}).get("profiles") or {}).get(name)
     if not prof: return None
@@ -301,7 +323,7 @@ def iso_date(s):
     return d.isoformat() if d else s
 
 _SYM_CCY = {"\u20ac": "EUR", "\u00a3": "GBP", "\u00a5": "JPY", "\u20b9": "INR", "A$": "AUD", "AU$": "AUD", "NZ$": "NZD", "C$": "CAD", "CA$": "CAD", "S$": "SGD",
-            "HK$": "HKD", "US$": "USD", "R$": "BRL", "$": None}
+            "HK$": "HKD", "US$": "USD", "R$": "BRL", "FJ$": "FJD", "NT$": "TWD", "MX$": "MXN", "$": None}
 _EURO_DECIMAL = {"EUR", "DKK", "NOK", "SEK", "BRL", "IDR", "TRY", "CHF"}      # currencies whose exports often write 9.800,50 (a hint for a lone '.', never a rule)
 
 def parse_money(s):
@@ -442,6 +464,28 @@ def resolve_account_ids(rows):
 def accounts():
     return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
 
+NOTHING_INGESTED = ("STOP: nothing ingested. No account has been read yet (data/accounts is empty), so there is nothing to score, rank or show, "
+                    "and no status (not even Green) is given. Read your customer file first: /start <your file or folder> "
+                    "(python3 scripts/start.py <file or folder>).")
+NOTHING_INGESTED_DEMO = ("STOP: nothing ingested. No account has been read yet (data/accounts is empty), so there is nothing to score, rank or show, "
+                         "and no status (not even Green) is given. This copy is still the demo: build its fictional run first with "
+                         "python3 scripts/bootstrap_state.py (or /scan).")
+
+def nothing_ingested_text():
+    """The STOP line for nothing ingested: the demo is pointed at its own fictional run, a real copy at its customer file."""
+    try: demo = (company() or {}).get("profile") == "dummy"
+    except Exception: demo = False
+    return NOTHING_INGESTED_DEMO if demo else NOTHING_INGESTED
+
+def nothing_ingested(acc_dir=None):
+    """True when no account file exists yet (data/accounts, or the folder given)."""
+    d = Path(acc_dir) if acc_dir else ROOT / "data/accounts"
+    return not (d.is_dir() and any(d.glob("*.json")))
+
+def stop_if_nothing_ingested(acc_dir=None):
+    """Stop with the plain message and a non-zero exit when nothing was ingested: clean zeros would read as 'all fine'."""
+    if nothing_ingested(acc_dir): sys.exit(nothing_ingested_text())
+
 def metrics(aid):
     return load_json(f"data/metrics/{aid}.json", {})
 
@@ -523,6 +567,7 @@ def supersede_final(cand, force=True):
     while dest.exists(): dest = dest.with_name(f"{kind}.{stamp}-{n}.jsonl"); n += 1
     dest.parent.mkdir(parents=True, exist_ok=True); fin.replace(dest)
     print(f"Moved the earlier {fin.relative_to(ROOT)} aside to {dest.relative_to(ROOT)}: the analyst starts from no file.")
+    print(f"  To undo: mv {dest.relative_to(ROOT)} {fin.relative_to(ROOT)}  (this overwrites the new file at that path).")
     return dest
 
 def supersede_match(day=None):
@@ -535,6 +580,7 @@ def supersede_match(day=None):
     while dest.exists(): dest = dest.with_name(f"brief.match.{stamp}-{n}.json"); n += 1
     dest.parent.mkdir(parents=True, exist_ok=True); f.replace(dest)
     print(f"Moved the earlier {f.relative_to(ROOT)} aside to {dest.relative_to(ROOT)}: it was built for another portfolio.")
+    print(f"  To undo: mv {dest.relative_to(ROOT)} {f.relative_to(ROOT)}")
     return dest
 
 def write_jsonl(path, rows):
@@ -563,19 +609,55 @@ def source_map(src):
     if isinstance(src, dict): return {str(k): v for k, v in src.items()}
     return {f"S{i}": v for i, v in enumerate(src or [], 1)}
 
+BRIEF_TEXT = ("title", "summary", "why_it_matters", "talk_track", "customer_question", "next_step", "line", "headline")
+NOT_SHOWN = "[possible injected instruction in the brief: not shown]"
+
+def _scrub_brief_item(it, where):
+    """(item, notice or None): an item whose text reads like an instruction to an assistant keeps its vendor, link and id and
+    loses its text (CLAUDE.md Never 7: brief text is data). The notice says where and what matched; the text is never copied on."""
+    import injection
+    blob = " ".join(str(it.get(k) or "") for k in BRIEF_TEXT) + " " + " ".join(str(x) for x in it.get("counter_arguments") or []) \
+           + " " + " ".join(str(x) for x in it.get("lines") or [])
+    hits = injection.flags(blob)
+    if not hits: return it, None
+    out = {**it, "injection_flags": hits, **{k: NOT_SHOWN for k in BRIEF_TEXT if it.get(k)}}
+    if it.get("counter_arguments"): out["counter_arguments"] = []
+    if it.get("lines"): out["lines"] = [NOT_SHOWN]
+    return out, {"where": where, "id": it.get("id"), "vendor": it.get("vendor"), "link": it.get("link"), "matched": hits}
+
 def normalise_brief(week):
     """The brief as the matcher wants it, from the sentinel's own shape (schema sentinel.week/1).
     The sentinel writes module short names ("Pro", "Access"), no card ids and a sources dict; this adds
-    full product names, a stable id per card and a publication date. The file on disk is left verbatim."""
+    full product names, a stable id per card and a publication date. The file on disk is left verbatim.
+    Every card, line, incident and battlecard, and the week's own text, goes through the injection check (scripts/injection.py):
+    a flagged item keeps its vendor and link, loses its text, carries injection_flags, and is listed under injected_items."""
     if not week: return None
     co = company()["company"]; day = (week.get("built_at") or week.get("published") or week.get("week") or "")[:10]
     full = lambda m: m if m.lower().startswith(co.lower()) else f"{co} {m}"
-    out = {**week, "published": day, "cards": []}
+    out = {**week, "published": day, "cards": []}; notices = []; seen = {}
+    for k in ("headline", "summary", "decision"):
+        if week.get(k):
+            import injection
+            if injection.flags(week[k]): notices.append({"where": k, "id": None, "vendor": None, "link": None, "matched": injection.flags(week[k])}); out[k] = NOT_SHOWN
     for n, c in enumerate(week.get("cards") or [], 1):
         src = c.get("sources") or []
-        out["cards"].append({**c, "id": c.get("id") or f"brief-{week.get('week')}-c{n}", "modules": [full(m) for m in c.get("modules") or []],
+        orig = c.get("id"); cid = orig or f"brief-{week.get('week')}-c{n}"
+        if cid in seen:      # a repeated id would attach one card's talk track to another card's accounts: re-key, keep the original visible
+            seen[cid] += 1; cid = f"{cid}~dup{seen[cid]}"
+        seen.setdefault(cid, 1)
+        c, note = _scrub_brief_item({**c, "id": cid}, "card")
+        if note: notices.append(note)
+        out["cards"].append({**c, "id_rekeyed": bool(orig) and cid != orig, "modules": [full(m) for m in c.get("modules") or []],
                              "tests": list(c.get("tests") or []), "sources": list(src.values()) if isinstance(src, dict) else list(src),
                              "source_map": source_map(src)})      # the keys ("S1", "S3") the card's own text cites, kept
+    for key in ("risks", "wins", "incidents", "battlecards"):
+        rows = []
+        for n, r in enumerate(week.get(key) or [], 1):
+            r, note = _scrub_brief_item(r, key[:-1])
+            if note: notices.append({**note, "id": note["id"] or f"brief-{week.get('week')}-{key[0]}{n}"})
+            rows.append(r)
+        if key in week: out[key] = rows
+    out["injected_items"] = notices
     return out
 
 def brief_for_other_company(week):
@@ -587,8 +669,17 @@ def brief_for_other_company(week):
 def brief():
     """The weekly brief (normalised), or None when it was not delivered, or was built for another company (the demo's,
     after set-up): another company's brief is never read. Fetched by scripts/fetch_brief.py."""
-    week = load_json(f"{caps()['inbox']}/brief/week.json")
-    return None if brief_for_other_company(week) else normalise_brief(week)
+    week = load_json(f"{brief_inbox()}/brief/week.json")
+    if brief_for_other_company(week): return None
+    import brief_age       # the newest week was refused: the older brief left in the inbox is not used in its place
+    if week and brief_age.blocked_reason((week or {}).get("week")): return None
+    return normalise_brief(week)
+
+def brief_inbox():
+    """The inbox folder the brief sits in: state/capabilities.json's, or data/inbox on a fresh set-up before the first ingest
+    (the brief can be matched and read without ingest having run; brief UAT F-22)."""
+    c = load_json("state/capabilities.json")
+    return (c or {}).get("inbox") or "data/inbox"
 
 def flag(args, name, default=None):
     return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else default

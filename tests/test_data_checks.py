@@ -30,7 +30,7 @@ def append_row(p, edit):
     with open(p, "a", newline="", encoding="utf-8") as fh: csv.DictWriter(fh, fieldnames=list(rs[0].keys())).writerow(row)
 
 def run_all(r):
-    for a in (["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/adoption_triggers.py"], ["scripts/compute_trends.py"], ["scripts/trend_triggers.py"],
+    for a in (["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/adoption_triggers.py", "--force"], ["scripts/compute_trends.py"], ["scripts/trend_triggers.py"],
               ["scripts/account_history.py"], ["scripts/compute_risk.py", "candidates", "--force"], ["scripts/rank_actions.py"], ["scripts/health_status.py"], ["scripts/build_board.py"]):
         rc, o = sh(r, *a)
         if rc: return False, f"{a}: {o}"
@@ -53,7 +53,7 @@ check("duplicate id recorded, fix in the CRM", "duplicate_id" in kinds and kinds
 check("future-dated snapshot recorded, fix in the telemetry export", "future_date" in kinds and kinds["future_date"]["fix_in"] == "telemetry export", kinds)
 check("capabilities.md has a Data checks section with both lines", "## Data checks" in caps and "duplicate account id" in caps and "dated after the run date" in caps)
 check("digest has a Data checks section after the status counts", "*Data checks*" in dg and "duplicate account id" in dg and "fix in the CRM" in dg
-      and "fix in the telemetry export" in dg and dg.index("*Data checks*") > dg.index("*Account status*") and dg.index("*Data checks*") < dg.index("*Risk band changes*"), dg[:600])
+      and "fix in the telemetry export" in dg and dg.index("*Data checks*") > dg.index("*Account status*") and dg.index("*Data checks*") < dg.index("*Risk score changes*"), dg[:600])
 check("board shows the Data checks heading and lines", "<h3>Data checks</h3>" in board and "duplicate account id" in board and "dated after the run date" in board)
 check("board JSON export carries them", len(bjson.get("data_checks", [])) == len(j["checks"]), list(bjson))
 

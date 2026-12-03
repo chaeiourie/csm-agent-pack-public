@@ -17,6 +17,13 @@ from pathlib import Path
 from common import ROOT, today, load_json, read_jsonl
 import draft_lib
 
+def second_review_problem(p, rel):
+    """WI-14: a white-glove customer draft passed once is not ready until a second, independent verifier has judged the same text."""
+    try:
+        import second_review
+        return [f"{rel}: passed by one verifier only; a white-glove customer draft needs the second review (python3 scripts/second_review.py plan, then write_verdict.py --second)"] if second_review.missing_second(p) else []
+    except Exception as ex: return [f"{rel}: the second-review check could not run ({type(ex).__name__}); it is not filed until it can"]
+
 def problems(day):
     out = []
     files = [p for k in ("adoption", "risk", "expansion") for p in sorted((ROOT / f"signals/{k}").glob(f"{day}*.jsonl"))]
@@ -40,6 +47,7 @@ def problems(day):
         if h.get("account_id") and not (p.parent / f"{h['account_id']}.plan.md").is_file(): out.append(f"{rel}: no plan file {h['account_id']}.plan.md: the drafter's weighing of the playbook against the account is missing")
         if v is None: out.append(f"{rel}: no verifier verdict")
         elif v.get("draft_sha256") != draft_lib.sha(p): out.append(f"{rel}: edited after its verdict; it must be verified again")
+        else: out += second_review_problem(p, rel)
     for p in sorted(d.glob("*.send_request.json")) if d.is_dir() else []:
         rel = str(p.relative_to(ROOT)); rv = load_json(rel.replace(".send_request.json", ".review.json"))
         v = load_json(rel.replace(".send_request.json", ".verdict.json"))
@@ -52,6 +60,9 @@ if __name__ == "__main__":
     day = sys.argv[1] if len(sys.argv) > 1 else today().isoformat()
     bad = problems(day)
     for b in bad: print(f"PROBLEM: {b}")
+    import prep_check      # a prep sheet over its cap is a warning, not a stop: it is the CSM's own reading (WI-35)
+    for p in sorted((ROOT / f"drafts/{day}").glob("*.prep.md")) if (ROOT / f"drafts/{day}").is_dir() else []:
+        for b in prep_check.problems(p)[1]: print(f"WARNING: drafts/{day}/{p.name}: {b}")
     if not any(r.get("date") == day for r in read_jsonl("state/run_costs.jsonl")): print(f"WARNING: state/run_costs.jsonl has nothing for {day}: record each agent call with scripts/run_cost.py record.")
     print(f"outputs for {day}: " + ("valid" if not bad else f"{len(bad)} problem(s). Nothing may be written outward until these are fixed."))
     sys.exit(1 if bad else 0)

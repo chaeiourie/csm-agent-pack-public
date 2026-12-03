@@ -17,20 +17,31 @@ and the expansion gate file, and prints:
 A name may be the full name or its first word(s) when only one account starts that way.
 """
 import status_words as sw
-import difflib, sys
+import difflib, re, sys
 from common import licence_words, red_sentence, ROOT, company, today, load_json, read_jsonl, final_signals, flag, vocab
-import health_status as H, tune_status, plain, injection
+import health_status as H, tune_status, plain, injection, status_override
 
-CAUSE = {"risk": "the risk score has reached the yellow line or more",      # replaced by cause_text() with the account's real band "risk-pending": "a higher risk band is waiting for a second run to confirm it",
+CAUSE = {"risk": "the risk score has reached the Yellow line or more",      # replaced by cause_text() with the account's real band "risk-pending": "a higher status is waiting for a second run to confirm it",
          "support": "a P1 (urgent) support ticket is open", "adoption": "a high-severity adoption signal is open", "champion": "the champion or sponsor has left (an open R-04): a departure is a fact on the contact record, so it is never left under Green",
-         "expansion": "the expansion evidence reaches the opportunity line"}
+         "expansion": "the expansion evidence reaches the opportunity line",
+         "not-assessed": "risk was not scored for this account in this run, so it has no status yet (Not assessed, never Green)",
+         "churned": "the lifecycle stage in your file says the customer has churned, so it is not given a Green status",
+         "stale": "a source the status rests on is stale or missing today, so the last assessed status is held (stale, direction unknown)"}
 
 def cause_text(code, v, cfg):
     """One reason line. The risk reason names the account's real band and score, and for Red the line from config."""
     if code == "risk" and v.get("risk_band"):
-        if v["status"] == "red": return f"the risk band is {v['risk_band']} (score {v['risk_score']}): " + red_sentence(cfg)
-        return f"the risk band is {v['risk_band']} (score {v['risk_score']}), at or over the yellow line"
+        if v["status"] == "red": return f"{plain.status_score(v['risk_score'], cfg)}: " + red_sentence(cfg)
+        return f"{plain.status_score(v['risk_score'], cfg)}, at or over the Yellow line"
     return CAUSE.get(code, code)
+
+def detail_word(line, cfg):
+    """A status 'why' line with the risk band shown as a risk score (no colour word of its own) and codes given plain titles."""
+    m = re.fullmatch(r"risk band \w+ \(score ([\d.]+)\)", line)
+    if m: return plain.status_score(float(m.group(1)), cfg)
+    m = re.fullmatch(r"band (\w+) pending a second run \(score ([\d.]+)\)", line)
+    if m: return f"{plain.status_score(float(m.group(2)), cfg)}; a higher status waits for the next run to agree"
+    return plain.plainly(line).replace("signal(s)", "signals")
 
 def find_account(q, accts):
     """(account id, None) or (None, what is wrong). accts: {id: name}. Case-insensitive: an exact id or name first, then any part
@@ -57,7 +68,9 @@ def names(cfg):
 def evidence_line(s):
     e = (s.get("evidence") or [{}])[0]
     q = " ".join(str(e.get("quote", "")).split()[:20])
-    return f"{e.get('source', 'source not available')} {e.get('record_id', '')}, {e.get('date', 'date not available')}: \"{q}\""
+    rid = str(e.get("record_id", ""))
+    if not IDS and re.match(r"(risk|adoption|expansion|trend)-", rid): rid = ""      # a derived signal's own id is for the log; --ids shows it
+    return f"{e.get('source', 'source not available')} {rid}".replace("  ", " ").strip() + f", {e.get('date', 'date not available')}: \"{q}\""
 
 def moves(f, L):
     """Each single change that would move the status, as dicts {what, field, now, at, gap, to}, nearest first.
@@ -92,16 +105,16 @@ def cheapest(points, gap, skip=()):
 
 def say_move(m, lab, cfg, tn, have_risk, have_exp, have_cust=False, still=0):
     to = lab[m["to"]]
-    tail = (f" That is what the status rules count; it does not make the {still} other open sign(s) listed above go away." if still else "")
+    tail = (f" That is what the status rules count; it does not make the {plain.plural(still, 'other open sign')} listed above go away." if still else "")
     if m["what"] == "risk_up":
         c = cheapest({t: v["points"] for t, v in cfg["risk"]["triggers"].items()}, m["gap"], skip=have_risk)
-        ex = f" For example, one new {c[1]} ({tn.get(c[1], c[1])}, {c[0]} points at full weight) would cross it." if c else " No single risk signal is worth that much; it would take more than one."
+        ex = f" For example, one new {plain.label(c[1])} ({c[0]} points at full weight) would cross it." if c else " No single risk signal is worth that much; it would take more than one."
         return f"A risk score of {m['at']} makes it {to}; it is at {m['now']}, {m['gap']} below.{ex}"
     if m["what"] == "risk_down":
-        return f"Below a risk score of {m['at']} it would be {to}; it is at {m['now']}, {m['gap']} at or above it. Risk signals count less as they age and drop out when they expire or are dismissed."
+        return f"It would be {to} below a risk score of {m['at']}; it is at {m['now']}, {m['gap']} above that. Risk signals count less as they age and drop out when they expire or are dismissed."
     if m["what"] == "expansion_up":
         hx = cfg["health"]["expansion"]; c = cheapest(hx["points"], m["gap"], skip=have_exp)
-        ex = f" For example, a confirmed {c[1]} ({tn.get(c[1], c[1])}, {c[0]} points)" + (" would reach it." if c[1] in hx["customer_evidence_triggers"] or have_cust else ", with something the customer did or said behind it, would reach it.") if c else " No single signal is worth that much."
+        ex = f" For example, a confirmed {plain.label(c[1])} ({c[0]} points)" + (" would reach it." if c[1] in hx["customer_evidence_triggers"] or have_cust else ", with something the customer did or said behind it, would reach it.") if c else " No single signal is worth that much."
         return f"{to} (an expansion opportunity) needs {m['at']} points; it has {m['now']}, {m['gap']} short.{ex}"
     if m["what"] == "expansion_down": return f"Below {m['at']} expansion points it would be {to}; it has {m['now']}, {m['gap']} at or above it."
     if m["what"] == "clear_p1_open": return f"By the status rules, once the open P1 ticket is closed it would be {to}." + tail
@@ -165,8 +178,8 @@ def trajectory(aid, day):
     """The Trajectory section as lines, copied from the account's trend file and today's trend candidates. No arithmetic."""
     try: tr = load_json(f"data/trends/{aid}.json")
     except (ValueError, OSError): tr = None
-    if not isinstance(tr, dict): return ["Trajectory: not assessed (no trend file; run python3 scripts/compute_trends.py)"]
-    out = [f"Trajectory (trend as of {tr.get('as_of', 'date not available')}, history {tr.get('history', 'not available')}):",
+    if not isinstance(tr, dict): return ["Longer trend: not assessed (no trend file; run python3 scripts/compute_trends.py)"]
+    out = [f"Longer trend (readings up to {tr.get('as_of', 'date not available')}, history {tr.get('history', 'not available')}):",
            f"  direction: {direction_label(tr)}: {tr.get('direction_why') or 'no reason recorded'}"]
     series = tr.get("series") or {}; ok = {k: s for k, s in series.items() if str(s.get("status")) == "assessed"}
     for k, s in ok.items():
@@ -186,7 +199,7 @@ def trajectory(aid, day):
         cands = [c for c in read_jsonl(cp) if c.get("account_id") == aid]
         if cands:
             out.append("  Trend candidates are context for the analysts; they do not change the status.")
-            out += [f"    - {c.get('trigger_id')} {c.get('severity', '')}: {' '.join(str(c.get('summary', '')).split()[:30])}" for c in cands]
+            out += [f"    - {plain.label(c.get('trigger_id'), plain.clip(plain.summary(c.get('summary', '')), 30))} ({c.get('severity', '')})" for c in cands]
         else: out.append("  Trend candidates today: none.")
     na = [(k, s.get("status")) for k, s in series.items() if k not in ok]
     if na: out += ["  Not assessed:"] + [f"    - {k}: {st}" for k, st in na]
@@ -195,17 +208,17 @@ def trajectory(aid, day):
 def not_counted(aid, v, other, cfg):
     """What the status rules do not look at, said plainly, so a Green or a short list of changes is never read as 'nothing else to worry about'. Every figure is copied from the run's files."""
     m = load_json(f"data/metrics/{aid}.json", {}) or {}; V = vocab()
-    out = ["What the status does not count (it is decided by the risk band, an open P1 ticket, a high-severity adoption signal and expansion evidence only):"]
-    if other: out.append(f"  - {len(other)} open sign(s) that are listed above as 'Other open signals': they are on record and in the action queue, and none moves the status by itself.")
+    out = ["What the status does not count (it is decided by the risk score, an open P1 ticket, a high-severity adoption signal and expansion evidence only):"]
+    if other: out.append(f"  - {plain.plural(len(other), 'open sign')} listed above as 'Other open signals': they are on record and in the action queue, and none moves the status by itself.")
     d, dw = v.get("direction") or "not assessed", v.get("direction_why") or ""
     if d in ("worsening", "mixed"): out.append(f"  - the trend is {d} ({dw}): a trend sits beside the status and never moves it.")
     dr = m.get("days_to_renewal")
-    if isinstance(dr, (int, float)) and 0 <= dr <= cfg["risk"].get("renewal_window_days", 120): out.append(f"  - the renewal is in {plain.days(dr)} (data/metrics/{aid}.json): the date alone does not move the status; it counts only through a renewal risk signal when one is open.")
+    if isinstance(dr, (int, float)) and 0 <= dr <= cfg["risk"].get("renewal_window_days", 120): out.append(f"  - the renewal is {plain.when_days(dr)} (data/metrics/{aid}.json): the date alone does not move the status; it counts only through a renewal risk signal when one is open.")
     nonp1 = (m.get("tickets_open") or 0) - (m.get("p1_open") or 0)
-    if nonp1 > 0 and sw.open_known_for(aid): out.append(f"  - {nonp1} open ticket(s) that are not P1 (high priority is not P1): only P1 tickets count towards the status.")
+    if nonp1 > 0 and sw.open_known_for(aid): out.append(f"  - {plain.plural(nonp1, 'open ticket')} {'that is' if nonp1 == 1 else 'that are'} not P1 (high priority is not P1): only P1 tickets count towards the status.")
     touch, lim = m.get("days_since_last_touch"), cfg["risk"].get("no_contact_days_white_glove")
     if v.get("segment") == "scale" and isinstance(touch, (int, float)) and isinstance(lim, (int, float)) and touch >= lim:
-        out.append(f"  - no contact for {plain.days(touch)} (data/metrics/{aid}.json): silence is not a scale-account trigger (rule R-05 applies to white-glove accounts), so this account stays as it is; look at it yourself if it matters.")
+        out.append(f"  - no contact for {plain.days(touch)} (data/metrics/{aid}.json): silence is not a scale-account trigger (the {plain.label('R-05')} rule for no contact applies to white-glove accounts; scale accounts are judged on low active use), so this account stays as it is; look at it yourself if it matters.")
     for q in plain.quiet_notes(aid): out.append(f"  - {q} (a low reading then is expected, so nothing is flagged; it is not 'no fall').")
     if len(out) == 1: out.append("  - nothing else on record that the rules leave out.")
     out.append("  - what is not in your exports at all (see the 'not assessed' lines) is not counted either; a Green is only as complete as the data behind it.")
@@ -226,36 +239,40 @@ def explain(q, day=None):
         if src != "final": notes.append(f"{kind} signals are {src}")
         sigs.update({s["signal_id"]: s for s in rows if s["account_id"] == aid})
     out = [f"{v['account_name']} ({v['segment']}) is {lab[v['status']]} on {plain.long_date(day) or day}."]
+    ov = status_override.for_account(aid, v["status"], day)
+    if ov: out.append("Your call: " + status_override.line(v["status"], ov, lab))
+    tm = status_override.tuning_text(aid, v["status"])
+    if tm: out.append(f"Status tuning: {tm}.")
     watched = bool(v.get("watch"))
     first = [f"  - {cause_text(r, v, cfg)}" for r in v["reasons"]] or ["  - " + (WATCH_WHY if watched else "nothing the status rules count pushes it to yellow or red (see 'What the status does not count' below)")]
     if watched and v["reasons"]: first.append("  - but on watch: several quiet signs together. The watch weight is a separate count and never adds to the risk score.")
-    out += ["Why:"] + first + [f"    detail: {'; '.join(v['why'])}"] + watch_lines(v, aid, day)
+    out += ["Why:"] + first + [f"    detail: {'; '.join(detail_word(w, cfg) for w in v['why'])}"] + watch_lines(v, aid, day)
     inj = [n for n in injection.notices(day) if n["account_id"] == aid]
     if inj:
         out += ["Possible injected instruction in this account's records (text that reads like an order to an AI; not followed; it changes no status or score):"] + [f"  - {injection.line(n)}" + ("" if n["reviewed"] else " [not reviewed yet today]") for n in inj]
     used = set(); sig_head = "Risk signals behind it:" if watched else "Signals behind it:"; out.append(sig_head)
     for c in (risk or {}).get("contributions", []):
-        out.append(f"  - risk {'+'.join(c['triggers'])}: {c['points']} points" + (" (linked, scored once)" if c.get("scored_once") else ""))
+        out.append(f"  - {' + '.join(plain.label(t) for t in c['triggers'])}: {c['points']} points" + (" (linked, scored once)" if c.get("scored_once") else ""))
         for sid in c["signals"]:
             used.add(sid); s = sigs.get(sid)
-            out.append(f"      {sid}: " + (evidence_line(s) if s else "signal not found in today's file"))
+            out.append(f"      {sid + ': ' if IDS else ''}" + (evidence_line(s) if s else "signal not found in today's file"))
     for p in v.get("expansion_parts") or []:
         used.add(p["signal_id"]); s = sigs.get(p["signal_id"])
-        out.append(f"  - expansion {p['trigger_id']}: {p['points']} points\n      {p['signal_id']}: " + (evidence_line(s) if s else "signal not found in today's file"))
+        out.append(f"  - {plain.label(p['trigger_id'])}: {p['points']} points\n      {p['signal_id'] + ': ' if IDS else ''}" + (evidence_line(s) if s else "signal not found in today's file"))
     for s in sigs.values():
         if s["signal_id"].startswith("adoption-") and s.get("severity") == "high" and s.get("status") != "dismissed" and f.get("high_adoption"):
-            used.add(s["signal_id"]); out.append(f"  - adoption {s['trigger_id']} ({tn.get(s['trigger_id'], '')}), high\n      {s['signal_id']}: {evidence_line(s)}")
+            used.add(s["signal_id"]); out.append(f"  - {plain.label(s['trigger_id'])}, high (the rule: {tn.get(s['trigger_id'], 'not available')})\n      {s['signal_id'] + ': ' if IDS else ''}{evidence_line(s)}")
     if f.get("p1_open"): out.append(f"  - support: {sw.open_p1_text(aid, load_json(f'data/metrics/{aid}.json', {}).get('p1_open', 'not available'))} (data/metrics/{aid}.json)")
-    if risk is None: out.append("  - risk band not computed for this day: not available")
+    if risk is None: out.append("  - risk score not computed for this day: not available")
     if out[-1] == sig_head: out.append("  - none")
     zero = [x for x in v.get("open_risk") or [] if not x["points"]]      # a signal that adds points is listed above, never here
     if zero:
-        out.append("Open risk signals that add no points to the band: " + "; ".join(f"{x['trigger_id']} {x['severity']}" + (f" ({x['points']} points)" if x["points"] else (" (not scored: context, not a measured risk)" if not x["scores"] else " (scored 0)")) for x in zero) + ". They are on record and in the action queue.")
+        out.append("Open risk signals that add no points to the risk score: " + "; ".join(f"{plain.label(x['trigger_id'])} {x['severity']}" + (f" ({x['points']} points)" if x["points"] else (" (not scored: context, not a measured risk)" if not x["scores"] else " (scored 0)")) for x in zero) + ". They are on record and in the action queue.")
     other = [s for s in sigs.values() if s["signal_id"] not in used and s.get("status") not in ("dismissed",) and not s["trigger_id"].startswith(("R-BAND", "X-"))]
     if other:
         out.append("Other open signals (they do not change the status):")
-        out += [f"  - {s['trigger_id']} {s.get('severity', '')}: {' '.join(str(s.get('summary', '')).split()[:18])}" for s in other]
-    held = [f"  - {s['trigger_id']} set aside by the analyst: {' '.join(str(s.get('judgement_reason') or s.get('uncertainty') or 'no reason recorded').split()[:20])}" for s in sigs.values() if s.get("status") == "dismissed"]
+        out += [f"  - {plain.label(s['trigger_id'], plain.clip(plain.summary(s.get('summary', '')), 18))} ({s.get('severity', '')})" for s in other]
+    held = [f"  - {plain.label(s['trigger_id'])} set aside by the analyst: {' '.join(str(s.get('judgement_reason') or s.get('uncertainty') or 'no reason recorded').split()[:20])}" for s in sigs.values() if s.get("status") == "dismissed"]
     if v.get("parked_expansion"): held.append(f"  - {v['parked_expansion']['note']}" + (f" ({', '.join(v['parked_expansion']['triggers'])})" if v['parked_expansion']['triggers'] else ""))
     g = next((x for x in load_json(f"signals/expansion/{day}.gated.json") or [] if x["account_id"] == aid), None)
     if g: held.append(f"  - expansion {', '.join(g['would_have_fired'])} not raised: {'; '.join(g['reasons'])} ({g['instead']})")
@@ -263,14 +280,14 @@ def explain(q, day=None):
     if q_.get("date") == day: held += [f"  - action {a['action_id']} ({a['play']}) {a['state']}: {a['state_reason']}" for a in q_["actions"] if a["account_id"] == aid and a["state"] != "open"]
     if v.get("watch"):
         ent = watch_entry(aid, day); held.append(f"  - {plain.watch_task(ent or {'play': v['watch'].get('play')})}" + (f" (open adoption action {', '.join(sorted({x for i in ent.get('indicators') or [] for x in (i.get('also_open') or [])}))} covers the unused product, so it is not a second task)" if any(i.get("also_open") for i in ent.get("indicators") or []) else ""))
-    if risk and risk.get("pending_band") and risk["pending_band"] != risk.get("band"): held.append(f"  - risk band {risk['pending_band']} waits for a second run before it counts")
+    if risk and risk.get("pending_band") and risk["pending_band"] != risk.get("band"): held.append(f"  - a higher status waits for a second run before it counts (risk score {risk.get('score', 'not available')})")
     out += ["Set aside, parked or queued:"] + (held or ["  - nothing"])
     ms = moves(f, L); have_risk = {t for c in (risk or {}).get("contributions", []) for t in c["triggers"]}; have_exp = {p["trigger_id"] for p in v.get("expansion_parts") or []}
     out.append("What would change it (nearest first):")
     out += [f"  - {say_move(m, lab, cfg, tn, have_risk, have_exp, f.get('customer_evidence'), len(other))}" for m in ms] or ["  - no single change on record would move it"]
     out += not_counted(aid, v, other, cfg)
     out += ["If you see it differently, say so in your own words, for example:",
-            f"  /feedback {v['account_name']} is <{'|'.join(lab[k] for k in H.ORDER)}> because <your reason>",
+            f"  /feedback {v['account_name']} is <{'|'.join(lab[k] for k in H.ORDER if k != 'not_assessed')}> because <your reason>",
             f"  or agree: /feedback {v['account_name']} agree"]
     out += trajectory(aid, day)
     rv = load_json(f"state/account_review/{day}/{aid}.json")      # the account-reviewer's read of the whole account: shown beside the computed status, never changing it
@@ -282,11 +299,18 @@ def explain(q, day=None):
         if rv.get("originated_action"): out.append(f"  action added at half weight: {rv['originated_action']['play']} ({rv['originated_action']['severity']}): {rv['originated_action']['why']}")
     return out + [f"note: {n}" for n in notes]
 
+IDS = False      # --ids shows signal ids (they are for the log); the CSM's view shows the evidence only
+def show(lines):
+    """The CSM's text: one date format, internal field names and enums as words, and a footer that says what a code means."""
+    t = plain.unsnake(plain.dates_in("\n".join(lines)))
+    return t + "\nWhat a code in [brackets] means: ask 'what is R-10?'. Ids behind each signal: add --ids."
+
 def main():
     args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] != "--day"]
     if not args: sys.exit(__doc__)
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was read.")
-    print("\n".join(explain(" ".join(args), flag(sys.argv, "--day"))))
+    global IDS; IDS = "--ids" in sys.argv
+    print(show(explain(" ".join(args), flag(sys.argv, "--day"))))
 
 if __name__ == "__main__":
-    main()
+    import linewrap; linewrap.printed(main)      # the assistant pastes this output into its reply: lines stay under about 110 characters

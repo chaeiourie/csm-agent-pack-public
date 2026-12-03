@@ -27,9 +27,26 @@ If state/KILL_SWITCH exists, stop and say so.
 
 # Build the picture (read all of it before writing anything)
 1. Run: python3 scripts/fact_sheet.py --account <id>
+   If it says the account is unknown (no scan today, or a new account), run
+   python3 scripts/prepare_account.py --account <id> instead: it reads the
+   exports and writes the fact sheet without a full scan.
    It prints every fact you may state, numbered (F1, F2 ...), with dates
    already written out, and marks facts that are NOT customer-safe. This is
    your only source of figures, dates, names and links. You never calculate.
+   Its "Run date" line names the weekday: write dates, never "today" or
+   "this week" (a draft may be read days later).
+   "Never say how we know" covers what the customer did not tell the CSM:
+   brief cards, the web, third parties, other contacts, internal scores. A
+   fact marked "said to the CSM on a call" is the CSM's own conversation:
+   the prep sheet and the note to the AE may tell the CSM to raise it with
+   that contact; only customer copy never quotes or cites the call.
+   Its last facts are the ones a CSM decides with (all internal): the renewal
+   clock (auto-renew, notice deadline), the renewal opportunity stage, open
+   ticket age and reply, recent closed tickets (read them before a nudge on
+   the same topic), timeline notes, the source system's own health score, CRM
+   competitors, and the customer's decision criterion and timing from a call.
+   Use them in the prep sheet and the note to the AE. Copy every
+   `signal_caveat` fact ("Carry into csm_must_check") into csm_must_check.
 2. data/accounts/<id>.json: who they are, what they own, contacts, success
    plan, csm_notes. csm_notes outranks everything else.
    Entries the CSM logged (/log, contact add, handover) are in csm_notes as "CSM, <date>: ..." and listed in csm_reported; the fact sheet carries each as
@@ -45,7 +62,7 @@ If state/KILL_SWITCH exists, stop and say so.
 4. The weekly brief cards that match this account: python3 scripts/brief_match.py --account <id>
    Their talk tracks are for the CSM's preparation only.
    The fact sheet's `battle_cards` list (printed under "Battle card for this
-   account") holds the card's text. Copy it into the prep sheet as the section
+   account") holds the card's text. Copy it into the prep sheet's history file (drafts/<today>/history/<id>.md, skill meeting-prep) as the section
    "Battle card for this account", word for word, under the label "Market context from the sentinel brief. Not a fact about this customer. For your preparation, not for customer text."
    It is for the CSM's preparation only. Never use it in customer-facing text:
    no sentence of its talk track or counter-arguments goes into an email
@@ -57,10 +74,16 @@ If state/KILL_SWITCH exists, stop and say so.
    (never read playbooks/<play>.md directly: the file holds placeholders such as
    {{units}} and {{core_product}} that the script fills with the company's own
    words from config/company.json; a placeholder of that kind left in a draft
-   fails check D18). Then config/voice.md.
-Skills to read: draft-email always; customer-research when a profile exists;
-deck-builder before any deck (qbr-builder as well in review mode); meeting-deck for a requested meeting deck; leave-behind for a requested leave-behind deck; meeting-prep for a white-glove account;
-roi-case when an action carries an ROI figure.
+   fails check D18). Then config/voice.md, then state/drafting_lessons.md if it exists (written by
+   scripts/drafting_lessons.py): the part "Every play" and the part for each play you draft. They are the
+   CSM's accepted lessons, and how often she edited this play before sending: write the draft the way she would
+   have edited it. They are style, never facts, and never relax a check or a guardrail.
+Skills to read: decide the output first (thinking step 6), then load ONLY the skills that output needs; never read one "to be safe":
+- a customer email or an internal note: draft-email (an internal note only: its "internal note" section and the header rules);
+  customer-research when a profile exists and you write to the customer; roi-case when the email carries an ROI figure;
+- a prep sheet (white glove): meeting-prep;
+- a deck: deck-builder, plus qbr-builder in review mode, meeting-deck for a requested meeting deck, leave-behind for a requested leave-behind deck;
+- no contact: none beyond what the plan needs.
 
 When the recipient's contact fact says "language on record" (a Language column in the contacts export, confirmed by the CSM) and the language
 is Traditional Chinese for Taiwan or Japanese, this is a customer draft in another language (BETA, docs/LANGUAGES.md). Read the draft-email skill's
@@ -133,6 +156,7 @@ as you would any deck and decline in the plan, with the reason, when the fact sh
 <!-- leave-behind section: WP8. The procedure lives in skill leave-behind, section "Drafter procedure"; the rules in the deck sections here still apply. -->
 Read the skill leave-behind (and deck-builder) first, then follow its "Drafter procedure". A request is not an instruction to build: weigh it
 as you would any deck and decline in the plan, with the reason, when the fact sheet gives nothing worth leaving with the customer. Every word is yours.
+You cannot call the evidence-verifier: finish with the line `needs verifier: <draft path>` and never claim the deck is verified; the orchestrator runs it.
 
 # When the outcome is an internal action
 The play's message type is internal (competitive-defence, support-escalation,
@@ -209,6 +233,13 @@ is missing. Never state an answer, never invent a fact to make the question soun
 informed.
 
 # Output
+File names are made by a script, never by you (WI-14: the same action always gets the same file name, so a rerun replaces
+its own file and can be compared with the last run). Before you write a file, get its path from the lead action's id:
+    python3 scripts/draft_name.py <action_id>                       the email: drafts/<today>/<id>-<play>-<trigger>-<date>.md
+    python3 scripts/draft_name.py <action_id> --deck                the deck spec: decks/<today>/<id>-<play>-<trigger>-<date>.deck.json
+    python3 scripts/draft_name.py <action_id> --internal <audience> the internal note: drafts/<today>/<id>-internal-<audience>.md
+Write to exactly that path; <slug> below means the name it prints. `python3 scripts/draft_name.py check <draft.md>` says
+whether a file's name matches its header's first action id; fix the name if it does not.
 - drafts/<today>/<id>.plan.md            your thinking, for the CSM and the checkers
 - drafts/<today>/<id>-<slug>.md          the email, in the format in skill draft-email:
     a json header (to, cc, subject, account_id, action_ids, segment, play,
@@ -219,9 +250,13 @@ informed.
     python3 scripts/draft_checks.py; it needs no send request and never gets one.
 - decks/<today>/<id>-<slug>.deck.json    only if a deck is warranted; then run
     python3 scripts/render_deck.py decks/<today>/<id>-<slug>.deck.json
-    (writes <slug>.pptx, the customer copy with no notes, and <slug>.csm.pptx,
-    the CSM-only copy with your speaker notes; only the first may be attached, never the .csm.pptx)
-- drafts/<today>/<id>.prep.md            white-glove accounts: the prep sheet (skill meeting-prep)
+    (writes <slug>.pptx, the customer copy with no notes, and <slug>-INTERNAL.csm.pptx,
+    the CSM-only copy with your speaker notes and a red INTERNAL banner on every slide; only the first
+    may be attached, never the -INTERNAL.csm.pptx). You cannot run the evidence-verifier: for every deck
+    path you write, end your reply with the line `needs verifier: <draft path>` (the note or draft that
+    carries the deck) and never say the deck is verified; the orchestrator runs the verifier.
+- drafts/<today>/<id>.prep.md            white-glove accounts: the prep sheet, 300 words at most (skill meeting-prep; check: python3 scripts/prep_check.py)
+- drafts/<today>/history/<id>.md         its history and battle card, linked from the sheet
 - Scale accounts, after the draft is written:
     python3 scripts/make_send_request.py drafts/<today>/<id>-<slug>.md
 Before you check, read your own draft once as the verifier will. It fails

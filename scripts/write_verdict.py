@@ -11,6 +11,11 @@ The mechanical checks are rerun here. The verdict is "pass" only if no mechanica
 every required judgement is present and ok, and every warning was answered ok. The script, not
 the agent, decides and writes <draft>.verdict.json, with the hash of the draft and of the send
 request it covers, so a later edit is detectable. After two fails the draft is dropped.
+
+Every verdict records "model": the evidence-verifier's pinned model (config/models.json), written by this script (WI-14).
+Second review (WI-14): python3 scripts/write_verdict.py --second <draft.md> '<judgement JSON>' records a second, independent
+verifier's verdict on a white-glove customer draft in <draft>.verdict.second.json (no fail count), then compares it with the first
+(scripts/second_review.py): when the two differ the draft is held and the CSM sees one line on /today.
 """
 import json, sys
 from datetime import datetime, timezone
@@ -29,10 +34,18 @@ NEED_INTERNAL = {"J1": "every claim in the note (what happened, the record id an
                  "J3": "no competitor is characterised: the note reports what the evidence says and nothing more",
                  "J5": "no quote from a call beyond 40 words, nothing about another customer, no promise of price, discount, term or roadmap date"}
 
+def _pinned_model():
+    """WI-14: the verifier's pinned model, from config/models.json (never the agent's word about itself)."""
+    try:
+        import models
+        return models.role_model("evidence-verifier") or "not available"
+    except ImportError: return "not available"
+
 if __name__ == "__main__":
-    if len(sys.argv) != 3: sys.exit("usage: write_verdict.py <draft.md> '<judgement JSON>'")
-    p = Path(sys.argv[1]).resolve()
-    try: j = json.loads(sys.argv[2])
+    second = "--second" in sys.argv[1:]; argv = [sys.argv[0]] + [a for a in sys.argv[1:] if a != "--second"]
+    if len(argv) != 3: sys.exit("usage: write_verdict.py [--second] <draft.md> '<judgement JSON>'")
+    p = Path(argv[1]).resolve()
+    try: j = json.loads(argv[2])
     except ValueError as e: sys.exit(f"judgement is not JSON: {e}")
     res = draft_checks.run(p); checks = [dict(c) for c in res["checks"]]; must = []
     given = {str(c.get("check", ""))[:3].strip(): c for c in j.get("checks", [])}
@@ -50,6 +63,9 @@ if __name__ == "__main__":
         else:
             ok = ans.get("result") == "ok"; checks.append({"check": f"{code} {what}", "result": "ok" if ok else "fail", "detail": ans.get("detail", "")})
             if not ok: must.append(f"{code}: {ans.get('detail', '')}")
+    if second:      # WI-14: the second review never counts a fail and never overwrites the first; the comparison decides
+        import second_review
+        second_review.record_second_verdict(p, res, checks, must); sys.exit(0)
     out = Path(str(p)[:-3] + ".verdict.json")
     prior = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
     fails_before = prior.get("fail_count", 0)
@@ -57,8 +73,13 @@ if __name__ == "__main__":
     data = {"verdict": verdict, "draft": res.get("draft"), "account_id": res.get("account_id"), **run_stamp(),
             "checks": checks, "must_fix": must, "draft_sha256": res.get("draft_sha256"), "send_request_sha256": res.get("send_request_sha256"),
             "fail_count": fails_before + (verdict == "fail"), "dropped": fails_before + (verdict == "fail") >= 2}
+    data["model"] = _pinned_model()
     out.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     first = Path(str(p)[:-3] + ".verdict.first.json")      # the first fail is kept: the pass that follows a fix must not erase that it was needed
     if verdict == "fail" and not first.is_file(): first.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"verdict": verdict, "must_fix": must}, indent=1))
+    import ready_view; ready_view.one(p)      # the CSM's one-screen page for this draft (drafts/<day>/ready/) shows the new verdict
     if data["dropped"]: print("This draft has failed twice. It is dropped: the orchestrator tells the CSM and does not send it back again.")
+    if Path(str(p)[:-3] + ".verdict.second.json").is_file():      # WI-14: a second verdict on file is compared with this one at once
+        import second_review
+        print(second_review.compare_verdict(p))

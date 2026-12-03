@@ -99,7 +99,7 @@ check("3: why and health word '2 P1 tickets' with the stored reason when the exp
 d1 = py(r1, "import deliver; print(deliver.parked_words({'slack_alerts': 0, 'email_drafts': 0, 'writes_rehearsed': 4}))")
 check("4: rehearsed writes name the CSM's own tool (Planhat), nothing says 0 parked", d1 == "Rehearsed, nothing written: 4 Planhat writes.", d1)
 d2 = py(r1, "import deliver\nd = deliver.collect('2026-11-23'); print('\\n'.join(deliver.lines(d)))")
-check("4: with nothing produced it says so once, with no 'not produced' lines", d2.startswith("Nothing produced yet for run date 2026-11-23") and "not produced" not in d2, d2)
+check("4: with nothing produced it says so once, with no 'not produced' lines", d2.count("Nothing produced yet for run date 2026-11-23") == 1 and "not produced" not in d2 and "Your week is ready" not in d2, d2)      # WI-03: a "Not ready yet" line may come first
 (r1 / "site").mkdir(exist_ok=True); (r1 / "site/weekly.html").write_text("<html></html>", encoding="utf-8")
 d3 = py(r1, "import deliver\nd = deliver.collect('2026-11-23'); print('\\n'.join(deliver.lines(d)))")
 check("4: site/weekly.html is listed once it exists; the board, digest, decks and parked lines are not", f"Weekly page:  {r1}/site/weekly.html" in d3 and "Board" not in d3 and "Parked" not in d3 and "Decks" not in d3, d3)

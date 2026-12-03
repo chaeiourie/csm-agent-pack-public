@@ -14,7 +14,7 @@ which situation and which trigger it should (or should not) fire.
 
 Deterministic: the same seed gives the same files.
 """
-import csv, json, random, shutil
+import csv, hashlib, json, random, shutil, subprocess
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -392,6 +392,17 @@ def card(n, vendor, title, modules, tests, pillar, why, talk, question, counters
 BRIEF = {"schema": "sentinel.week/1", "week": MONDAY.isoformat(), "label": f"Week of {MONDAY.strftime('%d %B %Y')}", "built_at": f"{MONDAY.isoformat()}T07:00:00+08:00",
  "headline": "Fictional weekly brief for dummy data", "note": "Fictional. Vendor names are invented; every claim about them here is invented too and must never be repeated to a customer.",
  "summary": "Invented for testing.", "decision": "", "summary_sources": {}, "risks": [], "wins": [],
+ # what an engine-built week also carries (brief UAT F-24): a vendor's own incident, internal context only and never matched to an
+ # account, and a battlecard from the company's own positioning page, which reaches the prep sheet's battle-card block
+ "incidents": [{"vendor": "Orbitask", "title": "Orbitask reports a service outage in its EU region (fictional)", "link": "https://brief.example/orbitask-outage",
+                "published": f"{MONDAY.isoformat()}T06:00:00+08:00", "modules": [], "reported_by": "Field Ops Weekly", "internal_only": True,
+                "line": "Orbitask: \"Orbitask reports a service outage in its EU region (fictional)\" (reported by Field Ops Weekly). Internal context only: never raise this with a customer.",
+                "why_it_matters": "Internal context only: never raise this with a customer.", "talk_track": "Internal context only: never raise this with a customer.",
+                "customer_question": "None: never ask a customer about a vendor's incident or regulatory matter.", "next_step": "Read the report so you are not caught out."}],
+ "battlecards": [{"vendor": "Wrenchly", "answers": "Wrenchly bundles more field scheduling into Corvane Max (fictional card)",
+                  "lines": ["Tallyroot Dispatch keeps every crew, job and route in one record, so a field team does not rebuild its workflows in another tool [P1]"],
+                  "sources": {"P1": "https://brief.example/positioning/why-tallyroot-dispatch"}, "source_titles": {"P1": "Why Tallyroot Dispatch (fictional page)"}, "text_source": "template"}],
+ "battlecards_note": "",
  "cards": [
   card(1, "Wrenchly", "Wrenchly bundles more field scheduling into Corvane Max", ["Dispatch"], ["replace"], "FSM",
        "Finance teams with Corvane Max will ask why they pay for a second work management tool.",
@@ -492,6 +503,39 @@ def write(base, rel, rows, drop=()):
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(rows)
 
 full, sparse, dummy = ROOT/"data/inbox", ROOT/"data/inbox_sparse", ROOT/"data/dummy"
+MANIFEST = ROOT / "data/inbox_manifest.json"      # (outside data/dummy, which is deleted and rebuilt below)
+# sha256 of every file this script wrote into data/inbox, so a file it did not write is never overwritten
+
+def _sha(p): return hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()      # line endings normalised: a CRLF checkout is still ours
+
+def _write_manifest(files, in_progress=False):
+    import os, tempfile
+    fd, tmp = tempfile.mkstemp(dir=MANIFEST.parent, prefix=".inbox_manifest.", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps({"_about": "sha256 of each file scripts/generate_dummy_data.py wrote into data/inbox; the script refuses to regenerate over a file that is not listed here or has changed. in_progress: a run was interrupted, the listed paths are still its own.",
+                             **({"in_progress": True} if in_progress else {}), "files": files}, indent=1) + "\n")
+    os.replace(tmp, MANIFEST)
+
+def foreign_inbox_files():
+    """Files in data/inbox that this script did not write (or that were changed since): the CSM's own exports must never be deleted by a regeneration."""
+    files = sorted(p for p in full.rglob("*") if p.is_file()) if full.is_dir() else []
+    if not files: return []
+    try: man = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.is_file() else None
+    except (OSError, ValueError): man = None
+    mf = (man or {}).get("files") if isinstance(man, dict) else None
+    if mf is not None and man.get("in_progress"): return [str(p.relative_to(ROOT)) for p in files if p.relative_to(full).as_posix() not in mf]      # an interrupted run: its paths are still ours
+    if mf is not None: return [str(p.relative_to(ROOT)) for p in files if mf.get(p.relative_to(full).as_posix()) != _sha(p)]
+    # no manifest (an older copy): the files are ours only when git says they are the shipped, unmodified ones
+    try: r = subprocess.run(["git", "status", "--porcelain", "--", "data/inbox"], cwd=ROOT, capture_output=True, text=True)
+    except OSError: r = None
+    if r is not None and r.returncode == 0 and not r.stdout.strip() and subprocess.run(["git", "ls-files", "--error-unmatch", "data/inbox"], cwd=ROOT, capture_output=True).returncode == 0: return []
+    return [str(p.relative_to(ROOT)) for p in files]
+
+_foreign = foreign_inbox_files()
+if _foreign:
+    sys.exit("STOP: data/inbox holds " + str(len(_foreign)) + " file(s) this script did not write (for example " + ", ".join(_foreign[:3]) + "). Regenerating would delete them. "
+             "Nothing was changed. Move your own exports to another folder first (then give that folder to /start), or delete data/inbox yourself if it only holds test files.")
+_write_manifest({p.relative_to(full).as_posix(): _sha(p) for p in sorted(full.rglob("*")) if p.is_file()} if full.is_dir() else {}, in_progress=True)      # a killed run must not make every later run refuse
 _keep = (dummy/"BRIEF_PACK.json").read_text(encoding="utf-8") if (dummy/"BRIEF_PACK.json").is_file() else None      # the brief pack's answer key is not this script's to delete
 for p in (full, sparse, dummy):
     shutil.rmtree(p, ignore_errors=True); p.mkdir(parents=True)
@@ -524,5 +568,6 @@ write(sparse, "tickets/cases.csv", cases, drop=("Description", "Product"))
 
 (dummy/"SCENARIOS.json").write_text(json.dumps({"generated_for": TODAY.isoformat(), "note": "All data is fictional.", "scenarios": scenarios}, indent=2) + "\n", encoding="utf-8")
 (dummy/"ticket_labels_answer_key.json").write_text(json.dumps({str(c["CaseNumber"]): c["_category"] for c in cases}, indent=1) + "\n", encoding="utf-8")
+_write_manifest({p.relative_to(full).as_posix(): _sha(p) for p in sorted(full.rglob("*")) if p.is_file()})
 print(f"accounts {len(accounts)} (white glove {sum(a['Segment__c']=='white_glove' for a in accounts)}), contacts {len(all_contacts)}, "
       f"telemetry rows {len(telemetry)}, tickets {len(cases)}, calls {len(calls)}, web profiles {len(web)}, scenarios {len(scenarios)}")

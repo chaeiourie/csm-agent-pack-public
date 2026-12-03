@@ -14,6 +14,11 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail and not ok else ""))
     if not ok: fails.append(name)
 
+def dgtext(tmp, day):
+    """The digest message plus its log file (the codes and write counts live in digest-log.md, WI-23)."""
+    d = tmp / f"outbox/slack/{day}"
+    return (d / "digest.md").read_text(encoding="utf-8") + ((d / "digest-log.md").read_text(encoding="utf-8") if (d / "digest-log.md").is_file() else "")
+
 tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "signals", "evals/runs"):
     shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -43,7 +48,7 @@ def win(aid, name, tid="W-01", play="momentum-recognise", status="confirmed", n=
 # ---- baseline: no wins files at all
 ok, tail = pipeline(); check("baseline: ranking, status, board and scribe run with no wins files", ok, tail)
 q0, h0 = js("actions/queue.json"), js(f"state/health/{day}.json")
-board0 = (tmp / "site/board.html").read_text(encoding="utf-8"); digest0 = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+board0 = (tmp / "site/board.html").read_text(encoding="utf-8"); digest0 = dgtext(tmp, day)
 check("no wins files: an empty wins list, no wins in the counts of actions, no waiting line about wins", q0["wins"] == [] and "wins" not in q0["waiting"] and q0["counts"]["actions"] == len(q0["actions"]))
 check("no wins files: no Good news on the board or in the digest", "Good news" not in board0 and "Good news" not in digest0)
 check("every account row has a wins list, empty with no wins", all(v["wins"] == [] for v in h0["accounts"].values()))
@@ -60,7 +65,7 @@ import rank_actions, check_playbooks, plain  # noqa: E402  (the copy's scripts)
 write_wins([win(calm[0], names[calm[0]])], f"{day}.candidates.jsonl")
 run("scripts/rank_actions.py"); q = js("actions/queue.json")
 check("candidates without review: the waiting line names the wins and the adoption-monitor, and there are no wins", q["wins"] == [] and "1 wins (the adoption-monitor)" in q["waiting"], q["waiting"])
-ok, tail = pipeline(); b = (tmp / "site/board.html").read_text(encoding="utf-8"); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+ok, tail = pipeline(); b = (tmp / "site/board.html").read_text(encoding="utf-8"); dg = dgtext(tmp, day)
 check("candidates without review: no Good news on the board or digest", "Good news" not in b and "Good news" not in dg)
 clear()
 
@@ -82,7 +87,7 @@ h1 = js(f"state/health/{day}.json")
 check("health: the account row lists its confirmed win", h1["accounts"][a1]["wins"] == ["W-01"] and h1["accounts"][a2]["wins"] == [])
 strip = lambda h: {aid: {k: v for k, v in r.items() if k != "wins"} for aid, r in h["accounts"].items()}
 check("wins change no account's state, reasons, why or any count", strip(h1) == strip(h0) and h1["counts"] == h0["counts"] and h1["notes"] == h0["notes"])
-b = (tmp / "site/board.html").read_text(encoding="utf-8"); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8"); bj = js(f"state/board/{day}.json")
+b = (tmp / "site/board.html").read_text(encoding="utf-8"); dg = dgtext(tmp, day); bj = js(f"state/board/{day}.json")
 check("the board shows a Good news section with the account, and a win marker on its row", "Good news" in b and names[a1] in b.split("Good news", 1)[1] and 'class="winmark"' in b)
 check("board JSON gains wins and the account's wins", [x["account_id"] for x in bj["wins"]] == [a1] and bj["accounts"][a1]["wins"] == ["W-01"] and bj["accounts"][a2]["wins"] == [])
 gl = [l for l in dg.split("*Good news*", 1)[-1].split("\n\n")[0].splitlines() if l.startswith("- ") and names[a1] in l]
@@ -95,7 +100,7 @@ clear()
 r1 = sorted(risky)[0]; write_wins([win(r1, names[r1], tid="W-04", play="advocacy-ask")])
 run("scripts/rank_actions.py"); w = js("actions/queue.json")["wins"]
 check("a win on an account with a high risk is held, with the reason", len(w) == 1 and w[0]["state"] == "held" and w[0]["state_reason"].startswith("held until ") and "R-0" in w[0]["state_reason"] and "in that conversation" in w[0]["state_reason"] and w[0]["release_when"].endswith("."), str(w))
-pipeline(); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8"); b = (tmp / "site/board.html").read_text(encoding="utf-8")
+pipeline(); dg = dgtext(tmp, day); b = (tmp / "site/board.html").read_text(encoding="utf-8")
 gsec = dg.split("*Good news*", 1)[-1].split("\n\n", 1)[0]
 check("the digest and board say why a held win is held, and the board marks it held", "Held until: " in gsec and "    To: " in gsec and not re.search(r"\b[AREW]-\d\d\b", gsec) and 'data-win-state="held"' in b and "Held until: " in b, gsec)
 clear()

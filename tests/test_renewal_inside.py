@@ -25,7 +25,7 @@ txt = " | ".join(f["text"] for f in pf)
 check("fact sheet, 74 days (Kopi Lane): the inside-90 steps are playbook facts", len(pf) == 4 and "renewal in 74 days, not yet in motion" in txt and "Secure renewal" in txt and "2 working days" in txt and "value summary" in txt, txt)
 check("fact sheet, 74 days: no escalation line yet, and the facts are never customer-safe", "manager" not in txt and not any(f["customer_safe"] for f in pf))
 import health_status
-st = health_status.status_for(kopi, None, load_json(f"data/metrics/{kopi}.json", {}), [], [], {"renewal_parked": True, "would_have_fired": []}, cfg)
+st = health_status.status_for(kopi, {kopi: {"band": "green", "score": 0, "pending_band": None}}, load_json(f"data/metrics/{kopi}.json", {}), [], [], {"renewal_parked": True, "would_have_fired": []}, cfg)      # a scored green band: without one it is Not assessed (WI-02)
 check("status: a green account with the renewal gate record shows expansion parked for the renewal", st["status"] == "green" and st["parked_expansion"] and "renewal inside 90 days" in st["parked_expansion"]["note"], str(st["parked_expansion"]))
 
 # inside 30 days: Ironbark renews in 18 days with a renewal opportunity, so remove it in a copy of the record

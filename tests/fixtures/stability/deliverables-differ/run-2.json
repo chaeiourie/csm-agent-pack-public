@@ -1,0 +1,28 @@
+{
+ "account_id": "001TR00220000DUMMY",
+ "data_day": "2026-11-14",
+ "models": {
+  "account-reviewer": "sonnet",
+  "adoption-monitor": "sonnet",
+  "briefing-writer": "sonnet",
+  "change-watcher": "haiku",
+  "data-mapper": "sonnet",
+  "engagement-drafter": "sonnet",
+  "evidence-verifier": "opus",
+  "expansion-scout": "sonnet",
+  "market-sentinel": "haiku",
+  "risk-sentinel": "sonnet",
+  "send-gatekeeper": "opus",
+  "signal-triage": "haiku",
+  "system-maintainer": "opus",
+  "systems-scribe": "sonnet",
+  "transcript-reader": "sonnet"
+ },
+ "band": "yellow",
+ "status": "yellow",
+ "deliverables": [
+  "001TR00220000DUMMY-internal-ae.md",
+  "001TR00220000DUMMY.prep.md"
+ ],
+ "stored_from": "synthetic fixture (fictional demo account): checks the eval itself; replace with three stored live reruns (store)"
+}
