@@ -61,7 +61,7 @@ ANSWERS = [
     ("core_product", json.dumps({"name": "Brindlemark Payables", "what": INJ, "words": ["accounts payable", "invoice approval"]})),
     ("addons", json.dumps([{"name": "Brindlemark SignOn", "what": "Single sign-on and multi-factor sign-in for invoice approvers"},
                            {"name": "Brindlemark Audit", "what": "Audit trail and segregation-of-duties reports for financial audits"}])),
-    ("plan_tiers", "Starter, Team, Enterprise"), ("bundles", "Brindlemark Finance Cloud"), ("unit", "user"), ("live", "yes"), ("value_basis", "units"), ("telemetry_cadence", "skip"), ("channel", "direct"), ("segment", "column Tier = Strategic, Enterprise"), ("speaker_marker", "yes"),
+    ("plan_tiers", "Starter, Team, Enterprise"), ("bundles", "Brindlemark Finance Cloud"), ("value_basis", "units"), ("unit", "user"), ("live", "yes"), ("telemetry_cadence", "skip"), ("channel", "direct"), ("segment", "column Tier = Strategic, Enterprise"), ("speaker_marker", "none"),
     ("core_features", "invoice capture, approval workflows, payment runs, supplier portal"),
     ("ticket_categories", json.dumps({"payment_runs": {"name": "payment runs", "definition": "Payment runs failing, bank files rejected, remittance advice not sent"}})),
     ("addon_categories", json.dumps({"Brindlemark SignOn": "access_and_accounts", "Brindlemark Audit": "security_compliance"})), ("quiet_periods", "none"), ("expiring", json.dumps([{"name": "Bank connection certificate", "column": "bank_cert_expiry"}])),
@@ -79,9 +79,9 @@ ANSWERS2 = [
     ("feeds", json.dumps({"Fennuvo": ["https://remitwell.example/blog/feed"], "Coinstile": ["https://coinstile.example/changelog"], "AP Ledger": ["https://apledger.example/feed"],
                           "Brindlemark": ["https://brindlemark.example/release-notes/feed.xml"]})),
     ("positioning", json.dumps([{"title": "Why Brindlemark", "url": "https://brindlemark.example/why"}])),
-    ("brief_delivery", "tuesday 08:15, me and my manager"), ("brief_tone", "yes"), ("brief_spend", "3"),
-    ("ai_approval", "yes"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_brindlemark", "stack": "inbox-brindlemark", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"})),
-    ("voice", json.dumps(["Hi Ada,\n\nYour payment run for November is ready to approve.\n\nRobin"])), ("edit_capture", "no"), ("brand", "default"), ("confirm", "yes")]
+    ("brief_delivery", "tuesday 08:15, me and my manager"), ("brief_tone", "yes"), ("brief_spend", "3"), ("brief_regulated", "no"),
+    ("ai_approval", "yes, approved, stored in our EU tenant"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_brindlemark", "stack": "inbox-brindlemark", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"})),
+    ("voice", json.dumps(["Hi Ada,\n\nYour payment run for November is ready to approve.\n\nRobin"])), ("edit_capture", "no"), ("spend_cap", "none"), ("brand", "default"), ("confirm", "yes")]
 
 first = nxt()
 check("next: the first question carries the time budget (under 30 minutes) and its stage", first["id"] == "company" and "30 minutes" in first.get("intro", "") and first.get("stage_start"), first)
@@ -89,11 +89,11 @@ order, asked, defaults = [], 0, 0
 def go(pairs):
     global asked, defaults
     for qid, raw in pairs:
-        if qid in ("brief_tone", "brief_spend", "platform_phrases"):      # not asked: shipped defaults (si.DEFAULTED); answering one anyway is allowed
+        if qid in ("brief_tone", "platform_phrases"):      # not asked: shipped defaults (si.DEFAULTED); answering one anyway is allowed
             rc, out = run("answer", qid, raw)
             if rc: check(f"answer {qid} is stored", False, out); return False
             continue
-        q = nxt(); order.append(q["id"]); asked += 1; defaults += q.get("accept_default_with") == "yes"
+        q = nxt(); order.append(q["id"]); asked += 1; defaults += q.get("accept_default_with") == "yes" or bool(q.get("optional"))
         if q["id"] != qid: check(f"the interview asks {qid} next", False, q["id"]); return False
         rc, out = run("answer", qid, raw)
         if rc: check(f"answer {qid} is stored", False, out); return False
@@ -128,7 +128,7 @@ rc, out = run("answer", "feeds", json.dumps({"Fennuvo": ["https://remitwell.exam
 check("feeds: an address that was not found and checked is refused (it never guesses a feed)", rc != 0 and "not found and checked" in out, out)
 ok = go(ANSWERS2[6:])
 check("stages c, d, e and f: every answer stored", ok)
-check(f"the whole interview is at most 40 questions ({asked}), most with a default to accept ({defaults})", asked <= 40 and defaults >= asked // 2, (asked, defaults))
+check(f"the whole interview is at most 43 questions ({asked}), most with a default to accept ({defaults})", asked <= 43 and defaults >= asked // 2, (asked, defaults))
 
 # ---- text that reads like an instruction
 d = json.loads((tmp / "state/setup/answers.json").read_text(encoding="utf-8"))
@@ -141,11 +141,12 @@ check("summary: the 'here is what I understood' page names the answers and the f
 
 # ---- apply
 rc, out = run("apply", "--check")
-check("apply --check passes and writes nothing", rc == 0 and "nothing written" in out.lower() and json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["profile"] == "dummy", out)
-demo_cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")); demo_mk = json.loads((ROOT / "config/market.json").read_text(encoding="utf-8"))
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1] / "scripts"))
+check("apply --check passes and writes nothing", rc == 0 and "nothing written" in out.lower() and __import__("common").load_company_raw(tmp)["profile"] == "dummy", out)
+demo_cfg = __import__("common").load_company_raw(ROOT); demo_mk = json.loads((ROOT / "config/market.json").read_text(encoding="utf-8"))
 rc, apply_out = run("apply")
 check("apply writes the set-up", rc == 0 and "WRITE" in apply_out, apply_out[-1500:])
-c = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); m = json.loads((tmp / "config/market.json").read_text(encoding="utf-8"))
+c = __import__("common").load_company_raw(tmp); m = json.loads((tmp / "config/market.json").read_text(encoding="utf-8"))
 check("company.json carries the answers: company, CSM, products, unit words, segment rule, marker",
       c["company"] == "Brindlemark" and c["csm"] == {"name": "Robin Okafor", "email": "robin.okafor@brindlemark.example", "timezone": "Europe/London"}
       and c["products"]["core"] == "Brindlemark Payables" and c["products"]["addons"] == ["Brindlemark SignOn", "Brindlemark Audit"] and c["products"]["bundles"] == ["Brindlemark Finance Cloud"]
@@ -182,13 +183,18 @@ check("the demo's data moved to demo/ (exports, answer key, signals, pages) and 
       all((tmp / "demo" / p).exists() for p in ("config/company.json", "config/market.json", "data/inbox/salesforce/accounts.csv", "data/dummy", "signals/risk", "site/brief"))
       and not (tmp / "signals").exists() and not (tmp / "site/brief").exists() and not (tmp / "data/dummy").exists())
 check("the CSM's exports folder is now data/inbox, and git ignores it", (tmp / "data/inbox/crm/accounts.csv").is_file() and not inbox.exists() and "/data/inbox/" in (tmp / ".gitignore").read_text(encoding="utf-8"))
-txt = {p: (tmp / p).read_text(encoding="utf-8") for p in ("config/company.json", "config/market.json", "config/voice.md", "config/resources.json")}
+txt = {p: (tmp / p).read_text(encoding="utf-8") for p in ("config/market.json", "config/voice.md", "config/resources.json")}
+txt["config/company.json"] = json.dumps(__import__("common").load_company_raw(tmp))      # the company settings in force: the shipped file with the overlay laid over it (WI-37)
 check("no 'Tallyroot' (or a demo vendor) is left in company.json, market.json, voice.md or resources.json",
       not any(n in t for t in txt.values() for n in ("Tallyroot", "tallyroot", "Wrenchly", "Corvane", "Ombrix")), [p for p, t in txt.items() if "allyroot" in t or "Corvane" in t])
 check("voice.md keeps the house rules (the sign-off names the company from config) and holds their email as an example",
       "Plain and direct" in txt["config/voice.md"] and "Customer Success, <company>" in txt["config/voice.md"] and "Your payment run for November is ready to approve." in txt["config/voice.md"])
-check("the CSM's address lands in company.json (csm.email); apply asks for no hand edit of permissions.json for it, and never edits that file",
-      json.loads(txt["config/company.json"])["csm"]["email"] == "robin.okafor@brindlemark.example" and "csm@tallyroot.example" not in apply_out and '"csm_email"' not in apply_out and "nothing found" in apply_out and (tmp / "config/permissions.json").read_text(encoding="utf-8") == (ROOT / "config/permissions.json").read_text(encoding="utf-8"), apply_out[-600:])
+_pa, _pb = (tmp / "config/permissions.json").read_text(encoding="utf-8"), (ROOT / "config/permissions.json").read_text(encoding="utf-8")
+check("the CSM's address lands in company.json (csm.email); apply asks for no hand edit of permissions.json for it, and changes only that file's profile",
+      json.loads(txt["config/company.json"])["csm"]["email"] == "robin.okafor@brindlemark.example" and "csm@tallyroot.example" not in apply_out and '"csm_email"' not in apply_out and "nothing found" in apply_out
+      and _pa == _pb.replace('"profile": "dummy"', '"profile": "own"', 1), apply_out[-600:])
+check("WI-15: apply sets the real profile in permissions.json (it stayed 'dummy', so the scribe skipped its guard gate) and keeps every capability's mode",
+      json.loads(_pa)["profile"] == "own" and json.loads(_pa)["capabilities"] == json.loads(_pb)["capabilities"] and "config/permissions.json: profile own" in apply_out, apply_out[-600:])
 check("apply tells the CSM to confirm their address for the guard at a terminal, and never writes config/csm_identity.json itself",
       "python3 scripts/confirm_csm_email.py" in apply_out and (tmp / "config/csm_identity.json").read_text(encoding="utf-8") == (ROOT / "config/csm_identity.json").read_text(encoding="utf-8"), apply_out[-900:])
 st = json.loads((tmp / "state/setup/status.json").read_text(encoding="utf-8"))

@@ -33,7 +33,7 @@ def main():
         tmp = Path(t) / "repo"
         for d in ("scripts", "config", "data/accounts", "data/metrics", "signals"):
             shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
-        r = subprocess.run([sys.executable, "scripts/compute_risk.py", "score"], cwd=tmp, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "scripts/compute_risk.py", "score"], cwd=tmp, capture_output=True, text=True, env={**__import__("os").environ, "CSM_INJECTION_LOOKUP": "off"})      # the temp copy has no inbox, so flagged lines cannot be read there: the stored rows were validated when written
         if r.returncode: sys.exit("bootstrap_state: scoring failed\n" + (r.stdout + r.stderr)[-600:])
         (ROOT / "state").mkdir(exist_ok=True); shutil.copytree(tmp / "state/risk", ROOT / "state/risk", dirs_exist_ok=True)
     print(f"bootstrap_state: rebuilt state/risk for {day} from the stored reviewed signals")
@@ -55,4 +55,5 @@ def board(day):
     print(f"bootstrap_state: ranked the actions and built the board for {day}")
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     main()

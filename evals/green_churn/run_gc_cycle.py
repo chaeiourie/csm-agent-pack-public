@@ -122,7 +122,7 @@ def one(cycle, i, seed, keep):
                 tmp = base / f"inbox-{e.name}"; shutil.copytree(pack, tmp, ignore=shutil.ignore_patterns("earlier", "refresh-*"))
                 shutil.copy(e / "salesforce/opportunities.csv", tmp / "salesforce/opportunities.csv"); run("scripts/ingest.py", tmp, *stack, day=e.name)
         run("scripts/ingest.py", pack, *stack); run("scripts/compute_metrics.py")
-    for a in (["scripts/adoption_triggers.py"], ["scripts/compute_trends.py"], ["scripts/trend_triggers.py"], ["scripts/account_history.py"], ["scripts/compute_risk.py", "candidates", "--force"]):
+    for a in (["scripts/adoption_triggers.py", "--force"], ["scripts/compute_trends.py"], ["scripts/trend_triggers.py"], ["scripts/account_history.py"], ["scripts/compute_risk.py", "candidates", "--force"]):
         run(*a)
     def confirm(k):
         c = repo / f"signals/{k}/{today}.candidates.jsonl"

@@ -33,6 +33,10 @@ import argparse, hashlib, html.parser, json, re, sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+def count_noun(n, word):
+    """'1 file', '2 files' (this script stands alone, so it does not import common.plural)."""
+    return f"{n} {word}" + ("" if n == 1 else ("es" if word.endswith(("s", "x", "ch", "sh")) else "s"))
+
 ROOT = Path(__file__).resolve().parents[1]
 def _default_source():
     """config/adapters.json brief_page.mirror_from (relative to this repository), else this repository's own sentinel output."""
@@ -46,7 +50,7 @@ def _csm_zone():
     """The CSM's time zone from config/company.json csm.timezone (UTC when unset)."""
     try:
         from zoneinfo import ZoneInfo
-        return ZoneInfo((json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")).get("csm") or {}).get("timezone") or "UTC")
+        return ZoneInfo(((__import__("common").load_company_raw() or {}).get("csm") or {}).get("timezone") or "UTC")
     except Exception: return timezone.utc
 SGT = _csm_zone()
 MONTHS = {m: i for i, m in enumerate("january february march april may june july august september october november december".split(), 1)}
@@ -224,7 +228,7 @@ def refusal(src, week):
     """Why the built site must not be mirrored, or None: its newest week was built for another company than
     config/company.json names (the demo's, after set-up), or failed its publish check (store/week-of-<monday>.check.json)."""
     if not week: return None
-    try: company = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")).get("company")
+    try: company = (__import__("common").load_company_raw() or {}).get("company")
     except (OSError, ValueError): company = None
     try: built_for = json.loads((src / "store" / f"week-of-{week}.week.json").read_text(encoding="utf-8")).get("company")
     except (OSError, ValueError): built_for = None
@@ -259,13 +263,13 @@ def main(argv=None):
     print(f"source: {info['repository']} (built by {info['built_by']})")
     if a.check:
         probs, _ = current_report(p, OUT / MANIFEST)
-        print(f"mirror: {len(p['files'])} CSM-facing file(s) in the source's dist/; " + ("CURRENT" if not probs else f"NOT CURRENT ({len(probs)} difference(s))"))
+        print(f"mirror: {count_noun(len(p['files']), 'CSM-facing file')} in the source's dist/; " + ("CURRENT" if not probs else f"NOT CURRENT ({count_noun(len(probs), 'difference')})"))
         for x in probs[:20]: print(f"  - {x}")
         say_weeks(p); print("  --check wrote nothing")
         return 1 if probs else 0
     doc, changed = write(p, info, src)
     n_rw = sum(1 for f in p["files"] if f["mode"] == "links_rewritten")
-    print(f"mirrored {len(p['files'])} file(s) into {shown(OUT)}/: {len(p['files']) - n_rw} copied unchanged, {n_rw} with links rewritten"
+    print(f"mirrored {count_noun(len(p['files']), 'file')} into {shown(OUT)}/: {len(p['files']) - n_rw} copied unchanged, {n_rw} with links rewritten"
           + ("" if changed else " (nothing changed since the last mirror)"))
     if p["left_out"]: print(f"  not mirrored ({len(p['left_out'])}): {', '.join(p['left_out'])}")
     say_weeks(p)

@@ -369,13 +369,16 @@ def main(argv=None):
         if not files: sys.exit(f"no account record for {only} in {acc_dir}")
     else:
         for old in out_dir.glob("*.json"): old.unlink()
-    n = Counter()
+    n = Counter(); with_history = 0
     for f in files:
         t = trends_for(json.loads(f.read_text(encoding="utf-8")), cfg, now, on, root)
         (out_dir / f.name).write_text(json.dumps(t, indent=1) + "\n", encoding="utf-8")
-        n[t["direction"]] += 1
+        n[t["direction"]] += 1; with_history += t.get("history") == "on"
     order = ("worsening", "improving", "steady", "mixed", "not assessed")
-    print(f"trends for {len(files)} accounts as of {now} (history {'on' if on else 'off'}): " + ", ".join(f"{k} {n[k]}" for k in order) + f" -> {out_dir}")
+    # "history off" only when no account has a single reading; otherwise say how many accounts have readings
+    hist_note = f"history readings for {with_history} of {len(files)} accounts" if with_history else "history off"
+    print(f"trends for {len(files)} accounts as of {now} ({hist_note}): " + ", ".join(f"{k} {n[k]}" for k in order) + f" -> {out_dir}")
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     main()

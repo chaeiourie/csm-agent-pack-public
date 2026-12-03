@@ -4,6 +4,7 @@ An export spells the same value many ways ("Active", "active", " ACTIVE "). Ever
 here, so a case or a space never changes a status, a risk score or a customer-safe mark.
 """
 import re
+from common import plural as count_noun
 
 ACTIVE = ("active", "current", "employed", "enabled", "live", "in post", "yes")
 GONE = ("inactive", "left", "former", "departed", "removed", "leaver", "disabled", "deactivated", "terminated", "resigned", "bounced")
@@ -52,7 +53,7 @@ def open_known_for(aid):
 
 def open_p1_text(aid, n):
     """'2 open P1 ticket(s)' when the export says what is open; otherwise the count with the plain statement that open or closed is not available."""
-    if open_known_for(aid): return f"{n} open P1 ticket(s)"
+    if open_known_for(aid): return f"{count_noun(n, 'open P1 ticket')}"
     from common import load_json
     note = open_state_note(load_json(f"data/accounts/{aid}.json", {}) or {}) or "open or closed: not available, the ticket export has no status"
-    return f"{n} P1 ticket(s) ({note})"
+    return f"{count_noun(n, 'P1 ticket')} ({note})"

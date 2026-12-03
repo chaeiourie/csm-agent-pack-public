@@ -19,13 +19,20 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 KEY, OTHER_KEY = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
 PUB = KEY.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+PUB_FP = __import__("hashlib").sha256(KEY.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)).hexdigest()
 PRIV_PEM = KEY.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
 WED = "2026-11-18T02:30:00+00:00"          # Wednesday 10:30 in Singapore
 
 def digest_of(tool_input): return hashlib.sha256(json.dumps(tool_input, sort_keys=True).encode()).hexdigest()
-def ticket_for(tool_input, verdict="release", key=KEY, sign=True):
+SIGNED_COMP = {"legal_signoff": {"by": "Test Counsel, legal", "date": "2026-10-01"}, "countries": {"Singapore": {"service": "allow"}, "Australia": {"service": "allow"}, "Japan": {"service": "hold"}}}
+def _signoff_digest(comp, country, mtype):   # the same fingerprint as scripts/send_policy.signoff_digest (WI-16)
+    rule = ((comp or {}).get("countries") or {}).get(country) or {}
+    return hashlib.sha256(json.dumps({"signoff": (comp or {}).get("legal_signoff"), "country": country, "rule": rule.get(mtype), "type": mtype}, sort_keys=True, default=str).encode()).hexdigest()
+def ticket_for(tool_input, verdict="release", key=KEY, sign=True, country=None, comp=None):
     d = digest_of(tool_input)
-    return {"tickets": {d: {"verdict": verdict, "signature": key.sign(f"{d}:release".encode()).hex() if sign else ""}}}
+    if country is None: country = (globals().get("SCALE", {}).get(((tool_input.get("to") or [""])[0] or "").lower()) or {}).get("country") or "Singapore"
+    return {"tickets": {d: {"verdict": verdict, "signature": key.sign(f"{d}:release".encode()).hex() if sign else "",
+                            "recipient_country": country, "message_type": "service", "signoff_digest": _signoff_digest(comp or SIGNED_COMP, country, "service")}}}
 def sent(hours_ago, to="other@x.example", now=WED):
     return {"at": (datetime.fromisoformat(now) - timedelta(hours=hours_ago)).isoformat(), "capability": "email.send", "recipients": [to]}
 
@@ -43,6 +50,7 @@ def sandbox(perm_edit=None, allow=None, kill=False, tickets=None, policy_edit=No
     (tmp / "state").mkdir()
     perms = json.loads((tmp / "config/permissions.json").read_text(encoding="utf-8"))
     perms["limits"]["alert_channel_id"] = "C0ALERTS"; perms["profile"] = "test"
+    perms["limits"]["scale_send"]["gatekeeper_key_sha256"] = PUB_FP          # the pin gatekeeper_keygen.py writes (WI-15)
     if perm_edit: perm_edit(perms)
     (tmp / "config/permissions.json").write_text(json.dumps(perms), encoding="utf-8")
     pol = json.loads((tmp / "config/send_policy.json").read_text(encoding="utf-8"))
@@ -51,6 +59,9 @@ def sandbox(perm_edit=None, allow=None, kill=False, tickets=None, policy_edit=No
     if policy_edit: policy_edit(pol)
     (tmp / "config/send_policy.json").write_text(json.dumps(pol), encoding="utf-8")
     (tmp / "config/gatekeeper_public_key.pem").write_bytes(PUB)
+    _comp = json.loads((tmp / "config/compliance.json").read_text(encoding="utf-8"))      # a live copy: legal has signed (WI-16 checks it at send time)
+    _comp["legal_signoff"] = SIGNED_COMP["legal_signoff"]; _comp["countries"] = {**_comp.get("countries", {}), **json.loads(json.dumps(SIGNED_COMP["countries"]))}
+    (tmp / "config/compliance.json").write_text(json.dumps(_comp), encoding="utf-8")
     if allow: (tmp / "state/send_allowlist.json").write_text(json.dumps({"recipients": allow}), encoding="utf-8")
     if tickets: (tmp / "state/release_tickets.json").write_text(json.dumps(tickets), encoding="utf-8")
     if sends: (tmp / "state/writes.jsonl").write_text("".join(json.dumps(x) + "\n" for x in sends), encoding="utf-8")
@@ -105,6 +116,33 @@ def send(to="it@pebble.example", **kw):
 check("auto send allowed when approved, in hours, inside cadence and released with a valid signature", send()[0] == 0, send()[1])
 check("blocked: no gatekeeper release", send(tickets={"tickets": {}})[0] == 2)
 check("blocked: release is not signed", send(tickets=ticket_for(mail, sign=False))[0] == 2)
+def _pin(v):
+    def f(p): scale_auto(p); p["limits"]["scale_send"]["gatekeeper_key_sha256"] = v
+    return f
+_rc, _out = send(perm_edit=_pin("0" * 64))
+check("WI-15: blocked when config/gatekeeper_public_key.pem is not the pinned key (a session replaced the key to sign its own releases)", _rc == 2 and "not the pinned gatekeeper key" in _out, _out)
+_rc, _out = send(perm_edit=_pin(""))
+check("WI-15: blocked when no key is pinned at all", _rc == 2 and "not pinned" in _out, _out)
+# WI-16 (UAT EC Top 4): compliance is checked again at send time, from the approved list's country, and a release expires when sign-off changes
+def _comp_file(**chg):
+    c = json.loads((ROOT / "config/compliance.json").read_text(encoding="utf-8")); c["legal_signoff"] = SIGNED_COMP["legal_signoff"]
+    c["countries"] = {**c.get("countries", {}), **json.loads(json.dumps(SIGNED_COMP["countries"]))}
+    for k, v in chg.items():
+        if k == "rule": c["countries"]["Singapore"]["service"] = v
+        else: c[k] = v
+    return {"config/compliance.json": json.dumps(c)}
+_rc, _out = send(files=_comp_file(legal_signoff=None))
+check("WI-16: sign-off removed after the release: the send is blocked", _rc == 2 and "compliance at send time" in _out, _out)
+_rc, _out = send(files=_comp_file(legal_signoff="pending - not reviewed yet"))
+check("WI-16: 'pending - not reviewed yet' is not a sign-off at send time", _rc == 2 and "compliance at send time" in _out, _out)
+_rc, _out = send(files=_comp_file(legal_signoff={"by": "Someone Else, legal", "date": "2026-11-01"}))
+check("WI-16: a changed sign-off expires the release", _rc == 2 and "expired" in _out, _out)
+_rc, _out = send(files=_comp_file(rule="hold"))
+check("WI-16: the country's rule turned to hold after the release: blocked", _rc == 2 and "not 'allow'" in _out, _out)
+_rc, _out = send(tickets=ticket_for({"to": ["it@pebble.example"], "subject": "x", "body": "y"}, country="Australia"))
+check("WI-16: a release for another country than the approved list's (the review said Singapore) is blocked", _rc == 2 and "approved list says" in _out, _out)
+_rc, _out = send(allow={**SCALE, "it@pebble.example": {**SCALE["it@pebble.example"], "country": "Japan"}}, tickets=ticket_for({"to": ["it@pebble.example"], "subject": "x", "body": "y"}, country="Japan"))
+check("WI-16: the country comes from state/send_allowlist.json; a hold rule there blocks", _rc == 2, _out)
 check("blocked: release signed with some other key", send(tickets=ticket_for(mail, key=OTHER_KEY))[0] == 2)
 check("blocked: release says hold", send(tickets=ticket_for(mail, "hold"))[0] == 2)
 check("blocked: message edited after release", guard("mcp__Gmail__send_message", {**mail, "body": "changed"}, perm_edit=scale_auto, allow=SCALE, tickets=ticket_for(mail))[0] == 2)
@@ -124,7 +162,18 @@ check("blocked: Japan year-end quiet period", "quiet period" in send("it@tokyo.e
 check("blocked: Australia summer shutdown", "quiet period" in send("it@sydney.example", now="2026-12-22T23:30:00+00:00")[1])
 check("allowed: Sydney at 10:30 local on a working day", send("it@sydney.example", now="2026-11-17T23:30:00+00:00")[0] == 0, send("it@sydney.example", now="2026-11-17T23:30:00+00:00")[1])
 check("blocked: country with no calendar", "no send calendar" in send("it@nowhere.example")[1])
-check("shipped send policy and compliance list no countries (a person adds their own)", json.loads((ROOT / "config/send_policy.json").read_text(encoding="utf-8"))["countries"] == {} and not [c for c in json.loads((ROOT / "config/compliance.json").read_text(encoding="utf-8"))["countries"] if not c.startswith("_")])
+check("shipped send policy lists no countries (a person adds their own)", json.loads((ROOT / "config/send_policy.json").read_text(encoding="utf-8"))["countries"] == {})
+# WI-24 (Cherie approved 2026-12-03): the shipped compliance file carries the demo accounts' countries, so the demo's P3 reads a rule instead of
+# holding every message, yet nothing is releasable: every rule is hold, nobody has signed, and the note names the demo so set-up reports it.
+_SC = json.loads((ROOT / "config/compliance.json").read_text(encoding="utf-8"))
+_FX = json.loads((ROOT / "evals/gatekeeper/fixture_compliance.json").read_text(encoding="utf-8"))["countries"]
+_DEMO_C = {k: v for k, v in _SC["countries"].items() if not k.startswith("_")}
+check("WI-24: shipped compliance lists exactly the demo world's countries", set(_DEMO_C) == set(_FX), sorted(set(_DEMO_C) ^ set(_FX)))
+check("WI-24: every shipped country rule is hold, with laws to review", all(v.get("service") == "hold" and v.get("laws_to_review") for v in _DEMO_C.values()))
+sys.path.insert(0, str(ROOT / "scripts")); import send_policy as _SP
+check("WI-24: shipped compliance has no legal sign-off, so release.py still holds every message", _SC.get("legal_signoff") is None and not _SP.compliance_signed(_SC)[0])
+check("WI-24: the demo-countries note names the demo company, so set-up's guarded-file report points at it",
+      json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")).get("company", "\0") in _SC.get("_demo_countries", "") and "Replace them" in _SC["_demo_countries"])
 check("blocked: with the shipped country list, even a listed-looking country has no calendar", "no send calendar" in send(policy_edit=lambda p: p.update(countries={}))[1])
 check("blocked: an unverified year is reported before a missing country", "not been verified" in send("it@nowhere.example", policy_edit=lambda p: p.update(calendar_verified_for_years=[]))[1])
 check("blocked: small account written to 10 days ago (one per 28 days)", "cadence" in send(sends=[sent(240, "it@pebble.example")])[1])
@@ -162,7 +211,10 @@ def release(review, signoff=True, key=True, graduated=True, verdict="release"):
     tmp = sandbox(perm_edit=lambda p: p["limits"]["scale_send"].update(audit_hold_rate=0))
     comp = json.loads((tmp / "config/compliance.json").read_text(encoding="utf-8"))
     comp["countries"] = {**{c: dict(r) for c, r in FIXTURE_COMPLIANCE.items()}, **comp.get("countries", {})}
-    if signoff: comp["legal_signoff"] = {"by": "test"}; comp["countries"]["Singapore"]["service"] = "allow"
+    if signoff: comp["legal_signoff"] = dict(SIGNED_COMP["legal_signoff"]); comp["countries"]["Singapore"]["service"] = "allow"
+    else: comp["legal_signoff"] = None
+    comp["countries"]["Japan"] = {"service": "hold"}
+    (tmp / "state/send_allowlist.json").write_text(json.dumps({"recipients": {**SCALE, "it@pebble.example": {**SCALE["it@pebble.example"], "country": review.get("recipient_country") if review.get("recipient_country") in ("Japan",) else "Singapore"}}}), encoding="utf-8")
     (tmp / "config/compliance.json").write_text(json.dumps(comp), encoding="utf-8")
     if graduated: (tmp / "state/graduated_classes.json").write_text(json.dumps({"classes": {"token-renewal/v1/en": {}}}), encoding="utf-8")
     (tmp / "req.json").write_text(json.dumps(mail), encoding="utf-8"); (tmp / "rev.json").write_text(json.dumps(review), encoding="utf-8")

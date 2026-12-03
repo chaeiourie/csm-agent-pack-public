@@ -48,11 +48,6 @@
    "reason": "Header 'Buying Route' with values direct, distributor, partner_led, exactly the channel model values."
   },
   {
-   "id": "c8ac905f5",
-   "decision": "extra",
-   "reason": "Green, Yellow and Red labels, not a score. The health score field is not open, and a label should not be read as a score."
-  },
-  {
    "id": "cf0e55c81",
    "decision": "map",
    "field": "account.segment",

@@ -10,6 +10,10 @@ writes nothing; it never fakes a preview.
 import shutil, subprocess, sys, tempfile
 from pathlib import Path
 
+def count_noun(n, word):
+    """'1 file', '2 files' (this script stands alone, so it does not import common.plural)."""
+    return f"{n} {word}" + ("" if n == 1 else ("es" if word.endswith(("s", "x", "ch", "sh")) else "s"))
+
 def main(argv):
     dpi = "70"
     if "--dpi" in argv:
@@ -30,7 +34,8 @@ def main(argv):
     for p in sorted(out.glob(deck.stem + "-*.png")):   # pdftoppm pads the number for long decks (-01); keep -1 style
         n = p.stem.rsplit("-", 1)[1]
         if n.startswith("0") and n.lstrip("0"): p.rename(p.with_name(f"{deck.stem}-{n.lstrip('0')}.png"))
-    print(f"wrote {out / (deck.stem + '.pdf')} and {len(list(out.glob(deck.stem + '-*.png')))} PNG(s)")
+    print(f"wrote {out / (deck.stem + '.pdf')} and {count_noun(len(list(out.glob(deck.stem + '-*.png'))), 'PNG')}")
 
 if __name__ == "__main__":
+    if {"-h", "--help"} & set(sys.argv[1:]): print((__doc__ or "").strip()); sys.exit(0)      # usage, before anything is read or written
     main(sys.argv[1:])

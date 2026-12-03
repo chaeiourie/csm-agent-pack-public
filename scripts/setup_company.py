@@ -2,6 +2,8 @@
 """Make the company pack describe your company: product names, add-ons, bundles, competitors, ticket categories, the CSM.
 
 Usage: python3 scripts/setup_company.py <answers.json> [--check]
+       <answers.json> is the small format below or the interview's own state/setup/answers.json (so one company interview can be
+       reused for a team: docs/TEAM_ROLLOUT.md). The profile is set to "own" unless the file names another one.
        (example: config/company_answers.example.json, an invented company)
 Reads a small answers file and replaces only the vocabulary sections of config/company.json: company, csm name and
 time zone, core_product, products, competitors, ticket categories, the product and category of the two ticket-pattern
@@ -24,7 +26,8 @@ commands, scripts) for a person to review. With --check it reports and writes no
 import copy, json, re, shutil, sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from common import ROOT, kw_regex, tickets_of
+from common import ROOT, kw_regex, tickets_of, load_company_raw, update_company, COMPANY_OVERLAY_REL
+from common import plural as count_noun
 import cluster_tickets
 
 CFG = ROOT / "config/company.json"
@@ -107,7 +110,7 @@ def validate(ans, old):
             if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= top): errs.append(f"answers: usage.{k} must be a whole number from 1 to {top}")
     if ans.get("telemetry_cadence") not in (None, "", "daily", "weekly", "monthly"): errs.append("answers: telemetry_cadence must be daily, weekly or monthly")
     seg = ans.get("segment")
-    if seg is not None and seg.get("rule") not in ("top_n", "column", "list"): errs.append("answers: segment.rule must be top_n, column or list")
+    if seg is not None and seg.get("rule") not in ("top_n", "column", "list", "arr_min"): errs.append("answers: segment.rule must be top_n, arr_min, column or list")
     qp = ans.get("quiet_periods")
     if qp is not None:
         for x in qp:
@@ -119,7 +122,7 @@ def validate(ans, old):
     for k, v in (ans.get("threshold_changes") or {}).items():
         mt = re.fullmatch(r"expansion\.(E-\d+)\.min_tickets_90d", k)
         if mt:      # the ticket count of an add-on pitch: any trigger this company has, so it is checked against the add-ons given, not the config being replaced
-            if mt.group(1) not in TICKET_TRIGGER_IDS[:n_cat]: errs.append(f"answers: threshold_changes names '{k}', but you have {n_cat} add-on(s) with a ticket category")
+            if mt.group(1) not in TICKET_TRIGGER_IDS[:n_cat]: errs.append(f"answers: threshold_changes names '{k}', but you have {count_noun(n_cat, 'add-on')} with a ticket category")
             elif isinstance(v, bool) or not isinstance(v, int) or v < 1: errs.append(f"answers: threshold_changes '{k}' needs a whole number above zero")
             continue
         cur = old
@@ -211,10 +214,11 @@ def build(ans, old):
     if "expiring_dependencies" in ans: new["adoption"]["expiring_dependencies"] = [dict(d) for d in ans["expiring_dependencies"]]
     if "speaker_marker" in ans: new["risk"]["employee_speaker_markers"] = [ans["speaker_marker"]] if ans["speaker_marker"] else []      # "none" stays none: no tag is invented
     if ans.get("segment"):
-        seg = ans["segment"]; s2 = {k: v for k, v in new["segment"].items() if k not in ("rule", "column", "white_glove_values", "white_glove_accounts")}
+        seg = ans["segment"]; s2 = {k: v for k, v in new["segment"].items() if k not in ("rule", "column", "white_glove_values", "white_glove_accounts", "white_glove_min_arr")}
         s2["rule"] = seg["rule"]
         if seg["rule"] == "column": s2.update({"column": seg["column"], "white_glove_values": list(seg["white_glove_values"])})
         if seg["rule"] == "list": s2["white_glove_accounts"] = list(seg["accounts"])
+        if seg["rule"] == "arr_min": s2["white_glove_min_arr"] = seg["min"]
         new["segment"] = s2
     if "bundling_suites" in ans:   # the demo's suite names go; the generic phrases stay
         demo_words = {c["name"].split()[0].lower() for c in old.get("competitors") or []}
@@ -381,7 +385,7 @@ def company_contract(new, old, root=None):
         if d_["field"] not in gs:
             gs[d_["field"]] = {"need": "useful", "sparse_ok": False, "aliases": [x for x in dict.fromkeys([d_.get("column"), *(d_.get("aliases") or [])]) if x],
                                "note": "An expiry date configured in adoption.expiring_dependencies."}
-    if gone or deps: done.append(f"expiring items: {len(gone)} demo field(s) removed, {len(deps)} of yours written")
+    if gone or deps: done.append(f"expiring items: {count_noun(len(gone), 'demo field')} removed, {len(deps)} of yours written")
     uc = []
     for u in c.get("use_cases") or []:
         if u.get("id") in ("A-14", "A-15", "A-16"):
@@ -400,16 +404,26 @@ def company_contract(new, old, root=None):
             if len(kept) != len(al): n_al += len(al) - len(kept); fld["aliases"] = kept
     pv = gs.get("product_version")
     if pv is not None: pv["aliases"] = list(dict.fromkeys((pv.get("aliases") or []) + ["Product_Version__gc", "Product Version", "Version"]))
-    if n_al: done.append(f"{n_al} alias(es) that carried a demo product name removed")
+    if n_al: done.append(f"{n_al} {'alias' if n_al == 1 else 'aliases'} that carried a demo product name removed")
     p.write_text(json.dumps(c, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return done
+
+def from_interview(d):
+    """The answers file in the set-up interview's own format (state/setup/answers.json: {"answers": {id: {"value": ...}}}) turned into the
+    shape this script reads, by the same function /setup's apply uses. STOP with the question still open when an answer is missing."""
+    import setup_interview as si
+    try: return si.setup_company_answers(si.values(d))
+    except KeyError as e:
+        sys.exit(f"STOP: nothing written. The interview answers are not complete: the question '{e.args[0]}' has no answer (python3 scripts/setup_interview.py next).")
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if not args: sys.exit("usage: setup_company.py <answers.json> [--check]")
     check = "--check" in sys.argv
     ap = Path(args[0]) if Path(args[0]).is_absolute() else ROOT / args[0]
-    ans, old = json.loads(ap.read_text(encoding="utf-8")), json.loads(CFG.read_text(encoding="utf-8"))
+    ans, old = json.loads(ap.read_text(encoding="utf-8")), load_company_raw()
+    if isinstance(ans.get("answers"), dict) and "company" not in ans: ans = from_interview(ans)      # the interview's own answers.json
+    ans.setdefault("profile", "own")      # an answers file is a real company's: the profile is set, so the demo's pinned date and generators step aside
     errs = validate(ans, old)
     if errs: sys.exit("STOP: nothing written.\n" + "\n".join(f"  - {e}" for e in errs))
     new, gone = build(ans, old)
@@ -417,7 +431,7 @@ def main():
     if moved: sys.exit(f"STOP: nothing written. A threshold would change, which this script never does: {moved}")
     changed = [k for k in new if new[k] != old.get(k)] + [f"{s}.{k}" for s in ("expansion", "risk", "adoption") for k in new[s] if new[s][k] != old[s].get(k)]
     print(f"{'CHECK (nothing written)' if check else 'WRITE'}: {old['company']} -> {ans['company']}; core {old['core_product']} -> {ans['core_product']}; "
-          f"add-ons {', '.join(new['products']['addons'])}; {len(new['competitors'])} competitor(s); {len(new['ticket_categories'])} ticket categories")
+          f"add-ons {', '.join(new['products']['addons'])}; {count_noun(len(new['competitors']), 'competitor')}; {len(new['ticket_categories'])} ticket categories")
     print(f"sections replaced: {', '.join(c for c in changed if c not in ('expansion', 'risk', 'adoption'))}")
     trig = ticket_triggers(new["expansion"])
     print("; ".join(f"{t} -> {r['product']} on {r['category']} tickets (play {r['play']})" for t, r in trig) if trig else "no add-on expansion trigger (no add-on answers a ticket category)")
@@ -425,20 +439,23 @@ def main():
     if len([a for a in ans["addons"] if not a.get("ticket_category")]):
         print("note: an add-on with no ticket category has no ticket-pattern trigger; it is listed as an add-on only")
     files, plays = still_naming(gone, new, old)
-    print(f"\nStill naming the old company or products ({', '.join(gone) or 'none'}): {len(files)} file(s) for a person to review")
-    for rel, lines in files: print(f"  {rel}: {len(lines)} line(s), first at {', '.join(map(str, lines[:5]))}")
+    print(f"\nStill naming the old company or products ({', '.join(gone) or 'none'}): {count_noun(len(files), 'file')} for a person to review")
+    for rel, lines in files: print(f"  {rel}: {count_noun(len(lines), 'line')}, first at {', '.join(map(str, lines[:5]))}")
     if plays: print(f"Play ids named after old products (kept: playbooks/<id>.md and the ranking are keyed by them): {', '.join(plays)}")
     if check: return
     created, removed, unused = write_playbooks(new, old, ans=ans)
-    CFG.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"\nwrote {CFG.relative_to(ROOT)}. The previous version is in git history.")
+    had_overlay = (ROOT / COMPANY_OVERLAY_REL).is_file()
+    update_company(lambda c: new, ROOT)      # the overlay when set-up wrote one (config/company.json stays as shipped), else config/company.json as before
+    print(f"\nwrote {COMPANY_OVERLAY_REL if had_overlay else CFG.relative_to(ROOT)}." + ("" if had_overlay else " The previous version is in git history."))
     if created: print(f"created playbooks: {', '.join(created)} (from playbooks/_templates; read and adjust them)")
     if removed: print(f"removed the shipped demo playbooks nothing names now: {', '.join(removed)} (in git history)")
     if unused: print(f"playbooks nothing names any more, left in place: {', '.join(unused)}")
     if new.get("profile") not in (None, "dummy"):
-        print(f"config/resources.json: {blank_resource_links()} demo link(s) blanked; add your own links there")
+        import setup_interview
+        print(setup_interview.set_permissions_profile(new["profile"], ROOT))      # WI-15: the permissions profile follows, so the scribe's guard gate applies
+        print(f"config/resources.json: {count_noun(blank_resource_links(), 'demo link')} blanked; add your own links there")
         n_res, n_drop = company_resources(new, old)
-        if n_res: print(f"config/resources.json: {n_drop} demo entr(ies) replaced by {n_res} for your own features, expiring items and add-ons (no link yet)")
+        if n_res: print(f"config/resources.json: {count_noun(n_drop, 'demo entry')} replaced by {n_res} for your own features, expiring items and add-ons (no link yet)")
         for line in company_contract(new, old): print(f"config/data_contract.json: {line}")
 
 if __name__ == "__main__":

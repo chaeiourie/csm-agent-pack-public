@@ -10,6 +10,7 @@ import json, sys
 from datetime import timedelta
 from pathlib import Path
 from common import ROOT, company, today, parse_date, num, expiring_deps, vocab, telemetry_max_age, usage_settings, cadence_of, quiet_periods, in_quiet
+from common import plural as count_noun
 
 def arg(flag, default):
     return ROOT / (sys.argv[sys.argv.index(flag) + 1] if flag in sys.argv else default)
@@ -106,6 +107,24 @@ def usage_metrics(a, cfg, now, export_end, m, na):
         m["usage_change_pct_30d"] = None; m["usage_window"] = f"no reading since {m['usage_dark_since']} ({m['usage_dark_days']} days before the export's latest date, {end.isoformat()})"
         na["usage_change_pct_30d"] = f"not compared: no reading since {m['usage_dark_since']}; usage stopped or this account's feed broke"
 
+RENEWAL_MATCH_DAYS = 31      # WI-04: a date on record within a month of the end of the term (or of an anniversary) is that date
+
+def add_months(d, n):
+    """The same day n months later (the month's last day when it has no such day)."""
+    import calendar
+    y, mo = divmod(d.month - 1 + n, 12); y += d.year; mo += 1
+    return d.replace(year=y, month=mo, day=min(d.day, calendar.monthrange(y, mo)[1]))
+
+def renewal_opportunity(a):
+    """The close date of the account's open Renewal opportunity (the latest one), or None."""
+    out = []
+    for o in a.get("opportunities") or []:
+        if "renew" not in str(o.get("type") or "").lower(): continue
+        if str(o.get("stage") or "").lower().startswith("closed"): continue
+        d = parse_date(o.get("close_date"))
+        if d: out.append(d)
+    return max(out) if out else None
+
 def metrics_for(a, cfg, now, export_end=None, seat_end=None):
     ad, m, na = cfg["adoption"], {"account_id": a["account_id"], "as_of": now.isoformat()}, {}
     max_age, age_basis = max_age_for(cfg)
@@ -116,16 +135,45 @@ def metrics_for(a, cfg, now, export_end=None, seat_end=None):
     if not start: na["days_since_contract_start"] = "no contract start date and no telemetry to estimate it from"
     ren = parse_date((a.get("renewal") or {}).get("date"))
     m["days_to_renewal"] = (ren - now).days if ren else None
-    # Multi-year deals: the date on record may be an anniversary, not the end of the term.
-    term, year = (a.get("renewal") or {}).get("term_months"), (a.get("renewal") or {}).get("contract_year")
+    # Multi-year deals: the date on record may be an anniversary, not the end of the term (WI-04). The kind is worked out from dates, never
+    # from the contract year alone, and is never relabelled silently: renewal_kind and renewal_note say what was found and what to confirm.
+    rn = a.get("renewal") or {}
+    term, year = rn.get("term_months"), rn.get("contract_year")
     m["term_months"] = term
+    opp = renewal_opportunity(a)
+    m["renewal_opportunity_close"] = opp.isoformat() if opp else None
+    near = lambda x, y: x is not None and y is not None and abs((x - y).days) <= RENEWAL_MATCH_DAYS
+    m["term_end"], m["next_anniversary"], m["days_to_next_anniversary"], m["renewal_note"] = None, None, None, None
     if term and term > 12:
+        term_end = add_months(start, int(term)) if start else None
+        anns = [add_months(start, 12 * k) for k in range(1, -(-int(term) // 12))] if start else []
+        if term_end: m["term_end"], m["term_end_source"] = term_end.isoformat(), "derived: contract start + term"
         if year is None and start: year, m["contract_year_source"] = (now - start).days // 365 + 1, "derived: contract start and term"
         m["contract_year"] = year
-        m["is_final_term_year"] = None if year is None else year >= term / 12
-        if m["is_final_term_year"] is None: na["is_final_term_year"] = "multi-year term but no contract year or start date; treat the date on record as a real renewal and confirm the term"
+        nxt = next((x for x in anns if x > now), None)
+        if nxt and not near(nxt, ren): m["next_anniversary"], m["days_to_next_anniversary"] = nxt.isoformat(), (nxt - now).days
+        if ren and opp and near(opp, ren):
+            kind = "renewal"
+            if term_end and not near(term_end, ren):
+                m["renewal_note"] = (f"the date on record ({ren.isoformat()}) is not contract start + term ({term_end.isoformat()}), but an open Renewal opportunity closes on it, "
+                                     "so it is treated as the renewal: confirm the term with the AE")
+        elif ren and near(term_end, ren): kind = "renewal"
+        elif ren and any(near(x, ren) for x in anns):
+            kind = "anniversary"
+            m["renewal_note"] = (f"the date on record ({ren.isoformat()}) is a contract anniversary: contract start + term gives the end of the term as {term_end.isoformat()}, "
+                                 "and no open Renewal opportunity closes on the date on record: confirm with the AE")
+        else:
+            kind = "unsure"
+            m["renewal_note"] = ("the date on record " + (f"({ren.isoformat()}) " if ren else "") +
+                                 (f"matches neither the end of the term ({term_end.isoformat()}) nor a contract anniversary" if term_end else "cannot be checked: multi-year term but no contract start date") +
+                                 ": renewal or anniversary, confirm with the AE")
+            na["is_final_term_year"] = "multi-year term and the date on record cannot be placed as the end of the term or an anniversary; treated as a renewal until the AE confirms"
+        m["renewal_kind"] = kind
+        m["is_final_term_year"] = {"renewal": True, "anniversary": False, "unsure": None}[kind]
     else:
-        m["contract_year"], m["is_final_term_year"] = year, True
+        m["contract_year"], m["is_final_term_year"], m["renewal_kind"] = year, True, "renewal"
+        if ren and opp and not near(opp, ren):
+            m["renewal_note"] = f"the open Renewal opportunity closes {opp.isoformat()}, not on the date on record ({ren.isoformat()}): confirm the date with the AE"
         if not term: na["term_months"] = "contract term not in the export; the date on record is treated as a real renewal"
 
     # --- seats
@@ -235,6 +283,16 @@ def metrics_for(a, cfg, now, export_end=None, seat_end=None):
     else:
         na["gainsight"] = "no Gainsight export"
 
+    # Two sources, two last-contact dates (Gainsight's last touch, a contact's last_activity in Salesforce): when the contact record is newer,
+    # use the newer date and say so, so a silence is never counted from the older source alone (WI-18, Granite Fern).
+    if m.get("days_since_last_touch") is not None and not m.get("last_touch_source"):
+        gt = parse_date((a.get("gainsight") or {}).get("last_touch"))
+        newer = [d for d in (parse_date(c.get("last_activity")) for c in a.get("contacts") or []) if d and gt and gt < d <= now]
+        if newer:
+            d = max(newer); m["days_since_last_touch"] = (now - d).days
+            m["last_touch_source"] = f"derived: newest contacts.last_activity ({d.isoformat()}), newer than Gainsight's last touch {gt.isoformat()}"
+            m["last_touch_gainsight"] = gt.isoformat()
+
     # R-05 fallback the capability profile promises: with no CS-platform last touch, the newest contact last_activity, then the newest timeline date (labelled)
     if m.get("days_since_last_touch") is None:
         cands = [(d, "contacts.last_activity") for d in (parse_date(c.get("last_activity")) for c in a.get("contacts") or []) if d] + \
@@ -254,9 +312,41 @@ def metrics_for(a, cfg, now, export_end=None, seat_end=None):
     m["not_available"] = na
     return m
 
+def renewal_check(out, names):
+    """WI-04 data check: every renewal date that needs the AE's confirmation (an anniversary, an unplaceable date, or a term conflict). Lines."""
+    rows = []
+    for f in sorted(out.glob("*.json")):
+        m = json.loads(f.read_text(encoding="utf-8"))
+        if m.get("renewal_note"): rows.append(f"  {names.get(f.stem, f.stem)}: {m.get('renewal_kind')}: {m['renewal_note']}")
+    return ([f"renewal date check: {count_noun(len(rows), 'account')} to confirm with the AE"] + rows) if rows else ["renewal date check: every renewal date on record fits the contract dates"]
+
+def cta_contradictions(a, m, cfg):
+    """WI-50: open CTAs in the CS platform whose reason says low adoption while this account's own measured adoption is at or above the line
+    (adoption.active_min_pct for the active share, adoption.day90_min_pct for the live share). Each is a data-check line, never a signal:
+    {account_id, account_name, cta, reason, observed, text}."""
+    ad = cfg.get("adoption") or {}; lo_act, lo_live = ad.get("active_min_pct"), ad.get("day90_min_pct")
+    act, live = m.get("active_30d_pct"), m.get("activation_pct")
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    out = []
+    for c in a.get("open_ctas") or []:
+        reason = str(c.get("reason") or "").lower()
+        if "adoption" not in reason or not any(w in reason for w in ("low", "poor", "drop", "declin")): continue
+        if num(act) and num(lo_act): fine = act >= lo_act
+        elif num(live) and num(lo_live): fine = live >= lo_live
+        else: continue
+        if not fine: continue
+        seen = f"active share {act}%" if num(act) and num(lo_act) else f"live share {live}%"
+        out.append({"account_id": a["account_id"], "account_name": a.get("name"), "cta": c.get("name"), "reason": c.get("reason"), "observed": seen,
+                    "text": f"{a.get('name')}: the CS platform's open CTA \"{c.get('name')}\" gives the reason \"{c.get('reason')}\", but the measured {seen} is not low. Check which is right: the CTA rule or the export."})
+    return out
+
 def main():
     acc_dir, out = arg("--accounts", "data/accounts"), arg("--out", "data/metrics")
+    if "--renewal-check" in sys.argv:      # read-only: the stored metrics, nothing recomputed
+        names = {f.stem: (json.loads(f.read_text(encoding="utf-8")).get("name") or f.stem) for f in acc_dir.glob("*.json")}
+        print("\n".join(renewal_check(out, names))); return
     cfg, now = company(), today()
+    import common; common.stop_if_nothing_ingested(acc_dir)      # nothing ingested: stop, never write clean zeros
     out.mkdir(parents=True, exist_ok=True)
     for old in out.glob("*.json"): old.unlink()
     files = sorted(acc_dir.glob("*.json"))
@@ -267,10 +357,23 @@ def main():
     export_end = max((d for d in ends if d <= now), default=None)      # the usage export's latest date: every account's window ends there
     sends = [parse_date(h["date"]) for a in recs.values() for h in ((a.get("telemetry") or {}).get("history") or []) if (h.get("licensed") or h.get("activated")) and parse_date(h.get("date"))]
     seat_end = max((d for d in sends if d <= now), default=None)      # the newest seat or device reading in the export: an account whose own readings stopped well before it went quiet
-    for f in files:
+    import progress
+    for f in progress.track(files, "compute metrics"):
         m = metrics_for(recs[f], cfg, now, export_end, seat_end)
         (out / f.name).write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
-    print(f"metrics for {len(files)} accounts as of {now} -> {out}")
+    mism = [x for f in files for x in cta_contradictions(recs[f], json.loads((out / f.name).read_text(encoding="utf-8")), cfg)]
+    dcp = ROOT / "state/data_checks.json"
+    if out == ROOT / "data/metrics" and dcp.is_file():
+        try: dc = json.loads(dcp.read_text(encoding="utf-8"))
+        except ValueError: dc = {}
+        if isinstance(dc, dict) and dc.get("date") == now.isoformat():
+            dc["checks"] = [c for c in dc.get("checks") or [] if c.get("kind") != "cta_contradicts_metrics"] + [{"kind": "cta_contradicts_metrics", "text": x["text"], "fix_in": "CS platform"} for x in mism]
+            dcp.write_text(json.dumps(dc, indent=1) + "\n", encoding="utf-8")
+    print(f"metrics for {len(files)} accounts as of {now} -> {out}")   # first stdout line: callers read it
+    for x in mism: print(f"data check: {x['text']}")
+    lines = renewal_check(out, {f.stem: recs[f].get("name") or f.stem for f in files})
+    if len(lines) > 1: print("\n".join(lines))      # WI-04: listed on every run, never relabelled silently
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     main()

@@ -1,5 +1,5 @@
 ---
-description: First look at a newly added account - run ingest and list the gaps in its record for the CSM to fill. On demand.
+description: (advanced) First look at a new account. Same as /prep <account> onboard.
 argument-hint: <account id>
 ---
 Account: $ARGUMENTS
@@ -10,3 +10,4 @@ Account: $ARGUMENTS
 4. Read data/accounts/<id>.json and data/metrics/<id>.json. List every gap: null sections, values whose *_source says assumed, estimated, derived or minimum, no champion or executive sponsor among contacts, no country, channel "unknown", no success plan, no seasonality note, empty csm_notes.
 5. Say which use cases cannot run for this account because of those gaps (state/capabilities.md and the not_available block in the metrics file).
 6. Remind the CSM: confirm the segment before anything else. An account wrongly treated as scale could become eligible for automatic email.
+7. Offer the onboarding plan: `/prep <account> onboard plan` (.claude/commands/onboarding-plan.md) records milestones, owners, dates, success criteria and the time-to-value target.

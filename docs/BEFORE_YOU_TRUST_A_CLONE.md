@@ -8,7 +8,7 @@ When you accept Claude Code's trust prompt, the folder's **hooks** start running
 
 ## The five-minute check
 
-1. Run `python3 scripts/clone_check.py`. It is read-only and opens no network connection. It lists every hook, permission, connector, dependency source and workflow that is not one the pack ships, in plain words.
+1. Run `python3 scripts/clone_check.py`. It is read-only and opens no network connection. It lists every hook, permission, connector, dependency source and workflow that is not one the pack ships, in plain words. It also reads `config/permissions.json` (a Never-rule capability switched on, a send gate off, a read_allowlist pattern that is not anchored on a read verb) and compares the hook and settings files with the hashes pinned in `config/guard_manifest.json`. A fork can change its own checker first, so the stronger form is to run the check from a copy you already trust: `python3 scripts/clone_check.py --target <the new folder>`.
    - "Nothing unexpected" means the places a fork would change look like the original's. It does **not** prove the rest of the code is harmless.
    - Anything else listed: if you did not add it yourself, do not accept the trust prompt for this folder.
 2. **Installing it as a plugin instead of cloning?** Adding a marketplace only downloads it; installing switches its hooks on. Run `python3 scripts/clone_check.py` from the downloaded folder (Claude Code keeps it under `~/.claude/plugins/marketplaces/`) before you install. After `/csm-agent-pack:init`, the folder it makes is checked the same way as a clone. See [INSTALL.md](INSTALL.md).

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Held-draft help, the filing gates, per-account confirmed recipients (P8) and the "derived" label on the green-churn ARR share.
 Run: python3 tests/test_held_help_p8.py   (after ingest: the digest needs state/capabilities.json)"""
-import builtins, io, json, subprocess, sys, tempfile
+import builtins, io, json, os, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -67,24 +67,34 @@ buf = io.StringIO(); so = sys.stdout; sys.stdout = buf
 try: CR.cmd_propose(None)
 finally: sys.stdout = so
 check("propose with no contact data anywhere proposes nothing and says so", "nothing is proposed" in buf.getvalue())
-# confirm: refuses without a terminal; with one, needs the number typed again and writes only that account
-r = subprocess.run([sys.executable, str(ROOT / "scripts/confirm_recipients.py"), "confirm", "A1"], stdin=subprocess.DEVNULL, capture_output=True, text=True)
-check("confirm refuses without an interactive terminal", r.returncode != 0 and "REFUSED" in (r.stdout + r.stderr))
+# confirm: without the person's one-time code nothing is confirmed; with it, writes that account's list only (WI-15: a terminal check was faked by script -qec)
+import person_gate as PG
+os.environ["CSM_PERSON_DIR"] = tempfile.mkdtemp()
+SHOWN = []; PG.DELIVER = SHOWN.append          # in-process: what the person's own terminal would show
 CR.accounts = lambda: accs
 tmp = Path(tempfile.mkdtemp()); CR.FINAL = tmp / "c.json"; CR.PROPOSED = tmp / "p.json"
 PROP = {"accounts": {"A1": {"recipients": {"a@ok.com": {"name": "Ann"}}}}}
 CR.load_json = lambda p, d=None: PROP if p == "state/confirmed_recipients.proposed.json" else ({"accounts": json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"]} if p == "state/confirmed_recipients.json" and CR.FINAL.exists() else CONF.get(p, d))
 class TTY(io.StringIO):
     def isatty(self): return True
-oi, osi, oso = builtins.input, sys.stdin, sys.stdout
+osi, oso, ose = sys.stdin, sys.stdout, sys.stderr
 try:
-    sys.stdin = TTY(); sys.stdout = TTY(); builtins.input = lambda prompt="": "2"
-    try: CR.cmd_confirm("A1"); wrong = False
+    sys.stdin = TTY(); sys.stdout = TTY(); sys.stderr = io.StringIO()
+    try: CR.cmd_confirm("A1"); no_code = False
+    except SystemExit: no_code = True
+    issued = sys.stderr.getvalue()
+    wrote_no_code = CR.FINAL.exists()
+    try: CR.cmd_confirm("A1", "WRONG-CODE"); wrong = False
     except SystemExit: wrong = True
-    wrote_wrong = CR.FINAL.exists(); builtins.input = lambda prompt="": "1"; CR.cmd_confirm("A1")
+    wrote_wrong = CR.FINAL.exists()
+    code = __import__("re").findall(r"\b[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}\b", SHOWN[-1])[-1]
+    CR.cmd_confirm("A1", code)
 finally:
-    builtins.input, sys.stdin, sys.stdout = oi, osi, oso
-check("confirm: a wrong number confirms nothing; the right one writes that account's list only", wrong and not wrote_wrong and list(json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"]) == ["A1"] and list(json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"]["A1"]["recipients"]) == ["a@ok.com"])
+    sys.stdin, sys.stdout, sys.stderr = osi, oso, ose
+check("confirm with no code confirms nothing; the code goes to the person's own terminal, not into the output", no_code and not wrote_no_code and "REFUSED" in issued and "own terminal" in issued and SHOWN and SHOWN[-1].split()[-1] not in issued, issued)
+check("confirm: a wrong code confirms nothing; the right one writes that account's list only",
+      wrong and not wrote_wrong and list(json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"]) == ["A1"] and list(json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"]["A1"]["recipients"]) == ["a@ok.com"])
+check("the code is used up once it is accepted", not (PG.person_dir() / PG.CODE_FILE).exists())
 CR.cmd_revoke("A1"); check("revoke removes the list and P8 holds again", json.loads(CR.FINAL.read_text(encoding="utf-8"))["accounts"] == {})
 
 # ---- state/confirmed_recipients.json is protected from agents (settings.json and the hook)

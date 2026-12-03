@@ -16,9 +16,11 @@ holds the signing key. Writes <request>.review.json. Do not argue with the resul
 import json, subprocess, sys
 from pathlib import Path
 from common import ROOT
+from common import plural as count_noun
 import send_checks
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     if len(sys.argv) != 3: sys.exit("usage: write_review.py <send_request.json> '<judgement JSON>'")
     p = Path(sys.argv[1]).resolve()
     try: j = json.loads(sys.argv[2])
@@ -38,10 +40,13 @@ if __name__ == "__main__":
     review = {"request": r["request"], "account_id": r["account_id"], "class_key": r["class_key"], "play": r["play"], "message_type": r["message_type"],
               "recipient_country": r["recipient_country"], "checks": checks, "flags": flags + rejects, "verdict": verdict,
               "reasons": rejects or flags or ["clean"], "request_sha256": r["request_sha256"]}
+    try:      # WI-14: the gatekeeper's pinned model, recorded by script from config/models.json
+        import models; review["model"] = models.role_model("send-gatekeeper") or "not available"
+    except ImportError: review["model"] = "not available"
     out = Path(str(p).replace(".send_request.json", ".review.json")); out.write_text(json.dumps(review, indent=1) + "\n", encoding="utf-8")
     rel = subprocess.run([sys.executable, str(ROOT / "scripts/release.py"), str(p), verdict, str(out)], capture_output=True, text=True, cwd=ROOT)
     final = rel.stdout.strip() or rel.stderr.strip()
     review["recorded_as"] = final; out.write_text(json.dumps(review, indent=1) + "\n", encoding="utf-8")
-    print(f"gatekeeper verdict: {verdict}" + (f" ({len(flags + rejects)} flag(s))" if flags or rejects else " (clean)"))
+    print(f"gatekeeper verdict: {verdict}" + (f" ({count_noun(len(flags + rejects), 'flag')})" if flags or rejects else " (clean)"))
     for f in flags + rejects: print(f"  - {f}")
     print(f"recorded by release.py as: {final}")

@@ -1,19 +1,164 @@
 """Shared helpers: paths, config, dates, the capability profile."""
 import json, os, re, sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def _help_before_anything():
+    """A script run directly with -h/--help prints its own docstring and exits 0 before it reads, writes or moves anything. Runs when common is
+    imported, which every writing script does first. A script that uses argparse is left to print its own help."""
+    if not ({"-h", "--help"} & set(sys.argv[1:])): return
+    m = sys.modules.get("__main__"); f = getattr(m, "__file__", None)
+    try:
+        if not f or Path(f).resolve().parent != Path(__file__).resolve().parent: return
+        src = Path(f).read_text(encoding="utf-8")
+    except OSError: return
+    if "argparse" in src: return
+    print((getattr(m, "__doc__", None) or f"{Path(f).name}: no usage text.").strip()); sys.exit(0)
+_help_before_anything()
+
+COMPANY_REL = "config/company.json"
+COMPANY_OVERLAY_REL = "config/company.local.json"      # the CSM's company settings, written by set-up (apply); git-ignored, so a pull never conflicts
+
+def deep_merge(base, over):
+    """base with over laid on top: dicts merge key by key, anything else (lists, numbers, text) in over replaces. Neither argument is changed."""
+    if not (isinstance(base, dict) and isinstance(over, dict)): return json.loads(json.dumps(over))
+    out = json.loads(json.dumps(base))
+    for k, v in over.items(): out[k] = deep_merge(out[k], v) if k in out else json.loads(json.dumps(v))
+    return out
+
+def load_company_raw(root=None):
+    """config/company.json (as shipped) with config/company.local.json laid over it, or None when the shipped file is missing.
+    No profile, run-profile or personal layer (company() adds those). An overlay that cannot be read stops the run, never falls back silently."""
+    root = Path(root) if root else ROOT
+    p, o = root / COMPANY_REL, root / COMPANY_OVERLAY_REL
+    cfg = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+    if not o.is_file(): return cfg
+    try: over = json.loads(o.read_text(encoding="utf-8"))
+    except ValueError as e: sys.exit(f"STOP: {COMPANY_OVERLAY_REL} is not valid JSON ({e}). Nothing was run. Fix it, or move it aside to fall back to the shipped {COMPANY_REL}.")
+    if not isinstance(over, dict): sys.exit(f"STOP: {COMPANY_OVERLAY_REL} must hold a JSON object. Nothing was run.")
+    return apply_overlay(cfg or {}, over)
+
+def apply_overlay(base, over):
+    """base with the overlay laid over it: deep_merge, then the paths the overlay lists under "_unset" (each a list of keys) are removed.
+    The "_unset" key itself never reaches the result."""
+    over = dict(over); unset = over.pop("_unset", None) or []
+    out = deep_merge(base, over)
+    for path in unset:
+        cur = out
+        for k in path[:-1]:
+            cur = cur.get(k) if isinstance(cur, dict) else None
+        if isinstance(cur, dict) and path: cur.pop(path[-1], None)
+    return out
+
+def overlay_diff(base, new):
+    """The smallest overlay that turns base into new under apply_overlay: only the keys the person's set-up changed or added (dicts recurse, lists and
+    values replace) and "_unset" for the keys new lacks. Everything else stays the shipped file's, so a newer shipped value arrives on update."""
+    unset = []
+    def walk(b, n, path):
+        out = {}
+        for k, v in n.items():
+            if k not in b: out[k] = v
+            elif isinstance(b[k], dict) and isinstance(v, dict):
+                d = walk(b[k], v, path + [k])
+                if d: out[k] = d
+            elif b[k] != v: out[k] = v
+        for k in b:
+            if k not in n: unset.append(path + [k])
+        return out
+    d = walk(base, new, [])
+    if unset: d["_unset"] = unset
+    return d
+
+def update_company(mutate, root=None, legacy_text=None, indent=2, ensure_ascii=False):
+    """The one way a script changes the company settings after set-up. mutate(cfg) edits the dict in place (or returns a new one).
+    With an overlay (config/company.local.json): mutate runs on the merged config and the new diff against the shipped file is written to the
+    overlay, atomically; config/company.json is not touched. Without one (the demo, or a copy set up before the overlay): config/company.json is
+    written as before, atomically; legacy_text(text) -> text, when given, edits the file's text so its layout is kept. Returns the new config."""
+    root = Path(root) if root else ROOT
+    p, o = root / COMPANY_REL, root / COMPANY_OVERLAY_REL
+    def put(path, text):
+        tmp = path.with_name("." + path.name + ".tmp"); tmp.write_text(text, encoding="utf-8"); os.replace(tmp, path)
+    if o.is_file():
+        shipped = json.loads(p.read_text(encoding="utf-8")); cfg = load_company_raw(root); r = mutate(cfg); cfg = cfg if r is None else r
+        ov = overlay_diff(shipped, cfg)
+        if json.dumps(apply_overlay(shipped, ov), sort_keys=True) != json.dumps(cfg, sort_keys=True): ov = cfg      # never write an overlay that does not rebuild the config exactly
+        put(o, json.dumps(ov, indent=2, ensure_ascii=False) + "\n"); return cfg
+    text = p.read_text(encoding="utf-8")
+    if legacy_text:
+        out = legacy_text(text); cfg = json.loads(out)      # never write a file that does not parse
+        put(p, out); return cfg
+    cfg = json.loads(text); r = mutate(cfg); cfg = cfg if r is None else r
+    put(p, json.dumps(cfg, indent=indent, ensure_ascii=ensure_ascii) + "\n"); return cfg
+
 def load_json(rel, default=None):
+    if rel == COMPANY_REL:
+        c = load_company_raw()
+        return default if c is None else c
     p = ROOT / rel
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
+
+IDENTITY_REL, IDENTITY_LOCAL_REL = "config/csm_identity.json", "config/csm_identity.local.json"
+
+def identity_path(root=None):
+    """The file holding the address the safety guard trusts as the CSM's own (WI-45). Each CSM confirms into their own
+    config/csm_identity.local.json (git-ignored), so a team sharing one set-up never shares or overwrites it; the tracked
+    config/csm_identity.json (the demo's) counts only while no local file exists. The guard hook reads the same two files in that order."""
+    r = Path(root) if root else ROOT
+    return r / IDENTITY_LOCAL_REL if (r / IDENTITY_LOCAL_REL).is_file() else r / IDENTITY_REL
+
+def csm_identity(root=None):
+    """The confirmed identity record ({} when there is none or it is unreadable)."""
+    try: return json.loads(identity_path(root).read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError): return {}
+
+def load_json_or_stop(rel, default=None):
+    """load_json for a script that must not crash: a missing file gives the default, a file that is not valid JSON STOPs with its name."""
+    p = ROOT / rel
+    return read_json_or_stop(p) if p.is_file() else default
+
+def _shown(path):
+    p = Path(path) if Path(path).is_absolute() else ROOT / path
+    return p, (p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else str(p))
+
+def require(path, command):
+    """Return the path if the file exists; otherwise STOP and name the file and the command that makes it.
+    command: a plain instruction, e.g. "python3 scripts/ingest.py" (the assistant runs it when the CSM asks)."""
+    p, shown = _shown(path)
+    if p.is_file(): return p
+    sys.exit(f"STOP: {shown} is missing, so nothing was run. Make it by running: {command}. "
+             "If you are not sure how, ask Claude to run that for you.")
+
+def read_json_or_stop(path, fix="ask Claude to move the file aside and run the step that wrote it again"):
+    """Read a JSON file. If it is missing, STOP naming it; if it is not valid JSON, STOP naming the file, the line and the
+    way out (fix: one plain sentence). Nothing is written to the file."""
+    p, shown = _shown(path)
+    if not p.is_file(): sys.exit(f"STOP: {shown} is missing, so nothing was run. Ask Claude to run the step that makes it.")
+    try: return json.loads(p.read_text(encoding="utf-8"))
+    except ValueError as e:
+        where = f" (line {e.lineno}, column {e.colno})" if isinstance(e, json.JSONDecodeError) else ""
+        sys.exit(f"STOP: {shown} is not valid JSON{where}, so nothing was read from it. Way out: {fix}. The file itself has not been changed.")
 
 # What a CSM or an organisation may change about the account status without touching the main config: the words, and the
 # numbers that draw the lines. Nothing else in config/company.json can be overridden from the profile file.
 STATUS_PROFILE = "config/status_profile.json"
 PROFILE_ALLOWED = {("health", "labels"), ("health", "yellow_also"), ("health", "expansion", "min_points"), ("health", "expansion", "points"),
                    ("risk", "bands"), ("risk", "renewal_urgency", "factor"), ("risk", "brief_corroboration_factor")}
+
+def kill_switch_file():
+    """The kill switch path from config/permissions.json (kill_switch_file), state/KILL_SWITCH when it cannot be read."""
+    try: rel = (json.loads((ROOT / "config/permissions.json").read_text(encoding="utf-8")) or {}).get("kill_switch_file") or "state/KILL_SWITCH"
+    except Exception: rel = "state/KILL_SWITCH"
+    return ROOT / rel
+
+def stop_if_killed(what="Nothing was run or written"):
+    """The one kill-switch check every script that acts calls first (WI-15; UAT EC F18: ingest, ranking, status, board and deliver ignored it).
+    Exits with a STOP that says how a person undoes it (FR RS-07)."""
+    p = kill_switch_file()
+    if p.exists():
+        sys.exit(f"STOP: the kill switch is on ({p.relative_to(ROOT).as_posix() if ROOT in p.parents else p} exists; state/KILL_SWITCH). {what}. "
+                 f"To resume, a person deletes that file when it is safe to continue (an agent cannot).")
 
 def apply_profile(cfg, prof):
     """Overlay the status profile's settings onto the config. Returns the keys that were ignored because they are not allowed."""
@@ -38,7 +183,7 @@ def personal():
     """The CSM's own settings from config/personal.local.json: {"csm": {name, email, timezone}, "inbox"}, or {} when the file is
     absent, unreadable or switched off (CSM_IGNORE_PERSONAL=1, which run_tests.sh and the evals set so no check depends on one person's file).
     Only strings are read, and only these keys. The email here is for drafts and the digest to show: the safety guard never reads this file
-    (it trusts only config/csm_identity.json, confirmed at a terminal), so this file is not a second way to set the trusted address."""
+    (it trusts only config/csm_identity.local.json, confirmed at a terminal), so this file is not a second way to set the trusted address."""
     if os.environ.get("CSM_IGNORE_PERSONAL"): return {}
     try: d = load_json(PERSONAL)
     except (OSError, ValueError): return {}
@@ -106,6 +251,17 @@ def use_setup_preview(inbox=None):
 RUN_PROFILES = "config/run_profiles.json"      # the shipped lite / standard / full sets
 RUN_CHOICE = "config/run_profile.local.json"   # the CSM's own choice and spending cap; git ignores it
 
+TEAM_CAP = "config/team_cap.json"      # tracked: the admin's spending cap for every CSM on this copy; a CSM's own cap (run_profile.local.json) may only lower it
+CAP_KEYS = ("max_tokens", "max_agent_calls", "max_usd")
+
+def team_cap():
+    """{max_tokens, max_agent_calls, max_usd} from config/team_cap.json, only keys with a number above zero ({} when absent, unreadable or all empty).
+    Not switched off by CSM_IGNORE_PERSONAL: it is the team's, not one person's."""
+    try: d = load_json(TEAM_CAP)
+    except (OSError, ValueError): return {}
+    d = d.get("cap") if isinstance(d, dict) else None
+    return {k: v for k, v in (d or {}).items() if k in CAP_KEYS and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0}
+
 def run_choice():
     """The CSM's own run profile and cap: {"run_profile": name or None, "cap": {...}}. CSM_RUN_PROFILE (a profile name) overrides the file;
     CSM_IGNORE_PERSONAL=1 (run_tests.sh, the evals) ignores the file, so no check depends on one person's choice."""
@@ -118,11 +274,21 @@ def run_choice():
             if isinstance(d.get("run_profile"), str): out["run_profile"] = d["run_profile"].strip().lower() or None
             if isinstance(d.get("cap"), dict): out["cap"] = {k: v for k, v in d["cap"].items() if k in ("max_tokens", "max_agent_calls", "max_usd") and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0}
     if env: out["run_profile"] = env
+    for k, v in team_cap().items(): out["cap"][k] = min(v, out["cap"][k]) if k in out["cap"] else v      # the team's cap holds; a local file can only go lower
     return out
 
+def default_run_profile(n_accounts=None):
+    """The profile in force until the CSM chooses one: config/run_profiles.json default_when_unset (standard), and lite for a book over lite_above_accounts accounts (100)."""
+    P = load_json(RUN_PROFILES) or {}
+    try: n = n_accounts if n_accounts is not None else sum(1 for _ in (ROOT / "data/accounts").glob("*.json"))
+    except OSError: n = 0
+    if n > (P.get("lite_above_accounts") or 10**9): return "lite"
+    return P.get("default_when_unset") or "full"
+
 def apply_run_profile(cfg, name=None):
-    """Overlay the chosen run profile's settings (dotted keys, from config/run_profiles.json only) onto the config. Returns the profile name applied, or None."""
-    name = name or run_choice()["run_profile"]
+    """Overlay the chosen run profile's settings (dotted keys, from config/run_profiles.json only) onto the config. Returns the profile name applied, or None.
+    No choice made: the default profile applies (default_run_profile), so the unchosen run is never the costliest one."""
+    name = name or run_choice()["run_profile"] or default_run_profile()
     if not name or cfg is None: return None
     prof = ((load_json(RUN_PROFILES) or {}).get("profiles") or {}).get(name)
     if not prof: return None
@@ -144,10 +310,32 @@ def company():
     return cfg
 
 def today():
-    """The run date. Dummy data is frozen in time, so its config pins the date."""
+    """The run date: the one "today" every script, file path and answer uses (WI-05). Dummy data is frozen in time, so its config pins the
+    date; otherwise it is today's date in the CSM's own time zone (config csm.timezone), never the host machine's."""
     import os
-    o = os.environ.get("CSM_TODAY") or company().get("today_override")   # CSM_TODAY: tests and cycles that move the date on
-    return date.fromisoformat(o) if o else date.today()
+    o = os.environ.get("CSM_TODAY") or (company() or {}).get("today_override")   # CSM_TODAY: tests and cycles that move the date on
+    if o: return date.fromisoformat(o)
+    tz = ((company() or {}).get("csm") or {}).get("timezone")
+    if tz:
+        try:
+            from zoneinfo import ZoneInfo
+            return datetime.now(ZoneInfo(tz)).date()
+        except Exception: pass
+    return date.today()
+
+def run_date_source():
+    """Where the run date comes from, in words: 'pinned (demo data)', 'pinned (CSM_TODAY)' or 'today in <zone>'."""
+    import os
+    if os.environ.get("CSM_TODAY"): return "pinned (CSM_TODAY)"
+    cfg = company() or {}
+    if cfg.get("today_override"): return "pinned (demo data)" if cfg.get("profile") == "dummy" else "pinned (today_override in config/company.json)"
+    tz = (cfg.get("csm") or {}).get("timezone")
+    return f"today in {tz}" if tz else "today on this computer's clock (no csm.timezone set)"
+
+def run_stamp():
+    """Fields every record a script appends carries: the run date (used for logic) and the wall-clock time it was written (WI-05)."""
+    qs = (company() or {}).get("quick_start") or {}
+    return {"run_date": today().isoformat(), "at": datetime.now(timezone.utc).isoformat(), **({"portfolio": qs["portfolio"]} if qs.get("portfolio") else {})}
 
 def require_demo(what):
     """Stop, with a plain message, unless config/company.json is the demo profile ("dummy"): a generator that writes fictional exports into live paths
@@ -245,7 +433,7 @@ def iso_date(s):
     return d.isoformat() if d else s
 
 _SYM_CCY = {"\u20ac": "EUR", "\u00a3": "GBP", "\u00a5": "JPY", "\u20b9": "INR", "A$": "AUD", "AU$": "AUD", "NZ$": "NZD", "C$": "CAD", "CA$": "CAD", "S$": "SGD",
-            "HK$": "HKD", "US$": "USD", "R$": "BRL", "$": None}
+            "HK$": "HKD", "US$": "USD", "R$": "BRL", "FJ$": "FJD", "NT$": "TWD", "MX$": "MXN", "$": None}
 _EURO_DECIMAL = {"EUR", "DKK", "NOK", "SEK", "BRL", "IDR", "TRY", "CHF"}      # currencies whose exports often write 9.800,50 (a hint for a lone '.', never a rule)
 
 def parse_money(s):
@@ -386,6 +574,28 @@ def resolve_account_ids(rows):
 def accounts():
     return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
 
+NOTHING_INGESTED = ("STOP: nothing ingested. No account has been read yet (data/accounts is empty), so there is nothing to score, rank or show, "
+                    "and no status (not even Green) is given. Read your customer file first: /start <your file or folder> "
+                    "(python3 scripts/start.py <file or folder>).")
+NOTHING_INGESTED_DEMO = ("STOP: nothing ingested. No account has been read yet (data/accounts is empty), so there is nothing to score, rank or show, "
+                         "and no status (not even Green) is given. This copy is still the demo: build its fictional run first with "
+                         "python3 scripts/bootstrap_state.py (or /scan).")
+
+def nothing_ingested_text():
+    """The STOP line for nothing ingested: the demo is pointed at its own fictional run, a real copy at its customer file."""
+    try: demo = (company() or {}).get("profile") == "dummy"
+    except Exception: demo = False
+    return NOTHING_INGESTED_DEMO if demo else NOTHING_INGESTED
+
+def nothing_ingested(acc_dir=None):
+    """True when no account file exists yet (data/accounts, or the folder given)."""
+    d = Path(acc_dir) if acc_dir else ROOT / "data/accounts"
+    return not (d.is_dir() and any(d.glob("*.json")))
+
+def stop_if_nothing_ingested(acc_dir=None):
+    """Stop with the plain message and a non-zero exit when nothing was ingested: clean zeros would read as 'all fine'."""
+    if nothing_ingested(acc_dir): sys.exit(nothing_ingested_text())
+
 def metrics(aid):
     return load_json(f"data/metrics/{aid}.json", {})
 
@@ -434,7 +644,7 @@ def guard_candidates(path, force=False, protect=False):
         try: rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
         except ValueError: rows = []
         n = sum(1 for r in rows if isinstance(r, dict) and any(k in r for k in MARKS))
-        if n: sys.exit(f"STOP: {p.relative_to(ROOT) if p.is_relative_to(ROOT) else p} already carries tier marks or decisions on {n} candidate(s); rerunning would wipe them. Review the standard rows instead, or rerun with --force to rebuild from scratch.")
+        if n: sys.exit(f"STOP: {p.relative_to(ROOT) if p.is_relative_to(ROOT) else p} already carries tier marks or decisions on {plural(n, 'candidate')}; rerunning would wipe them. Review the standard rows instead, or rerun with --force to rebuild from scratch.")
     supersede_final(p, force or not protect)
 
 def candidates_kept(kind, day):
@@ -461,12 +671,13 @@ def supersede_final(cand, force=True):
     if not force:
         try: n_rows = sum(1 for l in fin.read_text(encoding="utf-8").splitlines() if l.strip())
         except OSError: n_rows = 0
-        sys.exit(f"STOP: {fin.relative_to(ROOT)} already holds the reviewed decisions for {day} ({n_rows} row(s)). Writing new candidates would move that file to state/superseded/{day}/ and the analyst would have to start again. "
+        sys.exit(f"STOP: {fin.relative_to(ROOT)} already holds the reviewed decisions for {day} ({plural(n_rows, 'row')}). Writing new candidates would move that file to state/superseded/{day}/ and the analyst would have to start again. "
                  f"Nothing was changed. If you really want to start the review again, rerun with --force.")
     stamp = datetime.now().strftime("%H%M%S"); dest = ROOT / "state/superseded" / day / f"{kind}.{stamp}.jsonl"; n = 1
     while dest.exists(): dest = dest.with_name(f"{kind}.{stamp}-{n}.jsonl"); n += 1
     dest.parent.mkdir(parents=True, exist_ok=True); fin.replace(dest)
     print(f"Moved the earlier {fin.relative_to(ROOT)} aside to {dest.relative_to(ROOT)}: the analyst starts from no file.")
+    print(f"  To undo: mv {dest.relative_to(ROOT)} {fin.relative_to(ROOT)}  (this overwrites the new file at that path).")
     return dest
 
 def supersede_match(day=None):
@@ -479,6 +690,7 @@ def supersede_match(day=None):
     while dest.exists(): dest = dest.with_name(f"brief.match.{stamp}-{n}.json"); n += 1
     dest.parent.mkdir(parents=True, exist_ok=True); f.replace(dest)
     print(f"Moved the earlier {f.relative_to(ROOT)} aside to {dest.relative_to(ROOT)}: it was built for another portfolio.")
+    print(f"  To undo: mv {dest.relative_to(ROOT)} {f.relative_to(ROOT)}")
     return dest
 
 def write_jsonl(path, rows):
@@ -507,19 +719,55 @@ def source_map(src):
     if isinstance(src, dict): return {str(k): v for k, v in src.items()}
     return {f"S{i}": v for i, v in enumerate(src or [], 1)}
 
+BRIEF_TEXT = ("title", "summary", "why_it_matters", "talk_track", "customer_question", "next_step", "line", "headline")
+NOT_SHOWN = "[possible injected instruction in the brief: not shown]"
+
+def _scrub_brief_item(it, where):
+    """(item, notice or None): an item whose text reads like an instruction to an assistant keeps its vendor, link and id and
+    loses its text (CLAUDE.md Never 7: brief text is data). The notice says where and what matched; the text is never copied on."""
+    import injection
+    blob = " ".join(str(it.get(k) or "") for k in BRIEF_TEXT) + " " + " ".join(str(x) for x in it.get("counter_arguments") or []) \
+           + " " + " ".join(str(x) for x in it.get("lines") or [])
+    hits = injection.flags(blob)
+    if not hits: return it, None
+    out = {**it, "injection_flags": hits, **{k: NOT_SHOWN for k in BRIEF_TEXT if it.get(k)}}
+    if it.get("counter_arguments"): out["counter_arguments"] = []
+    if it.get("lines"): out["lines"] = [NOT_SHOWN]
+    return out, {"where": where, "id": it.get("id"), "vendor": it.get("vendor"), "link": it.get("link"), "matched": hits}
+
 def normalise_brief(week):
     """The brief as the matcher wants it, from the sentinel's own shape (schema sentinel.week/1).
     The sentinel writes module short names ("Pro", "Access"), no card ids and a sources dict; this adds
-    full product names, a stable id per card and a publication date. The file on disk is left verbatim."""
+    full product names, a stable id per card and a publication date. The file on disk is left verbatim.
+    Every card, line, incident and battlecard, and the week's own text, goes through the injection check (scripts/injection.py):
+    a flagged item keeps its vendor and link, loses its text, carries injection_flags, and is listed under injected_items."""
     if not week: return None
     co = company()["company"]; day = (week.get("built_at") or week.get("published") or week.get("week") or "")[:10]
     full = lambda m: m if m.lower().startswith(co.lower()) else f"{co} {m}"
-    out = {**week, "published": day, "cards": []}
+    out = {**week, "published": day, "cards": []}; notices = []; seen = {}
+    for k in ("headline", "summary", "decision"):
+        if week.get(k):
+            import injection
+            if injection.flags(week[k]): notices.append({"where": k, "id": None, "vendor": None, "link": None, "matched": injection.flags(week[k])}); out[k] = NOT_SHOWN
     for n, c in enumerate(week.get("cards") or [], 1):
         src = c.get("sources") or []
-        out["cards"].append({**c, "id": c.get("id") or f"brief-{week.get('week')}-c{n}", "modules": [full(m) for m in c.get("modules") or []],
+        orig = c.get("id"); cid = orig or f"brief-{week.get('week')}-c{n}"
+        if cid in seen:      # a repeated id would attach one card's talk track to another card's accounts: re-key, keep the original visible
+            seen[cid] += 1; cid = f"{cid}~dup{seen[cid]}"
+        seen.setdefault(cid, 1)
+        c, note = _scrub_brief_item({**c, "id": cid}, "card")
+        if note: notices.append(note)
+        out["cards"].append({**c, "id_rekeyed": bool(orig) and cid != orig, "modules": [full(m) for m in c.get("modules") or []],
                              "tests": list(c.get("tests") or []), "sources": list(src.values()) if isinstance(src, dict) else list(src),
                              "source_map": source_map(src)})      # the keys ("S1", "S3") the card's own text cites, kept
+    for key in ("risks", "wins", "incidents", "battlecards"):
+        rows = []
+        for n, r in enumerate(week.get(key) or [], 1):
+            r, note = _scrub_brief_item(r, key[:-1])
+            if note: notices.append({**note, "id": note["id"] or f"brief-{week.get('week')}-{key[0]}{n}"})
+            rows.append(r)
+        if key in week: out[key] = rows
+    out["injected_items"] = notices
     return out
 
 def brief_for_other_company(week):
@@ -531,8 +779,17 @@ def brief_for_other_company(week):
 def brief():
     """The weekly brief (normalised), or None when it was not delivered, or was built for another company (the demo's,
     after set-up): another company's brief is never read. Fetched by scripts/fetch_brief.py."""
-    week = load_json(f"{caps()['inbox']}/brief/week.json")
-    return None if brief_for_other_company(week) else normalise_brief(week)
+    week = load_json(f"{brief_inbox()}/brief/week.json")
+    if brief_for_other_company(week): return None
+    import brief_age       # the newest week was refused: the older brief left in the inbox is not used in its place
+    if week and brief_age.blocked_reason((week or {}).get("week")): return None
+    return normalise_brief(week)
+
+def brief_inbox():
+    """The inbox folder the brief sits in: state/capabilities.json's, or data/inbox on a fresh set-up before the first ingest
+    (the brief can be matched and read without ingest having run; brief UAT F-22)."""
+    c = load_json("state/capabilities.json")
+    return (c or {}).get("inbox") or "data/inbox"
 
 def flag(args, name, default=None):
     return args[args.index(name) + 1] if name in args and args.index(name) + 1 < len(args) else default
@@ -597,6 +854,28 @@ def plural_word(w):
     elif low.endswith("y") and len(low) > 1 and low[-2] not in "aeiou": p = last[:-1] + "ies"
     else: p = last + "s"
     return (head + " " + p).strip()
+
+
+def when_days(n):
+    """A day offset in the CSM's words: 'today', 'tomorrow', 'yesterday', 'in 45 days', '3 days ago'. Never 'in 0 days'."""
+    try: k = int(n)
+    except (TypeError, ValueError): return f"in {n} days"
+    if k == 0: return "today"
+    if k == 1: return "tomorrow"
+    if k == -1: return "yesterday"
+    return f"in {k} days" if k > 0 else f"{-k} days ago"
+
+def before_run(n):
+    """'on the run date', '1 day before the run date', '14 days before the run date' (never '0 days before')."""
+    try: k = int(n)
+    except (TypeError, ValueError): return f"{n} days before the run date"
+    return "on the run date" if k == 0 else f"{k} day{'' if abs(k) == 1 else 's'} before the run date"
+
+def plural(n, word, many=None):
+    """A count with its noun, plural when it is not one: '1 open sign', '2 open signs', '0 use cases'. The plural is `many` when given, else plural_word. Never write 'sign(s)'."""
+    try: k = int(n)
+    except (TypeError, ValueError): return f"{n} {word}"
+    return f"{k} {word}" if abs(k) == 1 else f"{k} {many or plural_word(word)}"
 
 def singular_word(w):
     """The singular of a word or phrase typed as a plural: seats -> seat, agent seats -> agent seat, entities -> entity, boxes -> box; a singular stays as it is."""
@@ -717,21 +996,22 @@ def telemetry_max_age(cfg=None, inferred=None):
     base = ad.get("telemetry_max_age_days", 8); cad = str(ad.get("telemetry_cadence") or "").strip().lower()
     grace = max(base - CADENCE_DAYS["weekly"], 0)
     if cad in CADENCE_DAYS:
-        return max(base, CADENCE_DAYS[cad] + grace), f"a {cad} export (adoption.telemetry_cadence): one interval plus the shipped grace of {grace} day(s)"
+        return max(base, CADENCE_DAYS[cad] + grace), f"a {cad} export (adoption.telemetry_cadence): one interval plus the shipped grace of {plural(grace, 'day')}"
     inf = str(inferred or "").strip().lower()
     if inf in CADENCE_DAYS and CADENCE_DAYS[inf] + grace > base:
         return CADENCE_DAYS[inf] + grace, (f"a {inf} export, as its dates show (inferred, to confirm: the set-up question on how often the usage export refreshes, "
-                                           f"adoption.telemetry_cadence): one interval plus the shipped grace of {grace} day(s)")
+                                           f"adoption.telemetry_cadence): one interval plus the shipped grace of {plural(grace, 'day')}")
     return base, f"adoption.telemetry_max_age_days ({base})"
 
 def _in_scope(q, account):
-    """Whether a quiet period covers this account: no "accounts" and no "segment" = every account; else the account's id or name (case and
-    punctuation ignored) is on the "accounts" list, or its segment is the period's "segment"."""
+    """Whether a quiet period covers this account: no "accounts", "segment" or "countries" = every account; else the account's id or name (case and
+    punctuation ignored) is on the "accounts" list, its segment is the period's "segment", or its country is on the "countries" list."""
     if account is None: return True
-    accs, seg = q.get("accounts"), q.get("segment")
-    if not accs and not seg: return True
+    accs, seg, ctr = q.get("accounts"), q.get("segment"), q.get("countries")
+    if not accs and not seg and not ctr: return True
     pl = plain_name
     if accs and {pl(account.get("account_id")), pl(account.get("name"))} & {pl(x) for x in accs if pl(x)}: return True
+    if ctr and pl(account.get("country")) and pl(account.get("country")) in {pl(x) for x in ([ctr] if isinstance(ctr, str) else ctr)}: return True      # "for Japan": the account's country column
     return bool(seg) and pl(account.get("segment")) in {pl(x) for x in ([seg] if isinstance(seg, str) else seg)}
 
 def quiet_periods(cfg=None, account=None):

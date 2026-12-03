@@ -20,6 +20,7 @@ import json, os, re, sys
 from datetime import date, timedelta
 from pathlib import Path
 from common import ROOT, load_json, today, parse_date, first_words, accounts, flag, read_jsonl
+from common import plural as count_noun
 
 STALE_DAYS = 180
 CLOSED = {"closed", "completed", "complete", "done", "resolved", "closed - complete", "closed won"}
@@ -92,7 +93,7 @@ def signal_index(win_days):
         for f in sorted((ROOT / "signals" / kind).glob("*.jsonl")) if (ROOT / "signals" / kind).is_dir() else []:
             m = re.fullmatch(r"(\d{4}-\d\d-\d\d)\.jsonl", f.name)                # reviewed files only, not <date>.candidates.jsonl
             d = parse_date(m.group(1)) if m else None
-            if not d or d < lo or d > t: continue
+            if not d or d < lo or d >= t: continue       # today's own file is not history: a dismissal never counts as having happened before itself
             for r in read_jsonl(f):
                 if r.get("account_id") and r.get("trigger_id"):
                     idx.setdefault(r["account_id"], {}).setdefault(r["trigger_id"], {})[d.isoformat()] = r   # one disposition per day: a carried copy counts once
@@ -228,8 +229,9 @@ def main():
     for aid, acc in accs.items():
         if only and aid != only: continue
         m = write(aid, acc); n += 1
-        if only: print(f"{aid}: history {m['history']}, {len(m['past_signals'])} signal trigger(s), {len(m['notes'])} note(s), {len(m['possible_injection'])} possible injection(s)")
-    print(f"memory written for {n} account(s) -> data/memory/")
+        if only: print(f"{aid}: history {m['history']}, {count_noun(len(m['past_signals']), 'signal trigger')}, {count_noun(len(m['notes']), 'note')}, {count_noun(len(m['possible_injection']), 'possible injection')}")
+    print(f"memory written for {count_noun(n, 'account')} -> data/memory/")
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     main()

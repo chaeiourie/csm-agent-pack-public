@@ -15,6 +15,7 @@ import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 FIX = ROOT / "tests/fixtures/exports"
 fails = []
 def check(name, ok, detail=""):
@@ -49,8 +50,8 @@ def answer_all(root, answers, label):
 
 COMMON_C = [("pillars", json.dumps([{"name": "Payments APIs", "scope": "Gateway and payment APIs", "keywords": ["api gateway", "payments api"]}])),
             ("competitors", "Gatewright"), ("competitor_details", "yes"), ("platforms", "none"), ("publications", "none"), ("own_site", "none"),
-            ("feeds", "none"), ("positioning", "none"), ("brief_delivery", "monday 07:30"), ("brief_tone", "yes"), ("brief_spend", "0")]
-TAIL = [("voice", "skip"), ("edit_capture", "no"), ("brand", "default"), ("confirm", "yes")]
+            ("feeds", "none"), ("positioning", "none"), ("brief_delivery", "monday 07:30"), ("brief_tone", "yes"), ("brief_spend", "0"), ("brief_regulated", "no")]
+TAIL = [("voice", "skip"), ("edit_capture", "no"), ("spend_cap", "none"), ("brand", "default"), ("confirm", "yes")]
 
 # ---------------------------------------------------------------- 1 a usage-priced company
 r1 = copy("veritrail")
@@ -79,16 +80,16 @@ check("stage d: profile_data reads the in-progress answers, and no demo word is 
 caps = json.loads((r1 / "state/capabilities.inbox_veritrail.json").read_text(encoding="utf-8"))
 check("stage d: the capability profile has no demo expiring item (none were named)", not any(u["id"] in ("A-14", "A-15", "A-16") for u in caps["use_cases"]),
       [(u["id"], u["name"]) for u in caps["use_cases"] if u["id"].startswith("A-1")])
-check("stage d: config/company.json is still the demo's (nothing written before apply)", json.loads((r1 / "config/company.json").read_text(encoding="utf-8"))["profile"] == "dummy")
+check("stage d: config/company.json is still the demo's (nothing written before apply)", __import__("common").load_company_raw(r1)["profile"] == "dummy")
 
-ok1 = answer_all(r1, [("ai_approval", "yes"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_veritrail", "stack": "veritrail", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"}))] + TAIL, "usage company")
+ok1 = answer_all(r1, [("ai_approval", "yes, approved, stored in our EU tenant"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_veritrail", "stack": "veritrail", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"}))] + TAIL, "usage company")
 rc, out = run(r1, "apply"); check("usage company: apply writes the set-up", ok1 and rc == 0, out[-1500:])
 check("apply's report of what still names the demo is empty: 'nothing found'", "(the guarded files are listed separately below): nothing found" in out, out[out.find("What still names"):][:900])
 res1 = json.loads((r1 / "config/resources.json").read_text(encoding="utf-8"))["resources"]; dc1 = (r1 / "config/data_contract.json").read_text(encoding="utf-8")
 check("config/resources.json holds entries for this company's own features (no link yet), none of the demo's", res1 and all(r["url"] == "" and r.get("link_needed") for r in res1)
       and any("routing rules" in r["title"] for r in res1) and not any(w in json.dumps(res1) for w in ("crew", "SSO", "Route planning", "tallyroot")), [r["title"] for r in res1])
 check("config/data_contract.json no longer carries the demo's expiring items or product-named aliases", not any(w in dc1 for w in ("accounting_sync_expiry", "SCIM", "Dispatch_Version", "accounting-sync connection")))
-c = json.loads((r1 / "config/company.json").read_text(encoding="utf-8"))
+c = __import__("common").load_company_raw(r1)
 check("apply writes ONE set of keys: usage.volume_unit, usage.value_basis, usage.has_allowance, usage.drop_pct_30d, adoption.telemetry_cadence, plan_tiers",
       c.get("usage") == {"volume_unit": "API calls", "value_basis": "volume", "has_allowance": True, "drop_pct_30d": 30} and c["adoption"].get("telemetry_cadence") == "daily"
       and c.get("plan_tiers") == ["Developer", "Business", "Enterprise"] and not {"volume_name", "volume_has_allowance", "value_basis"} & set(c["unit"]) and "usage_cadence" not in c["adoption"],
@@ -133,9 +134,9 @@ check("stage d: the expiring item the CSM named is the A-14 use case, reading th
       uc2.get("A-14", {}).get("name", "").startswith("Bank connection certificate") and "bank_connection_certificate_expiry" in json.dumps(uc2["A-14"]) and not {"A-15", "A-16"} & set(uc2)
       and "SSO" not in out_p, (uc2.get("A-14"), out_p[-600:]))
 check("stage d: the cadence answer is already used (no 'to confirm: the usage export looks monthly' once the CSM said monthly)", rc == 0 and "looks monthly" not in out, out[-800:])
-ok2 = ok2 and answer_all(r2, [("ai_approval", "yes"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_quillmere", "stack": "quillmere", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"}))] + TAIL, "monthly company")
+ok2 = ok2 and answer_all(r2, [("ai_approval", "yes, approved, stored in our EU tenant"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_quillmere", "stack": "quillmere", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"}))] + TAIL, "monthly company")
 rc, out = run(r2, "apply"); check("monthly company: apply writes the set-up", ok2 and rc == 0, out[-1500:])
-c2 = json.loads((r2 / "config/company.json").read_text(encoding="utf-8"))
+c2 = __import__("common").load_company_raw(r2)
 dc2 = json.loads((r2 / "config/data_contract.json").read_text(encoding="utf-8")); res2 = json.loads((r2 / "config/resources.json").read_text(encoding="utf-8"))["resources"]
 check("the company's own expiring item is written into the data contract (its field, its column) and gets a resource entry for its renewal play",
       dc2["sources"]["gs_company"]["fields"].get("bank_connection_certificate_expiry", {}).get("aliases") == ["Bank Cert Expiry"]

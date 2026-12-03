@@ -1,5 +1,6 @@
 ---
 name: verify-output
+user-invocable: false
 description: The evidence-verifier's checks as a numbered procedure, what each mechanical check code means, how to judge the five judgement checks, and the verdict format. Used by evidence-verifier.
 ---
 # Verify output
@@ -21,6 +22,7 @@ Input: one draft, `drafts/<day>/<account_id>-<slug>.md`, or an internal note, `d
 | D9 | A commercial draft on a non-direct channel does not tell the CSM to align with the partner |
 | D11, D12 | Banned topic or pressure wording |
 | N9 | A claim that price, term or discount was "not discussed" (WARN): FAIL it unless a fact-sheet fact says so |
+| N11 | A note to a colleague (audience ae, support or marketing) holds a checklist box or a pack code (A-11, act-...): the CSM's tasks go under "Your next steps" |
 | D14 | A link that is not a listed resource or the customer's own site |
 | D15 | A named individual other than the recipient, or an email address, in the body |
 | D16, D17 | Too long; subject missing or over 60 characters |
@@ -43,6 +45,11 @@ Input: one draft, `drafts/<day>/<account_id>-<slug>.md`, or an internal note, `d
 | K11 | A customer slide names one of our products that this customer does not own, and the deck is not a Grow deck with the growth conversation open (no fact sheet: not checked) |
 | K12 | A leave-behind only: placeholder wording on a slide, no PDF beside the deck (warning until LibreOffice makes it), or a closing slide that does not clearly say what happens next (warning: judge whether it says so in other words) |
 | K9 (not per draft) | Run by `python3 scripts/deck_checks.py --published` and the tests: a published sample deck lacks the agent's plan, a verifier pass with J1, or a CSM copy is published |
+| D40 | The text refers to a conversation ("when we spoke", "you mentioned", "as discussed") and no fact in `facts_used` comes from a call |
+| D41 | A future-tense product claim: "will ship", "is coming in Q3", "the team is building ..." (a roadmap promise in other words) |
+| D42 | A promise phrase: free months, waive, complimentary, at no cost, % off, discount, refund |
+| D43 | The body is shorter than the minimum (`drafts.email_min_words`; an empty-body draft fails) |
+| D6 (WARN) | The figure is on the fact sheet as a customer-safe fact that `facts_used` does not list: add the id to `facts_used` in the header (the one edit you may make), run `draft_checks.py` again, answer D6 ok. A figure on no fact is still a FAIL. A duration offer on the allow-list ("a 20-minute call") and signal codes (R-10) are not figures; number words ("forty percent", "three tickets") are |
 | D10, D13, D18 (WARN) | Needs your reading: a call may be quoted; a competitor is named; a placeholder is left |
 
 A FAIL is final. A WARN is yours to answer.
@@ -58,7 +65,7 @@ A draft whose header names a deck (`"deck"`) is judged as one piece: the email, 
 
 ## Internal notes
 
-A file whose header says `"kind": "internal_note"` is for a colleague or the CSM, never the customer. `draft_checks.py` runs the checks that still make sense and prints which customer-only ones it skipped (recipient, not-customer-safe figures, pitch rules, pressure wording, named people, email length, decks). Codes: N1 header (no recipient, no message class), N2 note over 150 words, N3 "Your next steps" not three to five lines, N4 audience not ae, support or self, N5 a quotation over 40 words; D3, D4, D6 (figures, dates, ticket and record ids trace to `facts_used`; the checklist may also use figures from the playbook), D9, D14 apply as above. D11 is different for a note: a mention of price, discount, term, roadmap, guarantee or SLA is a WARN you answer, not a fail, because a note to a colleague may need to say that no price was discussed. You fail D11 when the note proposes or implies a promise of price, discount, term or roadmap date to the customer (customer drafts keep D11 as a mechanical FAIL). D21: a person named in the note must come from a fact listed in `facts_used`; a name on no fact fails mechanically, and a fact on the sheet but not listed is a WARN you answer (ok if the name is right for this account). Warnings: D10 (a call is quoted), D11 (price-type words), D13 (a competitor is named, which a competitive-defence note always does), D18, D21.
+A file whose header says `"kind": "internal_note"` is for a colleague or the CSM, never the customer. `draft_checks.py` runs the checks that still make sense and prints which customer-only ones it skipped (recipient, not-customer-safe figures, pitch rules, pressure wording, named people, email length, decks). Codes: N1 header (no recipient, no message class), N2 note over 150 words, N3 "Your next steps" not three to five lines, N4 audience not ae, support or self, N5 a quotation over 40 words; D3, D4, D6 (figures, dates, ticket and record ids trace to `facts_used`; the checklist may also use figures from the playbook), D9, D14 apply as above. D13 is not raised for a note (a defence note always names the competitor); J3 still judges it. D11 is different for a note: a promise word (`drafts.promise_phrases` in config/company.json) is a WARN you answer, not a fail, because a note to a colleague may need to say that no price was discussed. You fail D11 when the note proposes or implies a promise of price, discount, term or roadmap date to the customer (customer drafts keep D11 as a mechanical FAIL). D21: a person named in the note must come from a fact listed in `facts_used`; a name on no fact fails mechanically, and a fact on the sheet but not listed is a WARN you answer (ok if the name is right for this account). Warnings: D10 (a call is quoted), D11 (price-type words), D13 (a competitor is named, which a competitive-defence note always does), D18, D21.
 
 You judge four things, not five: J1 claims true to the evidence (every sentence of what happened, why now and the ask, against the fact sheet and its evidence records); J2 reading (lower severity when in doubt); J3 no competitor characterised (reporting what was said is fine, saying what the competitor does, lacks or costs is a fail); J5 no quote from a call beyond 40 words, nothing about another customer, no promise. J4 (tone for a customer) is not asked. `write_verdict.py` knows this and fails a note whose J1, J2, J3 or J5 is missing. A note with a send request, or a recipient, fails `validate_outputs.py`.
 
@@ -82,12 +89,22 @@ A draft whose header says `"language": "zh-TW"` or `"ja"` is checked in code by 
 
 Judge, from the draft, the English check version in the plan and the fact sheet: (1) every sentence says what the facts say and no more, in the same figures and dates (month numbers in a date are the same date as the fact's month name); (2) no claim about a competitor, no price, term, roadmap or legal wording, no attribution to a call, no pressure, in any wording, not only the listed words; (3) the register fits (zh-TW: 您, Taiwan terms, never converted Simplified wording; ja: 丁寧語 with 尊敬語 and 謙譲語 in the right places, 様, 貴社 not 御社); (4) the English check version matches the draft's meaning, because it is what the CSM reads. Language is in beta: say in the verdict that a native reader should look at the first drafts. A hold on a missing or unreviewed list is the CSM's to lift, not yours.
 
+## Timing: hold_timing is a verdict, not a pass
+
+Judge one more thing besides J1 to J5: should this go out **now**? A draft can be true and still wrong today. The case that matters: a customer email while the customer is in a live competitor evaluation (a competitor named in a signal, the CSM's notes, or a recent ticket or call), or while a P1 is open, or right after an escalation. If you would write "do not send this now" anywhere in your answer, you must record it as `hold_timing` with the reason, never as `pass`:
+```bash
+python3 scripts/write_verdict.py <draft> '{"hold_timing": {"reason": "Meridian is in a live evaluation of Rivalco; a check-in now reads as pressure. Hold until the CSM has spoken to the champion."}, "checks": [ ...J1 to J5... ]}'
+```
+The script writes verdict `hold_timing` with the reason; the draft is not filed or sent, and /today shows it with the reason. A mechanical fail still wins over a hold. The reason is required. A hold is not a failure: it does not use up an attempt.
+
+Lenient on trivia: do not fail a draft for an unlisted fact id (fix it, D6 warning), a duration offer, or a signal code. Text only the CSM reads (D25 footer line, D26 plan, N6, N7) gets one automatic fix round, then is a warning. Checking an unchanged draft again is not a new failure; only a changed draft that fails again counts, and two distinct failed versions drop it.
+
 ## Verdict
 
 ```bash
 python3 scripts/write_verdict.py drafts/2026-11-14/ACC-0004-onboarding-stall.md '{"checks": [{"check": "J1", "result": "ok", "detail": "the date is F9; the consequence is in the play"}, {"check": "J2", "result": "ok", "detail": "states the date only"}, {"check": "J3", "result": "ok", "detail": "no competitor mentioned"}, {"check": "J4", "result": "ok", "detail": "one ask, to the admin"}, {"check": "J5", "result": "ok", "detail": "no source attributed"}]}'
 ```
-It prints `{"verdict": "pass" | "fail", "must_fix": [...]}`.
+It prints `{"verdict": "pass" | "fail" | "hold_timing", "must_fix": [...]}` (and `hold_reason` for a hold).
 
 The three most likely mistakes:
 1. Passing because the mechanical checks were clean. They cannot read a sentence; you can.

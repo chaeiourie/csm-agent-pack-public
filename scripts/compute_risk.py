@@ -19,9 +19,10 @@ The agent never computes a score, a band or a day count. It reads them from here
 import json, re, sys
 import status_words as sw
 from common import label_evidence, ROOT, company, today, load_json, caps, usable, accounts, metrics, read_jsonl, write_jsonl, final_signals, parse_date, first_words, flag, brief, guard_candidates, vocab
+from common import plural as count_noun
 
 V = vocab()
-import keyword_hits, brief_match, plain, profile_data
+import keyword_hits, brief_match, plain, profile_data, injection
 
 KEYWORD_TRIGGERS = {"R-01", "R-02", "R-03", "R-10", "R-11"}
 CUSTOMER_TRIGGERS = {"R-01", "R-02", "R-03", "R-10"}      # what a customer said: the only company a brief item scores in
@@ -29,6 +30,17 @@ NOT_BUILT = ["R-14", "R-15", "R-16", "R-17", "R-18"]
 LEFT = re.compile(r"bounce|no longer|left the company|has left|departed|new employer", re.I)
 
 NOTE_QUOTE_WORDS = 40
+
+# WI-11: an explicit exit request is never left below a band by a score. The wording that makes an R-10 explicit (a notice period, a data export, a contract copy)
+# is config/company.json risk.exit_floor.terms; these are the defaults for a company file written before the floor existed.
+EXIT_FLOOR_DEFAULT = {"band": "orange",
+    # exit-shaped on their own: a notice period, a termination, saying they will not renew, moving or exporting everything
+    "terms": ["notice period", "termination", "terminate", "if we leave", "if we were to leave", "data portability", "not renew", "won't renew", "wont renew", "will not renew",
+              "export everything", "export all of our", "export all our", "move off", "migrate away", "migrate off", "move away from", "so we can move", "cancel the contract",
+              "cancel our contract", "cancel our subscription"],
+    # a contract copy or a data export is exit-shaped only beside a word of leaving ("a copy of the contract for renewal paperwork" is paperwork)
+    "with_context": ["contract copy", "copy of our contract", "copy of the contract", "current contract", "export our", "data export", "export of our", "full export", "copy of our data"],
+    "context": ["leave", "leaving", "move", "moving", "switch", "migrate", "terminat", "notice", "replace", "elsewhere", "another vendor", "other vendor", "alternative", "walk away"]}
 
 def slug_id(text):
     """A signal id with no spaces or other odd characters (a record id can come from a file name such as '2026-11-18 Harbourvale Bank')."""
@@ -155,21 +167,22 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
         season = ["seasonality_note_present"] if m.get("seasonality_note") else []
         newer = sorted((c.get("last_activity") or "" for c in a.get("contacts") or []), reverse=True)
         lt = (a.get("gainsight") or {}).get("last_touch") or ""
-        clash = f"Sources disagree: the last touch in {plain.tool_word('cs')} is {lt} but a contact shows activity on {newer[0]}. Check which is right." if newer and newer[0] > lt and lt else ""
+        clash = f"Sources disagree: the last touch in {plain.tool_word('cs')} is {lt} but a contact shows activity on {newer[0]}. Both are shown and the more recent date is used for the days of silence. Check which is right." if newer and newer[0] > lt and lt else ""
         if a["segment"] == "white_glove" and touch is not None and touch >= rk["no_contact_days_white_glove"]:
             add("R-05", f"No contact logged for {plain.days(touch)} (white-glove limit {rk['no_contact_days_white_glove']}).",
                 [touch_ev(a, m, touch)], "quiet", season + (["source_conflict"] if clash else []), uncertainty=clash or ("Derived from " + m["last_touch_source"].replace("derived: ", "") + f": {plain.tool_word('cs')} has no last touch for this account." if m.get("last_touch_source") else ""))
         elif a["segment"] == "scale" and act is not None and m.get("activated") and act < rk["scale_silent_active_pct"]:
             add("R-05", f"Usage has gone quiet: {act}% of {V.live_word} {V.units} active in 30 days" + (f", and no contact logged for {touch} days." if touch is not None else "."),
                 [{"source": "telemetry", "record_id": aid, "date": m.get("telemetry_as_of"), "quote": f"active in 30 days {int(m['active_30d'])} of {int(m['activated'])} {V.live_word} ({act}%)"}] +
-                ([{"source": "gainsight", "record_id": (a.get("gainsight") or {}).get("gsid"), "date": lt, "quote": f"last touch {touch} days ago"}] if touch is not None and lt else
+                ([{"source": "gainsight", "record_id": (a.get("gainsight") or {}).get("gsid"), "date": lt, "quote": f"last touch {touch} days ago"}] if touch is not None and lt and not m.get("last_touch_source") else
                  [touch_ev(a, m, touch)] if touch is not None else []),      # no last-touch column: the derived touch carries its own date
                 "quiet", season + (["source_conflict"] if clash else []), uncertainty=clash)
     # --- R-06 open high-severity adoption signals: flat, however many
     if usable(status, "R-06"):
         high = [s for s in adoption if s["account_id"] == aid and s["severity"] == "high" and s.get("status") != "dismissed"]
         if high:
-            add("R-06", f"{len(high)} open high-severity adoption signal(s): {', '.join(sorted({s['trigger_id'] for s in high}))}. Scored once, flat.",
+            ids = sorted({str(s.get("trigger_id") or "") for s in high} - {""})
+            add("R-06", f"{plain.plural(len(high), 'open high-severity adoption signal')}" + (f": {', '.join(ids)}" if ids else "") + ". Scored once, flat.",
                 [{"source": "signals/adoption", "record_id": s["signal_id"], "date": day, "quote": first_words(s["summary"], 40)} for s in high[:3]], "adoption",
                 uncertainty="" if adoption_src == "final" else f"Adoption signals read from {adoption_src}.", confidence=1.0 if adoption_src == "final" else 0.75,
                 related=[s["signal_id"] for s in high])
@@ -210,7 +223,7 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
             severity=severity_for(rk["triggers"]["R-09"]["points"], rk) if dtr <= rk["renewal_window_days"] else "low", scores=False, renewal_gate_days=gate)
     elif usable(status, "R-09") and dtr is not None and 0 <= dtr <= rk["renewal_window_days"]:
         if m.get("is_final_term_year") is False:
-            notes.append(f"{a['name']}: the date {a['renewal']['date']} ({dtr} days away) is an anniversary in year {int(m['contract_year'])} of a {int(m['term_months'])}-month term, not a renewal. No R-09; an annual value review (play qbr) is due instead")
+            notes.append(f"{a['name']}: the date {a['renewal']['date']} ({dtr} days away) is an anniversary" + (f" in year {int(m['contract_year'])}" if m.get('contract_year') is not None else "") + f" of a {int(m['term_months'])}-month term, not a renewal" + (f" (the term ends {m['term_end']})" if m.get('term_end') else "") + ". No R-09; an annual value review (play qbr) is due instead. Confirm with the AE")
         else:
             has_opp = any("renew" in (o.get("type") or "").lower() for o in a["opportunities"])
             talked = any("renewal" in f"{t.get('subject')}".lower() for t in a.get("timeline") or [])
@@ -218,7 +231,7 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
                 unsure = m.get("is_final_term_year") is None
                 add("R-09", f"Renewal on {a['renewal']['date']} is {plain.days(dtr)} away and no renewal opportunity or renewal conversation is on record.",
                     [{"source": "salesforce", "record_id": aid, "date": day, "quote": f"renewal date {a['renewal']['date']}; 0 renewal opportunities; 0 timeline entries about renewal"}], "renewal",
-                    confidence=0.75 if unsure else 1.0, uncertainty="Multi-year term with no contract year on record: confirm the term first." if unsure else "")
+                    confidence=0.75 if unsure else 1.0, uncertainty="Multi-year term and the date on record is neither the end of the term nor an anniversary: confirm with the AE whether it is the renewal." if unsure else "")
     # A renewal date that has already passed: either the renewal closed and the record was not updated, or it lapsed. Either way the
     # CSM must check; the figures that depend on the date (gates, urgency) are wrong until it is fixed. Unscored. (Edge case D18.)
     if usable(status, "R-09") and dtr is not None and dtr < 0:
@@ -241,6 +254,17 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
             add(tid, f"This week's brief has {len(bms)} item(s) on {vendor} (test: {', '.join(tests)}); the account lists {vendor}" +
                 (f", which competes with {', '.join(exposed)}, a product it owns." if exposed else "."), ev, first["id"], ["brief_relevance"],
                 uncertainty="A brief item is news about the market, not something this customer said. Read the item titles: is this about a capability that competes with what they own, or general vendor news?", **common)
+    # A brief item on a vendor this account lists whose text reads like an instruction to an assistant: reported once per item, never followed
+    # (CLAUDE.md Never 7). The brief's text is not copied; the evidence quotes only the phrase that matched.
+    if week:
+        for c in brief_match.about(a, cfg, week):
+            if not c.get("injection_flags"): continue
+            out.append({"signal_id": slug_id(f"risk-X-INJECTION-{aid}-{c['id']}-{day}"), "dedupe_key": f"{aid}:X-INJECTION:{c['id']}", "account_id": aid, "account_name": a["name"],
+                        "segment": a["segment"], "agent": "risk-sentinel", "trigger_id": "X-INJECTION", "severity": "info",
+                        "summary": f"Possible injected instruction in brief item {c['id']} ({c.get('vendor')}). Not followed; its text is not shown.",
+                        "evidence": [{"source": "brief", "record_id": c["id"], "date": week.get("published") or day, "quote": first_words("; ".join(c["injection_flags"]), 20)}],
+                        "confidence": 1.0, "uncertainty": "", "needs_judgement": ["injection_check"], "data_freshness_ok": True, "recommended_play": None,
+                        "suggested_owner": "csm", "status": "candidate"})
     # Every card the match marks relevant to this account reaches the analyst: scored above when its test fits, otherwise as market context only.
     if week and usable(status, "R-12"):
         raised = {bm["card"]["id"] for bm in brief_match.matches(a, cfg, week)}
@@ -288,7 +312,7 @@ def run_candidates():
     n_cases = sum(len(v) for k, v in cases.items() if k in accs); n_lost = sum(len(v) for k, v in cases.items() if k not in accs)
     with_t = sum(1 for k, v in cases.items() if k in accs and v)
     if keyword_hits.inbox_rows("case") is None: print("tickets: not read (no ticket export in the inbox): ticket text was not scanned")
-    else: print(f"tickets read for the keyword scan: {n_cases} ticket row(s) on {with_t} of {len(accs)} accounts" + (f"; {n_lost} row(s) matched no account and were NOT scanned (check the account id or name column)" if n_lost else ""))
+    else: print(f"tickets read for the keyword scan: {count_noun(n_cases, 'ticket row')} on {with_t} of {len(accs)} accounts" + (f"; {count_noun(n_lost, 'row')} matched no account and were NOT scanned (check the account id or name column)" if n_lost else ""))
     if quiet: print(f"note: {quiet} of {len(accs)} accounts have no transcript on file; for them R-01 to R-03 rest on " + ("ticket and timeline text only" if n_cases else "timeline and note text only (no ticket text was read)"))
     for n in notes:
         if n != "NO_TRANSCRIPT": print(f"note: {n}")
@@ -349,21 +373,78 @@ def score_account(sigs, rk, now, dtr=None):
                            "held": f"brief item not scored ({held[0]} points withheld): no customer evidence of competitor, bundling, budget or exit talk beside it"})
     return min(100.0, round(sum(p["points"] for p in parts), 1)), sorted(parts, key=lambda p: -p["points"])
 
+def exit_floor_config(rk):
+    f = {**EXIT_FLOOR_DEFAULT, **(rk.get("exit_floor") or {})}
+    names = [b["band"] for b in rk["bands"]]
+    if f["band"] not in names: f["band"] = EXIT_FLOOR_DEFAULT["band"] if EXIT_FLOOR_DEFAULT["band"] in names else names[-1]
+    return f
+
+def exit_floor_signal(sigs, rk):
+    """The reviewed R-10 signal that sets the status floor, or None. It is an explicit exit request: an open (confirmed or downgraded) R-10 that the score counts
+    (not said only by us, not a negated or growth context, and resting on a customer's own words: not only a note of ours) whose quotes carry an exit-shaped phrase
+    (EXIT_FLOOR_DEFAULT terms), or a contract-copy or data-export phrase together with a word of leaving. A downgrade does not lift the floor; only a dismissal does."""
+    f = exit_floor_config(rk); terms = [t.lower() for t in f["terms"]]; ctxt = [t.lower() for t in f["with_context"]]; ctx = [t.lower() for t in f["context"]]
+    for s in sorted(sigs, key=lambda x: x.get("signal_id") or ""):
+        if s.get("trigger_id") != "R-10" or factor_of(s, rk) <= 0: continue
+        quotes = [e for e in s.get("evidence") or [] if e.get("source") not in ("csm_note", "crm_note")]
+        text = " ".join(str(e.get("quote") or "") for e in quotes).lower()
+        if any(t in text for t in terms) or (any(t in text for t in ctxt) and any(t in text for t in ctx)): return s
+    return None
+
 def band_of(score, rk):
     return [b["band"] for b in rk["bands"] if score >= b["min"]][-1]
 
+def hold_flagged_downgrades(rows, rk, day, cands=None):
+    """A downgrade or dismissal that rests on a flagged line (a planted instruction, or a quote of one) never lowers an account: the row goes back to what the
+    script raised (confirmed; the higher of the candidate's severity, the reviewer's and the trigger's own; for a keyword trigger the full-weight reading
+    'evaluating' unless the reviewer's own class already scores in full). A confirmed row whose severity was lowered below its candidate's counts as a downgrade.
+    The row says why (held_by_injection) and keeps the reviewer's reason. Same rule for every segment. Returns (rows, {account_id: [signal ids]}); a row held on an
+    earlier run is counted again."""
+    cands = cands if cands is not None else {c["signal_id"]: c for c in read_jsonl(ROOT / f"signals/risk/{day}.candidates.jsonl")}; out, held = [], {}
+    for s in rows:
+        c = cands.get(s["signal_id"]) or {}
+        why = injection.cites_flagged(injection.as_downgrade(s, c))
+        if why:
+            base = (rk["triggers"].get(s["trigger_id"]) or {}).get("points")
+            own = next((x["severity"] for x in rk["severity_by_points"] if base is not None and base >= x["min"]), None)
+            sev = max((v for v in (c.get("severity"), s.get("severity"), own) if v in SEV_ORDER), key=SEV_ORDER.index, default=s.get("severity"))
+            r = {**s, "status": "confirmed", "severity": sev, "held_by_injection": why, "overridden_judgement_reason": s.get("judgement_reason"),
+                 "uncertainty": (str(s.get("uncertainty") or "") + " Held at the script's reading: the review lowered it on text that reads like a planted instruction. Confirm with the customer.").strip()}
+            if s["trigger_id"] in KEYWORD_TRIGGERS and rk["context_class_factor"].get(s.get("context_class"), 0.5) < 1.0: r["context_class"] = "evaluating"
+            s = r
+        if s.get("held_by_injection"): held.setdefault(s["account_id"], []).append(s["signal_id"])
+        out.append(s)
+    return out, held
+
+SEV_ORDER = ["info", "low", "medium", "high"]
+
 def run_score(only=None):
+    import common; common.stop_if_nothing_ingested()      # nothing ingested: stop, never score clean zeros
     cfg, now = company(), today(); rk, day = cfg["risk"], now.isoformat()
     final_path = ROOT / f"signals/risk/{day}.jsonl"
     if not final_path.is_file(): sys.exit(f"STOP: {final_path.relative_to(ROOT)} does not exist. The risk-sentinel writes it from the candidates file first.")
     todays = [s for s in read_jsonl(final_path) if s["trigger_id"] != "R-BAND"]
+    import presettle, run_status      # WI-03: when merge marked today's risk review incomplete (a missing analyst batch), the undecided candidates
+    ms = run_status.read("merge_risk")      # are scored at the script's own reading, never dropped. Without that mark (no merge ran) scoring is unchanged.
+    incomplete = isinstance(ms, dict) and ms.get("run_date") == day and ms.get("complete") is False
+    carried = [{**{k: v for k, v in c.items() if k not in ("decision", "tier")}, "status": "confirmed", "carried_undecided": True,
+                **({"context_class": c["context_class_hint"]} if c.get("context_class_hint") else {})} for c in (presettle.undecided("risk", day) if incomplete else [])]
+    if carried:
+        print(f"WARNING: risk review incomplete: {len(carried)} rows. No analyst decided {count_noun(len(carried), 'candidate row')} (a missing batch); they are scored at the script's own "
+              f"reading, never dropped, until the batch is written and python3 scripts/presettle.py merge risk runs again: "
+              + ", ".join(sorted({c['account_name'] for c in carried})))
+    written = list(todays); todays = todays + carried      # carried rows are scored, never written into the reviewed day file
+    todays, held_inj = hold_flagged_downgrades(todays, rk, day)
     keys = {s.get("dedupe_key") for s in todays}
     earlier = []
     for p in sorted((ROOT / "signals/risk").glob("*.jsonl")):
         if p.name.count(".") > 1 or p.stem >= day: continue           # skip candidates files and today's or later files
-        for s in read_jsonl(p):
+        prior, h_prior = hold_flagged_downgrades(read_jsonl(p), rk, p.name.split(".")[0])      # an earlier row still decaying is held the same way
+        for s in prior:
             t = rk["triggers"].get(s["trigger_id"])
-            if t and t["decay_days"] and s.get("dedupe_key") not in keys: earlier.append(s); keys.add(s.get("dedupe_key"))
+            if t and t["decay_days"] and s.get("dedupe_key") not in keys:
+                earlier.append(s); keys.add(s.get("dedupe_key"))
+                if s["signal_id"] in h_prior.get(s["account_id"], []): held_inj.setdefault(s["account_id"], []).append(s["signal_id"])
     hist_path = ROOT / "state/risk/history.json"
     hist = json.loads(hist_path.read_text(encoding="utf-8")) if hist_path.is_file() else {}
     accs = accounts(); result, bands = {}, []
@@ -371,16 +452,26 @@ def run_score(only=None):
         m = load_json(f"data/metrics/{aid}.json", {}); dtr = m.get("days_to_renewal")
         score, parts = score_account([s for s in todays + earlier if s["account_id"] == aid], rk, now, dtr if m.get("is_final_term_year") is not False else None)
         raw = band_of(score, rk)
+        fl = exit_floor_signal([s for s in todays + earlier if s["account_id"] == aid], rk); floor_band = exit_floor_config(rk)["band"]; names = [b["band"] for b in rk["bands"]]
+        floored = bool(fl and names.index(raw) < names.index(floor_band))
+        if floored:
+            fmin = next(b["min"] for b in rk["bands"] if b["band"] == floor_band)
+            parts = parts + [{"triggers": ["R-10 floor"], "points": round(fmin - score, 1), "signals": [], "floor_for": fl["signal_id"], "scored_once": False,
+                              "floor": f"explicit exit request (R-10 {fl['signal_id']}): the status is at least {floor_band} whatever the points"
+                                       + (" (awaiting confirmation: the row is a downgrade or a reader's proposal, not yet confirmed by the risk-sentinel)" if fl.get("status") != "confirmed" or fl.get("origin") == "llm_read" else "")}]
+            score, raw = float(fmin), floor_band
         runs = [r for r in hist.get(aid, {}).get("runs", []) if r["date"] < day]
         prev = runs[-1] if runs else None
         if prev is None: band, changed, pending, initial = raw, raw != rk["bands"][0]["band"], None, True
         elif raw == prev["band"]: band, changed, pending, initial = raw, False, None, False
         elif prev["raw_band"] == raw or rk["band_confirm_runs"] <= 1: band, changed, pending, initial = raw, True, None, False
         else: band, changed, pending, initial = prev["band"], False, raw, False
+        if floored and names.index(band) < names.index(floor_band):      # the floor needs no second run: an explicit exit request is not waited on
+            band, changed, pending = floor_band, (prev is None or prev["band"] != floor_band), None
         gates = [g for g in rk["renewal_gates_days"] if dtr is not None and 0 <= dtr <= g] if m.get("is_final_term_year") is not False else []
         result[aid] = {"account_name": a["name"], "segment": a["segment"], "score": score, "raw_band": raw, "band": band,
                        "previous_band": prev["band"] if prev else None, "band_changed": changed, "pending_band": pending, "first_run": initial,
-                       "contributions": parts, "days_to_renewal": dtr, "renewal_gates_passed": gates}
+                       "contributions": parts, "days_to_renewal": dtr, "renewal_gates_passed": gates, **({"held_by_injection": held_inj[aid]} if aid in held_inj else {}), **({"floor": parts[-1]["floor"]} if floored else {})}
         hist[aid] = {"runs": (runs + [{"date": day, "score": score, "raw_band": raw, "band": band}])[-30:]}
         if changed:
             old = prev["band"] if prev else "none (first run)"
@@ -390,10 +481,10 @@ def run_score(only=None):
                           "summary": f"Risk band is {band} (was {old}). Score {score}: {desc}.",
                           "evidence": [{"source": "compute_risk", "record_id": aid, "date": day, "quote": first_words(f"score {score}; {desc}", 40)}],
                           "confidence": 1.0, "uncertainty": "First scored run; no earlier band to confirm against." if initial else "", "status": "confirmed",
-                          "band": band, "previous_band": old, "score": score, "related": [i for p in parts for i in p["signals"]]})
-    write_jsonl(final_path, todays + bands)
+                          "band": band, "previous_band": old, "score": score, "related": [i for p in parts for i in p["signals"]], "settled_by": "script"})      # WI-14: script-made, no model read it
+    write_jsonl(final_path, written + bands)
     (ROOT / "state/risk").mkdir(parents=True, exist_ok=True)
-    (ROOT / f"state/risk/{day}.json").write_text(json.dumps({"date": day, "accounts": result}, indent=1) + "\n", encoding="utf-8")
+    (ROOT / f"state/risk/{day}.json").write_text(json.dumps({"date": day, "accounts": result, **({"incomplete": {"undecided": len(carried), "carried": [c["signal_id"] for c in carried]}} if carried else {})}, indent=1) + "\n", encoding="utf-8")
     hist_path.write_text(json.dumps(hist, indent=1) + "\n", encoding="utf-8")
     for aid, r in result.items():
         if only and aid != only: continue
@@ -401,10 +492,12 @@ def run_score(only=None):
             desc = "; ".join(f"{'+'.join(p['triggers'])} {p['points']}" + (" (linked, scored once" + (", brief item corroborates" if p.get("brief_corroborates") else "") + ")" if p["scored_once"] else "") + (" (brief item withheld: no customer evidence beside it)" if p.get("held") else "") for p in r["contributions"])
             print(f"{aid} {r['account_name']}: score {r['score']} band {r['band']}" + (f" (changed from {r['previous_band'] or 'none'})" if r["band_changed"] else "") +
                   (f" (pending {r['pending_band']}: needs a second run)" if r["pending_band"] else "") + f" | {desc or 'nothing scoring'}" +
-                  (f" | renewal gates passed: T-{', T-'.join(map(str, r['renewal_gates_passed']))}" if r["renewal_gates_passed"] else ""))
-    print(f"scored {len(result)} accounts; {len(bands)} band change(s) written as R-BAND -> state/risk/{day}.json")
+                  (f" | renewal gates passed: T-{', T-'.join(map(str, r['renewal_gates_passed']))}" if r["renewal_gates_passed"] else "") +
+                  (f" | HELD: {count_noun(len(r['held_by_injection']), 'downgrade')} rested on a flagged line and were not applied" if r.get("held_by_injection") else ""))
+    print(f"scored {len(result)} accounts; {count_noun(len(bands), 'band change')} written as R-BAND -> state/risk/{day}.json")
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "candidates": run_candidates()
     elif cmd == "score": run_score(flag(sys.argv, "--account"))

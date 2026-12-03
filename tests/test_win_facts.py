@@ -46,7 +46,7 @@ check("no win file: the sheet has no win fact", not any(f["kind"] == "win" for f
 # ---- a confirmed win, a candidate and a dismissed one
 write_wins([win("W-01", S1), win("W-03", S3, n=1), win("W-04", S4, n=2), win("W-05", S5, n=3), win("W-01", S1, status="dismissed", n=4), win("W-01", S1, status="candidate", n=5)])
 facts = draft_lib.fact_sheet(aid, day)["facts"]; w = [f for f in facts if f["kind"] == "win"]
-REVIEW = ("success_plan", "success_objective", "success_status", "success_owner", "monthly", "support_summary", "review_error", "deck_names")      # review-deck facts come after everything (scripts/review_facts.py)
+REVIEW = ("success_plan", "success_objective", "success_status", "success_owner", "monthly", "support_summary", "review_error", "deck_names") + __import__("decision_facts").KINDS      # review-deck facts come after everything (scripts/review_facts.py); the decision facts (scripts/decision_facts.py) follow them
 nb = [f for f in base if f["kind"] != "ticket" and f["kind"] not in REVIEW]      # ticket facts (open tickets, none, not available) come last, after the win facts
 check("existing fact ids and texts are unchanged (win facts only come after them)", facts[:len(nb)] == nb and [f["id"] for f in w][0] == f"F{len(nb) + 1}")
 check("win facts are consecutive and come before the open tickets", [f["id"] for f in w] == [f"F{len(nb) + 1 + i}" for i in range(len(w))])
@@ -81,7 +81,7 @@ p = draft(body, used, "w1")
 check("quoting the win's low and date with the win facts listed passes D6", (chk(p, "D6") or {}).get("result") == "ok", str(chk(p, "D6")))
 check("the same draft passes D23 with a win fact and no trend fact", (chk(p, "D23") or {}).get("result") == "ok", str(chk(p, "D23")))
 p = draft(body, [], "w2")
-check("without the win facts listed, D6 fails and D23 fails", (chk(p, "D6") or {}).get("result") == "fail" and (chk(p, "D23") or {}).get("result") == "fail")
+check("without the win facts listed, D6 warns (the figures are on the sheet: the verifier lists the ids; WI-33) and D23 fails", (chk(p, "D6") or {}).get("result") == "warn" and (chk(p, "D23") or {}).get("result") == "fail")
 
 # ---- open tickets
 acct["tickets"] = (acct.get("tickets") or []) + [{"id": "99001", "created": "2026-11-10", "closed": None, "priority": "P2", "status": "Open", "subject": "Policies not applying", "product": "Tallyroot Dispatch",

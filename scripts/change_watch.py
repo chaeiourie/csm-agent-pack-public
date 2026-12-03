@@ -41,6 +41,7 @@ An account is reviewed when any of these eleven reasons holds:
 import hashlib, json, re, subprocess, sys
 from datetime import date
 from common import candidates_kept, ROOT, today, load_json, accounts, read_jsonl, write_jsonl, flag, brief, caps, first_words
+from common import plural as count_noun
 import brief_match, keyword_hits
 
 QUIET_CMD = ["scripts/quiet_risk.py"]
@@ -137,6 +138,14 @@ def rules_hash():
     raw = load_json("config/company.json")
     return h([raw.get(s) for s in RULE_SECTIONS] + [fh(ROOT / f) for f in RULE_FILES])
 
+def status_word(code):
+    """The status word a person reads (config/company.json health.labels over the defaults), never the raw code: 'Not assessed', not 'not_assessed'."""
+    try:
+        import health_status
+        from common import company
+        return health_status.labels(company()).get(code, code)
+    except Exception: return str(code).replace("_", " ")
+
 def status_at(prev):
     hs = (load_json(f"state/health/{prev}.json") or {}).get("accounts") if prev else None
     if hs: return {aid: v.get("status") for aid, v in hs.items()}
@@ -223,7 +232,7 @@ def plan(build=True, market_all=False):
             sweep = int(hashlib.sha256(aid.encode()).hexdigest(), 16) % N == now.toordinal() % N
             if last is None or (now - date.fromisoformat(last)).days >= N or sweep: reasons.append("stale"); why.append("weekly sweep day" if sweep else f"last full review {last}")
         if a["segment"] == "white_glove": why.append("white glove")
-        if prev and was.get(aid, "unknown") not in ("green", "green_expansion"): why.append(f"status at the previous run: {was.get(aid, 'not on record')}")
+        if prev and was.get(aid, "unknown") not in ("green", "green_expansion"): why.append(f"status at the previous run: {status_word(was.get(aid)) if was.get(aid) else 'not on record'}")
         if any(k.startswith("risk:") and ":X-INJECTION:" in k for k in cands.get(aid, {})): why.append("injection flag")
         if w["enabled"] and any(x in ("white glove", "injection flag") or x.startswith("status at") for x in why): reasons.append("always")
         triage = "pending" if reasons == ["record"] else None
@@ -235,7 +244,7 @@ def plan(build=True, market_all=False):
     if w["enabled"] and quiet is None: p["notes"].append("quiet-risk candidates are not available today: quiet changes are not assessed this run")
     elif quiet is not None and old is not None and old_quiet is None: p["notes"].append("quiet-risk candidates today but the previous run stored none: nothing to compare, so no account is reviewed for quiet this run")
     if no_prior: p["notes"].append(f"signals/risk/{prev}.jsonl is missing: the previous run left no reviewed decisions, so every account is reviewed and nothing is carried")
-    if n_rule_only: p["notes"].append(f"{n_rule_only} account(s) changed only in {', '.join(sorted(rule_only))}: read by rules only, so a change that matters shows up as clock")
+    if n_rule_only: p["notes"].append(f"{count_noun(n_rule_only, 'account')} changed only in {', '.join(sorted(rule_only))}: read by rules only, so a change that matters shows up as clock")
     if trend is not None and old is not None and old_trend is None: p["notes"].append("trend candidates today but the previous run stored none: nothing to compare, so no account is reviewed for trend this run")
     if p["rules_changed"]: p["notes"].append("rules changed: every account is reviewed and nothing is carried")
     if brief_changed and week is not None:
@@ -246,9 +255,9 @@ def plan(build=True, market_all=False):
     finish(p)
     for d, obj in (("state/watch", snap), ("state/review_plan", p)):
         (ROOT / d).mkdir(parents=True, exist_ok=True); (ROOT / d / f"{day}.json").write_text(json.dumps(obj, indent=1) + "\n", encoding="utf-8")
-    print(f"watch {'on' if w['enabled'] else 'off (watch.enabled is false: every account reviewed)'}; previous run {prev or 'none'}")
+    print(f"skip unchanged accounts: {'on' if w['enabled'] else 'off (watch.enabled is false: every account reviewed)'}; previous run {prev or 'none'}")
     print(f"{p['summary']} -> state/review_plan/{day}.json")
-    for agent, ids in p["analysts"].items(): print(f"{agent}: {len(ids)} account(s)")
+    for agent, ids in p["analysts"].items(): print(f"{agent}: {count_noun(len(ids), 'account')}")
     for aid, e in p["accounts"].items():
         if e["triage"] == "pending": print(f"triage: {aid} {e['name']}: run change_watch.py show --account {aid}, then mark it material or routine")
     for aid, e in p["accounts"].items():
@@ -282,7 +291,7 @@ def mark(aid, call, why):
 def carry(kinds):
     day = today().isoformat(); p = load_json(f"state/review_plan/{day}.json") or sys.exit("STOP: no review plan for today. Run change_watch.py plan first.")
     prev = p["previous_run"]
-    if not p["enabled"] or not prev: print("carry: nothing carried (watch is off, or this is the first run)"); return
+    if not p["enabled"] or not prev: print("carry: nothing carried (skipping unchanged accounts is off, or this is the first run)"); return
     if p["rules_changed"]: print("carry: nothing carried (the rules changed: every account is reviewed)"); return
     keep = {aid for aid, e in p["accounts"].items() if not e["review"]}
     for kind in kinds:
@@ -292,7 +301,7 @@ def carry(kinds):
         add = [{**s, "carried_from": s.get("carried_from") or prev} for s in read_jsonl(src)
                if s["account_id"] in keep and s.get("status") != "candidate" and s["trigger_id"] != "R-BAND" and s["signal_id"] not in ids]
         if add or path.is_file(): write_jsonl(path, mine + add)
-        print(f"{kind}: {len(add)} decision(s) carried for {len({s['account_id'] for s in add})} account(s) from {prev} -> signals/{kind}/{day}.jsonl")
+        print(f"{kind}: {count_noun(len(add), 'decision')} carried for {count_noun(len({s['account_id'] for s in add}), 'account')} from {prev} -> signals/{kind}/{day}.jsonl")
         if path.is_file():
             r = subprocess.run([sys.executable, "scripts/validate.py", str(path)], cwd=ROOT, capture_output=True, text=True)
             if r.returncode: sys.exit(f"STOP: signals/{kind}/{day}.jsonl does not validate after carrying:\n{r.stdout[-600:]}")

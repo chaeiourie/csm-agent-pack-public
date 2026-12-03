@@ -25,7 +25,8 @@ import csv, json, os, re, sys, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlencode, parse_qsl, urlunsplit
-from common import ROOT, load_json, flag
+from common import ROOT, flag, load_json, load_json_or_stop, read_json_or_stop
+from common import plural as count_noun
 
 def dig(o, path):
     for k in [x for x in (path or "").split(".") if x]:
@@ -97,7 +98,7 @@ def fetch(cfg, since=None, get=http_get, env=os.environ, inbox=None, state=None)
         with out.open(newline="", encoding="utf-8") as fh: by = {r.get(idc): r for r in csv.DictReader(fh)}
         n_new = sum(1 for r in rows if str(r[idc]) not in by)
         by.update({str(r[idc]): r for r in rows}); merged = list(by.values()); how = f"{len(rows)} changed since {since} ({n_new} new), merged by {idc}: {len(merged)} in the file"
-    else: merged, how = rows, f"{len(rows)} record(s)"
+    else: merged, how = rows, f"{count_noun(len(rows), 'record')}"
     if merged:
         out.parent.mkdir(parents=True, exist_ok=True); cols = list(dict.fromkeys(k for r in merged for k in r))
         with out.open("w", newline="", encoding="utf-8") as fh:
@@ -108,16 +109,21 @@ def fetch(cfg, since=None, get=http_get, env=os.environ, inbox=None, state=None)
 
 def main():
     if len(sys.argv) < 2: sys.exit("usage: api_pull.py config/api_sources/<name>.json [--dry] [--since <date|last>]")
-    cfg = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")); perms = load_json("config/permissions.json")
+    src = Path(sys.argv[1])
+    if not src.is_file(): sys.exit(f"STOP: no source file {sys.argv[1][:80]!r}, so nothing was fetched. Name a file in config/api_sources/ (ask Claude to list them).")
+    cfg = read_json_or_stop(src, "fix the file's JSON (or ask Claude to rewrite it from the usage in scripts/api_pull.py)")
+    if not isinstance(cfg, dict) or not all(isinstance(cfg.get(k), str) and cfg.get(k) for k in ("name", "url", "write_to")):
+        sys.exit(f"STOP: {sys.argv[1][:80]} is not a source file: it must be a JSON object with name, url and write_to. Nothing was fetched. See the usage in scripts/api_pull.py.")
+    perms = load_json_or_stop("config/permissions.json") or {}
     if (ROOT / perms.get("kill_switch_file", "state/KILL_SWITCH")).exists(): sys.exit("STOP: the kill switch is on. Nothing fetched.")
-    cap = cfg.get("capability"); mode = perms["capabilities"].get(cap, "deny") if cap else "deny"
+    cap = cfg.get("capability"); mode = (perms.get("capabilities") or {}).get(cap, "deny") if cap else "deny"
     if mode != "auto": sys.exit(f"not fetched: capability '{cap}' is '{mode}' in config/permissions.json. Name a read capability that is allowed.")
     if not cfg["url"].startswith("https://") and not cfg.get("allow_http_for_tests"): sys.exit("STOP: only https URLs are fetched.")
     since = flag(sys.argv, "--since")
     if "--dry" in sys.argv:
         if since == "last": since = ((load_json("state/api_pulls.json") or {}).get(cfg["name"]) or {}).get("last_success")
         rows = pull(cfg, since=since_value(since, cfg.get("since_format")) if since else None)
-        print(f"{cfg['name']}: {len(rows)} record(s) would be written to {cfg['write_to']}" + (f" (changed since {since})" if since else "") + f"; columns: {list(rows[0])[:12] if rows else []}"); return
+        print(f"{cfg['name']}: {count_noun(len(rows), 'record')} would be written to {cfg['write_to']}" + (f" (changed since {since})" if since else "") + f"; columns: {list(rows[0])[:12] if rows else []}"); return
     rows, msg = fetch(cfg, since); print(msg + ". Now run scripts/setup_stack.py or scripts/ingest.py.")
 
 if __name__ == "__main__":

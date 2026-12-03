@@ -68,7 +68,7 @@ put(f"data/trends/{A1}.json", {"account_id": A1, "as_of": "2026-11-13", "history
 cand = lambda tid, f: {"signal_id": f"{tid}-{A1}", "account_id": A1, "trigger_id": tid, "for": f, "shadow": True, "status": "candidate", "summary": f"{tid} fired for the test", "evidence": [{"date": "2026-08-21"}, {"date": "2026-11-13"}]}
 put_jsonl(f"signals/trend/{TODAY}.candidates.jsonl", [cand("T-01", "adoption"), cand("T-05", "risk"), cand("T-08", "expansion"), {**cand("T-01", "adoption"), "account_id": A2}])
 
-rc, out = run("account_history.py"); check("account_history runs for every account", rc == 0 and "2 account(s)" in out, out[-400:])
+rc, out = run("account_history.py"); check("account_history runs for every account", rc == 0 and "2 accounts" in out, out[-400:])
 m = mem(A1); m2 = mem(A2)
 check("history is on with a store file", m["history"] == "on")
 

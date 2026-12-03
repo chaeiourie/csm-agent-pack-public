@@ -86,7 +86,7 @@ rc, o2 = run(ra, "scripts/setup_stack.py", "data/inbox_a", "--name", "a", "--for
 st = json.loads((ra / "config/stacks/a.json").read_text(encoding="utf-8"))
 check("e: once accepted, the expiry column is mapped and no 'to confirm' line for it is printed again",
       (st["sources"].get("gs_company") or {}).get("aliases", {}).get("single_sign_on_certificate_expiry") == ["SSO certificate expiry"] and "nearest real column" not in o2, o2[-700:])
-check("c: the call JSON with an inline transcript is read as calls", not st["sources"]["call"].get("absent") and "call transcript(s) from JSON" in o2, (st["sources"]["call"], o2[-500:]))
+check("c: the call JSON with an inline transcript is read as calls", not st["sources"]["call"].get("absent") and "call transcript from JSON" in o2, (st["sources"]["call"], o2[-500:]))
 for step in (["scripts/ingest.py", "data/inbox_a"], ["scripts/compute_metrics.py"], ["scripts/adoption_triggers.py"], ["scripts/expansion_triggers.py"], ["scripts/compute_trends.py"],
              ["scripts/win_triggers.py"], ["scripts/quiet_risk.py"], ["scripts/compute_risk.py", "candidates"]):
     rc, out = run(ra, *step); check(f"a: {step[0].split('/')[-1]} runs", rc == 0, out[-600:])

@@ -7,12 +7,12 @@ For a CSM who wants the detail behind the README. Nothing here is needed to use 
 | When | What | Where it lands |
 |---|---|---|
 | Weekdays 05:20 | Health check by the system-maintainer (`/maintain`) | Its report |
-| Weekdays 06:40 | Daily scan (`/scan`): ingest, compute, three analysts, quiet-risk watch, rank, draft, verify, gatekeep, scribe | Digest, drafts, board, parked outbox |
+| Weekdays 06:40 | Daily scan (`/scan`): ingest, compute, three analysts, quiet-risk watch, rank, draft, verify, gatekeep, scribe. A scheduled run sets `CSM_UNATTENDED=1` and a spending cap (`/profile`), or it will not start | Digest, drafts, board, parked outbox |
 | Your brief day (the demo's is Monday), at the time you gave in set-up, then the weekly plan | The weekly brief is published; the weekly plan (`/scan weekly`) matches it to your accounts | `site/weekly.html` |
 | Fridays 16:10 | Learning review of held messages (`/review`) | Proposed lessons, for you to accept |
 | 1st of the month | Renewal review for accounts inside 180 days of renewal | Gate status and risk band per account |
 
-All times are in your time zone (`config/company.json` `csm.timezone`); the brief's day and time are your set-up answer (`config/market.json` `brief.delivery`). Nothing runs if `state/KILL_SWITCH` exists.
+All times are in your time zone (`config/company.json` `csm.timezone`); the brief's day and time are your set-up answer (`config/market.json` `brief.delivery`). Nothing runs if `state/KILL_SWITCH` exists. **Nothing runs on its own until you schedule it**: these times are the rhythm the pack is built for, and `/schedule` sets them up as Claude Code scheduled tasks or cron lines, only once you have set a dollar spending cap ([SCHEDULING.md](SCHEDULING.md)).
 
 ### What the four statuses mean, in detail
 
@@ -41,12 +41,12 @@ Some green customers churn quietly. Nobody shouts; the account just goes silent.
   - Commercial: renewal is 4 to 8 months out with no renewal opportunity and no sponsor contact; the health score slid but is still above the green line; no success plan, or an overdue objective; a competitor is on site.
 - **What you see.**
   - Digest: "Green, on watch", at most three accounts, strongest first. Each has up to three dated signs and one task with a person and a talk-by date.
-  - Board (`site/board.html`): a "Green, on watch" marker and section, and a count such as "green: 19 (1 on watch)".
+  - Board (`site/board.html`, after a run): a "Green, on watch" marker and section, and a count such as "green: 19 (1 on watch)".
   - `/why "<account>"`: "Green, on watch because ...", with the evidence.
 - **Playbooks.** `green-check-in` (a value check-in to the champion or admin about next year's plans and who else should join), `multi-thread` (internal, to the AE: reach the buyer before the renewal), `exec-reconnect` (internal, to you: plan a sponsor meeting).
 - **What it is not.** A prompt to reconnect, not a prediction. The weights are not yet checked against real churn (see "Replay results").
 
-Where contacts are in your export, a weight of 7 is safer than 6. A tableau-only extract has no contacts, so a real churner there can show only two areas. The design note explains why ([`docs/GREEN_CHURN.md`](docs/GREEN_CHURN.md), rule 3).
+Where contacts are in your export, a weight of 7 is safer than 6. A tableau-only extract has no contacts, so a real churner there can show only two areas. The design note explains why ([`docs/GREEN_CHURN.md`](GREEN_CHURN.md), rule 3).
 
 ### Weight of each sign, and the five shadow signs
 
@@ -77,7 +77,7 @@ Weight of each sign (`quiet.points`) and the window it uses (also in `quiet`):
 | Q-16 | Commercial | Paying late | A finance invoice export |
 | Q-17 | Commercial | Contract exposure (auto-renew off, last year of a one-year term); a modifier, never alone | Auto-renew, term, contract year |
 
-A shadow sign joins the watch only if, on the later half of your own past renewals, it raises recall at the same or better precision and you agree with what it caught. Sample data cannot promote one ([`docs/GREEN_CHURN.md`](docs/GREEN_CHURN.md), section 7.3).
+A shadow sign joins the watch only if, on the later half of your own past renewals, it raises recall at the same or better precision and you agree with what it caught. Sample data cannot promote one ([`docs/GREEN_CHURN.md`](GREEN_CHURN.md), section 7.3).
 
 ### Good news
 
@@ -132,7 +132,7 @@ The team can keep what it saw on earlier days, so a trend shows as a direction (
 - **Your own folder outside the repository.** Recommended for company data. It never enters git, and deleting it really deletes it.
 - **The runtime branch** (`data/history/`). Simpler, but git keeps older versions of a deleted record.
 
-Trends are shadow context. They add a direction to a status and never move the band. Without enough days the output says "not assessed: <n> snapshots". Retention is 400 days for series and 365 for events. Design: [`docs/HISTORY.md`](docs/HISTORY.md).
+Trends are shadow context. They add a direction to a status and never move the band. Without enough days the output says "not assessed: <n> snapshots". Retention is 400 days for series and 365 for events. Design: [`docs/HISTORY.md`](HISTORY.md).
 
 ### Commands for the watch and good news
 
@@ -155,7 +155,7 @@ relates to your customers: the summary says how many do, and which accounts, and
 
 ### What is never done automatically, in full
 
-- No email is sent. Everything is a draft. White-glove mail is never sent. A scale email goes only after you approve its type, legal signs, two checkers and the gatekeeper pass it, and the send policy allows it. Today nothing is switched on.
+- Drafts only by default. With the shipped permissions, nothing goes to a customer unless you graduate a scale message class and the send-gatekeeper releases each message; white-glove mail is never sent automatically. A scale email goes only after you approve its type, legal signs, two checkers and the gatekeeper pass it, and the send policy allows it. Today nothing is switched on.
 - No write to Gainsight or Salesforce except by the systems-scribe, within `config/permissions.json`. Today writes are parked in `state/shadow/`.
 - No Slack post outside the alert channel in `config/permissions.json`.
 - No calendar event with an attendee other than you.

@@ -49,4 +49,4 @@ def excel_stop(path):
         try: head.decode("utf-8-sig")
         except UnicodeDecodeError as e: bad = e.start < len(head) - 3
         if not bad and b"\x00" in head: bad = True
-    return f"STOP: {p.name} is an Excel file, not a CSV. In Excel choose File > Save As > CSV UTF-8 (.csv), then run this again." if bad else None
+    return f"STOP: {p.name} is an Excel file, not a CSV. In Excel choose File > Save As > CSV UTF-8 (.csv), then run this again." + (" (Google Sheets: File > Download > Comma-separated values; Numbers: File > Export To > CSV.)" if p.suffix.lower() in (".numbers", ".xls", ".xlsx") else "") if bad else None

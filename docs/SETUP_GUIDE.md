@@ -33,7 +33,7 @@ Weekly market brief: the text step is OFF until you add your own key.
 
 `/setup` writes your name, time zone, address and exports folder to `config/personal.local.json`. Git ignores that file, so updating this pack from upstream never overwrites it and it is never committed. Scripts read it over `config/company.json` (keys: `name`, `email`, `timezone` under `csm`, and `inbox`). The checks ignore it (`CSM_IGNORE_PERSONAL=1`, set by `run_tests.sh`).
 
-It is **not** a way to set the address the safety guard trusts. The guard reads only `config/csm_identity.json`, which you confirm yourself in a terminal with `python3 scripts/confirm_csm_email.py`; until you do, calendar holds for yourself are refused.
+It is **not** a way to set the address the safety guard trusts. The guard reads only `config/csm_identity.local.json` (yours alone, git-ignored), which you confirm yourself with `python3 scripts/confirm_csm_email.py` and the one-time code it shows on your own terminal only; until you do, calendar holds for yourself are refused.
 
 ## 4. The interview: `/setup` (stages add to about 30 minutes)
 
@@ -41,16 +41,16 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 |---|---|---|
 | A: You and your company | 10 min | 21 |
 | B: How your customers succeed and fail | 7 min | 8 |
-| C: Your market and the weekly brief | 7 min | 12 |
+| C: Your market and the weekly brief | 7 min | 14 |
 | D: Your tools and data | 2 min | 2 |
-| E: Voice and brand | 2 min | 3 |
+| E: Voice and brand | 2 min | 4 |
 | F: Confirm and apply | 2 min | 1 |
 
 ### Stage A: You and your company (about 10 min)
 
 - `company`: What is your company called? *Why it asks:* It replaces the demo name everywhere: drafts, the brief and the status board.
 - `csm_name`: What is your name? *Why it asks:* It signs your drafts (you send them yourself) and heads the digest.
-- `csm_email` (can skip): What is your work email? (Shown on drafts and the digest; nothing is sent. The safety guard trusts it only after you confirm it once at a terminal.) Say skip to leave it out. *Why it asks:* Drafts show it as the sender for you to check.
+- `csm_email` (can skip): What is your work email? (Shown on drafts and the digest; nothing is sent. The safety guard trusts it only after you confirm it once yourself.) Say skip to leave it out. *Why it asks:* Drafts show it as the sender for you to check.
 - `timezone`: Which time zone do you work in? A city is fine. *Why it asks:* The daily scan, the digest and every 'today' follow it.
 - `date_order` (can skip): When a date in your exports reads 03/04/2026, is that 3 April (day first) or March 4 (month first)? Say skip if your exports write dates year first (2026-04-03). *Why it asks:* Day-first and month-first dates look the same; a wrong guess moves a renewal by months. The import settles it from the data when it can, and uses your answer when it cannot.
 - `customer_countries` (can skip): Which countries are your customers in? List them as your CRM writes them, or say skip. *Why it asks:* Nothing is sent on its own, and each country you ever send to automatically needs its own working days and holidays set by you (config/send_policy.json) and legal's sign-off. This list tells you which ones are still missing. Your time zone is not assumed to be where your customers are.
@@ -60,9 +60,9 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 - `addons` (can skip): Which separately bought add-on products do you sell on top of it? For each, one line on what it does. Say none if you sell none (a product that only comes in plan tiers has no add-ons). *Why it asks:* A growth signal pitches an add-on when a customer's tickets show the need for it; with none, there are no add-on growth signals.
 - `plan_tiers` (can skip): Does the product come in plan tiers, such as Starter, Team and Enterprise? Name them, or say none. *Why it asks:* Tiers are kept as context for drafts and the expansion talk; they are not add-ons and create no pitch playbook.
 - `bundles` (can skip): Do you sell bundles or packages of these under their own name? Say none if not. (Not asked when you sell no add-ons.) *Why it asks:* So a bundle is read as yours, not as a competitor.
+- `value_basis`: What shows a customer is getting value: a count of units in use, a usage volume (such as API calls or messages a month), or both? *Why it asks:* Units in use are checked against what was bought; a usage volume is checked against its own past and any allowance.
 - `unit`: What do you count when you price or size a customer: seat, device, user, licence, workspace, or something else? One word. *Why it asks:* Usage, licence and adoption lines use this word. If customers pay only for usage, name what they hold (a workspace, a project).
 - `live`: (a follow-up that uses your earlier answer)
-- `value_basis`: What shows a customer is getting value: a count of units in use, a usage volume (such as API calls or messages a month), or both? *Why it asks:* Units in use are checked against what was bought; a usage volume is checked against its own past and any allowance.
 - `volume_name`: What is the usage volume called, in your customers' words? For example 'API calls', 'messages sent', 'GB stored' or 'documents processed'. *Why it asks:* Usage lines in drafts and the board name it. (Asked only when value is shown by volume.)
 - `telemetry_cadence` (can skip): How often does your usage export refresh (the one with units in use, or the usage volume): daily, weekly or monthly? If you are not sure, say so: at stage d I show what the dates in the file suggest.
 - `volume_allowance`: Does each customer have an included or committed volume that their use can be compared against? yes or no. *Why it asks:* With one, the board can say 'over' or 'under' their allowance; without, only change over time. (Asked only when value is shown by volume.)
@@ -94,6 +94,8 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 - `brief_delivery`: Which day and time should the weekly brief be ready, in your time zone, and who reads it: just you, or you and your manager? *Why it asks:* It is built before then. A manager page is built only when you say so; it is never linked from yours.
 - `brief_tone`: Any notes on tone for the brief? Keep the default or say yours. *Why it asks:* Model-written lines follow it; the rules against promises stay whatever you say.
 - `brief_spend`: What is the most the brief may spend on the model each month, in US dollars? 0 means it never calls a model and uses plain template text. *Why it asks:* A hard cap; the brief falls back to template text when it is reached.
+- `brief_regulated`: Do you sell into a regulated market such as healthcare, life sciences, finance or government? yes or no. *Why it asks:* With yes the brief never puts a competitor's headline into a talk track or a customer question (a vendor's own compliance claims are not repeated to customers).
+- `scoring_changes` (can skip): Reopen-only: change the words that score a competitor item (add or remove a marker per test: replace, reduce, conflict, grow; or add incident, claim or move markers). *Why it asks:* The shipped scoring words are kept unless you ask; apply accepts exactly the change you reviewed and stops on any other scoring difference.
 - `brief_layout`: How big should the brief be: the most vendor cards in a week (1 to 20), and any section to leave out? Sections: headline, decision, summary, risks, wins, vendor_cards, battlecards, week_over_week, feed_health, month_view. Say yes to keep 8 cards and every section. *Why it asks:* A smaller brief is read faster; a section left out is not built.
 
 ### Stage D: Your tools and data (about 2 min)
@@ -105,6 +107,7 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 
 - `voice` (can skip): Paste up to five emails you sent to customers, so drafts sound like you. Or skip. *Why it asks:* Drafts copy your style, never your content.
 - `edit_capture` (can skip): Optional: should the system notice how you change its drafts, so the weekly review can learn from it? It compares your edited draft file with the original and keeps only the difference, on this machine; it sends nothing. If your company does not allow reading drafts or mail, say no. yes or no (the default is no). *Why it asks:* Off unless you say yes. With yes it reads only the draft files in drafts/ (no mail account); reading drafts back from Gmail is a separate switch you make yourself later (python3 scripts/edit_capture.py status). It never records a decision for you.
+- `spend_cap` (can skip): What is the most you want one scan to cost, in US dollars? Say none for no limit. A scan shows an estimate and asks before it runs; a scheduled run without a limit will not start. (This interview itself costs roughly 1.50 to 2.20 US dollars, estimated, on a pay-as-you-go account.) The limit is checked against estimated dollars from recorded tokens (assumed prices). *Why it asks:* A limit you can change any time with /profile. It is stored on this machine only (config/run_profile.local.json).
 - `brand`: Do you have a brand guide (a file) or a Canva brand template id (starts with BTM) for decks? Or default. *Why it asks:* Decks use it; the default look is neutral.
 
 ### Stage F: Confirm and apply (about 2 min)
@@ -198,6 +201,7 @@ Usual file: `gainsight/company.csv`
 | `account_id` | Required | SFDC_Account_Id, SFDC Account Id, Account ID |
 | `gsid` | Core | Gsid, GSID, Company ID |
 | `health_score` | Core | Overall_Health_Score, Overall Score, Health Score |
+| `health_label` | Useful | Health_Label, Health Label, Health Color |
 | `lifecycle_stage` | Useful | Lifecycle_Stage, Stage, Lifecycle Stage |
 | `adoption_score` | Useful | Adoption_Score, Product Adoption |
 | `engagement_score` | Useful | Engagement_Score, Engagement |

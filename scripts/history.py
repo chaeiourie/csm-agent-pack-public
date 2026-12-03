@@ -2,25 +2,34 @@
 """The CSM's commands for the history store (docs/HISTORY.md section 4).
 
   python3 scripts/history.py status            the opening disclosure while no choice is made; else what is stored
+  python3 scripts/history.py clear-demo        moves the demo's history store aside (only a store tagged with the demo profile)
   python3 scripts/history.py choose folder <abs path> | choose runtime_branch
-  python3 scripts/history.py prune [--dry]     retention and thinning; lists what it removed        (a person, at a terminal)
-  python3 scripts/history.py forget --account <id> | --contact <email>                               (a person, at a terminal)
-  python3 scripts/history.py replace --date <d> [inbox]   drop that date's snapshot points and re-absorb  (a person, at a terminal)
+  python3 scripts/history.py prune [--dry]     retention and thinning; lists what it removed        (a person, with a one-time code)
+  python3 scripts/history.py forget --account <id> | --contact <email>                               (a person, with a one-time code)
+  python3 scripts/history.py replace --date <d> [inbox]   drop that date's snapshot points and re-absorb  (a person, with a one-time code)
   python3 scripts/history.py export [dir]      the store as CSV, one file per series
   python3 scripts/history.py adopt             a store started before set-up was applied (tagged with the demo profile) and
                                                holding none of the demo's accounts: tag it with this copy's profile. Today the demo refuses
                                                choose folder, so such a store comes from an older copy or from runtime_branch.
 
-prune, forget and replace refuse unless stdin is a terminal or --i-am-the-csm is given. No agent prompt mentions that flag.
+prune, forget and replace (and choose ... --start-empty, which leaves a store behind) are a person's call: they need the person's one-time code
+(scripts/person_gate.py): run the command yourself in your own terminal window (not through Claude); it shows a code there; run it again with --code <code>. prune --dry
+changes nothing and needs no code. (The old --i-am-the-csm flag and the terminal check are gone: any session could pass them. UAT EC Top 2.)
 """
-import json, os, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from common import ROOT, today, flag, parse_date, company
+from common import plural as count_noun
 import history_store as hs
+import person_gate
+
+CODE = None      # the --code given on the command line (main() takes it out of the arguments)
 
 def person_only(args, what):
-    if sys.stdin.isatty() or "--i-am-the-csm" in args: return
-    sys.exit(f"REFUSED: {what} changes what the history keeps and is a person's call. Run it yourself at a terminal.")
+    """The person's one-time code for exactly this command (its arguments), or exit with how to get one."""
+    clean = [a for a in args]
+    action = f"history:{what}:" + " ".join(clean)
+    person_gate.require(action, f"history {what} {' '.join(clean)}".strip() + " (it changes what the history keeps)", f"python3 scripts/history.py {what} {' '.join(clean)}".strip(), CODE)
 
 def inside_repo(p):
     p = Path(p).resolve()
@@ -52,7 +61,9 @@ def move_check(new_root, args):
     """A change of place when the current store holds accounts: refuse unless --copy or --start-empty. Returns True when copied."""
     cur = hs.configured_root(); n, first, last = hs.store_summary(cur)
     if not n or Path(new_root).resolve() == cur.resolve(): return False
-    if "--start-empty" in args: return False
+    if "--start-empty" in args:
+        person_only(["--start-empty", str(new_root)], "choose")          # leaving a store behind is the person's call
+        return False
     if "--copy" not in args:
         sys.exit(f"REFUSED: the current history store at {cur} holds {n} accounts, dates {first} to {last}. Changing where history lives would leave it behind. "
                  "Two ways forward: add --copy to move it (copy the store to the new place, check it, then switch; the old copy is left for you to delete), "
@@ -117,20 +128,70 @@ def adopt_store(demo_ids=()):
                   f"accounts and none of the demo's, so it now belongs to profile {prof}. Nothing was deleted.")
 
 def cmd_prune(args):
-    person_only(args, "prune")
+    if "--dry" not in args: person_only(args, "prune")
     r = hs.prune(dry="--dry" in args)
     print(("Would remove" if "--dry" in args else "Removed") + f": {r['series_expired']} expired series points, {r['series_thinned']} thinned (weekly after the thin date), {r['events_expired']} expired events")
     for aid, n in sorted(r["accounts"].items()): print(f"  {aid}: {n['expired']} expired, {n['thinned']} thinned, {n['events']} events")
+
+RUN_OUTPUT_DIRS = ("data/accounts", "data/metrics", "data/memory", "data/trends", "signals", "state", "actions", "drafts", "decks", "outbox", "site", "reviews")
+TOMBSTONES = "state/forgotten_accounts.json"
+
+def forget_run_output(aid, name):
+    """After the store is cleared (WI-19): delete the run-output files whose own name carries the account id (the record, metrics, memory and
+    trend files, drafts, decks, per-account state), list the shared files that still name the account (a signal file or the board holds many
+    accounts), keep a tombstone (id and date only), and say whether the CSM's exports still hold it. Returns (deleted, remaining, in_exports)."""
+    deleted, remaining = [], []
+    idrx = re.compile(r"(?<![A-Za-z0-9])" + re.escape(aid) + r"(?![A-Za-z0-9])")      # the whole id, never a piece of a longer one ("DUMMY" is not "001TR0001DUMMY")
+    for d in RUN_OUTPUT_DIRS:
+        base = ROOT / d
+        if not base.is_dir(): continue
+        for f in sorted(base.rglob("*")):
+            if not f.is_file() or f.name == "forgotten_accounts.json": continue
+            rel = f.relative_to(ROOT).as_posix()
+            if idrx.search(f.name):
+                f.unlink(); deleted.append(rel); continue
+            try: txt = f.read_text(encoding="utf-8", errors="ignore")
+            except OSError: continue
+            if idrx.search(txt) or (name and name in txt): remaining.append(rel)
+    tf = ROOT / TOMBSTONES
+    tomb = json.loads(tf.read_text(encoding="utf-8")) if tf.is_file() else {}
+    tomb[aid] = {"date": today().isoformat()}
+    tf.parent.mkdir(parents=True, exist_ok=True); tf.write_text(json.dumps(tomb, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    from common import default_inbox
+    in_exports = []
+    ib = default_inbox()
+    if ib.is_dir():
+        for f in sorted(ib.rglob("*")):
+            if not f.is_file(): continue
+            try: txt = f.read_text(encoding="utf-8", errors="ignore")
+            except OSError: continue
+            if idrx.search(txt) or (name and name in txt): in_exports.append(str(f.relative_to(ib)))
+    return deleted, remaining, in_exports
 
 def cmd_forget(args):
     person_only(args, "forget")
     acc, con = flag(args, "--account"), flag(args, "--contact")
     if bool(acc) == bool(con): sys.exit("usage: history.py forget --account <id> | --contact <email>")
+    name = None
+    if acc:
+        rf = ROOT / "data/accounts" / f"{acc}.json"
+        try: name = json.loads(rf.read_text(encoding="utf-8")).get("name") if rf.is_file() else None
+        except ValueError: name = None
+    if acc and not (ROOT / "data/accounts" / f"{acc}.json").is_file() and not hs._acct_path(acc).is_file():
+        sys.exit(f"REFUSED: {acc} is not an account id in data/accounts or in the history store, so nothing was deleted. Use the full account id exactly as it appears in your exports.")
     r = hs.forget(account=acc, contact=con)
     if not r["accounts_removed"] and not r["event_rows_removed"]:
-        print(f"{acc or con} is not in the store: nothing removed"); return
-    print(f"Removed {r['accounts_removed']} account file(s) and {r['event_rows_removed']} event row(s). The manifest keeps the account id and the date only.")
+        print(f"{acc or con} is not in the store: nothing removed")
+    else:
+        print(f"Removed {count_noun(r['accounts_removed'], 'account file')} and {count_noun(r['event_rows_removed'], 'event row')} from the store. The manifest keeps the account id and the date only.")
     if con: print("Note: the contact is also held in the account records and exports of the CSM's own tools; this command removes only the history store's rows.")
+    if acc:
+        deleted, remaining, in_exports = forget_run_output(acc, name)
+        print(f"Also deleted {count_noun(len(deleted), 'run-output file')} named for the account" + (": " + ", ".join(deleted[:12]) + (" ..." if len(deleted) > 12 else "") if deleted else "") + ".")
+        if remaining: print(f"Still naming the account ({count_noun(len(remaining), 'shared file')}, rebuilt by the next scan or edited by hand): " + ", ".join(remaining[:12]) + (" ..." if len(remaining) > 12 else ""))
+        else: print("No other run-output file names the account.")
+        print(f"Tombstone kept in {TOMBSTONES} (account id and date only).")
+        if in_exports: print(f"WARNING: the account is still in your exports ({', '.join(in_exports[:5])}). The next ingest would add it back: remove it from the exports first.")
 
 def cmd_replace(args):
     person_only(args, "replace")
@@ -143,10 +204,26 @@ def cmd_replace(args):
     p = subprocess.run([sys.executable, str(ROOT / "scripts/ingest.py"), *rest], cwd=ROOT, env=env)
     sys.exit(p.returncode)
 
+def cmd_clear_demo():
+    """Move the demo's history store aside, so a copy set up for a real company can start a clean history. Only a store tagged
+    with the demo profile is moved; it is renamed, not deleted, so it can be removed by hand later."""
+    m = hs.manifest(); root = hs.root()
+    if not root.is_dir(): print("No history store here, so there is nothing to clear."); return
+    if m.get("profile") != "dummy":
+        sys.exit(f"REFUSED: the history store at {root} holds profile {m.get('profile')!r} history, not the demo's. Nothing was moved.")
+    dest = root.with_name(f"{root.name}.demo-{today().isoformat()}"); n = 2
+    while dest.exists(): dest = root.with_name(f"{root.name}.demo-{today().isoformat()}-{n}"); n += 1
+    shutil.move(str(root), str(dest))
+    write_config({"enabled": False, "store": {"mode": "unset", "chosen_on": None}})
+    print(f"Moved the demo's history to {dest}. Nothing of yours was in it. You can delete that folder whenever you like.")
+
 def main():
-    a = sys.argv[1:]
+    global CODE
+    a, CODE = person_gate.take_code(sys.argv[1:])
+    if "--i-am-the-csm" in a: sys.exit("REFUSED: --i-am-the-csm is gone: any session could type it. Run the command without it; it gives a one-time code only you can read.")
     cmd, rest = (a[0] if a else "status"), a[1:]
     if cmd == "status": cmd_status()
+    elif cmd == "clear-demo": cmd_clear_demo()
     elif cmd == "choose": cmd_choose(rest)
     elif cmd == "prune": cmd_prune(rest)
     elif cmd == "forget": cmd_forget(rest)

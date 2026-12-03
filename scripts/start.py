@@ -4,7 +4,8 @@
 Usage: python3 scripts/start.py [folder | one.csv]
 
 Given ONE CSV file instead of a folder, it runs the weekly path (scripts/weekly.py): accounts from that file, what can and
-cannot be assessed, and this week's brief match. See README.md, "Weekly: one CSV".
+cannot be assessed, and this week's brief match. See README.md, "Your first week". The file (or folder) can be anywhere: a full
+path, ~/..., or a path with spaces. Once set-up is applied, a file from outside is also copied into the exports folder.
 
 With no folder it uses the fictional exports in data/inbox (built by scripts/generate_dummy_data.py if the folder
 is empty). With a folder of your own exports it first tries the stack already configured (a _stack file in the
@@ -18,7 +19,8 @@ the reason. It contacts nobody and writes nothing outside this repository's run 
 import re, subprocess, sys
 from pathlib import Path
 import os
-from common import ROOT, company, today, read_jsonl, load_json, supersede_match, default_inbox, inbox_setting
+from common import candidates_kept, ROOT, company, today, read_jsonl, load_json, supersede_match, default_inbox, inbox_setting
+from common import plural as count_noun
 from profile_data import plain_field
 import history_store as hs
 import profile_data
@@ -55,16 +57,49 @@ def history_summary():
     if hs.mode() == "unset" and not hs.enabled(): return "History: not kept yet (no place chosen). To keep history between runs: python3 scripts/history.py status"
     return f"History: on, kept in {hs.mode()} ({hs.root()})" if hs.enabled() else "History: off"
 
+def given(a):
+    """A path the CSM gave, from anywhere: '~' is their home folder, a relative path is read from this folder."""
+    q = Path(os.path.expanduser(str(a).strip().strip('"').strip("'")))
+    return q if q.is_absolute() else ROOT / q
+
+def keep_copy(src, cfg):
+    """Once set-up is applied, a customer file given from anywhere is also copied into the exports folder recorded at set-up, so every
+    scan finds it (the CSM never has to copy it by hand). Never in the demo (data/inbox holds the demo's files there), never over a
+    different file of the same name. Returns a line to print, or None."""
+    if cfg.get("profile") == "dummy": return None
+    box = default_inbox()
+    if box in src.parents: return None
+    dst = box / src.name
+    if dst.exists():
+        if dst.read_bytes() == src.read_bytes(): return None
+        return f"Read from {src}. Not copied into {inbox_setting()}: a different file called {src.name} is already there (nothing was overwritten)."
+    import shutil
+    box.mkdir(parents=True, exist_ok=True); shutil.copy2(src, dst)
+    return f"Read from {src}; a copy is now in {inbox_setting()}/{src.name}, the folder every scan reads (git ignores it). Your file was not changed."
+
 def main():
+    unknown = [a for a in sys.argv[1:] if a.startswith("-")]
+    if unknown:      # before anything is read, written or moved aside (-h/--help is answered earlier, in common.py)
+        print(f"unknown option {unknown[0]}; nothing was run. Usage: python3 scripts/start.py [folder | one.csv]", file=sys.stderr); sys.exit(2)
+    import setup_interview as _si
+    half = _si.unfinished_apply()
+    if half: sys.exit(half)
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was run.")
+    import pause
+    if pause.line(): sys.exit("STOP: " + pause.line() + " Nothing was run. Say /resume to start again.")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     cfg = company(); day = today().isoformat(); out = []
+    if len(args) > 1 and any(q.exists() for q in (ROOT / " ".join(args), Path.cwd() / " ".join(args))): args = [" ".join(args)]      # a path with spaces, not quoted
     if args:
-        one = next((q for q in (ROOT / args[0], Path.cwd() / args[0]) if q.is_file()), None)
+        if len(args) > 1 and not any(given(a).exists() for a in args[:1]) and given(" ".join(args)).exists(): args = [" ".join(args)]      # a path with spaces, given unquoted
+        one = next((q for q in (given(args[0]), Path.cwd() / os.path.expanduser(args[0])) if q.is_file()), None)
         if one:      # one CSV of customer information: the weekly path (scripts/weekly.py)
+            kept = keep_copy(one.resolve(), cfg)
+            if kept: print(kept, flush=True)
+            import quick_start; quick_start.PREPARED[:] = quick_start.prepare(one)      # WI-01: in the demo, move the demo's data aside first (the run date is then the real one)
             import weekly; sys.argv = ["weekly.py", str(one.resolve())]; return weekly.main()
-        inbox = (ROOT / args[0]).resolve()
-        if not inbox.is_dir(): sys.exit(f"STOP: {args[0]} is not a folder I can find. Give the folder that holds your exports (CSV, JSON or JSON-lines), or nothing to use the fictional data.")
+        inbox = given(args[0]).resolve()
+        if not inbox.is_dir(): sys.exit(f"STOP: {args[0]} is not a folder I can find. Give the folder that holds your exports (CSV, JSON or JSON-lines), or nothing to use the fictional data. A path with spaces goes in quotes.")
         if not any(p.is_file() for p in inbox.rglob("*")): sys.exit(f"STOP: {args[0]} is empty. Put your exports in it (one file per tool object) and run this again.")
         out.append(f"First day on your exports in {args[0]}")
     else:
@@ -97,7 +132,7 @@ def main():
         name = re.sub(r"[^a-z0-9]+", "-", inbox.name.lower()).strip("-") or "mine"
         text = step("work out the stack", ["setup_stack.py", rel, "--name", name], out)
         guesses = sum(1 for l in text.splitlines() if "guess" in l.lower())
-        out.append(f"  [x] stack: no stack was recorded for this folder, so one was worked out: config/stacks/{name}.json" + (f"; {guesses} column guess(es) wait for you to confirm (/connect step 5) and are not used until then" if guesses else ""))
+        out.append(f"  [x] stack: no stack was recorded for this folder, so one was worked out: config/stacks/{name}.json" + (f"; {count_noun(guesses, 'column guess')} {'waits' if guesses == 1 else 'wait'} for you to confirm (/connect step 5) and {'is' if guesses == 1 else 'are'} not used until then" if guesses else ""))
         prof = profile_data.profile(inbox)
     step("profile", ["profile_data.py", rel], out)
     s = prof["summary"]; out.append(f"  [x] profile: {s.get('active', 0)} use cases run in full, {s.get('degraded', 0)} with limits, {s.get('inactive', 0)} not at all")
@@ -113,6 +148,10 @@ def main():
         out.append(f"  [x] {label}" + (f": {len(read_jsonl(sig))} ({sig})" if sig else f" as of {day}"))
     for kind, label, a in (("adoption", "adoption candidates", ["adoption_triggers.py", "--force"]), ("risk", "risk candidates", ["compute_risk.py", "candidates", "--force"]),
                            (None, "ticket labels", ["cluster_tickets.py", "prelabel"]), ("expansion", "expansion candidates", ["expansion_triggers.py", "--force"])):
+        if kind and not ENV.get("CSM_KEEP_FINAL"):      # the demo path keeps its shipped final signals by itself; anywhere else reviewed decisions are never moved aside here
+            why = candidates_kept(kind, day)
+            if why:
+                out.append(f"  [-] {label}: kept as they are ({why}); to start that review again on purpose: python3 scripts/{a[0]} {' '.join(a[1:-1])} --force".replace("  --force", " --force")); continue
         step(label, a, out)
         out.append(f"  [x] {label}" + (f": {len(read_jsonl(f'signals/{kind}/{day}.candidates.jsonl'))} (signals/{kind}/{day}.candidates.jsonl)" if kind else ""))
     # good news (held while a live problem is open, so after the risk candidates) and the quiet-risk watch on green accounts: neither changes a status
@@ -127,7 +166,7 @@ def main():
         # reviewed signals already exist for this day (the demo's shipped ones, or an earlier review): score, rank, status table, then the page, in that order
         for label, a in (("risk score", ["compute_risk.py", "score"]), ("ranking", ["rank_actions.py"]), ("status table", ["health_status.py"]), ("board", ["build_board.py"])):
             step(label, a, out)
-        out.append("  [x] first board with next steps: site/board.html (scored, ranked, status table, then the page)")
+        out.append("  [x] first board with next steps: [site/board.html](file://" + str(ROOT / "site/board.html") + ") (scored, ranked, status table, then the page)")
     else: out.append("  [-] board: not built yet. The analysts review the candidates first (steps 1 to 3 below), then steps 4 and 5 and python3 scripts/build_board.py")
     caps = load_json("state/capabilities.json") or {"use_cases": []}
     off = [u for u in caps["use_cases"] if u["status"] == "inactive"]; lim = [u for u in caps["use_cases"] if u["status"] == "degraded"]
@@ -139,7 +178,7 @@ def main():
     for k in caps.get("values_to_confirm") or []:
         if k != "case.status": out.append(f"  - {k.split('.', 1)[1]}: not assessed until you confirm how its values map (python3 scripts/setup_stack.py <folder> --name <stack> --force --confirm-values)")
     if (caps.get("telemetry_cadence") or {}).get("confirm"): out.append(f"  - to confirm: {caps['telemetry_cadence']['confirm']}")
-    if lim: out.append(f"Assessed with limits: {len(lim)} check(s) run on a fallback, each labelled in its output (state/capabilities.md lists them)")
+    if lim: out.append(f"Assessed with limits: {count_noun(len(lim), 'check')} run on a fallback, each labelled in its output (state/capabilities.md lists them)")
     if not (inbox / "brief/week.json").is_file(): out.append("  - the weekly brief is not in the folder: brief matches are not assessed (python3 scripts/fetch_brief.py)")
     out += ["Next, in this order (/start does these for you):",
             f"  1. Call the adoption-monitor agent: it reviews signals/adoption/{day}.candidates.jsonl",
@@ -147,7 +186,7 @@ def main():
             "  3. Call the expansion-scout agent: it needs the risk band. It labels the uncertain tickets first, then runs python3 scripts/expansion_triggers.py --force and python3 scripts/presettle.py expansion (the one required rebuild)",
             "  4. python3 scripts/rank_actions.py",
             "  5. python3 scripts/health_status.py   (the status table), then python3 scripts/build_board.py (the page, with next steps)",
-            "  6. Mark five accounts whose status you disagree with, in your own words: /feedback <account> is <state> because <your reason>",
+            "  6. Mark five accounts whose status you disagree with, in your own words: /tell <account> is <state> because <your reason>",
             "     (python3 scripts/feedback_text.py). /why <account> explains any status first. These calls seed /tune-status."]
     print("\n".join(out))
     import deliver; print("\n" + "\n".join(deliver.lines(deliver.collect(day))))

@@ -36,7 +36,7 @@ rc, out = run("answer", "addon_categories", "skip")
 check("skip is accepted for add-on categories and says the plain consequence", rc == 0 and "no growth signal for Quillhive SMS until you name a category" in out, out)
 run("reopen", "addon_categories")
 rc, out = run("answer", "addon_categories", "I don't know")
-check("I don't know on add-on categories gives a suggestion, stores nothing", rc != 0 and out.startswith("SUGGEST") and "Quillhive Expenses" in out and "addon_categories" not in json.loads((tmp / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"], out)
+check("I don't know on add-on categories gives a suggestion, stores nothing", rc != 0 and out.startswith("SUGGEST") and "Quillhive Expenses" in out and json.loads((tmp / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"]["addon_categories"].get("reopened") is True, out)
 rc, out = run("answer", "addon_categories", json.dumps({"Quillhive Expenses": "new"}))
 cats = stored("ticket_categories")["value"]
 check("'new' makes a category from the add-on's own line and merges it into the ticket categories", rc == 0 and stored("addon_categories")["value"] == {"Quillhive Expenses": "quillhive_expenses_questions"} and "quillhive_expenses_questions" in cats and "no growth signal for Quillhive SMS" in out, out)
@@ -57,7 +57,7 @@ check("competitors given as {name: {website}} are accepted", [c["name"] for c in
 
 for q, a in [("approval_dummy", "")]: pass
 # the questions not asked
-check("brief_tone, brief_spend and platform_phrases are defaults, not asked", all(x not in [p["id"] for p in si.ASKED] for x in ("brief_tone", "brief_spend", "platform_phrases")) and len(si.ASKED) <= 43, len(si.ASKED))
+check("brief_tone and platform_phrases are defaults, not asked; brief_spend is asked", all(x not in [p["id"] for p in si.ASKED] for x in ("brief_tone", "platform_phrases")) and "brief_spend" in [p["id"] for p in si.ASKED] and len(si.ASKED) <= 46, len(si.ASKED))   # 46: WI-27 adds spend_cap
 check("the stage minutes add up to the 30 the docs say", sum(m for _, _, m in si.STAGES) == 30)
 # approval keeps the storage words
 rc, out = run("answer", "ai_approval", "yes, approved, stored in our EU tenant")

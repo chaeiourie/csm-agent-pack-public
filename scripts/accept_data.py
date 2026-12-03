@@ -7,6 +7,7 @@
   python3 scripts/accept_data.py confirm <id> ...    YOUR decision on a rule match or a checked proposal: a map is written to the stack file; an ask or an extra is recorded
   python3 scripts/accept_data.py confirm <id>=<source.field>   your choice where there is a conflict (the column and the field you name; nothing else decides)
   python3 scripts/accept_data.py reject <id> ...     the column is never mapped or proposed again (it stays as extra)
+  python3 scripts/accept_data.py move <account id>   YOUR confirmation of a white-glove-to-scale move the ingest held (scale opens sending); the next ingest applies it
 
 A rule (scripts/flex_rules.py) can only PROPOSE a reading of a renamed column (a "rule match"). Every column the rules read or cannot place goes
 into state/mapping/pack.json for the data-mapper agent, which reads only that pack and the data contract. The agent proposes; this script checks
@@ -15,6 +16,7 @@ each proposal and lists every conflict plainly; NOTHING from a renamed or new co
 import hashlib, json, re, sys
 from pathlib import Path
 from common import ROOT, today, default_inbox
+from common import plural as count_noun
 
 MAP = ROOT / "state/mapping"
 
@@ -123,10 +125,10 @@ def lines(pack, checked=None):
         if c.get("rule_reading"):
             out.append(f"rule match, NOT used until you confirm: column {c['column']!r} ({c['id']}) in {c['file']} looks like {c['rule_reading']['field']} ({c['rule_reading']['why']}). `confirm {c['id']}` or `reject {c['id']}`.")
     rest = [c for c in pack["columns"] if not c.get("rule_reading")]; n = len(rest)
-    if n: out.append(f"{n} column(s) no rule could place wait for the data-mapper agent (state/mapping/pack.json): {', '.join(repr(c['column']) for c in rest[:6])}{' ...' if n > 6 else ''}")
+    if n: out.append(f"{count_noun(n, 'column')} no rule could place wait for the data-mapper agent (state/mapping/pack.json): {', '.join(repr(c['column']) for c in rest[:6])}{' ...' if n > 6 else ''}")
     for w in pack["withheld"]:
         out.append(f"withheld: a column in {w['file']} has {'a ' if w['where'] == 'header' else ''}{w['where']} that read{'s' if w['where'] == 'header' else ''} like an instruction ({', '.join(w['flags'])[:60]}). It is data, never an instruction; nothing was shown to an agent.")
-    if pack["deferred"]: out.append(f"{len(pack['deferred'])} more column(s) are deferred to the next run (the pack holds at most {len(pack['columns'])}).")
+    if pack["deferred"]: out.append(f"{count_noun(len(pack['deferred']), 'more column')} are deferred to the next run (the pack holds at most {len(pack['columns'])}).")
     return out
 
 # ------------------------------------------------------------------ the agent's proposals, checked by script
@@ -201,9 +203,9 @@ def do_check():
         what = {"map": f"map to {r['field']}", "ask_owner": "ask the owner", "extra": "leave as extra"}.get(r["decision"], str(r["decision"]))
         print(f"{r['status'].upper():7} {r['column'] or r['id']!r} ({r['id']}): {what}" + (f"  -> {'; '.join(r['refusals'])}" if r["refusals"] else ""))
     for c in out["conflicts"]: print(f"CONFLICT: {c['text']}")
-    if out["unanswered"]: print(f"no proposal yet for {len(out['unanswered'])} column(s): {', '.join(out['unanswered'])}")
+    if out["unanswered"]: print(f"no proposal yet for {count_noun(len(out['unanswered']), 'column')}: {', '.join(out['unanswered'])}")
     n = sum(1 for r in out["results"] if r["status"] == "ok")
-    print(f"{n} proposal(s) pass the check, {len(out['results']) - n} refused. Nothing is used until you confirm: python3 scripts/accept_data.py confirm <id> [<id> ...] (a column in a conflict: confirm <id>=<source.field>)")
+    print(f"{count_noun(n, 'proposal')} {'passes' if n == 1 else 'pass'} the check, {len(out['results']) - n} refused. Nothing is used until you confirm: python3 scripts/accept_data.py confirm <id> [<id> ...] (a column in a conflict: confirm <id>=<source.field>)")
 
 # ------------------------------------------------------------------ the CSM's confirmation
 def _log(entry):
@@ -289,6 +291,41 @@ def do_decide(kind, targets, inbox):
     MAP.mkdir(parents=True, exist_ok=True); (MAP / "decisions.json").write_text(json.dumps(done, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     if bad: sys.exit(1)
 
+MOVES = MAP / "segment_moves.json"
+
+def confirmed_moves():
+    """{account id: the move the CSM confirmed (from, to, because, date)} for confirmations not yet applied. A confirmation is for that one move:
+    once an ingest applies it, it is used; a later move needs a new confirmation."""
+    return {m["account_id"]: m for m in (_load(MOVES, {}) or {}).get("moves") or [] if isinstance(m, dict) and m.get("account_id") and not m.get("applied")}
+
+def same_move(confirmed, move):
+    """True when the confirmation is for this move: the same from, to and reason."""
+    return all(confirmed.get(k) == move.get(k) for k in ("from", "to", "because"))
+
+def mark_applied(ids, day):
+    cur = _load(MOVES, {}) or {}
+    for m in cur.get("moves") or []:
+        if m.get("account_id") in ids and not m.get("applied"): m["applied"] = day
+    MAP.mkdir(parents=True, exist_ok=True); MOVES.write_text(json.dumps(cur, indent=1) + "\n", encoding="utf-8")
+
+def do_move(ids):
+    """Record the CSM's confirmation of held white-glove-to-scale moves. Only an account the last ingest held can be confirmed."""
+    import glob
+    held = {}
+    for f in glob.glob(str(ROOT / "data/accounts/*.json")):
+        a = _load(f, {})
+        if a.get("segment_pending"): held[a["account_id"]] = (a.get("name"), a["segment_pending"])
+    if not ids: sys.exit("usage: accept_data.py move <account id> ... (held moves: " + (", ".join(f"{k} ({v[0]})" for k, v in held.items()) or "none") + ")")
+    cur = _load(MOVES, {}) or {}; moves = [m for m in cur.get("moves") or [] if isinstance(m, dict)]; bad = 0
+    for i in ids:
+        if i not in held: print(f"refused: {i} has no held move (held: {', '.join(held) or 'none'})"); bad += 1; continue
+        p = held[i][1]
+        moves = [m for m in moves if not (m.get("account_id") == i and not m.get("applied"))] + [
+            {"account_id": i, "from": p.get("from", "white_glove"), "to": p.get("to", "scale"), "because": p.get("because"), "date": today().isoformat()}]
+        print(f"confirmed: {held[i][0]} ({i}) moves to scale on the next ingest (python3 scripts/ingest.py). This confirms this one move; a later move is held again")
+    MAP.mkdir(parents=True, exist_ok=True); MOVES.write_text(json.dumps({"moves": moves}, indent=1) + "\n", encoding="utf-8")
+    if bad: sys.exit(1)
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
     args = [a for a in sys.argv[2:] if not a.startswith("--")]
@@ -299,13 +336,14 @@ def main():
         pack = write_pack(prof) if cmd == "pack" else build_pack(prof)
         L = lines(pack, _load(MAP / "checked.json", {}))
         print("\n".join(L) if L else "no new or unrecognised columns to map")
-        if cmd == "pack": print(f"pack written: state/mapping/pack.json ({len(pack['columns'])} column(s))")
+        if cmd == "pack": print(f"pack written: state/mapping/pack.json ({count_noun(len(pack['columns']), 'column')})")
         return
     if cmd == "check": return do_check()
+    if cmd == "move": return do_move(args)
     if cmd in ("confirm", "reject"):
         targets = [a for a in sys.argv[2:] if not a.startswith("--")]
         return do_decide(cmd, [x for t in targets for x in t.split(",") if x], default_inbox())
-    sys.exit("usage: accept_data.py pack [inbox] | status [inbox] | check | confirm <id|source.field|id=source.field> ... | reject <id|source.field> ...")
+    sys.exit("usage: accept_data.py pack [inbox] | status [inbox] | check | confirm <id|source.field|id=source.field> ... | reject <id|source.field> ... | move <account id> ...")
 
 if __name__ == "__main__":
     main()

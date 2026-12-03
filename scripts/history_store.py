@@ -46,7 +46,7 @@ so that it can show a trend instead of a single reading. It keeps one small file
 
 Either way: raw uploads are not kept; notes are kept as a date, a record id and a quote of at most 40 words; people are
 held by role, not by name or email. Until you choose, no history is kept and everything works as it did before.
-To remove history later: python3 scripts/history.py forget --account <id> (or --contact <email>); a person does this at a terminal.
+To remove history later: python3 scripts/history.py forget --account <id> (or --contact <email>); a person does this with a one-time code only they can read.
 """
 
 class StoreRefused(Exception):
@@ -103,6 +103,9 @@ def check_profile(m=None):
         raise StoreRefused(f"history folder not found: {root()}. Reconnect the drive, or run python3 scripts/history.py choose folder {root()} --start-empty to start again")
     m = m or manifest(); prof = company().get("profile")
     if m.get("profile") and m["profile"] != prof:
+        if m["profile"] == "dummy":
+            raise StoreRefused(f"the history store at {root()} holds the demo's history, but this copy is set up for {prof}. "
+                               "The way out: python3 scripts/history.py clear-demo moves the demo's store aside (nothing of yours is in it) and the next run starts a clean history.")
         raise StoreRefused(f"the history store at {root()} belongs to profile '{m['profile']}' but config/company.json says '{prof}'. "
                            "One store holds one portfolio. If it was started from your own exports before set-up was applied, "
                            "python3 scripts/history.py adopt tags it with this profile (only when it holds none of the demo's accounts); "

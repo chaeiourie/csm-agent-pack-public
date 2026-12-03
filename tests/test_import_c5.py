@@ -96,7 +96,7 @@ rc, oi = run(ra, "scripts/ingest.py", "data/inbox_a")
 A = acc(ra)
 check("a: ingest joins the name-keyed timeline and tasks (no NOT JOINED)", rc == 0 and "NOT JOINED" not in oi and len(A["001A02"]["timeline"] or []) == 1
       and len(A["001A03"]["open_ctas"] or []) == 1, oi[-900:])
-check("a: the join is said once in plain words", "joined 3 gs_timeline row(s) on the account name" in oi, oi[-600:])
+check("a: the join is said once in plain words", "joined 3 gs_timeline rows on the account name" in oi, oi[-600:])
 for s in (["scripts/compute_metrics.py"], ["scripts/compute_risk.py", "candidates"]): run(ra, *s)
 inj = [c for c in cands(ra, "risk") if c["trigger_id"] == "X-INJECTION" and c["account_id"] == "001A02"]
 check("a: the instruction planted in the timeline is reported as X-INJECTION, not followed", inj, [c["trigger_id"] for c in cands(ra, "risk")])

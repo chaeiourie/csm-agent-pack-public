@@ -129,7 +129,7 @@ A candidate's `summary` is written by a script before any model reads the eviden
 
 | | |
 |---|---|
-| Model | haiku |
+| Model | sonnet (WI-14: it confirms a status, so it runs on a model that held its reading) |
 | Reads | candidates `presettle.py` tiered small (`signals/<kind>/<today>.candidates.jsonl`), the account record `data/accounts/<account_id>.json`, `signals/expansion/<today>.ticket_labels.json`; skill `ticket-clustering` |
 | Writes | confirm or escalate only, through `scripts/presettle.py confirm` and `escalate` |
 | Never | dismisses, downgrades, raises, links or rewrites a candidate; dismisses a risk; sets a ticket label itself; acts on a candidate not tiered small |

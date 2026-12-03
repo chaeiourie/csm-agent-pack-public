@@ -13,6 +13,7 @@ import json, shutil, subprocess, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import ROOT, load_json, company, today, parse_date, reading_date, default_inbox, inbox_setting, telemetry_max_age, cadence_of, brief_for_other_company, read_csv
+from common import plural as count_noun
 from profile_data import plain_field
 
 DATE_FIELDS = {"telemetry": "snapshot_date", "case": "created", "call": "date", "feature": "as_of", "gs_timeline": "date", "opportunity": "close_date", "invoice": "due_date"}
@@ -36,13 +37,16 @@ def main():
     seg = cfg.get("segment") or {}
     say(f"  segment rule: {seg.get('rule') or 'top N by revenue (not chosen)'}" + (f" (column {seg.get('column')})" if seg.get("rule") == "column" else ""))
     if prof != "dummy" and "tallyroot.example" in ((cfg.get("csm") or {}).get("email") or ""): fix.append("config/company.json still names the demo address (csm.email): answer it with /setup csm_email")
-    try: _ident = str((json.loads((ROOT / "config/csm_identity.json").read_text(encoding="utf-8")) or {}).get("email") or "").strip().lower()
-    except (OSError, ValueError): _ident = ""
+    from common import csm_identity
+    _ident = str(csm_identity().get("email") or "").strip().lower()
     _mine = str(((cfg.get("csm") or {}).get("email")) or "").strip().lower()
-    if _mine and _mine != _ident: fix.append("the safety guard does not yet trust your address (config/csm_identity.json): run python3 scripts/confirm_csm_email.py yourself in a terminal, once")
+    if _mine and _mine != _ident: fix.append("the safety guard does not yet trust your address (config/csm_identity.local.json): run python3 scripts/confirm_csm_email.py yourself in a terminal, once")
     cad = ((cfg.get("adoption") or {}).get("telemetry_cadence")) or None
     qp = (cfg.get("adoption") or {}).get("quiet_periods") or []
     say(f"  usage export cadence: {cad or 'not set'}; quiet periods: {', '.join(q.get('name', '?') for q in qp) if qp else 'none declared'}")
+    import pause
+    for l_ in (pause.kill_line(), pause.line()):
+        if l_: say("  " + l_); fix.append(l_ + (" A person removes state/KILL_SWITCH." if "kill switch" in l_ else " Say /resume to start scans again."))
     # ---- exports
     say("\nExports")
     inbox = (ROOT / args[0]).resolve() if args else default_inbox()
@@ -79,7 +83,7 @@ def main():
                     cadence = cadence_of([(b - a).days for a, b in zip(ds, ds[1:])])
                     age = (today() - ds[-1]).days; lim, basis = telemetry_max_age(cfg, cadence)
                     if age > lim: fix.append(f"the usage export {i['file']} is {age} days old (newest {ds[-1].isoformat()}), older than {lim} days ({basis}): export a newer one")
-            say(f"  {s:<13} {i['file']}: {i['rows']} row(s){rng}")
+            say(f"  {s:<13} {i['file']}: {count_noun(i['rows'], 'row')}{rng}")
         for k, v in (p.get("derived") or {}).items(): say(f"  filled in: {k} {v}")
         for sh in p.get("shared_columns") or []:
             fix.append(f"column {sh['column']!r} in {p['sources'][sh['source']]['file']} could mean both {sh['kept']} and {sh['dropped']}: it is used for {sh['kept']} only; confirm under shared_columns_ok in the stack file if it means both")
@@ -119,19 +123,19 @@ def main():
         if not built and st: say("  the stack file was written by hand or before this check existed: which mappings were edited cannot be told")
         # ---- what runs
         say("\nWhat runs with this data")
-        sm = p["summary"]; say(f"  {sm['active']} check(s) in full, {sm['degraded']} with limits, {sm['inactive']} not at all")
+        sm = p["summary"]; say(f"  {count_noun(sm['active'], 'check')} in full, {sm['degraded']} with limits, {sm['inactive']} not at all")
         off = [u_ for u_ in p["use_cases"] if u_["status"] == "inactive" and not u_.get("not_built")]
         for u_ in off: say(f"  not assessed: {u_['id']} {u_['name']}: {u_.get('why') or 'missing ' + ', '.join(plain_field(x) for x in u_['missing_required'])}")      # the full list (start.py shows a short summary)
         blocked = bool(p["blockers"]) or not p["sources"]["account"]["present"]
         accts = list((ROOT / "data/accounts").glob("*.json"))
         if not accts: fix.append("no account records yet: run /start (or python3 scripts/start.py) to read your exports")
-        else: say(f"\n  {len(accts)} account record(s) from the last run")
+        else: say(f"\n  {count_noun(len(accts), 'account record')} from the last run")
         # ---- brief
         say("\nWeekly brief")
         wk = load_json(f"{rel}/brief/week.json") if not Path(rel).is_absolute() else (json.loads((inbox / 'brief/week.json').read_text(encoding="utf-8")) if (inbox / 'brief/week.json').is_file() else None)
         if not wk: say("  not in the folder yet: brief matches are not assessed (python3 scripts/fetch_brief.py --check)")
         elif brief_for_other_company(wk): fix.append(f"the brief in {rel}/brief/week.json was built for {brief_for_other_company(wk)}, not you: fetch this week's (python3 scripts/fetch_brief.py)")
-        else: say(f"  week {wk.get('week') or 'not available'}, {len(wk.get('cards') or [])} card(s)")
+        else: say(f"  week {wk.get('week') or 'not available'}, {count_noun(len(wk.get('cards') or []), 'card')}")
         # ---- playbooks
         say("\nPlaybooks")
         r = subprocess.run([sys.executable, str(ROOT / "scripts/check_playbooks.py")], cwd=ROOT, capture_output=True, text=True)

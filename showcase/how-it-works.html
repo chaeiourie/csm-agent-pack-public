@@ -13,7 +13,7 @@
 <body>
 <header class="site-head"><div class="wrap">
 <a class="brand" href="index.html"><svg class="brand-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><span class="brand-word">Stuey</span></a>
-<nav class="nav" aria-label="Main"><a href="index.html">Overview</a><a href="start.html">Get started</a><a href="setup.html">Set-up</a><a href="how-it-works.html" aria-current="page">How it works</a><a href="guardrails.html">Guardrails</a><a href="improvements.html">What's new</a><a href="samples/index.html">Samples</a><a href="limits.html">Honest limits</a></nav>
+<nav class="nav" aria-label="Main"><a href="index.html">Overview</a><a href="start.html">Get started</a><a href="setup.html">Set-up</a><a href="how-it-works.html" aria-current="page">How it works</a><a href="guardrails.html">Guardrails</a><a href="updates.html">Updates</a><a href="samples/index.html">Samples</a><a href="limits.html">Honest limits</a></nav>
 </div></header>
 <main>
 
@@ -34,14 +34,14 @@
 <li><span class="who agent">Drafter</span><h3>Drafts</h3><p>One account per call. It decides what would help that customer most: an email, a short deck, an internal note, or a prep sheet. White-glove accounts get bespoke work.</p></li>
 <li><span class="who agent">Two checkers</span><h3>Verify</h3><p>The evidence-verifier runs mechanical checks, then judges every claim against a fact sheet. The send-gatekeeper then reviews rendering, privacy, compliance and the batch.</p></li>
 <li><span class="who script">Script</span><h3>Digest and board</h3><p>The scribe parks outward writes and writes the digest; the board page shows every account. Everything is marked [AI].</p></li>
-<li><span class="who you">You</span><h3>Read, edit, send</h3><p>Open the digest, read the drafts, then edit, send or drop each one yourself. <code>/feedback</code> tells it where it was wrong.</p></li>
+<li><span class="who you">You</span><h3>Read, edit, send</h3><p>Open the digest, read the drafts, then edit, send or drop each one yourself. <code>/tell</code> tells it where it was wrong.</p></li>
 </ol>
 </div></section>
 
 <section><div class="wrap">
 <h2>What the four statuses mean</h2>
 <p>A script sets the status. No agent chooses it.</p>
-<div class="table-wrap"><table>
+<div class="table-wrap" role="region" aria-label="What the four statuses mean: table" tabindex="0"><table>
 <thead><tr><th>Status</th><th>Rule</th></tr></thead><tbody>
 <tr><td><span class="badge fail">Red</span></td><td>Risk score 50 or more: customer words about leaving or replacing, a champion who left, support pain.</td></tr>
 <tr><td><span class="badge hold">Yellow</span></td><td>Risk score 20 to 49, or green with an open P1 ticket or an open high-severity adoption signal.</td></tr>
@@ -66,13 +66,13 @@
 
 <section><div class="wrap">
 <h2>The commands</h2>
-<div class="table-wrap"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
+<div class="table-wrap" role="region" aria-label="The commands: table" tabindex="0"><table><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>/setup</code></td><td>The guided set-up for your company, then connecting your tools, or changing one answer later</td></tr>
 <tr><td><code>/start</code></td><td>From your files to a first status board</td></tr>
 <tr><td><code>/scan</code></td><td>The daily scan, the weekly plan, or the monthly renewal review</td></tr>
 <tr><td><code>/prep</code></td><td>One account: prep sheet, business review outline, renewal view or onboarding</td></tr>
 <tr><td><code>/review</code></td><td>Held messages, and what the system learns from them</td></tr>
-<tr><td><code>/feedback</code></td><td>What you did, or what you would call an account, in your own words</td></tr>
+<tr><td><code>/tell</code></td><td>What you did, or what you would call an account, in your own words</td></tr>
 <tr><td><code>/why "&lt;account&gt;"</code></td><td>Why an account has its status, in plain words</td></tr>
 </tbody></table></div>
 </div></section>
@@ -82,6 +82,7 @@
 <p class="foot-brand"><svg class="brand-bird foot-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip2"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip2)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><b>Stuey</b>, a CSM agent pack. A team of Claude agents for customer success. Every call is billed to your own Claude account.</p>
 <p>All customers, contacts and data shown on this site belong to three invented companies with fictional data: <b>Tallyroot</b> (seat-priced), <b>Marrowlake</b> (device-priced) and <b>Streamwell</b> (usage-priced). Every address ends in <code>.example</code>. Nothing on this site was sent to anyone.</p>
 <p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source.</p>
+<p class="foot-links"><a href="start.html">Get started</a> &middot; <a href="updates.html">Newest updates</a> &middot; <a href="improvements.html">What each part does</a> &middot; <a href="setup.html">Set-up</a> &middot; <a href="limits.html">Honest limits</a> &middot; <a href="guardrails.html">Guardrails</a></p>
 </div></footer>
 
 </body>

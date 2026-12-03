@@ -21,6 +21,7 @@ can and cannot assess with your data. Nothing leaves the machine. Rerun after ev
 import csv, json, os, re, sys
 from pathlib import Path
 from common import ROOT, flag, parse_date, contract as _contract, use_setup_preview, read_csv, company as _company, record_exports_folder, plain_name
+from common import plural as count_noun
 READ_NOTES = {}      # plain lines from the CSV reader (a semicolon file, a cp1252 file), printed once
 import profile_data
 
@@ -297,11 +298,12 @@ def confirm_named_column(d, h):
     set-up answer (state/setup/answers.json) now name h, the typed words kept as an alias, so no later run asks again or shows the old name."""
     typed = (d.get("column") or "").strip()
     try:
-        cfg_p = ROOT / "config/company.json"; cfg = json.loads(cfg_p.read_text(encoding="utf-8"))
-        for e in ((cfg.get("adoption") or {}).get("expiring_dependencies") or []):
-            if e.get("field") == d["field"] and e.get("column") != h:
-                e["column"] = h; e["aliases"] = list(dict.fromkeys([h] + [a for a in e.get("aliases") or [] if a] + ([typed] if typed else [])))
-                cfg_p.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        def mutate(cfg):
+            for e in ((cfg.get("adoption") or {}).get("expiring_dependencies") or []):
+                if e.get("field") == d["field"] and e.get("column") != h:
+                    e["column"] = h; e["aliases"] = list(dict.fromkeys([h] + [a for a in e.get("aliases") or [] if a] + ([typed] if typed else [])))
+        from common import update_company
+        update_company(mutate, ROOT)      # the overlay when set-up wrote one, else config/company.json
     except (OSError, ValueError): pass
     try:
         ans_p = ROOT / "state/setup/answers.json"; ans = json.loads(ans_p.read_text(encoding="utf-8"))
@@ -384,7 +386,7 @@ def main():
              "connectors": {"read": [], "write": [], "guard": "Tools not listed in config/permissions.json tool_map are blocked unless they match its read_allowlist (a read verb at the start of the last name segment, no write-like word anywhere)."}}
     report = []; used_by_file = {}
     seg_rule = ((_company() or {}).get("segment") or {}).get("rule")
-    skip_guess = {"account.segment"} if seg_rule in ("top_n", "list") else set()      # the CSM gave a segment rule: no column is guessed as the segment
+    skip_guess = {"account.segment"} if seg_rule in ("top_n", "list", "arr_min") else set()      # the CSM gave a segment rule: no column is guessed as the segment
     for s in contract["sources"]:
         if contract["sources"][s]["file"].endswith(("/", ".json")): continue
         f = chosen.get(s)
@@ -524,7 +526,7 @@ def main():
     for s, f, mapped, guesses, missing in report:
         if f is None: print(f"  {s:<13} not found"); continue
         missing = [m for m in missing if f"{s}.{m}" not in (prof.get("derived") or {}) and not (s == "account" and m == "id" and "name" in mapped)]
-        print(f"  {s:<13} {f}: {len(mapped)} column(s) mapped" + (f"; needed and not found: {', '.join(profile_data.plain_field(s + '.' + m) for m in missing)}" if missing else ""))
+        print(f"  {s:<13} {f}: {count_noun(len(mapped), 'column')} mapped" + (f"; needed and not found: {', '.join(profile_data.plain_field(s + '.' + m) for m in missing)}" if missing else ""))
         for h, fld in guesses.items(): print(f"        guess, not used until you confirm: column \"{h}\" may be {s}.{fld}  (one at a time: --force --accept \"{h}\" or --reject \"{h}\")")
     for k, m in stack["value_maps"].items(): print(f"  values: {k} -> {m}   (confirmed: used)")
     for k, m in (stack.get("value_maps_to_confirm") or {}).items():

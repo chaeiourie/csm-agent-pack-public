@@ -34,7 +34,7 @@ def review(**over):
         {"type": "title", "heading": "Quarterly review for the Acme team", "subtitle": "Prepared for your admin team", "notes": "Open warmly.", "evidence": []},
         {"type": "agenda", "heading": "What we will cover today", "items": ["Where we started", "What the numbers show", "What happens next"], "notes": "n", "evidence": []},
         {"type": "content", "heading": "Your team raised 8 tickets in 90 days", "bullets": ["8 tickets in the last 90 days"], "notes": "n1", "evidence": ["F1"]},
-        {"type": "table", "heading": "Each objective has a status we can discuss", "table": {"columns": ["Objective", "Status"], "rows": [["Cut onboarding time", "on track"], ["Keep 77.5% of seats active", "not available"]]}, "notes": "n2", "evidence": ["F1"]},
+        {"type": "table", "heading": "Each objective has a status we can discuss", "table": {"columns": ["Objective", "Status"], "rows": [["Cut onboarding time", "Plan status on track; the latest reading is not on file yet"], ["Keep 77.5% of seats active", "To discuss together"]]}, "notes": "n2", "evidence": ["F1"]},
         {"type": "kpi", "heading": "Two figures show where you stand today", "kpis": [{"label": "Tickets in 90 days", "value": "8"}, {"label": "Seats active", "value": "77.5%", "note": "latest reading"}], "notes": "n3", "evidence": ["F1"]},
         {"type": "chart", "heading": "Tickets rose each month this quarter", "chart": {"type": "line", "title": "Tickets per month", "categories": ["Oct", "Nov", "Dec"], "values": [2, 3, 5], "unit": "tickets"}, "notes": "n4", "evidence": ["F3"]},
         {"type": "section", "heading": "Next steps", "subtitle": "What we ask of each other", "notes": "n5", "evidence": []},
@@ -138,7 +138,7 @@ check("a table of seven columns is refused", refused(with_slides(review(), lambd
 check("a table with no rows is refused", refused(with_slides(review(), tbl(rows=[])), "table has 1 to 8 rows"))
 check("a table of nine rows is refused", refused(with_slides(review(), tbl(rows=[["a", "b"]] * 9)), "table has 1 to 8 rows"))
 check("a ragged table row is refused", refused(with_slides(review(), tbl(rows=[["a"]])), "one cell per column"))
-check("an empty table cell is refused, naming 'not available'", refused(with_slides(review(), tbl(rows=[["a", ""]])), "say 'not available'"))
+check("an empty table cell is refused and says to leave the row out", refused(with_slides(review(), tbl(rows=[["a", ""]])), "leave the row out"))
 check("a table cell over fifteen words is refused", refused(with_slides(review(), tbl(rows=[["a", " ".join(["w"] * 16)]])), "cell is over 15 words"))
 check("a table cell with a number no cited fact carries is refused", refused(with_slides(review(), tbl(rows=[["Cut onboarding time", "down 40 hours"]])), "numbers ['40']"))
 check("a table cell with a figure from a fact that is not customer-safe is refused", refused(with_slides(review(), lambda s: s[:3] + [dict(s[3], evidence=["F2"], table={"columns": ["Score", "Value"], "rows": [["Risk score", "40.0"]]})] + s[4:]), "not customer-safe"))
@@ -203,6 +203,7 @@ def texts(path):
 def page_numbers(ts): return [t for t in ts if re.fullmatch(r"\d+ / \d+", t)]
 for label, path, sl in (("customer", out / "cust.pptx", [s for s in spec["slides"] if s["type"] != "appendix"]), ("CSM", out / "csm.pptx", spec["slides"])):
     got = texts(path); expected = {t for s in sl for t in R.slide_texts(s)} | {FOOT}
+    if label == "CSM": got = [g for g in got if g != R.INTERNAL_BANNER]      # the red INTERNAL strip is the one added line, checked below
     extra = {t for t in got if t not in expected and not re.fullmatch(r"\d+ / \d+", t)}
     missing = expected - set(got)
     check(f"{label} copy: every string in the file is in the deck JSON, apart from the page number", not extra, sorted(extra))
@@ -231,10 +232,13 @@ r = subprocess.run([sys.executable, "-c", f"import json,render_deck as R; R.rend
 
 OLD = {k: v for k, v in OLD.items() if k != "footer"}      # the frozen renderer takes the old footer text from the deck; the current one is handed the same text
 R.render(OLD, tmp / "new.pptx", theme=R.load_theme()[0], notes=True, footer=OLD_FOOT)
-def parts(f): z = zipfile.ZipFile(f); return {n: z.read(n) for n in z.namelist() if not n.startswith("docProps") and "embeddings" not in n}
+def parts(f):      # the words on each slide, in order (the layout changed on purpose in WI-34: larger text, run-level formatting, an INTERNAL banner on the CSM copy)
+    return [[sh.text_frame.text.removeprefix("• ") for sh in sl.shapes if sh.has_text_frame and sh.text_frame.text.strip() and sh.text_frame.text != R.INTERNAL_BANNER]
+            + [(sh.chart.chart_title.text_frame.text, list(sh.chart.plots[0].categories), [list(se.values) for se in sh.chart.plots[0].series]) for sh in sl.shapes if getattr(sh, "has_chart", False) and sh.has_chart]      # chart titles and data must not change either
+            + [[c.text for row in sh.table.rows for c in row.cells] for sh in sl.shapes if getattr(sh, "has_table", False) and sh.has_table] + ([sl.notes_slide.notes_text_frame.text] if sl.has_notes_slide else []) for sl in Presentation(f).slides]
 LEGACY_THEME = {**R.load_theme()[0], "footer": "{account}  |  Draft for the CSM to review. Not sent automatically."}   # the old renderer read its footer from the theme
 r2 = subprocess.run([sys.executable, "-c", f"import json,render_deck as R; R.render(json.loads({json.dumps(json.dumps(OLD))}), {str(tmp / 'old2.pptx')!r}, 'Acme Test', theme=json.loads({json.dumps(json.dumps(LEGACY_THEME))}))"], cwd=tmp / "old", capture_output=True, text=True)
-check("an engagement deck with no kind and the old footer text renders byte for byte as before (slides, charts, notes)", r.returncode == 0 and r2.returncode == 0 and parts(tmp / "old2.pptx") == parts(tmp / "new.pptx"), (r.stderr + r2.stderr)[-300:] + str({k for k in parts(tmp / "new.pptx") if parts(tmp / "new.pptx").get(k) != parts(tmp / "old2.pptx").get(k)}))
+check("an engagement deck with no kind and the old footer text renders the same words as before (slides, notes)", r.returncode == 0 and r2.returncode == 0 and parts(tmp / "old2.pptx") == parts(tmp / "new.pptx"), (r.stderr + r2.stderr)[-300:] + str(parts(tmp / "new.pptx"))[:300] + str(parts(tmp / "old2.pptx"))[:300])
 check("...and passes the rules with no kind field once it carries a clean footer", R.problems(OLD | {"footer": FOOT}, SHEET) == [], R.problems(OLD | {"footer": FOOT}, SHEET))
 check("the same stored deck with its old footer ('Draft for the CSM to review') is refused: internal wording", refused(OLD | {"footer": OLD_FOOT}, "internal wording"))
 
@@ -248,7 +252,7 @@ def cli(spec, name, *flags, cwd=repo):
     p = repo / f"decks/{DAY}/{AID}-{name}.deck.json"; p.write_text(json.dumps(spec), encoding="utf-8")
     r = subprocess.run([sys.executable, "scripts/render_deck.py", str(p), *flags], cwd=cwd, capture_output=True, text=True); return r, p.with_name(p.name.replace(".deck.json", ".pptx"))
 r, f = cli(review(), "rev")
-check("command line: a review deck renders both copies and says what each is", r.returncode == 0 and "rendered 8 slides (review deck)" in r.stdout and "customer copy" in r.stdout and "1 appendix slide(s)" in r.stdout and f.is_file() and f.with_name(f.stem + ".csm.pptx").is_file(), r.stdout + r.stderr)
+check("command line: a review deck renders both copies and says what each is", r.returncode == 0 and "rendered 8 slides (review deck)" in r.stdout and "customer copy" in r.stdout and "and 1 appendix slide:" in r.stdout and f.is_file() and f.with_name(f.stem + "-INTERNAL.csm.pptx").is_file(), r.stdout + r.stderr)
 check("command line: no PDF unless asked", not f.with_suffix(".pdf").exists())
 r, f = cli({k: v for k, v in review().items() if k != "footer"}, "nofoot")
 check("command line: a deck with no footer is refused with the reason and nothing is written: no scripted footer", r.returncode == 1 and "deck problem: the deck has no footer" in r.stdout and not f.exists(), r.stdout)

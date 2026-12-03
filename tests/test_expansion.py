@@ -88,7 +88,7 @@ want = {("Banyan Tree Plumbing", "E-02"), ("Kumquat Home Services", "E-02"), ("H
 got = lambda: {(r["account_name"], r["trigger_id"]) for r in map(json.loads, (tmp / f"signals/expansion/{day}.candidates.jsonl").read_text(encoding="utf-8").splitlines())}
 rc, out = sh("scripts/expansion_triggers.py", "--force")
 warn = [l for l in out.splitlines() if l.startswith("WARNING:")]
-check("candidates built with unlabelled tickets print a WARNING with the count and what to do", len(warn) == 1 and "ticket(s) not yet labelled" in warn[0] and "rerun with --force" in warn[0] and warn[0].split()[1].isdigit() and int(warn[0].split()[1]) > 0, out[:300])
+check("candidates built with unlabelled tickets print a WARNING with the count and what to do", len(warn) == 1 and "tickets not yet labelled" in warn[0] and "rerun with --force" in warn[0] and warn[0].split()[1].isdigit() and int(warn[0].split()[1]) > 0, out[:300])
 check("pack: with the uncertain tickets unlabelled, the three expected signals do not exist (the reason for the warning)", not want & got(), str(want & got()))
 lp = tmp / f"signals/expansion/{day}.ticket_labels.json"; L = json.loads(lp.read_text(encoding="utf-8"))
 import generate_brief_pack as gbp

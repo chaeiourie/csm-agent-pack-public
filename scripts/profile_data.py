@@ -14,6 +14,7 @@ Usage: python3 scripts/profile_data.py [inbox_dir] [--stack <name>]      (defaul
 import csv, json, re, sys
 from pathlib import Path
 from common import read_csv, contract as _contract, company as _company, use_setup_preview, parse_date, cadence_of, telemetry_max_age, CADENCE_DAYS, default_inbox, num, plain_name, fold_text
+from common import plural as count_noun
 
 # measures (counts and amounts): one export column must not feed two of them unless the CSM confirms it (stack shared_columns_ok). Keys and
 # names may be shared (a CS-platform id that is also the account id).
@@ -129,9 +130,54 @@ def _keep_cols(heads):
 def _slug(t):
     return re.sub(r"[^a-z0-9]+", "-", str(t or "").lower()).strip("-")
 
+def norm_name(name):
+    """The name as compared for identity: NFKC, case-folded, whitespace collapsed."""
+    import unicodedata
+    return " ".join(unicodedata.normalize("NFKC", str(name or "")).casefold().split())
+
+def _hash8(n):
+    import hashlib
+    return hashlib.sha256(n.encode("utf-8")).hexdigest()[:8]
+
 def name_id(name):
-    """The stable id of an account whose export has no id column: its name, lower case, words joined by '-' ('Cobble & Quill' -> 'cobble-quill')."""
-    return _slug(name)
+    """The id of an account whose export has no id column: its readable slug ('Cobble & Quill' -> 'cobble-quill', 'Müller GmbH' -> 'm-ller-gmbh').
+    When the slug is empty (Japanese, Arabic, Hebrew names) it is 'h-' and a short hash of the normalised name, so such names never collapse."""
+    n = norm_name(name); slug = _slug(n)
+    return slug or f"h-{_hash8(n)}"
+
+ID_REGISTRY = "state/account_ids.json"
+
+def stable_ids(names, registry=None):
+    """(ids, duplicates) for a list of names, in the same order. `registry` is a dict {normalised name: id} of ids already given: a name in it keeps
+    its id for ever, so neither a reordered file nor a new row moves an existing account. A new name gets its slug when that is non-empty and not taken
+    (by the registry or by another new name); otherwise slug-<hash> of the normalised name. New names are settled in sorted order, so the first export's
+    ids do not depend on row order either. Mutates `registry`. duplicates lists names that appear twice once normalised."""
+    reg = {} if registry is None else registry
+    norms = [norm_name(n) for n in names]; seen, dups = set(), []
+    for n, raw in zip(norms, names):
+        if n in seen and raw not in dups: dups.append(raw)
+        seen.add(n)
+    taken = set(reg.values())
+    for n in sorted(set(norms) - set(reg)):
+        i = _slug(n)
+        if not i or i in taken: i = f"{i}-{_hash8(n)}" if i else f"h-{_hash8(n)}"
+        reg[n] = i; taken.add(i)
+    return [reg[n] for n in norms], dups
+
+def assigned_ids(names, root=None):
+    """stable_ids with the registry kept in state/account_ids.json (written atomically, and only when the names hold no duplicate)."""
+    import os, tempfile
+    from pathlib import Path
+    p = Path(root or ROOT) / ID_REGISTRY
+    try: reg = json.loads(p.read_text(encoding="utf-8")).get("ids", {}) if p.is_file() else {}
+    except (OSError, ValueError): reg = {}
+    before = dict(reg); ids, dups = stable_ids(names, reg)
+    if not dups and reg != before:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=p.parent, prefix=".account_ids.", suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as fh: json.dump({"_about": "account id given to each normalised name when an export has no id column; never changes once given", "ids": reg}, fh, ensure_ascii=False, indent=1)
+        os.replace(tmp, p)
+    return ids, dups
 
 def _product_for(x, cfg):
     """The configured product whose name (without the company prefix) appears in a wide column's label; None when none does."""
@@ -169,7 +215,7 @@ def prepare(inbox):
         if not recs: continue
         rows = [_flat(r) for r in recs if isinstance(r, dict)]
         out = d / ("__".join(p.relative_to(inbox).with_suffix(".csv").parts))
-        _write(out, rows); notes.append(f"{p.relative_to(inbox)}: {len(rows)} record(s) read from JSON into {out.relative_to(inbox)}")
+        _write(out, rows); notes.append(f"{p.relative_to(inbox)}: {count_noun(len(rows), 'record')} read from JSON into {out.relative_to(inbox)}")
     for folder, items in sorted(calls_by_folder.items()):
         rel = "__".join(folder.relative_to(inbox).parts) or "calls"; rows = []
         for i, (p, c) in enumerate(items):
@@ -185,7 +231,7 @@ def prepare(inbox):
                          "attendees": "; ".join(speakers), "path": str(txt.relative_to(inbox))})
         cols = ["call_id"] + (["account_id"] if any("account_id" in r for r in rows) else []) + ["date", "account_hint", "attendees", "path"]
         out = d / f"{rel}__notes_index.csv"; _write(out, rows, cols)
-        notes.append(f"{folder.relative_to(inbox) if folder != inbox else '.'}/: {len(rows)} call transcript(s) from JSON turned into call notes (speakers kept): index {out.relative_to(inbox)}")
+        notes.append(f"{folder.relative_to(inbox) if folder != inbox else '.'}/: {count_noun(len(rows), 'call transcript')} from JSON turned into call notes (speakers kept): index {out.relative_to(inbox)}")
     for p in sorted(x for x in inbox.rglob("*.csv") if own(x)):
         try: heads, rows, _ = read_csv(p)
         except OSError: continue
@@ -204,7 +250,7 @@ def prepare(inbox):
                                   "in_use": "true" if n > 0 else "false", "events_30d": v})
             if frows:
                 out = d / f"{p.stem}__features.csv"; _write(out, frows, keep + ["product", "feature", "in_use", "events_30d"])
-                notes.append(f"{p.relative_to(inbox)}: {len(ev)} wide feature column(s) ({', '.join(list(ev)[:4])}{' ...' if len(ev) > 4 else ''}) read as feature rows in {out.relative_to(inbox)}")
+                notes.append(f"{p.relative_to(inbox)}: {count_noun(len(ev), 'wide feature column')} ({', '.join(list(ev)[:4])}{' ...' if len(ev) > 4 else ''}) read as feature rows in {out.relative_to(inbox)}")
         lic = {h: m.group("x").strip() for h in heads if (m := WIDE_LICENCE.match(h.strip())) and _product_for(m.group("x"), cfg)
                and _product_for(m.group("x"), cfg) != cfg.get("core_product")}
         plist = next((h for h in heads if PRODUCT_LIST.match(h.strip())), None)
@@ -232,7 +278,7 @@ def prepare(inbox):
                     if q > 0: srows.append({**{k: r.get(k, "") for k in keep}, "product": _product_for(x, cfg), "quantity": v})
             if srows:
                 out = d / f"{p.stem}__subscriptions.csv"; _write(out, srows, keep + ["product", "quantity"])
-                notes.append(f"{p.relative_to(inbox)}: add-on licence column(s) {', '.join(lic)} read as products owned in {out.relative_to(inbox)}")
+                notes.append(f"{p.relative_to(inbox)}: add-on licence {'column' if len(lic) == 1 else 'columns'} {', '.join(lic)} read as products owned in {out.relative_to(inbox)}")
     for folder in sorted({x.parent for x in inbox.rglob("*") if x.suffix.lower() in (".txt", ".md") and own(x) and x.is_file()}):
         if any(folder.glob("*index*.csv")) or folder == inbox or folder.relative_to(inbox).parts[0] in SKIP_FOLDERS: continue
         rows = []
@@ -246,7 +292,7 @@ def prepare(inbox):
             rows.append({"call_id": _slug(f.stem) or f"note-{len(rows) + 1}", "date": dt.isoformat() if dt else "", "account_hint": f"{f.stem} {first}"[:300], "path": str(f.relative_to(inbox))})
         if rows:
             out = d / f"{'__'.join(folder.relative_to(inbox).parts)}__notes_index.csv"; _write(out, rows, ["call_id", "date", "account_hint", "path"])
-            notes.append(f"{folder.relative_to(inbox)}/: {len(rows)} note file(s) with no index: indexed in {out.relative_to(inbox)} (date and account read from each file's name and first line)")
+            notes.append(f"{folder.relative_to(inbox)}/: {count_noun(len(rows), 'note file')} with no index: indexed in {out.relative_to(inbox)} (date and account read from each file's name and first line)")
     return notes
 
 def stack_for(inbox, stack=None):
@@ -591,11 +637,11 @@ def cadence(inbox, tel):
     out = {"inferred": inferred, "configured": conf if conf in CADENCE_DAYS else None, "max_age_days": days, "basis": basis}
     if inferred and not out["configured"] and days != shipped:
         # used now (a monthly export is never fresher than a month), and said, until the CSM confirms it
-        out["confirm"] = (f"the usage export looks {inferred} (its dates are about {CADENCE_DAYS[inferred]} day(s) apart): it is treated as {inferred} for now "
+        out["confirm"] = (f"the usage export looks {inferred} (its dates are about {count_noun(CADENCE_DAYS[inferred], 'day')} apart): it is treated as {inferred} for now "
                           f"(stale only when older than {days} days). If that is right, confirm it: set adoption.telemetry_cadence to \"{inferred}\" "
                           f"(the set-up question about how often the usage export refreshes).")
     elif inferred and out["configured"] and CADENCE_DAYS[inferred] > CADENCE_DAYS[out["configured"]]:
-        out["confirm"] = (f"the usage export looks {inferred} (its dates are about {CADENCE_DAYS[inferred]} day(s) apart) but its cadence is set to {out['configured']}: "
+        out["confirm"] = (f"the usage export looks {inferred} (its dates are about {count_noun(CADENCE_DAYS[inferred], 'day')} apart) but its cadence is set to {out['configured']}: "
                           f"a snapshot older than {days} days is stale. If it is {inferred}, set adoption.telemetry_cadence to \"{inferred}\".")
     return out
 
@@ -631,13 +677,13 @@ def not_assessed_summary(p, limit=4):
     for area, g in sorted(groups.items(), key=lambda x: -x[1]["n"]):
         top = sorted(g["need"].items(), key=lambda x: (-x[1], x[0]))[:2]
         out.append(f"  - {area}: {g['n']} not assessed" + (f"; adding {' or '.join(plain_field(k) for k, _ in top)} would turn on the most" if top else ""))
-    return out[:limit] + ([f"  - and {len(out) - limit} more group(s)"] if len(out) > limit else [])
+    return out[:limit] + ([f"  - and {count_noun(len(out) - limit, 'more group')}"] if len(out) > limit else [])
 
 NUMBER_FIELDS = {"arr", "licensed", "activated", "active_30d", "active_7d", "usage_volume", "usage_commit", "amount", "quantity", "employees"}
 
 def plain_lines(p):
     """What runs and what does not, in plain words: the lines connect step 6 tells the CSM."""
-    s = p["summary"]; out = [f"With these exports the agents run {s['active']} use case(s) in full, {s['degraded']} with limits, and cannot run {s['inactive']}."]
+    s = p["summary"]; out = [f"With these exports the agents run {s['active']} {'use case' if s['active'] == 1 else 'use cases'} in full, {s['degraded']} with limits, and cannot run {s['inactive']}."]
     for n in p.get("prepared") or []: out.append(f"  built from your files: {n}")
     for sh in p.get("shared_columns") or []:
         out.append(f"  WARNING: column \"{sh['column']}\" in {p['sources'][sh['source']]['file']} would feed two measures ({FIELD_WORDS.get(sh['kept'], sh['kept'])} and "

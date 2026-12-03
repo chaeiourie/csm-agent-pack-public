@@ -34,6 +34,7 @@ signal-triage may only confirm or escalate: this script refuses any other decisi
 """
 import hashlib, json, os, re, sys
 from common import ROOT, today, read_jsonl, write_jsonl, accounts, metrics, vocab, company
+from common import plural as count_noun
 
 V = vocab()
 from cluster_tickets import guess_rules
@@ -55,7 +56,7 @@ def has_csm_note(c):
 def note_on_record(acc, m):
     """Anything a person wrote that could explain a structured trigger. Its presence means a reader is needed."""
     tl = " ".join(f"{t.get('subject', '')} {t.get('notes', '')}" for t in acc.get("timeline") or [])
-    return bool((acc.get("csm_notes") or "").strip() or m.get("seasonality_note") or (acc.get("gainsight") or {}).get("seasonality") or EXPLAINS.search(tl))
+    return bool((acc.get("csm_notes") or "").strip() or acc.get("csm_reported") or acc.get("csm_reported_held") or m.get("seasonality_note") or (acc.get("gainsight") or {}).get("seasonality") or EXPLAINS.search(tl))
 
 ADOPTION_LIKE = {"A-01", "A-02", "A-03", "A-04", "A-05", "A-06", "A-09", "A-10", "A-11", "A-13"}   # a "Low Adoption" CTA overlaps these, not a token expiry or a training gap
 DATE_FACTS = {"A-14", "A-15", "A-16"}          # a certificate or token expiry date is a fact; only a note on record can change what it means
@@ -195,7 +196,7 @@ def mark(kind, day):
         for c in rows: c.pop("_rule", None)
     save(kind, day, rows)
     print(f"{kind}: {n['script']} settled by script, {n['small']} small (signal-triage), {n['standard']} standard -> {paths(kind, day).relative_to(ROOT)}")
-    if audited: print(f"{kind}: {len(audited)} rule-settled row(s) sampled for signal-triage (audit_of_rule): {', '.join(audited)}")
+    if audited: print(f"{kind}: {count_noun(len(audited), 'rule-settled row')} sampled for signal-triage (audit_of_rule): {', '.join(audited)}")
 
 def triage(items, kind, day):
     """items: [(action, id, why)]. All applied to one read and written once; running counts printed."""
@@ -239,7 +240,7 @@ def audit(action, kind, ids, why, day):
     d = ROOT / "state/presettle_audit"; d.mkdir(parents=True, exist_ok=True)
     with open(d / f"{day}.jsonl", "a", encoding="utf-8") as f: f.write("".join(json.dumps(r) + "\n" for r in log))
     pend = sum(1 for c in rows if c.get("audit_status") == "pending")
-    print(f"{kind}: {sum(1 for c in rows if c.get('audit_status') == 'agreed')} audit rows agreed, {sum(1 for c in rows if c.get('audit_status') == 'disagreed')} rule disagreement(s), {pend} still to audit")
+    print(f"{kind}: {sum(1 for c in rows if c.get('audit_status') == 'agreed')} audit rows agreed, {count_noun(sum(1 for c in rows if c.get('audit_status') == 'disagreed'), 'rule disagreement')}, {pend} still to audit")
 
 def join_parts(kind, day, have):
     """Rows of signals/<kind>/<day>.part*.jsonl (parallel analyst batches, one file each), after refusing a signal id that is in two files.
@@ -287,14 +288,30 @@ def merge(kind, day):
                 if q.is_file(): every |= {r["signal_id"] for r in read_jsonl(q)}
     for r in have + added:
         bad = [x for x in r.get("related") or [] if x not in every]
-        if bad: print(f"WARNING: {r['signal_id']} lists related id(s) found in no adoption, risk or expansion file for {day}: {', '.join(bad)}")
+        if bad: print(f"WARNING: {r['signal_id']} lists related ids found in no adoption, risk or expansion file for {day}: {', '.join(bad)}")
     unaudited = [c["signal_id"] for c in load(kind, day) if c.get("audit_status") == "pending"]
-    if unaudited: print(f"audit: {len(unaudited)} sampled row(s) were not audited by signal-triage (the rule's decision stands, unread): {', '.join(unaudited)}")
+    if unaudited: print(f"audit: {count_noun(len(unaudited), 'sampled row')} {'was' if len(unaudited) == 1 else 'were'} not audited by signal-triage (the rule's decision stands, unread): {', '.join(unaudited)}")
     print(f"{kind}: {len(have)} from the analyst + {len(added)} settled or triaged -> {fin.relative_to(ROOT)}")
-    if missing: print(f"undecided (the analyst has not written them): {', '.join(missing)}"); return 1
+    import run_status      # WI-03: the day file is marked incomplete, so scoring and /today never read it as the whole review
+    run_status.write(f"merge_{kind}", complete=not missing, undecided=missing, day_file=str(fin.relative_to(ROOT)))
+    if missing:
+        print(f"undecided (the analyst has not written them): {', '.join(missing)}")
+        print(f"STOP: {kind} review incomplete: {len(missing)} rows have no decision. An analyst batch is missing (an agent crashed or was skipped). "
+              f"The day file holds only what was decided and is marked incomplete (state/run_status/merge_{kind}.json)"
+              + ("; compute_risk.py score carries those rows at the script's own reading, never drops them" if kind == "risk" else "")
+              + f". Write the missing batch (signals/{kind}/{day}.part<name>.jsonl) and run python3 scripts/presettle.py merge {kind} again.")
+        return 1
     return 0
 
+def undecided(kind, day):
+    """Candidates of the day that no analyst row, re-filed row or rule decision covers: the rows merge lists as undecided. Reads only."""
+    fin = ROOT / f"signals/{kind}/{day}.jsonl"; cand = paths(kind, day)
+    if not cand.is_file() or not fin.is_file(): return []
+    have = read_jsonl(fin); ids = {r["signal_id"] for r in have}; refiled = {r["from_candidate"] for r in have if r.get("from_candidate")}
+    return [c for c in read_jsonl(cand) if c["signal_id"] not in ids and c["signal_id"] not in refiled and not c.get("decision")]
+
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     a = sys.argv[1:]; day = today().isoformat()
     if a[:1] == ["confirm"] and len(a) >= 3 and a[1] in KINDS: triage([("confirm", i, "") for i in a[2:]], a[1], day)
     elif a[:1] == ["escalate"] and len(a) >= 3 and a[1] in KINDS: triage([("escalate", a[2], " ".join(a[3:]))], a[1], day)

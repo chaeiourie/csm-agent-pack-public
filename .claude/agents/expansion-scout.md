@@ -5,6 +5,9 @@ tools: Read, Grep, Glob, Bash, Write
 model: sonnet
 maxTurns: 80
 ---
+# Tools
+Bash runs only `python3 scripts/<name>.py ...`, one script per call. Never use cd, a pipe (|), cat, head, ls, echo or grep in Bash, a ; or && chain, or Python from a heredoc or -c: they do not match the allow list, so they stop an unattended run on a permission prompt nobody can answer. Read files with Read, Grep and Glob and write files with Write. To see one account's records in one read: `python3 scripts/account_records.py --account <id> --kind <kind>`. To add rows to your signals file: write them to state/scratch/<name>.jsonl with Write, then `python3 scripts/append_rows.py <your signals file> state/scratch/<name>.jsonl` (it validates the file too). If a command is refused, do not try it in another shape: run the scripts one at a time, and if one is still refused, stop and say which command was refused and what you could not do.
+
 # Role
 You grow net retention by finding problems the customer already has that
 another of our products, a higher plan or more licences (or a larger usage allowance) would solve, where the company has any of these (a company with a single product and no add-on has only the licence, usage and new-entity candidates; say "not assessed" for the rest, never invent a pitch). You only propose what the
@@ -48,7 +51,7 @@ Step 2. Rebuild the candidates from the final labels, then settle and tier them.
     python3 scripts/expansion_triggers.py --force
     python3 scripts/presettle.py expansion
   --force is needed because the orchestrator's earlier build was made before your labels. If the first line is a
-  "WARNING: N ticket(s) not yet labelled" line, go back to Step 1; do not review candidates built with it. Do not run
+  "WARNING: N tickets not yet labelled" line, go back to Step 1; do not review candidates built with it. Do not run
   either command again after this (a second run would wipe the tier marks); review only the "standard" rows, and
   presettle merge expansion (run by the orchestrator) adds the rest. This presettle call is the one an analyst may make.
   The script applies the gate, counts the clusters from your labels, tests E-01 to

@@ -17,6 +17,7 @@ and review the labels first); otherwise falls back to keyword labels and says so
 """
 import json, sys
 from common import tickets_of, licence_words, label_evidence, ROOT, company, today, load_json, caps, usable, accounts, write_jsonl, final_signals, first_words, brief, guard_candidates, renewal_inside_no_motion, expansion_triggers as exp_triggers, vocab, usage_settings
+from common import plural as count_noun
 from profile_data import plain_field
 import keyword_hits, brief_match, cluster_tickets, roi
 
@@ -96,8 +97,10 @@ def evaluate(a, m, status, cfg, now, cl, hits, week):
     for bm in brief_match.matches(a, cfg, week) if week else []:
         if bm["trigger_id"] == "E-06" and usable(status, "E-06"): grow.setdefault(bm["vendor"], []).append(bm)
     for vendor, bms in grow.items():
-        add("E-06", "low", f"This week's brief has {len(bms)} growth item(s) on {vendor}, which the account lists (matched by {bms[0]['matched_on']}).",
-            [{"source": "brief", "record_id": bm["card"]["id"], "date": bm.get("published") or day, "quote": first_words(bm["card"]["title"], 40)} for bm in bms[:3]], None,
+        touched = sorted({m for bm in bms for m in bm["card"].get("modules") or []} & owned) if owned is not None else []
+        add("E-06", "low", f"This week's brief has {len(bms)} growth item(s) from {vendor} that touch " + (f"{', '.join(touched)}, which the account owns." if touched else "a product the account owns."),
+            [{"source": "brief", "record_id": bm["card"]["id"], "date": bm.get("published") or day, "quote": first_words(bm["card"]["title"], 40)} for bm in bms[:3]], None, ["brief_relevance"],
+            uncertainty="A brief item is news about the market, not something this customer said or did. Check the item touches what they use.",
             brief_card=bms[0]["card"]["id"], brief_cards=[bm["card"]["id"] for bm in bms], vendor=vendor)
     if usable(status, "E-07") and owned is not None:
         addons = sorted(owned & set(cfg["products"]["addons"])); offer = (a.get("gainsight") or {}).get("offer")
@@ -116,15 +119,20 @@ def evaluate(a, m, status, cfg, now, cl, hits, week):
 
 RENEWAL_GATE, RENEWAL_REASON = "renewal_inside_no_motion", "renewal inside 90 days, not yet in motion"
 
-def gate_reasons(aid, m, risk, adoption, ex, acct=None, rk=None):
+def gate_reasons(aid, m, risk, adoption, ex, acct=None, rk=None, risk_rows=None):
     g, why = ex["gate"], []
     band = (risk or {}).get(aid, {}).get("band")
     if band in g["bands"]: why.append(f"risk band {band}")
+    if risk_rows:      # WI-11: an open budget (R-03) or exit (R-10) signal gates expansion for the account whatever its band
+        import health_status
+        op = health_status.open_risk_rows([x for x in risk_rows if x.get("account_id") == aid], (risk or {}).get(aid))
+        blk = health_status.blocking_open(op, {"expansion": ex})
+        if blk: why.append(f"open {', '.join(sorted({x['trigger_id'] for x in blk}))} (budget or exit signal): resolve it before any expansion")
     if g["open_p1"] and m.get("p1_open"): why.append(f"{m['p1_open']} open P1 ticket(s)")
     high = sorted({s["trigger_id"] for s in adoption if s["account_id"] == aid and s["severity"] == "high" and s.get("status") != "dismissed"})
     if g["open_high_adoption"] and high: why.append(f"open high-severity adoption signal(s) {', '.join(high)}")
     if g.get(RENEWAL_GATE) and acct is not None and rk is not None and renewal_inside_no_motion(acct, m, {"risk": rk}):
-        why.append(f"{RENEWAL_REASON}: renewal in {m['days_to_renewal']} days with no renewal opportunity (play renewal-t120, inside 90 days)")
+        why.append(f"{RENEWAL_REASON}: renewal {'today' if m['days_to_renewal'] == 0 else 'in ' + str(m['days_to_renewal']) + ' days'} with no renewal opportunity (play renewal-t120, inside 90 days)")
     return why
 
 def main():
@@ -134,11 +142,13 @@ def main():
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts")
     adoption, adoption_src = final_signals("adoption", day, or_candidates=True)
     week = brief()
+    import health_status
+    risk_rows = health_status.risk_rows_window(day, cfg["risk"])      # today and earlier signals still inside their decay window
     signals, gated = [], []
     for aid, a in accs.items():
         m = load_json(f"data/metrics/{aid}.json", {})
         found = evaluate(a, m, status, cfg, now, cl, keyword_hits.hits_for(a, cfg, cases, pats), week)
-        why = gate_reasons(aid, m, risk, adoption, cfg["expansion"], a, cfg["risk"])
+        why = gate_reasons(aid, m, risk, adoption, cfg["expansion"], a, cfg["risk"], risk_rows)
         if why:
             if found or any(w.startswith(RENEWAL_REASON) for w in why): gated.append({"account_id": aid, "account_name": a["name"], "segment": a["segment"], "reasons": why,
                                     "would_have_fired": sorted({s["trigger_id"] for s in found}), "instead": "resolve risk first",
@@ -148,7 +158,7 @@ def main():
             for s in found: s["uncertainty"] = (s["uncertainty"] + " Risk band not computed today: the gate checked open P1s and adoption signals only.").strip(); s["confidence"] = min(s["confidence"], 0.75)
         signals += found
     unl = cluster_tickets.unlabelled(now)
-    if unl: print(f"WARNING: {unl} ticket(s) not yet labelled: candidates may be incomplete; label them, then rerun with --force")
+    if unl: print(f"WARNING: {count_noun(unl, 'ticket')} not yet labelled: candidates may be incomplete; label them, then rerun with --force")
     guard_candidates(f"signals/expansion/{day}.candidates.jsonl", "--force" in sys.argv)
     write_jsonl(f"signals/expansion/{day}.candidates.jsonl", label_evidence(signals))
     (ROOT / f"signals/expansion/{day}.gated.json").write_text(json.dumps(gated, indent=1) + "\n", encoding="utf-8")
@@ -165,4 +175,5 @@ def main():
     if adoption_src != "final": print(f"note: adoption signals read from {adoption_src}")
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     main()

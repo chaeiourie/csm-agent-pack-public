@@ -27,6 +27,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
+def count_noun(n, word):
+    """'1 file', '2 files' (this script stands alone, so it does not import common.plural)."""
+    return f"{n} {word}" + ("" if n == 1 else ("es" if word.endswith(("s", "x", "ch", "sh")) else "s"))
+
 ROOT = Path(__file__).resolve().parents[1]
 SHADOW = ["Q-13", "Q-14", "Q-15", "Q-16", "Q-17"]
 DEFAULT_CUTOFFS = [240, 180, 120]
@@ -51,7 +55,7 @@ def load_outcomes(path):
         r = {re.sub(r"[^a-z_]", "", (k or "").strip().lower().replace(" ", "_")): (v or "").strip() for k, v in r.items()}
         if not any(r.values()): continue
         miss = [k for k in ("account_id", "renewal_date", "outcome") if k not in r]
-        if miss: raise ValueError(f"outcomes file lacks column(s): {', '.join(miss)}")
+        if miss: raise ValueError(f"outcomes file lacks {count_noun(len(miss), 'column')}: {', '.join(miss)}")
         d, o = parse_day(r["renewal_date"]), r["outcome"].lower()
         if not r["account_id"]: bad.append(f"line {n}: account_id is blank")
         elif r["account_id"] in seen: bad.append(f"line {n}: {r['account_id']} appears twice")
@@ -387,7 +391,7 @@ def main(argv=None):
     except (ValueError, OSError) as e: sys.exit(f"STOP: {e}")
     rep = make_report(result); rep["errors"] = result["errors"]; rep["runtime_s"] = result["runtime_s"]; rep["shadow_counting"] = result["shadow_counting"]
     show(rep)
-    if result["errors"]: print(f"\n{len(result['errors'])} stage error(s); first: {result['errors'][0]}")
+    if result["errors"]: print(f"\n{count_noun(len(result['errors']), 'stage error')}; first: {result['errors'][0]}")
     if a.out:
         Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.out).write_text(json.dumps({"report": rep, "accounts": result["accounts"]}, indent=1) + "\n", encoding="utf-8")

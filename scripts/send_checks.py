@@ -13,7 +13,8 @@ import json, os, re, sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from common import ROOT, company, today, load_json, read_jsonl, parse_date
+from common import ROOT, company, today, load_json, read_jsonl, parse_date, read_json_or_stop
+from common import plural as count_noun
 import draft_lib, check_playbooks, send_policy, confirm_recipients, languages
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
@@ -33,13 +34,14 @@ def now_utc():
 def check(req_path):
     req_path = Path(req_path).resolve(); cfg = company(); out = []
     def rec(cid, result, reason="", **extra): out.append({"id": cid, "result": result, "reason": reason, **extra})
-    req = json.loads(req_path.read_text(encoding="utf-8")); text = f"{req.get('subject', '')}\n{req.get('body', '')}"; body = req.get("body", "")
+    req = read_json_or_stop(req_path, "ask Claude to write this message again from its draft, then run the check again"); text = f"{req.get('subject', '')}\n{req.get('body', '')}"; body = req.get("body", "")
     md = Path(str(req_path).replace(".send_request.json", ".md")); vp = Path(str(req_path).replace(".send_request.json", ".verdict.json"))
     try: h, dbody = draft_lib.parse_draft(md)
     except Exception as e:
         return {"request": str(req_path), "checks": [{"id": "C1", "result": "flag", "reason": f"no readable draft beside the request ({e})"}], "header": None}
     aid = h["account_id"]; a = load_json(f"data/accounts/{aid}.json") or {}; m = load_json(f"data/metrics/{aid}.json", {})
     day = draft_lib.day_of(req_path); now = now_utc(); run_day = now.astimezone(ZoneInfo(cfg["csm"]["timezone"])).date()
+    run_date = today()      # WI-05: "is this date in the past" is judged against the run date (the demo's pinned date), never the host clock; run_day stays the real day for the send log
     pb = check_playbooks.load(h.get("play", "")) or {}
     # --- rendering
     raw = re.findall(r"\{\{.*?\}\}|\[CONFIRM[^\]]*\]|\[DRAFT[^\]]*\]|<[A-Za-z_ ]+>|\*\*|```|^#{1,4} |\]\(http|<!--", text, re.M)
@@ -59,7 +61,7 @@ def check(req_path):
     r5 = ([f"{words} words, limit {wcap}"] if words > wcap else []) + ([] if sig else [f"no signature naming {cfg['csm']['name']}, Customer Success"])
     rec("R5", "flag" if r5 else "ok", "; ".join(r5))
     long_par = [p for p in body.split("\n\n") if len(p.split()) > 70]
-    r6 = (["a table or pipe character"] if "|" in body else []) + ([f"{len(long_par)} paragraph(s) over 70 words"] if long_par else [])
+    r6 = (["a table or pipe character"] if "|" in body else []) + ([f"{count_noun(len(long_par), 'paragraph')} over 70 words"] if long_par else [])
     rec("R6", "flag" if r6 else "ok", "; ".join(r6))
     rec("R7", "flag" if h.get("deck") or req.get("attachments") else "ok", "a deck or attachment is present: never sent automatically" if h.get("deck") or req.get("attachments") else "")
     # --- content
@@ -88,7 +90,7 @@ def check(req_path):
     comp = compliance(); country = a.get("country")
     rule = (comp["countries"].get(country) or {}).get("service") if country else None
     rec("P3", "flag" if not country or country not in comp["countries"] or country.startswith("_") else "ok",
-        (f"country '{country}' is not in the record or in config/compliance.json" if not country or country not in comp["countries"] else f"rule for {country}: {rule}" + ("" if comp.get("legal_signoff") else "; no legal sign-off yet, so release.py will hold")))
+        (f"country '{country}' is not in the record or in config/compliance.json" if not country or country not in comp["countries"] else f"rule for {country}: {rule}" + ("" if __import__("send_policy").compliance_signed(comp)[0] else "; no legal sign-off yet (a filled-in one: by and date), so release.py will hold")))
     people = [f"{c.get('first_name')} {c.get('last_name')}" for c in a.get("contacts") or [] if c is not contact]
     p4 = [p for p in people if p.lower() in body.lower()] + [e for e in draft_lib.EMAIL.findall(body) if e.lower() != cfg["csm"]["email"].lower()] + draft_lib.leak_check(text, aid) + re.findall(r"\b[A-Z0-9]{10,12}\b(?=.*serial)", body)
     rec("P4", "reject" if p4 else "ok", f"personal or other-customer data in the body: {p4}" if p4 else "")
@@ -100,7 +102,7 @@ def check(req_path):
     # --- relevance
     v2 = []
     risk = (load_json(f"state/risk/{today().isoformat()}.json") or {}).get("accounts", {}).get(aid) or {}
-    if m.get("p1_open"): v2.append(f"{m['p1_open']} P1 ticket(s) open")
+    if m.get("p1_open"): v2.append(f"{count_noun(m['p1_open'], 'P1 ticket')} open")
     if risk.get("band") in ("orange", "red"): v2.append(f"risk band is {risk['band']}")
     if risk.get("band_changed") and risk.get("band") != "green": v2.append(f"risk band changed to {risk['band']} today")
     dtr = m.get("days_to_renewal")
@@ -117,7 +119,7 @@ def check(req_path):
     except ValueError: sheet = {}
     recorded = " ".join(f.get("text", "") for f in sheet.get("facts", []) if f.get("id") in (h.get("facts_used") or [])).lower()
     from_record = lambda mm: date_from_record(mm.group(0), sentence_of(mm), recorded)
-    past = [mm.group(0) for mm in DATE_TEXT.finditer(text) if "expired" not in sentence_of(mm).lower() and not from_record(mm) and (parse_date(f"{mm.group(3)}-{list(MONTHS.split('|')).index(mm.group(2)) + 1:02d}-{int(mm.group(1)):02d}") or run_day) < run_day]
+    past = [mm.group(0) for mm in DATE_TEXT.finditer(text) if "expired" not in sentence_of(mm).lower() and not from_record(mm) and (parse_date(f"{mm.group(3)}-{list(MONTHS.split('|')).index(mm.group(2)) + 1:02d}-{int(mm.group(1)):02d}") or run_date) < run_date]
     if past: v3.append(f"mentions a date already past: {past}")
     season = (a.get("gainsight") or {}).get("seasonality")
     if season: v3.append(f"the account has a seasonal note; confirm this is not a quiet period: \"{draft_lib.first_words_safe(season)}\"")
@@ -188,10 +190,11 @@ def print_needs(res):
     for what, how, who in need: print(f"  - {what}: {how}. Affects {len(who)}: {', '.join(who[:6])}{' and more' if len(who) > 6 else ''}")
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     if len(sys.argv) == 3 and sys.argv[1] == "--batch":
         res, upstream = batch(sys.argv[2])
         for r in res.values(): show(r)
-        print(f"\n{len(res)} request(s)." + (f" BATCH HOLD: {upstream}" if upstream else ""))
+        print(f"\n{count_noun(len(res), 'request')}." + (f" BATCH HOLD: {upstream}" if upstream else ""))
         print_needs(res)
     elif len(sys.argv) == 2:
         p = Path(sys.argv[1]).resolve(); res, _ = batch(p.parent); show(res[p])

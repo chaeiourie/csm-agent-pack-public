@@ -21,7 +21,8 @@ Stored in state/briefing/<today>.json. The digest uses it only when it was writt
 """
 import json, re, sys
 from common import ROOT, today, load_json, read_jsonl, company
-import injection, draft_lib
+from common import plural as count_noun
+import injection, draft_lib, status_override
 
 SEV = ["low", "medium", "high"]
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
@@ -32,7 +33,7 @@ def path(d=None): return ROOT / f"state/briefing/{d or day()}.json"
 
 def digest_actions(queue=None):
     q = queue if queue is not None else (load_json("actions/queue.json") or {})
-    return sorted([a for a in q.get("actions", []) if a.get("in_digest") and a.get("state") == "open"], key=lambda a: a.get("rank") or 10**6)
+    return sorted([a for a in q.get("actions", []) if a.get("in_digest") and a.get("state") == "open"], key=lambda a: a.get("formula_rank") or a.get("rank") or 10**6)      # the formula's order: the briefing's own order is applied on top by final_order.py
 
 def reviews(d=None):
     p = ROOT / f"state/account_review/{d or day()}"
@@ -56,6 +57,7 @@ def context_text():
     hl = load_json(f"state/health/{day()}.json")
     if hl:
         L += ["Account status counts: " + ", ".join(f"{k} {v}" for k, v in (hl.get("counts") or {}).items())]
+        L += [f"- CSM's own status call (state it as theirs, beside the computed status, never as the computed status): {hl['accounts'][k]['account_name']}: {status_override.line(hl['accounts'][k]['status'], o)}" for k, o in status_override.from_health(hl, day()).items()]
         for v in (hl.get("accounts") or {}).values():
             if v.get("status") in ("red",) or v.get("direction") == "worsening": L.append(f"- {v.get('account_name')}: {v.get('status')}, direction {v.get('direction') or 'not assessed'}")
     import risk_register      # its one count line is the only register text the writer may state (never an owner, plan or note: those are the CSM's own words)
@@ -85,6 +87,11 @@ def validate(b, acts, ctx):
         for i, x in enumerate(order):
             for y in order[:i]:
                 if by[y]["severity"] == "low" and by[x]["severity"] == "high": errs.append(f"a high-severity action ({x}) may not be placed below a low-severity one ({y})")
+        hl = (load_json(f"state/health/{day()}.json") or {}).get("accounts") or {}
+        lead = lambda a: (a["trigger_id"] == "R-10" and a["severity"] != "low") or (hl.get(a["account_id"]) or {}).get("status") == "red"      # exit language and a Red account always lead
+        for i, x in enumerate(order):
+            for y in order[i + 1:]:
+                if lead(by[y]) and not lead(by[x]) and ids.index(x) > ids.index(y): errs.append(f"{x} may not be placed above {y}: exit language and Red accounts keep their place at the top")
         reasons = b.get("order_reasons") or {}
         for i, x in enumerate(order):
             if x != ids[i] and not str(reasons.get(x) or "").strip(): errs.append(f"{x} moved from place {ids.index(x) + 1} to {i + 1}: give its reason in order_reasons (every action that another move pushes down a place needs one too)")
@@ -100,7 +107,7 @@ def validate(b, acts, ctx):
     if hits: errs.append(f"the text names a price, discount, term, guarantee or roadmap ({', '.join(hits)}): the briefing never does")
     known = set(NUM.findall(ctx))
     bad = sorted({n for n in NUM.findall(text) if n not in known})
-    if bad: errs.append(f"number(s) not in the context: {', '.join(bad)}. Copy figures from the context; never work them out.")
+    if bad: errs.append(f"{count_noun(len(bad), 'number')} not in the context: {', '.join(bad)}. Copy figures from the context; never work them out.")
     return errs
 
 def write(file):
@@ -116,7 +123,10 @@ def write(file):
            "order_reasons": b.get("order_reasons") or {}, "merges": b.get("merges") or []}
     p = path(); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
     moved = sum(1 for i, x in enumerate(b["order"]) if x != out["action_ids"][i])
-    print(f"briefing stored -> {p.relative_to(ROOT)}: {len(out['story'])} paragraph(s), {moved} action(s) moved, {len(out['merges'])} merge(s)")
+    try:
+        import final_order; final_order.refresh()      # the queue file takes the briefing's order, so the board, /today and the digest agree
+    except Exception as ex: print(f"note: the queue could not be re-ordered ({type(ex).__name__}: {ex})")
+    print(f"briefing stored -> {p.relative_to(ROOT)}: {count_noun(len(out['story']), 'paragraph')}, {count_noun(moved, 'action')} moved, {count_noun(len(out['merges']), 'merge')}")
 
 def current(queue=None, d=None):
     """(briefing, note). The briefing only when it was written for exactly today's digest actions; else None and why (the digest then keeps the formula's order)."""

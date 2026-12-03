@@ -1,12 +1,12 @@
 {
   "name": "csm-agent-pack",
-  "description": "Stuey, a team of Claude agents for one Customer Success Manager.",
+  "description": "Stuey: a team of Claude agents for one Customer Success Manager.",
   "owner": {"name": "csm-agent-pack maintainers"},
   "plugins": [
     {
       "name": "csm-agent-pack",
       "source": "./",
-      "description": "Install, then run /csm-agent-pack:init in a folder of your own. Needs Python 3.11 or newer.",
+      "description": "Stuey: install, then run /csm-agent-pack:init in a folder of your own. Needs Python 3.11 or newer.",
       "category": "productivity"
     }
   ]

@@ -18,6 +18,7 @@ from datetime import datetime
 from collections import Counter
 from pathlib import Path
 from common import label_evidence, ROOT, company, today, parse_date, load_json, vocab, usage_settings
+from common import plural as count_noun
 from compute_trends import trend_config, longdate, store_root, history_on, raw_from_store, raw_from_record
 import trend_triggers
 
@@ -260,9 +261,10 @@ def main():
     print(f"{len(sigs)} win candidates -> {out}: {dict(sorted(by.items()))}"
           + (f"; {held} skipped inside the cooldown ({wc['cooldown_days']} days, {wc['advocacy_cooldown_days']} for W-04)" if held else "")
           + (f"; {len(STALE_DROPPED)} {V.unit} wins not assessed: telemetry stale" if STALE_DROPPED else "")
-          + (f"; {capped} promoter(s) (W-04) left out by the cap of {wc['advocacy_max_per_run']} per run, still eligible on a later day" if capped else "")
+          + (f"; {count_noun(capped, 'promoter')} (W-04) left out by the cap of {wc['advocacy_max_per_run']} per run, still eligible on a later day" if capped else "")
           + ("" if rf else "; W-04 not assessed: no risk signals file for today"))
     return sigs
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     main()

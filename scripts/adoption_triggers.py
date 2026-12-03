@@ -12,7 +12,7 @@ Usage: python3 scripts/adoption_triggers.py [--accounts DIR] [--metrics DIR] [--
 Default output: signals/adoption/<today>.candidates.jsonl
 """
 import json, sys
-from common import label_evidence, ROOT, company, today, load_json, guard_candidates, expiring_deps, vocab, usage_settings, parse_date, active_in, active_short
+from common import label_evidence, ROOT, company, today, load_json, guard_candidates, expiring_deps, vocab, usage_settings, parse_date, active_in, active_short, require, read_json_or_stop
 from profile_data import plain_field
 ACTIVE_IN, ACTIVE_SHORT = active_in(), active_short()      # 'in the last 30 days', or the week / month a weekly or monthly export's active count covers
 
@@ -94,7 +94,7 @@ def evaluate(a, m, status, cfg, now):
                 + (f"licensed {V.units}" if m.get("active_30d_basis") else f"{V.live_word} {V.units}") + f" active {ACTIVE_SHORT}.",
                 [tel_ev(f"; active share {m['active_30d_pct_30d_ago']}% on {m['active_compared_with_snapshot']}")], "usage-drop-check",
                 ["known_reason_check"] + (["seasonality_note_present"] if m.get("seasonality_note") else []), key="active")
-            out[-1]["threshold"] = f"{ad['drop_points_30d']} points (adoption.drop_points_30d, the same 30-day fall line as for the live share)"
+            out[-1]["threshold"] = f"fell {abs(ach)} points (observed), against a fall line of {ad['drop_points_30d']} points (adoption.drop_points_30d, the same 30-day fall line as for the live share)"; out[-1]["observed"] = f"{abs(ach)} points"
         act = m.get("active_30d_pct")
         of_lic = bool(m.get("active_30d_basis"))      # one active count: its share of the LICENSED count (derived), the live share not assessed
         if usable("A-05") and act is not None and not m.get("latest_in_quiet") and (m.get("activated") or of_lic) and act < ad["active_min_pct"]:
@@ -164,7 +164,8 @@ def fmt(x):
 
 def main():
     acc_dir, met_dir = arg("--accounts", "data/accounts"), arg("--metrics", "data/metrics")
-    caps = json.loads(arg("--caps", "state/capabilities.json").read_text(encoding="utf-8"))
+    caps_path = arg("--caps", "state/capabilities.json"); require(caps_path, "python3 scripts/ingest.py")
+    caps = read_json_or_stop(caps_path, "run python3 scripts/ingest.py again to rebuild it")
     cfg, now = company(), today()
     status = {u["id"]: u for u in caps["use_cases"]}
     # evidence keeps its source key; when the data came from another tool (a BI extract, another CS platform) it also names that tool
@@ -174,7 +175,7 @@ def main():
     for f in sorted(acc_dir.glob("*.json")):
         signals += evaluate(json.loads(f.read_text(encoding="utf-8")), json.loads((met_dir / f.name).read_text(encoding="utf-8")), status, cfg, now)
     out = arg("--out", f"signals/adoption/{now.isoformat()}.candidates.jsonl")
-    guard_candidates(out, "--force" in sys.argv)
+    guard_candidates(out, "--force" in sys.argv, protect=True)      # a reviewed adoption file is never moved aside without --force (same guard as compute_risk.py)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text("".join(json.dumps(s) + "\n" for s in label_evidence(signals, caps)), encoding="utf-8")
     ms = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(met_dir.glob("*.json"))]
@@ -194,4 +195,5 @@ def main():
     return signals
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     main()

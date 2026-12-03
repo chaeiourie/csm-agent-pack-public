@@ -17,6 +17,7 @@ It writes only under data/accounts, data/metrics, signals/ and state/. It contac
 import csv, json, re, shutil, subprocess, sys
 from pathlib import Path
 from common import candidates_kept, ROOT, company, today, parse_date, num, load_json, read_jsonl, vocab, expiring_deps, contract as _contract
+from common import plural as count_noun
 import profile_data, setup_stack
 
 STACK = "salesforce-gainsight"
@@ -24,10 +25,11 @@ WORK = ROOT / "state/weekly/inbox"
 slug = lambda s: re.sub(r"[^a-z0-9]+", "-", (s or "").lower()).strip("-")
 # weekly field -> (contract source, contract field, spreadsheet words that mean it). Matching is on normalised headers.
 FIELDS = {
-    "name": ("account", "name", ["customer", "customername", "company", "companyname", "client", "clientname", "account", "organisation", "organization"]),
+    "name": ("account", "name", ["customer", "customername", "company", "companyname", "client", "clientname", "account", "organisation", "organization",
+                                  "accountname", "orgname", "org", "organisationname", "organizationname"]),
     "id": ("account", "id", ["customerid", "companyid", "clientid", "crmid", "sfid", "ref"]),
     "segment": ("account", "segment", ["tier", "band", "csmsegment", "customersegment"]),
-    "arr": ("account", "arr", ["annualrevenue", "annualvalue", "acv", "contractvalue"]),
+    "arr": ("account", "arr", ["annualrevenue", "annualvalue", "acv", "contractvalue", "annualcontractvalue", "annualrecurringrevenue"]),
     "currency": ("account", "currency", []),
     "renewal_date": ("account", "renewal_date", ["renewal", "renews", "renewson", "renewaldue", "contractend", "enddate", "termend"]),
     "contract_start": ("account", "contract_start", ["customersince", "startdate", "contractstart"]),
@@ -46,6 +48,7 @@ FIELDS = {
                                             "activedevices", "devicesactive30d"]),
     "health_score": ("gs_company", "health_score", ["health", "healthscore", "overallhealth", "healthrag"]),
     "nps": ("gs_company", "nps", ["npsscore", "latestnps", "nps"]),
+    "lifecycle_stage": ("gs_company", "lifecycle_stage", ["stage", "lifecyclestage", "lifecycle", "customerstage", "accountstage", "customerstatus", "lifecyclephase"]),
     "notes": ("gs_timeline", "notes", ["csmnotes", "notes", "note", "comments", "comment", "csmcomments", "remarks", "latestnote"]),
     "contact": (None, None, ["maincontact", "primarycontact", "contact", "contactname", "keycontact", "champion", "mainstakeholder"]),
     "contact_email": ("contact", "email", ["maincontactemail", "contactemail", "primarycontactemail", "email", "emailaddress"]),
@@ -164,6 +167,16 @@ def limit_block(caps):
         if c not in cats: cats.append(c)
     return ["  " + LIMITS[c] for c in sorted(cats, key=list(LIMITS).index)[:LIMIT_LINES]] + (["  full detail: state/capabilities.md"] if cats else [])
 
+READ_NOTES = []      # what read_csv set aside: title lines above the header, total and footer rows below the data
+TOTAL_ROW = re.compile(r"^\s*(grand\s+total|sub-?\s*total|total|totals|grand\s+totals)\s*:?\s*$", re.I)      # the WHOLE cell: "Total Logistics" is a customer
+FOOTER = re.compile(r"^\s*\"?\s*(generated\s+by|confidential|copyright|\(c\)|©|exported\s+on|report\s+generated)", re.I)
+NUMERIC = re.compile(r"^[\s\-+(]*[A-Z]{0,3}[$€£¥]?\s*[\d.,' ]+\s*[kKmM%)]?\s*$")
+
+def total_row(r, name_at):
+    """A total row: its name cell is exactly a total word ('Total', 'Grand total', 'Subtotal:') and every other non-numeric cell is blank."""
+    cell = r[name_at] if name_at < len(r) else ""
+    return bool(TOTAL_ROW.match(cell)) and all(not c.strip() or NUMERIC.match(c) for i, c in enumerate(r) if i != name_at)
+
 def read_csv(path):
     raw = path.read_text(encoding="utf-8-sig", errors="replace")
     try: dialect = csv.Sniffer().sniff(raw[:4096], delimiters=",;\t|")
@@ -171,7 +184,22 @@ def read_csv(path):
     rows = list(csv.reader(raw.splitlines(), dialect))
     rows = [r for r in rows if any(c.strip() for c in r)]
     if not rows: sys.exit(f"STOP: {path.name} is empty.")
+    READ_NOTES.clear()
+    # a report export puts title lines above the header ("Accounts Report", "Filtered by ..."): the header is the first of the first 10 lines
+    # that names an account column
+    top = next((i for i, r in enumerate(rows[:10]) if "name" in map_headers([h.strip() for h in r])[0].values()), 0)
+    if top:
+        READ_NOTES.append(f"skipped {count_noun(top, 'title line')} above the header ({'; '.join(' '.join(c for c in r if c.strip())[:40] for r in rows[:top])})")
+        rows = rows[top:]
     heads = [h.strip() for h in rows[0]]
+    body, dropped = rows[1:], []
+    while body and sum(1 for c in body[-1] if c.strip()) == 1 and len(heads) > 2 and FOOTER.search(" ".join(body[-1])): dropped.insert(0, body.pop())
+    kept = []; name_at = next((i for i, h in enumerate(heads) if map_headers(heads)[0].get(h) == "name"), 0)
+    for r in body:
+        if total_row(r, name_at): dropped.append(r)
+        else: kept.append(r)
+    if dropped: READ_NOTES.append(f"dropped {count_noun(len(dropped), 'total or footer row')}: {'; '.join(' '.join(c for c in r if c.strip())[:40] for r in dropped[:4])}")
+    rows = [rows[0]] + kept
     return heads, [dict(zip(heads, [c.strip() for c in r] + [""] * len(heads))) for r in rows[1:]]
 
 def map_headers(heads):
@@ -198,6 +226,10 @@ def product(p):
     k = (re.sub(rf"^{re.escape(co)}\s+", "", p.strip(), flags=re.I) if co else p.strip()).lower()
     return product_words().get(k, p.strip())
 
+def cell_currency(v):
+    from common import parse_money
+    return parse_money(v)[1] if v else None
+
 def write(path, cols, rows):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as fh:
@@ -206,56 +238,81 @@ def write(path, cols, rows):
 def build_inbox(src):
     """Split the one CSV into the working inbox. Returns what was read and what was set aside."""
     heads, rows = read_csv(src); mapped, guesses = map_headers(heads); col = {f: h for h, f in mapped.items()}
+    notes = list(READ_NOTES)
+    if "country" in col:      # a 'Region' column of regions (Auckland, APAC) is not the country: the send rules read the country
+        import ingest
+        why = ingest.region_not_country(col["country"], [r.get(col["country"], "") for r in rows])
+        if why: notes.append(why); mapped.pop(col.pop("country"))
+    hdr_ccy = (re.search(r"\(([A-Za-z]{3})\)", col.get("arr", "")) or [None, None])[1]
+    import ingest
+    hdr_ccy = hdr_ccy.upper() if hdr_ccy and hdr_ccy.upper() in ingest.ISO_CCY and "currency" not in col else None      # "ARR (Net)" is not a currency
     if "name" not in col:
         sys.exit("STOP: no column looks like the account name. Name one column 'Account' or 'Customer' (or 'Account Name') and run this again. "
                  f"Columns seen: {', '.join(heads)}")
-    notes, day = [], today().isoformat()
-    shutil.rmtree(WORK, ignore_errors=True); WORK.mkdir(parents=True)
+    day = today().isoformat()
     rows = [r for r in rows if r.get(col["name"])]; get = lambda r, f: r.get(col[f], "") if f in col else ""
-    ids, made_ids, seen = [], "id" not in col or not all(get(r, "id") for r in rows), set()
-    for r in rows:
-        i = get(r, "id") if not made_ids else f"wk-{slug(get(r, 'name'))}"
-        while i in seen: i += "-x"
-        seen.add(i); ids.append(i)
+    made_ids = "id" not in col or not all(get(r, "id") for r in rows)
+    if made_ids:
+        ids, dups = profile_data.assigned_ids([get(r, "name") for r in rows]); ids = [f"wk-{i}" for i in ids]
+        if dups: sys.exit("STOP: the same account name appears on more than one row: " + "; ".join(repr(d) for d in dups[:5]) +
+                          ". Two rows with one name cannot be told apart. Remove or rename one in your file (or add an id column) and run this again. Nothing was changed.")
+    else:
+        ids = [get(r, "id") for r in rows]
+        dup_ids = sorted({i for i in ids if ids.count(i) > 1})
+        if dup_ids: sys.exit("STOP: the same account id appears on more than one row: " + ", ".join(dup_ids[:5]) + ". Fix the id column and run this again. Nothing was changed.")
+    shutil.rmtree(WORK, ignore_errors=True); WORK.mkdir(parents=True)
     if made_ids: notes.append("no usable id column: account ids were made from the names (wk-<name>)")
-    acc, sub, tel, gs, tl, con = [], [], [], [], [], []; bad_dates = 0; bad_seg = set()
+    acc, sub, tel, gs, tl, con = [], [], [], [], [], []; bad_seg = set()
+    vals = [get(r, "contact") for r in rows if get(r, "contact")]
+    if "contact" in col and "contact_email" not in col and vals and all("@" in v and " " not in v.strip() for v in vals):      # a 'Main Contact' column of emails (UI-121)
+        col["contact_email"] = col.pop("contact"); mapped[col["contact_email"]] = "contact_email"
+        notes.append(f"column {col['contact_email']!r} holds email addresses, not names: stored as contacts with an email and no name")
     for r, i in zip(rows, ids):
         a = {"id": i, "name": get(r, "name")}
         for f in ("arr", "currency", "country", "industry", "term_months", "auto_renew", "ae_owner"):
             if f in col: a[f] = get(r, f)
+        if hdr_ccy: a["currency"] = cell_currency(get(r, "arr")) or hdr_ccy      # 'ARR (AUD)': the header names the currency
         for f in ("renewal_date", "contract_start"):
-            if f in col:
-                d = parse_date(get(r, f)); a[f] = d.isoformat() if d else ""; bad_dates += bool(get(r, f) and not d)
+            if f in col:      # an unambiguous date is written year first; anything else goes to ingest as it is, which settles the day order and names what it cannot read
+                v = get(r, f); d = parse_date(v)
+                a[f] = d.isoformat() if d and not re.match(r"^\s*\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b", v) else v
         if "segment" in col:
+            import ingest
             v = re.sub(r"[^a-z]", "", get(r, "segment").lower())
-            a["segment"] = {"whiteglove": "white_glove", "scale": "scale"}.get(v, "")
+            a["segment"] = {"whiteglove": "white_glove", "scale": "scale"}.get(v, "") or (get(r, "segment") if ingest.tier_guess(get(r, "segment")) else "")
             if get(r, "segment") and not a["segment"]: bad_seg.add(get(r, "segment"))
         if "competitors" in col: a["competitors"] = "; ".join(split_list(get(r, "competitors")))
         acc.append(a)
         for p in dict.fromkeys(product(x) for x in split_list(get(r, "products"))): sub.append({"account_id": i, "product": p, "quantity": ""})
         if any(get(r, f) for f in ("licensed", "activated", "active_30d")):
             tel.append({"account_id": i, "snapshot_date": day, "licensed": get(r, "licensed"), "activated": get(r, "activated"), "active_30d": get(r, "active_30d")})
-        if get(r, "health_score") or get(r, "nps"): gs.append({"account_id": i, "gsid": i, "health_score": get(r, "health_score"), "nps": get(r, "nps")})
+        if get(r, "health_score") or get(r, "nps") or get(r, "lifecycle_stage"):
+            gs.append({"account_id": i, "gsid": i, "health_score": get(r, "health_score"), "nps": get(r, "nps"), **({"lifecycle_stage": get(r, "lifecycle_stage")} if get(r, "lifecycle_stage") else {})})
         if get(r, "notes"): tl.append({"company_gsid": i, "type": "CSM note", "date": day, "subject": "Weekly CSV note", "notes": get(r, "notes")})
         if get(r, "contact_email"):
             first, _, last = get(r, "contact").partition(" ")
             con.append({"account_id": i, "email": get(r, "contact_email"), "first_name": first, "last_name": last, "role": "Main contact"})
-    if bad_dates: notes.append(f"{bad_dates} date value(s) could not be read and were left blank")
-    if bad_seg: notes.append(f"segment value(s) not understood and left to the ARR-rank assumption: {', '.join(sorted(bad_seg))}")
+    if bad_seg: notes.append(f"{count_noun(len(bad_seg), 'segment value')} not understood and left to the ARR-rank assumption: {', '.join(sorted(bad_seg))}")
     if "contact" in col and not con: notes.append("main contact names were found without email addresses: contacts need an email, so none were stored")
     a_cols = [c for c in dict.fromkeys(k for a in acc for k in a)]
     write(WORK / "salesforce/accounts.csv", a_cols, acc)
     if sub: write(WORK / "salesforce/subscriptions.csv", ["account_id", "product", "quantity"], sub)
     if con: write(WORK / "salesforce/contacts.csv", ["account_id", "email", "first_name", "last_name", "role"], con)
     if tel: write(WORK / "telemetry/seat_counts.csv", ["account_id", "snapshot_date", "licensed", "activated", "active_30d"], tel)
-    if gs: write(WORK / "gainsight/company.csv", ["account_id", "gsid", "health_score", "nps"], gs)
+    if gs: write(WORK / "gainsight/company.csv", ["account_id", "gsid", "health_score", "nps"] + (["lifecycle_stage"] if any(g.get("lifecycle_stage") for g in gs) else []), gs)
     if tl: write(WORK / "gainsight/timeline.csv", ["company_gsid", "type", "date", "subject", "notes"], tl)
     if tl and not gs: write(WORK / "gainsight/company.csv", ["account_id", "gsid"], [{"account_id": i, "gsid": i} for i in ids])
     brief_src = ROOT / load_json("config/adapters.json")["inbox"] / "brief/week.json"
+    if not brief_src.is_file():      # fetch this week's brief now, so the first run matches it (brief UAT F-23: no second run needed)
+        subprocess.run([sys.executable, str(ROOT / "scripts/fetch_brief.py")], cwd=ROOT, capture_output=True, text=True)
     if brief_src.is_file(): (WORK / "brief").mkdir(); shutil.copyfile(brief_src, WORK / "brief/week.json")
     unmapped = [h for h in heads if h not in mapped]
     (ROOT / "state").mkdir(exist_ok=True); (ROOT / "state/unmapped_headers.json").write_text(json.dumps({src.name: unmapped} if unmapped else {}, indent=1) + "\n", encoding="utf-8")
     return {"accounts": len(acc), "mapped": mapped, "unmapped": unmapped, "guesses": guesses, "notes": notes, "brief": brief_src.is_file(), "ids_made": made_ids}
+
+# ingest's checks shown in the weekly output: the ones a customer list can trigger (WI-40, WI-41, UI-118)
+DATA_CHECK_KINDS = ("ambiguous_date_order", "date_order_applied", "date_unreadable", "arr_negative", "segment_guess", "currency_unknown", "mixed_currency",
+                    "segment_move_held", "segment_no_arr", "segment_mixed_currency", "duplicate_id", "possible_duplicate", "ragged_rows")
 
 def run(script, *args):
     r = subprocess.run([sys.executable, str(ROOT / "scripts" / script), *args], cwd=ROOT, capture_output=True, text=True)
@@ -290,15 +347,18 @@ def segment_line():
 def main():
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was run.")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if len(args) != 1: sys.exit("usage: python3 scripts/weekly.py <customers.csv>")
+    if len(args) > 1 and (Path(" ".join(args)).is_file() or (Path.cwd() / " ".join(args)).is_file()): args = [" ".join(args)]      # a path with spaces, not quoted
+    if len(args) != 1: sys.exit("usage: python3 scripts/weekly.py <customers.csv>  (put a path with spaces in quotes)")
     src = Path(args[0]) if Path(args[0]).is_absolute() else (Path.cwd() / args[0])
-    if not src.is_file(): sys.exit(f"STOP: {args[0]} is not a file I can find. Give the one CSV you export each week.")
+    if not src.is_file(): sys.exit(f"STOP: {args[0]} is not a file I can find. Give the one CSV you export each week (put a path with spaces in quotes).")
     import suggest; xl = suggest.excel_stop(src)
     if xl: sys.exit(xl)
-    day = today().isoformat(); from common import supersede_match; supersede_match(day); info = build_inbox(src); out = [f"Weekly run on {src.name} (as of {day})"]
+    import quick_start; qs_lines = list(quick_start.PREPARED)      # WI-01: what /start (start.py) did to move the demo aside, said first
+    day = today().isoformat(); from common import supersede_match; supersede_match(day); info = build_inbox(src); out = qs_lines + [f"Weekly run on {src.name} (as of {day})"]
     rc, text = run("ingest.py", str(WORK), "--stack", STACK)
     if rc: sys.exit("STOP: ingest failed.\n" + "\n".join(text.splitlines()[-4:]))
     (ROOT / "state/unmapped_headers.json").write_text(json.dumps({src.name: info["unmapped"]} if info["unmapped"] else {}, indent=1) + "\n", encoding="utf-8")
+    out += quick_start.after_ingest([json.loads(f.read_text(encoding="utf-8")).get("name") or f.stem for f in sorted((ROOT / "data/accounts").glob("*.json"))])
     caps = load_json("state/capabilities.json"); rc, text = run("compute_metrics.py")
     out.append(f"Accounts read: {info['accounts']}" + ("; ids made from the names" if info["ids_made"] else ""))
     out.append(segment_line())
@@ -306,6 +366,8 @@ def main():
     if info["unmapped"]: out.append(f"Columns not recognised (listed in state/unmapped_headers.json): {', '.join(info['unmapped'])}")
     for h, f in info["guesses"].items(): out.append(f"  guess, not used: column \"{h}\" may be {FIELDS[f][0]}.{FIELDS[f][1]}")
     out += [f"Note: {n}" for n in info["notes"]]
+    dc = (load_json("state/data_checks.json") or {}).get("checks") or []
+    out += [f"Data check: {c['text']}" for c in dc if c.get("kind") in DATA_CHECK_KINDS]
     out.append(f"Metrics: {'computed as of ' + day if rc == 0 else 'not computed (' + text.splitlines()[-1] + ')'}")
     out += history_steps(day)
     cand = []

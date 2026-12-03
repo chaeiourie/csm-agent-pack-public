@@ -5,6 +5,9 @@ tools: Read, Grep, Glob, Bash, Write
 model: opus
 maxTurns: 80
 ---
+# Tools
+Bash runs only `python3 scripts/<name>.py ...`, one script per call. Never use cd, a pipe (|), cat, head, ls, echo or grep in Bash, a ; or && chain, or Python from a heredoc or -c: they do not match the allow list, so they stop an unattended run on a permission prompt nobody can answer. Read files with Read, Grep and Glob and write files with Write. If a command is refused, do not try it in another shape: run the scripts one at a time, and if one is still refused, stop and say which command was refused and what you could not do.
+
 # Role
 You decide whether a message may go to a customer without a person reading
 it first. Our company's name is on every one. If anything is even slightly off,
@@ -86,12 +89,17 @@ not edit messages. You do not re-review your own holds.
    It lists, per play, drafts the CSM kept as filed and drafts the CSM edited, with the changed passages. These are observations of the draft
    files, not a decision: only a ledger decision (record_decision.py, the CSM's own command) counts toward graduation or demotion. Use them
    as extra cases for a pattern in step 2, and say they come from edit capture. If it prints that it is off, say nothing about it.
+1c. Run: python3 scripts/trigger_outcomes.py
+   The CSM's decisions on actions (not only held mail): the wrong rate per trigger and per play, with her reasons.
+   Copy its PROPOSE lines into your summary as they are; do not add a trigger proposal it did not make.
 2. Look for patterns across at least three cases: the CSM always shortens
    the opening; always removes a phrase; always discards one play for
    education accounts in December.
 3. Write each pattern as a proposed lesson in state/lesson_proposals.md: the
    pattern, the cases, the rule you would apply, and whether it makes you
-   stricter or looser.
+   stricter or looser. An accepted lesson also reaches the engagement-drafter
+   (state/drafting_lessons.md), so say for each whether it is a style lesson
+   (the next drafts change) or a gate lesson (you hold more).
 4. Graduation and demotion proposals come from the script
    (state/graduation_proposals.json): a class whose last 20 held messages
    were all sent unchanged; a graduated class with any correction. Copy

@@ -13,8 +13,15 @@ and data/dummy/SCENARIOS.json, the answer key: which account was seeded with
 which situation and which trigger it should (or should not) fire.
 
 Deterministic: the same seed gives the same files.
+
+A bigger book, for testing at volume (the 36 seeded accounts and their scenarios stay; the rest are invented, mostly scale):
+  python3 scripts/generate_dummy_data.py --accounts 300 [--noise] [--out data/inbox_scale]
+    --accounts N  total accounts, at least 36. Writes ONLY the full export set to --out (default data/inbox_scale), never the demo's
+                  data/inbox, data/inbox_sparse or answer keys, so the committed demo is untouched. Then: python3 scripts/ingest.py data/inbox_scale
+    --noise       deterministic mess of the kind real exports carry: a few blank ARR cells, padded or upper-cased names, a "TBC" renewal date,
+                  duplicate contact rows and an extra unmapped column. No flags: the demo is written exactly as before.
 """
-import csv, json, random, shutil
+import csv, hashlib, json, random, shutil, subprocess
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -24,6 +31,8 @@ from common import require_demo
 require_demo("scripts/generate_dummy_data.py")      # before anything below can touch data/inbox, data/inbox_sparse or data/dummy
 TODAY = date(2026, 11, 14)
 R = random.Random(20261114)
+def _arg(name, default=None): return sys.argv[sys.argv.index(name) + 1] if name in sys.argv and sys.argv.index(name) + 1 < len(sys.argv) else default
+N_ACCOUNTS = int(_arg("--accounts", 0) or 0); NOISE = "--noise" in sys.argv; SCALED = bool(N_ACCOUNTS) or NOISE
 
 # name, industry, country, segment, employees. The demo spreads its customers over Asia-Pacific, Europe, the Americas and Africa and the Middle East;
 # Japan, South Korea, Sri Lanka and Thailand stay where they are because the channel scenarios below are tied to them.
@@ -65,6 +74,17 @@ COMPANIES = [
  ("Glasshouse Glazing","Glazing","United Arab Emirates","scale",70),
  ("Wombat Burrow Irrigation","Irrigation","Argentina","scale",130),
 ]
+if N_ACCOUNTS and N_ACCOUNTS < len(COMPANIES): sys.exit(f"STOP: --accounts must be at least {len(COMPANIES)}: the seeded accounts and their scenarios are always included.")
+if N_ACCOUNTS > len(COMPANIES):      # invented extras, from their own random stream so the seeded accounts are drawn exactly as before
+    _X = random.Random(777); _adj = ["Amber","Birch","Cedar","Dune","Ember","Fjord","Gale","Harbor","Ivory","Juniper","Kelp","Larch","Moss","Nimbus","Opal","Pine","Quarry","Reed","Sable","Thistle"]
+    _noun = ["Plumbing","Electrical","Heating","Roofing","Cleaning","Glazing","Landscapes","Pest Control","Lift Services","Gas Services","Drainage","Solar"]
+    _ctry = ["Australia","Canada","Germany","Ireland","Japan","Singapore","Spain","United States","United Kingdom","Norway","Mexico","India"]
+    _seen = {c[0] for c in COMPANIES}
+    while len(COMPANIES) < N_ACCOUNTS:
+        k = _X.randrange(12); n = f"{_X.choice(_adj)} {_noun[k]} {len(COMPANIES) + 1}"
+        if n in _seen: continue
+        _seen.add(n)
+        COMPANIES.append((n, _noun[k], _ctry[_X.randrange(12)], "white_glove" if _X.random() < .04 else "scale", _X.randrange(40, 600)))
 FIRST = ["Aiko","Ben","Chitra","Daniel","Eun-ji","Farah","Gavin","Hana","Imran","Jia","Kiri","Liam",
          "Mei","Nikhil","Olivia","Priya","Quentin","Rahul","Siti","Tom","Uma","Vikram","Wei","Yuki"]
 LAST = ["Tan","Nguyen","Sharma","Walker","Kim","Abdullah","Brown","Sato","Khan","Lim","Parata","O'Brien",
@@ -392,6 +412,17 @@ def card(n, vendor, title, modules, tests, pillar, why, talk, question, counters
 BRIEF = {"schema": "sentinel.week/1", "week": MONDAY.isoformat(), "label": f"Week of {MONDAY.strftime('%d %B %Y')}", "built_at": f"{MONDAY.isoformat()}T07:00:00+08:00",
  "headline": "Fictional weekly brief for dummy data", "note": "Fictional. Vendor names are invented; every claim about them here is invented too and must never be repeated to a customer.",
  "summary": "Invented for testing.", "decision": "", "summary_sources": {}, "risks": [], "wins": [],
+ # what an engine-built week also carries (brief UAT F-24): a vendor's own incident, internal context only and never matched to an
+ # account, and a battlecard from the company's own positioning page, which reaches the prep sheet's battle-card block
+ "incidents": [{"vendor": "Orbitask", "title": "Orbitask reports a service outage in its EU region (fictional)", "link": "https://brief.example/orbitask-outage",
+                "published": f"{MONDAY.isoformat()}T06:00:00+08:00", "modules": [], "reported_by": "Field Ops Weekly", "internal_only": True,
+                "line": "Orbitask: \"Orbitask reports a service outage in its EU region (fictional)\" (reported by Field Ops Weekly). Internal context only: never raise this with a customer.",
+                "why_it_matters": "Internal context only: never raise this with a customer.", "talk_track": "Internal context only: never raise this with a customer.",
+                "customer_question": "None: never ask a customer about a vendor's incident or regulatory matter.", "next_step": "Read the report so you are not caught out."}],
+ "battlecards": [{"vendor": "Wrenchly", "answers": "Wrenchly bundles more field scheduling into Corvane Max (fictional card)",
+                  "lines": ["Tallyroot Dispatch keeps every crew, job and route in one record, so a field team does not rebuild its workflows in another tool [P1]"],
+                  "sources": {"P1": "https://brief.example/positioning/why-tallyroot-dispatch"}, "source_titles": {"P1": "Why Tallyroot Dispatch (fictional page)"}, "text_source": "template"}],
+ "battlecards_note": "",
  "cards": [
   card(1, "Wrenchly", "Wrenchly bundles more field scheduling into Corvane Max", ["Dispatch"], ["replace"], "FSM",
        "Finance teams with Corvane Max will ask why they pay for a second work management tool.",
@@ -491,7 +522,70 @@ def write(base, rel, rows, drop=()):
     with p.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(rows)
 
+if SCALED:
+    # a larger or noisier book goes to its own folder: the demo's exports and answer keys are not touched
+    out = Path(_arg("--out", "data/inbox_scale")); out = (out if out.is_absolute() else ROOT / out).resolve()
+    _data = (ROOT / "data").resolve()
+    _demo = [(ROOT / x).resolve() for x in ("data/inbox", "data/inbox_sparse", "data/dummy")]
+    if out == _data or _data not in out.parents or any(out == x or x in out.parents for x in _demo):
+        sys.exit(f"STOP: --out must be a new folder under data/ (for example data/inbox_scale), never data/ itself, data/inbox, data/inbox_sparse or data/dummy: it is emptied first. Got {out}.")
+    shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)
+    _N = random.Random(4242); accts_out = [dict(a) for a in accounts]; contacts_out = [dict(c) for a in accounts for c in a["_contacts"]]
+    if NOISE:
+        for a in accts_out:
+            a["Legacy_Code__c"] = ""
+        for a in accts_out[len(accts_out) // 12:]:       # the first few stay clean
+            r = _N.random()
+            if r < .04: a["ARR__c"] = ""
+            elif r < .09: a["Name"] = "  " + a["Name"].upper() + " "
+            elif r < .14: a["Contract_End_Date__c"] = "TBC"
+            elif r < .17: a["Legacy_Code__c"] = "LEG-" + a["Id"][-6:]
+        contacts_out += [dict(c) for c in contacts_out if _N.random() < .02]
+    write(out, "salesforce/accounts.csv", accts_out); write(out, "salesforce/contacts.csv", contacts_out)
+    for rel, rows in (("salesforce/subscriptions.csv", subs), ("salesforce/opportunities.csv", opps), ("gainsight/company.csv", gs_company), ("gainsight/ctas.csv", gs_ctas),
+                      ("gainsight/timeline.csv", gs_tl_rows), ("gainsight/success_plans.csv", gs_plans), ("telemetry/seat_counts.csv", telemetry),
+                      ("telemetry/feature_usage.csv", features), ("tickets/cases.csv", cases), ("transcripts/index.csv", calls)): write(out, rel, rows)
+    for cid, text in transcripts.items(): (out/"transcripts"/f"{cid}.txt").write_text(text + "\n", encoding="utf-8")
+    (out/"web").mkdir()
+    for aid, text in web.items(): (out/"web"/f"{aid}.md").write_text(text, encoding="utf-8")
+    (out/"brief").mkdir(); (out/"brief"/"week.json").write_text(json.dumps(BRIEF, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {len(accounts)} accounts{' with noise' if NOISE else ''} to {out} (the demo's data/inbox was not touched); ingest it with: python3 scripts/ingest.py {out}")
+    sys.exit(0)
+
 full, sparse, dummy = ROOT/"data/inbox", ROOT/"data/inbox_sparse", ROOT/"data/dummy"
+MANIFEST = ROOT / "data/inbox_manifest.json"      # (outside data/dummy, which is deleted and rebuilt below)
+# sha256 of every file this script wrote into data/inbox, so a file it did not write is never overwritten
+
+def _sha(p): return hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()      # line endings normalised: a CRLF checkout is still ours
+
+def _write_manifest(files, in_progress=False):
+    import os, tempfile
+    fd, tmp = tempfile.mkstemp(dir=MANIFEST.parent, prefix=".inbox_manifest.", suffix=".tmp")
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps({"_about": "sha256 of each file scripts/generate_dummy_data.py wrote into data/inbox; the script refuses to regenerate over a file that is not listed here or has changed. in_progress: a run was interrupted, the listed paths are still its own.",
+                             **({"in_progress": True} if in_progress else {}), "files": files}, indent=1) + "\n")
+    os.replace(tmp, MANIFEST)
+
+def foreign_inbox_files():
+    """Files in data/inbox that this script did not write (or that were changed since): the CSM's own exports must never be deleted by a regeneration."""
+    files = sorted(p for p in full.rglob("*") if p.is_file()) if full.is_dir() else []
+    if not files: return []
+    try: man = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.is_file() else None
+    except (OSError, ValueError): man = None
+    mf = (man or {}).get("files") if isinstance(man, dict) else None
+    if mf is not None and man.get("in_progress"): return [str(p.relative_to(ROOT)) for p in files if p.relative_to(full).as_posix() not in mf]      # an interrupted run: its paths are still ours
+    if mf is not None: return [str(p.relative_to(ROOT)) for p in files if mf.get(p.relative_to(full).as_posix()) != _sha(p)]
+    # no manifest (an older copy): the files are ours only when git says they are the shipped, unmodified ones
+    try: r = subprocess.run(["git", "status", "--porcelain", "--", "data/inbox"], cwd=ROOT, capture_output=True, text=True)
+    except OSError: r = None
+    if r is not None and r.returncode == 0 and not r.stdout.strip() and subprocess.run(["git", "ls-files", "--error-unmatch", "data/inbox"], cwd=ROOT, capture_output=True).returncode == 0: return []
+    return [str(p.relative_to(ROOT)) for p in files]
+
+_foreign = foreign_inbox_files()
+if _foreign:
+    sys.exit("STOP: data/inbox holds " + str(len(_foreign)) + " file(s) this script did not write (for example " + ", ".join(_foreign[:3]) + "). Regenerating would delete them. "
+             "Nothing was changed. Move your own exports to another folder first (then give that folder to /start), or delete data/inbox yourself if it only holds test files.")
+_write_manifest({p.relative_to(full).as_posix(): _sha(p) for p in sorted(full.rglob("*")) if p.is_file()} if full.is_dir() else {}, in_progress=True)      # a killed run must not make every later run refuse
 _keep = (dummy/"BRIEF_PACK.json").read_text(encoding="utf-8") if (dummy/"BRIEF_PACK.json").is_file() else None      # the brief pack's answer key is not this script's to delete
 for p in (full, sparse, dummy):
     shutil.rmtree(p, ignore_errors=True); p.mkdir(parents=True)
@@ -524,5 +618,6 @@ write(sparse, "tickets/cases.csv", cases, drop=("Description", "Product"))
 
 (dummy/"SCENARIOS.json").write_text(json.dumps({"generated_for": TODAY.isoformat(), "note": "All data is fictional.", "scenarios": scenarios}, indent=2) + "\n", encoding="utf-8")
 (dummy/"ticket_labels_answer_key.json").write_text(json.dumps({str(c["CaseNumber"]): c["_category"] for c in cases}, indent=1) + "\n", encoding="utf-8")
+_write_manifest({p.relative_to(full).as_posix(): _sha(p) for p in sorted(full.rglob("*")) if p.is_file()})
 print(f"accounts {len(accounts)} (white glove {sum(a['Segment__c']=='white_glove' for a in accounts)}), contacts {len(all_contacts)}, "
       f"telemetry rows {len(telemetry)}, tickets {len(cases)}, calls {len(calls)}, web profiles {len(web)}, scenarios {len(scenarios)}")

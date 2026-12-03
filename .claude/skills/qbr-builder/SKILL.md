@@ -1,5 +1,6 @@
 ---
 name: qbr-builder
+user-invocable: false
 description: How to plan and write a review deck (a business review, QBR, EBR or annual value review) for one white-glove account. Guidance and a worked example, not a template. Used by engagement-drafter in review mode.
 ---
 # Review deck builder
@@ -85,12 +86,12 @@ Notice: the open-objective slide states the target and the date, which are custo
 
 ## The three most likely mistakes
 1. A slide that says an objective is behind or at risk because the status field said so. Use the objective and its date.
-2. A chart or figure drawn from a series the facts call "not assessed", or a guess where a reading is missing. Say "not available".
-3. Padding to reach eight slides. If the facts support five good slides, write no review deck: the internal note to the CSM says the data is too thin for one and what to find out first, and the plan says why.
+2. A chart or figure drawn from a series the facts call "not assessed", or a guess where a reading is missing. Leave the figure off the customer slide (K13 refuses "not available" there): ask the customer for it on an open-question slide and say what is missing in the appendix.
+3. Padding to reach eight slides with claims the facts do not carry. When the facts support fewer than eight good slides, fill the rest with open-question slides (no figure, no status, no claim), as in the minimum review below; never invent a reading, a result or a "what is working" point to fill one.
 
 ## Drafter procedure in review mode
 Review mode applies when an action for this account has play `qbr` (or the CSM asked for a review with `/prep <account> qbr`) and the account is white-glove. Anything else (a scale account, another play) is not review mode: do not build a review deck. The orchestrator tells you the mode in the call; if it does not and the lead action's play is `qbr`, say in the plan that you took it as review mode.
-The play is a suggestion, as always: it fired because a review is due, and you decide whether a deck helps and what the review should answer for this account. If the facts are too thin for eight good slides, write no deck and say so, in the plan and in the note.
+The play is a suggestion, as always: it fired because a review is due, and you decide whether a deck helps and what the review should answer for this account. A healthy account is not a reason to refuse: when the facts are thin, build the minimum eight-slide review (title, agenda, where you started, what the readings show, what is working (only from a cited fact; with none it is an open question too), one open-question slide for each gap, next steps, a closing question) and say in the plan which slides are open questions. Each gap becomes a question to the customer on the slide ("What would you like to measure next?"); the CSM appendix says what is missing. Write no deck only when even those eight cannot be built from the facts, and then say so in the plan and in the note.
 1. Read skill `qbr-builder` (and `deck-builder` for the spec), then build the picture as in "Build the picture" above. Find the review facts by `kind` (success_objective, success_status, success_owner, monthly, support_summary, success_plan); never by position.
 2. Write the plan with its four parts (D26). Under "My read of the account" say what the customer set out to achieve, what the readings show, what is open, and which facts are withheld from the customer copy and why. Weigh at least three options for the review (a full review deck, a shorter review that leaves out what the data cannot support, no deck and a note to the CSM) and choose one. The play's own steps for the CSM still apply.
 3. Write `decks/<today>/<id>-review.deck.json` with `"kind": "review"`, a `footer` (from `deck_names`), `brand` as in the deck checklist, the customer slides (eight to twelve) and, when the CSM needs them in the room, up to four `appendix` slides. Every heading, bullet, cell, tile, title and agenda line is yours. Then `python3 scripts/render_deck.py decks/<today>/<id>-review.deck.json --pdf` (one `soffice` at a time; without LibreOffice the .pptx is still the deliverable and the plan says so).

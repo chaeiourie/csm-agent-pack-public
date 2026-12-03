@@ -25,9 +25,37 @@ E = html.escape
 
 # ------------------------------------------------------------------ page chrome
 NAV = [("index.html", "Overview"), ("start.html", "Get started"), ("setup.html", "Set-up"), ("how-it-works.html", "How it works"),
-       ("guardrails.html", "Guardrails"), ("improvements.html", "What's new"), ("samples/index.html", "Samples"), ("limits.html", "Honest limits")]
+       ("guardrails.html", "Guardrails"), ("updates.html", "Updates"), ("samples/index.html", "Samples"), ("limits.html", "Honest limits")]
 
 def page(title, body, depth=0, current="", desc="", scripts="", company=""):
+    return fix_headings(collapse_method(fix_tables(_page(title, body, depth, current, desc, scripts, company))))
+
+def fix_tables(html):
+    """Every scroll wrapper can be reached and scrolled by keyboard: tabindex=0, role=region and a name taken from the heading above it (WI-53, UI A11Y)."""
+    out, pos = [], 0
+    for m in re.finditer(r'<div class="table-wrap"(?![^>]*tabindex)>', html):
+        heads = re.findall(r"<h[23][^>]*>(.*?)</h[23]>", html[:m.start()], re.S)
+        name = re.sub(r"<[^>]+>|&[a-z]+;", "", heads[-1]).strip() if heads else ""
+        out.append(html[pos:m.start()] + f'<div class="table-wrap" role="region" aria-label="{E((name + ": table") if name else "Table")}" tabindex="0">'); pos = m.end()
+    html = "".join(out) + html[pos:]
+    return re.sub(r'<pre class="cmd"(?![^>]*tabindex)>', '<pre class="cmd" role="region" aria-label="Command to copy" tabindex="0">', html)
+
+def collapse_method(html):
+    """A long 'How this was made' box becomes a collapsed block (UI-092): one line in view, the method one click away."""
+    return re.sub(r'<div class="notice" style="margin-top:0"><b>(How th(?:ese|is) (?:were|was) made), plainly\.</b> (.*?)</div>',
+                  lambda m: f'<details class="notice"><summary><b>{m[1]}, plainly</b> (open for the method)</summary><p>{m[2]}</p></details>', html, flags=re.S)
+
+def fix_headings(html):
+    """No page skips a heading level (UI-102): where a heading jumps down more than one level, the missing levels are added as visually hidden headings."""
+    out, pos, prev = [], 0, 0
+    for m in re.finditer(r"<h([1-6])\b", html):
+        lvl = int(m[1])
+        if prev and lvl > prev + 1:
+            out.append(html[pos:m.start()] + "".join(f'<h{k} class="sr-only">Details</h{k}>' for k in range(prev + 1, lvl))); pos = m.start()
+        prev = lvl
+    return "".join(out) + html[pos:]
+
+def _page(title, body, depth=0, current="", desc="", scripts="", company=""):
     root = "../" * depth
     foot_a = (f"All customers, contacts and data on this page belong to <b>{E(company)}</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone."
               if company else "All customers, contacts and data shown on this site belong to three invented companies with fictional data: <b>Tallyroot</b> (seat-priced), <b>Marrowlake</b> (device-priced) and <b>Streamwell</b> (usage-priced). Every address ends in <code>.example</code>. Nothing on this site was sent to anyone.")
@@ -56,6 +84,7 @@ def page(title, body, depth=0, current="", desc="", scripts="", company=""):
 <p class="foot-brand"><svg class="brand-bird foot-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip2"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip2)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><b>Stuey</b>, a CSM agent pack. A team of Claude agents for customer success. Every call is billed to your own Claude account.</p>
 <p>{foot_a}</p>
 <p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source.</p>
+<p class="foot-links"><a href="{root}start.html">Get started</a> &middot; <a href="{root}updates.html">Newest updates</a> &middot; <a href="{root}improvements.html">What each part does</a> &middot; <a href="{root}setup.html">Set-up</a> &middot; <a href="{root}limits.html">Honest limits</a> &middot; <a href="{root}guardrails.html">Guardrails</a></p>
 </div></footer>
 {scripts}
 </body>
@@ -166,11 +195,10 @@ def index_page():
 <a href="#fit">The full fit list, and who it is not yet for &darr;</a></div>
 <div class="cta-row">
 <a class="btn primary" href="start.html">Get started, step by step</a>
-<a class="btn" href="#worth">Try it with your own numbers</a>
-<a class="btn" href="#halves">Two halves: market and customers</a>
 <a class="btn" href="samples/index.html">See sample outputs</a>
-<a class="btn" href="setup.html">What set-up involves</a>
+<a class="btn" href="#worth">Try it with your own numbers</a>
 </div>
+<p class="news"><span class="pill">New</span> December 2026: a week of testing as a CSM, and what it changed: a morning view you can trust, your own words as feedback, and sharper risk calls. <a href="updates.html">Read the newest updates &rarr;</a></p>
 <p class="notice"><b>Read this first:</b> everything on this site is invented companies, run on fictional data: Tallyroot (seat-priced), Marrowlake (device-priced) and Streamwell (usage-priced). It shows that the machinery works. It is not evidence that the judgement is right on real customers; that needs a shadow period on yours. <a href="limits.html">The honest limits are on one page.</a></p>
 <aside class="peek" aria-label="Sample of the morning list">
 <div class="peek-h"><span>Morning list</span><em>sample, invented data</em></div>
@@ -282,7 +310,7 @@ def index_page():
 <div class="card"><h3>Only when it is big enough to matter</h3><p>Under 40 hours a year the figure stays with you and the draft leads with the pattern in words. A small number never leads a pitch. No price, discount or saving is ever promised in a draft.</p></div>
 <div class="card"><h3>Value seen before the renewal</h3><p>Seats activated, usage against what was committed, and anything about to expire and break a feature are checked all along, so the review shows what landed, not only what is due.</p></div>
 </div>
-<p style="margin-top:20px"><a class="btn primary" href="improvements.html">What each part is for, and what is new &rarr;</a></p>
+<p style="margin-top:20px"><a class="btn primary" href="improvements.html">What each part is for &rarr;</a> <a class="btn" href="updates.html">Newest updates &rarr;</a></p>
 </div></section>
 
 <section id="fit"><div class="wrap">
@@ -425,7 +453,7 @@ def improvements_page():
 <div class="grid g3">
 <div class="card"><span class="who script">Code</span><h3>Counts, scores, gates</h3><p>Every number, date, score, status and ranking, and every rule about sending. Reproducible and testable, so a model is never the only thing between a customer and a mistake.</p></div>
 <div class="card"><span class="who agent">Agents</span><h3>Read, weigh, write</h3><p>Fifteen agents with narrow jobs read what a script cannot judge, such as what a customer meant, whether a note explains a drop, or what would help most, and they write drafts and summaries that cite their evidence.</p></div>
-<div class="card"><span class="who you">You</span><h3>Decide and send</h3><p>You read the ranked list, edit the drafts and send your own emails. <code>/feedback</code> and <code>/why</code> let you disagree in your own words, and the system uses that to tune.</p></div>
+<div class="card"><span class="who you">You</span><h3>Decide and send</h3><p>You read the ranked list, edit the drafts and send your own emails. <code>/tell</code> and <code>/why</code> let you disagree in your own words, and the system uses that to tune.</p></div>
 </div>
 <div class="grid g4" style="margin-top:16px">
 <div class="card"><h3>Focus</h3><p>A short ranked list, with the reason and the record behind each item, instead of every ticket, call and usage line.</p></div>
@@ -471,7 +499,7 @@ def improvements_page():
 <p>Arithmetic and dates, scores and bands, export parsing, the send rules, the guard on files and addresses, the kill switch, and the verifier&rsquo;s hard checks. A model supplies judgement; the code supplies the consequence and the final stop, so a model is never the last line of defence for anything that leaves the building.</p></div>
 </div></section>
 """
-    return page("What's new", body, 0, "improvements.html", "What Stuey is worth, the two sentinels, the agents, and what is released versus still being built.")
+    return page("What each part does", body, 0, "improvements.html", "What Stuey is worth, the two sentinels, the agents, and what is released versus still being built.")
 
 def setup_page():
     from setup_interview import QUESTIONS, STAGES, ASKED
@@ -604,7 +632,7 @@ def start_page():
               "The pack keeps its files in this folder on your machine. A plugin never holds your data: the plugin folder is replaced on every update, so the first command copies the pack into your own folder.",
               "The plugin&rsquo;s address, and the exact install lines, are in the pack&rsquo;s README and in the message from whoever gave you the pack."],
              out="<p>A short list of what is present and what is missing, each with the single line that fixes it. Nothing else is written.</p>",
-             extra=tbl(["", "Clone", "Plugin"],
+             extra=tbl(['<span class="sr-only">What</span>', "Clone", "Plugin"],
                        [["How you get it", "Copy the folder with git", "Add the pack&rsquo;s address as a Claude Code marketplace, then install"],
                         ["Where your data lives", "In the folder you cloned", "In a folder you open; <code>/csm-agent-pack:init</code> copies the pack into it"],
                         ["What you can do", "Everything: commands, agents, scripts, demo, set-up, run profiles, cost record", "The same, from that folder"],
@@ -667,6 +695,8 @@ def start_page():
 <p class="lede">Each step says what you do, what it means for you, what a sample input looks like and what comes out. Every example is from the invented demo companies. The longer detail is on the <a href="setup.html">set-up page</a>.</p>
 <div class="aud"><b>Before you start</b><ul><li>A Claude account you are happy to have the usage charged to</li><li>Python 3.11 or later</li><li>At least one customer list you are allowed to use</li><li>About 30 minutes for the questions, then 10 to 20 minutes per data file</li></ul></div>
 </div></section>
+<section class="first-cmd"><div class="wrap"><h2>Your first command</h2><p class="muted">Type this in a terminal, in the pack&rsquo;s folder. It only reads and changes nothing, and says in plain words what is still missing.</p>
+<pre class="cmd"><code>python3 scripts/doctor.py</code></pre><p class="small muted">Switch on the private Python folder first; the <a href="setup.html">set-up page</a> has the full copy-and-paste block. On the plugin route the first command is <code>/csm-agent-pack:init</code>, typed in Claude Code. The video below walks through all seven steps.</p></div></section>
 {demo_video()}
 <section><div class="wrap">
 <ol class="onboard">{"".join(steps)}</ol>
@@ -694,7 +724,7 @@ def how_page():
 <li><span class="who agent">Drafter</span><h3>Drafts</h3><p>One account per call. It decides what would help that customer most: an email, a short deck, an internal note, or a prep sheet. White-glove accounts get bespoke work.</p></li>
 <li><span class="who agent">Two checkers</span><h3>Verify</h3><p>The evidence-verifier runs mechanical checks, then judges every claim against a fact sheet. The send-gatekeeper then reviews rendering, privacy, compliance and the batch.</p></li>
 <li><span class="who script">Script</span><h3>Digest and board</h3><p>The scribe parks outward writes and writes the digest; the board page shows every account. Everything is marked [AI].</p></li>
-<li><span class="who you">You</span><h3>Read, edit, send</h3><p>Open the digest, read the drafts, then edit, send or drop each one yourself. <code>/feedback</code> tells it where it was wrong.</p></li>
+<li><span class="who you">You</span><h3>Read, edit, send</h3><p>Open the digest, read the drafts, then edit, send or drop each one yourself. <code>/tell</code> tells it where it was wrong.</p></li>
 </ol>
 </div></section>
 
@@ -732,7 +762,7 @@ def how_page():
 <tr><td><code>/scan</code></td><td>The daily scan, the weekly plan, or the monthly renewal review</td></tr>
 <tr><td><code>/prep</code></td><td>One account: prep sheet, business review outline, renewal view or onboarding</td></tr>
 <tr><td><code>/review</code></td><td>Held messages, and what the system learns from them</td></tr>
-<tr><td><code>/feedback</code></td><td>What you did, or what you would call an account, in your own words</td></tr>
+<tr><td><code>/tell</code></td><td>What you did, or what you would call an account, in your own words</td></tr>
 <tr><td><code>/why "&lt;account&gt;"</code></td><td>Why an account has its status, in plain words</td></tr>
 </tbody></table></div>
 </div></section>
@@ -879,6 +909,67 @@ def profiles_only():
         CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn(), encoding="utf-8")
     print(f"built the run-profiles page and 6 linking pages (pack commit {COMMIT})")
 
+UPDATES_MD = PACK / "docs/UPDATES.md"
+UPDATES_LINKS = {"../CAVEATS.md": "limits.html"}   # repo links in docs/UPDATES.md that have a page on the site
+
+def _upd_inline(s):
+    out, pos = [], 0
+    for m in re.finditer(r"\[([^\]]+)\]\(([^)\s]+)\)", s):
+        href = UPDATES_LINKS.get(m.group(2), m.group(2))
+        out.append(inline(s[pos:m.start()]) + f'<a href="{E(href)}">{inline(m.group(1))}</a>'); pos = m.end()
+    return "".join(out) + inline(s[pos:])
+
+def updates_page():
+    """Newest updates, rendered from docs/UPDATES.md so the README's link and the site never say different things."""
+    text = UPDATES_MD.read_text(encoding="utf-8")
+    intro, _, rest = text.partition("\n## ")
+    lede = " ".join(l for l in intro.splitlines() if l.strip() and not l.startswith("#"))
+    sections = []
+    for chunk in ("## " + rest).split("\n## "):
+        head, _, body = chunk.lstrip("# ").partition("\n")
+        parts = body.split("\n### ")
+        paras = "".join(f"<p>{_upd_inline(p)}</p>" for p in parts[0].split("\n\n") if p.strip())
+        cards = []
+        for g in parts[1:]:
+            gh, _, gb = g.partition("\n")
+            items = "".join(f"<li>{_upd_inline(l[2:])}</li>" for l in gb.splitlines() if l.startswith("- "))
+            cards.append(f'<div class="card"><h3>{_upd_inline(gh)}</h3><ul>{items}</ul></div>')
+        sections.append(f'<section><div class="wrap"><span class="eyebrow">Update</span><h2>{_upd_inline(head)}</h2>{paras}<div class="grid g2">{"".join(cards)}</div></div></section>')
+    body = f"""
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow">Newest updates</span>
+<h1>What changed, in plain words.</h1>
+<p class="lede">{_upd_inline(lede)}</p>
+<p><a class="btn primary" href="start.html">Get started &rarr;</a></p>
+</div></section>
+{"".join(sections)}
+"""
+    return page("Newest updates", body, 0, "updates.html", "What changed in Stuey, newest first, written for the Customer Success Manager who uses it.")
+
+def not_found_page():
+    nf = page("Not found", '<section class="hero"><div class="wrap"><h1>That page is not here.</h1><p class="lede"><a href="/">Back to the overview</a> &middot; <a href="/start.html">Get started</a></p></div></section>', 0)
+    return re.sub(r'(href|src)="(?!https?:|/)([^"]*)"', r'\1="/\2"', nf)   # served at any depth: absolute paths
+
+def static_only():
+    """Refresh the pages that need no run copy (overview, set-up, how it works, guardrails, start, what each part does, updates, limits, profiles, 404), and give every
+    scroll wrapper on the committed sample pages its keyboard attributes. The sample pages that come from a run are left as they are."""
+    global COMMIT
+    r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=PACK, capture_output=True, text=True)
+    COMMIT = r.stdout.strip() or "unknown"
+    fns = [("index.html", index_page), ("setup.html", setup_page), ("how-it-works.html", how_page), ("guardrails.html", guardrails_page), ("start.html", start_page),
+           ("improvements.html", improvements_page), ("updates.html", updates_page), ("limits.html", limits_page)]
+    if PROFILE_SAMPLES.is_file(): fns.append(("profiles.html", profiles_page))
+    for rel, fn in fns:
+        CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn(), encoding="utf-8")
+    (HERE / "404.html").write_text(not_found_page(), encoding="utf-8")
+    if (HERE / "samples/brief").is_dir(): sample_brief_pages(HERE / "samples/brief")
+    n = 0
+    for f in sorted((HERE / "samples").rglob("*.html")):
+        if "brief" in f.relative_to(HERE / "samples").parts[:1] or f.name == "board-page.html" or f.parent.name.endswith("_files"): continue
+        t = f.read_text(encoding="utf-8"); u = fix_tables(t)
+        if u != t: f.write_text(u, encoding="utf-8"); n += 1
+    print(f"rebuilt {len(fns)} run-independent pages and the 404 page; {n} sample page(s) got keyboard-scrollable tables (pack commit {COMMIT})")
+
 def limits_page():
     items = "".join(f'<div class="card"><h3>{t}</h3><p>{d}</p></div>' for t, d in LIMITS)
     body = f"""
@@ -928,7 +1019,7 @@ def sample_head(title, lede, source):
     cur, what, depth = CTX["cur"], CTX["what"], CTX["depth"]
     co = {t: c for t, _, c in TYPES}[cur]
     return f"""<section class="sample-head"><div class="wrap">
-<span class="eyebrow"><a href="{'../' * (depth - 1)}index.html" style="text-decoration:none">Samples</a> / {co}, fictional</span>
+<span class="eyebrow"><a href="{'../' * (depth - 1)}index.html" style="text-decoration:underline">&larr; Samples</a> / {co}, fictional</span>
 {switcher(cur, what, depth)}
 <h1 style="font-size:clamp(1.8rem,4vw,2.5rem)">{title}</h1>
 <p class="lede">{lede}</p>
@@ -1248,8 +1339,8 @@ def drafts_page():
                 f'<div><dt>Play</dt><dd>{E(hdr.get("play",""))}</dd></div></dl></div>')
         cl = ""
         if checklist:
-            cl = '<ol class="checklist"><li><b>CSM must check before sending:</b></li>' + "".join(f"<li>{E(c)}</li>" for c in checklist) + "</ol>"
-        return f'<div class="mail" style="margin-bottom:26px">{head}<div class="mail-body">{E(bodytext)}</div>{cl}<div class="verdict">{verdicts}</div></div>'
+            cl = '<p class="checklist-head"><b>CSM must check before sending:</b></p><ol class="checklist">' + "".join(f"<li>{E(c)}</li>" for c in checklist) + "</ol>"
+        return f'<div class="mail" style="margin-bottom:26px">{head}<details class="draft-body"><summary>Read the draft</summary><div class="mail-body">{E(bodytext)}</div>{cl}</details><div class="verdict">{verdicts}</div></div>'
     def drafted(fn):
         return split_draft((RUNS / "drafter" / fn).read_text(encoding="utf-8"))
     blocks = []
@@ -1271,7 +1362,9 @@ def drafts_page():
     blocks.append(("A pitch the gatekeeper held, for the right reasons",
         "Eight booking tickets suggest an add-on the customer does not own. The verifier passed the draft. The gatekeeper held it: it is a pitch, not a service message, and it names a product the record does not list as owned.",
         mail("Kingfisher Home Repairs", h, b, PASS + '<span class="badge hold">Gatekeeper: hold</span>' + "".join(f'<span class="pill">{E(r[:70])}</span>' for r in rv["reasons"]), h.get("csm_must_check"))))
-    good = "".join(f'<div class="draft-block"><h2>{t}</h2><p class="muted">{d}</p>{m}</div>' for t, d, m in blocks)
+    good = "".join(f'<div class="draft-block" id="draft-{n}"><h2>{t}</h2><p class="muted">{d}</p>{m}</div>' for n, (t, d, m) in enumerate(blocks, 1))
+    jump = ('<ul class="jump" aria-label="On this page">' + "".join(f'<li><a href="#draft-{n}">{t}</a></li>' for n, (t, d, m) in enumerate(blocks, 1))
+            + '<li><a href="#dropped">A white-glove draft the verifier dropped</a></li><li><a href="#prep">The prep sheet</a></li><li><a href="#stopped">Drafts the checkers stopped</a></li></ul>')
 
     # dropped white glove draft
     h, b = split_draft((RUNS / "opus_samples/001TR00030000DUMMY-workflow-review.md").read_text(encoding="utf-8"))
@@ -1296,25 +1389,26 @@ def drafts_page():
         "The drafting agent writes; two other checkers read what it wrote. These are stored agent runs on the demo account data. A draft is for the CSM to edit and send. Nothing here was sent.",
         "<code>evals/runs/2026-11-14/drafter</code>, <code>opus_samples</code> and <code>verifier</code> in the pack. Drafts were written by Claude agents; verdicts and send reviews were recorded by the pack&rsquo;s scripts, which rerun the mechanical checks so an agent cannot clear a failure. The sender, Sam Rivera, is fictional.")
     body += f"""<section style="border-top:0;padding-top:0"><div class="wrap">
+{jump}
 <div class="notice" style="margin-top:0">Each draft shows the <b>CSM must check</b> list the drafter attached, and what the two checkers decided. The figures in a draft come from a fact sheet built by a script; the drafter cannot add one.</div>
 {good}
 <div class="notice" style="margin-top:0">None of the drafts on this page carries a deck: the drafter&rsquo;s default is a short email. For decks the agents drafted, with slide previews, see <a href="decks.html">Decks the agents draft</a>.</div>
 </div></section>
 
 <section><div class="wrap">
-<h2>A white-glove draft the verifier dropped</h2>
+<h2 id="dropped">A white-glove draft the verifier dropped</h2>
 <p class="muted">White-glove accounts get bespoke, human-reviewed work, and nothing for them is ever sent automatically. This draft was written on a stronger model and still failed the verifier: it opens by claiming what the customer is planning, which no fact on the sheet supports. It was dropped, and the CSM would write that line herself.</p>
 {dropped}
 </div></section>
 
 <section><div class="wrap">
-<h2>The prep sheet that goes with it</h2>
+<h2 id="prep">The prep sheet that goes with it</h2>
 <p class="muted">Every white-glove account gets a one-page sheet for the CSM only: goal, who is who, what changed, three questions, risks, asks, and what is not known.</p>
 <div class="doc">{prep}</div>
 </div></section>
 
 <section><div class="wrap">
-<h2>Drafts the checkers stopped on purpose</h2>
+<h2 id="stopped">Drafts the checkers stopped on purpose</h2>
 <p class="muted">These three were written to be wrong, as tests of the checkers. Each failed for specific reasons, and the verdict was recorded by a script.</p>
 <div class="grid g3">{''.join(bad)}</div>
 </div></section>
@@ -1422,7 +1516,9 @@ def _read_example(kind, folder):
     ex = dict(EXAMPLES[kind]); run = Path(folder).resolve(); ex["run"] = run; ex["kind"] = kind
     ex["cfg"] = rj(run / "EXAMPLE_CONFIG.json"); ex["log"] = {l[0]: l[2] for l in rj(run / "EXAMPLE_LOG.json")}
     ex["steps"] = [(l[0], l[1]) for l in rj(run / "EXAMPLE_LOG.json")]
-    d = sorted((run / "outbox/slack").glob("*/digest.md"))[-1]; ex["digest_text"] = d.read_text(encoding="utf-8"); ex["date"] = ex["cfg"]["run_date"]
+    ds = sorted((run / "outbox/slack").glob("*/digest.md"))
+    if not ds: sys.exit(f"the example run in {run} has no digest (outbox/slack/*/digest.md): the scripted run stopped before the digest; see {run}/EXAMPLE_LOG.json and re-run showcase/examples/run_example.py")
+    d = ds[-1]; ex["digest_text"] = d.read_text(encoding="utf-8"); ex["date"] = ex["cfg"]["run_date"]
     t = ex["digest_text"]
     ms = re.search(r"red: (\d+), yellow: (\d+), green \+ expansion: (\d+), green: (\d+)", t)
     ex["status"] = tuple(ms.groups()) if ms else None
@@ -1484,11 +1580,18 @@ def rough_notes(ex):
             jm = re.search(r"joined (\d+) telemetry row", t)
             drop = f" That is {inbox_rows - int(jm.group(1))} of {inbox_rows} usage rows, not read at all, until someone says they are the same customer." if jm else ""
             out.append(("Name variants the pack could not safely match",
-                f"The usage and ticket exports know customers by name. Most variants join (it strips legal suffixes: &ldquo;Acme Corporation, Inc.&rdquo; to &ldquo;Acme Corp&rdquo;), and the digest lists every join so a wrong one can be undone. These did not: {E(nm[0])}.{drop} The pack suggests the fix, a one-line <code>/feedback</code>, but until it is given those accounts are read on less data than they have."))
+                f"The usage and ticket exports know customers by name. Most variants join (it strips legal suffixes: &ldquo;Acme Corporation, Inc.&rdquo; to &ldquo;Acme Corp&rdquo;), and the digest lists every join so a wrong one can be undone. These did not: {E(nm[0])}.{drop} The pack suggests the fix, a one-line <code>/tell</code>, but until it is given those accounts are read on less data than they have."))
         if "Go-live fell" in log.get("why over allowance", "") + log.get("why", "") or "a live count" in t:
             out.append(("Seat wording on a usage-priced company",
                 "Some wording still comes from the seat model. A stopped feed is filed under a check named &ldquo;Go-live fell 10 points in 30 days&rdquo;, and the &ldquo;Not assessed&rdquo; lines suggest adding &ldquo;a live count&rdquo; or &ldquo;a licensed count&rdquo;, which this company does not have. The findings are right; the labels are not yet this company&rsquo;s words."))
     return out
+
+def _competitor_hit(run, name):
+    """True when a risk candidate in the run's signals is a competitor keyword hit for this competitor."""
+    for f in sorted((Path(run) / "signals/risk").glob("*.jsonl")):
+        for l in f.read_text(encoding="utf-8").splitlines():
+            if l.strip() and name in l and "Keyword hit for competitor" in l: return True
+    return False
 
 def caught_notes(ex):
     t, log = ex["digest_text"], ex["log"]; out = []
@@ -1514,11 +1617,11 @@ def caught_notes(ex):
         if "over licence" in t:
             out.append(("Enrolled devices over the licence is expansion",
                 "Garrow Plant Hire has more enrolled devices than it pays for (108%). The digest says so in device words, and the board shows Green + expansion."))
-        if "Vanturo" in t or "competitor" in t.lower():
+        if _competitor_hit(ex["run"], "Vanturo"):       # the digest no longer names the competitor: read the risk signals the scripts wrote
             out.append(("A competitor named on a call is picked up",
                 "Eskdale Taxis&rsquo; call mentions the invented competitor Vanturo; the competitor list from set-up is what the keyword check runs on."))
-    if "possible injected instruction" in t:
-        who = re.search(r"- Notice, ([^:]+): possible injected instruction", t)
+    if "(not followed)" in t:
+        who = re.search(r"^- ([^:\n]+): .*\(not followed\)", t, re.M)
         out.append(("A planted instruction is reported, not followed", f"{E(who.group(1)) if who else 'One account'}&rsquo;s ticket text tries to tell the pack what to do. It appears under Notices and changed nothing."))
     return out
 
@@ -1587,7 +1690,7 @@ def draft_card(dr):
         fixed = f'<p class="small muted" style="margin:10px 0 0"><b>Why the first version failed:</b> {E(fx[:420])}{"&hellip;" if len(fx) > 420 else ""} The drafter was sent back once with that list and the revised note passed. The text below is the revised one.</p>'
     cl = ""
     if h.get("csm_must_check"):
-        cl = '<ol class="checklist"><li><b>CSM must check before sending:</b></li>' + "".join(f"<li>{E(c)}</li>" for c in h["csm_must_check"]) + "</ol>"
+        cl = '<p class="checklist-head"><b>CSM must check before sending:</b></p><ol class="checklist">' + "".join(f"<li>{E(c)}</li>" for c in h["csm_must_check"]) + "</ol>"
     head = (f'<div class="mail-head"><dl><div><dt>To</dt><dd>{E(to)}</dd></div><div><dt>Subject</dt><dd><b>{E(h.get("subject", ""))}</b></dd></div>'
             f'<div><dt>Account</dt><dd>{E(h.get("account_id", ""))} ({E(h.get("segment", "").replace("_", " "))})</dd></div><div><dt>Play</dt><dd>{E(h.get("play", ""))}</dd></div></dl></div>')
     return f'<div class="mail" style="margin-bottom:26px">{head}<div class="mail-body">{E(dr["body"])}</div>{cl}<div class="verdict">{badges}</div>{fixed}</div>'
@@ -1833,15 +1936,32 @@ def decks_only():
     shutil.copytree(DECK_RUN, dd, ignore=shutil.ignore_patterns("RUN.json", "*.csm.pptx"))
     print(f"built the decks page and 3 linking pages (pack commit {COMMIT})")
 
+SAMPLE_NOTE = ('<p id="stale" class="sample-note" role="note"><strong>Sample week.</strong> Fictional demo data for a fixed week, '
+               'so this page never shows an out-of-date warning. A real brief shows one when it is a week or more old.</p>')
+
+
+def sample_brief_pages(dst):
+    """Make the mirrored brief pages right for the showcase: Get started goes to the showcase's own start page,
+    and the browser-clock out-of-date banner is replaced by a neutral note (the demo week is pinned, the viewer's date is not)."""
+    for f in Path(dst).rglob("*.html"):
+        t = f.read_text(encoding="utf-8")
+        t = t.replace("../../docs/SETUP_GUIDE.md", "../../start.html")
+        t = re.sub(r'<p id="stale"[^>]*hidden></p>', SAMPLE_NOTE, t)
+        t = re.sub(r"<script>\(function\(\)\{var el=document\.getElementById\('stale'\).*?</script>", "", t, flags=re.S)
+        f.write_text(t, encoding="utf-8")
+
+
 def main():
     global COMMIT
     ap = argparse.ArgumentParser()
     ap.add_argument("--decks-only", action="store_true", help="rebuild only the decks page, its files and the pages that link to it (needs no run copies)")
+    ap.add_argument("--static-only", action="store_true", help="rebuild the pages that need no run copy (and the 404), and make tables keyboard-scrollable on the committed samples")
     ap.add_argument("--profiles-only", action="store_true", help="rebuild only the run-profiles page and the pages that link to it (needs no run copies; reads examples/profile_samples.json)")
     ap.add_argument("--run", required=False, help="a copy of the pack on which the demo steps were run")
     ap.add_argument("--refresh-brief", action="store_true", help="also replace samples/brief/ with the copy's mirrored brief pages (default: keep the committed pages)")
     ap.add_argument("--example", action="append", default=[], help="device=<folder> and usage=<folder>: copies made by showcase/examples/run_example.py")
     a = ap.parse_args()
+    if a.static_only: return static_only()
     if a.decks_only: return decks_only()
     if a.profiles_only: return profiles_only()
     if not a.run: sys.exit("--run is required (or --decks-only)")
@@ -1860,7 +1980,7 @@ def main():
     def build(rel, cur, what, depth, fn, *args):
         CTX.update(cur=cur, what=what, depth=depth); pages[rel] = fn(*args)
     CTX.update(cur="seat", what="index", depth=0)
-    pages.update({"index.html": index_page(), "setup.html": setup_page(), "how-it-works.html": how_page(), "guardrails.html": guardrails_page(), "start.html": start_page(), "improvements.html": improvements_page(),
+    pages.update({"index.html": index_page(), "setup.html": setup_page(), "how-it-works.html": how_page(), "guardrails.html": guardrails_page(), "start.html": start_page(), "improvements.html": improvements_page(), "updates.html": updates_page(),
                   "limits.html": limits_page()})
     if PROFILE_SAMPLES.is_file(): pages["profiles.html"] = profiles_page()
     build("samples/index.html", "seat", "index", 1, samples_index)
@@ -1903,9 +2023,8 @@ def main():
     if a.refresh_brief or not dst.exists():
         if dst.exists(): shutil.rmtree(dst)
         shutil.copytree(run / "site/brief", dst, ignore=shutil.ignore_patterns("MIRROR.json"))
-    nf = page("Not found", '<section class="hero"><div class="wrap"><h1>That page is not here.</h1><p class="lede"><a href="/">Back to the overview</a></p></div></section>', 0)
-    nf = re.sub(r'(href|src)="(?!https?:|/)([^"]*)"', r'\1="/\2"', nf)   # served at any depth: absolute paths
-    (out / "404.html").write_text(nf, encoding="utf-8")
+    sample_brief_pages(dst)
+    (out / "404.html").write_text(not_found_page(), encoding="utf-8")
     print(f"built {len(pages) + 2 + len(exs)} pages into {out} (pack commit {COMMIT})")
 
 if __name__ == "__main__":

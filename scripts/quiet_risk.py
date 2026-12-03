@@ -27,6 +27,7 @@ from functools import lru_cache
 from datetime import timedelta
 from pathlib import Path
 from common import label_evidence, ROOT, company, today, parse_date, load_json, num, vocab, usage_settings
+from common import plural as count_noun
 from compute_trends import store_root, history_on, raw_from_store, raw_from_record
 
 V = vocab()
@@ -37,7 +38,7 @@ DEFAULTS = {"min_points": 6, "min_families": 2, "min_account_days": 120, "per_da
             "active_min_span_days": 28, "active_min_seats": 20, "min_licensed_units": 10, "family_cap": 4, "core_unused_min": 2, "renewal_floor_days": 120, "renewal_lead_days": 240,
             "health_slide_points": 10, "health_window_days": 120, "health_green_line": 75,
             "sponsor_left_days": 180, "active_7d_fall_points": 10, "current_version_min": 60, "admin_drop_ratio": 0.3, "admin_prior_min": 5, "invoice_overdue_days": 30,
-            "invoice_late_paid_days": 15, "admin_prior_days": 90, "admin_prior_tolerance_days": 20, "shadow": ["Q-13", "Q-14", "Q-15", "Q-16", "Q-17"]}
+            "count_no_success_plan": False, "q12_needs_text": True, "invoice_late_paid_days": 15, "admin_prior_days": 90, "admin_prior_tolerance_days": 20, "shadow": ["Q-13", "Q-14", "Q-15", "Q-16", "Q-17"]}
 POINTS = {"Q-01": 3, "Q-02": 3, "Q-03": 2, "Q-04": 2, "Q-05": 2, "Q-06": 2, "Q-07": 3, "Q-08": 2, "Q-09": 3, "Q-10": 2, "Q-11": 2, "Q-12": 2,
           "Q-13": 3, "Q-14": 3, "Q-15": 2, "Q-16": 3, "Q-17": 1}
 FAMILY = {"Q-01": "relationship", "Q-02": "relationship", "Q-03": "relationship", "Q-04": "engagement", "Q-05": "engagement", "Q-06": "engagement",
@@ -330,8 +331,10 @@ def q10(a, m, raw, now, c):
 def q11(a, m, raw, now, c):
     n, od = m.get("success_plan_objectives"), m.get("success_plan_overdue")
     if n is None and not isinstance(od, list): return "na", "success_plan", None
-    if n is not None and num(n) == 0:
+    if n is not None and num(n) == 0 and c.get("count_no_success_plan"):
         return "fire", "No success-plan objective is on record.", [ev("gainsight", a["account_id"], now, "success plan has 0 objectives")]
+    # WI-50: "no success plan" was on 31 of 36 accounts, so it told the CSM nothing about any one of them. It no longer counts here (a white-glove account
+    # without a plan is A-08; an overdue objective below still fires). quiet.count_no_success_plan: true restores it.
     if isinstance(od, list) and od:
         names = [str(o.get("objective") or o.get("name") or o.get("id") or o) if isinstance(o, dict) else str(o) for o in od]
         due = next((parse_date(o.get("due_date")) for o in od if isinstance(o, dict) and parse_date(o.get("due_date"))), None) or now
@@ -343,6 +346,18 @@ def q12(a, m, raw, now, c):
     if not isinstance(cp, list): return "na", "competitors_present", None
     cp = [str(x) for x in cp if str(x).strip()]
     if not cp: return "no", None, None
+    if c.get("q12_needs_text", True):
+        # WI-50: a competitor listed in the CRM was on 15 accounts and said nothing about the customer. It counts only when a call, ticket or note names it
+        # (said by the customer side, not a place name); the CRM field alone is background.
+        import keyword_hits
+        try: hs = keyword_hits.hits_for(a, company(), keyword_hits.cases_by_account())
+        except (Exception, SystemExit) as ex: return "na", f"the calls, tickets and notes could not be read ({type(ex).__name__}): Q-12 not assessed", None      # never a silent "no"
+        named = [h for h in hs if h["group"] == "competitor" and h["speaker"] != "us" and not h.get("name_clash")]
+        if not named: return "no", None, None
+        h = named[0]; words = sorted({k for x in named for k in x["keywords"]})
+        d = parse_date(h.get("date")) or now
+        return "fire", f"A competitor is named in {h['source'].replace('csm_note', 'a CSM note').replace('tickets', 'a ticket').replace('transcript', 'a call')} {h['record_id']}: {', '.join(words)}.", \
+            [ev(h["source"], h["record_id"], d if d <= now else now, h["quote"])]
     return "fire", f"A competitor is present on site: {', '.join(cp)}.", [ev("salesforce", a["account_id"], now, f"competitors_present: {', '.join(cp)}")]
 
 # ---- the five shadow indicators (docs/GREEN_CHURN.md section 7) -----------------------------------------------------------------------------
@@ -624,10 +639,11 @@ def main():
     sh = Counter(q for s in summaries for q in s.get("shadow_fired", []))
     if promote: print(f"counting shadow signs as if promoted: {', '.join(promote)}")
     if sh: print(f"shadow signs (not counted): {dict(sorted(sh.items()))}")
-    print(f"{len(watched)} account(s) would be watched if green (points, families, age): " + (", ".join(f"{s['account_id']} ({s['points']} points, {len(s['families'])} families)" for s in watched) or "none"))
+    print(f"{count_noun(len(watched), 'account')} would be watched if green (points, families, age): " + (", ".join(f"{s['account_id']} ({s['points']} points, {len(s['families'])} families)" for s in watched) or "none"))
     na = Counter(q for s in summaries for q in s["not_assessed"])
     if na: print("not assessed (accounts): " + ", ".join(f"{q} {n}" for q, n in sorted(na.items())))
     return sigs
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     main()

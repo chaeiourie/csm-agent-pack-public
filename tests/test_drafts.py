@@ -145,9 +145,9 @@ from case_lib import by_name, fact, fid
 mang = by_name("Mangrove Fibre Installs"); msheet = draft_lib.fact_sheet(mang["account_id"], "2026-11-14"); coral = by_name("Coral Shelf Marine")
 nd = tmp / "internal" / "2026-11-14"; nd.mkdir(parents=True)
 (nd / f"{mang['account_id']}.facts.json").write_text(json.dumps(msheet, indent=1) + "\n", encoding="utf-8")
-used = [fid(msheet, "Account name"), fid(msheet, "Account executive"), fid(msheet, "Renewal date"), fid(msheet, "[R-01"), fid(msheet, "[R-07")]
+used = [fid(msheet, "Account name"), fid(msheet, "Account executive"), fid(msheet, "Renews"), fid(msheet, "[R-01"), fid(msheet, "[R-07")]
 NOTE = ("Dana, a heads-up on Mangrove Fibre Installs.\n\nWhat happened: on a call on 2026-11-10 (call-9105) the champion said \"This outage is the third this quarter\" and that her director asks about Wrenchly. "
-        "A P1 ticket, 48083, has been open since 2026-11-05.\n\nWhy it matters now: " + fact(msheet, "Renewal date")["text"].replace("Renewal date", "the renewal date is").replace(" (in ", ", ").replace(" days)", " days away.") +
+        "A P1 ticket, 48083, has been open since 2026-11-05.\n\nWhy it matters now: " + fact(msheet, "Renews")["text"].replace("Renews", "the renewal date is").replace(", in ", ", ") + " away." +
         "\n\nAsk: please find time to talk this through before I contact the customer, and say who should own the P1 with support.\n\nBy when: today; the playbook says to tell the AE the same day.")
 STEPS = "Your next steps\n- [ ] Add a timeline entry (internal) for the competitive risk.\n- [ ] Open the CTA 'Competitive risk', owner you, due in 3 days.\n- [ ] Tell the AE today.\n- [ ] Ask the discovery question and listen before defending."
 def inote(name, note=NOTE, steps=STEPS, facts=used, drop=(), **over):
@@ -157,7 +157,7 @@ def inote(name, note=NOTE, steps=STEPS, facts=used, drop=(), **over):
     p = nd / f"{mang['account_id']}-internal-{name}.md"; p.write_text("```json\n" + json.dumps(h, indent=2) + "\n```\n---\n" + note + "\n\n" + steps + "\n", encoding="utf-8"); return p
 def fails_of(p): return [c["check"].split()[0] for c in draft_lib.check_draft(p)["checks"] if c["result"] == "fail"]
 good = inote("competitive-defence"); r = draft_lib.check_draft(good)
-check("internal note: a passing fixture has no fail; only the call-quote and competitor warnings remain for the verifier", not fails_of(good) and sorted(c["check"].split()[0] for c in r["checks"] if c["result"] == "warn") == ["D10", "D13"], str(r["checks"]))
+check("internal note: a passing fixture has no fail; only the call-quote warning remains for the verifier (D13 is not raised for an internal note: J3 judges it)", not fails_of(good) and sorted(c["check"].split()[0] for c in r["checks"] if c["result"] == "warn") == ["D10"], str(r["checks"]))
 check("internal note: customer-only checks are reported as skipped, not silently dropped", r["skipped"] and any("recipient" in x for x in r["skipped"]) and any("greeting" in x for x in r["skipped"]))
 rc, out = run("scripts/draft_checks.py", good); check("internal note: draft_checks prints what it skipped", "Skipped for an internal note" in out and "0 fail" in out, out[-300:])
 check("internal note: a figure that is not on the fact sheet fails D6", "D6" in fails_of(inote("bad-figure", NOTE.replace("Dana,", "Dana, 61 seats dropped,"))))
@@ -193,9 +193,16 @@ check("fact sheet: an activation-drop signal gets the two snapshot dates and cou
 ft = {f["kind"]: f for f in msheet["facts"] if f["kind"] in ("call", "renewal_term")}
 check("fact sheet: the call a signal cites has its id and date", "call-9105" in ft["call"]["text"] and "10 November 2026" in ft["call"]["text"] and ft["call"]["from_call"], str(ft.get("call")))
 check("fact sheet: the chosen play's internal-task timing is a playbook fact (CTA due in 3 days)", any(f["kind"] == "playbook" and "due in 3 days" in f["text"] and f["source"].startswith("playbooks/competitive-defence") for f in msheet["facts"]))
-check("fact sheet: a final-year term says the date is the end of the term", "final year" in ft["renewal_term"]["text"] and "end of the term" in ft["renewal_term"]["text"], ft["renewal_term"]["text"])
+check("fact sheet: a single-year term says '12-month term' and that the date is the renewal (WI-04)", "12-month term" in ft["renewal_term"]["text"] and "is the renewal" in ft["renewal_term"]["text"], ft["renewal_term"]["text"])
 check("fact sheet: the timeline record behind a champion-left signal has its id and date", any(f["kind"] == "timeline" and "timeline-2026-11-02" in f["text"] and "2 November 2026" in f["text"] for f in sw), str([f["text"] for f in sw if f["kind"] == "timeline"]))
-check("fact sheet: an anniversary year is not called the end of the term", any(f["kind"] == "renewal_term" and "contract anniversary" in f["text"] and "not the end of the term" in f["text"] for f in sw))
+# WI-04: Southern Cross's date on record is contract start + term (the end of its 3-year term); its first anniversary, 14 days out, is a separate fact.
+# This check used to expect the end of term to be called an anniversary: that was the bug the UAT found.
+check("fact sheet: an end-of-term date is the renewal, and the anniversary 14 days out is its own fact (WI-04)",
+      any(f["kind"] == "renewal_term" and "end of a 36-month term" in f["text"] for f in sw) and any(f["kind"] == "anniversary" and "28 November 2026" in f["text"] and "in 14 days" in f["text"] for f in sw),
+      str([f["text"] for f in sw if f["kind"] in ("renewal_term", "anniversary")]))
+lant = draft_lib.fact_sheet(by_name("Lantern Hill Electrical")["account_id"], "2026-11-14")["facts"]
+check("fact sheet: a proven anniversary is not called the end of the term and asks the AE to confirm (WI-04)",
+      any(f["kind"] == "renewal_term" and "contract anniversary" in f["text"] and "not the end of the term" in f["text"] for f in lant) and any(f["kind"] == "renewal_check" and "confirm with the AE" in f["text"] for f in lant))
 pbn = inote("playbook-timing", steps=STEPS.replace("due in 3 days", "due in 3 days"), facts=used + [fid(msheet, "Playbook competitive-defence, internal task: CTA")])
 check("internal note: the playbook timing fact is accepted by draft_checks (no D6 fail)", "D6" not in fails_of(pbn), str(fails_of(pbn)))
 nodate = inote("no-date", NOTE.replace("By when: today; the playbook says to tell the AE the same day.", "By when: no date given."))

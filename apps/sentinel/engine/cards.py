@@ -10,7 +10,11 @@ published. At most brief.max_cards cards.
 
 Risks: what could hurt this month (a competitor's replace or reduce move; a platform's or your own conflict).
 Wins: openings this month (your own company's new capability; a competitor's or platform's own flaw).
-One line per vendor, at most brief.max_risks and brief.max_wins.
+One line per vendor, at most brief.max_risks and brief.max_wins. Both look back over the month (MONTH_DAYS), cards over
+the week: every row carries its published date so a page can show it.
+Incidents: a vendor's own incident or regulatory matter (score.py class "incident") is never a card, risk or win. It is
+listed apart as internal context, with no talk track or customer question.
+Set aside: every item of this week used nowhere, with the reason.
 """
 from __future__ import annotations
 
@@ -45,7 +49,7 @@ def build_cards(scored: list[dict], m, limit: int | None = None) -> list[dict]:
             by_vendor.setdefault(h["vendor"], []).append(h)
     cards = []
     for vendor, pool in by_vendor.items():
-        movers = [h for h in pool if h["this_week"] and h["movement"] and h["priority"]["level"] != "low"]
+        movers = [h for h in pool if h["this_week"] and h["movement"] and h["priority"]["level"] != "low" and not is_incident(h)]
         if not movers:
             continue
         lead = sorted(movers, key=lambda h: (h["priority"]["score"], h["fresh_points"], h.get("sources", 1), h["published"]), reverse=True)[0]
@@ -57,17 +61,23 @@ def build_cards(scored: list[dict], m, limit: int | None = None) -> list[dict]:
             "published": lead["published"], "summary": lead.get("summary", ""), "pillars": _pillars_of(lead),
             "modules": p["modules"], "products": p["products"], "tests": p["tests"], "score": p["score"], "priority": p["level"],
             "why": p["why"], "cve": p.get("cve"), "fresh_points": lead["fresh_points"], "count": len(pool),
-            "reported_by": lead.get("reported_by"), "corroborated_by": lead.get("sources", 1), "sources": srcs,
+            "reported_by": lead.get("reported_by") or vendor, "corroborated_by": lead.get("sources", 1), "sources": srcs,
+            "claims": p.get("claims") or [],
         })
     cards.sort(key=lambda c: rank_key(c, m), reverse=True)
     return cards[:limit]
+
+
+def is_incident(h: dict) -> bool:
+    return h["priority"].get("class") == "incident"
 
 
 def _row(h: dict) -> dict:
     p = h["priority"]
     return {"vendor": h["vendor"], "title": h["title"], "link": h["link"], "published": h["published"], "role": h["role"],
             "pillar": _pillars_of(h), "modules": p["modules"], "products": p["products"], "tests": p["tests"], "score": p["score"],
-            "summary": h.get("summary", "")}
+            "summary": h.get("summary", ""), "reported_by": h.get("reported_by") or h["vendor"], "claims": p.get("claims") or [],
+            "class": p.get("class") or "move"}
 
 
 def _pick(rows: list[dict], limit: int) -> list[dict]:
@@ -87,14 +97,38 @@ def _recent(h) -> bool:
 
 
 def risks(scored: list[dict], m) -> list[dict]:
-    rows = [h for h in scored if _recent(h) and (
+    rows = [h for h in scored if _recent(h) and not is_incident(h) and (
         (h["role"] == "competitor" and {"replace", "reduce"} & set(h["priority"]["tests"])) or
         (h["role"] in ("platform", "self") and "conflict" in h["priority"]["tests"]))]
     return _pick(rows, int(m["brief"]["max_risks"]))
 
 
 def wins(scored: list[dict], m) -> list[dict]:
-    rows = [h for h in scored if _recent(h) and "grow" in h["priority"]["tests"] and (
+    rows = [h for h in scored if _recent(h) and not is_incident(h) and "grow" in h["priority"]["tests"] and (
         (h["role"] == "self" and "conflict" not in h["priority"]["tests"]) or
         (h["role"] in ("competitor", "platform") and not {"replace", "reduce", "conflict"} & set(h["priority"]["tests"])))]
     return _pick(rows, int(m["brief"]["max_wins"]))
+
+
+def incidents(scored: list[dict], m) -> list[dict]:
+    """A vendor's own incident or regulatory matter this month (a breach, an outage, a vulnerability, a warning letter, a
+    recall, a lawsuit): internal context only, one per vendor. Never a card, a risk or a win, and never a talking point."""
+    rows = [h for h in scored if h.get("age_days") is not None and h["age_days"] <= MONTH_DAYS and is_incident(h)]
+    return _pick(rows, int(m["brief"]["max_risks"]))
+
+
+def set_aside(scored: list[dict], m, used: set) -> list[dict]:
+    """Every item dated this week that is in no card, risk, win or incident, with the reason it was set aside."""
+    out = []
+    for h in sorted(scored, key=lambda h: h["published"], reverse=True):
+        if not h["this_week"] or (h["vendor"], h["title"]) in used:
+            continue
+        p = h["priority"]
+        why = (p["why"] if p["level"] == "low" and p["score"] == 0 and str(p.get("why", "")).startswith("marketing") else
+               "a publication's article that names no tracked vendor (industry news)" if h.get("role") == "news" else
+               f"no test fired ({p['why']})" if not p["tests"] and not is_incident(h) else
+               f"low priority (score {p['score']})" if p["level"] == "low" else
+               "no change announced (no movement word)" if not h["movement"] else
+               f"a stronger item leads {h['vendor']}'s card")
+        out.append({"vendor": h["vendor"], "title": h["title"], "link": h["link"], "published": h["published"], "reason": why})
+    return out

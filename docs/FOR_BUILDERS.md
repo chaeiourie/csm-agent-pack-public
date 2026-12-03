@@ -120,13 +120,13 @@ python3 scripts/profile_data.py data/inbox_mine
 
 A use case whose data is missing is reported as "not assessed", never guessed.
 
-**4. Tell it about your company.** Follow "Make it yours" above: `/setup` asks for your products, competitors as your customers say them, ticket categories and the weekly brief's market, writes `config/company.json` and `config/market.json`, and keeps every threshold you did not change. Then review `playbooks/`, `config/resources.json` (your real links), `config/market.json` (what the weekly brief watches) and `config/voice.md` (five emails you sent).
+**4. Tell it about your company.** Follow "Make it yours" above: `/setup` asks for your products, competitors as your customers say them, ticket categories and the weekly brief's market, writes `config/company.local.json` (your settings, laid over the shipped `config/company.json`) and `config/market.json`, and keeps every threshold you did not change. Then review `playbooks/`, `config/resources.json` (your real links), `config/market.json` (what the weekly brief watches) and `config/voice.md` (five emails you sent).
 
-**5. Run it parked.** `/daily-scan` runs the whole team. Emails land in `outbox/email/`, the digest and alerts in `outbox/slack/`, system-of-record writes in `state/shadow/`. Read them for two weeks; mark each with `/feedback`.
+**5. Run it parked.** `/daily-scan` runs the whole team. Emails land in `outbox/email/`, the digest and alerts in `outbox/slack/`, system-of-record writes in `state/shadow/` (all after a run). Read them for two weeks; mark each with `/tell`.
 
 **6. Turn things on, one at a time.** `config/permissions.json` has one switch per capability. You change it; the agents cannot. Digest first; drafts in your mailbox; notes in your system of record; automatic sending last, for one message type you have approved twenty times running, and only if your company and its legal team agree.
 
-The full guide is [`docs/OWN_IT.md`](docs/OWN_IT.md).
+The full guide is [`docs/OWN_IT.md`](OWN_IT.md).
 
 ### History and trends
 
@@ -137,12 +137,12 @@ History can live in two places, and you choose once. Your own folder outside the
 | Command | What it does |
 |---|---|
 | `python3 scripts/history.py status`, `choose folder <path>`, `choose runtime_branch` | Shows the choice; records it |
-| `history.py prune`, `forget`, `replace`, `export` | Retention, removing an account or contact, re-absorbing a day, CSV export (prune, forget and replace are for a person at a terminal) |
+| `history.py prune`, `forget`, `replace`, `export` | Retention, removing an account or contact, re-absorbing a day, CSV export (prune, forget and replace are a person's, with a one-time code) |
 | `compute_trends.py`, `trend_triggers.py` | Trends per account, and shadow trend candidates |
 | `account_history.py`, `history_pack.py --account <id> --for <role>` | Account memory, and the bounded pack each agent reads |
 | `join_report.py <inbox> --stack <name>`, `generate_history_pack.py` | Accounts in one Tableau or Salesforce source only; fictional history for testing |
 
-The full design, including what each agent may read, is in [`docs/HISTORY.md`](docs/HISTORY.md).
+The full design, including what each agent may read, is in [`docs/HISTORY.md`](HISTORY.md).
 
 ### Safety in one paragraph
 
@@ -172,7 +172,7 @@ plugin/                the plugin's two commands (init, update) and its guard ho
 
 ### What this does not show
 
-The data is invented: it proves the plumbing and the checks, not the judgement on real customers. One live run per agent is a demonstration, not a reliability figure. No connector was called. Resource links and the voice file are placeholders. Some triggers are not built and say so when they would have run. Nothing here is approved by any company; processing real customer data with AI, and any automatic sending, need written approval first. See [`CAVEATS.md`](CAVEATS.md).
+The data is invented: it proves the plumbing and the checks, not the judgement on real customers. One live run per agent is a demonstration, not a reliability figure. No connector was called. Resource links and the voice file are placeholders. Some triggers are not built and say so when they would have run. Nothing here is approved by any company; processing real customer data with AI, and any automatic sending, need written approval first. See [`CAVEATS.md`](../CAVEATS.md).
 
 - The change-watcher was tested on its own, not inside a full daily scan with all three analysts receiving only their lists.
 - The seven new stack files are unverified: their column names have not been checked against real exports.
@@ -191,7 +191,7 @@ The replay (`scripts/backtest_watch.py`) asks: if the watch had run on past rene
 python3 scripts/backtest_watch.py --exports <dir> --outcomes outcomes.csv
 ```
 
-It reports, for each cutoff: green churners (the accounts that were green then and left), how many the watch caught (recall), false watches (watched accounts that renewed), precision, lead time and a table of watch weight against churn rate, with counts. Method: [`docs/GREEN_CHURN.md`](docs/GREEN_CHURN.md), section 7.
+It reports, for each cutoff: green churners (the accounts that were green then and left), how many the watch caught (recall), false watches (watched accounts that renewed), precision, lead time and a table of watch weight against churn rate, with counts. Method: [`docs/GREEN_CHURN.md`](GREEN_CHURN.md), section 7.
 
 **Sample-data results.** Three random sample portfolios (seeds 1, 2 and 3), 80 accounts each, 21 of them churned or downsized and 59 renewed in every seed. This is the `current` variant: the twelve signs the watch counts today. Source: `evals/runs/green_churn/backtest_seed1.json` to `backtest_seed3.json`.
 

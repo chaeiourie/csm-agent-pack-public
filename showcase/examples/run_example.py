@@ -40,12 +40,24 @@ def run(*a, script="scripts/setup_interview.py", log=None):
 
 stub = work / f"data/inbox_{kind}"; stub.mkdir(parents=True); (stub / "README.txt").write_text("exports go here\n", encoding="utf-8")
 DEFAULTED = ("brief_tone", "brief_spend", "platform_phrases")
-for qid, raw in CFG["answers"]:
-    if qid not in DEFAULTED:
-        rc, out = run("next"); nxt = json.loads(out)
-        if nxt.get("id") != qid: sys.exit(f"interview asks {nxt.get('id')} next, not {qid}")
+# The interview decides the order and which questions are asked; answer whatever it asks next from the example's answers
+# (a question the example does not list gets the neutral EXTRA answer or "skip", and is reported so the example file can be completed).
+ANS = {q: raw for q, raw in CFG["answers"]}
+EXTRA = {"brief_regulated": "no", "edit_capture": "no"}
+for qid in DEFAULTED:      # never asked (a shipped default), but the example sets its own: answer it first, as the CSM would with reopen
+    if qid in ANS:
+        rc, out = run("answer", qid, ANS[qid] if isinstance(ANS[qid], str) else json.dumps(ANS[qid]))
+        if rc: sys.exit(f"answer {qid} refused: {out[-600:]}")
+for _ in range(80):
+    rc, out = run("next"); nxt = json.loads(out)
+    if nxt.get("done"): break
+    qid = nxt.get("id")
+    if qid in ANS: raw = ANS[qid]
+    elif qid in EXTRA: raw = EXTRA[qid]; print(f"note: the example file has no answer for {qid}; used {raw!r}")
+    else: raw = "skip"; print(f"note: the example file has no answer for {qid}; used 'skip'")
     rc, out = run("answer", qid, raw if isinstance(raw, str) else json.dumps(raw))
     if rc: sys.exit(f"answer {qid} refused: {out[-600:]}")
+else: sys.exit("the interview did not finish in 80 questions")
 rc, out = run("apply")
 if rc: sys.exit("apply failed: " + out[-800:])
 print("set-up applied")
@@ -74,6 +86,13 @@ for kd in ("adoption", "risk", "expansion"):
     keep += [{**{k: v for k, v in r.items() if k not in ("tier", "decision")}, "status": "dismissed", "judgement_reason": "stand-in: no analyst agent was run"} for r in rows if r["trigger_id"] == "X-NOTE"]
     (work / f"signals/{kd}/{DAY}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in keep), encoding="utf-8")
     subprocess.run([sys.executable, "scripts/presettle.py", "merge", kd], cwd=work, capture_output=True, text=True, env=env)
+step("cost record (no agent ran: unmeasured)", "run_cost.py", "record", "--agent", "example-run", "--unmeasured", "--reason", "scripted example run: no agent call")      # the scribe stops without a cost record for the day; a 0-token row does not count
+# A scripted run has no Claude Code session, so nothing runs the guard hook and the scribe's heartbeat gate (WI-16) would stop it.
+# Run the real path guard here once, with the input Claude Code sends before the scribe's Bash call, in this throwaway copy only.
+hb = subprocess.run([sys.executable, str(work / ".claude/hooks/path_guard.py")], cwd=work, capture_output=True, text=True, env={**env, "CLAUDE_PROJECT_DIR": str(work)},
+                    input=json.dumps({"hook_event_name": "PreToolUse", "session_id": "showcase-example", "transcript_path": str(work / "state/example-session.jsonl"),
+                                      "tool_name": "Bash", "tool_input": {"command": "python3 scripts/scribe.py"}, "cwd": str(work)}))
+print(("ok   " if hb.returncode == 0 else "FAIL ") + "guard hook (as Claude Code runs it before the scribe)")
 for label, script, *args in CFG["steps_after"]: step(label, script, *args)
 shutil.copy(HERE / f"{kind}.json", work / "EXAMPLE_CONFIG.json")
 (work / "EXAMPLE_LOG.json").write_text(json.dumps(LOG, indent=1), encoding="utf-8")

@@ -1,5 +1,6 @@
 ---
 name: leave-behind
+user-invocable: false
 description: How to write a leave-behind deck (kind leave_behind, 3 to 6 slides) - a PDF the customer reads alone, with nobody presenting - for one account. Guidance and one worked example, not a template. Used by engagement-drafter when the CSM asks for /prep <account> leave-behind.
 ---
 # Leave-behind
@@ -16,6 +17,9 @@ The CSM asks for it (`/prep <account> leave-behind`). Nothing schedules one and 
 - What happens next, in roles ("your admin", "our CSM"), not a person's name unless a fact gives the contact for this purpose; dates only from facts, otherwise "to agree". Where to get help: a link only from `config/resources.json` through the fact sheet; none on file means no link.
 - Write the `footer` (from the fact sheet's `deck_names` fact, both names exactly, no internal wording), so the customer sees who prepared it and for whom (K10 refuses a deck with none). End on what happens next and who takes it, in roles; leave no placeholder wording such as [name], TBD or <customer> (check K12).
 - No price, discount, contract term, renewal date, roadmap date or legal position; no status, health score or risk wording; no claim about a competitor; no quote of a call. A customer can forward this file, so write it as if the whole company will read it.
+
+## Standing alone as a PDF (UI-077)
+The PDF has nobody to explain it, so each page says what it shows. A table slide is followed or accompanied by a one-line caption ("what this shows": the readings and their dates, no cause); when the table holds four or more dated readings of one measure, show them also as a chart slide (line, unit and axis note as deck-builder says) rather than a bare table. End with a contact line naming the CSM exactly as the fact sheet's `deck_names` fact gives the name ("Questions about this page go to <name>, who prepared it for you"); K12 warns when the closing slide names no one. An email address or phone number is written only when a fact on the sheet gives it; none on file means the name alone.
 
 ## A leave-behind does not invent a meeting
 The pack has no record of what was said in any meeting. Write what the facts show and what is proposed, in the words "proposed", "for you to consider" and "what we suggest". Do not write "we discussed", "you told us", "we agreed", "as discussed" or "our call". If the CSM told you what the meeting covered (the request carries it as "the CSM's account of the meeting"), you may retell exactly that and nothing more: put `"recap_source": "csm"` in the deck JSON, quote the CSM's account in your plan, and keep every figure behind a fact id as usual. The renderer refuses retelling words without `recap_source`; the verifier checks you stayed inside what the CSM said.
@@ -53,6 +57,8 @@ would any deck and decline in the plan, with the reason, when the fact sheet giv
 - Plan: the usual four parts (D26). `Playbook suggestion` says the CSM asked for a leave-behind and names the nearest
   play you read, or "none fired". State the shape, why it fits, what you left out, the exact slide count, and quote the
   CSM's account if you used one.
+- You cannot run the evidence-verifier (you have no tool for it) and you never write that the deck is verified. When the deck, the cover draft and the plan are written and `python3 scripts/deck_checks.py <deck.json>` has no FAIL, end your reply with the line `needs verifier: drafts/<today>/<id>-leave-behind.md`. The orchestrator then runs the verifier and tells the CSM the verdict; a leave-behind with no verdict is "not verified", never "passed".
+- A customer slide never says "not available" and never shows a plan status (on track, at risk, complete) without the dated reading it rests on (check K13). Leave a missing figure out of the customer slides, or turn the slide into a question; say what is missing in the plan and the notes.
 - Footer: who the deck is prepared for and by whom, as the customer reads it; no "draft for the CSM to review" wording.
 - A held cover draft beside the deck is optional and follows draft-email; its header points at the deck.
   Never send; the CSM sends the PDF themselves.

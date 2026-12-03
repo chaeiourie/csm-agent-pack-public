@@ -15,6 +15,7 @@ Which K is new and which gives an existing rule its code (a K never re-implement
   K8  new: the PDF has as many pages as the customer .pptx has slides
   K9  new, repository-wide: every published sample deck has the agent's plan and a verifier pass beside it, and no CSM copy is published
   K11 new: a product the customer does not own is not named on a customer slide, unless the deck is a Grow deck and the fact sheet says the growth conversation is open
+  K13 new: no customer slide says "not available" (that gap goes in the CSM appendix or notes) or shows a plan status (on track, at risk, ...) without its reading
   K12 new, leave-behind only: no placeholder wording, a PDF beside the deck, and a closing slide that says what happens next (a warning when that wording is unclear)
   K10 extends render_deck.footer_problems: the engagement-drafter writes the footer of every deck; it must exist, carry the CSM's name and the customer's company name exactly as the fact sheet's deck_names fact gives them, use no internal wording (draft, CSM, review, status, risk, score, not sent) and state no figure outside a cited fact; a CSM name must be on file
 
@@ -24,7 +25,8 @@ Usage: python3 scripts/deck_checks.py <deck.json> [--facts <facts.json>]    one 
 import json, re, subprocess, sys
 from pathlib import Path
 from common import ROOT
-import render_deck as R
+from common import plural as count_noun
+import render_deck as R, plain_copy
 
 OK, FAIL, WARN = "ok", "fail", "warn"
 NAMES = {"K1": "K1 the deck's kind is known and its slide count is in range",
@@ -37,6 +39,8 @@ NAMES = {"K1": "K1 the deck's kind is known and its slide count is in range",
          "K8": "K8 the PDF has the customer .pptx's slide count",
          "K10": "K10 the footer the drafter wrote names the CSM and the customer exactly as the fact sheet gives them: no internal wording, no uncited figure, a CSM name on file",
          "K11": "K11 no product the customer does not own on a customer slide, unless a Grow conversation is open",
+         "K13": "K13 no customer slide says 'not available' or shows a plan status without its reading",
+         "CC1": plain_copy.CODE_NAME,
          "K12": "K12 a leave-behind has no placeholder wording, a PDF beside it and a closing slide that says what happens next"}
 
 def body_slides(spec): return [s for s in spec.get("slides") or [] if s.get("type") != "appendix"]
@@ -138,8 +142,8 @@ def trend_problems(spec, sheet=None):
         if ch:     # the heading and the bars must name the same dates (a verifier once caught a heading from August over bars that began in September)
             cats = " ".join(str(c) for c in ch.get("categories") or []); head = " ".join(str(x or "") for x in (s.get("heading"), ch.get("title"), ch.get("axis_note")))
             hm, cm, hy, cy = months_in(head), months_in(cats), years_in(head), years_in(cats)
-            if cm and hm - cm: out.append(f"slide {n}: the heading or chart title names month(s) {sorted(hm - cm)} that the chart's bars do not show")
-            if cy and hy - cy: out.append(f"slide {n}: the heading or chart title names year(s) {sorted(hy - cy)} that the chart's bars do not show")
+            if cm and hm - cm: out.append(f"slide {n}: the heading or chart title names {'a month' if len(hm - cm) == 1 else 'months'} {sorted(hm - cm)} that the chart's bars do not show")
+            if cy and hy - cy: out.append(f"slide {n}: the heading or chart title names {'a year' if len(hy - cy) == 1 else 'years'} {sorted(hy - cy)} that the chart's bars do not show")
     return out
 
 # ---------------------------------------------------------------- K10 the footer
@@ -173,7 +177,7 @@ def unowned_product_problems(spec, sheet=None, names=None):
 PLACEHOLDER = re.compile(r"\[[^\]\n]*\]|<[^>\n]+>|\bTBD\b|\bTODO\b|\blorem ipsum\b|\bX{3,}\b|\bplaceholder\b|\binsert [a-z ]{1,30} here\b|\byour name here\b", re.I)
 NEXT_WORDS = re.compile(r"\bnext\b|\bwhat happens\b|\bfrom here\b|\bfollow[- ]?up\b|\bgoing forward\b|\bto agree\b|\bwe(?:'ll| will)\b|\bnext steps?\b", re.I)
 
-def leave_behind_read_alone(spec, pdf=None):
+def leave_behind_read_alone(spec, pdf=None, sheet=None):
     """(fails, warns) for a leave-behind: no placeholder wording on any customer slide or in the footer, a PDF beside the deck (a warning when it is not made yet:
     LibreOffice builds it), and a closing slide that says what happens next (a warning when the wording is unclear: a script cannot tell a fair paraphrase from a gap).
     The draft footer rule is K10's and the presenter wording is K1's, so neither is repeated here."""
@@ -185,6 +189,8 @@ def leave_behind_read_alone(spec, pdf=None):
     if slides:
         last = slides[-1]; text = " ".join(R.slide_texts(last))
         if not NEXT_WORDS.search(text): warns.append("the closing slide does not clearly say what happens next: a leave-behind is read alone, so end on the next step and who takes it, in roles")
+        csm = R.deck_names(spec, sheet)[0]
+        if csm and csm.lower() not in R.NO_NAME and csm.lower() not in text.lower(): warns.append(f"the closing slide names no one to reply to (UI-077): the PDF is read alone, so end with a contact line naming {csm}, who prepared it, exactly as the fact sheet gives the name")
     return fails, warns
 
 # ---------------------------------------------------------------- run them
@@ -206,9 +212,11 @@ def run(spec, sheet=None, cp=None, pdf=None, leak=None, has_open_risk=False):
     elif kind == "engagement": res.append(("K8", OK, "no PDF is made for an engagement deck"))
     else: res.append(("K8", WARN, "no PDF yet (LibreOffice is needed): run scripts/render_deck.py --pdf before the deck is shown"))
     add("K10", footer_wording_problems(spec, sheet))
+    add("K13", R.customer_slide_problems(spec))
     f11, n11 = unowned_product_problems(spec, sheet); add("K11", f11, n11)
+    pc = plain_copy.problems("\n".join(customer_texts(spec))); add("CC1", pc)      # customer slides in plain words (separate from K1 to K12)
     if kind == "leave_behind":
-        f12, w12 = leave_behind_read_alone(spec, pdf); add("K12", f12, "; ".join(w12))
+        f12, w12 = leave_behind_read_alone(spec, pdf, sheet); add("K12", f12, "; ".join(w12))
     return res
 
 # ---------------------------------------------------------------- K9 published samples
@@ -242,11 +250,15 @@ def main(argv):
     if argv[:1] == ["--published"]:
         bad = published_problems()
         for b in bad: print("FAIL K9 " + b)
-        print("K9 ok: every published sample deck has the agent's plan and a verifier pass" if not bad else f"{len(bad)} K9 problem(s)")
+        print("K9 ok: every published sample deck has the agent's plan and a verifier pass" if not bad else f"{count_noun(len(bad), 'K9 problem')}")
         return 1 if bad else 0
     if not argv or not argv[0].endswith(".deck.json"): sys.exit(__doc__)
     dp = Path(argv[0]).resolve(); spec = json.loads(dp.read_text(encoding="utf-8"))
-    sheet = json.loads(Path(argv[argv.index("--facts") + 1]).read_text(encoding="utf-8")) if "--facts" in argv else None
+    if "--facts" in argv: fp = Path(argv[argv.index("--facts") + 1])
+    else:      # default: the account's own fact sheet for the run day in the deck's path (drafts/<day>/<account_id>.facts.json)
+        day = re.search(r"\d{4}-\d{2}-\d{2}", str(dp)); fp = ROOT / f"drafts/{day.group(0) if day else ''}/{spec.get('account_id')}.facts.json"
+    sheet = json.loads(fp.read_text(encoding="utf-8")) if fp.is_file() else None
+    if sheet is None: print(f"note: no fact sheet at {fp} (pass --facts): K3, K10 and K11 cannot be checked")
     cp = dp.with_name(dp.name.replace(".deck.json", ".pptx")); pdf = cp.with_suffix(".pdf")
     aid = spec.get("account_id"); lk = None
     if aid and (ROOT / f"data/accounts/{aid}.json").is_file():

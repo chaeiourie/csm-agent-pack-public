@@ -31,7 +31,9 @@ from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CFG = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from common import load_company_raw
+CFG = load_company_raw()
 ADOPT = CFG["adoption"]
 # The trend block of docs/HISTORY.md section 4. config/history.json wins when it exists; the spec's values are the fallback.
 TREND = {"min_points": 4, "min_span_days": 28, "window_days": 91, "flat_within": 2.0, "sustained_fall_min_steps": 3, "sustained_fall_min_points": 5.0,

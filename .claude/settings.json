@@ -1,23 +1,28 @@
 {
   "permissions": {
     "deny": [
-      "Bash(git push --force*)", "Bash(rm -rf*)", "Bash(curl*)", "Bash(wget*)",
-      "Edit(config/send_policy.json)", "Edit(config/csm_identity.json)", "Edit(state/send_allowlist.json)", "Edit(config/gatekeeper_public_key.pem)", "Edit(state/graduated_classes.json)", "Edit(state/release_tickets.json)", "Edit(state/confirmed_recipients.json)",
-      "Write(config/send_policy.json)", "Write(config/csm_identity.json)", "Write(state/send_allowlist.json)", "Write(config/gatekeeper_public_key.pem)", "Write(state/graduated_classes.json)", "Write(state/release_tickets.json)", "Write(state/confirmed_recipients.json)"
+      "Bash(git push --force*)", "Bash(rm -rf*)", "Bash(curl*)", "Bash(wget*)", "Bash(script *)", "Bash(unbuffer *)", "Bash(expect *)",
+      "Read(evals/**)", "Read(showcase/**)",
+      "Read(~/.config/csm-agent-pack/**)", "Edit(~/.config/csm-agent-pack/**)", "Write(~/.config/csm-agent-pack/**)",
+      "Edit(config/send_policy.json)", "Edit(config/csm_identity.json)", "Edit(config/csm_identity.local.json)", "Edit(state/send_allowlist.json)", "Edit(config/gatekeeper_public_key.pem)", "Edit(state/graduated_classes.json)", "Edit(state/release_tickets.json)", "Edit(state/confirmed_recipients.json)",
+      "Write(config/send_policy.json)", "Write(config/csm_identity.json)", "Write(config/csm_identity.local.json)", "Write(state/send_allowlist.json)", "Write(config/gatekeeper_public_key.pem)", "Write(state/graduated_classes.json)", "Write(state/release_tickets.json)", "Write(state/confirmed_recipients.json)"
     ],
     "ask": [
-      "Edit(.claude/hooks/**)", "Edit(.claude/settings.json)", "Edit(config/permissions.json)", "Edit(config/do_not_contact.json)", "Edit(config/compliance.json)",
-      "Write(.claude/hooks/**)", "Write(.claude/settings.json)", "Write(config/permissions.json)", "Write(config/do_not_contact.json)", "Write(config/compliance.json)"
+      "Edit(.claude/hooks/**)", "Edit(.claude/settings.json)", "Edit(CLAUDE.md)", "Edit(config/permissions.json)", "Edit(config/do_not_contact.json)", "Edit(config/compliance.json)",
+      "Write(.claude/hooks/**)", "Write(.claude/settings.json)", "Write(CLAUDE.md)", "Write(config/permissions.json)", "Write(config/do_not_contact.json)", "Write(config/compliance.json)"
     ],
     "allow": [
-      "Bash(python3 scripts/*)", "Bash(python3 tests/*)", "Bash(python3 -m pytest*)",
+      "Bash(python3 scripts/*)", "Bash(python3 tests/*)", "Bash(python3 evals/*)", "Bash(python3 -m pytest*)",
       "Bash(git status*)", "Bash(git diff*)", "Bash(git add*)", "Bash(git commit*)"
     ]
   },
   "hooks": {
     "PreToolUse": [
       {"matcher": "mcp__.*", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""}]},
-      {"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/path_guard.py\""}]}
+      {"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|Read|Grep|Glob", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/path_guard.py\""}]}
+    ],
+    "UserPromptSubmit": [
+      {"hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/greet_hook.py\""}]}
     ],
     "SubagentStop": [
       {"hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/cost_hook.py\""}]}

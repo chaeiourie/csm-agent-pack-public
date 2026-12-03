@@ -25,7 +25,8 @@ def check(name, ok, detail=""):
 
 import common, ingest, setup_company as sc
 real = {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in ("config/company.json", "config/market.json", "config/resources.json", ".gitignore")}
-base_cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1] / "scripts"))
+base_cfg = __import__("common").load_company_raw(ROOT)
 
 # ---------------------------------------------------------------- the segment rules of ingest (pure function)
 rows = [{"id": "A1", "name": "Alder Freight", "segment": "Strategic", "arr": "10"}, {"id": "A2", "name": "Birch & Sons, Ltd", "segment": "Mid-market", "arr": "9"},
@@ -128,7 +129,7 @@ ANS = [
     ("company", "Marrowlake"), ("csm_name", "Jo Whitcombe"), ("csm_email", "jo.whitcombe@marrowlake.example"), ("timezone", "Europe/Dublin"), ("date_order", "skip"), ("customer_countries", "skip"), ("customer_languages", "skip"),
     ("core_product", json.dumps({"name": "Marrowlake Tracker Cloud", "what": "Vehicle tracking and management for the vehicle trackers an operator has installed", "words": ["vehicle tracking", "vehicle tracker"]})),
     ("addons", json.dumps([{"name": "Marrowlake Bulk Enrol", "what": "Guided bulk enrolment of new vehicle trackers"}])),
-    ("plan_tiers", "none"), ("bundles", "none"), ("unit", "device"), ("live", "enrolled/enrolment"), ("value_basis", "units"), ("telemetry_cadence", "weekly"), ("channel", "direct"), ("segment", "list: Hollin Haulage, MR-003"), ("speaker_marker", "(Marrowlake)"),
+    ("plan_tiers", "none"), ("bundles", "none"), ("value_basis", "units"), ("unit", "device"), ("live", "enrolled/enrolment"), ("telemetry_cadence", "weekly"), ("channel", "direct"), ("segment", "list: Hollin Haulage, MR-003"), ("speaker_marker", "(Marrowlake)"),
     ("core_features", "live tracking, trip reports, driver scoring"), ("ticket_categories", json.dumps([{"name": "enrolment", "definition": "Devices that will not enrol, go missing or stay pending", "keywords": ["enrol"]}, {"name": "How-to", "definition": "How to do something; no fault", "keywords": ["how do", "how to"]}, {"name": "Billing", "definition": "Invoices and contracts", "keywords": ["invoice"]}])),
     ("addon_categories", json.dumps({"Marrowlake Bulk Enrol": "enrolment"})),
     ("quiet_periods", "none"), ("expiring", json.dumps([{"name": "Telematics gateway certificate", "column": "Gateway Cert Expiry"}])),
@@ -138,19 +139,20 @@ ANS = [
     ("competitor_details", json.dumps({"Vanturo": {"aliases": ["Van Turo"], "competes_with": ["Marrowlake Tracker Cloud"], "tier": "primary", "pillar": "vehicle_tracking"},
                                        "Pellwick": {"competes_with": ["Marrowlake Tracker Cloud"], "tier": "watch", "pillar": "vehicle_tracking"}})),
     ("platforms", "none"), ("publications", "none"), ("own_site", "none"), ("feeds", json.dumps({"Vanturo": ["https://vanturo.example/feed"]})), ("positioning", "none"),
-    ("brief_delivery", "monday 07:30"), ("brief_tone", "yes"), ("brief_spend", "yes"),
-    ("ai_approval", "yes"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_marrowlake", "stack": "salesforce-gainsight", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"})),
-    ("voice", "skip"), ("edit_capture", "no"), ("brand", "default"), ("confirm", "yes")]
+    ("brief_delivery", "monday 07:30"), ("brief_tone", "yes"), ("brief_spend", "yes"), ("brief_regulated", "no"),
+    ("ai_approval", "yes, approved, stored in our EU tenant"), ("connect", json.dumps({"status": "done", "inbox": "data/inbox_marrowlake", "stack": "salesforce-gainsight", "history": "off", "ai_approved": "yes", "use_cases": "9 in full, 4 with limits, 27 not assessed"})),
+    ("voice", "skip"), ("edit_capture", "no"), ("spend_cap", "none"), ("brand", "default"), ("confirm", "yes")]
 ok = True
 for qid, raw in ANS:
-    q = nxt() if qid not in ("brief_tone", "brief_spend", "platform_phrases") else {"id": qid}      # these three are defaults, not asked (si.DEFAULTED)
+    q = nxt() if qid not in ("brief_tone", "platform_phrases") else {"id": qid}      # these three are defaults, not asked (si.DEFAULTED)
     if q["id"] != qid: check(f"the interview asks {qid} next", False, q["id"]); ok = False; break
     rc, out = run("answer", qid, raw)
     if rc: check(f"answer {qid} is stored", False, out); ok = False; break
-check(f"all {len(ANS)} questions of the interview answered in order (one add-on, one expiring credential, a white-glove list, two competitors)", ok and len(ANS) == 43 and nxt().get("done"))
+check(f"all {len(ANS)} questions of the interview answered in order (one add-on, one expiring credential, a white-glove list, two competitors)", ok and len(ANS) == 45 and nxt().get("done"))
 rc, out = run("apply"); check("apply writes the set-up", rc == 0 and "WRITE" in out, out[-1500:])
+check("apply regenerates docs/SETUP_GUIDE.md in the copy (WI-51)", "docs/SETUP_GUIDE.md: regenerated" in out and (tmp / "docs/SETUP_GUIDE.md").read_text(encoding="utf-8") != (ROOT / "docs/SETUP_GUIDE.md").read_text(encoding="utf-8"), out[-900:])
 rc, _ = run("is-demo"); check("the copy is no longer the demo", rc != 0)
-c = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); m = json.loads((tmp / "config/market.json").read_text(encoding="utf-8"))
+c = __import__("common").load_company_raw(tmp); m = json.loads((tmp / "config/market.json").read_text(encoding="utf-8"))
 
 # apply: the expiring dependency, its playbook, the pitch playbook, the segment rule, the resources
 dep = c["adoption"]["expiring_dependencies"][0]
@@ -324,7 +326,7 @@ for base in ("data/accounts", "data/metrics", "data/trends", "data/memory", "sig
     produced += [p for p in sorted((tmp / base).rglob("*")) if p.is_file() and p.suffix in (".json", ".jsonl", ".md", ".html", ".txt", ".csv") and "superseded" not in p.parts
                  and not (base == "state" and "setup" in p.parts)]
 GUARDED = {"permissions.json", "compliance.json", "do_not_contact.json"}
-conf = [p for p in sorted((tmp / "config").rglob("*")) if p.is_file() and p.suffix in (".json", ".md") and p.name not in GUARDED and "stacks" not in p.parts
+conf = [p for p in sorted((tmp / "config").rglob("*")) if p.is_file() and not (p.name == "company.json" and (tmp / "config/company.local.json").is_file()) and p.suffix in (".json", ".md") and p.name not in GUARDED and "stacks" not in p.parts
         and p.name not in ("data_contract.json", "company_answers.example.json", "market.example.json", "history.json")]      # history.json: word lists the task matcher reads
 pbs = [p for p in sorted((tmp / "playbooks").rglob("*.md"))]
 hits = []
@@ -347,7 +349,7 @@ rt = (ROOT / "run_tests.sh").read_text(encoding="utf-8").splitlines(); guard_end
 r = subprocess.run(["bash", "run_tests.sh"], cwd=tmp, capture_output=True, text=True, env=env); out = r.stdout + r.stderr
 check("./run_tests.sh's guard sends the checks to a throwaway copy with the demo restored (its playbooks back, the company's own generated ones not there)",
       r.returncode == 0 and "throwaway copy" in out and "RAN ON PROFILE dummy Tallyroot" in out and "DEMO PITCH PLAYBOOKS 1" in out and "OWN PITCH PLAYBOOKS 0" in out, out[-700:])
-check("... and the set-up copy's own config and playbooks are untouched by that", json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["company"] == "Marrowlake" and (tmp / "playbooks/bulk-enrol-pitch.md").is_file() and not (tmp / "playbooks/access-pitch.md").exists())
+check("... and the set-up copy's own config and playbooks are untouched by that", __import__("common").load_company_raw(tmp)["company"] == "Marrowlake" and (tmp / "playbooks/bulk-enrol-pitch.md").is_file() and not (tmp / "playbooks/access-pitch.md").exists())
 rc, out = run("sandbox", "--", sys.executable, "scripts/check_playbooks.py"); check("sandbox: the demo's own playbooks check passes in the throwaway copy", rc == 0 and "format ok" in out, out[-400:])
 
 shutil.rmtree(tmpd, ignore_errors=True)
