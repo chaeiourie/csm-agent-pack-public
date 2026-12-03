@@ -16,12 +16,12 @@ def check(name, ok, detail=""):
 cfg = company()
 codes = list(cfg["risk"]["triggers"]) + [f"A-{i:02d}" for i in range(1, 18)] + [f"Q-{i:02d}" for i in range(1, 18)] + [f"W-0{i}" for i in range(1, 7)] + [f"T-0{i}" for i in range(1, 10)] + ["E-01", "E-02", "E-03", "R-BAND"]
 check("every pack code has a plain title", [c for c in codes if not plain.code_title(c)] == [], str([c for c in codes if not plain.code_title(c)]))
-check("label: 'Plain title: sentence [code]'", plain.label("R-10", "Contract copy requested") == "Asked for exit terms: Contract copy requested [R-10]" and plain.label("R-10", "Asked for exit terms on 5 Dec") == "Asked for exit terms on 5 Dec [R-10]")
+check("label: 'Plain title: sentence [code]'", plain.label("R-10", "Contract copy requested") == "Exit signal: Contract copy requested [R-10]" and plain.label("R-10", "Exit signal on 5 Dec") == "Exit signal on 5 Dec [R-10]")
 check("label: no sentence gives 'Plain title [code]'", plain.label("A-04") == "Use fell [A-04]")
 h = plain.label("A-04", "Activation fell", html=True)
 check("label: html variant keeps the code as a small tag", '<abbr class="code"' in h and h.rstrip().endswith("</abbr>") and "Use fell" not in h.split("<abbr")[0] or "Activation fell" in h.split("<abbr")[0])
 check("label: an unknown code never renders an empty label", plain.label("Z-99") == "[Z-99]" and plain.label("Z-99", "x") == "x [Z-99]")
-check("plainly: a bare code in a sentence gets its title", plain.plainly("see R-10 now") == "see Asked for exit terms [R-10] now")
+check("plainly: a bare code in a sentence gets its title", plain.plainly("see R-10 now") == "see Exit signal [R-10] now")
 
 # send checks: displayed ids cannot collide with risk triggers or ticket priorities
 ids = [c for c in re.findall(r'rec\("([A-Z]\d)"', (ROOT / "scripts/send_checks.py").read_text(encoding="utf-8"))] + send_checks.JUDGEMENT + ["B1", "B2"]
