@@ -14,6 +14,7 @@ Usage: python3 scripts/battlecard.py --account <id>     the prep-sheet section f
 """
 import html as _html, re, sys
 from common import ROOT, load_json, flag, fold_text
+import brief_age
 
 LABEL = "Market context from the sentinel brief. Not a fact about this customer. For your preparation, not for customer text."
 FIELDS = ("customer_question", "talk_track", "counter_arguments", "why_it_matters", "next_step", "link", "sources", "source_map", "text_source",
@@ -62,7 +63,8 @@ def mirror_page(week_start):
 def block(item, week_start=None):
     """One battle-card block from a match row (a card item of state/brief/<date>.match.json). Text fields are copied, never changed."""
     return {"label": LABEL, "id": item["id"], "vendor": item.get("vendor"), "title": item.get("title"),
-            **{k: item.get(k) for k in FIELDS}, "mirror_page": mirror_page(week_start)}
+            **{k: item.get(k) for k in FIELDS}, "mirror_page": mirror_page(week_start),
+            "week_label": brief_age.label(week_start), "stale_banner": brief_age.age(week_start)["banner"] if week_start else None}
 
 def _card_rows(rep):
     return [it for it in (rep or {}).get("items") or [] if it.get("kind") == "card" and it.get("relevant") and not _excluded(it.get("vendor"))]
@@ -113,7 +115,8 @@ def as_text(blocks):
     if not blocks: return ""
     out = ["Battle card for this account", LABEL, ""]           # the market-context label sits directly under the section title
     for b in blocks:
-        out += [f"Card: {b['vendor']}: {b['title']} ({b['id']})", ""]
+        out += [f"Card: {b['vendor']}: {b['title']} ({b['id']})" + (f", {b['week_label']}" if b.get("week_label") else ""), ""]
+        if b.get("stale_banner"): out += [b["stale_banner"], ""]
         if b.get("published") or b.get("reported_by"):
             out.append(f"Published {str(b.get('published') or 'date not available')[:10]}, reported by {b.get('reported_by') or 'not available'}")
         if b.get("injection_flags"):
@@ -163,7 +166,12 @@ def copied_from_cards(text, blocks):
 if __name__ == "__main__":
     aid = flag(sys.argv, "--account")
     if not aid: sys.exit("usage: battlecard.py --account <id>")
+    from common import accounts
+    if aid not in accounts():      # a typo or a name is not "no card touches this account"; no other customer is named
+        print(f"unknown account: {aid}"); sys.exit(1)
     from common import brief
     if brief() is None:
+        held = brief_age.blocked_reason()
+        if held: print(f"not assessed: {held}"); sys.exit(0)
         print("not assessed: no weekly brief (brief/week.json) in the inbox, so no battle card can be shown"); sys.exit(0)
     print(as_text(for_account(aid)) or "No battle card touches this account this week (the brief was read; no item in it is about a vendor this account lists).")

@@ -107,6 +107,7 @@ python3 tests/test_brief_look.py             # brief pages and weekly page share
 python3 tests/test_deliver.py
 python3 tests/test_deck_delivery.py     # decks counted by kind, ready only after the verifier, PDF offered, Canva flow places up to 12 pages and names what it left out
 python3 tests/test_brief_stale.py
+python3 tests/test_brief_age.py     # WI-42: brief week label, stale banner, status file, duplicate ids, unknown account, brief not active
 python3 tests/test_battlecard.py
 python3 tests/test_brief_safety.py       # brief text is data; platform notices; positioning reaches the prep sheet; incidents and claims stay out of customer text
 python3 tests/test_fyi.py
