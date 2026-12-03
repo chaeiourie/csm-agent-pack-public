@@ -15,7 +15,7 @@ release.py recorded it as held. Each problem is one entry:
     the check passed, but the guard still will not send it, so it is listed and never read as fine.
 Each entry says the problem in plain words, who fixes it, and what to do (a hand edit, a slash command or a script in the command reference); the check id is only a small tag.
 A message is named by its account name and subject, never by its hash. The 16-character ticket is kept for recording
-the CSM's decision (/feedback <ticket> sent edited), nothing else.
+the CSM's decision (/tell <ticket> sent edited), nothing else.
 A message the gatekeeper passed but release.py kept because automatic sending is off (class not graduated, no legal sign-off, no signing key)
 is NOT held: it is "Ready for you to send by hand", with nothing to fix, and never counted as held.
 A ledger line (state/review_ledger.jsonl) with no review file beside any draft is still listed, by its ticket and class, so nothing held is lost. It writes nothing and sends nothing. A held message can always be sent by the CSM by hand after fixing it.

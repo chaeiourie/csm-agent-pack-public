@@ -80,10 +80,10 @@ check("the first-week guide sends the CSM to no python script", not CMD.search(f
 check("the first-week guide says how to open a terminal for the person-only steps", "open a terminal" in fw)
 td = (ROOT / ".claude/commands/today.md").read_text(encoding="utf-8")
 check("/today: the assistant records a decision stated in words and never tells the CSM to run a command", "risk_register.py say" in td and "never tell the CSM to run a command" in td)
-fb = (ROOT / ".claude/commands/feedback.md").read_text(encoding="utf-8")
+fb = (ROOT / ".claude/commands/tell.md").read_text(encoding="utf-8")
 import sys as _s; _s.path.insert(0, str(ROOT / "scripts")); import importlib.util as _u; _sp = _u.spec_from_file_location("ft", ROOT / "scripts/feedback_text.py"); _ft = _u.module_from_spec(_sp); _sp.loader.exec_module(_ft)
 check("a call about an escalation ('the escalation was wrong') is feedback, not a register plan", not _ft.REGISTER.search("the escalation was wrong, it is green") and _ft.REGISTER.search("escalated it to the VP"))
-check("/feedback: save plans, recovery plans and escalations go to the register", "risk_register.py say" in fb and "escalation" in fb.lower())
+check("/tell: save plans, recovery plans and escalations go to the register", "risk_register.py say" in fb and "escalation" in fb.lower())
 
 shutil.rmtree(tmp.parent, ignore_errors=True)
 # a status call that mentions a save plan is still a status call, not a register entry

@@ -185,7 +185,7 @@ def main():
             "  3. Call the expansion-scout agent: it needs the risk band. It labels the uncertain tickets first, then runs python3 scripts/expansion_triggers.py --force and python3 scripts/presettle.py expansion (the one required rebuild)",
             "  4. python3 scripts/rank_actions.py",
             "  5. python3 scripts/health_status.py   (the status table), then python3 scripts/build_board.py (the page, with next steps)",
-            "  6. Mark five accounts whose status you disagree with, in your own words: /feedback <account> is <state> because <your reason>",
+            "  6. Mark five accounts whose status you disagree with, in your own words: /tell <account> is <state> because <your reason>",
             "     (python3 scripts/feedback_text.py). /why <account> explains any status first. These calls seed /tune-status."]
     print("\n".join(out))
     import deliver; print("\n" + "\n".join(deliver.lines(deliver.collect(day))))

@@ -248,14 +248,14 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
         _add(notes, f"joined {by_name} {source} row(s) on the account name (the export holds names, not account ids)", "joined_by_name", fix_for(source))
     if by_stem:
         _add(notes, f"{source}: joined on the name without its legal suffix: {'; '.join(sorted(by_stem)[:5])}" + (f" and {len(by_stem) - 5} more" if len(by_stem) > 5 else "")
-             + ". If one is wrong, say so: /feedback <name> and <account> are different customers", "joined_by_name", fix_for(source))
+             + ". If one is wrong, say so: /tell <name> and <account> are different customers", "joined_by_name", fix_for(source))
     if unmatched:
         import difflib
         near = {}
         for u in sorted(unmatched)[:10]:      # a name that is nearly an account's name: suggested, never joined by itself
             m = difflib.get_close_matches(_plain(u), list(names), n=1, cutoff=0.85) if names and re.search(r"[A-Za-z]{3}", u) else []
             if m: near[u] = next((r for r in (display_names or {}).get(m[0], [])), m[0])
-        sugg = "".join(f"; did you mean {v!r} for {k!r}? If they are the same customer, say so: /feedback {k} and {v} are the same customer, keep {v}" for k, v in near.items())
+        sugg = "".join(f"; did you mean {v!r} for {k!r}? If they are the same customer, say so: /tell {k} and {v} are the same customer, keep {v}" for k, v in near.items())
         _add(notes, f"not matched to any account: {source} {', '.join(sorted(unmatched)[:10])}{f' and {len(unmatched) - 10} more' if len(unmatched) > 10 else ''}{sugg}", "id_unmatched", fix_for(source))
     datecol = {"telemetry": "snapshot_date", "feature": "as_of"}.get(source)
     if datecol:

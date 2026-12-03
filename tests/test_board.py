@@ -75,10 +75,10 @@ check("yellow is grouped by reason with counts", all(f'data-set-reason="{r}">' i
 check("one self-contained file: no external script, stylesheet or font request (the nothing-is-sent chip is true)", not re.search(r"<script[^>]+src=", page) and "fonts.googleapis.com" not in page and "fonts.gstatic.com" not in page and all(re.search(r'rel="icon" href="data:image/svg\+xml,', l) for l in re.findall(r"<link[^>]+>", page)))
 check("the embedded data cannot close its script tag", page.count("</script>") == 2)
 check("calls: the page never says a call is recorded; it says 'Not saved yet: n calls waiting' in a sticky bar with 'Copy for Claude'", "Not saved yet: " in page and "Copy for Claude" in page and 'id="callbar"' in page and re.search(r"\.callbar\{position:(fixed|sticky)", page) and not re.search(r"[Rr]ecorded below|your call recorded|Copy commands", page))
-check("calls: the lines are /feedback <account> is <status> because <reason>, and the dropdown starts on 'It should be...' with Disagree disabled until chosen",
-      "`/feedback ${clean(a.name)} is ${L[to]}`" in page and "' because '" in page and '<option value="">It should be...</option>' in page and 'id="dis" disabled>Disagree</button>' in page and "'Disagree: record ' + L[v]" in page and 'class="btn primary" type="button" id="dis"' not in page)
+check("calls: the lines are /tell <account> is <status> because <reason>, and the dropdown starts on 'It should be...' with Disagree disabled until chosen",
+      "`/tell ${clean(a.name)} is ${L[to]}`" in page and "' because '" in page and '<option value="">It should be...</option>' in page and 'id="dis" disabled>Disagree</button>' in page and "'Disagree: record ' + L[v]" in page and 'class="btn primary" type="button" id="dis"' not in page)
 rc, out = run("scripts/feedback_text.py", "--dry", f"{acc[up]['account_name']} is red because they asked for the contract")
-check("the line the board builds is one /feedback accepts", rc == 0 and "would record" in out and "red" in out, out)
+check("the line the board builds is one /tell accepts", rc == 0 and "would record" in out and "red" in out, out)
 rc, out = run("scripts/status_feedback.py", up, "agree")
 check("status_feedback.py without --confirm records nothing: it says what it would record", rc == 0 and "Would record" in out and "recorded:" not in out, out)
 rc, out = run("scripts/status_feedback.py", up, "agree", "--confirm")
@@ -158,8 +158,8 @@ check("every Today item carries ARR from the account record and the queue's 'Ran
 check("every account in the page data carries arr, a main reason and a short renewal", all({"arr", "main_reason", "renews_short"} <= set(a) for a in bj["accounts"].values()))
 check("no 'recorded' for a pending call: the page says 'Not saved yet' and never 'Recorded below' or 'your call recorded'", "Recorded below" not in page and "your call recorded" not in page and "Not saved yet" in page)
 check("the call flow: the 'It should be' select starts empty with a visible label and Disagree starts disabled", '<label for="should">It should be<select id="should">${others}</select>' in page and '<option value="">It should be...</option>' in page and 'id="dis" disabled>' in page)
-check("the only copy is a /feedback line for Claude (no terminal command on the page); Clear all asks first",
-      "function feedbackLine(" in page and "`/feedback ${clean(a.name)} is ${L[to]}`" in page and 'id="cmds"' not in page and "status_feedback.py" not in page.split("<script")[0] and "confirm(`Clear all" in page and "Undo" in page)
+check("the only copy is a /tell line for Claude (no terminal command on the page); Clear all asks first",
+      "function feedbackLine(" in page and "`/tell ${clean(a.name)} is ${L[to]}`" in page and 'id="cmds"' not in page and "status_feedback.py" not in page.split("<script")[0] and "confirm(`Clear all" in page and "Undo" in page)
 check("the CSM's saved call (WI-10) shows in the account row and in the drawer, beside the unchanged computed status",
       '<small class="yourcall">' in (ROOT / "scripts/build_board.py").read_text(encoding="utf-8") and 'data-your-call="1"' in page and "the computed status is unchanged" in page)
 check("the detail: a dialog with Back, Prev/Next, Escape and #account= deep links, leading with '<status> because', with /why and /prep copy lines (qbr for white glove)",

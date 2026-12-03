@@ -3,7 +3,7 @@ description: Tell the pack a call was wrong or what you decided. Not Claude Code
 disable-model-invocation: true
 argument-hint: <what you decided, in your own words> | undo | <action_id or ticket> <done|dismissed|wrong|snoozed|sent_unchanged|sent_edited|discarded> [note]
 ---
-Feedback: $ARGUMENTS
+Tell: $ARGUMENTS
 
 Record exactly what the CSM stated; never infer a decision.
 

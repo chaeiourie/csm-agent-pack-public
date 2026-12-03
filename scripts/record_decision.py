@@ -7,7 +7,7 @@ and they must match exactly one ticket. "withdrawn" takes your last decision on 
 --addressed names the held checks the CSM's edit fixed (for example P3); --addressed none says it fixed none of them. With it, a check
 she sent past without fixing counts as a false alarm in the learning review (scripts/review_outcomes.py). Without it, whether the edit
 fixed a flag is not known, and that decision is left out of the false-alarm rate (never guessed either way).
-This is the CSM's decision, recorded at the CSM's instruction (the /feedback command). An agent
+This is the CSM's decision, recorded at the CSM's instruction (the /tell command). An agent
 never records a decision the CSM did not state. The same decision twice is recorded once; a changed decision replaces
 the earlier one, says so, and the earlier one is kept in csm_decision_history. Never edit state/review_ledger.jsonl by hand.
 """

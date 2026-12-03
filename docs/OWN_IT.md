@@ -110,7 +110,7 @@ Each use case is one of: runs in full; runs with limits (and says which fallback
 /start
 ```
 
-Your first status board. Then `/scan` each weekday. Every outward action is parked inside the repository: emails in `outbox/email/`, the digest and alerts in `outbox/slack/`, system-of-record writes in `state/shadow/` (these folders appear after a run). Read them for two weeks and mark each item with `/feedback`.
+Your first status board. Then `/scan` each weekday. Every outward action is parked inside the repository: emails in `outbox/email/`, the digest and alerts in `outbox/slack/`, system-of-record writes in `state/shadow/` (these folders appear after a run). Read them for two weeks and mark each item with `/tell`.
 
 Also worth a look after the interview: `playbooks/` where your motion differs, and `config/resources.json` (replace the placeholder links with real ones).
 
@@ -132,4 +132,4 @@ Read `CAVEATS.md` sections 3, 8 and 9. In short: written approval for the data a
 
 After a run, `python3 scripts/health_status.py` prints every account as red, yellow, green or green with an expansion opportunity, with the reason. The thresholds are in `config/company.json` under `health` and `risk`. They are defaults tuned on fictional accounts. To try the team on data shaped like a real weekly brief before using your own, run `python3 scripts/generate_brief_pack.py` and then `python3 scripts/ingest.py data/inbox_brief_pack` (on the demo profile).
 
-To change the status words or lines, do not edit numbers by hand. Record your own calls (`/feedback <account> is <status> because <why>`, which shows what it will record and records it once you say yes; or directly `python3 scripts/status_feedback.py "<account>" <red|yellow|green|green_expansion|agree> "<why>" --confirm`), run `python3 scripts/tune_status.py` for a proposal, and apply it yourself with the `--apply --reason "<why>" --list <code>` line it prints. Rename a state with `--rename yellow "Watch"`. Both write `config/status_profile.json`, which an organisation can also ship as its default.
+To change the status words or lines, do not edit numbers by hand. Record your own calls (`/tell <account> is <status> because <why>`, which shows what it will record and records it once you say yes; or directly `python3 scripts/status_feedback.py "<account>" <red|yellow|green|green_expansion|agree> "<why>" --confirm`), run `python3 scripts/tune_status.py` for a proposal, and apply it yourself with the `--apply --reason "<why>" --list <code>` line it prints. Rename a state with `--rename yellow "Watch"`. Both write `config/status_profile.json`, which an organisation can also ship as its default.

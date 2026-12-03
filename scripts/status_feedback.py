@@ -88,7 +88,7 @@ def main():
     print(f"recorded: {v['account_name']}: script said {v['status']}, CSM says {call}." + (f" Reason kept: '{why[:120]}'." if why else "") + f" {n} account(s) with a call on record; tune with python3 scripts/tune_status.py")
     if prior and prior["csm_status"] != call: print(f"This replaces your earlier call ({prior['csm_status']} on {prior['date']} -> {call}). Your latest call is the one that counts.")
     if call != v["status"]: print(f"Shown everywhere as: {override.beside(v['status'], override.for_account(aid, v['status']), H.labels(company()))}, until the computed status changes" + (f" or {until}" if until else "") + ".")
-    print(f"To take it back: /feedback undo {v['account_name']}")
+    print(f"To take it back: /tell undo {v['account_name']}")
 
 if __name__ == "__main__":
     main()
