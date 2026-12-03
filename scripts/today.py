@@ -183,7 +183,7 @@ def injection_lines(day):
         out = [f"{n['account_name']}: {injection.line(n)}" for n in injection.notices(day)]
         risk = load_json(f"state/risk/{day}.json") or {}
         out += [f"{v['account_name']}: {len(v['held_by_injection'])} downgrade(s) rested on a flagged line and were not applied; confirm with the customer." for v in (risk.get("accounts") or {}).values() if v.get("held_by_injection")]
-        return out
+        return out + [injection.DETECTION_NOTE] if out else out
     except Exception as ex: return [f"Possible injected instructions could not be read ({type(ex).__name__}); check the board."]
 
 def not_assessed_lines(queue):
