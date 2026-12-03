@@ -136,7 +136,7 @@ def action_lines(queue, day=None):
                    + (f"\n{a['ranked_because']}." if a.get("ranked_because") else ""))      # the one final order: why it is here, with status, severity, segment and ARR (final_order.py)
         out += [f"    {s['kind']} to {s['recipient_name']}: {s['verdict_words']} {len(s['must_check'])} thing(s) to check first. Open: {_abs(_ready(s))}" for s in drafts.get(a.get("action_id"), [])]
     queued = sum(1 for a in (queue or {}).get("actions", []) if a.get("state") == "open" and not a.get("in_digest"))
-    if queued: out.append(f"and {queued} more open action(s) are queued behind these (not in today's digest). The next 10: python3 scripts/queue_view.py")
+    if queued: out.append(f"and {queued} more open action(s) are queued behind these (not in today's digest). To see the next 10, say 'show the next 10 actions'.")
     return out
 
 def _ready(s):

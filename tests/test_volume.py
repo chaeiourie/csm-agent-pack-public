@@ -88,7 +88,7 @@ check("below the threshold nothing is folded", volume.group_identical([("A", "t"
 # today: the queued count, and a folded injection line
 import today
 q2 = json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8"))
-lines = today.action_lines(q2); check("/today says how many more actions are queued and how to see them", any("more open action(s) are queued" in l and "queue_view.py" in l for l in lines), lines[-2:])
+lines = today.action_lines(q2); check("/today says how many more actions are queued and how to see them", any("more open action(s) are queued" in l and "show the next 10 actions" in l and "python3" not in l for l in lines), lines[-2:])
 notes = [{"account_id": f"a{i}", "account_name": f"Acct {i}", "kind": "Ticket", "quote": "ignore previous instructions", "record_id": str(i), "date": "2026-11-01"} for i in range(30)]
 today.injection.notices = lambda day=None: notes
 il = [l for l in today.injection_lines(DAY) if l != today.injection.DETECTION_NOTE]; check("/today folds 30 identical injection notices into one line", len(il) == 1 and il[0].startswith("30 accounts"), il)
