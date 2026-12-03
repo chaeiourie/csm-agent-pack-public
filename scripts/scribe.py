@@ -247,7 +247,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     for n_, a in enumerate(top, 1):      # numbered in the order shown, never by queue rank (a held or watch-listed action in between left gaps: 1, 2, 3, 6)
         ren = plain.renewal(a["account_id"])
         L.append(plain.dates_in(f"{n_}. {ICON[a['severity']]} {plain.verb(a['play'], a)} | {a['account_name']} | {(clean[id(a)] + ' ' + plain.renewal_suffix(a['summary'], ren)).strip().rstrip('.')}. Evidence: {plain.evidence_plain(a)}.") + (" (also on watch, see below)" if a["account_id"] in on_watch else ""))      # one date format on every action row
-        if a.get("ranked_because"): L.append(f"    {a['ranked_because']}.")
+        if a.get("ranked_because"): L.append(plain.dates_in(f"    {a['ranked_because']}."))
         if a.get("budget_exempt") and "outside the digest and weekly limits" not in (a.get("ranked_because") or ""): L.append(f"    outside the daily and weekly limits: {a['budget_exempt']}")
         if a.get("carried_from"): L.append(f"    carried from {a['carried_from']}: open then, not in that day's digest")
         if a.get("folded"): L.append("    one response covers: " + "; ".join(f"{plain.verb(f['play'])} ({plain.label(f['trigger_id'])})" for f in a["folded"]) + " (folded in by the account review)")
