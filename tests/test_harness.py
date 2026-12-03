@@ -162,7 +162,18 @@ check("blocked: Japan year-end quiet period", "quiet period" in send("it@tokyo.e
 check("blocked: Australia summer shutdown", "quiet period" in send("it@sydney.example", now="2026-12-22T23:30:00+00:00")[1])
 check("allowed: Sydney at 10:30 local on a working day", send("it@sydney.example", now="2026-11-17T23:30:00+00:00")[0] == 0, send("it@sydney.example", now="2026-11-17T23:30:00+00:00")[1])
 check("blocked: country with no calendar", "no send calendar" in send("it@nowhere.example")[1])
-check("shipped send policy and compliance list no countries (a person adds their own)", json.loads((ROOT / "config/send_policy.json").read_text(encoding="utf-8"))["countries"] == {} and not [c for c in json.loads((ROOT / "config/compliance.json").read_text(encoding="utf-8"))["countries"] if not c.startswith("_")])
+check("shipped send policy lists no countries (a person adds their own)", json.loads((ROOT / "config/send_policy.json").read_text(encoding="utf-8"))["countries"] == {})
+# WI-24 (Cherie approved 2026-12-03): the shipped compliance file carries the demo accounts' countries, so the demo's P3 reads a rule instead of
+# holding every message, yet nothing is releasable: every rule is hold, nobody has signed, and the note names the demo so set-up reports it.
+_SC = json.loads((ROOT / "config/compliance.json").read_text(encoding="utf-8"))
+_FX = json.loads((ROOT / "evals/gatekeeper/fixture_compliance.json").read_text(encoding="utf-8"))["countries"]
+_DEMO_C = {k: v for k, v in _SC["countries"].items() if not k.startswith("_")}
+check("WI-24: shipped compliance lists exactly the demo world's countries", set(_DEMO_C) == set(_FX), sorted(set(_DEMO_C) ^ set(_FX)))
+check("WI-24: every shipped country rule is hold, with laws to review", all(v.get("service") == "hold" and v.get("laws_to_review") for v in _DEMO_C.values()))
+sys.path.insert(0, str(ROOT / "scripts")); import send_policy as _SP
+check("WI-24: shipped compliance has no legal sign-off, so release.py still holds every message", _SC.get("legal_signoff") is None and not _SP.compliance_signed(_SC)[0])
+check("WI-24: the demo-countries note names the demo company, so set-up's guarded-file report points at it",
+      json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")).get("company", "\0") in _SC.get("_demo_countries", "") and "Replace them" in _SC["_demo_countries"])
 check("blocked: with the shipped country list, even a listed-looking country has no calendar", "no send calendar" in send(policy_edit=lambda p: p.update(countries={}))[1])
 check("blocked: an unverified year is reported before a missing country", "not been verified" in send("it@nowhere.example", policy_edit=lambda p: p.update(calendar_verified_for_years=[]))[1])
 check("blocked: small account written to 10 days ago (one per 28 days)", "cadence" in send(sends=[sent(240, "it@pebble.example")])[1])
