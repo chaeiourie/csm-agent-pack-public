@@ -63,6 +63,8 @@ def main():
     half = _si.unfinished_apply()
     if half: sys.exit(half)
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was run.")
+    import pause
+    if pause.line(): sys.exit("STOP: " + pause.line() + " Nothing was run. Say /resume to start again.")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     cfg = company(); day = today().isoformat(); out = []
     if len(args) > 1 and any(q.exists() for q in (ROOT / " ".join(args), Path.cwd() / " ".join(args))): args = [" ".join(args)]      # a path with spaces, not quoted

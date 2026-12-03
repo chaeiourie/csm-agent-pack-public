@@ -1,0 +1,10 @@
+{
+ "_about": "What a scan costs in dollars, for scripts/scan_plan.py. These are ASSUMED figures, not read from your bill: the pack cannot see current prices. Update them here when prices change (one place). Your own Claude plan may price or limit usage differently (a flat subscription, a team contract, a discount), so treat the dollars as a rough guide and the token and call counts as the firmer figures.",
+ "status": "assumed",
+ "taken_on": "2026-12-02",
+ "taken_from": "Sonnet-class list prices as the pack's authors remembered them (about 3 US dollars per million input tokens, 15 per million output tokens); not confirmed against a live price page.",
+ "usd_per_million_tokens": {"low": 3.0, "high": 9.0},
+ "usd_per_million_tokens_note": "A blend of input and output. Low is nearly all input and cache writes; high assumes about one token in five is output. The pack counts new tokens only (cache reads are not counted), so this range is deliberately wide.",
+ "minutes_per_agent_call": {"low": 0.35, "high": 0.43, "source": "measured once: a realistic week of 307 agent calls took 108 to 133 minutes of waiting on the 36-account demo (uat-e2e-workflows 14g); one full daily scan took 23 minutes. Calls that run in parallel make this an average, not a per-call time."},
+ "scans_per_week": {"daily": 5, "weekly_plan": 1}
+}

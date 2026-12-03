@@ -33,6 +33,10 @@ def _exists(rel): return (ROOT / rel).exists()
 def stop_lines(day, queue, health):
     out = []
     if _exists("state/KILL_SWITCH"): out.append("The kill switch is on (state/KILL_SWITCH). Nothing runs and nothing is written until a person removes it.")
+    try:
+        import pause
+        if pause.line(): out.append(pause.line())
+    except Exception: pass
     if _exists("state/SEND_PAUSE"):
         why = (ROOT / "state/SEND_PAUSE").read_text(encoding="utf-8").strip().splitlines()
         out.append("Sending is paused (state/SEND_PAUSE)" + (f": {why[0]}" if why else "") + ". A person clears it.")

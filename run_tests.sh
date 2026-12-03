@@ -45,6 +45,7 @@ python3 tests/test_cost_hook.py          # the SubagentStop hook writes one cost
 python3 tests/test_greet_hook.py          # WI-26: the first-message greeting comes from a UserPromptSubmit hook, once per session, never in agents
 python3 tests/test_leave_behind.py        # leave-behind decks: skill, /prep leave-behind, drafter section, readable-alone rules, the published sample
 python3 tests/test_run_profiles.py        # run profiles, the scan plan and the spending cap
+python3 tests/test_cost_pause.py          # WI-27: cost question before a scan, dollars, pause and resume, zero-token rows, scribe cap
 python3 tests/test_risk.py
 python3 tests/test_expansion.py
 python3 tests/test_ranking.py
@@ -186,6 +187,7 @@ python3 tests/test_no_secrets.py        # no key-like secret, no direct model ca
 python3 tests/test_install_doc.py      # WI-36: the install block, the venv recipe and doctor's externally-managed and PATH checks
 python3 tests/test_update_pack.py      # WI-37: updating a set-up clone (upstream config change, answers re-applied, own edits kept)
 python3 tests/test_team_rollout.py      # WI-45: one company set-up for several CSMs (interview answers via setup_company, personal name, team cap)
+python3 tests/test_no_conflict_markers.py   # no leftover <<<<<<< / >>>>>>> in any tracked file
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py

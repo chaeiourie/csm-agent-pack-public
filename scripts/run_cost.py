@@ -22,6 +22,13 @@ def run_tag(day=None, given=None):
     return v if v in ("daily", "weekly") else None
 
 def record(args):
+    if "--unmeasured" in args:      # an honest "this call's cost was not measured" (hooks off, no figure reported): never recorded as 0 tokens
+        why = flag(args, "--reason")
+        if not why or not why.strip(): raise SystemExit("STOP: --unmeasured needs --reason \"<why no figure exists>\".")
+        row = {"date": flag(args, "--day") or today().isoformat(), "agent": flag(args, "--agent") or "run", "model": flag(args, "--model") or "unknown", "tokens": 0, "seconds": 0.0, "unmeasured": True, "reason": why.strip()}
+        p = ROOT / LOG; p.parent.mkdir(parents=True, exist_ok=True)
+        with p.open("a", encoding="utf-8") as f: f.write(json.dumps(row) + "\n")
+        print(f"recorded: {row['agent']} cost NOT MEASURED ({row['reason']}). It counts as no tokens and the digest says the cost was not measured."); return
     try:
         row = {"date": flag(args, "--day") or today().isoformat(), "agent": flag(args, "--agent"), "model": flag(args, "--model"),
                "tokens": int(flag(args, "--tokens")), "seconds": float(flag(args, "--seconds"))}
@@ -30,9 +37,11 @@ def record(args):
         if tag: row["run"] = tag
     except (TypeError, ValueError): raise SystemExit("STOP: record needs --agent, --model, --tokens <whole number> and --seconds <number>.")
     if not row["agent"] or not row["model"] or row["tokens"] < 0 or row["seconds"] < 0: raise SystemExit("STOP: agent and model must be named; tokens and seconds cannot be negative.")
+    if row["tokens"] == 0: row["zero_tokens"] = True      # a row with no figure is not a measured call: it never counts as a real run (summary, scribe)
     p = ROOT / LOG; p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("a", encoding="utf-8") as f: f.write(json.dumps(row) + "\n")
     print(f"recorded: {row['agent']} {row['model']} {row['tokens']} tokens, {row['seconds']} s")
+    if row["tokens"] == 0: print("WARNING: 0 tokens is no figure. The row is kept but flagged, and it does not count as a real run: the scribe still waits for a call with a real figure.")
 
 def usage_from_transcript(path):
     """(model, new_tokens, cache_read_tokens, seconds) from one subagent transcript, or None when it holds no usage.
@@ -83,7 +92,7 @@ def in_run(r, run):
 def summary(day=None, run=None):
     """{day, run, agents: [{agent, models, calls, tokens, minutes, accounts}], total: {calls, tokens, minutes}}. None when nothing was recorded.
     run=None counts every call of the day (the spending cap is per day); run="daily" or "weekly" counts only that run's calls."""
-    day = day or today().isoformat(); rows = [r for r in read_jsonl(LOG) if r.get("date") == day and in_run(r, run)]
+    day = day or today().isoformat(); rows = [r for r in read_jsonl(LOG) if r.get("date") == day and in_run(r, run) and r.get("tokens", 0) > 0]      # zero-token rows are flagged, not counted
     if not rows: return None
     by = {}
     for r in rows:
@@ -94,15 +103,37 @@ def summary(day=None, run=None):
     tot = {"calls": sum(a["calls"] for a in out), "tokens": sum(a["tokens"] for a in out), "minutes": round(sum(r["seconds"] for r in rows) / 60, 1)}
     return {"day": day, "run": run, "agents": sorted(out, key=lambda a: -a["tokens"]), "total": tot}
 
+def unmeasured(day=None):
+    """The reasons of the day's rows recorded with --unmeasured (a call whose cost could not be measured)."""
+    day = day or today().isoformat()
+    return [r.get("reason") or "no reason given" for r in read_jsonl(LOG) if r.get("date") == day and r.get("unmeasured")]
+
+def est_usd(tokens):
+    """Estimated dollars for recorded tokens: the HIGH end of the assumed price table (config/run_prices.json), so a cap errs on the safe side. None without a table."""
+    from common import load_json
+    pr = ((load_json("config/run_prices.json") or {}).get("usd_per_million_tokens") or {}).get("high")
+    return None if pr is None else tokens * pr / 1e6
+
+def zero_rows(day=None):
+    """How many rows for the day report 0 tokens (no figure). They are listed apart and never count as a recorded run."""
+    day = day or today().isoformat()
+    return sum(1 for r in read_jsonl(LOG) if r.get("date") == day and r.get("tokens", 0) <= 0 and not r.get("unmeasured"))
+
 def cap_status(day=None):
-    """{cap, calls, tokens, reached: [plain reasons]} for the run date against the CSM's cap; None when no cap is set. Tokens and calls only: no money is worked out here."""
+    """{cap, calls, tokens, reached: [plain reasons]} for the run date against the CSM's cap; None when no cap is set. Tokens and calls, and the dollar cap through estimated dollars (assumed prices, labelled estimated)."""
     from common import run_choice
-    cap = run_choice()["cap"]; cap = {k: v for k, v in cap.items() if k in ("max_tokens", "max_agent_calls")}
+    cap = run_choice()["cap"]; cap = {k: v for k, v in cap.items() if k in ("max_tokens", "max_agent_calls", "max_usd")}
     if not cap: return None
-    s = summary(day) or {"total": {"calls": 0, "tokens": 0}}; t = s["total"]; why = []
+    s = summary(day) or {"total": {"calls": 0, "tokens": 0}}; t = s["total"]; why = []; over = []
+    if cap.get("max_agent_calls") and t["calls"] > cap["max_agent_calls"]: over.append(f"{t['calls']} agent calls recorded, cap {cap['max_agent_calls']}")
+    if cap.get("max_tokens") and t["tokens"] > cap["max_tokens"]: over.append(f"{t['tokens']:,} tokens recorded, cap {cap['max_tokens']:,}")
+    usd = est_usd(t["tokens"])
+    if cap.get("max_usd") and usd is not None:      # the dollar cap the CSM typed: enforced on estimated dollars from the recorded tokens (assumed prices)
+        if usd > cap["max_usd"]: over.append(f"about ${usd:,.2f} estimated from {t['tokens']:,} recorded tokens, cap ${cap['max_usd']:,.2f}")
+        if usd >= cap["max_usd"]: why.append(f"about ${usd:,.2f} estimated from {t['tokens']:,} recorded tokens, cap ${cap['max_usd']:,.2f}")
     if cap.get("max_agent_calls") and t["calls"] >= cap["max_agent_calls"]: why.append(f"{t['calls']} agent calls recorded, cap {cap['max_agent_calls']}")
     if cap.get("max_tokens") and t["tokens"] >= cap["max_tokens"]: why.append(f"{t['tokens']:,} tokens recorded, cap {cap['max_tokens']:,}")
-    return {"cap": cap, "calls": t["calls"], "tokens": t["tokens"], "reached": why}
+    return {"cap": cap, "calls": t["calls"], "tokens": t["tokens"], "reached": why, "exceeded": over}
 
 def lines(s):
     """The digest's "What this run cost" lines: tokens and minutes as each call reported them."""
@@ -118,11 +149,13 @@ if __name__ == "__main__":
         if c is None: print("no spending cap set (python3 scripts/run_profile.py cap): nothing to check")
         elif c["reached"]:
             print("STOP: your spending cap is reached (" + "; ".join(c["reached"]) + "). Make no further agent call in this run. Report what finished and what did not, "
-                  "run python3 scripts/scribe.py only if drafts are already verified, and tell the CSM to raise the cap (python3 scripts/run_profile.py cap) or choose a lighter profile to finish."); sys.exit(2)
+                  "the scribe will not run once the cap is exceeded, so say what is unfinished, and tell the CSM to raise the cap (python3 scripts/run_profile.py cap) or choose a lighter profile to finish."); sys.exit(2)
         else: print(f"within your cap: {c['calls']} agent call(s), {c['tokens']:,} tokens recorded against " + ", ".join(f"{k} {v:,}" for k, v in c["cap"].items()))
     elif a[:1] == ["from-transcript"]: from_transcript(a[1:])
     elif a[:1] == ["summary"]:
         s = summary(flag(a, "--day"), flag(a, "--run"))
-        if not s: print(f"nothing recorded for {flag(a, '--day') or today().isoformat()}" + (f" ({flag(a, '--run')} run)" if flag(a, "--run") else "") + f" in {LOG}"); sys.exit(0)
+        z = zero_rows(flag(a, "--day"))
+        if not s: print(f"nothing recorded for {flag(a, '--day') or today().isoformat()}" + (f" ({flag(a, '--run')} run)" if flag(a, "--run") else "") + f" in {LOG}" + (f" ({z} row(s) with 0 tokens are flagged and not counted)" if z else "")); sys.exit(0)
         print(f"What the {(s['run'] + ' ') if s['run'] else ''}run of {s['day']} used (figures as each agent call reported them)"); print("\n".join(lines(s)))
+        if z: print(f"  Not counted: {z} row(s) reported 0 tokens (no figure).")
     else: sys.exit(__doc__)

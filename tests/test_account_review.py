@@ -4,7 +4,7 @@ Run: python3 tests/test_account_review.py
 It proposes and never sets: the computed status is untouched; every cited record and quote must exist; an action is added only to an account with
 none open, at half weight, and the ranking, budgets and verifier treat it like any other.
 """
-import json, shutil, subprocess, sys, tempfile
+import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,8 +17,11 @@ tmp = Path(tempfile.mkdtemp()) / "repo"
 shutil.copytree(ROOT, tmp, ignore=shutil.ignore_patterns(".git", "__pycache__", "deck", "site", "docs", "outbox", "drafts"))
 shutil.rmtree(tmp / "state/account_review", ignore_errors=True); shutil.rmtree(tmp / "signals/review", ignore_errors=True)
 day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
-def run(*args):
-    r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
+# The review is tested under the full profile (max_accounts 25, the shipped config values); WI-27 made "standard" the unchosen default,
+# whose cap of 10 is checked at the end.
+ENV = {**os.environ, "CSM_RUN_PROFILE": "full"}
+def run(*args, env=None):
+    r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True, env=env or ENV); return r.returncode, r.stdout + r.stderr
 subprocess.run([sys.executable, "scripts/bootstrap_state.py"], cwd=tmp, capture_output=True, text=True)
 run("scripts/rank_actions.py"); run("scripts/health_status.py")
 rows = lambda p: [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()] if p.is_file() else []
@@ -81,5 +84,8 @@ rc, out = run("scripts/account_review.py", "show"); check("show lists today's re
 ap = tmp / "data/accounts" / f"{quiet}.json"; aj = json.loads(ap.read_text(encoding="utf-8")); aj["csm_notes"] = "Sponsor has been away for three weeks. Steering group meets without us."; ap.write_text(json.dumps(aj), encoding="utf-8")
 rc, out = bad(evidence=[{"record_id": "csm-notes", "quote": "Steering group meets without us."}]); check("the standing note's id csm-notes is a record, and its evidence is not stamped with today's date", rc == 0 and json.loads((tmp / f"state/account_review/{day}/{quiet}.json").read_text(encoding="utf-8"))["evidence"][0]["date"] == "not available", out[-300:])
 (tmp / "state").mkdir(exist_ok=True); (tmp / "state/KILL_SWITCH").write_text("x", encoding="utf-8"); rc, out = run("scripts/account_review.py", "plan"); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out, out[-200:]); (tmp / "state/KILL_SWITCH").unlink()
+rc, out = run("scripts/account_review.py", "plan", env={**os.environ, "CSM_RUN_PROFILE": "standard"})
+sp = json.loads((tmp / f"state/account_review/{day}/plan.json").read_text(encoding="utf-8"))
+check("the standard profile (the unchosen default) caps the review at 10 accounts and counts the rest as deferred", rc == 0 and len(sp["accounts"]) <= 10 and "max_accounts 10" in out, out[-200:])
 print("\nall passed" if not fails else f"\n{len(fails)} FAILED: {fails}")
 sys.exit(1 if fails else 0)
