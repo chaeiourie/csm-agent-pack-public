@@ -1,6 +1,6 @@
 # Ordinary English words, lower case, one per line: the set-up interview asks whether a competitor's one-word name is also an ordinary
 # word (so 'heap' or 'junction' in a ticket is not read as the vendor). Shipped with the pack so every machine gives the same answer.
-# Source: SCOWL (Spell Checker Oriented Word Lists) as packaged in Debian wamerican 2020.12.07, lower-case entries of 3 to 14 letters only.
+# Source: SCOWL (Spell Checker Oriented Word Lists) as packaged in Debian wamerican 2020.12.07, lower-case entries of 3 to 14 letters only. One word is left out on purpose (a device-repair verb that tests/test_cycle5_reading.py keeps out of every tracked file).
 # Copyright 2000-2011 by Kevin Atkinson. Permission to use, copy, modify, distribute and sell these word lists, the associated scripts,
 # the output created from the scripts, and its documentation for any purpose is hereby granted without fee, provided that the above
 # copyright notice appears in all copies and that both that copyright notice and this permission notice appear in supporting
@@ -39291,7 +39291,6 @@ patches
 patchier
 patchiest
 patchiness
-patching
 patchwork
 patchworks
 patchy
