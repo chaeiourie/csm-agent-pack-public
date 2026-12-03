@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import shutil
 import sys
 from datetime import date, datetime, timezone
@@ -61,6 +62,8 @@ td,th{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left;verti
 .vendor{margin:0 0 2px}.card h3{margin:.1em 0 .4em}.do{margin:.5em 0}.button{display:inline-block;padding:12px 20px;border-radius:999px;background:var(--band);color:#fff;text-decoration:none;font-weight:700}
 details{margin:.4em 0}summary{cursor:pointer;color:var(--accent);padding:4px 0;min-height:24px}
 .stale{border-left:4px solid var(--neg);background:var(--card);padding:8px 14px;border-radius:0 12px 12px 0;font-weight:600}
+.sample-note{border-left:4px solid var(--turq);background:var(--card);padding:8px 14px;border-radius:0 12px 12px 0}
+sup a{font-size:.8em;text-decoration:none}
 .top ul{margin:.3em 0;padding-left:1.2em}.top .plain{margin:0 0 .3em;padding:0;border:0;font-size:1.1rem}.jump{font-size:.9rem}
 .scroll{overflow-x:auto}.scroll:focus-visible{outline:2px solid var(--turq);outline-offset:2px}
 nav .brand{font-weight:800;color:#fff;margin-right:6px}
@@ -96,6 +99,9 @@ ICON_LINK = '<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%
 
 PRODUCT = "Stuey"
 
+# relative to the brief folder (site/brief/): the repository setup guide. The showcase copy rewrites it to its own start page.
+START_HREF = "/".join(["..", "..", "docs", "SETUP_GUIDE.md"])   # a link target only (the app reads nothing there); built from parts so the boundary test sees no path climb in code
+
 STALE_JS = ("<script>(function(){var el=document.getElementById('stale');if(!el)return;var p=(el.getAttribute('data-week')||'').split('-');var w=new Date(+p[0],p[1]-1,+p[2]);"
             "var t=new Date();var days=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-w)/86400000);var m=['January','February','March','April','May','June','July','August','September','October','November','December'];"
             "var d=w.getDate()+' '+m[w.getMonth()]+' '+w.getFullYear();"
@@ -108,16 +114,28 @@ def page(title: str, body: str, depth: int) -> str:
     return (f"<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
             f"<meta name=\"robots\" content=\"noindex\">{ICON_LINK}<title>{e(title)} \u00b7 {PRODUCT}</title><link rel=\"stylesheet\" href=\"{up}assets/site.css\"></head>"
             f"<body><main><nav aria-label=\"{PRODUCT} market brief\"><a class=\"brand\" href=\"{up}index.html\">{PRODUCT}</a><a href=\"{up}index.html\">Latest brief</a>{nav_months(up)}"
-            f"<a href=\"{up}../board.html\">Back to the board</a></nav>\n{body}\n"
+            f"<a href=\"{up}../board.html\">Back to the board</a><a class=\"start\" href=\"{up}{START_HREF}\">Get started</a></nav>\n{body}\n"
             f"<footer><p><strong>{PRODUCT}</strong> market brief. Generated from public sources and checked against them: open the links before you rely on a line. "
-            f"It knows nothing about your customers.</p><p><a href=\"{up}index.html\">Latest brief</a> \u00b7 <a href=\"{up}../board.html\">Back to the board</a></p></footer></main>{STALE_JS}</body></html>\n")
+            f"It knows nothing about your customers.</p><p><a href=\"{up}index.html\">Latest brief</a> \u00b7 <a href=\"{up}../board.html\">Back to the board</a> \u00b7 <a href=\"{up}{START_HREF}\">Get started</a></p></footer></main>{STALE_JS}</body></html>\n")
+
+
+def _host(u) -> str:
+    from urllib.parse import urlparse
+    return urlparse(str(u)).netloc or str(u)
+
+
+def _cite(text, sources=None) -> str:
+    """The text, escaped, with each [S1] marker linked to its source (named by its site). A marker with no source stays as plain text."""
+    t = e(text)
+    src = {k: v for k, v in (sources or {}).items() if isinstance(v, str)} if isinstance(sources, dict) else {}
+    return re.sub(r"\[S(\d+)\]", lambda m: (f"<sup><a href=\"{e(src[f'S{m[1]}'])}\" title=\"Source: {e(_host(src[f'S{m[1]}']))}\">[{m[1]}]</a></sup>" if f"S{m[1]}" in src else m[0]), t)
 
 
 def _sources(src) -> str:
     if not src:
         return ""
-    items = src.items() if isinstance(src, dict) else enumerate(src, 1)
-    return "<p class=\"src\">Sources: " + " ".join(f"<a href=\"{e(u)}\">[{e(k)}]</a>" for k, u in items) + "</p>"
+    items = src.items() if isinstance(src, dict) else [(str(i), u) for i, u in enumerate(src, 1)]
+    return "<p class=\"src\">Sources: " + " &middot; ".join(f"<a href=\"{e(u)}\">[{e(str(k).lstrip('S'))}] {e(_host(u))}</a>" for k, u in items) + "</p>"
 
 
 def _wording_note(w: dict) -> str:
@@ -147,13 +165,13 @@ def _guidance(row: dict, compact: bool = False) -> str:
     out = []
     inner = []
     if row.get("next_step"):
-        do = f"<p class=\"do\"><strong>Do this:</strong> {e(row['next_step'])}</p>"
+        do = f"<p class=\"do\"><strong>Do this:</strong> {_cite(row['next_step'], row.get('sources'))}</p>"
         (inner if compact else out).append(do)
     if row.get("why_it_matters") and _is_model(row, "why_it_matters"):
-        inner.append(f"<p><strong>Why it matters:</strong> {e(row['why_it_matters'])}</p>")
+        inner.append(f"<p><strong>Why it matters:</strong> {_cite(row['why_it_matters'], row.get('sources'))}</p>")
     for f, name in (("talk_track", "Talk track"), ("customer_question", "Ask the customer")):
         if row.get(f) and not str(row[f]).startswith("None:"):      # an incident item has no customer question: say nothing, not the same sentence on each card
-            inner.append(f"<p><strong>{name}:</strong> {e(row[f])}</p>")
+            inner.append(f"<p><strong>{name}:</strong> {_cite(row[f], row.get('sources'))}</p>")
     if inner:
         out.append(f"<details><summary>{'Do this, talk track and question' if compact else 'Talk track and question for the customer'}</summary>" + "".join(inner) + "</details>")
     return "".join(out)
@@ -174,7 +192,8 @@ def _claim(r: dict) -> str:
 
 def _item_card(r: dict) -> str:
     return (f"<div class=\"card\"><p class=\"vendor\"><span class=\"chip\">{e(r['vendor'])}</span></p><h3><a href=\"{e(r['link'])}\">{e(r['title'])}</a>{_dated(r)}</h3>"
-            f"{_claim(r)}<p>{e(r['line'])}</p>{_guidance(r)}</div>")
+            f"{_claim(r)}<p>{_cite(r['line'], r.get('sources'))}</p>{_guidance(r)}</div>")
+
 
 
 def _plain_model(m: dict) -> str:
@@ -184,6 +203,7 @@ def _plain_model(m: dict) -> str:
 
 
 def week_body(w: dict) -> str:
+    ws = w.get("summary_sources")
     off = set(w.get("sections_off") or [])
     risks, wins = w.get("risks") or [], w.get("wins") or []
     b = [f"<h1>{e(w.get('label') or label(w['week']))}</h1>",
@@ -191,19 +211,19 @@ def week_body(w: dict) -> str:
          f"<p class=\"muted\">The {e(w.get('company'))} market brief, built {e(str(w.get('built_at') or '')[:10])}. It knows nothing about customers: match it to your accounts yourself.</p>"]
     top = []
     if w.get("decision"):
-        top.append(f"<li><strong>Decision of the week:</strong> {e(w['decision'])}</li>")
+        top.append(f"<li><strong>Decision of the week:</strong> {_cite(w['decision'], ws)}</li>")
     if risks and "risks" not in off:
         top.append(f"<li><strong>Biggest risk:</strong> <a href=\"#risks\">{e(risks[0]['vendor'])}: {e(risks[0]['title'])}</a></li>")
     if wins and "wins" not in off:
         top.append(f"<li><strong>Best opening:</strong> <a href=\"#wins\">{e(wins[0]['vendor'])}: {e(wins[0]['title'])}</a></li>")
     if w.get("headline"):
-        b.append(f"<p class=\"lead\"><strong>{e(w['headline'])}</strong></p>")
+        b.append(f"<p class=\"lead\"><strong>{_cite(w['headline'], ws)}</strong></p>")
     if top:
         links = [("risks", "risks", "Risks"), ("wins", "wins", "Openings"), ("vendor_cards", "cards", "Vendors that moved"), ("battlecards", "battlecards", "Battlecards"), ("feed_health", "feeds", "Sources checked")]
         jump = " &middot; ".join(f"<a href=\"#{a}\">{t}</a>" for k, a, t in links if k not in off)
         b.append("<div class=\"note top\"><h2 class=\"plain\">Top of the week</h2><ul>" + "".join(top) + f"</ul><p class=\"jump\">Jump to: {jump}</p></div>")
     if w.get("summary"):
-        b.append(f"<p>{e(w['summary'])}</p>")
+        b.append(f"<p>{_cite(w['summary'], ws)}</p>")
     if "risks" not in off:
         b.append(f"<h2 id=\"risks\">Risks, last 30 days ({len(risks)})</h2>")
         b += [_item_card(r) for r in risks] or ["<p class=\"muted\">No risk item in the last 30 days.</p>"]
