@@ -302,7 +302,7 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
             else: order.append(r)
             last[k] = r
         if conflicts:
-            _add(notes, f"conflict: {count_noun(len(conflicts), 'account')} have two different values on the same date (for example {conflicts[0][0]} {conflicts[0][1].isoformat()}); kept the last row", "conflict", fix_for(source))
+            _add(notes, f"conflict: {count_noun(len(conflicts), 'account')} {'has' if len(conflicts) == 1 else 'have'} two different values on the same date (for example {conflicts[0][0]} {conflicts[0][1].isoformat()}); kept the last row", "conflict", fix_for(source))
         rs = order
     ranges = []
     if source == "gs_company": ranges = [(f, 0, 100) for f in SCORES] + [("nps", -100, 100)]
