@@ -183,7 +183,7 @@ def injection_lines(day):
         out = [f"{n['account_name']}: {injection.line(n)}" for n in injection.notices(day)]
         risk = load_json(f"state/risk/{day}.json") or {}
         out += [f"{v['account_name']}: {len(v['held_by_injection'])} downgrade(s) rested on a flagged line and were not applied; confirm with the customer." for v in (risk.get("accounts") or {}).values() if v.get("held_by_injection")]
-        return out
+        return out + [injection.DETECTION_NOTE] if out else out
     except Exception as ex: return [f"Possible injected instructions could not be read ({type(ex).__name__}); check the board."]
 
 def not_assessed_lines(queue):
@@ -229,7 +229,7 @@ def build(day=None):
         ("Held messages waiting for your decision", held_lines(), "No held message is waiting."),
         ("Renewal risk register: rows with no recent update", register_lines(day), "Every enrolled row has a recent update, or no account is enrolled."),
         ("Good news", good_news_lines(queue), "No good news in today's digest."),
-        ("Possible injected instructions (orders to an AI in your data; not followed; a word list may miss some)", injection_lines(day), "None found. " + injection.DETECTION_NOTE),
+        ("Possible injected instructions (orders to an AI in your data; not followed; phrase list may miss some)", injection_lines(day), "None found. " + injection.DETECTION_NOTE),
         ("What could not be checked", not_assessed_lines(queue), "Nothing was reported as not assessed."),
         ("Where everything is", where_lines(day), "Nothing has been produced yet."),
     ]
