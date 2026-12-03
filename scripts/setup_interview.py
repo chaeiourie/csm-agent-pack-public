@@ -2246,7 +2246,7 @@ def make_inbox():
 def write_personal(A):
     """Save the person's own settings (name, address, time zone, exports folder) to config/personal.local.json, which git ignores, so an upstream
     update of this pack merges without touching them. The scripts read it over config/company.json (common.personal). The address is for drafts
-    and the digest: it does NOT become the guard's trusted address, which only scripts/confirm_csm_email.py writes (config/csm_identity.json).
+    and the digest: it does NOT become the guard's trusted address, which only scripts/confirm_csm_email.py writes (config/csm_identity.local.json).
     Returns lines."""
     inbox = str((rj(ROOT / "config/adapters.json", {}) or {}).get("inbox") or "data/inbox")
     csm = {k: v for k, v in (("name", A.get("csm_name")), ("email", A.get("csm_email")), ("timezone", A.get("timezone"))) if isinstance(v, str) and v.strip()}
@@ -2707,9 +2707,8 @@ def guarded_report(A, base):
 def identity_steps(A):
     """For the CSM, in plain words: the safety guard still trusts the demo's address until they confirm their own, with the exact line to copy."""
     mine = str(A.get("csm_email") or "").strip()
-    p = ROOT / "config/csm_identity.json"
-    try: cur = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
-    except ValueError: cur = {}
+    from common import csm_identity
+    cur = csm_identity(ROOT)
     confirmed = str(cur.get("email") or "").strip()
     demo = str(cur.get("confirmed_by") or "").startswith("the demo")
     if mine and mine.lower() == confirmed.lower() and not demo: return []
@@ -2722,11 +2721,10 @@ def identity_steps(A):
             "  I cannot do this step for you: the guard accepts it only from you, at a terminal."]
 
 def identity_report(A):
-    """The safety guard trusts only the address the CSM confirmed with a one-time code (config/csm_identity.json); set-up cannot write it."""
+    """The safety guard trusts only the address the CSM confirmed with a one-time code (config/csm_identity.local.json, else the tracked config/csm_identity.json); set-up cannot write it."""
     mine = str(A.get("csm_email") or "").strip().lower()
-    p = ROOT / "config/csm_identity.json"
-    try: confirmed = str((json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}).get("email") or "").strip().lower()
-    except ValueError: confirmed = ""
+    from common import csm_identity
+    confirmed = str(csm_identity(ROOT).get("email") or "").strip().lower()
     if not mine or mine == confirmed: return []
     return ["\nOne step only you can take: confirm your address for the safety guard, once (no agent can do it for you; run it in your own terminal window: it shows a one-time code there, then you run it again with --code <code>):",
             "  python3 scripts/confirm_csm_email.py",

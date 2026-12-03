@@ -1,16 +1,16 @@
 {
  "_about": "Pinned by scripts/clone_manifest.py --write. scripts/clone_check.py (and --target <folder> from a trusted copy) compares a folder against it.",
  "files": {
-  ".claude/settings.json": "7e6699de724dc7488b9e414ae7e2148c90e5c94fb6b5a09596bb0a82cbf5b6c4",
+  ".claude/settings.json": "2aad318135a4cf021232d61995b350051fe4614826482d54b01e8535c0b9bc8f",
   "plugin/hooks.json": "186c9c5900b568e75002e951bd31179c1c6baab3f3913b76527805daa319855f",
-  ".claude/hooks/guard.py": "214bea095bda60612d7731660acc1130544ae1ca2df7316760dc96bd7f43bcd4",
-  ".claude/hooks/path_guard.py": "f8d50ac7d43d8c26f005bb6688769021ddaeca3f6fc39aec4f52ad6ea04b8ab2",
+  ".claude/hooks/guard.py": "f676e7ecf83182b6278d9b52362b1de5ccf7403090f56823e73f312f297c84ce",
+  ".claude/hooks/path_guard.py": "306a99c834b2e4246743b70c9ff67be241e8211260697f3379ae39373c66da3f",
   ".claude/hooks/audit_log.py": "ef2bf0111772d66e282d8a5645be27a7f1968867c068a2df51e0c29d6b61f494",
   ".claude/hooks/bash_check.py": "7ceae4e3e1319681579e071316555e3291af19051b7c7c8fbe2b5e1b98e40689",
   "scripts/cost_hook.py": "e4edc2c1908280009d70793ce7e1beaba223da709ef72cdc85801a87f24f4c75",
   "scripts/greet_hook.py": "c860b2862ab5cf554167838f623816a7972198edaada648d07a998abf2927319",
-  "plugin/guards/hooks/guard.py": "214bea095bda60612d7731660acc1130544ae1ca2df7316760dc96bd7f43bcd4",
-  "plugin/guards/hooks/path_guard.py": "f8d50ac7d43d8c26f005bb6688769021ddaeca3f6fc39aec4f52ad6ea04b8ab2",
+  "plugin/guards/hooks/guard.py": "f676e7ecf83182b6278d9b52362b1de5ccf7403090f56823e73f312f297c84ce",
+  "plugin/guards/hooks/path_guard.py": "306a99c834b2e4246743b70c9ff67be241e8211260697f3379ae39373c66da3f",
   "plugin/guards/hooks/bash_check.py": "7ceae4e3e1319681579e071316555e3291af19051b7c7c8fbe2b5e1b98e40689",
   "plugin/guards/hooks/cost_hook.py": "e4edc2c1908280009d70793ce7e1beaba223da709ef72cdc85801a87f24f4c75"
  },

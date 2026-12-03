@@ -30,6 +30,7 @@ python3 tests/test_verifier_timing.py     # WI-33: hold_timing, D6 durations and
 python3 tests/test_link_gaps.py            # draft link check: outside links, images and web addresses in any spelling
 python3 tests/test_guard_proof.py          # hook-health gate: the path guard stamps, the scribe of a real run needs a fresh stamp
 python3 tests/test_person_only.py          # WI-15: person-only steps need a one-time code; no pty wrapper, no reading the person folder; keygen, history, clone_check --target, kill switch
+python3 tests/test_identity_local.py        # WI-45: the guard's trusted address is per person (config/csm_identity.local.json, git-ignored)
 python3 tests/test_send_path.py           # WI-16: read patterns vetoed on write words, draft DNC, calendar update = invite, send-time compliance, pinned release key, scribe lock/pending/--done
 python3 tests/test_clone_check.py          # clone_check.py: a fresh clone or fork is read for hooks, permissions, connectors, dependencies, workflows
 python3 tests/test_guard_check.py       # guard_check.py: wiring, canned hook calls, live-probe verdict (no model session)

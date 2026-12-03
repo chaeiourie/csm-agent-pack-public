@@ -46,7 +46,8 @@ PROTECTED_FILES = ("CLAUDE.md", "CAVEATS.md", "run_tests.sh")      # run_tests.s
 # interpreter writes them anyway. This tuple is the built-in copy (the plugin carries no settings.json); denied_files() adds whatever the project's
 # settings.json denies, and tests/test_path_guard.py fails if a denied file is missing here, so the two cannot drift apart.
 STATE_FILES = ("state/send_allowlist.json", "state/graduated_classes.json", "state/release_tickets.json", "state/confirmed_recipients.json",
-               "config/send_policy.json", "config/csm_identity.json", "config/gatekeeper_public_key.pem")
+               "config/send_policy.json", "config/csm_identity.json", "config/csm_identity.local.json",
+               "config/gatekeeper_public_key.pem")
 # The run's own evidence and stop files. Agents never write these directly: scripts and hooks do (scripts/run_cost.py, cost_hook.py, audit_log.py,
 # the scribe's scripts), and a person creates or removes the kill switch. state/SEND_PAUSE is NOT here: the scribe may create it to stop sends.
 CONTROL_FILES = ("state/KILL_SWITCH", "state/guard_heartbeat.json", "state/writes.jsonl", "state/scribe_writes.jsonl", "state/scribe_state.json", "state/alerts_sent.json",

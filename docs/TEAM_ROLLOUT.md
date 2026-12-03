@@ -9,7 +9,7 @@ For an admin (or a team lead) who wants several CSMs on one company set-up. The 
 | `config/company.json`: products, competitors, ticket categories, thresholds | `config/personal.local.json`: name, address, time zone, exports folder |
 | `config/market.json`, `voice.md`, playbooks, brand | `config/run_profile.local.json`: their run profile and own spending cap |
 | `config/team_cap.json`: the team's spending cap | `state/` and `data/`: their runs, customers and answers |
-| `.claude/` commands, agents, skills | `config/csm_identity.json`: see "Left to do" below |
+| `.claude/` commands, agents, skills | `config/csm_identity.local.json`: the address the safety guard trusts as theirs (step 3) |
 
 Outputs read the CSM's name, address and time zone from the personal file first, so a shared `company.json` that still names the admin does not sign anyone else's drafts, decks or digest.
 
@@ -35,8 +35,11 @@ Outputs read the CSM's name, address and time zone from the personal file first,
 
 After set-up, use `/update` (see [INSTALL.md](INSTALL.md), "Update after set-up"). If the team's shared files are committed on a branch, pull that branch with a plain pull; `/update` is for copies where set-up was applied locally.
 
+## The address the safety guard trusts
+
+Each CSM confirms their own address at a terminal (step 3). It is saved in `config/csm_identity.local.json`, which git ignores, so it is never committed, never shared with the team and never overwritten by a pull. The tracked `config/csm_identity.json` holds only the demo's made-up address and counts only in a copy where nobody has confirmed one yet. A copy set up before this change keeps working; confirming again moves the address into the personal file.
+
 ## Left to do (not built yet)
 
-- **A per-user `config/csm_identity.json`.** It is a guarded file that holds the one address the safety guard trusts as the CSM's. It is tracked, so a copy cloned by CSM #2 trusts CSM #1's address until CSM #2 confirms their own at a terminal (step 3), which rewrites it in that copy. A real per-user file would need `config/csm_identity.json` added to `.gitignore` (and removed from the tracked files), with the hooks reading a missing file as "no trusted address". That change touches guarded files and needs the owner's decision.
 - **The weekly-brief schedule** (`.github/workflows/sentinel-weekly.yml`) is written from one CSM's time zone; a team shares one schedule.
 - **`setup_interview.py status` and `doctor.py`** can disagree about whether set-up is done in a copy cloned from a committed set-up; trust `doctor.py`.

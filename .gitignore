@@ -3,6 +3,8 @@ __pycache__/
 .mcp.json
 # The person's own settings (scripts/setup_interview.py apply writes it): never committed, never overwritten by a pack update
 config/personal.local.json
+# The address the safety guard trusts as this CSM's own (scripts/confirm_csm_email.py writes it): one per person, never committed (WI-45)
+config/csm_identity.local.json
 # The CSM's chosen run profile and spending cap (scripts/run_profile.py): their own, never committed
 config/run_profile.local.json
 # Claude Code's own personal files for this folder: your notes to Claude and your own permission choices. Yours alone, never committed.
