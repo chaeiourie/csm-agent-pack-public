@@ -368,8 +368,8 @@ def main():
         if isinstance(dc, dict) and dc.get("date") == now.isoformat():
             dc["checks"] = [c for c in dc.get("checks") or [] if c.get("kind") != "cta_contradicts_metrics"] + [{"kind": "cta_contradicts_metrics", "text": x["text"], "fix_in": "CS platform"} for x in mism]
             dcp.write_text(json.dumps(dc, indent=1) + "\n", encoding="utf-8")
+    print(f"metrics for {len(files)} accounts as of {now} -> {out}")   # first stdout line: callers read it
     for x in mism: print(f"data check: {x['text']}")
-    print(f"metrics for {len(files)} accounts as of {now} -> {out}")
     lines = renewal_check(out, {f.stem: recs[f].get("name") or f.stem for f in files})
     if len(lines) > 1: print("\n".join(lines))      # WI-04: listed on every run, never relabelled silently
 
