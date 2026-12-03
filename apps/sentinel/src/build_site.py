@@ -96,9 +96,9 @@ ICON_LINK = '<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%
 
 PRODUCT = "Stuey"
 
-STALE_JS = ("<script>(function(){var el=document.getElementById('stale');if(!el)return;var w=new Date(el.getAttribute('data-week')+'T00:00:00Z');"
-            "var days=Math.floor((Date.now()-w.getTime())/86400000);var m=['January','February','March','April','May','June','July','August','September','October','November','December'];"
-            "var d=w.getUTCDate()+' '+m[w.getUTCMonth()]+' '+w.getUTCFullYear();"
+STALE_JS = ("<script>(function(){var el=document.getElementById('stale');if(!el)return;var p=(el.getAttribute('data-week')||'').split('-');var w=new Date(+p[0],p[1]-1,+p[2]);"
+            "var t=new Date();var days=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-w)/86400000);var m=['January','February','March','April','May','June','July','August','September','October','November','December'];"
+            "var d=w.getDate()+' '+m[w.getMonth()]+' '+w.getFullYear();"
             "if(days>=7){var n=Math.floor(days/7);el.textContent='Out of date: this brief is for the week of '+d+', '+n+' week'+(n===1?'':'s')+' ago. Do not treat it as this week\\'s market.';el.hidden=false;}"
             "else if(days<-3){el.textContent='This brief is dated for the week of '+d+', which has not started yet. Check its date before you use it.';el.hidden=false;}})();</script>")
 

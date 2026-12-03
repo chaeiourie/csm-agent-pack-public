@@ -16,19 +16,28 @@ SAMPLE = PACK / "showcase/samples/board-page.html"
 SKIP = shutil.ignore_patterns(".git", "__pycache__", "state", "actions", "drafts", "decks", "outbox", "worktrees", "apps/sentinel/state")
 
 def build_current_board():
-    tmp = Path(tempfile.mkdtemp()) / "pack"
-    shutil.copytree(PACK, tmp, ignore=SKIP)
-    for step in (["scripts/start.py"], ["scripts/rank_actions.py"], ["scripts/health_status.py"], ["scripts/build_board.py"]):
-        r = subprocess.run([sys.executable, *step], cwd=tmp, capture_output=True, text=True)
-        if r.returncode != 0: sys.exit(f"{' '.join(step)} failed:\n{(r.stdout + r.stderr)[-600:]}")
-    return (tmp / "site/board.html").read_text(encoding="utf-8"), tmp
+    """(html of the board built now, the throwaway folder's parent). The caller removes that folder; it is also removed here when a step fails."""
+    root = Path(tempfile.mkdtemp())
+    try:
+        tmp = root / "pack"
+        shutil.copytree(PACK, tmp, ignore=SKIP)
+        for step in (["scripts/start.py"], ["scripts/rank_actions.py"], ["scripts/health_status.py"], ["scripts/build_board.py"]):
+            r = subprocess.run([sys.executable, *step], cwd=tmp, capture_output=True, text=True)
+            if r.returncode != 0: raise SystemExit(f"{' '.join(step)} failed:\n{(r.stdout + r.stderr)[-600:]}")
+        return (tmp / "site/board.html").read_text(encoding="utf-8"), root
+    except BaseException:
+        shutil.rmtree(root, ignore_errors=True); raise
 
 def h2s(html):
+    html = re.sub(r"<script\b.*?</script>", "", html, flags=re.S | re.I)      # a heading inside a JS template is not a section of the page
     return [re.sub(r"\d+", "N", re.sub(r"<[^>]+>", "", x).strip()) for x in re.findall(r"<h2[^>]*>(.*?)</h2>", html, re.S)]
 
 if __name__ == "__main__":
-    current, tmp = build_current_board()
-    missing = [h for h in h2s(current) if h not in h2s(SAMPLE.read_text(encoding="utf-8"))]
-    if "--check" in sys.argv:
-        print("sample board lacks: " + "; ".join(missing) if missing else "sample board has every section of the current board"); shutil.rmtree(tmp.parent, ignore_errors=True); sys.exit(1 if missing else 0)
-    SAMPLE.write_text(current, encoding="utf-8"); print(f"refreshed {SAMPLE.relative_to(PACK)} ({len(h2s(current))} sections)"); shutil.rmtree(tmp.parent, ignore_errors=True)
+    current, root = build_current_board()
+    try:
+        missing = [h for h in h2s(current) if h not in h2s(SAMPLE.read_text(encoding="utf-8"))]
+        if "--check" in sys.argv:
+            print("sample board lacks: " + "; ".join(missing) if missing else "sample board has every section of the current board"); sys.exit(1 if missing else 0)
+        SAMPLE.write_text(current, encoding="utf-8"); print(f"refreshed {SAMPLE.relative_to(PACK)} ({len(h2s(current))} sections)")
+    finally:
+        shutil.rmtree(root, ignore_errors=True)

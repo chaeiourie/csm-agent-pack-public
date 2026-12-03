@@ -58,6 +58,10 @@ for f in sorted((ROOT / "site/brief").rglob("*.html")):
     for m in re.finditer(r'<div class="scroll"[^>]*>', h):
         check(f"{f.name}: the brief's table wrapper is keyboard-scrollable", 'tabindex="0"' in m[0] and 'role="region"' in m[0] and "aria-label=" in m[0])
 
+sys.path.insert(0, str(ROOT / "showcase")); import refresh_board_sample as rbs
+check("the section check ignores a heading inside a script template", rbs.h2s('<h2>Real</h2><script>x = `<h2>${esc(a.name)}</h2>`</script>') == ["Real"])
+check("the brief's stale check compares calendar dates in the viewer's time zone, not UTC midnight",
+      "getFullYear(),t.getMonth(),t.getDate()" in (ROOT / "site/brief/2026/11/week-of-16-november.html").read_text(encoding="utf-8") and "T00:00:00Z" not in (ROOT / "site/brief/2026/11/week-of-16-november.html").read_text(encoding="utf-8"))
 r = subprocess.run([sys.executable, str(ROOT / "showcase/refresh_board_sample.py"), "--check"], capture_output=True, text=True)
 check("the sample 'board after a full run' has every section the current board has (refresh: python3 showcase/refresh_board_sample.py)", r.returncode == 0, (r.stdout + r.stderr)[-300:])
 print(f"\n{'FAILED: ' + str(fails) if fails else 'ALL PASSED'}"); sys.exit(1 if fails else 0)
