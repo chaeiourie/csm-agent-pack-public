@@ -33,6 +33,13 @@ If state/KILL_SWITCH exists, stop and say so.
    It prints every fact you may state, numbered (F1, F2 ...), with dates
    already written out, and marks facts that are NOT customer-safe. This is
    your only source of figures, dates, names and links. You never calculate.
+   Its last facts are the ones a CSM decides with (all internal): the renewal
+   clock (auto-renew, notice deadline), the renewal opportunity stage, open
+   ticket age and reply, recent closed tickets (read them before a nudge on
+   the same topic), timeline notes, the source system's own health score, CRM
+   competitors, and the customer's decision criterion and timing from a call.
+   Use them in the prep sheet and the note to the AE. Copy every
+   `signal_caveat` fact ("Carry into csm_must_check") into csm_must_check.
 2. data/accounts/<id>.json: who they are, what they own, contacts, success
    plan, csm_notes. csm_notes outranks everything else.
    Entries the CSM logged (/log, contact add, handover) are in csm_notes as "CSM, <date>: ..." and listed in csm_reported; the fact sheet carries each as

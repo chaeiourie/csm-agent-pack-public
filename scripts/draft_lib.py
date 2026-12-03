@@ -405,8 +405,10 @@ def fact_sheet(aid, day=None):
     for r in reported: note = note.replace(f"{r.get('source')}: {r['text']}", "", 1)      # the record's own entries, removed whole (a note may itself contain " | ")
     if reported: note = re.sub(r"(?:\s*\|\s*){2,}", " | ", note).strip(" |")
     if note and not any(note in c for c in seen_notes):
-        add(f"CSM's note, {fmt_date(now)} (record csm-notes): {note}", "csm_note", safe=False, why="the CSM's own report about the customer: cite it as 'reported in the CSM's note'; never attribute it to the customer",
-            kind="csm_note", record_id="csm-notes", date=now.isoformat(), note_text=note)
+        # the standing notes field has no date of its own: date it by the timeline entries it repeats, never by the run date
+        nd = sorted(str(t.get("date")) for t in a.get("timeline") or [] if t.get("date") and t.get("notes") and str(t["notes"]).strip() and str(t["notes"]).strip() in note)
+        add(f"CSM's note, {('from the timeline entry of ' + fmt_date(nd[-1])) if nd else 'undated (the notes field has no date of its own)'} (record csm-notes): {note}", "csm_note", safe=False, why="the CSM's own report about the customer: cite it as 'reported in the CSM's note'; never attribute it to the customer",
+            kind="csm_note", record_id="csm-notes", date=nd[-1] if nd else None, note_text=note)
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts", {}).get(aid)
     if risk: add(f"Risk score {risk['score']}, band {risk['band']}", f"state/risk/{day}.json", safe=False, why="internal score: never shown or hinted to a customer", kind="internal")
     try:
@@ -446,7 +448,8 @@ def fact_sheet(aid, day=None):
                 add(f"[{s['trigger_id']}, {s['severity']}, {p.stem}] {s['summary']}", f"signal:{s['signal_id']}", safe=not internal and not call,
                     why="a risk signal is internal: act on it, never tell the customer we noticed" if internal else ("learned on a call: you may act on it, but never quote it or say how we know" if call else ""),
                     from_call=call, kind="signal", trigger_id=s["trigger_id"], play=s.get("recommended_play"), evidence=s["evidence"][:4],
-                    severity=s["severity"], status=s["status"], scores=s.get("scores"), context_class=s.get("context_class"))
+                    severity=s["severity"], status=s["status"], scores=s.get("scores"), context_class=s.get("context_class"),
+                    uncertainty=s.get("uncertainty") or "", csm_must_check=s.get("csm_must_check") or [])
                 tk = {t["id"]: t for t in a.get("tickets") or []}
                 for e in s["evidence"]:      # an open P1 or P2 ticket a signal cites: when it was opened and what it is about, once per ticket
                     t = tk.get(str(e.get("record_id"))) if e.get("source") == "tickets" else None
@@ -603,6 +606,7 @@ def fact_sheet(aid, day=None):
     names = {"csm_name": _csm or None, "customer_name": _cust or None}
     add("Names for a deck footer: CSM " + (_csm or "not available (no CSM name on file: run /setup, csm_name)") + "; customer company " + (_cust or "not available"),
         "config/company.json csm.name (or config/personal.local.json) and data/accounts/%s.json name" % aid, kind="deck_names", **names)
+    import decision_facts; decision_facts.add_decision_facts(aid, a, m, day, add, facts)      # WI-32, after every other fact so no earlier id moves: renewal clock, tickets, calls, caveats
     return {"account_id": aid, "account_name": a["name"], "segment": a["segment"], "date": day, "web_profile": a.get("web_profile"), "deck_names": names, "facts": facts, "battle_cards": cards}
 
 # ------------------------------------------------------------------ checks
