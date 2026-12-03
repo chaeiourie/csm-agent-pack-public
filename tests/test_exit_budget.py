@@ -180,13 +180,13 @@ with tempfile.TemporaryDirectory() as t:
 
 # --- the lite profile says what it stops catching -----------------------------------------------------------------------------------------------
 r = subprocess.run([sys.executable, "scripts/scan_plan.py", "--profile", "lite"], cwd=ROOT, capture_output=True, text=True)
-check("the lite scan plan says plainly what lite stops catching", "stops catching" in r.stdout and "no keyword list holds" in r.stdout, r.stdout[-300:])
+check("the lite scan plan says plainly what lite stops catching", "stops catching" in " ".join(r.stdout.split()) and "no keyword list holds" in " ".join(r.stdout.split()), r.stdout[-300:])
 
 # --- the prompts and CLAUDE.md carry the rule ---------------------------------------------------------------------------------------------------
 read = lambda p: (ROOT / p).read_text(encoding="utf-8")
 claude = read("CLAUDE.md")
 check("CLAUDE.md Always 6 is scoped: ambiguous wording only, never explicit exit/notice/export/budget, never X-INJECTION doubt, a generic example (no demo customer)",
-      "genuinely ambiguous" in claude and "never applies to an explicit" in claude and "X-INJECTION" in claude.split("6. When")[1].split("7.")[0] and "Sandalwood" not in claude and "termination notice period" in claude.split("6. When")[1].split("7.")[0])
+      "genuinely ambiguous" in claude and "Never for an explicit" in claude and "X-INJECTION" in claude.split("6. When")[1].split("7.")[0] and "Sandalwood" not in claude and "notice-period" in claude.split("6. When")[1].split("7.")[0])
 for p in (".claude/agents/risk-sentinel.md", ".claude/agents/account-reviewer.md", ".claude/agents/transcript-reader.md", ".claude/skills/risk-triggers/SKILL.md"):
     t = read(p); check(f"{p} mirrors the rule", "notice-period" in t and "X-INJECTION" in t, p)
 

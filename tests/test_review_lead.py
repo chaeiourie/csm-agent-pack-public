@@ -49,6 +49,7 @@ import account_review as AR
 def pick(want):
     """A planned account whose open actions include every trigger in `want`."""
     return next((aid for aid in plan if all(t in open_by.get(aid, {}) for t in want)), None)
+
 A = _A if _A in plan and all(t in open_by.get(_A, {}) for t in ("A-04", "A-11")) else None; B = _B if _B in plan and all(t in open_by.get(_B, {}) for t in ("R-01", "R-02", "A-11")) else None
 check("the demo has a planned account with a high and a low service action and one with two internal risk actions and a service action", A and B, f"{A} {B}")
 id_ = lambda aid, t: open_by[aid][t]["action_id"]
