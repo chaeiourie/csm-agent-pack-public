@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/review_outcomes.py
 Reads state/review_ledger.jsonl (one line per gatekeeper decision; the CSM's decision is recorded
-on it by scripts/record_decision.py or /feedback). Prints, and writes to state/graduation_proposals.json:
+on it by scripts/record_decision.py or /tell). Prints, and writes to state/graduation_proposals.json:
   - per class: held, sent unchanged, sent after edits, discarded, still waiting
   - a graduation proposal for a class whose last N held messages were all sent unchanged
     (N = unedited_approvals_to_graduate in config/permissions.json, default 20)

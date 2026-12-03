@@ -214,6 +214,7 @@ python3 tests/test_team_rollout.py      # WI-45: one company set-up for several 
 python3 tests/test_doc_links.py       # WI-51: no broken relative link in README, CAVEATS, docs or the skills
 python3 tests/test_docs_readable.py   # WI-51: README order and command table, one first-week guide, admin box, one sending statement, glossary, apply regenerates the set-up guide
 python3 tests/test_no_conflict_markers.py   # no leftover <<<<<<< / >>>>>>> in any tracked file
+python3 tests/test_help_flags.py       # WI-49: --help and -h print usage, exit 0 and write nothing, in every script with a __main__
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py

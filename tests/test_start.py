@@ -34,7 +34,7 @@ check("it says what could not be assessed, grouped in plain words from the capab
       "Not assessed with this data" in out and "selfcheck.py" in _sec and _said == _n, (_said, _n, _sec[:600]))
 check("the summary prints no trigger codes, no internal field names and no 'trigger not built yet' lines (C4-08)",
       not __import__("re").search(r"\b[ARE]-\d\d\b|telemetry\.|gs_cta\.|trigger not built yet", _sec), _sec[:600])
-for n, words in enumerate([("adoption-monitor",), ("risk-sentinel", "compute_risk.py score"), ("expansion-scout",), ("rank_actions.py",), ("health_status.py",), ("five accounts", "/feedback")], 1):
+for n, words in enumerate([("adoption-monitor",), ("risk-sentinel", "compute_risk.py score"), ("expansion-scout",), ("rank_actions.py",), ("health_status.py",), ("five accounts", "/tell")], 1):
     check(f"it prints next step {n}: {words[0]}", any(l.strip().startswith(f"{n}.") and all(w in l for w in words) for l in out.splitlines()), out[-600:])
 check("it changes no code or config on the fictional data", tracked() == before)
 

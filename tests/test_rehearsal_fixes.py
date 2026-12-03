@@ -62,7 +62,7 @@ notes = ingest.Notes(); rows = [{"account_id": "Juniper Mobility S.A."}, {"accou
 ingest.clean_export("telemetry", rows, date(2026, 11, 14), {"ACC1": "ACC1"}, notes, {}, names={"juniper mobility": "ACC1"})
 check("names: a usage row naming the account with a legal suffix joins it, and says so", rows[0]["account_id"] == "ACC1" and any("legal suffix" in n for n in notes), list(notes))
 src = (ROOT / "scripts/ingest.py").read_text(encoding="utf-8")
-check("names: the /feedback sentence ingest suggests is the one feedback_text accepts", "/feedback {k} and {v} are the same customer, keep {v}" in src)
+check("names: the /tell sentence ingest suggests is the one feedback_text accepts", "/tell {k} and {v} are the same customer, keep {v}" in src)
 
 # ---- usage that stopped, or never matched
 import compute_metrics

@@ -288,8 +288,8 @@ def explain(q, day=None):
     out += [f"  - {say_move(m, lab, cfg, tn, have_risk, have_exp, f.get('customer_evidence'), len(other))}" for m in ms] or ["  - no single change on record would move it"]
     out += not_counted(aid, v, other, cfg)
     out += ["If you see it differently, say so in your own words, for example:",
-            f"  /feedback {v['account_name']} is <{'|'.join(lab[k] for k in H.ORDER if k != 'not_assessed')}> because <your reason>",
-            f"  or agree: /feedback {v['account_name']} agree"]
+            f"  /tell {v['account_name']} is <{'|'.join(lab[k] for k in H.ORDER if k != 'not_assessed')}> because <your reason>",
+            f"  or agree: /tell {v['account_name']} agree"]
     out += trajectory(aid, day)
     rv = load_json(f"state/account_review/{day}/{aid}.json")      # the account-reviewer's read of the whole account: shown beside the computed status, never changing it
     if rv:

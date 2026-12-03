@@ -7,20 +7,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _help_before_anything():
     """A script run directly with -h/--help prints its own docstring and exits 0 before it reads, writes or moves anything. Runs when common is
-    imported, which every writing script does first. A script that handles --help itself (argparse, its own text) is left to do so."""
+    imported, which every writing script does first. A script that uses argparse is left to print its own help."""
     if not ({"-h", "--help"} & set(sys.argv[1:])): return
     m = sys.modules.get("__main__"); f = getattr(m, "__file__", None)
     try:
         if not f or Path(f).resolve().parent != Path(__file__).resolve().parent: return
         src = Path(f).read_text(encoding="utf-8")
     except OSError: return
-    if "argparse" in src or re.search(r"""["']--help["']|["']-h["']""", src): return
+    if "argparse" in src: return
     print((getattr(m, "__doc__", None) or f"{Path(f).name}: no usage text.").strip()); sys.exit(0)
 _help_before_anything()
 
 def load_json(rel, default=None):
     p = ROOT / rel
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
+
+def load_json_or_stop(rel, default=None):
+    """load_json for a script that must not crash: a missing file gives the default, a file that is not valid JSON STOPs with its name."""
+    p = ROOT / rel
+    return read_json_or_stop(p) if p.is_file() else default
 
 def _shown(path):
     p = Path(path) if Path(path).is_absolute() else ROOT / path

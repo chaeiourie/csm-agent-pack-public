@@ -64,9 +64,9 @@ Every script and its arguments are in the skill `.claude/skills/command-referenc
 or how to call it, and never guess a script name or its arguments.
 When the CSM asks what a code means (R-06, Q-07, W-02, a K or P check), read the skill `glossary`; when a run stops or holds something (STOP, FLOOD,
 a missing country), read `troubleshooting`; when they ask where to start, read `first-week`.
-Start here: /setup /scan /prep /review /feedback (plus /today, /why, /start and /profile). They route to:
+Start here: /setup /scan /prep /review /tell (plus /today, /why, /start and /profile). They route to:
 Slash commands: /today /daily-scan /weekly-plan /account-prep /qbr-prep /renewal-review
-/onboard-account /maintain /learn-from-reviews /graduate /accept-lesson /feedback
+/onboard-account /maintain /learn-from-reviews /graduate /accept-lesson /tell
 /tune-status /connect /profile /pause /resume (set up on any toolset)
 "I'm on leave", "stop everything", "hold the scans" means /pause; before any scan show its cost and wait for a yes.
 

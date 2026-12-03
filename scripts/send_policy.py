@@ -120,6 +120,7 @@ def decide(recipient, entry, now_utc, sends, policy, root=ROOT):
     return True, "ok"
 
 if __name__ == "__main__":
+    if {"-h", "--help"} & set(sys.argv[1:]): print((__doc__ or "").strip()); sys.exit(0)      # usage, before anything is read or written
     if sys.argv[1:] != ["plan"]: sys.exit("usage: send_policy.py plan")
     pol = load_policy(); now = datetime.now(timezone.utc)
     accounts = []

@@ -435,7 +435,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
             for m in s.get("must_fix", [])[:3]: L.append(f"    verifier: {m[:300]}")
     if not drafts: L.append("- none" if not internal else "- no email to a customer; the internal notes above are ready for you")
     L += ["", f"*Held messages* ({plain.plural(len(held_msgs), 'message')}; the same list as /today and the board)"]
-    L += [f"- {HELD.name(e)}: {e['badge']}." + (f" When you have dealt with it: /feedback {e['ticket']} sent edited (or sent unchanged, or discarded)." if e.get("ticket") else "") for e in held_msgs] or ["- none"]
+    L += [f"- {HELD.name(e)}: {e['badge']}." + (f" When you have dealt with it: /tell {e['ticket']} sent edited (or sent unchanged, or discarded)." if e.get("ticket") else "") for e in held_msgs] or ["- none"]
     if held_msgs: L.append("- What to fix in each, and who fixes it: the board's Held messages, or /today.")
     shown = {(a["account_id"], a["play"]) for a in top}
     rest = [n for n in internal if (n["account_id"], n["play"]) not in shown]

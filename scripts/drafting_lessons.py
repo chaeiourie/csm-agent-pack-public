@@ -13,7 +13,7 @@ accepted lesson.
 Sources, all read defensively (a missing file or field is skipped and said so):
   - config/send_review_lessons.md: the lessons the CSM accepted (/accept-lesson), by message class;
   - state/review_ledger.jsonl: held messages she recorded as sent_edited (record_decision.py): counted, her note is not copied;
-  - actions/history.jsonl: actions she recorded as sent_edited (the decision record; /feedback): counted, her note is not copied;
+  - actions/history.jsonl: actions she recorded as sent_edited (the decision record; /tell): counted, her note is not copied;
   - state/edit_capture/edits.jsonl: drafts edit capture saw edited (counts only: the changed passages are never copied here).
 In an accepted lesson, customer names and contact names are replaced with "[a customer]" and "[a contact]" so no account's words reach another account's draft
 (CLAUDE.md Never 6). A sentence that reads like an instruction to an AI is left out and counted. A lesson is a style preference: it never

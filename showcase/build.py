@@ -454,7 +454,7 @@ def improvements_page():
 <div class="grid g3">
 <div class="card"><span class="who script">Code</span><h3>Counts, scores, gates</h3><p>Every number, date, score, status and ranking, and every rule about sending. Reproducible and testable, so a model is never the only thing between a customer and a mistake.</p></div>
 <div class="card"><span class="who agent">Agents</span><h3>Read, weigh, write</h3><p>Fifteen agents with narrow jobs read what a script cannot judge, such as what a customer meant, whether a note explains a drop, or what would help most, and they write drafts and summaries that cite their evidence.</p></div>
-<div class="card"><span class="who you">You</span><h3>Decide and send</h3><p>You read the ranked list, edit the drafts and send your own emails. <code>/feedback</code> and <code>/why</code> let you disagree in your own words, and the system uses that to tune.</p></div>
+<div class="card"><span class="who you">You</span><h3>Decide and send</h3><p>You read the ranked list, edit the drafts and send your own emails. <code>/tell</code> and <code>/why</code> let you disagree in your own words, and the system uses that to tune.</p></div>
 </div>
 <div class="grid g4" style="margin-top:16px">
 <div class="card"><h3>Focus</h3><p>A short ranked list, with the reason and the record behind each item, instead of every ticket, call and usage line.</p></div>
@@ -725,7 +725,7 @@ def how_page():
 <li><span class="who agent">Drafter</span><h3>Drafts</h3><p>One account per call. It decides what would help that customer most: an email, a short deck, an internal note, or a prep sheet. White-glove accounts get bespoke work.</p></li>
 <li><span class="who agent">Two checkers</span><h3>Verify</h3><p>The evidence-verifier runs mechanical checks, then judges every claim against a fact sheet. The send-gatekeeper then reviews rendering, privacy, compliance and the batch.</p></li>
 <li><span class="who script">Script</span><h3>Digest and board</h3><p>The scribe parks outward writes and writes the digest; the board page shows every account. Everything is marked [AI].</p></li>
-<li><span class="who you">You</span><h3>Read, edit, send</h3><p>Open the digest, read the drafts, then edit, send or drop each one yourself. <code>/feedback</code> tells it where it was wrong.</p></li>
+<li><span class="who you">You</span><h3>Read, edit, send</h3><p>Open the digest, read the drafts, then edit, send or drop each one yourself. <code>/tell</code> tells it where it was wrong.</p></li>
 </ol>
 </div></section>
 
@@ -763,7 +763,7 @@ def how_page():
 <tr><td><code>/scan</code></td><td>The daily scan, the weekly plan, or the monthly renewal review</td></tr>
 <tr><td><code>/prep</code></td><td>One account: prep sheet, business review outline, renewal view or onboarding</td></tr>
 <tr><td><code>/review</code></td><td>Held messages, and what the system learns from them</td></tr>
-<tr><td><code>/feedback</code></td><td>What you did, or what you would call an account, in your own words</td></tr>
+<tr><td><code>/tell</code></td><td>What you did, or what you would call an account, in your own words</td></tr>
 <tr><td><code>/why "&lt;account&gt;"</code></td><td>Why an account has its status, in plain words</td></tr>
 </tbody></table></div>
 </div></section>
@@ -1544,7 +1544,7 @@ def rough_notes(ex):
             jm = re.search(r"joined (\d+) telemetry row", t)
             drop = f" That is {inbox_rows - int(jm.group(1))} of {inbox_rows} usage rows, not read at all, until someone says they are the same customer." if jm else ""
             out.append(("Name variants the pack could not safely match",
-                f"The usage and ticket exports know customers by name. Most variants join (it strips legal suffixes: &ldquo;Acme Corporation, Inc.&rdquo; to &ldquo;Acme Corp&rdquo;), and the digest lists every join so a wrong one can be undone. These did not: {E(nm[0])}.{drop} The pack suggests the fix, a one-line <code>/feedback</code>, but until it is given those accounts are read on less data than they have."))
+                f"The usage and ticket exports know customers by name. Most variants join (it strips legal suffixes: &ldquo;Acme Corporation, Inc.&rdquo; to &ldquo;Acme Corp&rdquo;), and the digest lists every join so a wrong one can be undone. These did not: {E(nm[0])}.{drop} The pack suggests the fix, a one-line <code>/tell</code>, but until it is given those accounts are read on less data than they have."))
         if "Go-live fell" in log.get("why over allowance", "") + log.get("why", "") or "a live count" in t:
             out.append(("Seat wording on a usage-priced company",
                 "Some wording still comes from the seat model. A stopped feed is filed under a check named &ldquo;Go-live fell 10 points in 30 days&rdquo;, and the &ldquo;Not assessed&rdquo; lines suggest adding &ldquo;a live count&rdquo; or &ldquo;a licensed count&rdquo;, which this company does not have. The findings are right; the labels are not yet this company&rsquo;s words."))

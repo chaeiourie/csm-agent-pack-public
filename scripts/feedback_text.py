@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/feedback_text.py "<what the CSM wrote>" [--about <account, action id, ticket or digest number>] [--digest YYYY-MM-DD] [--dry | --propose]
        python3 scripts/feedback_text.py --file <path> [--dry | --propose]      one piece of feedback per line (for example from the board)
-       --propose   what /feedback always runs first: prints "I will record: ..." with a number and writes nothing to the records;
+       --propose   what /tell always runs first: prints "I will record: ..." with a number and writes nothing to the records;
                    --confirm <n> records it once the CSM says yes, --cancel <n> drops it
 
 What it understands, and where it goes:
@@ -40,7 +40,7 @@ Every line it reads is kept in reviews/feedback_text.jsonl with what was made of
 """
 import json, re, subprocess, sys
 from datetime import datetime, timezone
-from common import ROOT, today, load_json, read_jsonl, company, flag, run_stamp
+from common import ROOT, company, flag, load_json, load_json_or_stop, read_json_or_stop, read_jsonl, run_stamp, today
 from common import plural as count_noun
 import health_status as H, why, injection, daily_loop, plain, argcheck
 
@@ -148,7 +148,7 @@ def duplicate_call(text, targets, rest):
 
 def write_duplicate_call(kind, pair):
     """Writes config accounts.same_as / accounts.keep_separate (config/company.json). The accounts are merged, or the report silenced, at the next ingest."""
-    f = ROOT / "config/company.json"; cfg = json.loads(f.read_text(encoding="utf-8")); acc = cfg.setdefault("accounts", {})
+    f = ROOT / "config/company.json"; cfg = read_json_or_stop(f); acc = cfg.setdefault("accounts", {})
     if kind == "same_as": acc.setdefault("same_as", {})[pair[0]] = pair[1]
     else:
         lst = acc.setdefault("keep_separate", [])
@@ -322,12 +322,12 @@ def split_list(text):
     return [f"#{n} {w}" for n, w in items]
 
 def context():
-    day = today().isoformat(); h = load_json(f"state/health/{day}.json") or {}
-    recs = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
+    day = today().isoformat(); h = load_json_or_stop(f"state/health/{day}.json") or {}
+    recs = {p.stem: read_json_or_stop(p) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
     # every account the last ingest read (a new one, or one renamed, before health_status has run on it), with today's status names over them
     accts = {**{k: r["name"] for k, r in recs.items()}, **{k: v["account_name"] for k, v in (h.get("accounts") or {}).items() if k in recs or not recs}}
     ALIASES.clear(); ALIASES.update({k: r["also_named"] for k, r in recs.items() if r.get("also_named")})
-    q = load_json("actions/queue.json") or {}
+    q = load_json_or_stop("actions/queue.json") or {}
     DIGEST_DAY["today"] = day
     return accts, (q.get("actions") or []) if q.get("date") == day else [], read_jsonl("state/review_ledger.jsonl"), {v: k for k, v in H.labels(company()).items()}
 
@@ -379,7 +379,7 @@ def _handle(text, about, dry, ctx, propose=None):
             write_duplicate_call(p["kind"], p["pair"]); p["recorded"] = True
             print(f"Recorded: {p['target']}: {word}. It takes effect at the next ingest: python3 scripts/ingest.py")
     elif p["result"] == "seen": print(f"nothing to record: {p['need']}")
-    else: print(f"NOT RECORDED: {p['need']}\nIf you meant something the fixed words do not cover, ask the assistant to read your sentence: it proposes a record and you confirm it (/feedback)."); ok = False
+    else: print(f"NOT RECORDED: {p['need']}\nIf you meant something the fixed words do not cover, ask the assistant to read your sentence: it proposes a record and you confirm it (/tell)."); ok = False
     if not dry and propose is None:
         LOG.parent.mkdir(exist_ok=True)
         with LOG.open("a", encoding="utf-8") as f: f.write(json.dumps({**run_stamp(), **{k: v for k, v in p.items() if k != "command"}}) + "\n")
@@ -406,8 +406,8 @@ def interpret(text, js, ctx):
     if fl: print("NOT RECORDED: that line reads like an instruction to the system (" + "; ".join(fl[:3]) + "). Ask the CSM to say it again in plain words."); return False
     try: j = json.loads(js)
     except ValueError: print("NOT RECORDED: --json must be a JSON object."); return False
-    kind, dec, target = (j or {}).get("kind"), (j or {}).get("decision"), str((j or {}).get("target") or "")
     if not isinstance(j, dict): print("NOT RECORDED: --json must be a JSON object."); return False
+    kind, dec, target = j.get("kind"), j.get("decision"), str(j.get("target") or "")
     if not str(text).strip(): print("NOT RECORDED: the CSM's sentence is empty."); return False
     if kind not in ("status", "action", "message"): print("NOT RECORDED: kind must be status, action or message."); return False
     if dec not in [d for d, _ in VOCAB[kind]]: print(f"NOT RECORDED: for a {kind} the decision is one of: " + ", ".join(d for d, _ in VOCAB[kind]) + "."); return False
@@ -430,7 +430,7 @@ def finish(n, confirm):
     if not str(n or "").isdigit(): print("NOT RECORDED: give the number of the proposal, for example --confirm 3."); return False
     f = PENDING / f"{n}.json"
     if not f.is_file(): print(f"NOT RECORDED: there is no pending proposal {n}."); return False
-    p = json.loads(f.read_text(encoding="utf-8")); ok = True
+    p = read_json_or_stop(f, "cancel it and ask Claude to propose it again"); ok = True
     if confirm:
         for cmd in p.get("commands") or [p["command"]]:
             if cmd[0].endswith("status_feedback.py") and "--confirm" not in cmd: cmd = cmd + ["--confirm"]      # the CSM said yes
@@ -458,7 +458,8 @@ def main():
     if not args and not path: sys.exit(__doc__)
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was recorded.")
     if path and not (ROOT / path).is_file() and not __import__("os").path.isfile(path): sys.exit(f"NOT RECORDED: no file {path[:80]!r}.")
-    lines = [l for l in open(path, encoding="utf-8").read().splitlines() if l.strip()] if path else [" ".join(args)]
+    try: lines = [l for l in open(path, encoding="utf-8").read().splitlines() if l.strip()] if path else [" ".join(args)]
+    except (OSError, UnicodeDecodeError): sys.exit(f"NOT RECORDED: {path[:80]!r} cannot be read as a text file. Save it as plain text, one piece of feedback per line, and try again.")
     if not path and REGISTER.search(lines[0]) and not flags(lines[0]) and not STATUS_CALL.search(lines[0]):      # a save plan, recovery plan or escalation goes to the renewal risk register; a status call that mentions one stays a status call
         r = subprocess.run([sys.executable, str(ROOT / "scripts/risk_register.py"), "say", lines[0]] + (["--dry"] if "--dry" in sys.argv else []), capture_output=True, text=True)
         print((r.stdout + r.stderr).strip()); sys.exit(r.returncode)

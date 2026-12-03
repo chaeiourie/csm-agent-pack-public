@@ -290,7 +290,7 @@ def only_html(o):
     else: gl = "".join(f'<p><b>{e(x["gate"])}</b> ({len(x["accounts"])})</p><ul>' + "".join(f'<li data-gate-account="{e(a["account_id"])}"><b>{e(a["account_name"])}</b>: {e(a["renewal_text"])}; {e(a["action"])}</li>' for a in x["accounts"]) + "</ul>" for x in g)
     q = o["queued"]
     if q is None: ql = "not available: no ranked action list for today"
-    else: ql = (f'{count_noun(q["scale_open"], "scale action")} open and {q["scale_queued"]} queued' + (f', {q["behind_budget"]} of them waiting only for the weekly budget of {q["budget"]} scale actions (a rolling 7 days, not a Monday reset; a slot frees when you mark an open scale action done with /feedback)' if q["behind_budget"] else "")
+    else: ql = (f'{count_noun(q["scale_open"], "scale action")} open and {q["scale_queued"]} queued' + (f', {q["behind_budget"]} of them waiting only for the weekly budget of {q["budget"]} scale actions (a rolling 7 days, not a Monday reset; a slot frees when you mark an open scale action done with /tell)' if q["behind_budget"] else "")
                 + f'. White-glove actions queued: {q["white_glove_queued"]}.')
     same = (f'<p class="muted">The order further down is the same ranked list as today\'s daily digest ({e(o["daily_digest"])}); this section is what the weekly adds.</p>' if o.get("daily_digest") else "")
     plan = f'<p class="muted">Every open action by play: {e(o["plan_file"])}.</p>' if o.get("plan_file") else ""
