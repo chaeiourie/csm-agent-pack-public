@@ -171,7 +171,7 @@ def cmd_forget(args):
         sys.exit(f"REFUSED: {acc} is not an account id in data/accounts or in the history store, so nothing was deleted. Use the full account id exactly as it appears in your exports.")
     r = hs.forget(account=acc, contact=con)
     if not r["accounts_removed"] and not r["event_rows_removed"]:
-        print(f"{acc or con} is not in the history store: nothing removed from the store")
+        print(f"{acc or con} is not in the store: nothing removed")
     else:
         print(f"Removed {r['accounts_removed']} account file(s) and {r['event_rows_removed']} event row(s) from the store. The manifest keeps the account id and the date only.")
     if con: print("Note: the contact is also held in the account records and exports of the CSM's own tools; this command removes only the history store's rows.")
