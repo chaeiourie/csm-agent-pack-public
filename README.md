@@ -157,7 +157,7 @@ A missing field is a finding. Whatever cannot be assessed is listed in `state/ca
 
 - `/feedback` tells the system where it was wrong. It records nothing when it cannot tell which account you mean.
 - `/why "<account>"` shows the reasons, the evidence, what was set aside and what would change the status.
-- `/tune-status` proposes better status lines from your own calls. Only a person at a terminal applies a proposal.
+- `/tune-status` proposes better status lines from your own calls. Only a person applies a proposal, with a one-time code only they can read.
 - Ask Claude in the same folder: it can explain any line in these pages.
 
 ## Limits

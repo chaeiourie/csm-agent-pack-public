@@ -11,7 +11,7 @@ orchestrator (planning). Rules live in config/send_policy.json.
 
 CLI: python3 scripts/send_policy.py plan     today's cap, tiers, which countries are open now
 """
-import hashlib, json, sys
+import hashlib, json, re, sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -75,6 +75,29 @@ def local_ok(country, now_utc, policy):
     if not any(s <= hm <= e for s, e in policy["local_send_windows"]):
         return False, f"outside send windows in {country} (local time {hm})"
     return True, "ok"
+
+PENDING_WORDS = re.compile(r"(?i)pending|not reviewed|not yet|to be|tbd|tbc|todo|draft|waiting|unsigned|name and role|yyyy|placeholder|example|withdrawn|revoked")
+
+def compliance_signed(comp):
+    """(True, '') when config/compliance.json carries a real legal sign-off: an object with who signed ('by') and a real date ('date'), and no
+    word that says it is not done ('pending - not reviewed yet', the blank template, 'withdrawn'). Anything else is (False, why). WI-16: a
+    string 'pending - not reviewed yet' counted as signed because only truthiness was checked."""
+    s = (comp or {}).get("legal_signoff")
+    if not s: return False, "config/compliance.json has no legal sign-off"
+    if not isinstance(s, dict): return False, f"config/compliance.json legal_signoff is {str(s)[:60]!r}, not a filled-in sign-off (by, date)"
+    by, day = str(s.get("by") or "").strip(), str(s.get("date") or "").strip()
+    if not by or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day): return False, "config/compliance.json legal_signoff needs who signed (by) and the date (YYYY-MM-DD)"
+    try: datetime.strptime(day, "%Y-%m-%d")
+    except ValueError: return False, f"config/compliance.json legal_signoff date {day!r} is not a real date"
+    bad = [str(v) for v in s.values() if isinstance(v, str) and PENDING_WORDS.search(v)]
+    if bad: return False, f"config/compliance.json legal_signoff says it is not done ({bad[0][:60]!r})"
+    return True, ""
+
+def signoff_digest(comp, country, mtype):
+    """A fingerprint of what a release relied on: the sign-off and the one country rule. A release ticket carries it; the guard refuses the send
+    when it no longer matches (sign-off withdrawn or changed, the country's rule changed), so tickets expire when sign-off changes."""
+    rule = ((comp or {}).get("countries") or {}).get(country) or {}
+    return hashlib.sha256(json.dumps({"signoff": (comp or {}).get("legal_signoff"), "country": country, "rule": rule.get(mtype), "type": mtype}, sort_keys=True, default=str).encode()).hexdigest()
 
 def decide(recipient, entry, now_utc, sends, policy, root=ROOT):
     """entry: the approved-recipient record {segment, account_id, country, min_days_between_sends}.

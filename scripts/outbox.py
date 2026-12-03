@@ -12,6 +12,7 @@ from pathlib import Path
 from common import today
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts")); __import__("common").stop_if_killed("Nothing was parked")      # the shared kill-switch check (WI-15)
 KINDS = {"email", "slack", "calendar", "shadow"}
 if len(sys.argv) != 3 or sys.argv[1] not in KINDS:
     sys.exit(f"usage: outbox.py <{'|'.join(sorted(KINDS))}> <file>")

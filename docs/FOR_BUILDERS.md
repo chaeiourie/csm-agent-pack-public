@@ -137,7 +137,7 @@ History can live in two places, and you choose once. Your own folder outside the
 | Command | What it does |
 |---|---|
 | `python3 scripts/history.py status`, `choose folder <path>`, `choose runtime_branch` | Shows the choice; records it |
-| `history.py prune`, `forget`, `replace`, `export` | Retention, removing an account or contact, re-absorbing a day, CSV export (prune, forget and replace are for a person at a terminal) |
+| `history.py prune`, `forget`, `replace`, `export` | Retention, removing an account or contact, re-absorbing a day, CSV export (prune, forget and replace are a person's, with a one-time code) |
 | `compute_trends.py`, `trend_triggers.py` | Trends per account, and shadow trend candidates |
 | `account_history.py`, `history_pack.py --account <id> --for <role>` | Account memory, and the bounded pack each agent reads |
 | `join_report.py <inbox> --stack <name>`, `generate_history_pack.py` | Accounts in one Tableau or Salesforce source only; fictional history for testing |

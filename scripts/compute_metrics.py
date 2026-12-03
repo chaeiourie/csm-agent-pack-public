@@ -375,4 +375,5 @@ def main():
     if len(lines) > 1: print("\n".join(lines))      # WI-04: listed on every run, never relabelled silently
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     main()

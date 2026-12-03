@@ -108,14 +108,16 @@ output as evidence. Two ingests on the same run date replace that date's snapsho
 ```text
 python3 scripts/history.py status            disclosure if unset; else per series: first and last date, points, gaps, size; restatements
 python3 scripts/history.py choose folder <abs path> | choose runtime_branch
-python3 scripts/history.py prune [--dry]     apply retention and thinning; lists what it removed          (a person, at a terminal)
-python3 scripts/history.py forget --account <id> | --contact <email>                                     (a person, at a terminal)
-python3 scripts/history.py replace --date <d> [inbox]   drop that date's snapshot points and re-absorb    (a person, at a terminal)
+python3 scripts/history.py prune [--dry]     apply retention and thinning; lists what it removed          (a person, one-time code)
+python3 scripts/history.py forget --account <id> | --contact <email>                                     (a person, one-time code)
+python3 scripts/history.py replace --date <d> [inbox]   drop that date's snapshot points and re-absorb    (a person, one-time code)
 python3 scripts/history.py export [dir]      the store as CSV, one file per series
 ```
 
-`prune`, `forget` and `replace` refuse unless stdin is a terminal or `--i-am-the-csm` is given (the same pattern as
-`tune_status.py --apply`); no agent prompt may mention that flag.
+`prune`, `forget` and `replace` (and `choose ... --start-empty`, which leaves a store behind) need the person's one-time code
+(`scripts/person_gate.py`): the person runs it in their own terminal window, not through Claude; it shows a code on that terminal only (never in output a
+session captures); they run the command again with `--code <code>`. `prune --dry` needs no code.
+The old `--i-am-the-csm` flag and the terminal check are gone: any session could pass them (UAT, WI-15).
 
 ## 5. Trends
 

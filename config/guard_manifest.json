@@ -1,0 +1,164 @@
+{
+ "_about": "Pinned by scripts/clone_manifest.py --write. scripts/clone_check.py (and --target <folder> from a trusted copy) compares a folder against it.",
+ "files": {
+  ".claude/settings.json": "7e6699de724dc7488b9e414ae7e2148c90e5c94fb6b5a09596bb0a82cbf5b6c4",
+  "plugin/hooks.json": "186c9c5900b568e75002e951bd31179c1c6baab3f3913b76527805daa319855f",
+  ".claude/hooks/guard.py": "214bea095bda60612d7731660acc1130544ae1ca2df7316760dc96bd7f43bcd4",
+  ".claude/hooks/path_guard.py": "f8d50ac7d43d8c26f005bb6688769021ddaeca3f6fc39aec4f52ad6ea04b8ab2",
+  ".claude/hooks/audit_log.py": "ef2bf0111772d66e282d8a5645be27a7f1968867c068a2df51e0c29d6b61f494",
+  ".claude/hooks/bash_check.py": "7ceae4e3e1319681579e071316555e3291af19051b7c7c8fbe2b5e1b98e40689",
+  "scripts/cost_hook.py": "e1181ba312a609008e18e222c6e359bc32b8c0c1346d994a5fa9b292c8fa9ecb",
+  "scripts/greet_hook.py": "455600674ad8e62d17c09a250b134366a309302ab036a2a883b50089d00e7322",
+  "plugin/guards/hooks/guard.py": "214bea095bda60612d7731660acc1130544ae1ca2df7316760dc96bd7f43bcd4",
+  "plugin/guards/hooks/path_guard.py": "f8d50ac7d43d8c26f005bb6688769021ddaeca3f6fc39aec4f52ad6ea04b8ab2",
+  "plugin/guards/hooks/bash_check.py": "7ceae4e3e1319681579e071316555e3291af19051b7c7c8fbe2b5e1b98e40689",
+  "plugin/guards/hooks/cost_hook.py": "e1181ba312a609008e18e222c6e359bc32b8c0c1346d994a5fa9b292c8fa9ecb"
+ },
+ "tool_map": [
+  [
+   "session.self_reminder",
+   "^mcp__claude-code-remote__send_later$"
+  ],
+  [
+   "canva.publish_template",
+   "^mcp__Canva__(publish-brand-template|create-brand-template-draft)$"
+  ],
+  [
+   "canva.comment",
+   "^mcp__Canva__(comment-on-design|reply-to-comment)$"
+  ],
+  [
+   "canva.move",
+   "^mcp__Canva__move-item-to-folder$"
+  ],
+  [
+   "canva.delete",
+   "(?i)^mcp__Canva__.*(delete|remove)"
+  ],
+  [
+   "canva.upload",
+   "^mcp__Canva__(create-upload-url|upload-asset-from-url|import-design-from-url)$"
+  ],
+  [
+   "canva.design_write",
+   "^mcp__Canva__(create-design-from-brand-template|edit-design)$"
+  ],
+  [
+   "canva.read",
+   "^mcp__Canva__(search-brand-templates|get-brand-template-dataset|read-design)$"
+  ],
+  [
+   "canva.other",
+   "^mcp__Canva__"
+  ],
+  [
+   "email.send",
+   "(?i)(gmail|outlook|mail).*(send|reply|forward)"
+  ],
+  [
+   "email.delete",
+   "(?i)(gmail|outlook|mail).*(trash|delete|spam)"
+  ],
+  [
+   "email.draft",
+   "(?i)(gmail|outlook|mail).*(draft|label)"
+  ],
+  [
+   "email.read",
+   "(?i)^mcp__[A-Za-z0-9_-]*(gmail|outlook|mail)[A-Za-z0-9_-]*__(get|list|search|read|fetch|query|download)[-_A-Za-z0-9]*$"
+  ],
+  [
+   "calendar.delete",
+   "(?i)calendar.*(delete|respond)"
+  ],
+  [
+   "calendar.write",
+   "(?i)calendar.*(create|update)"
+  ],
+  [
+   "calendar.read",
+   "(?i)^mcp__[A-Za-z0-9_-]*calendar[A-Za-z0-9_-]*__(get|list|search|read|fetch|query|suggest)[-_A-Za-z0-9]*$"
+  ],
+  [
+   "slack.post",
+   "(?i)slack.*(post|send|reply|upload|schedule|react)"
+  ],
+  [
+   "slack.read",
+   "(?i)^mcp__[A-Za-z0-9_-]*slack[A-Za-z0-9_-]*__(get|list|search|read|fetch|query|history)[-_A-Za-z0-9]*$"
+  ],
+  [
+   "gainsight.write.timeline",
+   "(?i)gainsight.*(timeline|activity).*(create|add|write|update)|gainsight.*(create|add|write|update).*(timeline|activity)"
+  ],
+  [
+   "gainsight.write.cta",
+   "(?i)gainsight.*(cta|task|cockpit).*(create|add|write|update)|gainsight.*(create|add|write|update).*(cta|task)"
+  ],
+  [
+   "gainsight.write.ai_fields",
+   "(?i)gainsight.*(update|upsert|write).*(company|record|field)"
+  ],
+  [
+   "gainsight.write.other",
+   "(?i)gainsight.*(create|update|upsert|delete|write|add)"
+  ],
+  [
+   "gainsight.read",
+   "(?i)^mcp__[A-Za-z0-9_-]*gainsight[A-Za-z0-9_-]*__(get|list|search|read|fetch|query)[-_A-Za-z0-9]*$"
+  ],
+  [
+   "salesforce.write",
+   "(?i)(salesforce|sfdc).*(create|update|upsert|delete|write|insert)"
+  ],
+  [
+   "salesforce.read",
+   "(?i)^mcp__[A-Za-z0-9_-]*(salesforce|sfdc)[A-Za-z0-9_-]*__(get|list|search|read|fetch|query|soql)[-_A-Za-z0-9]*$"
+  ],
+  [
+   "transcripts.read",
+   "(?i)^mcp__[A-Za-z0-9_-]*(gong|zoom|fireflies|chorus|otter)[A-Za-z0-9_-]*__(get|list|search|read|fetch|query|download)[-_A-Za-z0-9]*$"
+  ],
+  [
+   "drive.share_external",
+   "(?i)(drive|slides|docs).*(share|permission)"
+  ],
+  [
+   "slides.create",
+   "(?i)(slides|drive|docs).*(create|update|copy|upload)"
+  ]
+ ],
+ "write_words": [
+  "send",
+  "post",
+  "create",
+  "update",
+  "upsert",
+  "delete",
+  "trash",
+  "write",
+  "insert",
+  "reply",
+  "forward",
+  "share",
+  "invite",
+  "publish",
+  "merge",
+  "close",
+  "remove",
+  "archive",
+  "purge",
+  "set",
+  "assign",
+  "upload",
+  "filter",
+  "patch",
+  "move",
+  "import",
+  "add",
+  "edit",
+  "modify",
+  "cancel",
+  "revoke"
+ ]
+}

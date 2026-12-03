@@ -4,7 +4,7 @@
 Usage: python3 scripts/tune_status.py                      how well today's lines agree with the CSM's recorded calls, a proposal, every account whose
                                                             status it would change, and a list code that names exactly that list
        python3 scripts/tune_status.py --apply --reason "<why>" --list <code> [--over-my-calls]
-                                                            a person only, at a terminal: write the proposal to config/status_profile.json, then rebuild
+                                                            a person only, with a one-time code: write the proposal to config/status_profile.json, then rebuild
                                                             risk, status and the board. <code> is the list code the preview printed
        python3 scripts/tune_status.py --rename <state> "<term>"    a person only: call a state by your organisation's word
        python3 scripts/tune_status.py --show                 the profile in force
@@ -21,8 +21,8 @@ recorded (a CSM override included: scripts/status_override.py). The computed sta
 stays shown beside it. --apply refuses when any listed account contradicts a recorded call unless --over-my-calls is also given.
 --apply needs --reason, and --list <code> from the preview: it refuses when the list it recomputes is not the list the code names.
 It records who applied it, why and which accounts moved, and rebuilds risk, status and the board; if a rebuild step fails it undoes the
-change and exits non-zero ("NOT rebuilt"). No agent applies a proposal: --apply and --rename refuse unless a person runs them in a
-terminal. The profile file holds only the status words and lines (common.PROFILE_ALLOWED); every change is kept in its history with who, when and why.
+change and exits non-zero ("NOT rebuilt"). No agent applies a proposal: --apply and --rename need the person's one-time code
+(scripts/person_gate.py). The profile file holds only the status words and lines (common.PROFILE_ALLOWED); every change is kept in its history with who, when and why.
 """
 import getpass, json, sys
 from datetime import datetime, timezone
@@ -75,10 +75,12 @@ def describe(cur, new):
     return [f"{names[k]} {new[k]} (was {cur[k]})" for k in cur if new[k] != cur[k]]
 
 def person_only(what):
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        sys.exit(f"REFUSED: {what} is a person's decision. Run this yourself in a terminal (on a Mac, open the Terminal app; on Windows, open PowerShell; go to the pack's folder first); an agent or scheduled session cannot.")
+    """The person's one-time code (scripts/person_gate.py; a terminal check proved nothing, a pseudo-terminal wrapper fakes one)."""
+    import person_gate
+    argv, code = person_gate.take_code(sys.argv[1:])
+    person_gate.require("tune_status:" + " ".join(argv), what, "python3 scripts/tune_status.py " + " ".join(argv), code)
 
-FLAGS = {"--apply": 0, "--reason": 1, "--list": 1, "--over-my-calls": 0, "--show": 0, "--rename": 2, "--help": 0, "-h": 0}
+FLAGS = {"--code": 1, "--apply": 0, "--reason": 1, "--list": 1, "--over-my-calls": 0, "--show": 0, "--rename": 2, "--help": 0, "-h": 0}
 
 def check_args(argv):
     """Usage and exit before anything is read or written when a flag is unknown or a flag's value is missing (or is itself a flag)."""

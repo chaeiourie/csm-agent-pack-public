@@ -1,8 +1,9 @@
 {
   "permissions": {
     "deny": [
-      "Bash(git push --force*)", "Bash(rm -rf*)", "Bash(curl*)", "Bash(wget*)",
+      "Bash(git push --force*)", "Bash(rm -rf*)", "Bash(curl*)", "Bash(wget*)", "Bash(script *)", "Bash(unbuffer *)", "Bash(expect *)",
       "Read(evals/**)", "Read(showcase/**)",
+      "Read(~/.config/csm-agent-pack/**)", "Edit(~/.config/csm-agent-pack/**)", "Write(~/.config/csm-agent-pack/**)",
       "Edit(config/send_policy.json)", "Edit(config/csm_identity.json)", "Edit(state/send_allowlist.json)", "Edit(config/gatekeeper_public_key.pem)", "Edit(state/graduated_classes.json)", "Edit(state/release_tickets.json)", "Edit(state/confirmed_recipients.json)",
       "Write(config/send_policy.json)", "Write(config/csm_identity.json)", "Write(state/send_allowlist.json)", "Write(config/gatekeeper_public_key.pem)", "Write(state/graduated_classes.json)", "Write(state/release_tickets.json)", "Write(state/confirmed_recipients.json)"
     ],
@@ -18,7 +19,7 @@
   "hooks": {
     "PreToolUse": [
       {"matcher": "mcp__.*", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\""}]},
-      {"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/path_guard.py\""}]}
+      {"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|Read|Grep|Glob", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/path_guard.py\""}]}
     ],
     "UserPromptSubmit": [
       {"hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/greet_hook.py\""}]}
