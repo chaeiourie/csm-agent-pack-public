@@ -42,8 +42,8 @@ A scheduled session cannot answer a permission prompt: a prompt, or a capability
 pack's code, settings or guardrails even where the path-guard hook is not active; a scheduled `/maintain` therefore reports and never changes code. Those Bash rules are the unattended allow-list (the command-reference skill, "Unattended runs"; `scripts/unattended.py` names them once for the
 recipe and the health check). A `claude -p` line grants them itself; a Claude Code scheduled task uses `.claude/settings.json`, so its
 `permissions.allow` must carry them. `/schedule` says which ones it lacks. That file is guarded: only you add a line, after reading what it allows.
-As shipped it allows `Bash(python3 scripts/*)` and `Bash(python3 tests/*)` but not `Bash(python3 evals/*)`, so a scheduled `/maintain` task would
-stop at its health check until you add `"Bash(python3 evals/*)"` to `permissions.allow`.
+As shipped it allows all three (`Bash(python3 evals/*)` was added on 3 Dec 2026 with the CSM's approval), so a scheduled `/maintain` task
+does not stop at its health check. `python3 scripts/clone_check.py` treats the three as the pack's own lines.
 
 ## The brief without git
 
