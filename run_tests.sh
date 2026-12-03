@@ -86,6 +86,7 @@ python3 tests/test_uat_wi04_renewal_date.py   # WI-04: one renewal date, worked 
 python3 tests/test_daily_loop.py           # the daily loop closes: decisions carry to the next day in ranking and /today (WI-07)
 python3 tests/test_account_links.py         # a renamed or re-keyed account keeps its decisions, parked dates and status calls (WI-07, WI-17 ids)
 python3 tests/test_schedule.py             # the scheduled rhythm: /schedule, the cap before any unattended run, the last-scan line
+python3 tests/test_settings_scope.py       # WI-43/56 (approved 3 Dec 2026): Read of evals/ and showcase/ denied; python3 evals/* allowed for the scheduled /maintain
 python3 tests/test_uat_wi01_demo_out.py       # WI-01: a quick start moves the demo aside first; no demo account reaches the CSM's views; a second list says what it replaces
 python3 tests/test_uat_wi06_morning_view.py   # WI-06: unseen actions stay eligible, credential and near non-auto renewals outside the budgets, renewals block
 python3 tests/test_uat_wi02_not_assessed.py   # WI-02: no Green without a risk band, a stale source never moves towards Green, nothing ingested stops

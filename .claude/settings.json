@@ -2,6 +2,7 @@
   "permissions": {
     "deny": [
       "Bash(git push --force*)", "Bash(rm -rf*)", "Bash(curl*)", "Bash(wget*)",
+      "Read(evals/**)", "Read(showcase/**)",
       "Edit(config/send_policy.json)", "Edit(config/csm_identity.json)", "Edit(state/send_allowlist.json)", "Edit(config/gatekeeper_public_key.pem)", "Edit(state/graduated_classes.json)", "Edit(state/release_tickets.json)", "Edit(state/confirmed_recipients.json)",
       "Write(config/send_policy.json)", "Write(config/csm_identity.json)", "Write(state/send_allowlist.json)", "Write(config/gatekeeper_public_key.pem)", "Write(state/graduated_classes.json)", "Write(state/release_tickets.json)", "Write(state/confirmed_recipients.json)"
     ],
@@ -10,7 +11,7 @@
       "Write(.claude/hooks/**)", "Write(.claude/settings.json)", "Write(CLAUDE.md)", "Write(config/permissions.json)", "Write(config/do_not_contact.json)", "Write(config/compliance.json)"
     ],
     "allow": [
-      "Bash(python3 scripts/*)", "Bash(python3 tests/*)", "Bash(python3 -m pytest*)",
+      "Bash(python3 scripts/*)", "Bash(python3 tests/*)", "Bash(python3 evals/*)", "Bash(python3 -m pytest*)",
       "Bash(git status*)", "Bash(git diff*)", "Bash(git add*)", "Bash(git commit*)"
     ]
   },
