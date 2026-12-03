@@ -47,6 +47,7 @@ def _pinned_model():
 CSM_ONLY = ("D25 the footer", "D26", "N6", "N7")      # check-name prefixes (D25 alone is also the customer watch-word check, which stays a fail)      # issues in text only the CSM reads: the verifier gets one fix round, after that they are warnings, not failures
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     second = "--second" in sys.argv[1:]; argv = [sys.argv[0]] + [a for a in sys.argv[1:] if a != "--second"]
     if len(argv) != 3: sys.exit("usage: write_verdict.py [--second] <draft.md> '<judgement JSON>'")
     p = Path(argv[1]).resolve()

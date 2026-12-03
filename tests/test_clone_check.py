@@ -68,5 +68,5 @@ import ast
 tree = ast.parse((ROOT / "scripts/clone_check.py").read_text(encoding="utf-8"))
 imported = {n.names[0].name.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.Import)} | {n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
 calls = {n.func.attr for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)}
-check("it imports no network or process module and calls no write function (read-only, offline)", imported <= {"json", "re", "sys", "pathlib", "common"} and not calls & {"write_text", "write_bytes", "unlink", "mkdir", "rename"}, str(imported))
+check("it imports no network or process module and calls no write function (read-only, offline)", imported <= {"json", "re", "sys", "pathlib", "common", "hashlib"} and not calls & {"write_text", "write_bytes", "unlink", "mkdir", "rename"}, str(imported))
 print(f"\n{len(fails)} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)

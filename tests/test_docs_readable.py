@@ -28,7 +28,7 @@ check("README: Start here is the first section and Set it up comes before the ba
       heads[0] == "## Start here" and order["Set it up for your company (about 30 minutes)"] < order["What it does"] < order["Decks the agents draft"], heads[:6])
 
 # the command table lists every entry-point command from the menu test, /today and /connect included
-ENTRY = {"setup", "scan", "prep", "review", "feedback", "today", "why", "start", "profile", "connect"}
+ENTRY = {"setup", "scan", "prep", "review", "tell", "today", "why", "start", "profile", "connect"}
 table = readme[readme.index("## The commands"):]; table = table[:table.index("\n## ", 5)]
 listed = set(re.findall(r"^\| `/([a-z-]+)", table, re.M))
 check("README command table lists every entry-point command, /today and /connect included", ENTRY <= listed and all((ROOT / f".claude/commands/{c}.md").is_file() for c in listed), sorted(ENTRY - listed))

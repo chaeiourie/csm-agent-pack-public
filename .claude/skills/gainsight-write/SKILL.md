@@ -14,7 +14,7 @@ You never compose a Gainsight write. `python3 scripts/scribe.py` builds each one
    - **AI fields** (`gainsight.write.ai_fields`): only the fields named in `config/company.json` under `writes.allowed_fields` (risk band, risk score, last signal date, open signals).
    - Anything else (`gainsight.write.other`), and every Salesforce write: denied.
 2. Never write the human health score, never edit or close a CTA a person created, never delete.
-3. Every write has an idempotency key `<account_id>:<trigger_id>:<iso week>:<kind>`. A key already in `state/scribe_writes.jsonl` is skipped by the script, so a rerun adds nothing. Do not write something twice because a call looked slow.
+3. Every write has an idempotency key `<account_id>:<trigger_id>:<iso week>:<kind>`. The script logs each key "pending" before anything is parked and "done" after; a key already done in `state/scribe_writes.jsonl` is skipped, so a rerun adds nothing. A connector call you make stays pending until you run `python3 scripts/scribe.py --done <key> [--record-id <id>]` after it succeeded; a pending key is never listed again. Do not write something twice because a call looked slow. Only one scribe run at a time: a second one stops on `state/scribe.lock`.
 4. Modes. `shadow`: the script writes the intended record to `state/shadow/<today>.jsonl` and you make no call. `auto`: the call is listed for you. `deny`: reported, not written.
 5. Limits: at most `writes.max_per_run` system-of-record writes per run (the script stops with FLOOD above it); the risk band moves one band per run.
 6. `[AI]`-tagged records must never be read back as evidence by a later run.

@@ -20,6 +20,7 @@ from common import plural as count_noun
 import send_checks
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     if len(sys.argv) != 3: sys.exit("usage: write_review.py <send_request.json> '<judgement JSON>'")
     p = Path(sys.argv[1]).resolve()
     try: j = json.loads(sys.argv[2])

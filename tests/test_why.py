@@ -62,7 +62,7 @@ for state in H.ORDER:
         x, extra = f[mv["field"]] or 0, {"customer_evidence": True} if mv["field"] == "expansion_points" else {}
         while H.decide({**f, **extra, mv["field"]: round(x, 1)}, **L) == H.decide(f, **L) and x < 200: x += 0.1
         check(f"{state}: the distance to the next line ({mv['to']}) is the one decide finds, and is printed", abs(round(x, 1) - mv["at"]) < 0.05 and f"{mv['gap']} " in out, f"{x} vs {mv}")
-    check(f"{state}: says how to disagree", f"/feedback {v['account_name']}" in out)
+    check(f"{state}: says how to disagree", f"/tell {v['account_name']}" in out)
     check(f"{state}: says what the status does not count, so it is never read as 'nothing else to worry about'", "What the status does not count" in out and "not assessed" in out.split("What the status does not count", 1)[1].split("If you see it differently")[0], out[-600:])
     m_ = json.loads((tmp / f"data/metrics/{aid}.json").read_text(encoding="utf-8")); nonp1 = (m_.get("tickets_open") or 0) - (m_.get("p1_open") or 0)
     check(f"{state}: open tickets that are not P1 are named as not counted", nonp1 <= 0 or "not P1" in out, out[-500:])

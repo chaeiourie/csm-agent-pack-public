@@ -62,7 +62,7 @@ notes = ingest.Notes(); rows = [{"account_id": "Juniper Mobility S.A."}, {"accou
 ingest.clean_export("telemetry", rows, date(2026, 11, 14), {"ACC1": "ACC1"}, notes, {}, names={"juniper mobility": "ACC1"})
 check("names: a usage row naming the account with a legal suffix joins it, and says so", rows[0]["account_id"] == "ACC1" and any("legal suffix" in n for n in notes), list(notes))
 src = (ROOT / "scripts/ingest.py").read_text(encoding="utf-8")
-check("names: the /feedback sentence ingest suggests is the one feedback_text accepts", "/feedback {k} and {v} are the same customer, keep {v}" in src)
+check("names: the /tell sentence ingest suggests is the one feedback_text accepts", "/tell {k} and {v} are the same customer, keep {v}" in src)
 
 # ---- usage that stopped, or never matched
 import compute_metrics
@@ -249,9 +249,13 @@ check("send checks: a missing country is said plainly, grouped, with the two fil
 
 import allowlist as _al
 _rec2, _left2 = _al.propose(); _accs2 = common.accounts()
-_r = subprocess.run([sys.executable, str(ROOT / "scripts/allowlist.py"), "confirm"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
+_pd = tempfile.mkdtemp(); _cp = Path(tempfile.mkdtemp()) / "repo"; shutil.copytree(ROOT / "scripts", _cp / "scripts", ignore=shutil.ignore_patterns("__pycache__")); shutil.copytree(ROOT / "config", _cp / "config"); (_cp / "state").mkdir()
+(_cp / "state/send_allowlist.proposed.json").write_text(json.dumps({"recipients": _rec2}), encoding="utf-8")
+_r = subprocess.run([sys.executable, str(_cp / "scripts/allowlist.py"), "confirm"], capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**os.environ, "CSM_PERSON_DIR": _pd})
+_r = subprocess.run([sys.executable, str(_cp / "scripts/allowlist.py"), "confirm", "--code", "WRONG-CODE"], capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**os.environ, "CSM_PERSON_DIR": _pd}) if _r.returncode else _r
+_r.returncode = _r.returncode if not (_cp / "state/send_allowlist.json").exists() else 0
 _deny2 = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["deny"]
-check("allowlist: the proposal holds only active contacts at scale accounts with a country, each with its account, country and cadence; confirm refuses without a terminal; agents cannot write the confirmed file",
+check("allowlist: the proposal holds only active contacts at scale accounts with a country, each with its account, country and cadence; confirm refuses without the person's one-time code (WI-15: a terminal check is faked by script -qec); agents cannot write the confirmed file",
       _rec2 and all(v["segment"] == "scale" and v["country"] and v["min_days_between_sends"] and _accs2[v["account_id"]]["segment"] == "scale" for v in _rec2.values())
       and _r.returncode != 0 and "REFUSED" in (_r.stderr + _r.stdout) and "Edit(state/send_allowlist.json)" in _deny2 and "Write(state/send_allowlist.json)" in _deny2, (_r.stderr[-200:], len(_rec2)))
 

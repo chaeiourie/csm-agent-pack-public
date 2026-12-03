@@ -46,7 +46,7 @@ so that it can show a trend instead of a single reading. It keeps one small file
 
 Either way: raw uploads are not kept; notes are kept as a date, a record id and a quote of at most 40 words; people are
 held by role, not by name or email. Until you choose, no history is kept and everything works as it did before.
-To remove history later: python3 scripts/history.py forget --account <id> (or --contact <email>); a person does this at a terminal.
+To remove history later: python3 scripts/history.py forget --account <id> (or --contact <email>); a person does this with a one-time code only they can read.
 """
 
 class StoreRefused(Exception):

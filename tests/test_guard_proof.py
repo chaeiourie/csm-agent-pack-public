@@ -19,7 +19,9 @@ for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / 
 for d in ("risk", "health"):
     if (ROOT / "state" / d).is_dir(): shutil.copytree(ROOT / "state" / d, tmp / "state" / d)
 HB = tmp / "state/guard_heartbeat.json"
-def hook(call):
+GENUINE = {"hook_event_name": "PreToolUse", "session_id": "test-session", "transcript_path": "/tmp/test-session.jsonl"}   # what Claude Code sends (WI-15: only this stamps)
+def hook(call, genuine=True):
+    call = {**GENUINE, **call} if genuine else call
     r = subprocess.run([sys.executable, str(tmp / ".claude/hooks/path_guard.py")], input=json.dumps(call), capture_output=True, text=True, cwd=tmp, env={**os.environ, "CLAUDE_PROJECT_DIR": str(tmp)})
     return r.returncode, r.stderr
 def py(*args, cwd=tmp):
@@ -40,7 +42,16 @@ check("an agent's allowed call refreshes it", json.loads(HB.read_text(encoding="
 HB.write_text(json.dumps({"hook": "path_guard", "epoch": time.time() - 60, "at": "x"}), encoding="utf-8")
 rc, msg = hook({"tool_name": "Write", "tool_input": {"file_path": str(tmp / "config/x.json")}, "cwd": str(tmp), "agent_type": "risk-sentinel", "agent_id": "z"})
 check("a blocked call also refreshes it, and is still blocked", rc == 2 and json.loads(HB.read_text(encoding="utf-8")).get("epoch") > time.time() - 30)
-HB.unlink(); (tmp / "state").rename(tmp / "state.off"); (tmp / "state").write_text("a file where the folder should be", encoding="utf-8")
+# WI-15 (UAT EC Top 2): hand-run hook input never stamps, and a stamp that is not a real time is refused
+HB.unlink(missing_ok=True)
+rc, _ = hook({"tool_name": "Bash", "tool_input": {"command": "ls"}, "cwd": str(tmp)}, genuine=False)
+check("JSON piped in by hand (no session id, no transcript, no event name) is checked but leaves no stamp", rc == 0 and not HB.exists())
+for missing in ("session_id", "transcript_path", "hook_event_name"):
+    rc, _ = hook({**{k: v for k, v in GENUINE.items() if k != missing}, "tool_name": "Bash", "tool_input": {"command": "ls"}, "cwd": str(tmp)}, genuine=False)
+    check(f"hook input without {missing} leaves no stamp", not HB.exists())
+rc, _ = hook({"tool_name": "Bash", "tool_input": {"command": "ls"}, "cwd": str(tmp), "session_id": "  "})
+check("a blank session id leaves no stamp", not HB.exists())
+HB.unlink(missing_ok=True); (tmp / "state").rename(tmp / "state.off"); (tmp / "state").write_text("a file where the folder should be", encoding="utf-8")
 rc, _ = hook({"tool_name": "Bash", "tool_input": {"command": "ls"}, "cwd": str(tmp)})
 check("when the stamp cannot be written the hook still allows an allowed call (it never blocks on its own bookkeeping)", rc == 0)
 (tmp / "state").unlink(); (tmp / "state.off").rename(tmp / "state")
@@ -58,6 +69,10 @@ HB.write_text("not json", encoding="utf-8"); check("unreadable stamp: a reason",
 HB.write_text(json.dumps({"epoch": time.time() - 3600}), encoding="utf-8"); check("an hour old: a reason with the age", "60 minutes ago" in (guard_proof.problem() or ""), str(guard_proof.problem()))
 HB.write_text(json.dumps({"epoch": time.time() + 3600}), encoding="utf-8"); check("dated in the future: a reason", "future" in (guard_proof.problem() or ""))
 HB.write_text(json.dumps({"epoch": time.time() - 30}), encoding="utf-8"); check("30 seconds old: fine", guard_proof.problem() is None)
+for bad in ('"nan"', '"NaN"', '"inf"', '"-inf"', 'NaN', 'Infinity'):
+    HB.write_text('{"hook": "path_guard", "epoch": %s}' % bad, encoding="utf-8")
+    check(f"an epoch of {bad} is refused (not a finite number)", "not a finite number" in (guard_proof.problem() or "") or "cannot be read" in (guard_proof.problem() or ""), str(guard_proof.problem()))
+HB.write_text(json.dumps({"epoch": time.time() - 30}), encoding="utf-8")
 check("the message says what to run and what to install", all(w in guard_proof.stop_message("x") for w in ("guard_check.py", "plugin", "Nothing was written")))
 rc, out = py("scripts/guard_proof.py"); check("the command exits 0 with a fresh stamp", rc == 0 and out.startswith("OK"), out)
 HB.write_text(json.dumps({"epoch": time.time() - 3600}), encoding="utf-8"); rc, out = py("scripts/guard_proof.py"); check("and exits 1 with STOP when stale", rc == 1 and out.startswith("STOP"), out)
@@ -83,7 +98,10 @@ rc, out = py("scripts/scribe.py")
 check("a real profile with a fresh stamp: the guard stop does not appear", "guards have not shown" not in out, out[-400:])
 
 # 4. guard_check
+HB.unlink(missing_ok=True)
 rc, out = py("scripts/guard_check.py")
+check("guard_check's canned hook calls do not stamp the heartbeat (it opened the scribe's gate: UAT EC Top 2)", not HB.exists())
+rc2, out2 = py("scripts/guard_proof.py"); check("so guard_proof still says STOP after guard_check", rc2 == 1 and out2.startswith("STOP"), out2)
 check("guard_check reports the stamp state in plain words", "NOTE:" in out and "guard hook" in out, out[-400:])
 import guard_check
 settings = json.loads((tmp / ".claude/settings.json").read_text(encoding="utf-8"))

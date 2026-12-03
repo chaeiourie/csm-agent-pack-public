@@ -7,14 +7,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def _help_before_anything():
     """A script run directly with -h/--help prints its own docstring and exits 0 before it reads, writes or moves anything. Runs when common is
-    imported, which every writing script does first. A script that handles --help itself (argparse, its own text) is left to do so."""
+    imported, which every writing script does first. A script that uses argparse is left to print its own help."""
     if not ({"-h", "--help"} & set(sys.argv[1:])): return
     m = sys.modules.get("__main__"); f = getattr(m, "__file__", None)
     try:
         if not f or Path(f).resolve().parent != Path(__file__).resolve().parent: return
         src = Path(f).read_text(encoding="utf-8")
     except OSError: return
-    if "argparse" in src or re.search(r"""["']--help["']|["']-h["']""", src): return
+    if "argparse" in src: return
     print((getattr(m, "__doc__", None) or f"{Path(f).name}: no usage text.").strip()); sys.exit(0)
 _help_before_anything()
 
@@ -99,6 +99,11 @@ def load_json(rel, default=None):
     p = ROOT / rel
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
 
+def load_json_or_stop(rel, default=None):
+    """load_json for a script that must not crash: a missing file gives the default, a file that is not valid JSON STOPs with its name."""
+    p = ROOT / rel
+    return read_json_or_stop(p) if p.is_file() else default
+
 def _shown(path):
     p = Path(path) if Path(path).is_absolute() else ROOT / path
     return p, (p.relative_to(ROOT).as_posix() if p.is_relative_to(ROOT) else str(p))
@@ -126,6 +131,20 @@ def read_json_or_stop(path, fix="ask Claude to move the file aside and run the s
 STATUS_PROFILE = "config/status_profile.json"
 PROFILE_ALLOWED = {("health", "labels"), ("health", "yellow_also"), ("health", "expansion", "min_points"), ("health", "expansion", "points"),
                    ("risk", "bands"), ("risk", "renewal_urgency", "factor"), ("risk", "brief_corroboration_factor")}
+
+def kill_switch_file():
+    """The kill switch path from config/permissions.json (kill_switch_file), state/KILL_SWITCH when it cannot be read."""
+    try: rel = (json.loads((ROOT / "config/permissions.json").read_text(encoding="utf-8")) or {}).get("kill_switch_file") or "state/KILL_SWITCH"
+    except Exception: rel = "state/KILL_SWITCH"
+    return ROOT / rel
+
+def stop_if_killed(what="Nothing was run or written"):
+    """The one kill-switch check every script that acts calls first (WI-15; UAT EC F18: ingest, ranking, status, board and deliver ignored it).
+    Exits with a STOP that says how a person undoes it (FR RS-07)."""
+    p = kill_switch_file()
+    if p.exists():
+        sys.exit(f"STOP: the kill switch is on ({p.relative_to(ROOT).as_posix() if ROOT in p.parents else p} exists; state/KILL_SWITCH). {what}. "
+                 f"To resume, a person deletes that file when it is safe to continue (an agent cannot).")
 
 def apply_profile(cfg, prof):
     """Overlay the status profile's settings onto the config. Returns the keys that were ignored because they are not allowed."""

@@ -4,7 +4,7 @@
 Usage: python3 scripts/trigger_outcomes.py [--since <date>]    print, and write state/trigger_outcomes.json
 
 The Friday review (/review, learn-from-reviews) used to read only held scale emails, so a week of "wrong" and "dismissed" calls on actions
-produced "nothing to propose" (WI-59). This reads actions/history.jsonl (written by /feedback: scripts/feedback.py, feedback_text.py), takes
+produced "nothing to propose" (WI-59). This reads actions/history.jsonl (written by /tell: scripts/feedback.py, feedback_text.py), takes
 the latest decision per action, and reports per trigger and per play: decided, done, dismissed, wrong, sent unchanged, sent after edits,
 and the "wrong" rate (wrong / decided) with her reasons. Decisions it does not know are counted as "other", never guessed.
 A trigger with at least MIN_WRONG "wrong" calls and a wrong rate of at least WRONG_RATE gets a proposal to review the trigger or its threshold,
@@ -68,7 +68,7 @@ def main(a):
     since = flag(a, "--since"); hist = read_jsonl("actions/history.jsonl")
     res = analyse(hist, since)
     p = ROOT / "state/trigger_outcomes.json"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
-    if not hist: print("No action decisions are recorded yet (actions/history.jsonl is empty or missing): nothing to report. Record them with /feedback."); return 0
+    if not hist: print("No action decisions are recorded yet (actions/history.jsonl is empty or missing): nothing to report. Record them with /tell."); return 0
     print(f"Action decisions{' since ' + since if since else ''}: {count_noun(res['actions_decided'], 'action')} with a decision (the latest per action).")
     for tid, t in sorted(res["by_trigger"].items(), key=lambda kv: (-kv[1]["wrong_rate"], kv[0])):
         print(f"  trigger {tid}: {t['decided']} decided; done {t['done']}, dismissed {t['dismissed']}, wrong {t['wrong']}, sent unchanged {t['sent_unchanged']}, sent after edits {t['sent_edited']}"

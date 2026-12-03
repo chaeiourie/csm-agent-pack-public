@@ -497,6 +497,7 @@ def run_score(only=None):
     print(f"scored {len(result)} accounts; {count_noun(len(bands), 'band change')} written as R-BAND -> state/risk/{day}.json")
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "candidates": run_candidates()
     elif cmd == "score": run_score(flag(sys.argv, "--account"))

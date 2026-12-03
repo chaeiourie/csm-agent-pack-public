@@ -9,6 +9,8 @@ if ! python3 scripts/setup_interview.py is-demo; then exec python3 scripts/setup
 # A suite's own "all passed" is about that suite only: say plainly when a later step stops the run.
 # No check may depend on one person's config/personal.local.json (scripts/common.py personal())
 export CSM_IGNORE_PERSONAL=1
+# One-time codes for person-only steps (scripts/person_gate.py) go to a throwaway folder during the checks, never the real ~/.config/csm-agent-pack
+export CSM_PERSON_DIR="${CSM_PERSON_DIR:-$(mktemp -d)}"
 trap 'echo "run_tests.sh: STOPPED, this step failed: $BASH_COMMAND" >&2' ERR
 python3 tests/test_harness.py
 python3 tests/test_rehearsal_fixes.py
@@ -27,6 +29,8 @@ python3 tests/test_path_guard_allowlist.py  # control files closed to agents; re
 python3 tests/test_verifier_timing.py     # WI-33: hold_timing, D6 durations and number words, D40 to D43, leak-check gaps, one fix round
 python3 tests/test_link_gaps.py            # draft link check: outside links, images and web addresses in any spelling
 python3 tests/test_guard_proof.py          # hook-health gate: the path guard stamps, the scribe of a real run needs a fresh stamp
+python3 tests/test_person_only.py          # WI-15: person-only steps need a one-time code; no pty wrapper, no reading the person folder; keygen, history, clone_check --target, kill switch
+python3 tests/test_send_path.py           # WI-16: read patterns vetoed on write words, draft DNC, calendar update = invite, send-time compliance, pinned release key, scribe lock/pending/--done
 python3 tests/test_clone_check.py          # clone_check.py: a fresh clone or fork is read for hooks, permissions, connectors, dependencies, workflows
 python3 tests/test_guard_check.py       # guard_check.py: wiring, canned hook calls, live-probe verdict (no model session)
 python3 tests/test_connector_lines.py
@@ -211,6 +215,7 @@ python3 tests/test_doc_links.py       # WI-51: no broken relative link in README
 python3 tests/test_docs_readable.py   # WI-51: README order and command table, one first-week guide, admin box, one sending statement, glossary, apply regenerates the set-up guide
 python3 tests/test_no_conflict_markers.py   # no leftover <<<<<<< / >>>>>>> in any tracked file
 python3 tests/test_company_overlay.py     # WI-37: set-up writes company settings to a git-ignored overlay every reader merges over the shipped file
+python3 tests/test_help_flags.py       # WI-49: --help and -h print usage, exit 0 and write nothing, in every script with a __main__
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py

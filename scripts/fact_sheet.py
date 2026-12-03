@@ -13,6 +13,7 @@ never for the customer's eyes. Dates are already written out; nobody does date a
 import json, sys
 from common import ROOT, today, flag
 import draft_lib, decision_facts
+__import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
 
 aid = flag(sys.argv, "--account")
 if not aid: sys.exit("usage: fact_sheet.py --account <id>")

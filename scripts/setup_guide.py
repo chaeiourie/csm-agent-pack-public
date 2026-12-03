@@ -50,7 +50,7 @@ def md():
          "## 2b. The weekly brief's optional text step", "", "```", *si.WEEKLY_BRIEF_KEY_NOTE, "```", "",
          "## 3. Your own settings stay out of git", "",
          f"`/setup` writes your name, time zone, address and exports folder to `{PERSONAL}`. Git ignores that file, so updating this pack from upstream never overwrites it and it is never committed. Scripts read it over `config/company.json` (keys: {', '.join(f'`{k}`' for k in PERSONAL_CSM_KEYS)} under `csm`, and `inbox`). The checks ignore it (`CSM_IGNORE_PERSONAL=1`, set by `run_tests.sh`).", "",
-         "It is **not** a way to set the address the safety guard trusts. The guard reads only `config/csm_identity.json`, which you confirm yourself in a terminal with `python3 scripts/confirm_csm_email.py`; until you do, calendar holds for yourself are refused.", "",
+         "It is **not** a way to set the address the safety guard trusts. The guard reads only `config/csm_identity.json`, which you confirm yourself with `python3 scripts/confirm_csm_email.py` and the one-time code it shows on your own terminal only; until you do, calendar holds for yourself are refused.", "",
          f"## 4. The interview: `/setup` (stages add to about {total} minutes)", "",
          "| Stage | About | Questions |", "|---|---|---|"]
     for sid, title, mins, qs in rows: L.append(f"| {sid.upper()}: {title.split(':')[0]} | {mins} min | {len(qs)} |")

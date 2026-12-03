@@ -311,6 +311,7 @@ def undecided(kind, day):
     return [c for c in read_jsonl(cand) if c["signal_id"] not in ids and c["signal_id"] not in refiled and not c.get("decision")]
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     a = sys.argv[1:]; day = today().isoformat()
     if a[:1] == ["confirm"] and len(a) >= 3 and a[1] in KINDS: triage([("confirm", i, "") for i in a[2:]], a[1], day)
     elif a[:1] == ["escalate"] and len(a) >= 3 and a[1] in KINDS: triage([("escalate", a[2], " ".join(a[3:]))], a[1], day)

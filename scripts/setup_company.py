@@ -451,6 +451,8 @@ def main():
     if removed: print(f"removed the shipped demo playbooks nothing names now: {', '.join(removed)} (in git history)")
     if unused: print(f"playbooks nothing names any more, left in place: {', '.join(unused)}")
     if new.get("profile") not in (None, "dummy"):
+        import setup_interview
+        print(setup_interview.set_permissions_profile(new["profile"], ROOT))      # WI-15: the permissions profile follows, so the scribe's guard gate applies
         print(f"config/resources.json: {count_noun(blank_resource_links(), 'demo link')} blanked; add your own links there")
         n_res, n_drop = company_resources(new, old)
         if n_res: print(f"config/resources.json: {count_noun(n_drop, 'demo entry')} replaced by {n_res} for your own features, expiring items and add-ons (no link yet)")

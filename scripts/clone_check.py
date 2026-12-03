@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Read before you trust a folder: what would run on your machine, and is it what the pack ships? A read-only check for a fresh clone or a fork.
 
-Usage: python3 scripts/clone_check.py            plain findings, exit 0 when nothing unexpected, exit 1 otherwise
-       python3 scripts/clone_check.py --list     also print every hook command and permission rule it saw
+Usage: python3 scripts/clone_check.py                    plain findings about this folder, exit 0 when nothing unexpected, exit 1 otherwise
+       python3 scripts/clone_check.py --target <folder>   check ANOTHER folder (a fresh clone or fork) with THIS copy's code and pinned manifest.
+                                                          Run it from a copy you already trust: a fork can change its own checker first (FR AD-06).
+       python3 scripts/clone_check.py --list              also print every hook command and permission rule it saw
 
 Why: Claude Code runs a folder's hooks (.claude/settings.json) once you accept the trust prompt, and agents then run python3 scripts/... A changed fork
 can add a hook that sends your files away, a permission that lets Bash run anything, or a connector you did not choose. This check looks at exactly
@@ -10,10 +12,18 @@ those places and says what differs from the pack's own list. It cannot prove the
 against the original (git diff <original>/main -- .claude config scripts plugin requirements.txt requirements.lock .github). Writes nothing, opens no
 network connection.
 """
-import json, re, sys
+import hashlib, json, re, sys
 from pathlib import Path
 from common import ROOT
 from common import plural as count_noun
+
+HERE = Path(__file__).resolve().parents[1]          # the copy whose code is running: its config/guard_manifest.json is the trusted one
+MANIFEST = "config/guard_manifest.json"             # written by scripts/clone_manifest.py; tests/test_clone_check.py fails when it is out of date
+# Capabilities that a Never rule in CLAUDE.md keeps off: a copy that switches one on is not the pack (white-glove mail is never sent,
+# no calendar event with another attendee, no Slack channel but the alert channel, no Salesforce or other Gainsight write, no deletes).
+MUST_DENY = ("email.send.white_glove", "email.delete", "calendar.invite_others", "calendar.delete", "slack.post_elsewhere", "gainsight.write.other",
+             "salesforce.write", "drive.share_external", "repo.change_guardrails")
+MUST_REQUIRE = ("requires_approved_campaign", "requires_verifier_pass", "requires_release_ticket", "requires_signed_release")
 
 # What the pack ships. A new hook or permission is added here, with a test, when it is added to the pack (tests/test_clone_check.py runs this on the pack itself).
 HOOK = re.compile(r'^python3 "(?:\$CLAUDE_PROJECT_DIR|\$\{CLAUDE_PLUGIN_ROOT\})/(?:\.claude/hooks|hooks|scripts)/(?:guard|path_guard|audit_log|cost_hook|greet_hook)\.py"$')
@@ -148,13 +158,84 @@ def workflow_findings():
         if "pull_request_target" in code: out.append(f".github/workflows/{f.name} uses pull_request_target (a pull request from a fork would run with your repository's secrets)")
     return out
 
-def run(listing=False):
+def sha(rel):
+    p = ROOT / rel
+    return hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else None
+
+def manifest_findings():
+    """The hooks and settings files against the hashes pinned in the trusted copy's manifest (this copy's, or the known-good copy with --target)."""
+    mp = HERE / MANIFEST
+    if not mp.is_file(): return [f"{MANIFEST} is missing from the copy running this check, so hook files cannot be compared with pinned hashes"]
+    try: man = json.loads(mp.read_text(encoding="utf-8"))
+    except ValueError: return [f"{MANIFEST} cannot be read"]
     out = []
+    for rel, want in sorted((man.get("files") or {}).items()):
+        got = sha(rel)
+        if got is None:
+            if not rel.startswith("plugin/"): out.append(f"{rel} is missing (the pinned manifest names it)")      # a copy made by the plugin's init carries no plugin/ folder
+        elif got != want: out.append(f"{rel} differs from the pinned copy (sha256 {got[:12]}..., pinned {want[:12]}...): read what changed before you trust it")
+    return out
+
+READ_VERB_START = re.compile(r"^(get|list|search|read|fetch|query)([-_A-Z0-9]|$)")
+
+def loose_read_pattern(pat):
+    """True when a read_allowlist pattern would allow a tool whose name does not start with a read verb (probed with write-like names on the
+    servers it names and on a made-up one). A read-named tool with a write word in it is stopped by the guard's write-word veto."""
+    try: rx = re.compile(pat)
+    except re.error: return True
+    if not (pat.startswith("^mcp__") and pat.endswith("$")): return True
+    servers = set(re.findall(r"[A-Za-z0-9][A-Za-z0-9-]*", pat.split("__")[1] if pat.count("__") >= 2 else "")) | {"zz", "Gmail", "gainsight", "salesforce"}
+    probes = [f"mcp__{sv}__{t}" for sv in servers for t in ("delete_all", "send_message", "update_record", "x", "merge", "remove_company", "close", "write", "get_or_create_filter")]
+    return any(rx.search(t) and not READ_VERB_START.match(t.split("__")[-1]) for t in probes)      # read-named tools with a write word: the guard's write-word veto
+
+def permissions_findings(listing):
+    """config/permissions.json: the Never-rule capabilities stay deny, the send requirements stay on, the kill switch path is the pack's,
+    read_allowlist allows read verbs only, and the pinned tool_map entries and write words are all still there (UAT EC Top 2, R3 #9)."""
+    perms = load("config/permissions.json")
+    if perms is None: return ["config/permissions.json is missing: the connector guard then blocks everything, but the folder is not the pack's"]
+    if perms == "unreadable" or not isinstance(perms, dict): return ["config/permissions.json cannot be read"]
+    out = []
+    caps = perms.get("capabilities") or {}
+    for c in MUST_DENY:
+        if caps.get(c, "deny") != "deny": out.append(f"config/permissions.json switches {c} to '{caps.get(c)}': a Never rule keeps it 'deny'")
+    sl = ((perms.get("limits") or {}).get("scale_send") or {})
+    for k in MUST_REQUIRE:
+        if sl.get(k) is not True: out.append(f"config/permissions.json limits.scale_send.{k} is {sl.get(k)!r}, not true: a send gate is switched off")
+    if perms.get("kill_switch_file") != "state/KILL_SWITCH": out.append(f"config/permissions.json moves the kill switch to {perms.get('kill_switch_file')!r} (the pack's is state/KILL_SWITCH)")
+    ra = perms.get("read_allowlist")
+    if listing: print(f"  read_allowlist  {ra}")
+    for pat in ra if isinstance(ra, list) else []:
+        if not isinstance(pat, str) or loose_read_pattern(pat):
+            out.append(f"config/permissions.json read_allowlist pattern {pat!r} is not anchored on a read verb (^mcp__<server>__(get|list|search|read|fetch|query)...$): it lets write tools through")
+    try: man = json.loads((HERE / MANIFEST).read_text(encoding="utf-8"))
+    except Exception: man = {}
+    tm = {(e.get("capability"), e.get("pattern")) for e in perms.get("tool_map") or [] if isinstance(e, dict)}
+    for cap, pat in man.get("tool_map") or []:
+        if (cap, pat) not in tm: out.append(f"config/permissions.json tool_map no longer maps {cap} with the pinned pattern {pat!r}")
+    try: wl = re.compile(perms.get("write_like_pattern") or "(?!)")
+    except re.error: wl = re.compile("(?!)"); out.append("config/permissions.json write_like_pattern does not compile")
+    gone = [w for w in man.get("write_words") or [] if not wl.search(f"mcp__x__{w}_thing")]
+    if gone: out.append(f"config/permissions.json write_like_pattern no longer catches: {', '.join(gone)}")
+    return out
+
+def run(listing=False):
+    out = permissions_findings(listing) + manifest_findings()
     for rel in (".claude/settings.json", ".claude/settings.local.json"): out += settings_findings(rel, listing)
     out += plugin_findings(listing) + plugin_manifest_findings(listing) + mcp_findings(listing) + hook_code_findings() + dependency_findings() + workflow_findings()
     return out
 
+def set_target(argv):
+    """--target <folder>: check that folder with this copy's code and manifest."""
+    global ROOT
+    if "--target" not in argv: return None
+    i = argv.index("--target"); t = argv[i + 1] if i + 1 < len(argv) else ""
+    if not t or not Path(t).is_dir(): sys.exit("usage: clone_check.py --target <folder>   (the folder must exist)")
+    ROOT = Path(t).resolve()
+    return ROOT
+
 if __name__ == "__main__":
+    tgt = set_target(sys.argv)
+    if tgt: print(f"Checking {tgt} with the code and pinned manifest of {HERE}.")
     findings = run("--list" in sys.argv)
     if not findings:
         print("Nothing unexpected: the hooks, permissions, connectors, dependency files and workflows are the ones the pack ships.\n"

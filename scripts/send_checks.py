@@ -90,7 +90,7 @@ def check(req_path):
     comp = compliance(); country = a.get("country")
     rule = (comp["countries"].get(country) or {}).get("service") if country else None
     rec("P3", "flag" if not country or country not in comp["countries"] or country.startswith("_") else "ok",
-        (f"country '{country}' is not in the record or in config/compliance.json" if not country or country not in comp["countries"] else f"rule for {country}: {rule}" + ("" if comp.get("legal_signoff") else "; no legal sign-off yet, so release.py will hold")))
+        (f"country '{country}' is not in the record or in config/compliance.json" if not country or country not in comp["countries"] else f"rule for {country}: {rule}" + ("" if __import__("send_policy").compliance_signed(comp)[0] else "; no legal sign-off yet (a filled-in one: by and date), so release.py will hold")))
     people = [f"{c.get('first_name')} {c.get('last_name')}" for c in a.get("contacts") or [] if c is not contact]
     p4 = [p for p in people if p.lower() in body.lower()] + [e for e in draft_lib.EMAIL.findall(body) if e.lower() != cfg["csm"]["email"].lower()] + draft_lib.leak_check(text, aid) + re.findall(r"\b[A-Z0-9]{10,12}\b(?=.*serial)", body)
     rec("P4", "reject" if p4 else "ok", f"personal or other-customer data in the body: {p4}" if p4 else "")
@@ -190,6 +190,7 @@ def print_needs(res):
     for what, how, who in need: print(f"  - {what}: {how}. Affects {len(who)}: {', '.join(who[:6])}{' and more' if len(who) > 6 else ''}")
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     if len(sys.argv) == 3 and sys.argv[1] == "--batch":
         res, upstream = batch(sys.argv[2])
         for r in res.values(): show(r)

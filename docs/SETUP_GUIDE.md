@@ -33,7 +33,7 @@ Weekly market brief: the text step is OFF until you add your own key.
 
 `/setup` writes your name, time zone, address and exports folder to `config/personal.local.json`. Git ignores that file, so updating this pack from upstream never overwrites it and it is never committed. Scripts read it over `config/company.json` (keys: `name`, `email`, `timezone` under `csm`, and `inbox`). The checks ignore it (`CSM_IGNORE_PERSONAL=1`, set by `run_tests.sh`).
 
-It is **not** a way to set the address the safety guard trusts. The guard reads only `config/csm_identity.json`, which you confirm yourself in a terminal with `python3 scripts/confirm_csm_email.py`; until you do, calendar holds for yourself are refused.
+It is **not** a way to set the address the safety guard trusts. The guard reads only `config/csm_identity.json`, which you confirm yourself with `python3 scripts/confirm_csm_email.py` and the one-time code it shows on your own terminal only; until you do, calendar holds for yourself are refused.
 
 ## 4. The interview: `/setup` (stages add to about 30 minutes)
 
@@ -50,7 +50,7 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 
 - `company`: What is your company called? *Why it asks:* It replaces the demo name everywhere: drafts, the brief and the status board.
 - `csm_name`: What is your name? *Why it asks:* It signs your drafts (you send them yourself) and heads the digest.
-- `csm_email` (can skip): What is your work email? (Shown on drafts and the digest; nothing is sent. The safety guard trusts it only after you confirm it once at a terminal.) Say skip to leave it out. *Why it asks:* Drafts show it as the sender for you to check.
+- `csm_email` (can skip): What is your work email? (Shown on drafts and the digest; nothing is sent. The safety guard trusts it only after you confirm it once yourself.) Say skip to leave it out. *Why it asks:* Drafts show it as the sender for you to check.
 - `timezone`: Which time zone do you work in? A city is fine. *Why it asks:* The daily scan, the digest and every 'today' follow it.
 - `date_order` (can skip): When a date in your exports reads 03/04/2026, is that 3 April (day first) or March 4 (month first)? Say skip if your exports write dates year first (2026-04-03). *Why it asks:* Day-first and month-first dates look the same; a wrong guess moves a renewal by months. The import settles it from the data when it can, and uses your answer when it cannot.
 - `customer_countries` (can skip): Which countries are your customers in? List them as your CRM writes them, or say skip. *Why it asks:* Nothing is sent on its own, and each country you ever send to automatically needs its own working days and holidays set by you (config/send_policy.json) and legal's sign-off. This list tells you which ones are still missing. Your time zone is not assumed to be where your customers are.

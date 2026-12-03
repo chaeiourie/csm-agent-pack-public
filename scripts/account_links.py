@@ -9,7 +9,7 @@ name-only export renames it. The CSM's decisions (actions/history.jsonl), status
 records (actions/runs/) are keyed by account id, so without a link a re-keyed account starts again with nothing decided.
 
 A link joins an id that is no longer in the account list to one that is, and comes from one of two places:
-  - you said so: config accounts.same_as names the two (by name or id, in either order), written by /feedback
+  - you said so: config accounts.same_as names the two (by name or id, in either order), written by /tell
     ("Acme Ltd and Acme Group are the same customer, keep Acme Group"; scripts/feedback_text.py);
   - the same name, at once: an id that was on the account list of the run just before and has left it today, while exactly one account
     today carries the same name (case, spacing and punctuation set aside). The link is then kept in state/account_links.json, so it holds

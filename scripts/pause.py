@@ -94,4 +94,6 @@ def main(a):
         print("not paused")
     else: sys.exit(__doc__)
 
-if __name__ == "__main__": main(sys.argv[1:])
+if __name__ == "__main__":
+    if {"-h", "--help"} & set(sys.argv[1:]): print((__doc__ or "").strip()); sys.exit(0)      # usage, before anything is read or written
+    main(sys.argv[1:])

@@ -22,7 +22,7 @@ def front(t):
 
 CMD = ROOT / ".claude/commands"
 files = {p.stem: p.read_text(encoding="utf-8") for p in sorted(CMD.glob("*.md"))}
-ENTRY = {"setup", "scan", "prep", "review", "feedback", "today", "why", "start", "profile", "connect", "log", "update", "pause", "resume"}
+ENTRY = {"setup", "scan", "prep", "review", "tell", "today", "why", "start", "profile", "connect", "log", "update", "pause", "resume"}
 desc = {n: front(t).get("description", "") for n, t in files.items()}
 
 check("every command description is one non-empty line", all(desc.values()))
@@ -34,9 +34,9 @@ check("no command description uses pipeline words", not jargon, str(jargon))
 others = [n for n in files if n not in ENTRY]
 unmarked = [n for n in others if not re.match(r"\((advanced|used by /scan)\) ", desc[n])]
 check(f"every other command ({len(others)}) starts '(advanced)' or '(used by /scan)'", not unmarked, str(unmarked))
-check("the feedback command says it is the pack's own way to say a call was wrong, not Claude Code's", "Claude Code's /feedback" in desc["feedback"] and "wrong" in desc["feedback"])
+check("the tell command says it is the pack's own way to say a call was wrong, not Claude Code's", "Claude Code's /feedback" in desc["tell"] and "wrong" in desc["tell"])
 check("the entry points are all present", ENTRY <= set(files), str(sorted(ENTRY - set(files))))
-check("no command file was deleted or renamed (old names still exist)", all((CMD / f"{n}.md").is_file() for n in ["daily-scan", "weekly-plan", "account-prep", "qbr-prep", "renewal-review", "onboard-account", "maintain", "learn-from-reviews", "graduate", "accept-lesson", "feedback", "tune-status", "connect", "leave-behind", "meeting-deck"]))
+check("no command file was deleted or renamed (old names still exist)", all((CMD / f"{n}.md").is_file() for n in ["daily-scan", "weekly-plan", "account-prep", "qbr-prep", "renewal-review", "onboard-account", "maintain", "learn-from-reviews", "graduate", "accept-lesson", "tell", "tune-status", "connect", "leave-behind", "meeting-deck"]))
 hint = front(files["start"]).get("argument-hint", "")
 check("/start's hint names a customer-list file, not a folder", "customer-list.csv" in hint and "folder" not in hint, hint)
 

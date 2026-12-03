@@ -2,7 +2,7 @@
   "hooks": {
     "PreToolUse": [
       {"matcher": "mcp__.*", "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/plugin/guards/hooks/guard.py\""}]},
-      {"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash", "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/plugin/guards/hooks/path_guard.py\""}]}
+      {"matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash|Read|Grep|Glob", "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/plugin/guards/hooks/path_guard.py\""}]}
     ],
     "SubagentStop": [
       {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/plugin/guards/hooks/cost_hook.py\""}]}

@@ -23,6 +23,16 @@ def run(repo, *args, env=None, tty=False):
     e.update(env or {})
     r = subprocess.run([sys.executable, *map(str, args)], cwd=repo, capture_output=True, text=True, env=e, stdin=subprocess.DEVNULL)
     return r.returncode, r.stdout + r.stderr
+PERSON = tempfile.mkdtemp()      # the person folder for one-time codes (scripts/person_gate.py), outside every repository copy
+os.environ["CSM_PERSON_DIR"] = PERSON
+def person_run(repo, *args, env=None):
+    """A person-only history command as a person runs it (WI-15): the first run writes a one-time code and stops (exit 3);
+    the person reads the code on their own terminal and runs the command again with --code. A command that needs no code runs once."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); import person_tty
+    e = {k: v for k, v in os.environ.items() if k not in ("CSM_HISTORY", "CSM_HISTORY_DIR", "CSM_TODAY")}; e.update(env or {})
+    rc, out, seen = person_tty.run([sys.executable, *map(str, args)], cwd=repo, env=e)
+    if rc != 3 or "one-time code" not in out: return rc, out
+    return run(repo, *args, "--code", person_tty.code_in(seen), env=env)
 def on(store, day): return {"CSM_HISTORY": "1", "CSM_HISTORY_DIR": str(store), "CSM_TODAY": day}
 def edit_csv(p, fn):
     with p.open(newline="", encoding="utf-8") as fh: rd = csv.DictReader(fh); cols, rows = rd.fieldnames, list(rd)
@@ -183,9 +193,9 @@ a = stored(S1, AID); a["series"]["telemetry"].insert(0, {"date": "2025-06-01", "
 (S1 / "accounts" / f"{AID}.json").write_text(json.dumps(a), encoding="utf-8")
 rc, out = run(repo, *HIST, "prune", env=on(S1, "2026-11-20"))
 check("prune: refuses without a terminal", rc != 0 and "REFUSED" in out and stored(S1, AID)["series"]["telemetry"][0]["date"] == "2025-06-01", out)
-rc, out = run(repo, *HIST, "prune", "--dry", "--i-am-the-csm", env=on(S1, "2026-11-20"))
+rc, out = person_run(repo, *HIST, "prune", "--dry", env=on(S1, "2026-11-20"))
 check("prune --dry: lists, changes nothing", rc == 0 and stored(S1, AID)["series"]["telemetry"][0]["date"] == "2025-06-01" and "1 expired" in out, out)
-rc, out = run(repo, *HIST, "prune", "--i-am-the-csm", env=on(S1, "2026-11-20"))
+rc, out = person_run(repo, *HIST, "prune", env=on(S1, "2026-11-20"))
 check("prune: removes points older than retention and records it", rc == 0 and all(p["date"] != "2025-06-01" for p in stored(S1, AID)["series"]["telemetry"]) and manifest(S1)["prunes"], out)
 
 email = next(r["ContactEmail"] for r in csv.DictReader((repo / "data/inbox/tickets/cases.csv").open(encoding="utf-8")) if r["AccountId"] == AID)
@@ -193,19 +203,19 @@ check("tickets: stored by a contact reference, never the address", email not in 
 rc, out = run(repo, *HIST, "forget", "--contact", email, env=on(S1, "2026-11-20"))
 check("forget --contact: refuses without a terminal", rc != 0 and "REFUSED" in out)
 n0 = len(stored(S1, AID)["events"]["tickets"])
-rc, out = run(repo, *HIST, "forget", "--contact", email, "--i-am-the-csm", env=on(S1, "2026-11-20"))
+rc, out = person_run(repo, *HIST, "forget", "--contact", email, env=on(S1, "2026-11-20"))
 check("forget --contact: the ticket rows of that contact are gone", rc == 0 and len(stored(S1, AID)["events"]["tickets"]) < n0, out)
 check("forget --contact: the manifest keeps no email", email not in (S1 / "manifest.json").read_text(encoding="utf-8") and email not in json.dumps(tree_text := {k: v.decode() for k, v in tree(S1).items()}))
 rc, out = run(repo, *HIST, "forget", "--account", AID, env=on(S1, "2026-11-20"))
 check("forget --account: refuses without a terminal and keeps the file", rc != 0 and (S1 / "accounts" / f"{AID}.json").exists())
-rc, out = run(repo, *HIST, "forget", "--account", AID, "--i-am-the-csm", env=on(S1, "2026-11-20"))
+rc, out = person_run(repo, *HIST, "forget", "--account", AID, env=on(S1, "2026-11-20"))
 fg = [f for f in manifest(S1)["forgets"] if f["kind"] == "account"]
 check("forget --account: removes the file and records account id and date only", rc == 0 and not (S1 / "accounts" / f"{AID}.json").exists()
       and fg == [{"account": AID, "date": "2026-11-20", "kind": "account"}], str(fg))
 
 rc, out = run(repo, *HIST, "replace", "--date", "2026-11-17", env=on(S1, "2026-11-21"))
 check("replace: refuses without a terminal", rc != 0 and "REFUSED" in out)
-rc, out = run(repo, *HIST, "replace", "--date", "2026-11-14", "--i-am-the-csm", env=on(S2, "2026-11-21"))
+rc, out = person_run(repo, *HIST, "replace", "--date", "2026-11-14", env=on(S2, "2026-11-21"))
 check("replace: drops that date's snapshot points and re-reads the export as of that date", rc == 0 and "Dropped" in out and "history store" in out, out[-400:])
 check("replace: the date is back, once", [s["date"] for s in stored(S2, cl_aid)["series"]["scores"]].count("2026-11-14") == 1)
 
@@ -291,6 +301,8 @@ check("P10 --copy copies, checks, switches; old copy stays", rc == 0 and len(lis
       and (G / "data/history/manifest.json").is_file() and json.loads((G / "config/history.json").read_text(encoding="utf-8"))["store"]["mode"] == "folder", out)
 H2 = copy("edge-empty"); run(H2, *HIST, "choose", "runtime_branch"); run(H2, "scripts/ingest.py", env={"CSM_TODAY": "2026-11-14"})
 d2 = TMP / "fresh"; rc, out = run(H2, *HIST, "choose", "folder", "--in-demo", d2, "--start-empty")
+check("WI-15: --start-empty (it leaves a store behind) needs the person's one-time code; without it nothing switches", rc == 3 and "one-time code" in out and not d2.exists(), out)
+rc, out = person_run(H2, *HIST, "choose", "folder", "--in-demo", d2, "--start-empty")
 check("P10 --start-empty switches with nothing copied", rc == 0 and d2.is_dir() and not (d2 / "manifest.json").exists(), out)
 J = copy("edge-first"); rc, out = run(J, *HIST, "choose", "folder", "--in-demo", TMP / "first-time")
 check("P10 first-time choice with no store is unchanged", rc == 0 and "REFUSED" not in out, out)
@@ -307,9 +319,9 @@ rc, out = run(K, "scripts/ingest.py", env={"CSM_HISTORY_DIR": str(TMP / "envstor
 shutil.rmtree(TMP / "envstore"); rc, out = run(K, "scripts/ingest.py", env={"CSM_HISTORY_DIR": str(TMP / "envstore"), "CSM_HISTORY": "1"})
 check("P11 env override keeps today's behaviour (new store is made)", rc == 0 and (TMP / "envstore/manifest.json").is_file(), out)
 
-rc, out = run(E, *HIST, "forget", "--account", "001NOPE", "--i-am-the-csm", env=on(ES, "2026-12-03"))
+rc, out = person_run(E, *HIST, "forget", "--account", "001NOPE", env=on(ES, "2026-12-03"))
 check("P13 forget unknown account: refused, nothing deleted (WI-19)", rc != 0 and "REFUSED" in out and "001NOPE" in out, out)
-rc, out = run(E, *HIST, "forget", "--contact", "nobody@example.com", "--i-am-the-csm", env=on(ES, "2026-12-03"))
+rc, out = person_run(E, *HIST, "forget", "--contact", "nobody@example.com", env=on(ES, "2026-12-03"))
 check("P13 forget unknown contact: not in the store, exit 0", rc == 0 and "nobody@example.com is not in the store: nothing removed" in out, out)
 
 shutil.rmtree(TMP, ignore_errors=True)

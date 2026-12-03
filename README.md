@@ -83,7 +83,7 @@ One guide covers it: [`.claude/skills/first-week/SKILL.md`](.claude/skills/first
 | `/profile` | Lite, standard or full: how deep a scan goes, what each skips and costs, and a spending cap |
 | `/prep` | One account: a prep sheet, a business review outline, a renewal view, or onboarding |
 | `/review` | Held messages and what the system learns from them |
-| `/feedback` | What you did, or what you would call an account, in your own words |
+| `/tell` | What you did, or what you would call an account, in your own words |
 | `/why "<account>"` | Why an account has its status, in plain words |
 
 Never run Claude Code's built-in `/init` in this folder. It rewrites this pack's `CLAUDE.md`, the file that sets the rules for every agent. If Claude Code asks whether to create or change `CLAUDE.md`, answer No and type `/setup` instead.
@@ -155,9 +155,9 @@ A missing field is a finding. Whatever cannot be assessed is listed in `state/ca
 
 ## How to get help or disagree
 
-- `/feedback` tells the system where it was wrong. It records nothing when it cannot tell which account you mean.
+- `/tell` tells the system where it was wrong. It records nothing when it cannot tell which account you mean.
 - `/why "<account>"` shows the reasons, the evidence, what was set aside and what would change the status.
-- `/tune-status` proposes better status lines from your own calls. Only a person at a terminal applies a proposal.
+- `/tune-status` proposes better status lines from your own calls. Only a person applies a proposal, with a one-time code only they can read.
 - Ask Claude in the same folder: it can explain any line in these pages.
 
 ## Limits

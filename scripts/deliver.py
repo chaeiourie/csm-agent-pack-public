@@ -140,4 +140,5 @@ def main():
     return 0
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     sys.exit(main())

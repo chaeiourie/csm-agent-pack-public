@@ -123,6 +123,7 @@ def clusters(now=None, cfg=None):
     return res
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     if len(sys.argv) > 1 and sys.argv[1] == "prelabel": prelabel(); sys.exit(0)
     only = flag(sys.argv, "--account"); res = clusters()
     for aid, by in sorted(res.items()):

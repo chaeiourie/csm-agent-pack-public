@@ -69,6 +69,26 @@ if (cp / ".git").exists(): print("SKIP  plugin route (the copy has git)")
 check("fetch_brief in a folder with no git history does not tell the CSM to git fetch", "git fetch" not in out, out[-300:])
 if "NOT CONNECTED" in out: check("fetch_brief explains the plugin route when it is not connected", "installed as a plugin" in out and "data/inbox/brief/week.json" in out, out[-300:])
 
+# 5b. api_pull and feedback_text: ordinary bad input is a STOP line with the way out, never a traceback, and nothing is changed
+for nm, args in [("api_pull, a missing source file", ("scripts/api_pull.py", str(tmp / "nope.json"))),
+                 ("api_pull, a corrupt source file", ("scripts/api_pull.py", str(bad))),
+                 ("api_pull, a source that is a list", ("scripts/api_pull.py", str(tmp / "list.json"))),
+                 ("api_pull, a source with no url", ("scripts/api_pull.py", str(tmp / "nourl.json"))),
+                 ("feedback_text, a file it cannot read", ("scripts/feedback_text.py", "--file", str(tmp / "nope.txt"))),
+                 ("feedback_text, a proposal that is a JSON list", ("scripts/feedback_text.py", "--interpret", "Hinoki is red", "--json", "[1]")),
+                 ("feedback_text, an unknown proposal number", ("scripts/feedback_text.py", "--confirm", "999"))]:
+    (tmp / "list.json").write_text("[1]", encoding="utf-8"); (tmp / "nourl.json").write_text('{"name": "x"}', encoding="utf-8")
+    code, out = run(cp, *args)
+    check(f"{nm}: a plain STOP or NOT RECORDED line, no traceback", code != 0 and ("STOP:" in out or "NOT RECORDED:" in out) and "Traceback" not in out, out[-300:])
+code, out = run(cp, "scripts/api_pull.py", str(bad))
+check("api_pull on a corrupt source names the file, the line and the way out", "not valid JSON (line 1" in out and "Way out:" in out and "has not been changed" in out, out[-300:])
+(cp / "data/accounts").mkdir(parents=True, exist_ok=True); (cp / "data/accounts/zz-broken.json").write_text("{oops", encoding="utf-8")
+code, out = run(cp, "scripts/feedback_text.py", "Hinoki is red", "--dry")
+check("feedback_text with a damaged account record STOPs naming it, no traceback", code != 0 and "STOP:" in out and "zz-broken.json" in out and "Traceback" not in out, out[-300:])
+(cp / "data/accounts/zz-broken.json").unlink()
+code, out = run(cp, "scripts/api_pull.py")
+check("api_pull with no arguments prints its usage and nothing else happens", code != 0 and "usage" in out.lower() and "Traceback" not in out, out[-200:])
+
 # 6. every script that prints a STOP is named in the troubleshooting skill
 ts = (ROOT / ".claude/skills/troubleshooting/SKILL.md").read_text(encoding="utf-8")
 stoppers = sorted(p.name for p in (ROOT / "scripts").glob("*.py") if re.search(r"STOP", p.read_text(encoding="utf-8")))

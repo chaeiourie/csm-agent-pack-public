@@ -617,5 +617,6 @@ def release(aid):
     print(f"released: customer-facing adoption plays on {aid} are no longer held for an open exit or competitor signal (recorded {r[aid]} in {RELEASE_FILE}). Run rank_actions.py again.")
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     if sys.argv[1:2] == ["release"] and len(sys.argv) == 3: release(sys.argv[2])
     else: main()
