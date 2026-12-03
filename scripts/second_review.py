@@ -96,7 +96,7 @@ def compare_risk(d=None):
                                  "rule": "the higher severity is kept when two independent reviews differ; the CSM decides"}
         first[i] = base
         _escalate(key, "risk", r["account_id"], f"{_name(r['account_id'])}: two independent reviews of {what} disagree (first {_reading(f)}, second {_reading(sv)}). "
-                  f"The higher reading ({_reading(base)}) is kept until you decide (signal {r['signal_id']}; python3 scripts/why.py for the evidence).", r["signal_id"], d)
+                  f"The higher reading ({_reading(base)}) is kept until you decide (signal {r['signal_id']}; say /why and the account name in this chat for the evidence).", r["signal_id"], d)
     write_jsonl(first_p, first)
     return agreed, disagreed, missing
 

@@ -7,12 +7,12 @@
   ".claude/hooks/path_guard.py": "f8d50ac7d43d8c26f005bb6688769021ddaeca3f6fc39aec4f52ad6ea04b8ab2",
   ".claude/hooks/audit_log.py": "ef2bf0111772d66e282d8a5645be27a7f1968867c068a2df51e0c29d6b61f494",
   ".claude/hooks/bash_check.py": "7ceae4e3e1319681579e071316555e3291af19051b7c7c8fbe2b5e1b98e40689",
-  "scripts/cost_hook.py": "e1181ba312a609008e18e222c6e359bc32b8c0c1346d994a5fa9b292c8fa9ecb",
-  "scripts/greet_hook.py": "455600674ad8e62d17c09a250b134366a309302ab036a2a883b50089d00e7322",
+  "scripts/cost_hook.py": "e4edc2c1908280009d70793ce7e1beaba223da709ef72cdc85801a87f24f4c75",
+  "scripts/greet_hook.py": "c860b2862ab5cf554167838f623816a7972198edaada648d07a998abf2927319",
   "plugin/guards/hooks/guard.py": "214bea095bda60612d7731660acc1130544ae1ca2df7316760dc96bd7f43bcd4",
   "plugin/guards/hooks/path_guard.py": "f8d50ac7d43d8c26f005bb6688769021ddaeca3f6fc39aec4f52ad6ea04b8ab2",
   "plugin/guards/hooks/bash_check.py": "7ceae4e3e1319681579e071316555e3291af19051b7c7c8fbe2b5e1b98e40689",
-  "plugin/guards/hooks/cost_hook.py": "e1181ba312a609008e18e222c6e359bc32b8c0c1346d994a5fa9b292c8fa9ecb"
+  "plugin/guards/hooks/cost_hook.py": "e4edc2c1908280009d70793ce7e1beaba223da709ef72cdc85801a87f24f4c75"
  },
  "tool_map": [
   [
