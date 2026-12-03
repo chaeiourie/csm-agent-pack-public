@@ -9,10 +9,10 @@ Usage (Claude runs these for the CSM through /setup; a person can run them too):
   python3 scripts/setup_interview.py next               the next question as JSON (id, question, why, default, answer shape)
   python3 scripts/setup_interview.py answer <id> <json-or-text>   validate and store one answer ("yes" takes the default)
   python3 scripts/setup_interview.py summary            "here is what I understood", as markdown
-  python3 scripts/setup_interview.py apply [--check]    write config/company.json and config/market.json, archive the demo
+  python3 scripts/setup_interview.py apply [--check]    write config/company.local.json (your company settings, over the shipped config/company.json) and config/market.json, archive the demo
   python3 scripts/setup_interview.py reset [--yes]      forget the answers (config already written stays as it is; the copy is no longer marked applied)
   python3 scripts/setup_interview.py restore-demo [--yes]   undo set-up: put the demo back as shipped; the CSM's own files are moved aside, never deleted
-  python3 scripts/setup_interview.py is-demo            exit 0 while config/company.json is the demo profile
+  python3 scripts/setup_interview.py is-demo            exit 0 while the company settings (config/company.json plus your overlay) are the demo profile
   python3 scripts/setup_interview.py sandbox [--append-back <file>] -- <command...>
                                                         run a command (the checks) in a throwaway copy with the demo restored
 
@@ -24,7 +24,7 @@ The demo and a real company (apply):
   - On the first answer the demo's config/ (and .gitignore) is kept in demo/config/ once: from git HEAD when this copy is a
     git checkout of the demo (so a demo exploration never becomes the demo the checks run on), else from the working tree
     with the history store choice put back to the shipped "not chosen".
-  - apply writes config/company.json (via scripts/setup_company.py) and config/market.json from the same answers,
+  - apply writes config/company.local.json, the git-ignored overlay every reader lays over the shipped config/company.json (via scripts/setup_company.py) and config/market.json from the same answers,
     sets profile "own" and drops the pinned demo date, then moves the demo's data out of the way: tracked demo files
     (data/inbox, data/dummy, data/inbox_sparse, signals/, site/board.html, site/brief/) to demo/ as shipped (from git;
     without git from the working tree, with reviewed signals a demo run moved aside put back), and the demo's run output
@@ -56,7 +56,7 @@ import languages as LANG
 STATE = ROOT / "state/setup"; ANS = STATE / "answers.json"; STATUS = STATE / "status.json"; DISC = STATE / "discovery.json"
 DEMO = ROOT / "demo"
 APPLYING = STATE / "apply_in_progress.json"; APPLY_BAK = STATE / "apply_backup"
-APPLY_FILES = ("config/company.json", "config/market.json", "config/voice.md", "config/resources.json", "config/data_contract.json")
+APPLY_FILES = ("config/company.local.json", "config/market.json", "config/voice.md", "config/resources.json", "config/data_contract.json")
 REAL_PROFILE = "own"
 
 
@@ -115,13 +115,23 @@ def load_status():
         sys.exit(f"STOP: {rel} exists but cannot be read (damaged or half written). Nothing was changed. "
                  + (f"To restore the last good copy: cp {rel}.bak {rel}. " if STATUS.with_name(STATUS.name + ".bak").is_file() else f"There is no .bak copy; to start it again on purpose: mv {rel} {rel}.damaged. ") + "Run status afterwards.")
     return d
-def cfg(root=ROOT): return rj(root / "config/company.json", {}) or {}
+OVERLAY = "config/company.local.json"      # apply writes the CSM's company settings here (git-ignored); config/company.json stays as shipped, so a git pull never conflicts
+def cfg(root=ROOT):
+    """The company settings in force: the shipped config/company.json with the overlay (config/company.local.json) laid over it."""
+    import common as _c
+    try: return _c.load_company_raw(root) or {}
+    except SystemExit: return rj(root / "config/company.json", {}) or {}      # a damaged overlay is reported by the scripts that read it; set-up still starts from the shipped file
+def write_overlay(obj, root=ROOT):
+    """Atomic write of the overlay (temp file, then os.replace). Never touches config/company.json."""
+    wj(root / OVERLAY, obj)
 def is_demo(root=ROOT): return cfg(root).get("profile") == "dummy"
 def slug(s, sep="_"):
     """An ASCII id from a name. A name with no Latin letters or digits (Japanese, Arabic ...) gets a short stable code, never one shared "x"."""
     return re.sub(r"[^a-z0-9]+", sep, (s or "").lower()).strip(sep) or "x" + __import__("hashlib").sha1(str(s or "").encode("utf-8")).hexdigest()[:6]
 def baseline():
     """The shipped demo config: the yardstick for 'no threshold moved'. demo/config once archived, else config/."""
+    shipped = rj(ROOT / "config/company.json", {}) or {}
+    if shipped.get("profile") == "dummy": return shipped      # set-up no longer rewrites it (the overlay holds the CSM's settings), so it is the current shipped demo, newer than demo/ after a plain git pull
     return rj(DEMO / "config/company.json") or cfg()
 def baseline_market(): return rj(DEMO / "config/market.json") or rj(ROOT / "config/market.json", {}) or {}
 
@@ -1571,7 +1581,7 @@ def snapshot_demo():
         export_from_commit(sha, ["config", ".gitignore"], DEMO)
         (DEMO / "config/company_answers.json").unlink(missing_ok=True)
     else:
-        shutil.copytree(ROOT / "config", DEMO / "config", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "company_answers.json"))
+        shutil.copytree(ROOT / "config", DEMO / "config", dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__", "company_answers.json", "company.local.json"))
         if (ROOT / ".gitignore").is_file(): shutil.copy(ROOT / ".gitignore", DEMO / ".gitignore")
         h = rj(DEMO / "config/history.json")
         if isinstance(h, dict) and ((h.get("store") or {}).get("mode") not in (None, "unset") or h.get("enabled")):
@@ -2322,6 +2332,7 @@ def cmd_restore_demo(args):
     if add: gi.write_text(text_.rstrip("\n") + "\n# Kept by restore-demo: your own exports and your set-up's files, never committed.\n" + "\n".join(add) + "\n", encoding="utf-8")
     if is_checkout():
         for rel in TRACKED_DEMO: _git("reset", "-q", "--", rel)      # apply took the demo's paths out of git's index; put them back
+    (ROOT / OVERLAY).unlink(missing_ok=True)      # restore_demo copied the demo config over config/; a copy of the overlay is in the backup
     for rel in REWRITTEN: (ROOT / (rel + ".bak")).unlink(missing_ok=True)      # the shipped versions are back; the next apply keeps new copies
     st = rj(STATUS, {}) or {}; st.pop("applied_at", None); st.pop("dirty", None); st.update({"choice": "demo", "at": now(), "restored_demo_at": now()}); wj(STATUS, st)
     print(f"Done: this copy runs the {cfg().get('company')} demo again, as shipped.")
@@ -2335,7 +2346,7 @@ def cmd_restore_demo(args):
 def baseline_company():
     return (rj(DEMO / "config/company.json", {}) or {}).get("company") or "shipped"
 
-SANDBOX_SKIP = {".git", "config/personal.local.json", "config/run_profile.local.json", "dist", "worktrees", "state", "actions", "drafts", "decks", "outbox", "reviews", "signals", "site/weekly.html", "site/board.html", "site/brief",
+SANDBOX_SKIP = {".git", "config/personal.local.json", "config/company.local.json", "config/run_profile.local.json", "dist", "worktrees", "state", "actions", "drafts", "decks", "outbox", "reviews", "signals", "site/weekly.html", "site/board.html", "site/brief",
                 "data/accounts", "data/metrics", "data/history", "data/trends", "data/memory", "apps/sentinel/state", "demo/_runtime", KEPT}
 
 def cmd_sandbox(args):
@@ -2413,6 +2424,7 @@ def _apply_restore():
     for rel in APPLY_FILES:
         b = APPLY_BAK / rel.replace("/", "__")
         if b.is_file(): shutil.copyfile(b, ROOT / rel); done.append(rel)
+        elif rel == OVERLAY and (ROOT / rel).is_file(): (ROOT / rel).unlink(); done.append(rel)      # there was no overlay before the unfinished apply: none is the starting point
     print("  --redo: put back as they were before the unfinished apply: " + (", ".join(done) or "no file (no backup found)") +
           ". Playbooks, demo/ and the inbox record are not rolled back; apply carries on over them.")
     return done
@@ -2505,7 +2517,7 @@ def finish_report(A, details):
     print("\n----- Details (the same notes as in the admin file; show the CSM only the lines above) -----")
     print(details.rstrip("\n"))
 
-REWRITTEN = ["config/company.json", "config/market.json", "config/voice.md", "config/resources.json", "config/data_contract.json", "config/adapters.json",
+REWRITTEN = ["config/market.json", "config/voice.md", "config/resources.json", "config/data_contract.json", "config/adapters.json",
              "config/deck_theme.json", ".gitignore", ".github/workflows/sentinel-weekly.yml"]
 def keep_bak():
     """Before apply first writes: a copy of each file it rewrites, as <file>.bak (git ignores *.bak), so undoing set-up needs no git. The copy is
@@ -2521,7 +2533,11 @@ def _write_and_report(A, new, m, sca, old, base, sc):
     if baks: print(f"  a copy of each file set-up rewrites was kept beside it as <file>.bak ({len(baks)} files, as they were before set-up), so set-up can be undone without git (restore-demo)")
     # write (a marker and a backup of the files first: a killed apply is then detected and can be redone from clean)
     _apply_begin()
-    (ROOT / "config/company.json").write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    import common as _c
+    shipped = rj(ROOT / "config/company.json", {}) or {}
+    ov = _c.overlay_diff(shipped, new)      # only what set-up changed: a newer shipped value for anything else arrives with the next update
+    if json.dumps(_c.apply_overlay(shipped, ov), sort_keys=True) != json.dumps(new, sort_keys=True): ov = new      # never write an overlay that does not rebuild the config exactly
+    write_overlay(ov)      # the shipped config/company.json is left untouched (WI-37)
     print(f"  {set_permissions_profile(new['profile'])}")
     (ROOT / "config/market.json").write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if A.get("spend_cap"):      # the CSM's own spending cap (local, git-ignored); none writes nothing
@@ -2595,7 +2611,8 @@ DEMO_WORLD_WORDS = ["SSO certificate", "SSO signing certificate", "accounting-sy
 def leftover_paths():
     """Every file a CSM or an agent reads after set-up (guarded files are reported on their own)."""
     paths = [p for p in sorted((ROOT / "config").rglob("*")) if p.is_file() and p.suffix in (".json", ".md") and "stacks" not in p.relative_to(ROOT).parts
-             and p.name not in GUARDED and "example" not in p.name and p.name != "company_answers.json"]     # config/stacks: header spellings for any export, not a story
+             and p.name not in GUARDED and "example" not in p.name and p.name != "company_answers.json"
+             and not (p == ROOT / "config/company.json" and (ROOT / OVERLAY).is_file())]      # the shipped file is not what an agent reads once the overlay holds the company     # config/stacks: header spellings for any export, not a story
     for d in ("playbooks", ".claude/skills", ".claude/agents", ".claude/commands", "apps/sentinel/state", "site", "data/inbox/brief", "data/brief_pack",
               "data/accounts", "data/metrics", "signals", "state", "actions", "drafts", "outbox"):
         if (ROOT / d).is_dir():

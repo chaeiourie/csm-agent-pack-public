@@ -36,7 +36,7 @@ own company are left out. Recognition uses the same function the brief matcher u
 """
 import json, re, sys
 from pathlib import Path
-from common import ROOT, company, load_json
+from common import ROOT, company, load_json, update_company
 import brief_match
 
 MARKET_FILE = "config/market.json"
@@ -212,23 +212,25 @@ def add_pillar_vendors(a, cfg, dry, lifted=()):
     skipped = [n for n in a if n not in todo]
     new = [competitor_line(n, v, cfg) for n, v in todo.items()]
     if lifted and not dry:
-        p = ROOT / "config/company.json"; out = remove_excluded(p.read_text(encoding="utf-8"), lifted)
-        if new: out = add_text(out, new)
-        json.loads(out); p.write_text(out, encoding="utf-8")
+        def text_edit(t):
+            out = remove_excluded(t, lifted)
+            return add_text(out, new) if new else out
+        def mutate(c):
+            gone = {brief_match.norm(n) for n in lifted}
+            c["excluded_vendors"] = [x for x in c.get("excluded_vendors") or [] if brief_match.norm(x["name"] if isinstance(x, dict) else x) not in gone]
+            c.setdefault("competitors", []).extend(new)
+        update_company(mutate, ROOT, legacy_text=text_edit)
         print(f"--add-pillar-vendors: exclusion lifted for {', '.join(lifted)}; removed from \"excluded_vendors\"." + (f" Added {len(new)} to \"competitors\" (check competes_with):" if new else ""))
         for e in new: print("   " + json.dumps(e) + ",")
         if skipped: print(f"   not added (no pillar in the market file): {', '.join(skipped)}")
         return new
     if not new:
         print("--add-pillar-vendors: nothing to add (every pillar vendor is already recognised or excluded)." + (f" Community-only, not added: {', '.join(skipped)}." if skipped else "")); return []
-    p = ROOT / "config/company.json"; old = p.read_text(encoding="utf-8")
-    out = add_text(old, new)
-    json.loads(out)                                   # never write a file that does not parse
     print(f"--add-pillar-vendors: {'would add' if dry else 'added'} {len(new)} to \"competitors\" in config/company.json (check competes_with):")
     for e in new: print("   " + json.dumps(e) + ",")
     if skipped: print(f"   not added (no pillar in the market file): {', '.join(skipped)}")
     if dry: print("--dry-run: nothing was written.")
-    else: p.write_text(out, encoding="utf-8")
+    else: update_company(lambda c: c.setdefault("competitors", []).extend(new), ROOT, legacy_text=lambda t: add_text(t, new))
     return new
 
 

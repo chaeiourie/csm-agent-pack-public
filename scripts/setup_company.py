@@ -26,7 +26,7 @@ commands, scripts) for a person to review. With --check it reports and writes no
 import copy, json, re, shutil, sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from common import ROOT, kw_regex, tickets_of
+from common import ROOT, kw_regex, tickets_of, load_company_raw, update_company, COMPANY_OVERLAY_REL
 from common import plural as count_noun
 import cluster_tickets
 
@@ -421,7 +421,7 @@ def main():
     if not args: sys.exit("usage: setup_company.py <answers.json> [--check]")
     check = "--check" in sys.argv
     ap = Path(args[0]) if Path(args[0]).is_absolute() else ROOT / args[0]
-    ans, old = json.loads(ap.read_text(encoding="utf-8")), json.loads(CFG.read_text(encoding="utf-8"))
+    ans, old = json.loads(ap.read_text(encoding="utf-8")), load_company_raw()
     if isinstance(ans.get("answers"), dict) and "company" not in ans: ans = from_interview(ans)      # the interview's own answers.json
     ans.setdefault("profile", "own")      # an answers file is a real company's: the profile is set, so the demo's pinned date and generators step aside
     errs = validate(ans, old)
@@ -444,8 +444,9 @@ def main():
     if plays: print(f"Play ids named after old products (kept: playbooks/<id>.md and the ranking are keyed by them): {', '.join(plays)}")
     if check: return
     created, removed, unused = write_playbooks(new, old, ans=ans)
-    CFG.write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"\nwrote {CFG.relative_to(ROOT)}. The previous version is in git history.")
+    had_overlay = (ROOT / COMPANY_OVERLAY_REL).is_file()
+    update_company(lambda c: new, ROOT)      # the overlay when set-up wrote one (config/company.json stays as shipped), else config/company.json as before
+    print(f"\nwrote {COMPANY_OVERLAY_REL if had_overlay else CFG.relative_to(ROOT)}." + ("" if had_overlay else " The previous version is in git history."))
     if created: print(f"created playbooks: {', '.join(created)} (from playbooks/_templates; read and adjust them)")
     if removed: print(f"removed the shipped demo playbooks nothing names now: {', '.join(removed)} (in git history)")
     if unused: print(f"playbooks nothing names any more, left in place: {', '.join(unused)}")

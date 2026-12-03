@@ -120,7 +120,7 @@ python3 scripts/profile_data.py data/inbox_mine
 
 A use case whose data is missing is reported as "not assessed", never guessed.
 
-**4. Tell it about your company.** Follow "Make it yours" above: `/setup` asks for your products, competitors as your customers say them, ticket categories and the weekly brief's market, writes `config/company.json` and `config/market.json`, and keeps every threshold you did not change. Then review `playbooks/`, `config/resources.json` (your real links), `config/market.json` (what the weekly brief watches) and `config/voice.md` (five emails you sent).
+**4. Tell it about your company.** Follow "Make it yours" above: `/setup` asks for your products, competitors as your customers say them, ticket categories and the weekly brief's market, writes `config/company.local.json` (your settings, laid over the shipped `config/company.json`) and `config/market.json`, and keeps every threshold you did not change. Then review `playbooks/`, `config/resources.json` (your real links), `config/market.json` (what the weekly brief watches) and `config/voice.md` (five emails you sent).
 
 **5. Run it parked.** `/daily-scan` runs the whole team. Emails land in `outbox/email/`, the digest and alerts in `outbox/slack/`, system-of-record writes in `state/shadow/` (all after a run). Read them for two weeks; mark each with `/tell`.
 
