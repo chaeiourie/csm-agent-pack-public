@@ -4,7 +4,8 @@
 Usage: python3 scripts/start.py [folder | one.csv]
 
 Given ONE CSV file instead of a folder, it runs the weekly path (scripts/weekly.py): accounts from that file, what can and
-cannot be assessed, and this week's brief match. See README.md, "Weekly: one CSV".
+cannot be assessed, and this week's brief match. See README.md, "Weekly: one CSV". The file (or folder) can be anywhere: a full
+path, ~/..., or a path with spaces. Once set-up is applied, a file from outside is also copied into the exports folder.
 
 With no folder it uses the fictional exports in data/inbox (built by scripts/generate_dummy_data.py if the folder
 is empty). With a folder of your own exports it first tries the stack already configured (a _stack file in the
@@ -55,6 +56,26 @@ def history_summary():
     if hs.mode() == "unset" and not hs.enabled(): return "History: not kept yet (no place chosen). To keep history between runs: python3 scripts/history.py status"
     return f"History: on, kept in {hs.mode()} ({hs.root()})" if hs.enabled() else "History: off"
 
+def given(a):
+    """A path the CSM gave, from anywhere: '~' is their home folder, a relative path is read from this folder."""
+    q = Path(os.path.expanduser(str(a).strip().strip('"').strip("'")))
+    return q if q.is_absolute() else ROOT / q
+
+def keep_copy(src, cfg):
+    """Once set-up is applied, a customer file given from anywhere is also copied into the exports folder recorded at set-up, so every
+    scan finds it (the CSM never has to copy it by hand). Never in the demo (data/inbox holds the demo's files there), never over a
+    different file of the same name. Returns a line to print, or None."""
+    if cfg.get("profile") == "dummy": return None
+    box = default_inbox()
+    if box in src.parents: return None
+    dst = box / src.name
+    if dst.exists():
+        if dst.read_bytes() == src.read_bytes(): return None
+        return f"Read from {src}. Not copied into {inbox_setting()}: a different file called {src.name} is already there (nothing was overwritten)."
+    import shutil
+    box.mkdir(parents=True, exist_ok=True); shutil.copy2(src, dst)
+    return f"Read from {src}; a copy is now in {inbox_setting()}/{src.name}, the folder every scan reads (git ignores it). Your file was not changed."
+
 def main():
     unknown = [a for a in sys.argv[1:] if a.startswith("-")]
     if unknown:      # before anything is read, written or moved aside (-h/--help is answered earlier, in common.py)
@@ -69,11 +90,14 @@ def main():
     cfg = company(); day = today().isoformat(); out = []
     if len(args) > 1 and any(q.exists() for q in (ROOT / " ".join(args), Path.cwd() / " ".join(args))): args = [" ".join(args)]      # a path with spaces, not quoted
     if args:
-        one = next((q for q in (ROOT / args[0], Path.cwd() / args[0]) if q.is_file()), None)
+        if len(args) > 1 and not any(given(a).exists() for a in args[:1]) and given(" ".join(args)).exists(): args = [" ".join(args)]      # a path with spaces, given unquoted
+        one = next((q for q in (given(args[0]), Path.cwd() / os.path.expanduser(args[0])) if q.is_file()), None)
         if one:      # one CSV of customer information: the weekly path (scripts/weekly.py)
+            kept = keep_copy(one.resolve(), cfg)
+            if kept: print(kept, flush=True)
             import quick_start; quick_start.PREPARED[:] = quick_start.prepare(one)      # WI-01: in the demo, move the demo's data aside first (the run date is then the real one)
             import weekly; sys.argv = ["weekly.py", str(one.resolve())]; return weekly.main()
-        inbox = (ROOT / args[0]).resolve()
+        inbox = given(args[0]).resolve()
         if not inbox.is_dir(): sys.exit(f"STOP: {args[0]} is not a folder I can find. Give the folder that holds your exports (CSV, JSON or JSON-lines), or nothing to use the fictional data. A path with spaces goes in quotes.")
         if not any(p.is_file() for p in inbox.rglob("*")): sys.exit(f"STOP: {args[0]} is empty. Put your exports in it (one file per tool object) and run this again.")
         out.append(f"First day on your exports in {args[0]}")

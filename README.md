@@ -61,11 +61,15 @@ On your yes, set-up writes your company's settings, keeps every number you did n
 
 Your own name, time zone, address and exports folder are saved in `config/personal.local.json`, which git ignores, so pulling updates to this pack never overwrites them. The full set-up guide, generated from the pack's own files so it cannot drift, is [`docs/SETUP_GUIDE.md`](docs/SETUP_GUIDE.md); `python3 scripts/optional_fields.py` lists the optional data fields your exports lack and which checks each would switch on.
 
+**Changed your mind?** To change one answer, type `/setup` with the question's name (for example `/setup competitors`). To undo set-up and go back to the demo, ask Claude to restore the demo (`python3 scripts/setup_interview.py restore-demo`; it shows what it will do and asks first). It works without git, in a plugin folder too: your exports and your settings are moved aside (to `data/inbox_<company>` and `setup_backup/`, both kept out of git), never deleted, and your answers are kept so `/setup` can bring your set-up back.
+
 **Who pays for the model:** you do, on your own Claude account. The agents run inside your own Claude Code; this repository holds no API key and calls no model itself. The one optional exception (the weekly brief's text step, off unless you add a key to your own copy, capped per month) is described in [`CAVEATS.md`](CAVEATS.md) section 7.
 
 ## Your first week
 
 One guide covers it: [`.claude/skills/first-week/SKILL.md`](.claude/skills/first-week/SKILL.md), what to run on which day, what to look at and what never happens on its own (or ask Claude "where do I start?"). Short on time? **Quick start:** give `/start` one customer list (`/start <your-file.csv>`) to see your own accounts and a first board in minutes, before the 30-minute set-up. Until you run `/setup` it uses the demo company's wording and competitor list.
+
+**One folder rule:** while this copy is still the demo (set-up not applied), your exports go in a folder of your own, `data/inbox_<your name>` (`data/inbox` holds the demo's files); once set-up is applied, they go in `data/inbox`, which set-up creates empty with a README (or the folder set-up recorded, if you chose another). Git ignores both, so customer files are never committed. You never have to copy a file by hand: give `/start` the path of your customer list, wherever it is.
 
 ## The commands
 

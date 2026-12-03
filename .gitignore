@@ -29,6 +29,12 @@ site/weekly.html
 # Seed data it starts from is committed under apps/sentinel/seed/.
 apps/sentinel/state/
 data/inbox_brief_pack/
+# A CSM's own exports folder while this copy is still the demo (data/inbox_<name>, the one folder rule in .claude/commands/connect.md): real customer files, never committed. data/inbox_sparse is the demo's own.
+/data/inbox_*/
+!/data/inbox_sparse/
+# Undoing set-up (scripts/setup_interview.py): apply's copies of the files it rewrites, and what restore-demo moves aside (your settings and run output)
+*.bak
+/setup_backup/
 # Files scripts/profile_data.py builds from an inbox (JSON lists, wide columns, a notes folder): rebuilt on every run
 _derived/
 # The owner's own list of terms to keep out of the repository (tests/test_no_trace.py): never committed

@@ -128,7 +128,7 @@ ANS = [
     ("company", "Marrowlake"), ("csm_name", "Jo Whitcombe"), ("csm_email", "jo.whitcombe@marrowlake.example"), ("timezone", "Europe/Dublin"), ("date_order", "skip"), ("customer_countries", "skip"), ("customer_languages", "skip"),
     ("core_product", json.dumps({"name": "Marrowlake Tracker Cloud", "what": "Vehicle tracking and management for the vehicle trackers an operator has installed", "words": ["vehicle tracking", "vehicle tracker"]})),
     ("addons", json.dumps([{"name": "Marrowlake Bulk Enrol", "what": "Guided bulk enrolment of new vehicle trackers"}])),
-    ("plan_tiers", "none"), ("bundles", "none"), ("unit", "device"), ("live", "enrolled/enrolment"), ("value_basis", "units"), ("telemetry_cadence", "weekly"), ("channel", "direct"), ("segment", "list: Hollin Haulage, MR-003"), ("speaker_marker", "(Marrowlake)"),
+    ("plan_tiers", "none"), ("bundles", "none"), ("value_basis", "units"), ("unit", "device"), ("live", "enrolled/enrolment"), ("telemetry_cadence", "weekly"), ("channel", "direct"), ("segment", "list: Hollin Haulage, MR-003"), ("speaker_marker", "(Marrowlake)"),
     ("core_features", "live tracking, trip reports, driver scoring"), ("ticket_categories", json.dumps([{"name": "enrolment", "definition": "Devices that will not enrol, go missing or stay pending", "keywords": ["enrol"]}, {"name": "How-to", "definition": "How to do something; no fault", "keywords": ["how do", "how to"]}, {"name": "Billing", "definition": "Invoices and contracts", "keywords": ["invoice"]}])),
     ("addon_categories", json.dumps({"Marrowlake Bulk Enrol": "enrolment"})),
     ("quiet_periods", "none"), ("expiring", json.dumps([{"name": "Telematics gateway certificate", "column": "Gateway Cert Expiry"}])),

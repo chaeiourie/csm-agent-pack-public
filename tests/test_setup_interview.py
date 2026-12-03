@@ -61,7 +61,7 @@ ANSWERS = [
     ("core_product", json.dumps({"name": "Brindlemark Payables", "what": INJ, "words": ["accounts payable", "invoice approval"]})),
     ("addons", json.dumps([{"name": "Brindlemark SignOn", "what": "Single sign-on and multi-factor sign-in for invoice approvers"},
                            {"name": "Brindlemark Audit", "what": "Audit trail and segregation-of-duties reports for financial audits"}])),
-    ("plan_tiers", "Starter, Team, Enterprise"), ("bundles", "Brindlemark Finance Cloud"), ("unit", "user"), ("live", "yes"), ("value_basis", "units"), ("telemetry_cadence", "skip"), ("channel", "direct"), ("segment", "column Tier = Strategic, Enterprise"), ("speaker_marker", "yes"),
+    ("plan_tiers", "Starter, Team, Enterprise"), ("bundles", "Brindlemark Finance Cloud"), ("value_basis", "units"), ("unit", "user"), ("live", "yes"), ("telemetry_cadence", "skip"), ("channel", "direct"), ("segment", "column Tier = Strategic, Enterprise"), ("speaker_marker", "none"),
     ("core_features", "invoice capture, approval workflows, payment runs, supplier portal"),
     ("ticket_categories", json.dumps({"payment_runs": {"name": "payment runs", "definition": "Payment runs failing, bank files rejected, remittance advice not sent"}})),
     ("addon_categories", json.dumps({"Brindlemark SignOn": "access_and_accounts", "Brindlemark Audit": "security_compliance"})), ("quiet_periods", "none"), ("expiring", json.dumps([{"name": "Bank connection certificate", "column": "bank_cert_expiry"}])),
@@ -93,7 +93,7 @@ def go(pairs):
             rc, out = run("answer", qid, raw)
             if rc: check(f"answer {qid} is stored", False, out); return False
             continue
-        q = nxt(); order.append(q["id"]); asked += 1; defaults += q.get("accept_default_with") == "yes"
+        q = nxt(); order.append(q["id"]); asked += 1; defaults += q.get("accept_default_with") == "yes" or bool(q.get("optional"))
         if q["id"] != qid: check(f"the interview asks {qid} next", False, q["id"]); return False
         rc, out = run("answer", qid, raw)
         if rc: check(f"answer {qid} is stored", False, out); return False
