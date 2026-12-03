@@ -2382,6 +2382,15 @@ def rename_text(t, pairs):
     for a, b in pairs: t = t.replace(a, b)
     return t
 
+def regenerate_setup_guide():
+    """Rebuild docs/SETUP_GUIDE.md in-process after apply. The guide is a convenience: a failure is one line, never an error that stops apply."""
+    try:
+        import setup_guide as sg
+        sg.write()
+        return ["docs/SETUP_GUIDE.md: regenerated"]
+    except Exception as ex:
+        return [f"docs/SETUP_GUIDE.md: not regenerated ({type(ex).__name__}: {str(ex)[:120]}); run python3 scripts/setup_guide.py later"]
+
 def unfinished_apply(root=ROOT):
     """The plain message when a previous apply was killed half way (its marker is still there); None when none is."""
     m = rj(root / "state/setup/apply_in_progress.json")
@@ -2531,6 +2540,7 @@ def _write_and_report(A, new, m, sca, old, base, sc):
     for l in record_inbox(A.get("connect") or {}): print(f"  {l}")
     for l in make_inbox(): print(f"  {l}")
     for l in write_personal(A): print(f"  {l}")
+    for l in regenerate_setup_guide(): print(f"  {l}")
     st = load_status(); st.update({"choice": "setup", "applied_at": now(), "company": A["company"]}); st.pop("dirty", None); wj(STATUS, st)
     _apply_end()
     # report

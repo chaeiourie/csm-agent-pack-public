@@ -163,6 +163,7 @@ def drafts_status(day, cfg):
         s["not_filed"] = held_help.gates(s) if (s["file_it"] and gate_on) else []      # do-not-contact, country, a rejected message: a passing draft is still not filed
         if s["not_filed"]: s["file_it"] = False
         s["must_fix"] = (v or {}).get("must_fix", []) if not s["file_it"] else []; s["dropped"] = bool((v or {}).get("dropped"))
+        s["hold_reason"] = (v or {}).get("hold_reason") if s["verdict"] == "hold_timing" else None
         out.append(s)
     return out
 
@@ -237,8 +238,9 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         clean[id(a)], had = plain.drop_renewal_caveat(plain.summary(a["summary"]))
         if had and a["account_name"] not in cav: cav.append(a["account_name"])
     if cav: L += [f"_Renewal note: for {', '.join(cav)} there is no renewal record in this file, so the renewal date alone is used. Confirm the renewal conversation has started._", ""]
+    import held as HELD; held_msgs = HELD.entries(day=day)      # the one held list (scripts/held.py): the digest, /today and the board count the same messages
     n_ex = sum(1 for a in top if a.get("budget_exempt"))      # WI-06: shown outside the daily limit, said so in the header and on the line
-    L.append(f"*Top {len(top) - n_ex} actions*" + (f" plus {n_ex} outside the daily limit (a credential about to expire or expired, or a renewal inside 30 days that does not auto-renew)" if n_ex else "") + f" (of {queue['counts']['actions']}; {queue['counts'].get('open', 0)} open, {queue['counts'].get('queued', 0)} queued, {queue['counts'].get('held', 0)} held, {queue['counts'].get('cooldown', 0)} in cooldown)")
+    L.append(f"*Top {len(top) - n_ex} actions*" + (f" plus {n_ex} outside the daily limit (a credential about to expire or expired, or a renewal inside 30 days that does not auto-renew)" if n_ex else "") + f" (of {queue['counts']['actions']}; {queue['counts'].get('open', 0)} open, {queue['counts'].get('queued', 0)} queued, {queue['counts'].get('held', 0)} waiting on another step, {queue['counts'].get('cooldown', 0)} in cooldown; {plain.plural(len(held_msgs), 'held message')})")      # W-16: "held" is the held messages, counted from scripts/held.py as /today and the board do; held actions are "waiting on another step"
     if queue.get("exempt_overflow"): L.append(f"_{queue['exempt_overflow']} more urgent actions outside the daily limit are in the queue._")
     if queue.get("waiting"): L.append("_" + queue["waiting"] + "_")
     if queue.get("order_note"): L.append(queue["order_note"] + ".")
@@ -341,7 +343,8 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     L += ["", "*Drafts waiting for you*"]
     for s in drafts:
         if s["file_it"]:
-            how = "held by the gatekeeper" if s["gatekeeper"] and s["gatekeeper"].startswith("hold") else ("rejected by the gatekeeper" if s["gatekeeper"] and s["gatekeeper"].startswith("reject") else "draft only")
+            he = HELD.for_draft(s["draft"])      # the same verdict the held list gives: auto-send off is "by hand", not a hold (W-16)
+            how = HELD.BY_HAND_BADGE.lower() if he and he["verdict"] == "by_hand" else "held by the gatekeeper" if s["gatekeeper"] and s["gatekeeper"].startswith("hold") else ("rejected by the gatekeeper" if s["gatekeeper"] and s["gatekeeper"].startswith("reject") else "draft only")
             L.append(f"- {s['draft']} to {s['to']}: \"{s['subject']}\" ({plain.verb(s['play']).lower()}; {how}). {parked_note}")
             for dk in decks:
                 if dk["draft"] == s["draft"]: L.append(f"    deck: {dk['pptx']}" + ("" if dk["pptx_exists"] else " (file not found: run render_deck.py)"))
@@ -350,9 +353,13 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
             for c in s["csm_must_check"]: L.append(f"    check first: {c}")
         else:
             L.append(f"- NOT filed: {s['draft']} (verifier: {s['verdict']}" + ("; failed twice, dropped" if s.get("dropped") else "") + "). Yours to rewrite or discard; nothing was sent." + (" Why and what to add: python3 scripts/held_help.py " + s["draft"] if s["verdict"] == "pass" or s.get("not_filed") else ""))
+            if s.get("hold_reason"): L.append(f"    HELD FOR TIMING (accurate, but not for sending now): {s['hold_reason']}")
             for g in s.get("not_filed", []): L.append(f"    held: {g['code']}: {g['words']}")
             for m in s.get("must_fix", [])[:3]: L.append(f"    verifier: {m[:300]}")
     if not drafts: L.append("- none" if not internal else "- no email to a customer; the internal note(s) above are ready for you")
+    L += ["", f"*Held messages* ({plain.plural(len(held_msgs), 'message')}; the same list as /today and the board)"]
+    L += [f"- {HELD.name(e)}: {e['badge']}." + (f" When you have dealt with it: /feedback {e['ticket']} sent edited (or sent unchanged, or discarded)." if e.get("ticket") else "") for e in held_msgs] or ["- none"]
+    if held_msgs: L.append("- What to fix in each, and who fixes it: the board's Held messages, or /today.")
     shown = {(a["account_id"], a["play"]) for a in top}
     rest = [n for n in internal if (n["account_id"], n["play"]) not in shown]
     if rest: L += ["", "*Internal notes (not tied to a top action)*"] + [f"- internal note {'ready' if n['verdict'] == 'pass' else 'NOT ready (' + n['verdict'] + ')'} ({n['audience']}): {n['draft']}" for n in rest]

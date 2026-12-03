@@ -77,11 +77,26 @@ def trend_of(aid):
     lo, hi, W, Ht = min(vals), max(vals), 80, 22
     if hi - lo < 10:      # a box at least ten points tall, so a steady account draws as a near-flat line and not as a zigzag of rounding noise
         mid = (hi + lo) / 2; lo, hi = mid - 5, mid + 5
-    pts = " ".join(f"{i * W / (len(vals) - 1):.1f},{(Ht / 2 if hi == lo else 2 + (Ht - 4) * (hi - v) / (hi - lo)):.1f}" for i, v in enumerate(vals))
+    xy = [(i * W / (len(vals) - 1), (Ht / 2 if hi == lo else 2 + (Ht - 4) * (hi - v) / (hi - lo))) for i, v in enumerate(vals)]
+    pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in xy)
+    dots = "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.2" fill="currentColor"/>' for x, y in (xy[0], xy[-1]))      # UI-020: the two ends the values below name
     f, l = s.get("first") or {}, s.get("last") or {}
     title = f"{vocab().Live_share} {f.get('value', 'not available')}% on {f.get('date', 'date not available')} to {l.get('value', 'not available')}% on {l.get('date', 'date not available')}"
     return d, why, (f'<svg class="spark" viewBox="0 0 {W} {Ht}" width="{W}" height="{Ht}" role="img" aria-label="{e(title)}"><title>{e(title)}</title>'
-                    f'<polyline points="{pts}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>')
+                    f'<polyline points="{pts}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>{dots}</svg>')
+
+def spark_text(aid):
+    """UI-020 / UI-029: the line's window and its two ends as stored in the trend file, window first: '84-day trend: 92.7% on 21 Aug 2026 to 77.5%
+    on 13 Nov 2026 (13 readings), derived'. '' when there is no assessed line. Nothing is computed here."""
+    try: tr = load_json(f"data/trends/{aid}.json")
+    except (ValueError, OSError): tr = None
+    s = ((tr or {}).get("series") or {}).get("activation_pct") or {}
+    f, l = s.get("first") or {}, s.get("last") or {}
+    if s.get("status") != "assessed" or f.get("value") is None or l.get("value") is None: return ""
+    win = f"{s['span_days']}-day trend" if isinstance(s.get("span_days"), int) else "Trend"
+    rd = f" ({plain.plural(s['points'], 'reading')})" if isinstance(s.get("points"), int) else ""
+    return (f"{win} of {vocab().live_share}: {f['value']}% on {plain.short_date(f.get('date')) or 'date not available'} to {l['value']}% on "
+            f"{plain.short_date(l.get('date')) or 'date not available'}{rd}, {s.get('label') or 'derived'}")
 
 def spark_values(aid):
     """The activation spark values exactly as stored in the trend file (nothing computed); [] when there is none."""
@@ -151,6 +166,15 @@ def due_soon(summary):
     """'Due soon: expires in N days' when the signal itself states an expiry under 14 days (read from its words, not worked out)."""
     m = re.search(r"\bexpir\w*\s+in\s+(\d+)\s+days?\b", str(summary or ""), re.I)
     return f"Due soon: expires in {m.group(1)} days" if m and int(m.group(1)) < 14 else ""
+
+DUE_RE = re.compile(r"\b(?:by|due|before|until)\s+(\d{1,2} [A-Za-z]+ \d{4}|\d{4}-\d{2}-\d{2})", re.I)
+def overdue(text, day):
+    """UI-017: 'Overdue since 22 Sep 2026: do this now' when a step or reason says 'by <date>' / 'due <date>' and that date is before the run
+    date; '' otherwise. The date is read from the text and compared by the script (no date maths in a model); the text itself is unchanged."""
+    for m in DUE_RE.finditer(str(text or "")):
+        d = draft_lib.parse_date(m.group(1))
+        if d and d < date.fromisoformat(day): return f"Overdue since {plain.short_date(d)}: do this now"
+    return ""
 
 def code_titles():
     """Code -> plain words, from the glossary skill (shown as the tag's tooltip; the sentence itself never needs the code)."""
@@ -234,7 +258,7 @@ def build(out=None):
         """Said on the account, so a skipped account is never mistaken for a reviewed one: the day of the full review its decisions come from, and how long nothing changed."""
         e = (rplan.get("accounts") or {}).get(aid)
         if not rplan.get("enabled") or not e or e.get("review"): return ""
-        return f"Carried forward, not re-reviewed today: its signals come from the full review of {e.get('last_full_review') or 'not available'}. No record changed for {e.get('idle_days', 'not available')} day(s). The status, quiet-risk watch and risk register were still computed today."
+        return f"Carried forward, not re-reviewed today: its signals come from the full review of {e.get('last_full_review') or 'not available'}. No record changed for {plain.plural(e['idle_days'], 'day') if e.get('idle_days') is not None else 'not available days'}. The status, quiet-risk watch and risk register were still computed today."
     dcount = {k: sum(1 for a in accs if tr[a][0] == k) for k in H.DIRECTIONS}
     name = lambda aid: accs.get(aid, {}).get("account_name") or hist.get(aid, {}).get("account_name") or aid
     queue = load_json("actions/queue.json") or {}
@@ -256,7 +280,8 @@ def build(out=None):
                      "also": [{"rank": b["rank"], "step": plain.verb(b.get("play"), b), "reason": plain.summary(b["summary"]), "tag": b["trigger_id"], "action_id": b["action_id"]}
                               for b in ranked if b["account_id"] == a["account_id"] and b is not a],
                      "segment": a.get("segment") or (accs.get(a["account_id"]) or {}).get("segment"), "status": (accs.get(a["account_id"]) or {}).get("status"),
-                     "arr": arr_of(a["account_id"]), "ranked_because": ranked_because(a, len(top5) + 1), "due_soon": due_soon(a.get("summary"))})
+                     "arr": arr_of(a["account_id"]), "ranked_because": ranked_because(a, len(top5) + 1), "due_soon": due_soon(a.get("summary")),
+                     "overdue": overdue(" ".join([plain.verb(a.get("play"), a), plain.summary(a["summary"])] + [plain.verb(b.get("play"), b) for b in ranked if b["account_id"] == a["account_id"] and b is not a]), day)})
         top5[-1]["artefact"] = artefact(top5[-1], day, run)
     def steps(aid):
         """(next step, also): an open listed win's step leads and the account's action step follows as 'also'; a held win never leads (the account has a live problem)."""
@@ -277,7 +302,7 @@ def build(out=None):
              "release_when": plain.win_release(w) if w["state"] == "held" else ""} for w in (plain.listed_wins(queue) if queue_ok else [])]
     win_state = {}
     for w in wins: win_state.setdefault(w["account_id"], w["state"])             # a win marker only where the Good news panel shows that win
-    watch = [{"account_id": w["account_id"], "account_name": w["account_name"], "headline": plain.watch_headline(w, day), "step": plain.watch_step(w), "task": plain.watch_task(w), "since": plain.watch_since(w, day), "to": plain.watch_to(w),
+    watch = [{"account_id": w["account_id"], "account_name": w["account_name"], "headline": plain.watch_headline(w, day), "step": plain.watch_step(w), "task": plain.watch_task(w), "overdue": overdue(plain.watch_step(w), day), "since": plain.watch_since(w, day), "to": plain.watch_to(w),
               "reviewed": bool(w.get("reviewed")), "renewal": w.get("renewal"), "evidence": [ev for i in w.get("indicators") or [] for ev in (i.get("evidence") or [])[:1]],
               "indicators": [plain.quiet_words(i) for i in w.get("indicators") or []], "tags": [i["trigger_id"] for i in w.get("indicators") or []], "play": w.get("play"),
               "draft": plain.draft_for(day, w["account_id"], w.get("play")) if w.get("play") else None} for w in (plain.listed_watch(queue) if queue_ok else [])]
@@ -299,8 +324,8 @@ def build(out=None):
                 "risk_score": v.get("risk_score"), "expansion_points": v.get("expansion_points"), "expansion_parts": v.get("expansion_parts") or [],
                 "expansion_word": "enough evidence" if v["status"] == "green_expansion" else ("some, not enough yet" if v.get("expansion_points") else "none"),
                 "parked": ({**v["parked_expansion"], "note": plain.summary(v["parked_expansion"].get("note"))} if v.get("parked_expansion") else None),
-                "next_step": with_watch(aid, *steps(aid))[0], "also_step": with_watch(aid, *steps(aid))[1], "deck": plain.deck_for(day, aid), "decks": plain.decks_for(day, aid), "renewal": ren, "renewal_text": plain.renewal_text(ren),
-                "watch": aid in watch_ids, "battle_cards": cards_by_account.get(aid, []), "wins": (v.get("wins") or []) if aid in win_state else [], "win_state": win_state.get(aid), "direction": tr[aid][0], "direction_why": tr[aid][1], "spark": spark_values(aid), "trend_html": trend_line(tr[aid][0], tr[aid][2]), "signals": sg, "carried": carried_note(aid), "arr": arr_of(aid), "main_reason": main_reason(v, sg), "renews_short": renews_short(ren), "quiet": plain.quiet_notes(aid), "injections": [{**n_, "line": injection.line(n_)} for n_ in inj_by.get(aid, [])], "history": [r for r in hist.get(aid, {}).get("runs", [])][-10:]}
+                "next_step": with_watch(aid, *steps(aid))[0], "also_step": with_watch(aid, *steps(aid))[1], "overdue": overdue(" ".join(x for x in with_watch(aid, *steps(aid)) if x), day), "deck": plain.deck_for(day, aid), "decks": plain.decks_for(day, aid), "renewal": ren, "renewal_text": plain.renewal_text(ren),
+                "watch": aid in watch_ids, "battle_cards": cards_by_account.get(aid, []), "wins": (v.get("wins") or []) if aid in win_state else [], "win_state": win_state.get(aid), "direction": tr[aid][0], "direction_why": tr[aid][1], "spark": spark_values(aid), "spark_text": spark_text(aid), "trend_html": trend_line(tr[aid][0], tr[aid][2]), "signals": sg, "carried": carried_note(aid), "arr": arr_of(aid), "main_reason": main_reason(v, sg), "renews_short": renews_short(ren), "quiet": plain.quiet_notes(aid), "injections": [{**n_, "line": injection.line(n_)} for n_ in inj_by.get(aid, [])], "history": [r for r in hist.get(aid, {}).get("runs", [])][-10:]}
     dc = load_json("state/data_checks.json") or {}
     dchecks = dc.get("checks") or [] if dc.get("date") == day else []
     fyi_rep, fyi_status = brief_match.load_report(day)
@@ -337,7 +362,7 @@ def build(out=None):
                 f'<span class="seg">{e(seg_word(v["segment"]))}</span></th><td class="c-st">{badge(v["status"], labels)}{yours}</td>'
                 f'<td class="c-why"><span class="why" title="{e(mr["text"])}">{e(mr["text"])}</span><span class="wmeta">{tag(mr["code"])}{trend_line(tr[aid][0], tr[aid][2])}</span></td>'
                 f'<td class="num c-arr"><span class="lbl">ARR </span>{e(a["arr"]["text"])}</td><td class="c-ren">{e(a["renews_short"])}</td>'
-                f'<td class="c-next"><span class="next"><small class="lbl">Next step</small> {e(a["next_step"])}</span>'
+                f'<td class="c-next"><span class="next"><small class="lbl">Next step</small> {e(a["next_step"])}</span>' + (f'<span class="due">{e(a["overdue"])}</span>' if a["overdue"] else "")
                 + (f'<span class="also"><small class="lbl">Also</small> {e(a["also_step"])}</span>' if a["also_step"] else "") + '</td></tr>')
     sort_key = lambda kv: (order_ix.get(kv[1]["status"], 9), -(data["accounts"][kv[0]]["arr"]["amount"] or 0), kv[1]["account_name"])
     rows = "".join(row(a, v) for a, v in sorted(accs.items(), key=sort_key))
@@ -362,6 +387,8 @@ def build(out=None):
     ci = H.coverage_info()
     notes = "".join(f'<li>{e(n)}</li>' for n in (h.get("notes") or []) + ([f"Coverage: {ci['text']} ({ci['full']} in full, {ci['limited']} with limits); every Green rests on these only."] + [f"{r['text']}. {r['action']}" for r in ci["reasons"]] if ci else []))
     dc_html = ('<h3>Data checks</h3><ul class="notes">' + "".join(f'<li>{e(c["text"])} (fix in: {e(c["fix_in"])})</li>' for c in dchecks) + '</ul>') if dchecks else ""
+    nb_sum = (f"Coverage: {ci['text']}" if ci else "Notes on this run") + (" · data checks" if dc_html else "")
+    notes_box = (f'<details class="datanotes" id="datanotes" open><summary>{e(nb_sum)}</summary><div class="dn-body">' + (f'<ul class="notes">{notes}</ul>' if notes else "") + dc_html + '</div></details>') if (notes or dc_html) else ""      # below the counts, closed on a phone (opened again for print); WI-02's lines unchanged inside
     opts = "".join(f'<option value="{st}">{e(labels[st])}</option>' for st in H.ORDER)
     ropts = "".join(f'<option value="{r}">{e(l)}</option>' for r, l in REASONS.items())
     fictional = (company() or {}).get("profile") == "dummy"
@@ -369,9 +396,9 @@ def build(out=None):
     def held_box(hd, summary_words=None):
         items = "".join(f'<div class="hitem"><p><b>{i}.</b> {e(x["plain"])} {tag(x["code"], "send check")}</p>'
                         + ('<p class="small">The check itself reads ok, but it still stops the send.</p>' if x["ok_but_blocks"] else "")
-                        + f'<p class="small"><b>Who fixes it:</b> {e(x["who"])}. <b>What to say:</b> {e(x["say"])}</p>'
+                        + f'<p class="small"><b>Who fixes it:</b> {e(x["who"])}. <b>What to do:</b> {e(x["say"])}</p>'
                         + (f'<p class="small muted">The check said: {e(x["detail"])}</p>' if x["detail"] else "") + '</div>' for i, x in enumerate(hd["items"], 1))
-        return (f'<details class="heldbox" data-held="{e(hd["account_id"] or "")}"><summary>{e(summary_words or "What to fix, who fixes it, what to say")}</summary>{items}'
+        return (f'<details class="heldbox" data-held="{e(hd["account_id"] or "")}"><summary>{e(summary_words or "What to fix, who fixes it, what to do")}</summary>{items}'
                 f'<p class="small"><b>{e(hd["by_hand"])}</b></p><p class="small muted">{e(hd["record"])}</p></details>')
     def top_li(n, t):
         links = [f'<a href="../{e(t[k])}">{e(t["draft_label"] if k == "draft" else lbl)}</a>' + (f' <span class="verdict" data-verdict="{e(t["verdict"])}">({e(t["verdict"])})</span>' if k == "draft" and t["verdict"] and t["artefact"]["state"] != "held" else "")
@@ -387,7 +414,7 @@ def build(out=None):
         more = "".join(f'<div class="t-also small"><b>{e(b["step"])}</b>: {e(b["reason"])} {tag(b["tag"])}</div>' for b in t["also"])
         return (f'<li class="card" data-art="{e(st)}" data-top="{e(t["account_id"])}"><span class="rank" aria-hidden="true">{e(t["rank"]) if t.get("rank") is not None else n}</span><div class="t-body">'
                 f'<div class="t-main"><b>{e(t["step"])}</b> <span class="t-for">for</span> <button class="link" type="button" data-open="{e(t["account_id"])}"><bdi>{e(t["account_name"])}</bdi></button> {badge(t["status"], labels) if t.get("status") else ""}</div>'
-                f'<div class="t-why">{e(t["reason"])} {tag(t["tag"])}</div>' + (f'<div class="due">{e(t["due_soon"])}</div>' if t["due_soon"] else "") + more +
+                f'<div class="t-why">{e(t["reason"])} {tag(t["tag"])}</div>' + (f'<div class="due">{e(t["due_soon"])}</div>' if t["due_soon"] else "") + (f'<div class="due">{e(t["overdue"])}</div>' if t["overdue"] else "") + more +
                 f'<div class="t-meta small muted"><span>{e(seg_word(t["segment"]))}</span><span>ARR {e(t["arr"]["text"])}</span><span>{e(t["renewal"])}</span></div>'
                 f'<div class="because small muted">{e(t["ranked_because"])}</div></div><div class="art">{art_html}</div>'
                 + (held_box(art["held"]) if st == "held" else "") + '</li>')
@@ -425,7 +452,7 @@ def build(out=None):
                      '<p class="muted small">Progress worth a word to the customer. It never changes an account\'s status.</p>' + f'<ul class="top5 plain wins">{"".join(good_li(w) for w in wins)}</ul>') if wins else ""
     watch_li = lambda w: (f'<li data-watch="{e(w["account_id"])}"><div class="t-main"><b><bdi>{e(w["account_name"])}</bdi></b>: {e(w["headline"])}'
                           + ('' if w["reviewed"] else ' <span class="winmark held">not reviewed yet</span>') + '</div>'
-                          + f'<div class="t-meta small muted"><span>{e(w["task"])}</span>' + (f'<span>{e(w["since"])}</span>' if w["since"] else '') + f'<span>To: {e(w["to"])}</span><span>Draft: {draft_html(w)}</span></div></li>')
+                          + (f'<div class="due">{e(w["overdue"])}</div>' if w["overdue"] else "") + f'<div class="t-meta small muted"><span>{e(w["task"])}</span>' + (f'<span>{e(w["since"])}</span>' if w["since"] else '') + f'<span>To: {e(w["to"])}</span><span>Draft: {draft_html(w)}</span></div></li>')
     watch_html = rare("watch", "h-watch", "Green, on watch", str(len(watch)),
                       '<p class="muted small">Green by the status rules, with several quiet signs from different areas of the relationship. The watch weight is a separate count and never adds to the risk score. It never changes an account\'s status and is not counted against the action budget.</p>'
                       + f'<ul class="top5 plain wins">{"".join(watch_li(w) for w in watch)}</ul>') if watch else ""
@@ -438,7 +465,7 @@ def build(out=None):
     held_li = lambda hd: (f'<li data-held-msg="{e(hd["ticket"] or "")}"><div class="t-main">' + (f'<button class="link" type="button" data-open="{e(hd["account_id"])}"><bdi>{e(hd["account_name"])}</bdi></button>' if hd["account_id"] in accs else f'<b><bdi>{e(hd["account_name"] or "Account not available")}</bdi></b>')
                           + f': “{e(hd["subject"])}”' + (f' to {e(hd["to"])}' if hd["to"] else "") + f'</div><div><span class="state heldst">{e(hd["badge"])}</span> <span class="muted small">{e(hd["day"])}</span></div>{held_box(hd)}</li>')
     held_html = rare("held", "h-held", "Held messages", f"{len(held_all)} waiting for you",
-                     '<p class="muted small">Messages the send check stopped. Nothing here was sent. Each one says what to fix, who fixes it and what to say to Claude.</p>'
+                     '<p class="muted small">Messages the send check stopped. Nothing here was sent. Each one says what to fix, who fixes it and what to do.</p>'
                      + f'<ul class="top5 plain">{"".join(held_li(x) for x in held_all)}</ul>') if held_all else ""
     gloss = "".join(f'<li><b>{e(k)}</b> {e(t)}</li>' for k, t in data["glossary"])
     cs = lambda t, b: battlecard.cite_html(t, b.get("source_map"))
@@ -467,7 +494,7 @@ def build(out=None):
     page = (PAGE.replace("__TOPN__", str(data["top_n"])).replace("__TOP5__", top_html).replace("__RARE__", rare_html).replace("__GLOSS__", gloss).replace("__DELIVERY__", delivery_strip(day))
             .replace("__DIRS__", dirs).replace("__DAY__", e(day)).replace("__ASOF__", e(draft_lib.fmt_date(day))).replace("__N__", str(len(accs))).replace("__COUNTS__", counts).replace("__BYREASON__", by_reason)
             .replace("__RUNTONE__", tone).replace("__RUNICO__", "✓" if tone == "ok" else "!").replace("__RUNLINE__", runhtml).replace("__NAV__", nav).replace("__ROWS__", rows)
-            .replace("__OPTS__", opts).replace("__ROPTS__", ropts).replace("__NOTES__", (f'<ul class="notes">{notes}</ul>' if notes else "") + dc_html)
+            .replace("__OPTS__", opts).replace("__ROPTS__", ropts).replace("__NOTES__", notes_box)
             .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if fictional else ('<span class="chip">Your list, demo set-up: wording, thresholds and competitors are the demo\'s until /setup</span>' if (company() or {}).get("profile") == "quick_start" else ""))
             .replace("__DATA__", json.dumps(data).replace("</", "<\\/")))
     import run_status; page = page.replace("<body>", "<body>" + run_status.banner_html(day), 1)      # WI-03: a failure, staleness or stop leads the board
@@ -478,13 +505,12 @@ def build(out=None):
 PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%22-4%20-4%20288%20240%22%3E%3Cstyle%3E%40media%20%28prefers-color-scheme%3Adark%29%7B.k%7Bfill%3A%23fff%7D%7D%3C%2Fstyle%3E%3Cdefs%3E%3CclipPath%20id%3D%22s%22%3E%3Cpath%20d%3D%22M172%203C205%203%20242%2022%20245%2078C247%20128%20228%20170%20195%20200C166%20228%20126%20232%2092%20218C52%20204%2018%20188%204%20173C3%20168%207%20165%2014%20163C48%20156%2086%20142%20100%20105C104%2092%2099%2070%20106%2048C116%2018%20141%203%20172%203Z%22%2F%3E%3C%2FclipPath%3E%3C%2Fdefs%3E%3Cpath%20class%3D%22k%22%20d%3D%22M172%203C205%203%20242%2022%20245%2078C247%20128%20228%20170%20195%20200C166%20228%20126%20232%2092%20218C52%20204%2018%20188%204%20173C3%20168%207%20165%2014%20163C48%20156%2086%20142%20100%20105C104%2092%2099%2070%20106%2048C116%2018%20141%203%20172%203Z%22%20fill%3D%22%231F2130%22%2F%3E%3Cg%20clip-path%3D%22url%28%23s%29%22%3E%3Ccircle%20cx%3D%22234%22%20cy%3D%22216%22%20r%3D%2282%22%20fill%3D%22%23E1CCB1%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M65%20158L106%20101C128%20100%20142%20118%20139%20136C136%20158%20100%20175%2065%20158Z%22%20fill%3D%22%2306ACD3%22%2F%3E%3Cpath%20d%3D%22M236%2042L275%2054C278%2056%20277%2059%20274%2061L244%2079Z%22%20fill%3D%22%23E1CCB1%22%2F%3E%3Ccircle%20cx%3D%22190%22%20cy%3D%2258%22%20r%3D%2214%22%20fill%3D%22%2306ACD3%22%2F%3E%3C%2Fsvg%3E" type="image/svg+xml"><title>Account board</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 :root{
   --bg:#ffffff; --surface:#ffffff; --sunk:#f5eee2; --ink:#1f2130; --muted:#655f55; --line:#e1ccb1;
   --accent:#1f2130; --accent-ink:#ffffff; --accent-soft:#f1e7d6;
   --ok:#18794e; --ok-soft:#e2f3ea; --warn:#8a5600; --warn-soft:#fbefd7; --bad:#b0400d; --bad-soft:#fbe8db; --info:#0b6f8a; --info-soft:#d8eef4; --na:#5d5f6b; --na-soft:#ececef;
-  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --display:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --mono:ui-monospace,Menlo,Consolas,monospace;
   --scrim:rgba(31,33,48,.35);
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
@@ -529,6 +555,7 @@ pre{font-family:var(--mono);font-size:12.5px;background:var(--sunk);padding:10px
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 [hidden]{display:none!important}
 .notes{margin:0;padding-left:20px;font-size:13.5px;color:var(--muted)}
+.datanotes{border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13.5px} .datanotes>summary{cursor:pointer;font-weight:600;color:var(--muted)} .datanotes .dn-body{margin-top:6px;display:flex;flex-direction:column;gap:6px}
 /* header and run line */
 .head{display:flex;flex-direction:column;gap:10px}
 .runline{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 12px;font-size:14px;border:1px solid var(--line);background:var(--surface)}
@@ -594,7 +621,7 @@ table.acc tbody tr:last-child>*{border-bottom:0}
 .rowbtn{all:unset;cursor:pointer;font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .rowbtn b{font-weight:600}
 .c-name .seg{display:block;font-size:12px;color:var(--muted)}
-.c-why{font-size:13.5px} .c-next{font-size:13.5px}
+.c-why{font-size:13.5px} .c-next{font-size:13.5px} .c-next .due{display:block}
 .c-why .why,.c-next .next{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .wmeta{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:2px} .c-why .trend{font-size:11.5px;margin-top:0}
 .c-name{min-width:190px} .c-why .trend .spark{height:16px} .also{display:block;color:var(--muted);font-size:12.5px}
@@ -678,7 +705,6 @@ ul.why{margin:0;padding-left:20px}
     <h1>Account board</h1>
     <div class="runline __RUNTONE__" id="runline" role="status"><span class="ico" aria-hidden="true">__RUNICO__</span><p>__RUNLINE__</p></div>
     <p class="muted small">Renewal dates and days to renewal are as of __ASOF__, the run date. Each status comes from the risk band and the reviewed signals; no agent chose it. Open an account to see why, and say whether you agree.</p>
-    __NOTES__
   </header>
   <div id="callbar" class="callbar" role="region" aria-label="Calls waiting to be saved" hidden><div class="inner" aria-live="polite"><span><strong id="callsN">Not saved yet</strong> <span id="callsSub" class="small"></span></span>
     <span class="row"><button type="button" class="btn primary" id="copyCalls">Copy for Claude</button><button type="button" class="btn" id="reviewCalls">Review calls</button></span></div></div>
@@ -690,6 +716,7 @@ ul.why{margin:0;padding-left:20px}
       <span id="jumpHint" class="sr">Use the arrow keys to choose, Enter to open.</span>
       <ul id="jumpList" role="listbox" aria-label="Matching accounts" hidden></ul></div>
   </section>
+  __NOTES__
   <nav class="anchors" aria-label="On this page">__NAV__</nav>
   <main id="main" class="stack" style="gap:28px" tabindex="-1">
     <section id="today" class="stack" aria-labelledby="h-top"><div class="sechead"><h2 id="h-top">Today's top __TOPN__, in order</h2></div>__TOP5__</section>
@@ -868,7 +895,7 @@ function emptySignals(){
     + (D.unreviewed.length ? '. Not checked is not good news.' : '.') + '</p>';
 }
 function heldHtml(h){
-  return `<div class="heldbox" style="grid-column:auto"><p><b>${esc(h.badge)}</b>: “${esc(h.subject)}”${h.to ? ' to ' + esc(h.to) : ''}</p>` + h.items.map((x, i) => `<div class="hitem"><p><b>${i + 1}.</b> ${esc(x.plain)} ${tag(x.code, 'send check')}</p>${x.ok_but_blocks ? '<p class="small">The check itself reads ok, but it still stops the send.</p>' : ''}<p class="small"><b>Who fixes it:</b> ${esc(x.who)}. <b>What to say:</b> ${esc(x.say)}</p></div>`).join('')
+  return `<div class="heldbox" style="grid-column:auto"><p><b>${esc(h.badge)}</b>: “${esc(h.subject)}”${h.to ? ' to ' + esc(h.to) : ''}</p>` + h.items.map((x, i) => `<div class="hitem"><p><b>${i + 1}.</b> ${esc(x.plain)} ${tag(x.code, 'send check')}</p>${x.ok_but_blocks ? '<p class="small">The check itself reads ok, but it still stops the send.</p>' : ''}<p class="small"><b>Who fixes it:</b> ${esc(x.who)}. <b>What to do:</b> ${esc(x.say)}</p></div>`).join('')
     + `<p class="small"><b>${esc(h.by_hand)}</b></p><details class="log small"><summary>How to record what you did</summary><p class="small muted">${esc(h.record)}</p></details></div>`;
 }
 function copyLine(text){ return `<div class="cmd"><code>${esc(text)}</code><button type="button" class="btn" data-copy="${esc(text)}">Copy</button></div>`; }
@@ -888,7 +915,7 @@ function detail(id){
     <div class="lead ${tone[a.status] || 'none'}"><b>${esc(L[a.status])} because:</b> ${esc(mr.text)} ${tag(mr.code)}</div>
     <div class="kv"><div><small>ARR</small><b>${esc(a.arr.text)}</b></div><div><small>Renewal</small><b>${esc(a.renewal_text)}</b></div>
       <div><small>Risk score</small><b>${a.risk_score == null ? 'not available' : esc(a.risk_score)}</b><span class="hint">${esc(thr)}</span></div>
-      <div><small>Expansion evidence</small><b>${esc(a.expansion_word)}</b></div><div class="wide"><small>Next step</small><b>${esc(a.next_step)}</b>${a.also_step ? `<span class="hint">Also: ${esc(a.also_step)}</span>` : ''}</div></div>
+      <div><small>Expansion evidence</small><b>${esc(a.expansion_word)}</b></div><div class="wide"><small>Next step</small><b>${esc(a.next_step)}</b>${a.overdue ? `<span class="due">${esc(a.overdue)}</span>` : ''}${a.also_step ? `<span class="hint">Also: ${esc(a.also_step)}</span>` : ''}</div></div>
     ${a.call ? `<div class="note" data-your-call="1"><b>${esc(a.call_text)}</b>: ${esc(a.call.reason || 'no reason given')}. <span class="muted small">Your call holds ${a.call.until ? 'until ' + esc(a.call.until) : 'until the computed status changes'}; the computed status is unchanged.</span></div>` : ''}${a.tuned ? `<p class="small muted" data-tuned="1">${esc(a.tuned)}.</p>` : ''}
     ${top ? `<p class="small"><b>Prepared:</b> ${esc(top.artefact.text)}. ${esc(top.ranked_because)}</p>` : ''}
     ${held.map(heldHtml).join('')}
@@ -907,7 +934,7 @@ function detail(id){
     ${a.parked ? `<div class="note"><b>Parked expansion:</b> ${esc(a.parked.note)}. <span class="muted small">${a.parked.triggers.map(t => tag(t)).join(' ')}</span></div>` : ''}
     ${a.carried ? `<div class="note" data-carried="1"><b>Carried forward.</b> ${esc(a.carried)}</div>` : ''}
     ${(a.quiet || []).length ? `<div class="stack"><p class="muted small">${a.quiet.map(esc).join('<br>')}</p></div>` : ''}
-    <div class="stack"><h3>Trend (context only)</h3><div title="${esc(a.direction_why)}">${a.trend_html}<p class="small muted">${esc(a.direction_why)}</p></div></div>
+    <div class="stack"><h3>Trend (context only, never changes the status)</h3><div title="${esc(a.direction_why)}">${a.trend_html}${a.spark_text ? `<p class="small" data-spark-text="1">${esc(a.spark_text)}</p>` : ''}<p class="small muted">${esc(a.direction_why)}</p></div></div>
     <div><h3>History</h3><div class="row">${a.history.map(r => `<span class="small">${esc(r.date)} ${badge(r.status)}</span>`).join('') || '<span class="muted small">not available</span>'}</div></div>`;
   $('#dPrev').disabled = ix <= 0; $('#dNext').disabled = ix < 0 || ix >= visibleOrder().length - 1;
   const sh = $('#should'), dis = $('#dis');
@@ -951,8 +978,9 @@ function fromHash(){ const m = /^#account=(.+)$/.exec(location.hash); const id =
 window.addEventListener('popstate', fromHash); window.addEventListener('hashchange', fromHash);
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-open]'); if (!b) return; ev.preventDefault(); open(b.dataset.open, true, b); });
 $$('.anchors a').forEach(a => a.addEventListener('click', () => { const t = document.getElementById(a.getAttribute('href').slice(1)); if (t && t.tagName === 'DETAILS') t.open = true; }));
-window.addEventListener('beforeprint', () => $$('details.rare').forEach(d => { d.dataset.wasOpen = d.open ? '1' : ''; d.open = true; }));
-window.addEventListener('afterprint', () => $$('details.rare').forEach(d => { d.open = d.dataset.wasOpen === '1'; }));
+{ const dn = $('#datanotes'); if (dn && matchMedia('(max-width:760px)').matches) dn.open = false; }      // a phone opens on the counts; the notes are one tap away
+window.addEventListener('beforeprint', () => $$('details.rare, #datanotes').forEach(d => { d.dataset.wasOpen = d.open ? '1' : ''; d.open = true; }));
+window.addEventListener('afterprint', () => $$('details.rare, #datanotes').forEach(d => { d.open = d.dataset.wasOpen === '1'; }));
 commands(); filter(); fromHash();
 })();
 </script></body></html>
@@ -960,4 +988,4 @@ commands(); filter(); fromHash();
 
 if __name__ == "__main__":
     dest, day, n, prev, since, week = build(flag(sys.argv, "--out"))
-    print(f"board for {day}: {n} accounts; {len(since)} moved since {prev or 'no earlier run'}, {len(week)} change(s) in the last 7 days -> {dest.relative_to(ROOT) if dest.is_relative_to(ROOT) else dest}")
+    print(f"board for {day}: {n} accounts; {len(since)} moved since {prev or 'no earlier run'}, {plain.plural(len(week), 'change')} in the last 7 days -> {dest.relative_to(ROOT) if dest.is_relative_to(ROOT) else dest}")

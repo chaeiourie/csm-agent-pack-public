@@ -4,6 +4,7 @@
 Usage:
   python3 scripts/brand_setup.py --guide <file>            the CSM's brand guide (PDF, image or JSON of colours/fonts/logo); copied to config/brand/
   python3 scripts/brand_setup.py --canva-template <BTM...>  the Canva brand template id the decks are built from
+  python3 scripts/brand_setup.py --pptx-template <file.pptx>  a PowerPoint template whose first slide layout the local decks use (copied to config/brand/; "none" clears it); the colours and fonts of the layout are the template's own
   python3 scripts/brand_setup.py --default                  the neutral default look, chosen by the CSM: the ask then stops for good
   python3 scripts/brand_setup.py --reset                    back to the neutral default look without recording a choice (the ask stays due)
   python3 scripts/brand_setup.py --asked                    record today in config as the day the ask went out (the scribe records the same in state/brand_asked.json after the digest; the line is then not repeated daily)
@@ -134,6 +135,7 @@ def permissions_lines():
 def check(root=ROOT):
     t = theme(root); src, why = choose_brand(t, root); perms = json.loads((Path(root) / "config/permissions.json").read_text(encoding="utf-8"))
     print(f"brand source in use: {src} ({why}); recorded brand_source: {t.get('brand_source', 'not set')}")
+    print(f"pptx template: {t.get('template') or 'none (the built-in slide layout)'}")
     print(f"brand_guide: {t.get('brand_guide') or 'none'}; canva_brand_template_id: {t.get('canva_brand_template_id') or 'none'}; ask went out on: {t.get('brand_guide_requested_on') or 'not yet'}")
     usable, bad = canva_mapping(perms)
     if usable: print("Canva tools: mapped in config/permissions.json (approve for design writes). Only an attended /prep <account> deck session uses them.")
@@ -164,6 +166,20 @@ def main(argv, root=ROOT):
         tid = argv[argv.index("--canva-template") + 1]
         if not re.match(r"^BTM[A-Za-z0-9_-]+$", tid): sys.exit("STOP: a Canva brand template id starts with BTM")
         t.update(brand_source="canva_brand_template", canva_brand_template_id=tid, brand_guide_requested_on=t.get("brand_guide_requested_on") or str(today()))
+    elif "--pptx-template" in argv:
+        i = argv.index("--pptx-template"); arg = argv[i + 1] if i + 1 < len(argv) else ""
+        if arg == "none": t["template"] = None; print("recorded: the decks use the default slide layout again")
+        else:
+            src = Path(arg)
+            if src.suffix.lower() != ".pptx" or not src.is_file(): sys.exit(f"STOP: {arg or 'no file'} is not a .pptx file: give the path of your PowerPoint template, for example --pptx-template ~/Brand/template.pptx")
+            try:
+                from pptx import Presentation
+                n = len(Presentation(str(src)).slide_layouts)
+            except Exception as e: sys.exit(f"STOP: {src.name} could not be opened as a PowerPoint file ({type(e).__name__}); save it as .pptx and try again")
+            if n < 1: sys.exit(f"STOP: {src.name} has no slide layout: open it in PowerPoint, add one in Slide Master, save, and try again")
+            dest = Path(root) / "config/brand" / src.name; dest.parent.mkdir(parents=True, exist_ok=True)
+            if src.resolve() != dest.resolve(): shutil.copy(src, dest)
+            t["template"] = f"config/brand/{src.name}"; print(f"recorded: decks use the first slide layout of config/brand/{src.name} ({n} layouts); fonts and sizes are still written on each run, so a layout font is not used. Needs a look in live PowerPoint.")
     elif "--default" in argv:
         t.update(brand_source="default", canva_brand_template_id=None, brand_guide=None, brand_default_chosen_on=t.get("brand_default_chosen_on") or str(today()))
     elif "--reset" in argv:

@@ -24,6 +24,7 @@ python3 tests/test_guard_default_deny.py
 python3 tests/test_path_guard.py
 python3 tests/test_path_guard_bash.py
 python3 tests/test_path_guard_allowlist.py  # control files closed to agents; reader agents write only their own folders
+python3 tests/test_verifier_timing.py     # WI-33: hold_timing, D6 durations and number words, D40 to D43, leak-check gaps, one fix round
 python3 tests/test_link_gaps.py            # draft link check: outside links, images and web addresses in any spelling
 python3 tests/test_guard_proof.py          # hook-health gate: the path guard stamps, the scribe of a real run needs a fresh stamp
 python3 tests/test_clone_check.py          # clone_check.py: a fresh clone or fork is read for hooks, permissions, connectors, dependencies, workflows
@@ -35,6 +36,7 @@ python3 tests/test_menu.py                # slash menu: entry points first, adva
 python3 tests/test_errors.py              # error messages: require() and JSON STOPs, no tracebacks in the named scripts, /why suggestions, demo history way out, troubleshooting coverage
 python3 tests/test_showcase.py
 python3 tests/test_showcase_pages.py     # WI-53: brief and showcase pages as finished pages
+python3 tests/test_showcase_example.py   # WI-53: the showcase example runs finish and their works-cards appear
 python3 tests/test_demo_video.py          # the onboarding demo video on the site: controls, no autoplay, captions, transcript, size
 python3 tests/test_deck_samples.py
 python3 tests/test_render_deck_kinds.py
@@ -151,6 +153,8 @@ python3 tests/test_usage_setup.py     # a usage-priced and a monthly-export comp
 python3 tests/test_selfcheck.py       # set-up to first run on the CSM's own exports, and the read-only self-check
 python3 tests/test_start_history.py
 python3 tests/test_history_pack.py
+python3 tests/test_quotes_match.py   # WI-18: quotes verbatim, R-10 customer words, seasonality, same-day history, two contact sources
+python3 tests/test_customer_data.py   # WI-19: no memory or outside-pack saves, identifiers kept out of records, forget leaves nothing, board makes no font request
 python3 tests/test_green_churn_pack.py
 python3 tests/test_edge_data.py
 python3 tests/test_empty_exports.py
@@ -190,6 +194,8 @@ python3 tests/test_no_secrets.py        # no key-like secret, no direct model ca
 python3 tests/test_install_doc.py      # WI-36: the install block, the venv recipe and doctor's externally-managed and PATH checks
 python3 tests/test_update_pack.py      # WI-37: updating a set-up clone (upstream config change, answers re-applied, own edits kept)
 python3 tests/test_team_rollout.py      # WI-45: one company set-up for several CSMs (interview answers via setup_company, personal name, team cap)
+python3 tests/test_doc_links.py       # WI-51: no broken relative link in README, CAVEATS, docs or the skills
+python3 tests/test_docs_readable.py   # WI-51: README order and command table, one first-week guide, admin box, one sending statement, glossary, apply regenerates the set-up guide
 python3 tests/test_no_conflict_markers.py   # no leftover <<<<<<< / >>>>>>> in any tracked file
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.

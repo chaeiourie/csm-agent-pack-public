@@ -22,7 +22,7 @@ import hashlib, json, re
 from datetime import date
 from pathlib import Path
 from common import ROOT, company, today, load_json, accounts, read_jsonl, parse_date, renewal_inside_no_motion, renewal_motion_unknown, expiring_deps, expansion_triggers, vocab, render_vocab, resources, VOCAB_TOKEN, active_in
-import check_playbooks, status_words as sw, languages as L, plain_copy
+import check_playbooks, status_words as sw, languages as L, plain_copy, draft_extra as X
 
 V = vocab()
 
@@ -210,10 +210,14 @@ def check_internal_note(path, h, body, rec):
         play_nums = nums(pb["sections"].get("Steps for the CSM", "") + "\n" + pb["sections"].get("Internal tasks", ""))
         clean = lambda t: FACT_REF.sub(" ", t)
         situation_claim_check(f"{h.get('subject', '')}\n{note}", used, rec)
-        stray = sorted(nums(clean(f"{h.get('subject', '')}\n{note}")) - allowed)
-        stray_steps = sorted(nums(clean("\n".join(steps or []))) - allowed - play_nums)
-        rec("D6 every number and date in the note comes from a fact listed in facts_used; in the checklist, from a fact or the playbook's steps and internal tasks", "fail" if stray or stray_steps else "ok",
-            f"not traced: {sorted(set(stray + stray_steps))}. Copy figures from the fact sheet word for word and list the fact ids." if stray or stray_steps else "")
+        stray = sorted(X.d6_numbers(clean(f"{h.get('subject', '')}\n{note}"), cfg, nums) - allowed)
+        stray_steps = sorted(X.d6_numbers(clean("\n".join(steps or [])), cfg, nums) - allowed - play_nums)
+        unlisted = X.unlisted_but_on_sheet(set(stray + stray_steps), sheet, nums, f"{h.get('subject', '')}\n{note}\n" + "\n".join(steps or []), safe_only=False)
+        real = sorted({n for n in stray + stray_steps if n not in unlisted})
+        d6 = "D6 every number and date in the note comes from a fact listed in facts_used; in the checklist, from a fact or the playbook's steps and internal tasks"
+        if real: rec(d6, "fail", f"not traced: {real}. Copy figures from the fact sheet word for word and list the fact ids.")
+        elif unlisted: rec(d6, "warn", f"on the fact sheet but not in facts_used: {', '.join(f'{n} is in {i}' for n, i in unlisted.items())}. Add the ids to facts_used in the note header (the one edit the verifier may make), run draft_checks.py again, then answer D6 ok.")
+        else: rec(d6, "ok")
         if pb.get("message_type") == "commercial" and a.get("channel_model") != "direct":
             ok = any(re.search(r"partner|distributor", x, re.I) for x in h.get("csm_must_check", []) + (steps or []) + [note])
             rec("D9 a commercial play on a partner-led, distributor or unknown-channel account says to align with the partner first", "ok" if ok else "fail",
@@ -226,8 +230,7 @@ def check_internal_note(path, h, body, rec):
     if promised: rec("D11 words about price, discount, contract term, roadmap, guarantee or SLA", "warn", f"found: {promised}: an internal note may say that nothing on these was discussed. Judge it a FAIL if the note proposes or implies a promise of price, discount, term or roadmap date to the customer.")
     else: rec("D11 words about price, discount, contract term, roadmap, guarantee or SLA", "ok")
     neg_claim_check(text, rec)
-    comps = phrase_hits(text, [x for c in cfg["competitors"] for x in c["aliases"]])
-    if comps: rec("D13 competitor named in the note", "warn", f"names {comps}: judge that the note reports what the evidence says and does not characterise the competitor")
+    # D13 (competitor named) is not raised for an internal note: a defence note always names the competitor; J3 still judges whether it is characterised (WI-33)
     links = link_check(text, aid, cfg); rec("D14 every link is in config/resources.json or on the customer's own site, written in full", "fail" if links else "ok", "; ".join(links))
     left = re.findall(r"\{\{.*?\}\}|\[CONFIRM[^\]]*\]|<[A-Za-z_ ]+>", text)
     unresolved = [x for x in left if VOCAB_TOKEN.fullmatch(x)]
@@ -647,8 +650,21 @@ def other_account_terms(aid):
     return terms
 
 def leak_check(text, aid):
-    low = text.lower()
-    return sorted({f"'{t}' ({why})" for t, why in other_account_terms(aid).items() if t and re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", low)})
+    """Another customer's name, domain or person in the text. WI-33: the text is also folded (escapes decoded, zero-width characters removed, look-alike letters mapped
+    to Latin), a name is also matched without its legal suffix and by its first word, and a name of five or more letters is matched with its letters spaced out."""
+    low = text.lower(); fold = X.fold_for_leak(text); terms = dict(other_account_terms(aid)); mine = load_json(f"data/accounts/{aid}.json") or {}
+    for oid, a in accounts().items():
+        if oid == aid: continue
+        for v in X.name_variants(a["name"], own_name=mine.get("name", "")): terms.setdefault(v, f"name of {oid}, shortened")
+    hits = set()
+    word = lambda t, s: re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z0-9])", s)
+    for t, why in terms.items():
+        if not t: continue
+        if word(t, low) or word(X.fold_for_leak(t), fold): hits.add(f"'{t}' ({why})"); continue
+        if "@" in t: continue
+        sp = X.spaced_pattern(X.fold_for_leak(t))
+        if sp and sp.search(fold): hits.add(f"'{t}' ({why}, written with spaces or odd letters)")
+    return sorted(hits)
 
 # Link and address gaps closed on 29 Nov 2026 (a draft is the one place customer data legitimately leaves; a link, image or address to an outside host
 # is how it would leak). Beyond http(s) URLs, these are also findings: another scheme (ftp:, data:, javascript:, mailto: ...), a protocol-relative
@@ -933,7 +949,7 @@ def check_draft(path):
     if h.get("segment") != a["segment"]: rec("D2b segment matches the account record", "fail", f"header says {h.get('segment')}, record says {a['segment']}")
     lang = L.code_of(h); foreign = lang not in (None, "en")      # None: a language code the pack does not know (D29 fails it)
     if lang is None: foreign = True
-    leaks = leak_check(text + json.dumps(h.get("web_facts", [])), aid)
+    leaks = leak_check(text + json.dumps(h.get("web_facts", [])) + " " + " ".join(map(str, h.get("cc") or [])), aid)
     rec("D3 nothing from any other customer (names, domains, people)", "fail" if leaks else "ok", "; ".join(leaks))
     rec(*plain_copy.check(text))      # CC1: no pack codes, snake_case or "live share" in customer copy
     # facts
@@ -955,10 +971,13 @@ def check_draft(path):
         allowed = set().union(*[nums(f["text"]) for f in used]) if used else set()
         allowed |= set().union(*[nums(w.get("claim", "")) for w in h.get("web_facts", [])]) if h.get("web_facts") else set()
         if foreign: allowed |= set().union(*[L.month_numbers(f["text"]) for f in used]) if used else set()      # 11月30日 is 30 November: the month number is the same date
-        stray = sorted(nums(text) - allowed)
+        stray = sorted(X.d6_numbers(text, cfg, nums) - allowed)
         if not foreign: situation_claim_check(text, used, rec)
-        rec("D6 every number and date in the subject and body comes from a fact listed in facts_used", "fail" if stray else "ok",
-            f"not traced: {stray}. Copy figures from the fact sheet word for word and list the fact ids." if stray else "")
+        unlisted = X.unlisted_but_on_sheet(set(stray), sheet, nums, text)      # on the sheet as a customer-safe fact that facts_used does not list: the verifier lists it
+        real = [n for n in stray if n not in unlisted]
+        if real: rec("D6 every number and date in the subject and body comes from a fact listed in facts_used", "fail", f"not traced: {real}. Copy figures from the fact sheet word for word and list the fact ids." + (f" (Also on the sheet but not listed: {unlisted}.)" if unlisted else ""))
+        elif unlisted: rec("D6 every number and date in the subject and body comes from a fact listed in facts_used", "warn", f"on the fact sheet but not in facts_used: {', '.join(f'{n} is in {i}' for n, i in unlisted.items())}. Add the ids to facts_used in the draft header (the one edit the verifier may make), run draft_checks.py again, then answer D6 ok.")
+        else: rec("D6 every number and date in the subject and body comes from a fact listed in facts_used", "ok")
         owned = {f.get("product") for f in sheet["facts"] if f["kind"] == "product"}
         pb = check_playbooks.load(h.get("play", "")) or {}
         ex = cfg["expansion"]; pitched = [ex[t]["product"] for t, _ in expansion_triggers(cfg) if ex[t]["play"] == h.get("play")]
@@ -1001,6 +1020,7 @@ def check_draft(path):
     except Exception: copied = []
     rec("D22 no sentence copied from a matched battle card's talk track or counter-arguments (market context is for the CSM's preparation, never customer text)", "fail" if copied else "ok",
         "; ".join(f"{c} ({' '.join(s.split()[:8])} ...)" for c, s in copied))
+    X.check_text(text, used if sheet is not None else [], rec, body, a["segment"], foreign, cfg)      # D40 to D43 (WI-33)
     links = link_check(text, aid, cfg)
     rec("D14 every link is in config/resources.json or on the customer's own site, written in full", "fail" if links else "ok", "; ".join(links))
     people = [f"{c.get('first_name')} {c.get('last_name')}" for c in a.get("contacts") or [] if c is not contact]

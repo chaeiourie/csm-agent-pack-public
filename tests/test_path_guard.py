@@ -59,7 +59,7 @@ try:
     check("a symlink inside an output directory to a protected one is blocked", run(str(link / "x.json"), **A)[0] == 2)
 finally:
     link.unlink(missing_ok=True)
-check("a path outside the repository is not protected", run(str(tmp / "scratch.txt"), **A)[0] == 0)
+check("a subagent write outside the pack folder is blocked (WI-19: customer data stays in the pack), the main session is not", run(str(tmp / "scratch.txt"), **A)[0] == 2 and run(str(tmp / "scratch.txt"))[0] == 0)
 check("a look-alike directory name is not protected", run(abs_("scripts_notes/x.md"), **A)[0] == 0 and run(abs_("CLAUDE.md.bak"), **A)[0] == 0)
 check("NotebookEdit uses notebook_path", run(abs_("scripts/n.ipynb"), tool="NotebookEdit", key="notebook_path", **A)[0] == 2 and run(abs_("signals/n.ipynb"), tool="NotebookEdit", key="notebook_path", **A)[0] == 0)
 # fails closed

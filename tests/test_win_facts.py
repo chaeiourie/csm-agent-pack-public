@@ -81,7 +81,7 @@ p = draft(body, used, "w1")
 check("quoting the win's low and date with the win facts listed passes D6", (chk(p, "D6") or {}).get("result") == "ok", str(chk(p, "D6")))
 check("the same draft passes D23 with a win fact and no trend fact", (chk(p, "D23") or {}).get("result") == "ok", str(chk(p, "D23")))
 p = draft(body, [], "w2")
-check("without the win facts listed, D6 fails and D23 fails", (chk(p, "D6") or {}).get("result") == "fail" and (chk(p, "D23") or {}).get("result") == "fail")
+check("without the win facts listed, D6 warns (the figures are on the sheet: the verifier lists the ids; WI-33) and D23 fails", (chk(p, "D6") or {}).get("result") == "warn" and (chk(p, "D23") or {}).get("result") == "fail")
 
 # ---- open tickets
 acct["tickets"] = (acct.get("tickets") or []) + [{"id": "99001", "created": "2026-11-10", "closed": None, "priority": "P2", "status": "Open", "subject": "Policies not applying", "product": "Tallyroot Dispatch",

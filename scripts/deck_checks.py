@@ -176,7 +176,7 @@ def unowned_product_problems(spec, sheet=None, names=None):
 PLACEHOLDER = re.compile(r"\[[^\]\n]*\]|<[^>\n]+>|\bTBD\b|\bTODO\b|\blorem ipsum\b|\bX{3,}\b|\bplaceholder\b|\binsert [a-z ]{1,30} here\b|\byour name here\b", re.I)
 NEXT_WORDS = re.compile(r"\bnext\b|\bwhat happens\b|\bfrom here\b|\bfollow[- ]?up\b|\bgoing forward\b|\bto agree\b|\bwe(?:'ll| will)\b|\bnext steps?\b", re.I)
 
-def leave_behind_read_alone(spec, pdf=None):
+def leave_behind_read_alone(spec, pdf=None, sheet=None):
     """(fails, warns) for a leave-behind: no placeholder wording on any customer slide or in the footer, a PDF beside the deck (a warning when it is not made yet:
     LibreOffice builds it), and a closing slide that says what happens next (a warning when the wording is unclear: a script cannot tell a fair paraphrase from a gap).
     The draft footer rule is K10's and the presenter wording is K1's, so neither is repeated here."""
@@ -188,6 +188,8 @@ def leave_behind_read_alone(spec, pdf=None):
     if slides:
         last = slides[-1]; text = " ".join(R.slide_texts(last))
         if not NEXT_WORDS.search(text): warns.append("the closing slide does not clearly say what happens next: a leave-behind is read alone, so end on the next step and who takes it, in roles")
+        csm = R.deck_names(spec, sheet)[0]
+        if csm and csm.lower() not in R.NO_NAME and csm.lower() not in text.lower(): warns.append(f"the closing slide names no one to reply to (UI-077): the PDF is read alone, so end with a contact line naming {csm}, who prepared it, exactly as the fact sheet gives the name")
     return fails, warns
 
 # ---------------------------------------------------------------- run them
@@ -213,7 +215,7 @@ def run(spec, sheet=None, cp=None, pdf=None, leak=None, has_open_risk=False):
     f11, n11 = unowned_product_problems(spec, sheet); add("K11", f11, n11)
     pc = plain_copy.problems("\n".join(customer_texts(spec))); add("CC1", pc)      # customer slides in plain words (separate from K1 to K12)
     if kind == "leave_behind":
-        f12, w12 = leave_behind_read_alone(spec, pdf); add("K12", f12, "; ".join(w12))
+        f12, w12 = leave_behind_read_alone(spec, pdf, sheet); add("K12", f12, "; ".join(w12))
     return res
 
 # ---------------------------------------------------------------- K9 published samples

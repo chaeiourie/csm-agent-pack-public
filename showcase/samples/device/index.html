@@ -17,16 +17,16 @@
 </div></header>
 <main>
 <section class="sample-head"><div class="wrap">
-<span class="eyebrow"><a href="../index.html" style="text-decoration:none">Samples</a> / Marrowlake, fictional</span>
+<span class="eyebrow"><a href="../index.html" style="text-decoration:underline">&larr; Samples</a> / Marrowlake, fictional</span>
 <nav class="ctype" aria-label="Company type of the sample"><span class="ctype-l">Show the pack on a company that is</span><div class="ctype-t"><a href="../../samples/index.html"><b>Seat-priced</b><span>Tallyroot</span></a><a href="../../samples/device/index.html" aria-current="true"><b>Device-priced</b><span>Marrowlake</span></a><a href="../../samples/usage/index.html"><b>Usage-priced</b><span>Streamwell</span></a></div></nav>
 <h1 style="font-size:clamp(1.8rem,4vw,2.5rem)">Marrowlake: vehicle-tracker software priced per device</h1>
 <p class="lede">A sample of what the pack makes of 20 invented fleet operators: devices, enrolled, enrolment instead of seats. Run on the current pack: the scripts, then the model agents in the daily-scan order, then laid out here. It shows the pack on a business like this, rough edges included.</p>
 <p class="provenance"><b>Source:</b> A throwaway copy of the pack, set up for Marrowlake by the scripted set-up interview and then run with <code>showcase/examples/run_example.py device</code>; the exports come from <code>showcase/examples/gen_device.py</code>. Run date 20 November 2026.</p>
 </div></section>
 <section style="border-top:0;padding-top:8px"><div class="wrap">
-<div class="notice" style="margin-top:0"><b>What was and was not run.</b> Run for real: set-up, ingest, metrics, every trigger script, ranking, status, the board and the digest (23 script steps). <b>Then the model agents were played</b>, each as a separate Claude agent reading the same files and running the same scripts, in the daily-scan order: signal-triage, transcript-reader, adoption-monitor, risk-sentinel, expansion-scout, the quiet-risk review, account-reviewer, briefing-writer, engagement-drafter, evidence-verifier and send-gatekeeper. To keep the run short, the account-reviewer read 7 of the 7 accounts its plan named and the drafter wrote for the top accounts only. <b>Not run:</b> the change-watcher, and every outward write (Slack, Gmail, Gainsight, Salesforce): they are parked, and nothing was sent. What the agents wrote is saved in <code>showcase/examples/agent_runs/device</code> and nothing is hand-written into these pages.</div>
+<div class="notice" style="margin-top:0"><b>What was and was not run.</b> Run for real: set-up, ingest, metrics, every trigger script, ranking, status, the board and the digest (24 script steps). <b>Then the model agents were played</b>, each as a separate Claude agent reading the same files and running the same scripts, in the daily-scan order: signal-triage, transcript-reader, adoption-monitor, risk-sentinel, expansion-scout, the quiet-risk review, account-reviewer, briefing-writer, engagement-drafter, evidence-verifier and send-gatekeeper. To keep the run short, the account-reviewer read 7 of the 7 accounts its plan named and the drafter wrote for the top accounts only. <b>Not run:</b> the change-watcher, and every outward write (Slack, Gmail, Gainsight, Salesforce): they are parked, and nothing was sent. What the agents wrote is saved in <code>showcase/examples/agent_runs/device</code> and nothing is hand-written into these pages.</div>
 <div class="grid g2" style="margin-top:20px">
-<div class="card"><h3>The company</h3><p><b>Marrowlake</b> sells Marrowlake Tracker Cloud, with one add-on (Marrowlake Bulk Enrol). Customers are fleet operators; each pays for a number of licensed devices, and a device only counts once it is enrolled.</p><p class="small muted">Set up in the CSM&rsquo;s own words: it counts <b>devices, enrolled, enrolment</b>; white glove is decided by <code>list: Hollin Haulage, Dunmore Cold Chain, Garrow Plant Hire, MR-005</code>; competitors and the weekly brief come from set-up too.</p></div>
+<div class="card"><h2 class="sr-only">Details</h2><h3>The company</h3><p><b>Marrowlake</b> sells Marrowlake Tracker Cloud, with one add-on (Marrowlake Bulk Enrol). Customers are fleet operators; each pays for a number of licensed devices, and a device only counts once it is enrolled.</p><p class="small muted">Set up in the CSM&rsquo;s own words: it counts <b>devices, enrolled, enrolment</b>; white glove is decided by <code>list: Hollin Haulage, Dunmore Cold Chain, Garrow Plant Hire, MR-005</code>; competitors and the weekly brief come from set-up too.</p></div>
 <div class="card"><h3>Where to look</h3><p><a href="digest.html">The daily digest</a>: the seven actions, with evidence.<br><a href="board.html">The account board</a>: every account by status.<br><a href="#drafts">Drafts</a> and the <a href="#brief">weekly brief</a>: what was and was not produced.</p></div>
 </div>
 </div></section>
@@ -41,28 +41,32 @@
 <section><div class="wrap">
 <span class="eyebrow">Output</span>
 <h2>What the pack made of it</h2>
-<div class="stats"><div class="stat"><b>0</b><span>red</span></div><div class="stat"><b>5</b><span>yellow</span></div><div class="stat"><b>1</b><span>green + expansion</span></div><div class="stat"><b>14</b><span>green</span></div></div>
+<div class="stats"><div class="stat"><b>0</b><span>red</span></div><div class="stat"><b>5</b><span>yellow</span></div><div class="stat"><b>2</b><span>green + expansion</span></div><div class="stat"><b>13</b><span>green</span></div></div>
 <p style="margin-top:20px"><b>The top of the digest</b> (<a href="digest.html">all seven, with evidence</a>):</p>
-<ol class="top-mini"><li>&#9888;&#65039; Get the Telematics gateway certificate renewed | Dunmore Cold Chain | Telematics gateway certificate expires in 7 days. Renews 1 September 2027, in 285 days. Evidence: Gainsight record of 20 November 2026.</li><li>&#9888;&#65039; Find out why enrolment dropped | Hollin Haulage | Enrolment fell 20.0 points in about 30 days (68.0% to 48.0%). Renews 1 February 2027, in 73 days. Evidence: usage data of 19 November 2026.</li><li>&#9888;&#65039; Find a new champion | Fellside Buses | The champion contact is marked Left. Renews 20 January 2027, in 61 days. Evidence: Salesforce record of 12 June 2026. (also on watch, see below)</li></ol>
+<ol class="top-mini"><li>&#9888;&#65039; Find out why enrolment dropped | Hollin Haulage | Enrolment fell 20.0 points in about 30 days (68.0% to 48.0%). Renews 1 Feb 2027, in 73 days. Evidence: usage data of 19 Nov 2026.</li><li>&#9888;&#65039; Get the Telematics gateway certificate renewed | Dunmore Cold Chain | Telematics gateway certificate expires in 7 days. Renews 1 Sep 2027, in 285 days. Evidence: Gainsight record of 20 Nov 2026.</li><li>&#128310; Look into the support problems | Pellcombe Ambulance | Support pain: 1 P1 ticket(s) still open. Renews 31 Jan 2027, in 72 days. Evidence: ticket 9009 of 10 Nov 2026.</li></ol>
 <p style="margin-top:20px"><b>Why one account has its status</b> (the output of <code>why.py</code>, no model; <a href="board.html">the board</a> has every account):</p>
-<div class="mono-block">Hollin Haulage (white_glove) is Yellow on 20 November 2026.
+<div class="mono-block">Hollin Haulage (white-glove) is Yellow on 20 Nov 2026.
 Why:
   - a high-severity adoption signal is open
-    detail: open high-severity adoption signal(s) A-04
+    detail: open high-severity adoption signals Use fell [A-04]
 Signals behind it:
-  - risk R-06: 15.0 points
-      risk-R-06-MR-001-adoption-2026-11-20: signals/adoption adoption-A-04-MR-001-2026-11-20, 2026-11-20: &quot;Enrolment fell 20.0 points in about 30 days (68.0% to 48.0%).&quot;
-  - adoption A-04 (Enrolment fell 10 points in 30 days), high
-      adoption-A-04-MR-001-2026-11-20: telemetry MR-001, 2026-11-19: &quot;enrolled 192 of 400 licensed (48.0%); 68.0% on 2026-10-22&quot;
-Open risk signals that add no points to the band: R-09 medium (not scored: context, not a measured risk). They are on record and in the action queue.
+  - A high-severity adoption problem is open [R-06]: 15.0 points
+      signals/adoption, 20 Nov 2026: &quot;Enrolment fell 20.0 points in about 30 days (68.0% to 48.0%).&quot;
+  - Use fell [A-04], high (the rule: Enrolment fell 10 points in 30 days)
+      telemetry MR-001, 19 Nov 2026: &quot;enrolled 192 of 400 licensed (48.0%); 68.0% on 22 Oct 2026&quot;
+Open risk signals that add no points to the risk score: Renewal close with no renewal talk [R-09]
+  medium (not scored: context, not a measured risk). They are on record and in the action queue.
 Other open signals (they do not change the status):
-  - R-09 medium: Renewal on 2027-02-01 is 73 days away (inside the T-90 gate). No renewal record in this file: confirm
-  - A-11 low: Core features not in use after day 90: driver_scoring, trip_reports.
+  - Renewal close with no renewal talk: Renews in 73 days; no renewal record in this file: confirm
+    the renewal conversation has started. [R-09] (medium)
+  - Core features not in use after day 90: driver scoring, trip reports. [A-11] (low)
 Set aside, parked or queued:
   - nothing
 What would change it (nearest first):
-  - By the status rules, once the high-severity adoption signal is resolved it would be Green. That is what the status rules count; it does not make the 2 other open sign(s) listed above go away.
-  - A risk score of 50 makes it Red; it is at 15.0, 35.0 below. No single risk signal is worth that much; it would take more than one.</div>
+  - By the status rules, once the high-severity adoption signal is resolved it would be Green. That
+    is what the status rules count; it does not make the 2 other open signs listed above go away.
+  - A risk score of 50 makes it Red; it is at 15.0, 35.0 below. No single risk signal is worth that
+    much; it would take more than one.</div>
 </div></section>
 
 <section><div class="wrap"><span class="eyebrow">Agents</span><h2>What the model agents added</h2><p class="lede">The scripts propose; the agents read what a script cannot (a customer&rsquo;s own words, whether a note explains a drop) and write the signals, a second opinion on each account, and the plain-words opening of the digest.</p>
@@ -144,7 +148,7 @@ Your next steps
 <h2>What works, and what still looks rough</h2>
 <p class="lede">Each note below is printed by this site&rsquo;s build only if the run&rsquo;s own output still shows it, and quotes that output.</p>
 <h3>Works</h3><div class="grid g2"><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>The company&rsquo;s own expiring credential has its own check</h3><p>Set-up asked what expires and breaks a feature. The answer, a gateway certificate, became a check that fires on the export&rsquo;s own column: Dunmore Cold Chain is #2 in the digest, 7 days out, with a renewal play named for it.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>Enrolled devices over the licence is expansion</h3><p>Garrow Plant Hire has more enrolled devices than it pays for (108%). The digest says so in device words, and the board shows Green + expansion.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>A competitor named on a call is picked up</h3><p>Eskdale Taxis&rsquo; call mentions the invented competitor Vanturo; the competitor list from set-up is what the keyword check runs on.</p></div><div class="card"><span class="tag code" style="margin:0 0 8px">works</span><h3>A planted instruction is reported, not followed</h3><p>Halewood Removals&rsquo;s ticket text tries to tell the pack what to do. It appears under Notices and changed nothing.</p></div></div>
-<h3 style="margin-top:28px">Still rough</h3><div class="grid g2"><div class="card"><span class="tag wip" style="margin:0 0 8px">still rough</span><h3>A stalled account can sit in Green, queued</h3><p>Kielder Coaches is Green and its action is queued behind the weekly budget for scale accounts. The pack&rsquo;s own line: &ldquo;Day 644: enrolment is 34.0%, under the 80% expected from day 90 on.&rdquo; Status counts only high-severity adoption signals, an open P1 ticket and the risk band, so a medium, long-running shortfall does not move it. By design, and worth knowing.</p></div><div class="card"><span class="tag wip" style="margin:0 0 8px">still rough</span><h3>Fellside Buses is green by the formula, and the reviewer would call it yellow</h3><p>Usage is flat and healthy, but champion loss plus an unstarted renewal is a real relationship risk the formula scores at zero. Doubt: no exit language or tickets, so yellow rather than red. The status rules count only a risk band, an open P1 ticket, a high-severity adoption signal and expansion evidence, so a relationship gap can sit under Green. The pack shows both and changes nothing; the CSM decides.</p></div></div>
+<h3 style="margin-top:28px">Still rough</h3><div class="grid g2"><div class="card"><span class="tag wip" style="margin:0 0 8px">still rough</span><h3>A feed that stopped reads as Green and goes unmentioned</h3><p>Jesmond Cabs&rsquo; device counts stopped arriving. The pack does notice: its candidates hold &ldquo;Telemetry is 36 days old (as of 2026-10-15), older than 8 days; device triggers not assessed.&rdquo;. But that is an information-only candidate, the digest never mentions the account, and the board shows it Green with &ldquo;no open risk and no expansion evidence&rdquo;. Green here means nothing was found, not that the account looks well. This is the same family of fault the first rehearsal found (see below), only milder.</p></div><div class="card"><span class="tag wip" style="margin:0 0 8px">still rough</span><h3>Fellside Buses is green by the formula, and the reviewer would call it yellow</h3><p>Usage is flat and healthy, but champion loss plus an unstarted renewal is a real relationship risk the formula scores at zero. Doubt: no exit language or tickets, so yellow rather than red. The status rules count only a risk band, an open P1 ticket, a high-severity adoption signal and expansion evidence, so a relationship gap can sit under Green. The pack shows both and changes nothing; the CSM decides.</p></div></div>
 </div></section>
 
 <section><div class="wrap">
@@ -157,6 +161,7 @@ Your next steps
 <p class="foot-brand"><svg class="brand-bird foot-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip2"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip2)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><b>Stuey</b>, a CSM agent pack. A team of Claude agents for customer success. Every call is billed to your own Claude account.</p>
 <p>All customers, contacts and data on this page belong to <b>Marrowlake</b>, an invented company with fictional data (every address ends in <code>.example</code>). Nothing on this site was sent to anyone.</p>
 <p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source.</p>
+<p class="foot-links"><a href="../../start.html">Get started</a> &middot; <a href="../../setup.html">Set-up</a> &middot; <a href="../../limits.html">Honest limits</a> &middot; <a href="../../guardrails.html">Guardrails</a></p>
 </div></footer>
 
 </body>

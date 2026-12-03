@@ -4,7 +4,7 @@
     "repository": "apps/sentinel/state",
     "built_by": "apps/sentinel (config/market.json)"
   },
-  "mirrored_at": "2026-12-03T01:42:37+00:00",
+  "mirrored_at": "2026-12-03T02:30:11+00:00",
   "newest_published_week": "2026-11-16",
   "newest_week_in_state": "2026-11-16",
   "unpublished_weeks": [],
@@ -16,43 +16,43 @@
     {
       "path": "2026/11/index.html",
       "source": "dist/2026/11/index.html",
-      "source_sha256": "c37695d7fb58525c80e70afea2132a72ee04e6d20e68199fa63e932dfbf07a53",
-      "mirrored_sha256": "c37695d7fb58525c80e70afea2132a72ee04e6d20e68199fa63e932dfbf07a53",
+      "source_sha256": "99b71f796bca5c8bf3ab177e24cd96c30e0da495cc8a2b5770cdb01bd357d613",
+      "mirrored_sha256": "99b71f796bca5c8bf3ab177e24cd96c30e0da495cc8a2b5770cdb01bd357d613",
       "mode": "copied_unchanged"
     },
     {
       "path": "2026/11/week-of-09-november.html",
       "source": "dist/2026/11/week-of-09-november.html",
-      "source_sha256": "d93e166625f8acd30142d82807df9375d22c96ccdf97033969831110b3021ee7",
-      "mirrored_sha256": "d93e166625f8acd30142d82807df9375d22c96ccdf97033969831110b3021ee7",
+      "source_sha256": "3f4bae591ab9c0e730eda5baa1e68adc849f71baca3096256607b483bec3995d",
+      "mirrored_sha256": "3f4bae591ab9c0e730eda5baa1e68adc849f71baca3096256607b483bec3995d",
       "mode": "copied_unchanged"
     },
     {
       "path": "2026/11/week-of-16-november.html",
       "source": "dist/2026/11/week-of-16-november.html",
-      "source_sha256": "c2f9062c3a722f9e882fd8e33764f21f5a77d4ff23faef063589419aa5ab02b3",
-      "mirrored_sha256": "c2f9062c3a722f9e882fd8e33764f21f5a77d4ff23faef063589419aa5ab02b3",
+      "source_sha256": "ca41e9cf259078ef55dbd6bddb1abcb227535d2c2cdbad1a40d721f76fd7eeb2",
+      "mirrored_sha256": "ca41e9cf259078ef55dbd6bddb1abcb227535d2c2cdbad1a40d721f76fd7eeb2",
       "mode": "copied_unchanged"
     },
     {
       "path": "assets/site.css",
       "source": "dist/assets/site.css",
-      "source_sha256": "2865831ee3ee0e70c7aec35d2cc6d9303f3c4bc5b5a494b6891b9acd2da719ab",
-      "mirrored_sha256": "2865831ee3ee0e70c7aec35d2cc6d9303f3c4bc5b5a494b6891b9acd2da719ab",
+      "source_sha256": "3277510dba0008545135ad6ed819717f2ec9ad31cebde4b9553b8de89454bbd9",
+      "mirrored_sha256": "3277510dba0008545135ad6ed819717f2ec9ad31cebde4b9553b8de89454bbd9",
       "mode": "copied_unchanged"
     },
     {
       "path": "index.html",
       "source": "dist/index.html",
-      "source_sha256": "957803fb57da661c01b62d5ca066dd9ed5682a322b0d7500e24ce1d207fbef57",
-      "mirrored_sha256": "957803fb57da661c01b62d5ca066dd9ed5682a322b0d7500e24ce1d207fbef57",
+      "source_sha256": "01a1f11db529073f096839dde15b5520a631265499ef55bdf885c842a0fdbc5c",
+      "mirrored_sha256": "01a1f11db529073f096839dde15b5520a631265499ef55bdf885c842a0fdbc5c",
       "mode": "copied_unchanged"
     },
     {
       "path": "months.html",
       "source": "dist/months.html",
-      "source_sha256": "2139231fcc2a5aea5f6e00c4930b974c21945c67afe4840395e70fce6783f6d4",
-      "mirrored_sha256": "2139231fcc2a5aea5f6e00c4930b974c21945c67afe4840395e70fce6783f6d4",
+      "source_sha256": "0f662ebd7911fffcb3f98226908ce96902b8ccc2791b2789f404088c18bd18c7",
+      "mirrored_sha256": "0f662ebd7911fffcb3f98226908ce96902b8ccc2791b2789f404088c18bd18c7",
       "mode": "copied_unchanged"
     }
   ],
