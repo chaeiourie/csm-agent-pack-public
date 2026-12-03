@@ -47,13 +47,16 @@ for _ in range(80):
     for raw in [ANS.get(q["id"], "yes"), "yes", "none", "skip", "units", "direct", "later"]:
         if py(cl, S, "answer", q["id"], raw)[0] == 0: break
 rc, out = py(cl, S, "apply"); check("the clone is set up (apply wrote Pellmoor)", rc == 0 and "WRITE" in out, out[-800:])
-cj = lambda root: json.loads((root / "config/company.json").read_text(encoding="utf-8"))
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1] / "scripts"))
+cj = lambda root: __import__("common").load_company_raw(root)
 check("the clone's company.json is the CSM's", cj(cl)["company"] == "Pellmoor Payroll" and cj(cl)["profile"] != "dummy")
 own = cl / "scripts/doctor.py"; own.write_text(own.read_text(encoding="utf-8") + "\n# my own note\n", encoding="utf-8")      # the CSM's own edit to a file set-up does not own
 
 c = cj(up); c["update_probe"] = "new-in-1.1"
 k = next(k for k, v in c["risk"].items() if isinstance(v, (int, float)) and not isinstance(v, bool)); old_val = c["risk"][k]; c["risk"][k] = old_val + 1
 (up / "config/company.json").write_text(json.dumps(c, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+mk = json.loads((up / "config/market.json").read_text(encoding="utf-8")); mk["update_probe_market"] = "new-in-1.1"      # apply still rewrites market.json, so a plain pull still conflicts on it
+(up / "config/market.json").write_text(json.dumps(mk, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 (up / "scripts/upstream_probe.py").write_text("print('hi')\n", encoding="utf-8")
 vc(up, "add", "-A"); vc(up, "commit", "-q", "-m", "upstream: new config key and a threshold")
 

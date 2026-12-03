@@ -46,7 +46,7 @@ def _csm_zone():
     """The CSM's time zone from config/company.json csm.timezone (UTC when unset)."""
     try:
         from zoneinfo import ZoneInfo
-        return ZoneInfo((json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")).get("csm") or {}).get("timezone") or "UTC")
+        return ZoneInfo(((__import__("common").load_company_raw() or {}).get("csm") or {}).get("timezone") or "UTC")
     except Exception: return timezone.utc
 SGT = _csm_zone()
 MONTHS = {m: i for i, m in enumerate("january february march april may june july august september october november december".split(), 1)}
@@ -224,7 +224,7 @@ def refusal(src, week):
     """Why the built site must not be mirrored, or None: its newest week was built for another company than
     config/company.json names (the demo's, after set-up), or failed its publish check (store/week-of-<monday>.check.json)."""
     if not week: return None
-    try: company = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")).get("company")
+    try: company = (__import__("common").load_company_raw() or {}).get("company")
     except (OSError, ValueError): company = None
     try: built_for = json.loads((src / "store" / f"week-of-{week}.week.json").read_text(encoding="utf-8")).get("company")
     except (OSError, ValueError): built_for = None

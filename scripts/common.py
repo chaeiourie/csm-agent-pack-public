@@ -18,7 +18,63 @@ def _help_before_anything():
     print((getattr(m, "__doc__", None) or f"{Path(f).name}: no usage text.").strip()); sys.exit(0)
 _help_before_anything()
 
+COMPANY_REL = "config/company.json"
+COMPANY_OVERLAY_REL = "config/company.local.json"      # the CSM's company settings, written by set-up (apply); git-ignored, so a pull never conflicts
+
+def deep_merge(base, over):
+    """base with over laid on top: dicts merge key by key, anything else (lists, numbers, text) in over replaces. Neither argument is changed."""
+    if not (isinstance(base, dict) and isinstance(over, dict)): return json.loads(json.dumps(over))
+    out = json.loads(json.dumps(base))
+    for k, v in over.items(): out[k] = deep_merge(out[k], v) if k in out else json.loads(json.dumps(v))
+    return out
+
+def load_company_raw(root=None):
+    """config/company.json (as shipped) with config/company.local.json laid over it, or None when the shipped file is missing.
+    No profile, run-profile or personal layer (company() adds those). An overlay that cannot be read stops the run, never falls back silently."""
+    root = Path(root) if root else ROOT
+    p, o = root / COMPANY_REL, root / COMPANY_OVERLAY_REL
+    cfg = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+    if not o.is_file(): return cfg
+    try: over = json.loads(o.read_text(encoding="utf-8"))
+    except ValueError as e: sys.exit(f"STOP: {COMPANY_OVERLAY_REL} is not valid JSON ({e}). Nothing was run. Fix it, or move it aside to fall back to the shipped {COMPANY_REL}.")
+    if not isinstance(over, dict): sys.exit(f"STOP: {COMPANY_OVERLAY_REL} must hold a JSON object. Nothing was run.")
+    return apply_overlay(cfg or {}, over)
+
+def apply_overlay(base, over):
+    """base with the overlay laid over it: deep_merge, then the paths the overlay lists under "_unset" (each a list of keys) are removed.
+    The "_unset" key itself never reaches the result."""
+    over = dict(over); unset = over.pop("_unset", None) or []
+    out = deep_merge(base, over)
+    for path in unset:
+        cur = out
+        for k in path[:-1]:
+            cur = cur.get(k) if isinstance(cur, dict) else None
+        if isinstance(cur, dict) and path: cur.pop(path[-1], None)
+    return out
+
+def overlay_diff(base, new):
+    """The smallest overlay that turns base into new under apply_overlay: only the keys the person's set-up changed or added (dicts recurse, lists and
+    values replace) and "_unset" for the keys new lacks. Everything else stays the shipped file's, so a newer shipped value arrives on update."""
+    unset = []
+    def walk(b, n, path):
+        out = {}
+        for k, v in n.items():
+            if k not in b: out[k] = v
+            elif isinstance(b[k], dict) and isinstance(v, dict):
+                d = walk(b[k], v, path + [k])
+                if d: out[k] = d
+            elif b[k] != v: out[k] = v
+        for k in b:
+            if k not in n: unset.append(path + [k])
+        return out
+    d = walk(base, new, [])
+    if unset: d["_unset"] = unset
+    return d
+
 def load_json(rel, default=None):
+    if rel == COMPANY_REL:
+        c = load_company_raw()
+        return default if c is None else c
     p = ROOT / rel
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
 

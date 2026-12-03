@@ -70,7 +70,7 @@ Adding a marketplace only downloads it; installing is what switches its hooks on
 
 ## Update after set-up
 
-Set-up rewrites tracked files (`config/company.json` and five more config files, the playbooks, the weekly workflow) and moves the demo's data into `demo/`. A plain `git pull` then stops or leaves a JSON conflict. Use the update command instead.
+Set-up writes your company settings to `config/company.local.json` (git ignores it, and every script reads it over the shipped `config/company.json`, which set-up no longer rewrites), but it still rewrites tracked files (five other config files, the playbooks, the weekly workflow) and moves the demo's data into `demo/`. A plain `git pull` then stops or leaves a JSON conflict. Use the update command instead.
 
 - **Clone:** in Claude Code say `/update`. It shows what is new first and asks. On yes it saves a backup (`state/update_backup/`), takes the new shipped version of the files set-up writes, pulls, refreshes the demo archive, applies your saved answers again, puts back your own edits to other files, and shows what changed. If a step fails it puts everything back. In a terminal: `python3 scripts/update_pack.py --check`, then `--yes`.
 - **Plugin:** update the plugin, then `/csm-agent-pack:update`. For the files set-up wrote it offers the same: take the new version and apply your saved answers again.

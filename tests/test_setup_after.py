@@ -28,7 +28,8 @@ real = {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in ("config
 SKIP = {".git", "__pycache__", "state", "dist", "worktrees", "demo", "actions", "drafts", "decks", "outbox", "reviews"}
 SKIP_REL = {"data/accounts", "data/metrics", "data/history", "data/trends", "data/memory", "apps/sentinel/state", "data/inbox_brief_pack", "evals/runs", "site/weekly.html"}
 DEMO_VENDORS = [v["name"] for v in json.loads((ROOT / "config/market.json").read_text(encoding="utf-8"))["vendors"]]
-DEMO_CO = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))["company"]
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1] / "scripts"))
+DEMO_CO = __import__("common").load_company_raw(ROOT)["company"]
 DAY = "2026-11-14"
 ANS = {"company": "Pellmoor Payroll", "csm_name": "Ada Brook", "csm_email": "ada.brook@pellmoor.example", "timezone": "Europe/Berlin",
        "core_product": json.dumps({"name": "Pellmoor Core", "what": "Payroll runs and payslips for mid-size employers", "words": ["payroll", "payslip"]}),
@@ -114,7 +115,7 @@ for git in (True, False):
     check(f"[{label}] and it lists nothing else: after set-up no shipped config, playbook, skill, agent or command names the demo (only the planted line)",
           "1 file(s)" in left_.splitlines()[0], left_[:1500])
     check(f"[{label}] apply saves the CSM's address in company.json (csm.email) for the guard to read, asks for no hand edit of permissions.json, and never edits it",
-          json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["csm"]["email"] == "ada.brook@pellmoor.example" and '"csm_email"' not in out and (tmp / "config/permissions.json").read_bytes() == (ROOT / "config/permissions.json").read_bytes(), out[-1200:])
+          __import__("common").load_company_raw(tmp)["csm"]["email"] == "ada.brook@pellmoor.example" and '"csm_email"' not in out and (tmp / "config/permissions.json").read_bytes() == (ROOT / "config/permissions.json").read_bytes(), out[-1200:])
     pj = tmp / "config/personal.local.json"; pd = json.loads(pj.read_text(encoding="utf-8")) if pj.is_file() else {}
     check(f"[{label}] apply saves the CSM's own name, address, time zone and exports folder in the git-ignored config/personal.local.json, and leaves the guard's csm_identity.json as shipped",
           pd.get("csm") == {"name": "Ada Brook", "email": "ada.brook@pellmoor.example", "timezone": "Europe/Berlin"} and pd.get("inbox") and "personal.local.json" in out

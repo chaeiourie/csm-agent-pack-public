@@ -102,7 +102,8 @@ check("the thresholds question shows one plain line per add-on with its shipped 
 out_ = si.p_thresholds({"expansion.E-02.min_tickets_90d": 4}, A2)
 check("the CSM may type their own add-on ticket count; keeping the shipped one stores nothing", out_ == {"expansion.E-02.min_tickets_90d": 4} and si.p_thresholds({pit[1]["setting"]: pit[1]["value"]}, A2) == {})
 import setup_company as sc
-base = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1] / "scripts"))
+base = __import__("common").load_company_raw(ROOT)
 ans = si.setup_company_answers({**A2, "csm_name": "Jo", "timezone": "Europe/Dublin", "competitors": [{"name": "Rivalco", "website": ""}], "pillars": [{"id": "p", "name": "P", "scope": "p", "keywords": ["p"]}],
                                 "competitor_details": {"Rivalco": {"aliases": ["Rivalco"], "competes_with": ["Guardlane Shield"], "tier": "primary", "pillar": "p"}}, "core_features": [{"id": "a", "name": "a"}, {"id": "b", "name": "b"}],
                                 "thresholds": out_, "quiet_periods": [{"name": "Holidays", "from": "12-20", "to": "01-06"}], "bundling_suites": [], "platforms": []})
@@ -146,7 +147,7 @@ rc, ap = run2("apply")
 check("apply runs", rc == 0 and "WRITE" in ap, ap[-500:])
 check("apply asks for no hand edit of permissions.json for an email (the address lives in company.json), and says any guarded line at most once", "config/permissions.json, line" not in ap and "csm@tallyroot.example" not in ap and ap.count("One line only you may change") <= 1, ap[-900:])
 check("apply names the competitors without a website and how to give one in plain words", "Still open: I have no website for Tandemly, Quillpay" in ap and "/setup competitors" in ap, ap[-1500:])
-check("apply writes the quiet periods to the config", json.loads((t2 / "config/company.json").read_text(encoding="utf-8"))["adoption"]["quiet_periods"] == [{"name": "Year end", "from": "12-24", "to": "01-02"}])
+check("apply writes the quiet periods to the config", __import__("common").load_company_raw(t2)["adoption"]["quiet_periods"] == [{"name": "Year end", "from": "12-24", "to": "01-02"}])
 check("apply git-ignores reviews/ (account names and the CSM's words)", "/reviews/" in (t2 / ".gitignore").read_text(encoding="utf-8").split("\n"))
 check("the add-on's pitch play says what the add-on does and which tickets it answers, and does not use the company as a product", (lambda t: "Clock-in and timesheets that feed the pay run" in t and "clocking in, timesheets, overtime" in t and "Pellmoor Payroll" not in t.replace("Customer Success, Pellmoor Payroll", ""))((t2 / "playbooks/pellmoor-time-pitch.md").read_text(encoding="utf-8")))
 rc, ro = run2("reopen", "competitors")
@@ -160,12 +161,12 @@ check("after re-answering, the summary needs a yes again, then apply writes agai
 rc, ap2 = run2("apply")
 mk = json.loads((t2 / "config/market.json").read_text(encoding="utf-8"))
 check("apply again works and the new website is in the brief's market file", rc == 0 and any(w.get("website") == "https://tandemly.example" for w in mk.get("_without_feeds") or []) and "Still open: I have no website for Quillpay" in ap2, ap2[-700:])
-check("the company config is still the company's after the second apply", json.loads((t2 / "config/company.json").read_text(encoding="utf-8"))["company"] == "Pellmoor Payroll")
+check("the company config is still the company's after the second apply", __import__("common").load_company_raw(t2)["company"] == "Pellmoor Payroll")
 check("reopen of a stage letter opens the stage's questions", run2("reopen", "d")[0] == 0 and json.loads((t2 / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"]["ai_approval"].get("reopened") is True)
 
 # ---------------------------------------------------------------- plays
 import check_playbooks as cp
-cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")); vol = {**cfg, "usage": {"volume_unit": "API calls", "value_basis": "volume"}, "unit": {"singular": "workspace", "plural": "workspaces", "live_word": "live", "live_noun": "go-live"}}
+cfg = __import__("common").load_company_raw(ROOT); vol = {**cfg, "usage": {"volume_unit": "API calls", "value_basis": "volume"}, "unit": {"singular": "workspace", "plural": "workspaces", "live_word": "live", "live_noun": "go-live"}}
 for play in ("usage-drop-check", "onboarding-stall", "deployment-milestone", "momentum-recognise", "licence-true-up"):
     txt = cp.load(play, vol)["text"]
     check(f"{play}: a usage-volume company reads its own volume word, no 'live' or 'go-live' wording about units", "API calls" in txt and "go-live" not in txt.lower() and "workspaces live" not in txt and "{{#" not in txt and "{{/volume" not in txt, txt[:300])

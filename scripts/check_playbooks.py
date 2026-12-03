@@ -8,7 +8,7 @@ the "Drafting guidance" section is prose for the drafting agent to weigh, never 
 import json, re, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import licence_words, render_vocab, play_context, addon_for, expansion_triggers, VOCAB_TOKEN, company
+from common import load_company_raw, licence_words, render_vocab, play_context, addon_for, expansion_triggers, VOCAB_TOKEN, company
 ROOT = Path(__file__).resolve().parents[1]
 HEADINGS = ["Trigger", "Goal", "Check first", "Steps for the CSM", "Internal tasks", "Drafting guidance", "Do not", "Exit condition"]
 FIELDS = {"first_name", "account_name", "csm_name", "product", "date", "days", "count", "activated", "licensed", "pct", "resource_link", "topic", "partner_name"}
@@ -81,7 +81,7 @@ def tagged(name, tag):
     return [re.sub(r"^\[[^\]]+\]\s*", "", l.lstrip("- ").strip()) for l in (pb["sections"].get("Internal tasks", "").splitlines() if pb else []) if l.lstrip("- ").startswith(f"[{tag}]")]
 
 def problems():
-    out = []; cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
+    out = []; cfg = load_company_raw()
     blocked = set(json.loads((ROOT / "config/permissions.json").read_text(encoding="utf-8"))["limits"]["scale_send"]["blocked_plays"])
     files = sorted((ROOT / "playbooks").glob("*.md")); names = {f.stem for f in files}
     deps = [d["playbook"] for d in (cfg.get("adoption") or {}).get("expiring_dependencies") or [] if d.get("playbook")]      # the renewal play of each expiring dependency
