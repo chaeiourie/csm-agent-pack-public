@@ -96,16 +96,17 @@ check("/today's drafts list names the account and recipient, never the record id
 run("scripts/write_verdict.py", str(d / "001TR00030000DUMMY-internal-ae.md"), json.dumps({"checks": []}))
 check("write_verdict.py rebuilds the draft's page", (ready / "meridian-quay-building-services-dana-whitlock-internal-ae.md").is_file())
 
-# ---- W-11: an unknown segment at ingest
+# ---- W-11: an unknown segment at ingest. A tier word such as "mid_market" is read as a labelled guess by WI-40 (held white glove);
+# a value that is no tier word at all ("bucket_7") is what this covers
 inbox = tmp / "inbox_mm"; shutil.copytree(work / "data/inbox", inbox)
 acc = inbox / "salesforce/accounts.csv"; rows = acc.read_text(encoding="utf-8").splitlines()
 hdr = rows[0].split(","); si = hdr.index("Segment__c")
-rows = [",".join(c[:si] + ["mid_market"] + c[si + 1:]) if c[0] == "001TR00330000DUMMY" else r for r, c in ((r, r.split(",")) for r in rows)]
+rows = [",".join(c[:si] + ["bucket_7"] + c[si + 1:]) if c[0] == "001TR00330000DUMMY" else r for r, c in ((r, r.split(",")) for r in rows)]
 acc.write_text("\n".join(rows) + "\n", encoding="utf-8")
 rc, out = run("scripts/ingest.py", str(inbox), "--out", "state/tmp_accounts")
 a = json.loads((work / "state/tmp_accounts/001TR00330000DUMMY.json").read_text(encoding="utf-8"))
-check("ingest names an unknown segment in plain words", rc == 0 and "segment 'mid_market' is not a segment the pack knows" in out and "Driftwood Heating" in out, out[-400:])
-check("the account is treated as white glove (nothing sent), labelled assumed", a["segment"] == "white_glove" and a["segment_source"].startswith("assumed:") and "mid_market" in a["segment_source"], a["segment_source"])
+check("ingest names an unknown segment in plain words", rc == 0 and "segment 'bucket_7' is not a segment the pack knows" in out and "Driftwood Heating" in out, out[-400:])
+check("the account is treated as white glove (nothing sent), labelled assumed", a["segment"] == "white_glove" and a["segment_source"].startswith("assumed:") and "bucket_7" in a["segment_source"], a["segment_source"])
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\n{'all passed' if not fails else str(len(fails)) + ' failed'}")
