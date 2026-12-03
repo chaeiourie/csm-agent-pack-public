@@ -102,7 +102,7 @@ check("status: no open risk is said only when the review ran and nothing is open
 s = st([], risk_present=False)
 check("status: no risk band computed is 'not assessed', never 'no open risk'", "no open risk" not in " ".join(s["why"]) and any("not assessed" in w for w in s["why"]), str(s["why"]))
 check("status: open risk does not move the state (rules unchanged)", st([r01, r09])["status"] == "green" and st([r01], band="yellow")["status"] == "yellow")
-check("plain: the CSM line names the open risks", plain.why(st([r01])["why"][0], [{"kind": "risk", "trigger_id": "R-01", "severity": "medium", "status": "confirmed", "plain": "x"}]).startswith("risk band green; open: a competitor evaluation"))
+check("plain: the CSM line names the open risks", plain.why(st([r01])["why"][0], [{"kind": "risk", "trigger_id": "R-01", "severity": "medium", "status": "confirmed", "plain": "x"}]).startswith("risk score below the Yellow line; open: a competitor evaluation"))
 
 # ---- 6. the board, /why and the digest in a throwaway copy
 def dgtext(tmp, day):

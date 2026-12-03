@@ -208,7 +208,7 @@ ren_short = plain.short_date(wx["renewal_date"]); tb_short = plain.short_date(wx
 check("3: the step uses talk_by (renewal minus the R-09 window), 'by <talk_by> (renewal <date>)', never 'before <renewal>'", f"by {tb_short} (renewal {ren_short})" in wx["step"] and "before" not in wx["step"] and tb_short != ren_short, wx["step"])
 check("4: no 'watch task, yours' anywhere; the task reads 'Your task: ask the AE (name) to ...'", re.search(r"Your task: ask the AE \([^)]+\) to set up a call", dg) is not None and "watch task, yours" not in dg + wy)
 check("7: why renames the heading 'Risk signals behind it' when a watch exists", "Risk signals behind it:" in wy and "\nSignals behind it:" not in wy)
-check("10: why's first line uses the long date, not ISO", wyraw.splitlines()[0].endswith(f"on {plain.long_date(day)}.") and day not in wyraw.splitlines()[0], wyraw.splitlines()[0])
+check("10: why's first line uses the one date format, not ISO", wyraw.splitlines()[0].endswith(f"on {plain.date(day)}.") and day not in wyraw.splitlines()[0], wyraw.splitlines()[0])
 check("8: not-assessed watch lines are plain words, field names stay in the JSON", "NPS response date not in the export" in dg and "contact roles blank" in dg and "nps_date" not in dg.split("Watch signs not assessed")[1].split("\n")[0] and "contacts[]" not in dg
       and "nps_date" in json.dumps(js(f"data/metrics/quiet/{g}.json")["not_assessed"]))
 check("8: quiet_na maps every field name it knows and leaves unknown text alone", plain.quiet_na("contacts[].role (all blank)") == "contact roles blank" and plain.quiet_na("telemetry history (two readings with activated)") == "fewer than two seat readings in the window"

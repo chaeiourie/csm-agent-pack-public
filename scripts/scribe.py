@@ -222,10 +222,10 @@ def stamp_seen(queue, day):
 def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, internal=(), decks=(), parked=None, plan=None):
     capsmd = load_json("state/capabilities.json") or {}
     if RUN == "weekly":
-        L = [f"*Weekly plan digest for {cfg['csm']['name']}: {draft_lib.fmt_date(day)}*",
+        L = [f"*Weekly plan digest for {cfg['csm']['name']}: {plain.date(day)}*",
              f"_Written by the weekly plan. The daily digest of this date (outbox/slack/{day}/digest.md) is left as it was; this file does not replace it._",
-             f"_Every renewal date and every \"in N days\" below is as of {draft_lib.fmt_date(day)}, the run date._", ""]
-    else: L = [f"*Daily digest for {cfg['csm']['name']}: {draft_lib.fmt_date(day)}*", f"_Every renewal date and every \"in N days\" below is as of {draft_lib.fmt_date(day)}, the run date._", ""]
+             f"_Every renewal date and every \"in N days\" below is as of {plain.date(day)}, the run date._", ""]
+    else: L = [f"*Daily digest for {cfg['csm']['name']}: {plain.date(day)}*", f"_Every renewal date and every \"in N days\" below is as of {plain.date(day)}, the run date._", ""]
     top = [a for a in queue["actions"] if a["in_digest"]]
     top, brf, brf_note = briefing.ordered(top, queue)      # the briefing-writer's order and words, only when written for exactly today's digest actions
     if brf:
@@ -246,11 +246,11 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     on_watch = {w["account_id"] for w in shown_w}          # one account, two lists: the Top-N line points to the watch below (one fact, one task)
     for n_, a in enumerate(top, 1):      # numbered in the order shown, never by queue rank (a held or watch-listed action in between left gaps: 1, 2, 3, 6)
         ren = plain.renewal(a["account_id"])
-        L.append(f"{n_}. {ICON[a['severity']]} {plain.verb(a['play'], a)} | {a['account_name']} | {(clean[id(a)] + ' ' + plain.renewal_suffix(a['summary'], ren)).strip().rstrip('.')}. Evidence: {plain.evidence_plain(a)}." + (" (also on watch, see below)" if a["account_id"] in on_watch else ""))
-        if a.get("ranked_because"): L.append(f"    {a['ranked_because']}.")
+        L.append(plain.dates_in(f"{n_}. {ICON[a['severity']]} {plain.verb(a['play'], a)} | {a['account_name']} | {(clean[id(a)] + ' ' + plain.renewal_suffix(a['summary'], ren)).strip().rstrip('.')}. Evidence: {plain.evidence_plain(a)}.") + (" (also on watch, see below)" if a["account_id"] in on_watch else ""))      # one date format on every action row
+        if a.get("ranked_because"): L.append(plain.dates_in(f"    {a['ranked_because']}."))
         if a.get("budget_exempt") and "outside the digest and weekly limits" not in (a.get("ranked_because") or ""): L.append(f"    outside the daily and weekly limits: {a['budget_exempt']}")
         if a.get("carried_from"): L.append(f"    carried from {a['carried_from']}: open then, not in that day's digest")
-        if a.get("folded"): L.append("    one response covers: " + "; ".join(f"{plain.verb(f['play'])} ({f['trigger_id']})" for f in a["folded"]) + " (folded in by the account review)")
+        if a.get("folded"): L.append("    one response covers: " + "; ".join(f"{plain.verb(f['play'])} ({plain.label(f['trigger_id'])})" for f in a["folded"]) + " (folded in by the account review)")
         if a.get("play_changed_by"): L.append(f"    play chosen by the account review instead of the script's {plain.verb(a.get('script_play'))}: {a.get('review_reason')}")
         if brf and brf["order_reasons"].get(a["action_id"]) and not a.get("ranked_because"): L.append(f"    Why here: {brf['order_reasons'][a['action_id']]}")      # ranked_because already carries the writer's reason: said once
         for n in internal:
@@ -258,7 +258,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
                 L.append(f"    internal note ready ({n['audience']}): {n['draft']}" if n["verdict"] == "pass" else f"    internal note NOT ready ({n['verdict']}): {n['draft']}")
     if brf and brf["merges"]:
         nm = {a["action_id"]: a for a in top}
-        L += ["    " + "One story: " + " + ".join(f"{nm[i]['account_name']} {nm[i]['trigger_id']}" for i in m["ids"]) + f": {m['why']}" for m in brf["merges"]]
+        L += ["    " + "One story: " + " + ".join(f"{nm[i]['account_name']} {plain.label(nm[i]['trigger_id'])}" for i in m["ids"]) + f": {m['why']}" for m in brf["merges"]]
     wl = plain.listed_wins(queue); per = plain.wins_per_day(); wo = [w for w in wl if w["state"] == "open"]
     if wl:
         # in_digest decides which wins are shown in full; when the ranking does not say, the first wins.per_day open wins are
@@ -271,8 +271,8 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         L += ["", f"*{plain.WATCH_NAME}* (status unchanged; not counted against the action budget)", plain.WATCH_EXPLAIN, f"{nw} account{'s' if nw != 1 else ''} on watch (green, several quiet signs)"]
         for w in shown_w: L += [f"- {w['account_name']}: {plain.watch_headline(w, day)}"] + ([f"    {plain.watch_since(w, day)}"] if plain.watch_since(w, day) else []) + [f"    {plain.watch_task(w)}", f"    To: {plain.watch_to(w)}"]
         if len(wt) > len(shown_w): L.append(f"- and {len(wt) - len(shown_w)} more on the board: {', '.join(w['account_name'] for w in wt if w not in shown_w)}")
-    changed = [f"{r['account_name']}: {r['previous_band'] or 'none'} -> {r['band']}" for r in risk.values() if r.get("band_changed")]
-    pending = [f"{r['account_name']}: may move to {r['pending_band']} if tomorrow's run agrees" for r in risk.values() if r.get("pending_band")]
+    changed = [f"{r['account_name']}: crossed a risk level, {plain.status_score(r.get('score'), cfg)}" for r in risk.values() if r.get("band_changed")]
+    pending = [f"{r['account_name']}: a higher risk level may be confirmed if tomorrow's run agrees" for r in risk.values() if r.get("pending_band")]
     hl = load_json(f"state/health/{day}.json")
     if hl:
         onw = {}
@@ -319,7 +319,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         if len(rest) > 8: L.append(f"- and {len(rest) - 8} more in `state/data_checks.json`")
     qn = [f"- {v['account_name']}: {q}" for k, v in sorted(hl["accounts"].items(), key=lambda kv: kv[1]["account_name"]) for q in plain.quiet_notes(k)] if hl else []
     if qn: L += ["", "*Quiet periods* (a fall inside one is not compared, so no fall is flagged for these accounts)"] + qn
-    L += ["", "*Risk band changes*"] + ([f"- {x}" for x in changed + pending + [n for n in notes if not any(n.startswith(v['account_name'] + ":") and v["status"] == "red" for v in (hl or {"accounts": {}})["accounts"].values())]] or ["- none"])
+    L += ["", "*Risk score changes*"] + ([f"- {x}" for x in changed + pending + [n for n in notes if not any(n.startswith(v['account_name'] + ":") and v["status"] == "red" for v in (hl or {"accounts": {}})["accounts"].values())]] or ["- none"])
     try:
         import brief_match
         from common import brief as _brief

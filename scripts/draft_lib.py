@@ -22,7 +22,7 @@ import hashlib, json, re
 from datetime import date
 from pathlib import Path
 from common import ROOT, company, today, load_json, accounts, read_jsonl, parse_date, renewal_inside_no_motion, renewal_motion_unknown, expiring_deps, expansion_triggers, vocab, render_vocab, resources, VOCAB_TOKEN, active_in
-import check_playbooks, status_words as sw, languages as L
+import check_playbooks, status_words as sw, languages as L, plain_copy
 
 V = vocab()
 
@@ -902,6 +902,7 @@ def check_draft(path):
     if lang is None: foreign = True
     leaks = leak_check(text + json.dumps(h.get("web_facts", [])), aid)
     rec("D3 nothing from any other customer (names, domains, people)", "fail" if leaks else "ok", "; ".join(leaks))
+    rec(*plain_copy.check(text))      # CC1: no pack codes, snake_case or "live share" in customer copy
     # facts
     sheet_path = path.parent / f"{aid}.facts.json"
     sheet = json.loads(sheet_path.read_text(encoding="utf-8")) if sheet_path.is_file() else None

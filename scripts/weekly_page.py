@@ -273,7 +273,7 @@ def render(d):
     def art(x): return f'<a href="../{e(x["path"])}">{e(x["label"])}</a> <span class="chk" data-check="{e(x["check"])}">({e(x["check"])})</span>'
     cards = []
     for a in d["in_order"]:
-        rs = "".join(f'<li>{e(r["text"])} <span class="src">{e(" and ".join(r["from"]))}</span> <span class="tag" title="trigger code">{e(r["tag"])}</span></li>' for r in a["reasons"])
+        rs = "".join(f'<li>{e(r["text"])} <span class="src">{e(" and ".join(r["from"]))}</span> {plain.chip(r["tag"])}</li>' for r in a["reasons"])
         more = f'<p class="muted">Also open: {e("; ".join(o["step"] for o in a["other_actions"]))}.</p>' if a["other_actions"] else ""
         files = " &middot; ".join([art(x) for x in a["artefacts"]] + ([f'<a href="../{e(k["pptx"])}" data-deck="1">{e(k["label"])}</a>' for k in a["decks"]] if a.get("decks") else ([f'<a href="../{e(a["deck"])}" data-deck="1">Deck</a>'] if a.get("deck") else []))) or "no note or sheet filed yet"
         nl = f'<p class="note">{e(note_line(a["note"]))}</p>' if a.get("note") else ""
