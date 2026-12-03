@@ -21,7 +21,11 @@ from common import ROOT, today, load_json, STATUS_PROFILE
 LOG = ROOT / "reviews/status_feedback.jsonl"
 
 def _rows():
-    return [json.loads(l) for l in LOG.read_text(encoding="utf-8").splitlines() if l.strip()] if LOG.is_file() else []
+    rows = [json.loads(l) for l in LOG.read_text(encoding="utf-8").splitlines() if l.strip()] if LOG.is_file() else []
+    try:      # a call on a renamed or re-keyed account stays with it (scripts/account_links.py)
+        import account_links
+        return [account_links.rekey(r) for r in rows] if account_links.links() else rows
+    except Exception: return rows
 
 def latest_calls():
     """{account_id: the latest recorded call}."""
