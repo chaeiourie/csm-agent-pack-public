@@ -40,12 +40,20 @@ def run(*a, script="scripts/setup_interview.py", log=None):
 
 stub = work / f"data/inbox_{kind}"; stub.mkdir(parents=True); (stub / "README.txt").write_text("exports go here\n", encoding="utf-8")
 DEFAULTED = ("brief_tone", "brief_spend", "platform_phrases")
-for qid, raw in CFG["answers"]:
-    if qid not in DEFAULTED:
-        rc, out = run("next"); nxt = json.loads(out)
-        if nxt.get("id") != qid: sys.exit(f"interview asks {nxt.get('id')} next, not {qid}")
+# The interview decides the order and which questions are asked; answer whatever it asks next from the example's answers
+# (a question the example does not list gets the neutral EXTRA answer or "skip", and is reported so the example file can be completed).
+ANS = {q: raw for q, raw in CFG["answers"]}
+EXTRA = {"brief_regulated": "no", "edit_capture": "no"}
+for _ in range(80):
+    rc, out = run("next"); nxt = json.loads(out)
+    if nxt.get("done"): break
+    qid = nxt.get("id")
+    if qid in ANS: raw = ANS[qid]
+    elif qid in EXTRA: raw = EXTRA[qid]; print(f"note: the example file has no answer for {qid}; used {raw!r}")
+    else: raw = "skip"; print(f"note: the example file has no answer for {qid}; used 'skip'")
     rc, out = run("answer", qid, raw if isinstance(raw, str) else json.dumps(raw))
     if rc: sys.exit(f"answer {qid} refused: {out[-600:]}")
+else: sys.exit("the interview did not finish in 80 questions")
 rc, out = run("apply")
 if rc: sys.exit("apply failed: " + out[-800:])
 print("set-up applied")
@@ -74,6 +82,7 @@ for kd in ("adoption", "risk", "expansion"):
     keep += [{**{k: v for k, v in r.items() if k not in ("tier", "decision")}, "status": "dismissed", "judgement_reason": "stand-in: no analyst agent was run"} for r in rows if r["trigger_id"] == "X-NOTE"]
     (work / f"signals/{kd}/{DAY}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in keep), encoding="utf-8")
     subprocess.run([sys.executable, "scripts/presettle.py", "merge", kd], cwd=work, capture_output=True, text=True, env=env)
+step("cost record (no agent ran: zero)", "run_cost.py", "record", "--agent", "example-run", "--model", "none", "--tokens", "0", "--seconds", "0")      # the scribe stops without a cost record for the day
 for label, script, *args in CFG["steps_after"]: step(label, script, *args)
 shutil.copy(HERE / f"{kind}.json", work / "EXAMPLE_CONFIG.json")
 (work / "EXAMPLE_LOG.json").write_text(json.dumps(LOG, indent=1), encoding="utf-8")
