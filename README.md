@@ -4,6 +4,8 @@ Stuey is a CSM agent pack: a team of Claude agents for one Customer Success Mana
 
 **New here?** Go straight to [Start here](#start-here): install, then type `/setup`. The background comes after.
 
+**What's new:** December 2026 brought a round of fixes from a week of testing as a CSM. See [Newest updates](#newest-updates).
+
 ## Start here
 
 **What you need** (about 15 minutes the first time):
@@ -32,8 +34,6 @@ The private Python folder (`.venv`) must be switched on (the `source` line) in t
 Other ways in: **install it as a Claude Code plugin** (no git; easy to update) is described in [docs/INSTALL.md](docs/INSTALL.md), which also compares the two routes. **A copy someone else gave you** (a colleague's fork or clone): do not trust it yet. Install from the hash-checked lock (`python3 -m pip install --require-hashes -r requirements.lock`), run `python3 scripts/clone_check.py` first, and read [docs/BEFORE_YOU_TRUST_A_CLONE.md](docs/BEFORE_YOU_TRUST_A_CLONE.md) before you accept the trust prompt. **Keeping your copy current** after set-up: see "Update after set-up" in [docs/INSTALL.md](docs/INSTALL.md). **Rolling this out to a team:** [docs/TEAM_ROLLOUT.md](docs/TEAM_ROLLOUT.md).
 
 Personal notes for Claude about how you work (not about customers' data) can go in a file named `CLAUDE.local.md` in this folder. Git ignores it, so it stays on your machine.
-
-Dates, names and currencies from any country are handled: `03/04/2026` is settled from your data or your answer, never guessed silently; Japanese, Arabic, Cyrillic and accented names match correctly; mixed currencies are never added together.
 
 ## Before you start
 
@@ -91,12 +91,25 @@ Never run Claude Code's built-in `/init` in this folder. It rewrites this pack's
 Less used commands, each listed in the slash menu with a plain description: `/tune-status` (compare status lines with your calls), `/log` (log a call, note or new contact), `/week` (what you did and what is coming), `/update` (update the pack and keep your set-up), and `/graduate` (let one message type send itself, a step with its own safeguards, see `CAVEATS.md`).
 
 
+## Newest updates
+
+December 2026: the pack was tested for a week the way a CSM uses it, and the problems found were fixed. What you will notice:
+
+- **A morning view you can trust:** your customers never mix with the demo's, an account nobody checked says "not assessed" instead of Green, and nothing urgent drops off `/today`.
+- **Your word counts:** `/tell` (it was `/feedback`) records what you did in your own words, shows it first and can be undone; your own status call shows on every page.
+- **Sharper risk calls:** "how do we leave?" now puts an account at Red on every model tested, and text planted in an email can never make an account look safer.
+- **A rebuilt board, and the cost before the spend:** one ranked list everywhere, a scan asks before it spends, `/pause` stops scans for leave, and `/schedule` sets up the regular runs.
+- **New jobs:** `/handover`, `/cover`, `/renewal-plan`, `/onboarding-plan`, `/log`, `/list`, `/batch-draft` and `/week`.
+
+The full list, in plain words: [docs/UPDATES.md](docs/UPDATES.md) (also on the site as "Updates").
+
 ## What it does
 
 - It checks whether customers are getting what they bought.
 - It catches early signs that a customer may leave, including quiet ones on green accounts.
 - It finds growth that the customer's own data supports.
 - It points out good news, so a check-in is not only about trouble.
+- It reads dates, names and currencies from any country: `03/04/2026` is settled from your data or your answer, never guessed silently; Japanese, Arabic, Cyrillic and accented names match correctly; mixed currencies are never added together.
 
 Every claim comes with its source, record and date. A script does all the counting; no agent does arithmetic. Anything that is not in your data is written as "not available".
 
@@ -104,13 +117,20 @@ Your accounts fall into two kinds. **White-glove** accounts are the ones you han
 
 ## How deep, and what it costs
 
-Three run profiles set the cost-driving switches together: **lite** (no extra reading of calls and tickets, no whole-account review, drafts for the top 5 actions) (lite stops catching risk language that no keyword list holds, for example a customer who says the money moved elsewhere; keyword hits and the Orange floor for an explicit exit request still work), **standard** (both on, smaller caps) and **full** (the shipped defaults). `/scan plan` counts the agent calls each would make on your own accounts before you run anything, with token figures marked as estimates until a run is recorded; `/profile` chooses one and sets a spending cap for unattended runs. Your choice is saved in `config/run_profile.local.json`, which git ignores. One measured full scan on the 36-account demo used about 1.15 million new tokens over 40 agent calls (invented data, one model release); lite came out about 45% below that and standard about 13%, derived from those calls. The change-watcher skips unchanged green accounts so you are asked about fewer, but in a 10-run test it did not reduce token use on that book, so no cost saving is claimed for it. The model cost always falls on your own Claude account.
+Three run profiles set the cost-driving switches together:
+
+- **lite:** no extra reading of calls and tickets, no whole-account review, drafts for the top 5 actions. Lite stops catching risk language that no keyword list holds (for example a customer who says the money moved elsewhere); keyword hits and the Orange floor for an explicit exit request still work.
+- **standard:** both on, with smaller caps.
+- **full:** the shipped defaults.
+
+`/scan plan` counts the agent calls each would make on your own accounts before you run anything, with token figures marked as estimates until a run is recorded; `/profile` chooses one and sets a spending cap for unattended runs. Your choice is saved in `config/run_profile.local.json`, which git ignores. One measured full scan on the 36-account demo used about 1.15 million new tokens over 40 agent calls (invented data, one model release); lite came out about 45% below that and standard about 13%, derived from those calls. The model cost always falls on your own Claude account.
 
 **What a scan costs.** A scan starts agents on your own Claude account, so it asks first: it shows the estimate ("Run it? about N agent calls, about $X estimated, about M minutes") and waits for your yes. Numbers measured in testing on the 36-account demo (your book will differ):
 - One full daily scan took about 23 minutes. Across runs a daily scan used about 260 thousand to 4.1 million tokens (a wide range: it depends on how much is new that day). A weekly run measured 418 thousand tokens.
 - A realistic week (daily scans, the Monday plan, a few renewals and decks) came to about 307 agent calls, about 9.85 million tokens and 108 to 133 minutes of waiting.
-- The change-watcher does not cut tokens much: about 130 thousand new tokens a run either way (docs/WATCH.md).
+- The change-watcher skips unchanged green accounts so you are asked about fewer, but it does not cut tokens: in a 10-run test it used about 130 thousand new tokens a run either way, so no cost saving is claimed for it ([docs/WATCH.md](docs/WATCH.md)).
 - Set-up with `/setup` cost about $1.50 to $2.20 (estimated from the tested run) on a pay-as-you-go account; a first board on 15 accounts about $1.40 (estimated).
+
 Dollar figures for a scan come from a small price table (config/run_prices.json). Those prices are assumed, dated, and your plan may differ, so rely on calls and minutes first. Until you choose a depth the standard profile applies (lite above 100 accounts). Exploring the demo is free with `/today` and `/why`. `/pause` stops all scans (leave, holiday); `/resume` starts them again.
 
 ## What it never does on its own
@@ -245,9 +265,10 @@ Decks are handed to the CSM, never sent. `python3 scripts/deliver.py` ("Your wee
 |---|---|
 | Connect your own tools | [`docs/OWN_IT.md`](docs/OWN_IT.md), or run `/connect` in Claude Code |
 | How it works, in more detail | [`docs/HOW_IT_WORKS.md`](docs/HOW_IT_WORKS.md) |
+| What changed lately | [`docs/UPDATES.md`](docs/UPDATES.md) |
 | What must not be forgotten | [`CAVEATS.md`](CAVEATS.md) |
 | For people who maintain the pack | [`docs/FOR_BUILDERS.md`](docs/FOR_BUILDERS.md) |
 
 Tests run on every pull request (Python 3.11) and on every push to `main` (3.11 and 3.12); `.github/workflows/tests.yml` runs `./run_tests.sh`. This keeps the repository well inside GitHub's free Actions minutes.
 
-The showcase site is plain HTML in `showcase/`, served by Cloudflare Workers static assets with no build step.
+The showcase site is plain HTML in `showcase/`, served by Cloudflare Workers static assets with no build step. Its Updates page is built from `docs/UPDATES.md` (`python3 showcase/build.py --static-only`).

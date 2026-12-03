@@ -13,7 +13,7 @@
 <body>
 <header class="site-head"><div class="wrap">
 <a class="brand" href="index.html"><svg class="brand-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><span class="brand-word">Stuey</span></a>
-<nav class="nav" aria-label="Main"><a href="index.html">Overview</a><a href="start.html" aria-current="page">Get started</a><a href="setup.html">Set-up</a><a href="how-it-works.html">How it works</a><a href="guardrails.html">Guardrails</a><a href="improvements.html">What's new</a><a href="samples/index.html">Samples</a><a href="limits.html">Honest limits</a></nav>
+<nav class="nav" aria-label="Main"><a href="index.html">Overview</a><a href="start.html" aria-current="page">Get started</a><a href="setup.html">Set-up</a><a href="how-it-works.html">How it works</a><a href="guardrails.html">Guardrails</a><a href="updates.html">Updates</a><a href="samples/index.html">Samples</a><a href="limits.html">Honest limits</a></nav>
 </div></header>
 <main>
 
@@ -23,8 +23,8 @@
 <p class="lede">Each step says what you do, what it means for you, what a sample input looks like and what comes out. Every example is from the invented demo companies. The longer detail is on the <a href="setup.html">set-up page</a>.</p>
 <div class="aud"><b>Before you start</b><ul><li>A Claude account you are happy to have the usage charged to</li><li>Python 3.11 or later</li><li>At least one customer list you are allowed to use</li><li>About 30 minutes for the questions, then 10 to 20 minutes per data file</li></ul></div>
 </div></section>
-<section class="first-cmd"><div class="wrap"><h2>Your first command</h2><p class="muted">Open the pack&rsquo;s folder in Claude Code, then run this. It only reads and changes nothing.</p>
-<pre class="cmd" role="region" aria-label="Command to copy" tabindex="0"><code>python3 scripts/doctor.py</code></pre><p class="small muted">On the plugin route the first command is <code>/csm-agent-pack:init</code>. The video below walks through all seven steps.</p></div></section>
+<section class="first-cmd"><div class="wrap"><h2>Your first command</h2><p class="muted">Type this in a terminal, in the pack&rsquo;s folder. It only reads and changes nothing, and says in plain words what is still missing.</p>
+<pre class="cmd" role="region" aria-label="Command to copy" tabindex="0"><code>python3 scripts/doctor.py</code></pre><p class="small muted">Switch on the private Python folder first; the <a href="setup.html">set-up page</a> has the full copy-and-paste block. On the plugin route the first command is <code>/csm-agent-pack:init</code>, typed in Claude Code. The video below walks through all seven steps.</p></div></section>
 <section id="demo"><div class="wrap">
 <span class="eyebrow">Demo video, about 2 minutes 40 seconds</span>
 <h2>See getting started, from a fresh copy to your first board.</h2>
@@ -56,7 +56,7 @@ python3 scripts/doctor.py
 <p class="foot-brand"><svg class="brand-bird foot-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip2"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip2)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><b>Stuey</b>, a CSM agent pack. A team of Claude agents for customer success. Every call is billed to your own Claude account.</p>
 <p>All customers, contacts and data shown on this site belong to three invented companies with fictional data: <b>Tallyroot</b> (seat-priced), <b>Marrowlake</b> (device-priced) and <b>Streamwell</b> (usage-priced). Every address ends in <code>.example</code>. Nothing on this site was sent to anyone.</p>
 <p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source.</p>
-<p class="foot-links"><a href="start.html">Get started</a> &middot; <a href="setup.html">Set-up</a> &middot; <a href="limits.html">Honest limits</a> &middot; <a href="guardrails.html">Guardrails</a></p>
+<p class="foot-links"><a href="start.html">Get started</a> &middot; <a href="updates.html">Newest updates</a> &middot; <a href="improvements.html">What each part does</a> &middot; <a href="setup.html">Set-up</a> &middot; <a href="limits.html">Honest limits</a> &middot; <a href="guardrails.html">Guardrails</a></p>
 </div></footer>
 
 </body>
