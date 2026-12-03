@@ -116,7 +116,7 @@ def checks(version=None, system=None, have=None, root=None, managed=None, which=
     if pl: out.append((WARN, pl, "say /resume in Claude Code to start scans again"))
     return out
 
-UNATTENDED_RULE = "Bash(python3 scripts/*)"
+UNATTENDED_RULE = "Bash(python3 scripts/*)"      # the first rule of the unattended allow-list (scripts/unattended.py, read by the schedule recipe too)
 
 def allow_list_check(root):
     """(level, what, fix) for the one permission rule an unattended run needs: the pack's agents run only python3 scripts/<name>.py, so

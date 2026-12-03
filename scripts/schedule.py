@@ -11,7 +11,9 @@ Usage: python3 scripts/schedule.py [show]              the rhythm in your time z
 Nothing here installs anything: it prints, or writes the recipe under state/schedule/ (git-ignored), and the CSM installs it
 (`crontab state/schedule/crontab.txt`, or a scheduled task in Claude Code). It never edits a guarded file (.claude/settings.json,
 config/permissions.json). The recipe grants an unattended session only: running the pack's own scripts, reading, and writing or editing
-the run-output folders a scan writes (RUN_OUTPUT: signals/, state/, drafts/, decks/, actions/). It grants no write to .claude/, config/,
+the run-output folders a scan writes (RUN_OUTPUT: signals/, state/, drafts/, decks/, actions/). Its Bash rules are the unattended allow-list
+(WI-13, scripts/unattended.py): Bash(python3 scripts/*) for every run, and Bash(python3 tests/*) and Bash(python3 evals/*) for /maintain only;
+`show` and `task` say which of them .claude/settings.json carries (a scheduled task uses that file). It grants no write to .claude/, config/,
 scripts/ or any other folder, so an unattended run cannot change the pack's code, settings or guardrails even where the path-guard
 hook is not active. (A scheduled /maintain therefore cannot change code: that stays a person's, in a session they watch.)
 
@@ -27,12 +29,17 @@ from common import ROOT, company, today, load_json, run_choice
 
 DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 CRON_DOW = {d: (i + 1) % 7 for i, d in enumerate(DAYS)}      # cron: 0 = Sunday
-# The tools an unattended `claude -p` session is allowed without asking. The full allow-list for unattended runs is work item WI-13
-# (its own track): when it lands in .claude/settings.json, the pack's own settings apply and this list only narrows them.
+# The tools an unattended `claude -p` session is allowed without asking. The Bash rules are WI-13's allow-list (scripts/unattended.py, the
+# one place they are named, also read by doctor.py): the pack's scripts for every run, plus tests and evals for the scheduled /maintain.
 # Where a scan writes run output (the path guard's own hint: signals/, state/, drafts/, decks/, actions/). Write and Edit are granted
 # only there: never .claude/, config/, scripts/ or anything else.
+import unattended
 RUN_OUTPUT = ("signals", "state", "drafts", "decks", "actions")
-ALLOWED_TOOLS = ['Bash(python3 scripts/*)', "Read", "Glob", "Grep", "Task"] + [f"{tool}({d}/**)" for tool in ("Write", "Edit") for d in RUN_OUTPUT]
+OTHER_TOOLS = ["Read", "Glob", "Grep", "Task"] + [f"{tool}({d}/**)" for tool in ("Write", "Edit") for d in RUN_OUTPUT]
+ALLOWED_TOOLS = [unattended.SCRIPTS] + OTHER_TOOLS      # every run; tools_for() adds the maintainer's tests and evals to /maintain
+
+def tools_for(run_id):
+    return unattended.bash_rules(run_id) + OTHER_TOOLS
 RUN_IDS = ("maintain", "daily", "brief", "weekly", "review", "renewals")
 
 def _tz():
@@ -101,7 +108,7 @@ def cap_problem():
     return None
 
 def claude_line(r, usd):
-    tools = " ".join(shlex.quote(x) for x in ALLOWED_TOOLS)
+    tools = " ".join(shlex.quote(x) for x in tools_for(r["id"]))
     env = "CSM_RUN=weekly " if r["id"] == "weekly" else ""      # the weekly's own cost rows and digest are tagged explicitly (scribe.py, run_cost.py)
     return f'{env}claude -p {shlex.quote(r["prompt"])} --max-budget-usd {usd} --allowedTools {tools}'
 
@@ -124,7 +131,9 @@ def task_text():
     L = ["# The rhythm as Claude Code scheduled tasks", "",
          f"Create one scheduled task per row, each opened in this folder ({ROOT}), at the time shown in {tz}.",
          "A scheduled session has no memory of earlier ones and nobody to answer a question: a permission prompt or a capability in `approve` mode stalls it.",
-         f"Give it these tools without asking: {', '.join(ALLOWED_TOOLS)} (the full unattended allow-list is WI-13's, in .claude/settings.json; this script never edits that file).",
+         f"Give it these tools without asking: {', '.join(ALLOWED_TOOLS)}; the /maintain task also {', '.join(unattended.bash_rules('maintain')[1:])}.",
+         "These Bash rules are the unattended allow-list (WI-13; the command-reference skill, Unattended runs). A scheduled task uses the project's",
+         ".claude/settings.json, a guarded file this script never edits. " + unattended.line(ROOT),
          f"Set the task's spending limit to your cap, {usd} US dollars, or run it as the `claude -p` line shown (the dollar cap is `--max-budget-usd`).",
          "Start every task's prompt with the preflight line, exactly as below; it stops on the kill switch or a missing cap.", ""]
     for r in rs:
@@ -185,6 +194,7 @@ def show():
     print("  " + last_scan_line())
     if cap: print(f"Unattended runs: NOT READY: {cap}")
     else: print(f"Unattended runs: ready (dollar cap {run_choice()['cap']['max_usd']}). Recipe: python3 scripts/schedule.py cron | task | write")
+    print(unattended.line(ROOT))
     print("The weekly brief reaches you without git: the 'brief' line builds it on this computer, and scripts/fetch_brief.py reads that output.")
     return 0
 

@@ -66,7 +66,20 @@ writes = [g for g in allowed if _re.match(r"(Write|Edit|MultiEdit|NotebookEdit)\
 check("the recipe grants no plain Write or Edit (every write rule names a folder)", writes and all(_re.fullmatch(r"(Write|Edit)\([a-z]+/\*\*\)", g) for g in writes), writes)
 bad = [g for g in writes if _re.search(r"\((\.claude|config|scripts|schemas|playbooks|tests|evals)(/|\*|\))", g) or "*" == g[g.find("(") + 1:g.find("(") + 2]]
 check("the recipe grants no write to .claude/, config/ or scripts/ (or any other code or guard folder)", not bad and all(g[g.find("(") + 1:].split("/")[0] in ("signals", "state", "drafts", "decks", "actions") for g in writes), writes)
-check("Bash is granted only for the pack's own scripts", {g for g in allowed if g.startswith("Bash")} == {"Bash(python3 scripts/*)"}, allowed)
+other = [g for l in model_jobs if "/maintain" not in l for g in grants(l)]; mnt = [g for l in model_jobs if "/maintain" in l for g in grants(l)]
+check("Bash is granted only for the pack's own scripts (every run but /maintain)", {g for g in other if g.startswith("Bash")} == {"Bash(python3 scripts/*)"}, other)
+check("/maintain gets WI-13's maintainer rules too (tests and evals), nothing wider", {g for g in mnt if g.startswith("Bash")} == {"Bash(python3 scripts/*)", "Bash(python3 tests/*)", "Bash(python3 evals/*)"}, mnt)
+sys.path.insert(0, str(tmp / "scripts")); import unattended as _U
+check("the recipe's Bash rules are the one allow-list (scripts/unattended.py) the command-reference names",
+      set(_U.ALLOW) | set(_U.MAINTAINER) == {g for g in allowed if g.startswith("Bash")} and all(r in (ROOT / ".claude/skills/command-reference/SKILL.md").read_text(encoding="utf-8") for r in _U.ALLOW + _U.MAINTAINER))
+rc, out = run("scripts/schedule.py", "show")
+check("show says the allow-list in .claude/settings.json is missing when there is none", "Allow-list for unattended runs" in out and "missing Bash(python3 scripts/*)" in out, out)
+(tmp / ".claude").mkdir(exist_ok=True); shutil.copy(ROOT / ".claude/settings.json", tmp / ".claude/settings.json")
+shipped = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))["permissions"]["allow"]
+rc, out = run("scripts/schedule.py", "show")
+exp_missing = [r for r in _U.ALLOW + _U.MAINTAINER if r not in shipped]
+check("show names exactly the rules the shipped settings lack (a guarded edit for a person)", ("missing " + ", ".join(exp_missing)) in out if exp_missing else "complete" in out, out)
+shutil.rmtree(tmp / ".claude")
 check("the weekly line runs with CSM_RUN=weekly, so its cost rows and digest are tagged explicitly", any("/scan weekly" in l and "CSM_RUN=weekly claude -p" in l for l in jobs) and not any("/scan daily" in l and "CSM_RUN" in l for l in jobs), jobs)
 
 # the weekly slot follows config/market.json brief.delivery, converted to the CSM's time zone

@@ -15,6 +15,8 @@ A rise in severity always reopens an action, whatever the decision: nothing more
 
 Each ranking run leaves a small record of what it ranked (actions/runs/<date>.json), so "the signal cleared" can be read from
 the runs before today, a digest number from an earlier day can be found again, and /today can say what changed since the last run.
+Decisions and run records are read under today's id of each account (scripts/account_links.py): a renamed or re-keyed account keeps
+its decisions and parked dates once the link is known (the same name under a new id, or the CSM's "<A> and <B> are the same customer").
 Usage: python3 scripts/daily_loop.py [--help]     prints the decisions that count today, one line each
 """
 import json, re, sys
@@ -42,7 +44,12 @@ def short(d):
 
 
 def history():
-    return read_jsonl(HISTORY)
+    """The decision rows, each under today's id of its account: a renamed or re-keyed account keeps its decisions (scripts/account_links.py)."""
+    rows = read_jsonl(HISTORY)
+    try:
+        import account_links
+        return [account_links.rekey(r) for r in rows]
+    except Exception: return rows
 
 
 def latest(rows=None, upto=None):
@@ -90,7 +97,13 @@ def run_dates(before=None):
 
 
 def load_run(d):
-    return load_json(f"{RUNS}/{d}.json") or {}
+    """One run record; each action under today's id of its account (scripts/account_links.py), so a re-keyed account's streak goes on."""
+    r = load_json(f"{RUNS}/{d}.json") or {}
+    try:
+        import account_links
+        if account_links.links() and r.get("actions"): r = {**r, "actions": [account_links.rekey(a) for a in r["actions"]]}
+    except Exception: pass
+    return r
 
 
 def save_run(day, acts):

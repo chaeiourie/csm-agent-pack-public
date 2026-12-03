@@ -180,6 +180,13 @@ def parse(text, about=None, ctx=None):
         other = [n for n in names if _pl(n) != _pl(acct) and _pl(acct) not in _pl(n).split(" is ")]
         if len(other) == 1 and _pl(other[0]):
             return {**base, "result": "config", "kind": "same_as", "pair": [other[0].strip(), acct], "target": f"rows naming {other[0].strip()} are read as {acct}"}
+    if len(one) == 1 and SEPARATE.search(text):      # undo a link: an earlier name the account list no longer has, and the account it was linked to
+        try:
+            import account_links
+            _pl = lambda x: re.sub(r"[^a-z0-9]+", " ", str(x).lower()).strip()
+            old = next((l for l in account_links.links().values() if l["to"] == one[0][1] and _pl(l["from_name"]) and re.search(r"(?<!\w)" + re.escape(_pl(l["from_name"])) + r"(?!\w)", _pl(text))), None)
+        except Exception: old = None
+        if old: return {**base, "result": "config", "kind": "keep_separate", "pair": [old["from_name"], one[0][2]], "target": f"{old['from_name']} and {one[0][2]}"}
     if len(one) < 2 and (SEPARATE.search(text) or SAME.search(text)) and re.search(r"\band\b", text):
         return {**base, "result": "needs", "need": "That reads as two accounts being one customer (or not), but I found " + ("only " + "; ".join(t[2] for t in targets) if targets else "neither name")
                 + " among your accounts. Name the two accounts in full as the account list writes them, for example: \"<A> and <B> are the same customer, keep <A>\"."}

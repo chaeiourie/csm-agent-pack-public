@@ -11,6 +11,8 @@ and plans, each with its check result) and state/capabilities.json (what could n
       renewal gate (state/risk/<today>.json) with their open action or "no action", and the scale work queued behind the weekly budget.
   (a) This week, in order: accounts (not actions) by their top action, at most 7, each with status, reasons and where each came from,
       renewal, and links to its files.
+  (r) Renewals in the next 30, 60 and 90 days, then the renewal forecast (WI-44): renewals by month with their ARR and ARR at risk, book
+      ARR and ARR at risk, the change since last week, each figure scripts/forecast.py's own ("not available" where it says so).
   (b) This week's market brief and your customers: cards that touch an account, then one line of the cards that do not.
       A brief card is market context, never a fact about a customer.
   (c) Everyone else: the remaining accounts in one compact table.
@@ -170,6 +172,29 @@ def only_weekly(day, brief, queue):
             "daily_digest": digest if (ROOT / digest).is_file() else None,
             "plan_file": f"state/weekly_plan/{day}.md" if (ROOT / f"state/weekly_plan/{day}.md").is_file() else None}
 
+def forecast_block(day):
+    """The forecast's figures for the page, as scripts/forecast.py works them out (nothing is summed here); 'not available' when it cannot run."""
+    try:
+        import forecast
+        f, _ = forecast.build(day)
+    except (Exception, SystemExit) as ex:
+        return {"available": False, "note": f"Forecast not available ({type(ex).__name__}). Ask me for the renewal forecast to see why."}
+    ch = f.get("change") or {}
+    return {"available": True, "as_of": f["as_of"], "window_days": f["window_days"], "months": forecast.month_view(f),
+            "arr_total": forecast._money(f["arr_total"]), "arr_at_risk": forecast._money(f["arr_at_risk"]), "arr_at_risk_window": forecast._money(f["arr_at_risk_inside_window"]),
+            "at_risk_definition": f["at_risk_definition"], "no_renewal_date": f["no_renewal_date"], "grr_nrr": f["grr_nrr"],
+            "change": (f"Since {ch['since']}: ARR {forecast._signed(ch['arr_total_change'])}, ARR at risk {forecast._signed(ch['arr_at_risk_change'])}."
+                       if ch.get("available") else ch.get("text") or "Change since last week: not available.")}
+
+def forecast_html(fc):
+    if not fc or not fc.get("available"): return f'<p class="empty">{e((fc or {}).get("note") or "Forecast not available.")}</p>'
+    rows = "".join(f'<tr><td data-l="Month">{e(m["month"])}</td><td data-l="Renewals">{e(m["count"])}</td><td data-l="ARR">{e(m["arr"])}</td><td data-l="ARR at risk">{e(m["arr_at_risk"])}</td></tr>' for m in fc["months"])
+    table = (f'<table class="rest fc"><thead><tr><th>Month</th><th>Renewals</th><th>ARR</th><th>ARR at risk</th></tr></thead><tbody>{rows}</tbody></table>'
+             if rows else '<p class="empty">No renewal date on record.</p>')
+    nodate = f'<p class="muted">No renewal date on record: {e("; ".join(fc["no_renewal_date"]))}.</p>' if fc["no_renewal_date"] else ""
+    return (f'<p>Book ARR {e(fc["arr_total"])}. ARR at risk: {e(fc["arr_at_risk"])}; of it, renewing inside {e(fc["window_days"])} days: {e(fc["arr_at_risk_window"])}.</p>'
+            f'<p class="muted">At risk means {e(fc["at_risk_definition"])}. {e(fc["change"])} GRR and NRR: {e(fc["grr_nrr"])}.</p>' + table + nodate)
+
 def brief_match_week():
     from common import brief
     return brief()
@@ -216,6 +241,7 @@ def build(out=None):
             "order_note": queue.get("order_note") or "", "in_order_note": "" if queue_ok else "not available: no ranked action list for today (ask me to rank the actions)",
             "only_weekly": only_weekly(day, brief, queue), "in_order": in_order, "brief": brief, "everyone_else": rest,
             "renewals": [{"title": t, "lines": ls} for t, ls in renewals_ahead.groups(queue if queue_ok else None, h)],      # WI-06: whatever the status
+            "forecast": forecast_block(day),      # WI-44: renewals by month with ARR and ARR at risk, every figure scripts/forecast.py's
             "could_not_check": {"lines": gap, "full_list": full[0].split(": ", 1)[1] if full else "state/capabilities.md", "not_assessed": queue.get("not_assessed") or []}}
     jp = ROOT / f"state/weekly/{day}.page.json"; jp.parent.mkdir(parents=True, exist_ok=True); jp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     dest = ROOT / (out or "site/weekly.html"); dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(render(data), encoding="utf-8")
@@ -302,7 +328,7 @@ def render(d):
         or '<p class="empty">No renewal date on record falls in the next 90 days.</p>'
     ck = d["could_not_check"]
     gap = "<ul>" + "".join(f"<li>{e(l)}</li>" for l in ck["lines"] + [f"Not run: {x}" for x in ck["not_assessed"]]) + f'</ul><p class="muted">Full list: {e(ck["full_list"])}</p>'
-    return (PAGE.replace("__DAY__", e(d["date"])).replace("__ONLY__", only_html(d["only_weekly"])).replace("__ORDER__", order_html).replace("__RENEWALS__", ren_html).replace("__PHRASE__", e(b.get("phrase") or "this week's brief")).replace("__BRIEFTITLE__", e(b.get("heading") or "Market brief")).replace("__BRIEF__", brief_html).replace("__FYI__", fyi_section).replace("__FYITITLE__", e(b.get("fyi_title") or battlecard.FYI_TITLE)).replace("__REST__", rest).replace("__GAP__", gap).replace("__DELIVERY__", deliver.strip_html(d["date"]))
+    return (PAGE.replace("__DAY__", e(d["date"])).replace("__ONLY__", only_html(d["only_weekly"])).replace("__ORDER__", order_html).replace("__RENEWALS__", ren_html).replace("__FORECAST__", forecast_html(d.get("forecast"))).replace("__PHRASE__", e(b.get("phrase") or "this week's brief")).replace("__BRIEFTITLE__", e(b.get("heading") or "Market brief")).replace("__BRIEF__", brief_html).replace("__FYI__", fyi_section).replace("__FYITITLE__", e(b.get("fyi_title") or battlecard.FYI_TITLE)).replace("__REST__", rest).replace("__GAP__", gap).replace("__DELIVERY__", deliver.strip_html(d["date"]))
             .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if d["fictional"] else "")
             .replace("<body><main>", "<body><main>" + __import__("run_status").banner_html(d["date"]), 1))      # WI-03: a failure, staleness or stop leads the page
 
@@ -355,6 +381,7 @@ section>h2{padding-left:12px;border-left:4px solid #06acd3}
 <section aria-labelledby="h-w" data-only-weekly><h2 id="h-w">Only in this week's plan</h2><p class="muted">Start here: what the daily digest does not have.</p>__ONLY__</section>
 <section aria-labelledby="h-a"><h2 id="h-a">This week, in order</h2><p class="muted">Ordered by what needs doing first, not by status: a green account can rank high because its renewal is near.</p>__ORDER__</section>
 <section aria-labelledby="h-r"><h2 id="h-r">Renewals in the next 30, 60 and 90 days</h2><p class="muted">Every renewal date on record in the next 90 days, whatever the status, with its open action or "no action".</p>__RENEWALS__</section>
+<section aria-labelledby="h-f" data-forecast><h2 id="h-f">Renewal forecast: ARR by month</h2><p class="muted">Worked out by the forecast script from your account list and today's statuses; one CSM's book.</p>__FORECAST__</section>
 <section aria-labelledby="h-b"><h2 id="h-b">__BRIEFTITLE__ and your customers</h2>__BRIEF__</section>
 <section aria-labelledby="h-fyi"><h2 id="h-fyi">__FYITITLE__</h2><p class="muted">Items from __PHRASE__ that touch none of your customers. Read them for awareness; nothing here is about, or for, any customer.</p>__FYI__</section>
 <section aria-labelledby="h-c"><h2 id="h-c">Everyone else</h2>__REST__</section>

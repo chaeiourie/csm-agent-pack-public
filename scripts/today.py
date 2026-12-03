@@ -195,6 +195,9 @@ def injection_lines(day):
         out = [f"{n['account_name']}: {injection.line(n)}" for n in single] + volume.group_identical(
             [(n["account_name"], f"{n['kind']}, \"{n['quote']}\" (possible injected instruction, not followed; it changed no status)") for n in folded], TOP_NOTICES)
         risk = load_json(f"state/risk/{day}.json") or {}
+        try:      # the CSM's own notes held at /log (WI-22): said here in chat words, so she can look at them and re-word one she meant
+            import csm_notes; out += csm_notes.held_lines(day)
+        except Exception as ex: out.append(f"Your held notes could not be read ({type(ex).__name__}); ask me to list your notes.")
         out += [f"{v['account_name']}: {count_noun(len(v['held_by_injection']), 'downgrade')} rested on a flagged line and were not applied; confirm with the customer." for v in (risk.get("accounts") or {}).values() if v.get("held_by_injection")]
         return out + [injection.DETECTION_NOTE] if out else out
     except Exception as ex: return [f"Possible injected instructions could not be read ({type(ex).__name__}); check the board."]
