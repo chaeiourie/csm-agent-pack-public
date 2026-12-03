@@ -22,7 +22,7 @@ import hashlib, json, re
 from datetime import date
 from pathlib import Path
 from common import ROOT, company, today, load_json, accounts, read_jsonl, parse_date, renewal_inside_no_motion, renewal_motion_unknown, expiring_deps, expansion_triggers, vocab, render_vocab, resources, VOCAB_TOKEN, active_in
-import check_playbooks, status_words as sw, languages as L
+import check_playbooks, status_words as sw, languages as L, plain_copy
 
 V = vocab()
 
@@ -37,6 +37,12 @@ WORDNUM = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "ei
 def ticket_subject_text(t):
     return ('subject "' + t['subject'] + '"') if t.get('subject') else 'subject not available (the export has no subject column)'
 
+
+def weekday_text(d):
+    """'Saturday 14 November 2026 (a weekend day: "today" and "this week" are read from this date; the CSM may read it on Monday)'. By script, never by a model."""
+    d = parse_date(d) if not isinstance(d, date) else d
+    if not d: return "not available"
+    return f"{d.strftime('%A')} {fmt_date(d)}" + (" (a weekend day: the CSM may read this on Monday, so say a date, never 'today' or 'tomorrow')" if d.weekday() >= 5 else "")
 
 def fmt_date(d):
     d = parse_date(d) if not isinstance(d, date) else d
@@ -83,7 +89,10 @@ def neg_claim_check(text, rec):
     if hits: rec("N9 no unsupported negative claim (price, discount or term 'not discussed')", "warn", f"found: {hits}: judge that a fact-sheet fact says so; otherwise it is a FAIL: write it as a point for the CSM to confirm, or leave it out")
     else: rec("N9 no unsupported negative claim (price, discount or term 'not discussed')", "ok")
 
-PROMISE_WORDS = ["discount", "% off", "price", "pricing", "roadmap", "guarantee", "SLA"]
+# Words of a commercial promise: ONE list, config/company.json drafts.promise_phrases (also part of drafts.banned_phrases, the customer list).
+# Every check that refuses a promise reads it from here; no prompt file spells the lists out (WI-35, prompt audit F6, F15).
+PROMISE_WORDS = list(((company() or {}).get("drafts") or {}).get("promise_phrases") or [p for p in ((company() or {}).get("drafts") or {}).get("banned_phrases") or []
+                                                                                       if p.lower() in ("discount", "% off", "price", "pricing", "roadmap", "guarantee", "sla")])
 QUOTE = re.compile(r"\"([^\"]+)\"|\u201c([^\u201d]+)\u201d")
 FACT_REF = re.compile(r"\bF\d+\b")
 INTERNAL_SKIPPED = ["D2 recipient (an internal note has no recipient)", "D4b not-customer-safe figures (an internal note may use internal facts, each with its id)",
@@ -178,6 +187,11 @@ def check_internal_note(path, h, body, rec):
     if twin: rec("N7 one internal note per account and audience", "warn", f"{', '.join(twin)} is also an internal note for {h.get('audience')} on this account: merge them into one note led by the most pressing item, the others as short lines under it, one ask (a support escalation stays its own note for support)")
     note, steps = split_internal(body); text = f"{h.get('subject', '')}\n{body}"
     leaks = leak_check(text, aid); rec("D3 nothing from any other customer (names, domains, people)", "fail" if leaks else "ok", "; ".join(leaks))
+    if h.get("audience") != "self":      # the note goes to a colleague as it is: the CSM's own checklist and the pack's codes stay out of it (WI-35, PD-12)
+        boxes = len(re.findall(r"^\s*[-*]\s*\[[ xX]?\]", note, re.M)); codes = sorted(set(re.findall(r"\b(?:[ARQWXE]-\d{2}|T-0[1-9])\b|\bact-[A-Za-z0-9-]+", note)))
+        rec("N11 the note to a colleague carries no checklist box and no internal code (the CSM's tasks go under 'Your next steps')", "fail" if boxes or codes else "ok",
+            "; ".join(x for x in (f"{boxes} checklist line(s) in the note: move them under 'Your next steps'" if boxes else "",
+                                  f"internal codes {codes}: say what happened in plain words" if codes else "") if x))
     words = len(note.split())
     rec(f"N2 the note is at most {INTERNAL_MAX_WORDS} words", "fail" if words > INTERNAL_MAX_WORDS or not note else "ok", f"{words} words" if words > INTERNAL_MAX_WORDS or not note else "")
     lo, hi = INTERNAL_STEPS
@@ -303,11 +317,18 @@ def watch_facts(aid, day, add, facts):
     r1 = next((r for r in rows if r.get("trigger_id") == "Q-01"), None)
     if r1: add(f"Watch Q-01: {r1['summary']}", f"signal:{r1.get('signal_id')}", safe=False, why=why, kind="watch_indicator", indicator="Q-01")
 
+# The "how we know" rule is for sources the customer did NOT give the CSM directly (a brief card, the web, a third party, another contact, an internal
+# score). What a customer told the CSM on a call the CSM was on is the CSM's own conversation: raise it with that contact in your own words; only the
+# written customer copy never quotes or cites the recording (WI-35, OQ Top 10).
+CALL_WHY = ("said to the CSM on a call: the CSM may raise it with that contact in conversation, in their own words; customer copy never quotes the call "
+            "or cites the recording, and it is never repeated to a different contact")
+
 def fact_sheet(aid, day=None):
     """Every fact a draft for this account may state, already formatted, each with an id and its source."""
     cfg = company(); now = today(); day = day or now.isoformat()
     a = load_json(f"data/accounts/{aid}.json"); m = load_json(f"data/metrics/{aid}.json", {})
-    if a is None: raise SystemExit(f"unknown account {aid}")
+    if a is None: raise SystemExit(f"unknown account {aid}: it is not in data/accounts/ yet. No full scan is needed: python3 scripts/prepare_account.py --account {aid} "
+                                   "reads the exports, computes its figures and writes its fact sheet")
     facts = []
     def _source_words(e):
         """The CSM's own tool for an evidence source ('Zendesk ticket', 'HubSpot record'), never the internal key ('gainsight')."""
@@ -404,8 +425,10 @@ def fact_sheet(aid, day=None):
     for r in reported: note = note.replace(f"{r.get('source')}: {r['text']}", "", 1)      # the record's own entries, removed whole (a note may itself contain " | ")
     if reported: note = re.sub(r"(?:\s*\|\s*){2,}", " | ", note).strip(" |")
     if note and not any(note in c for c in seen_notes):
-        add(f"CSM's note, {fmt_date(now)} (record csm-notes): {note}", "csm_note", safe=False, why="the CSM's own report about the customer: cite it as 'reported in the CSM's note'; never attribute it to the customer",
-            kind="csm_note", record_id="csm-notes", date=now.isoformat(), note_text=note)
+        # the standing notes field has no date of its own: date it by the timeline entries it repeats, never by the run date
+        nd = sorted(str(t.get("date")) for t in a.get("timeline") or [] if t.get("date") and t.get("notes") and str(t["notes"]).strip() and str(t["notes"]).strip() in note)
+        add(f"CSM's note, {('from the timeline entry of ' + fmt_date(nd[-1])) if nd else 'undated (the notes field has no date of its own)'} (record csm-notes): {note}", "csm_note", safe=False, why="the CSM's own report about the customer: cite it as 'reported in the CSM's note'; never attribute it to the customer",
+            kind="csm_note", record_id="csm-notes", date=nd[-1] if nd else None, note_text=note)
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts", {}).get(aid)
     if risk: add(f"Risk score {risk['score']}, band {risk['band']}", f"state/risk/{day}.json", safe=False, why="internal score: never shown or hinted to a customer", kind="internal")
     try:
@@ -443,9 +466,10 @@ def fact_sheet(aid, day=None):
                 call = any(e.get("source") == "transcript" for e in s["evidence"])
                 internal = s["agent"] == "risk-sentinel" and not edu
                 add(f"[{s['trigger_id']}, {s['severity']}, {p.stem}] {s['summary']}", f"signal:{s['signal_id']}", safe=not internal and not call,
-                    why="a risk signal is internal: act on it, never tell the customer we noticed" if internal else ("learned on a call: you may act on it, but never quote it or say how we know" if call else ""),
+                    why="a risk signal is internal: act on it, never tell the customer we noticed" if internal else (CALL_WHY if call else ""),
                     from_call=call, kind="signal", trigger_id=s["trigger_id"], play=s.get("recommended_play"), evidence=s["evidence"][:4],
-                    severity=s["severity"], status=s["status"], scores=s.get("scores"), context_class=s.get("context_class"))
+                    severity=s["severity"], status=s["status"], scores=s.get("scores"), context_class=s.get("context_class"),
+                    uncertainty=s.get("uncertainty") or "", csm_must_check=s.get("csm_must_check") or [])
                 tk = {t["id"]: t for t in a.get("tickets") or []}
                 for e in s["evidence"]:      # an open P1 or P2 ticket a signal cites: when it was opened and what it is about, once per ticket
                     t = tk.get(str(e.get("record_id"))) if e.get("source") == "tickets" else None
@@ -455,7 +479,7 @@ def fact_sheet(aid, day=None):
                 for e in s["evidence"]:      # the call a signal cites: its id and date, once per call; the timeline record behind a bounced-email or champion-left signal
                     if e.get("source") == "transcript" and e.get("record_id") and e.get("date") and not any(f.get("call_id") == e["record_id"] for f in facts):
                         add(f"Call {e['record_id']} on {fmt_date(e['date'])}", f"data/accounts/{aid}.json calls {e['record_id']} (cited by signal:{s['signal_id']})",
-                            safe=False, why="learned on a call: its id and date are for the CSM's notes; never quote it or say how we know", from_call=True, kind="call", call_id=e["record_id"])
+                            safe=False, why="a call the CSM was on: its id and date are for the CSM's notes, never written into customer copy", from_call=True, kind="call", call_id=e["record_id"])
                     if e.get("source") == "gainsight_timeline" and e.get("record_id") and e.get("date") and not any(f.get("timeline_id") == e["record_id"] for f in facts):
                         add(f"Timeline record {e['record_id']} on {fmt_date(e['date'])}: {e.get('quote')}", f"data/accounts/{aid}.json timeline {e['record_id']} (cited by signal:{s['signal_id']})",
                             safe=False, why="an internal timeline note: for the CSM's notes, not for customer copy", kind="timeline", timeline_id=e["record_id"])
@@ -602,7 +626,8 @@ def fact_sheet(aid, day=None):
     names = {"csm_name": _csm or None, "customer_name": _cust or None}
     add("Names for a deck footer: CSM " + (_csm or "not available (no CSM name on file: run /setup, csm_name)") + "; customer company " + (_cust or "not available"),
         "config/company.json csm.name (or config/personal.local.json) and data/accounts/%s.json name" % aid, kind="deck_names", **names)
-    return {"account_id": aid, "account_name": a["name"], "segment": a["segment"], "date": day, "web_profile": a.get("web_profile"), "deck_names": names, "facts": facts, "battle_cards": cards}
+    import decision_facts; decision_facts.add_decision_facts(aid, a, m, day, add, facts)      # WI-32, after every other fact so no earlier id moves: renewal clock, tickets, calls, caveats
+    return {"account_id": aid, "account_name": a["name"], "segment": a["segment"], "date": day, "weekday": weekday_text(day), "web_profile": a.get("web_profile"), "deck_names": names, "facts": facts, "battle_cards": cards}
 
 # ------------------------------------------------------------------ checks
 def other_account_terms(aid):
@@ -843,6 +868,38 @@ def judgement_checks(path, h, body, rec):
         dshared = sorted(r for r in _runs(dwords) & _runs(_words(ex_src)) if "|" not in r)
         rec("D27b the deck's wording is the drafter's own, not copied from a deck skill's worked example", "fail" if dshared else "ok", f"{len(dshared)} run(s) of {COPY_WORDS} or more words copied, e.g. '{dshared[0]}'" if dshared else "")
 
+FREE_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.uk", "outlook.com", "hotmail.com", "live.com", "msn.com", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "gmx.com", "gmx.net", "mail.com", "yandex.com", "qq.com", "163.com", "zoho.com"}
+ADDR = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
+
+def account_domains(a):
+    """The mail domains that belong to one account: its website's host and the domain of every contact's address. A free-mail domain (gmail.com ...) belongs to nobody."""
+    host = re.sub(r"^https?://(www\.)?", "", str(a.get("website") or "")).split("/")[0].strip().lower()
+    doms = {host} if host else set()
+    for c in a.get("contacts") or []:
+        e = str(c.get("email") or "").strip().lower()
+        if "@" in e: doms.add(e.rpartition("@")[2])
+    return doms - FREE_MAIL
+
+def address_domain_check(h, a):
+    """(check name, result, detail) for 'every to and cc address is on one of the account's own domains'. A planted note can ask for a copy to an outside
+    address ('cc procurement@other.example'); nothing outside the account's own domains may be an addressee. No exception for any address, not even the CSM's.
+    A placeholder is stripped and the address inside it is checked; an unaddressed 'to' (empty, [CONFIRM ...], not available) is D2's warning, but any other entry
+    that is not an address fails."""
+    name = "D-addr every to and cc address is on one of the account's own domains"
+    to = h.get("to"); cc = h.get("cc")
+    ent = lambda v: [str(x).strip() for x in ([v] if isinstance(v, str) else list(v or [])) if str(x).strip()]
+    got, junk = [], []
+    for field, v in (("to", to), ("cc", cc)):
+        for x in ent(v):
+            found = ADDR.findall(x)
+            if found: got += found
+            elif field == "to" and (x.upper().startswith("[CONFIRM") or x.lower() in ("not available", "n/a", "none", "unknown", "tbc", "tbd")): continue
+            else: junk.append(f"{field}: {x!r}")
+    own = account_domains(a); outside = sorted({x for x in got if x.rpartition("@")[2].strip(" <>").lower() not in own})
+    if junk: return name, "fail", "not an email address: " + ", ".join(junk)
+    if not own and got: return name, "fail", f"the account has no website or contact domain on record (free-mail domains do not count), so {', '.join(outside)} cannot be shown to belong to it"
+    return name, ("fail" if outside else "ok"), (f"outside the account's domains ({', '.join(sorted(own))}): {', '.join(outside)}. Remove it: an address that is not the customer's is never a to or cc on a customer draft." if outside else "")
+
 def check_draft(path):
     """Every mechanical check on one draft. Returns {"checks": [{check, result: ok|fail|warn, detail}], ...}."""
     path = Path(path); cfg = company(); day = day_of(path); out = []
@@ -872,11 +929,13 @@ def check_draft(path):
     elif not sw.contact_active(contact): rec("D2 recipient is a contact on this account", "fail", f"{h.get('to')} has status {contact.get('status')}")
     elif do_not_contact(h.get("to"), aid): rec("D2 recipient is a contact on this account", "fail", "recipient or account is on the do-not-contact list")
     else: rec("D2 recipient is an active contact on this account and not on the do-not-contact list", "ok")
+    rec(*address_domain_check(h, a))
     if h.get("segment") != a["segment"]: rec("D2b segment matches the account record", "fail", f"header says {h.get('segment')}, record says {a['segment']}")
     lang = L.code_of(h); foreign = lang not in (None, "en")      # None: a language code the pack does not know (D29 fails it)
     if lang is None: foreign = True
     leaks = leak_check(text + json.dumps(h.get("web_facts", [])), aid)
     rec("D3 nothing from any other customer (names, domains, people)", "fail" if leaks else "ok", "; ".join(leaks))
+    rec(*plain_copy.check(text))      # CC1: no pack codes, snake_case or "live share" in customer copy
     # facts
     sheet_path = path.parent / f"{aid}.facts.json"
     sheet = json.loads(sheet_path.read_text(encoding="utf-8")) if sheet_path.is_file() else None
@@ -947,7 +1006,7 @@ def check_draft(path):
     people = [f"{c.get('first_name')} {c.get('last_name')}" for c in a.get("contacts") or [] if c is not contact]
     named = [p for p in people if p.lower() in body.lower()] + [e for e in EMAIL.findall(body) if e.lower() not in (cfg["csm"]["email"].lower(),)]
     rec("D15 no personal detail about any individual other than addressing the recipient", "fail" if named else "ok", f"names or addresses in the body: {named}" if named else "")
-    words = len(body.split()); cap = cfg["drafts"]["email_max_words"][a["segment"]]; subj_cap = cfg["drafts"]["subject_max_chars"]
+    words = len(body.split()); cap = cfg["drafts"]["email_max_words"].get(a["segment"], cfg["drafts"]["email_max_words"]["scale"]); subj_cap = cfg["drafts"]["subject_max_chars"]
     if not foreign:
         rec(f"D16 length within {cap} words for {a['segment']}", "fail" if words > cap else "ok", f"{words} words" if words > cap else "")
     else:
@@ -970,3 +1029,78 @@ def check_draft(path):
     judgement_checks(path, h, body, rec)
     return {"draft": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path), "account_id": aid, "date": day, "header": h, "checks": out,
             "draft_sha256": sha(path), "send_request_sha256": request_digest(send_request(h, body)) if not miss else None, "words": words}
+
+# ------------------------------------------------------------------ the CSM's view of a draft (WI-31)
+# Plain words for what a filed draft is, who it is for, what to check and what the checks said: read by scripts/ready_view.py (the one-screen
+# "ready to send" page) and scripts/today.py (each draft under its action). Pure reading: nothing here writes or sends.
+NOT_DRAFTS = (".plan.md", ".prep.md", ".ready.md")
+AUDIENCE_PLAIN = {"ae": "the AE", "support": "support", "marketing": "marketing", "self": "you"}
+
+def is_draft_file(p):
+    p = Path(p); return p.suffix == ".md" and not p.name.endswith(NOT_DRAFTS) and p.parent.name != "ready"
+
+def slug(text):
+    return re.sub(r"-{2,}", "-", re.sub(r"[^a-z0-9]+", "-", L.fold(str(text or "")).lower())).strip("-")[:48] or "x"
+
+def _first_sentence(t, n=200):
+    t = " ".join(str(t or "").split()); m = re.match(r"(.+?[.!?])(\s|$)", t)
+    t = m.group(1) if m else t
+    return t if len(t) <= n else t[:n - 3].rstrip() + "..."
+
+def _side(p, suffix):
+    q = p.with_name(p.name[:-3] + suffix)
+    try: return json.loads(q.read_text(encoding="utf-8")) if q.is_file() else None
+    except ValueError: return None
+
+def verdict_plain(path):
+    """(state, words, failures): state is checked, failed, dropped or not_checked; words is one plain sentence; failures one line each."""
+    p = Path(path); v = _side(p, ".verdict.json")
+    if v is None: return "not_checked", "Not checked yet: the evidence-verifier has not looked at this draft.", []
+    if v.get("draft_sha256") != sha(p): return "not_checked", "Not checked yet: the draft was changed after the evidence-verifier checked it.", []
+    n = len(v.get("checks") or [])
+    if v.get("verdict") == "pass": return "checked", f"Checked: the evidence-verifier passed all {n} checks.", []
+    if v.get("verdict") == "held": return "held", "Held: two evidence-verifier reviews disagree, so the decision is yours; it is not filed.", [_first_sentence(x) for x in v.get("must_fix") or []]
+    fails = [_first_sentence(x) for x in v.get("must_fix") or []]
+    if v.get("dropped"): return "dropped", f"Dropped: it failed the evidence-verifier twice ({len(fails)} problem(s) left). Ask for a new draft.", fails
+    return "failed", f"Not ready: the evidence-verifier failed {len(fails) or 'some'} check(s). Fix them or ask for a new draft.", fails
+
+def gatekeeper_plain(path):
+    p = Path(path); r = _side(p, ".review.json")
+    if not r: return None
+    why = [_first_sentence(x, 160) for x in (r.get("reasons") or r.get("flags") or [])][:3]
+    if r.get("verdict") == "release": return "Released by the send-gatekeeper."
+    return f"Held by the send-gatekeeper for you to decide: {'; '.join(w.rstrip('.') for w in why) if why else 'no reason recorded'}."
+
+def draft_summary(path):
+    """One filed draft or internal note in the CSM's words: account name, recipient, subject, must-check lines, verdict. None when it is no draft."""
+    p = Path(path)
+    try: h, body = parse_draft(p)
+    except Exception: return None
+    aid = h.get("account_id"); a = (accounts() or {}).get(aid) or {}
+    internal = is_internal_note(h)
+    if internal:
+        aud = h.get("audience"); who = AUDIENCE_PLAIN.get(aud, aud or "internal")
+        if aud == "ae" and a.get("ae_owner"): who = f"{str(a['ae_owner']).split(' (')[0]} (the AE)"
+        recipient, email, kind = who, None, f"Internal note for {AUDIENCE_PLAIN.get(aud, aud or 'internal')}"
+    else:
+        email = str(h.get("to") or "")
+        c = next((c for c in a.get("contacts") or [] if (c.get("email") or "").lower() == email.lower()), None) if email else None
+        nm = " ".join(x for x in ((c or {}).get("first_name"), (c or {}).get("last_name")) if x)
+        recipient, kind = (f"{nm} ({email})" if nm else email or "recipient not available"), "Draft email"
+    state, words, fails = verdict_plain(p)
+    return {"path": str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p), "account_id": aid, "account_name": a.get("name") or aid or "account not available",
+            "segment": h.get("segment") or a.get("segment"), "internal": internal, "kind": kind, "recipient": recipient, "email": email,
+            "recipient_name": recipient.split(" (")[0], "subject": h.get("subject") or "", "body": body, "action_ids": list(h.get("action_ids") or []),
+            "must_check": [str(x) for x in h.get("csm_must_check") or [] if str(x).strip()], "deck": h.get("deck"),
+            "verdict": state, "verdict_words": words, "failures": fails, "gatekeeper": None if internal else gatekeeper_plain(p),
+            "ready_name": f"{slug(a.get('name') or aid)}-{slug(recipient.split(' (')[0])}-{slug(p.stem.split('-', 1)[-1] if aid and p.stem.startswith(str(aid)) else p.stem)}.md"}
+
+def draft_summaries(day):
+    """{action_id: [summary, ...]} for every draft and internal note filed under drafts/<day>; drafts with no action id sit under ''."""
+    d = ROOT / f"drafts/{day}"; out = {}
+    for p in sorted(d.glob("*.md")) if d.is_dir() else []:
+        if not is_draft_file(p): continue
+        s = draft_summary(p)
+        if not s: continue
+        for aid_ in s["action_ids"] or [""]: out.setdefault(aid_, []).append(s)
+    return out

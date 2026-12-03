@@ -27,7 +27,8 @@ customers.
    An unmapped header that plainly matches a known field (for example
    "Renewal Dt") is an alias candidate.
 4. Outcomes. Read actions/history.jsonl and state/review_ledger.jsonl if
-   present: which triggers are dismissed most, which checks raise false
+   present (in actions/history.jsonl the latest row per action counts; a
+   "withdrawn" row takes the one before it back): which triggers are dismissed most, which checks raise false
    alarms, which drafts get rewritten. Run python3 scripts/review_outcomes.py
    for the per-check false-alarm rates.
 5. Guardrail activity. Read state/writes.jsonl if present. Repeated blocks

@@ -11,9 +11,14 @@ What it tries, in order: the feeds the home page announces (<link rel="alternate
 /whats-new, /news, /blog). A candidate is shown only when it parses and has dated items; each line says how many
 items and the newest date, so a person can judge whether it is alive.
 
+Also probed: /press, /newsroom, /media and their feed variants (/press/feed, /newsroom/rss, ...). A page that answers
+but has no dated items is listed as "found, no feed: cannot be watched yet" with its URL (the engine reads only rss/atom
+feeds and dated pages).
+
 --add <url>: after you have looked at the candidates, add the ones you confirm to config/market.json (the vendor is
-created when it is new; --pillar is then required). Only addresses that were found and validated in this same run
-can be added. Nothing else in the file is changed.
+created when it is new; --pillar is then required). An address the CSM confirms that was not found in this run (for
+example one the research step proposed) is probed first and added only when it parses with dated items.
+Nothing else in the file is changed.
 
 Offline, or when the site cannot be reached, it says so ("could not reach ...; not added") and exits 1. It never
 guesses a feed it could not read.
@@ -32,8 +37,11 @@ import feeds
 import market as mk
 
 FEED_PATHS = ["/feed", "/rss", "/rss.xml", "/atom.xml", "/feed.xml", "/index.xml", "/blog/feed", "/blog/rss.xml", "/blog/atom.xml",
-              "/blog/feed.xml", "/news/rss", "/news/feed", "/press/rss"]
-INDEX_PATHS = ["/changelog", "/release-notes", "/releases", "/whats-new", "/news", "/blog"]
+              "/blog/feed.xml", "/news/rss", "/news/feed", "/press/rss", "/press/feed", "/press/feed.xml", "/newsroom/rss",
+              "/newsroom/feed", "/newsroom/rss.xml", "/media/rss", "/media/feed", "/changelog/feed", "/changelog/rss", "/releases/feed", "/releases.atom"]
+# Pages read as html_index. The engine reads only two kinds (feeds.parse: rss/atom feeds and html_index, a page with
+# dated items), so a press page with no dated items is reported as "found, no feed", never invented as a kind.
+INDEX_PATHS = ["/changelog", "/release-notes", "/releases", "/whats-new", "/news", "/blog", "/press", "/newsroom", "/media"]
 
 
 def candidates(site: str) -> tuple[list[dict], list[str]]:
@@ -53,23 +61,31 @@ def candidates(site: str) -> tuple[list[dict], list[str]]:
         if url in tried:
             continue
         tried.add(url)
-        try:
-            raw, _ = feeds.fetch(url, tries=1, timeout=15)
-        except feeds.FetchError:
-            continue
-        try:
-            items = feeds.parse("html_index" if kind == "html_index" else "rss", raw, url)
-            if kind != "html_index":
-                kind = "atom" if raw.lstrip()[:400].find("<feed") >= 0 else "rss"
-        except ValueError:
-            continue
-        dated = [i for i in items if i.get("published")]
-        if not dated:
-            notes.append(f"{url}: read, but no dated items (not usable)")
-            continue
-        found.append({"kind": kind, "url": url, "items": len(items), "dated": len(dated), "newest": max(i["published"] for i in dated)[:10],
-                      "announced": url in announced, "sample": dated[0]["title"][:90]})
+        c, note = probe(url, kind, url in announced)
+        if c:
+            found.append(c)
+        if note:
+            notes.append(note)
     return found, notes
+
+
+def probe(url: str, kind: str, announced: bool = False) -> tuple[dict | None, str]:
+    """(candidate or None, note) for one address. A page that answers but has no dated items is a note 'found, no feed'."""
+    try:
+        raw, _ = feeds.fetch(url, tries=1, timeout=15)
+    except feeds.FetchError:
+        return None, ""
+    try:
+        items = feeds.parse("html_index" if kind == "html_index" else "rss", raw, url)
+        if kind != "html_index":
+            kind = "atom" if raw.lstrip()[:400].find("<feed") >= 0 else "rss"
+    except ValueError:
+        return None, ""
+    dated = [i for i in items if i.get("published")]
+    if not dated:
+        return None, f"{url}: found, no feed: cannot be watched yet (read, but no dated items (not usable))"
+    return {"kind": kind, "url": url, "items": len(items), "dated": len(dated), "newest": max(i["published"] for i in dated)[:10],
+            "announced": announced, "sample": dated[0]["title"][:90]}, ""
 
 
 def add(vendor: str, confirmed: list[dict], a, market_path: Path) -> list[str]:
@@ -120,9 +136,14 @@ def main(argv=None) -> int:
     if not a.add:
         return 0 if found else 1
     valid = {c["url"]: c for c in found}
+    for u in a.add:          # a confirmed address not found in this run is probed now, as a feed and then as a dated page
+        if u not in valid and urlparse(u).scheme in ("http", "https"):
+            c = probe(u, "rss")[0] or probe(u, "html_index")[0]
+            if c:
+                valid[u] = c
     unknown = [u for u in a.add if u not in valid]
     if unknown:
-        print(f"not added: {', '.join(unknown)} {'was' if len(unknown) == 1 else 'were'} not found and validated in this run")
+        print(f"not added: {', '.join(unknown)} {'was' if len(unknown) == 1 else 'were'} could not be read as a feed or a dated page (probed now); not added")
         return 1
     import sentinel_paths as sp
     path = Path(a.market).resolve() if a.market else sp.MARKET

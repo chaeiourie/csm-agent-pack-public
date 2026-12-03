@@ -13,23 +13,24 @@ def check(name, ok, detail=""):
     if not ok: fails.append(name)
 
 tmp = Path(tempfile.mkdtemp()) / "repo"
-for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "signals", "evals/runs"):
-    shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
-(tmp / "state").mkdir()
-for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / f, tmp / "state" / f)
-shutil.copytree(ROOT / "state/risk", tmp / "state/risk")
+sys.path.insert(0, str(ROOT / "tests")); import run_state      # the copy builds its own run state from the tracked exports and signals (WI-57 review)
+run_state.copy_repo(tmp, extra=("evals/runs",)); run_state.build(tmp)
+for p in list((tmp / "state").iterdir()):      # keep what this suite always started from: the risk scores and the capability profile
+    if p.name not in ("risk", "capabilities.json", "capabilities.md"): shutil.rmtree(p) if p.is_dir() else p.unlink()
+shutil.rmtree(tmp / "actions", ignore_errors=True)
 day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 shutil.copytree(tmp / "evals/runs" / day / "drafter", tmp / "drafts" / day)       # the stored drafter run, with its verdicts and reviews
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
-def tree(): return {str(p.relative_to(tmp)): p.read_bytes() for p in tmp.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+def tree(): return {str(p.relative_to(tmp)): p.read_bytes() for p in tmp.rglob("*") if p.is_file() and "__pycache__" not in p.parts and "run_status" not in p.parts}      # WI-03: the scribe's own status file says it stopped; it is not a write
 
 rc, out = run("scripts/rank_actions.py"); check("ranking runs in the copy", rc == 0, out[-300:])
 rc, out = run("scripts/validate_outputs.py"); check("outputs validate before the scribe writes", rc == 0, out[-400:])
 before = tree()
 rc, out = run("scripts/scribe.py")
 check("no cost record for the day: the scribe stops, says what is missing and the command to record, and writes nothing", rc != 0 and "STOP" in out and "run_cost.py record" in out and "scribe.py again" in out and tree() == before, out[-400:])
+check("WI-03: the stop is recorded in state/run_status/scribe.json", json.loads((tmp / "state/run_status/scribe.json").read_text(encoding="utf-8"))["status"] == "stopped")
 rc, out = run("scripts/scribe.py", "--dry"); check("a dry run needs no cost record", rc == 0, out[-200:])
 (tmp / "state").mkdir(exist_ok=True); (tmp / "state/run_costs.jsonl").open("a", encoding="utf-8").write(json.dumps({"date": day, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses to finish a day with no cost record
 rc, out = run("scripts/scribe.py"); check("scribe runs", rc == 0, out[-400:])
@@ -43,7 +44,7 @@ check("AI field writes touch only the allow-listed fields", all(set(x["payload"]
 plan = json.loads((tmp / f"state/scribe_plan/{day}.json").read_text(encoding="utf-8"))
 check("dummy profile: no connector call is listed for the agent", plan["connector_calls"] == [])
 digest = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
-check("the digest lists top actions, drafts waiting, notices and what was not assessed", all(x in digest for x in ("Top 7 actions", "Drafts waiting for you", "Not assessed today", "X-INJECTION")))
+check("the digest lists top actions, drafts waiting, notices and what was not assessed", all(x in digest + (tmp / f"outbox/slack/{day}/digest-log.md").read_text(encoding="utf-8") for x in ("Top 7 actions", "Drafts waiting for you", "Not assessed today", "X-INJECTION")))
 check("the digest shows the gatekeeper's hold on the clean certificate reminder", "has not been graduated" in digest)
 top_lines = [l for l in digest.splitlines() if re.match(r"\d+\. ", l)]
 check("digest top actions: plain verb phrase and account first, renewal read from the record, plain evidence, no play id or trigger code in the line", top_lines and all(re.match(r"\d+\. \S+ [A-Z][^|]+ \| [^|]+ \| ", l) and not re.search(r"\b[ARE]-\d\d\b|Play:", l) and "Evidence: " in l and ("Renews " in l or "enewal date not available" in l) for l in top_lines), str(top_lines[:1]))
@@ -53,7 +54,7 @@ check("alerts: headline is a verb phrase with no code, code is the trailing tag"
 check("verified drafts are parked in outbox/email, not sent", len(list((tmp / f"outbox/email/{day}").glob("*.md"))) == sum(d["file_it"] for d in plan["drafts"]) > 0)
 check("at most 40 system-of-record writes", len(shadow) <= 40, str(len(shadow)))
 snap = tree(); rc, out2 = run("scripts/scribe.py"); again = tree()
-grew = sorted(k for k in again if k not in snap or (again[k] != snap[k] and not k.endswith(("runs.jsonl", "digest.md", f"scribe_plan/{day}.json"))))
+grew = sorted(k for k in again if k not in snap or (again[k] != snap[k] and not k.endswith(("runs.jsonl", "digest.md", "digest-log.md", f"scribe_plan/{day}.json"))))
 check("a second run adds nothing: no new shadow line, alert or draft", "0 new write(s)" in out2 and not grew and again[f"state/shadow/{day}.jsonl"] == snap[f"state/shadow/{day}.jsonl"], out2[:200] + str(grew))
 rc, out3 = run("scripts/rank_actions.py"); q = json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8"))
 check("ranking again the same day does not put today's alerts into cooldown", q["counts"].get("cooldown", 0) == 0)
@@ -89,7 +90,7 @@ pp = tmp / "config/permissions.json"; perm = json.loads(pp.read_text(encoding="u
 (tmp / "state/scribe_writes.jsonl").unlink(); snap = tree(); rc, out = run("scripts/scribe.py"); after = tree()
 changed = sorted(k for k in after if after.get(k) != snap.get(k))
 check("the limit in permissions.json still stops the scribe: FLOOD, no write parked or made, only today's digest (and, WI-06, the local cooldown and carried-forward state)", rc == 2 and "FLOOD" in out and "limit 5" in out
-      and [k for k in changed if k not in ("state/alerts_sent.json", "state/actions_carried.json")] == [f"outbox/slack/{day}/digest.md"], (out[:300], changed))
+      and [k for k in changed if k not in ("state/alerts_sent.json", "state/actions_carried.json")] in ([f"outbox/slack/{day}/digest-log.md", f"outbox/slack/{day}/digest.md"], [f"outbox/slack/{day}/digest.md"]), (out[:300], changed))
 check("that digest says plainly that nothing was written and why", "Nothing was written to your systems today" in (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8"))
 rc, out = run("scripts/scribe.py", "--plan"); check("--plan names permissions.json in the owner's sentence when it is the one below", "set limits.writes_per_run in config/permissions.json to" in out, out[-300:])
 # the digest groups yellow accounts by reason code

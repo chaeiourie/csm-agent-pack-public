@@ -18,6 +18,11 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{str(detail)[:600]}]" if detail and not ok else ""))
     if not ok: fails.append(name)
 
+def dgtext(tmp, day):
+    """The digest message plus its log file (status lines, the brief and the codes moved to digest-log.md, WI-23)."""
+    d = tmp / f"outbox/slack/{day}"
+    return (d / "digest.md").read_text(encoding="utf-8") + ((d / "digest-log.md").read_text(encoding="utf-8") if (d / "digest-log.md").is_file() else "")
+
 tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "signals", "evals/runs"):
     shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -26,11 +31,19 @@ for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / 
 shutil.copytree(ROOT / "state/risk", tmp / "state/risk")
 D1 = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 D2 = "2026-11-16"      # two days after the demo's pinned date (a fixed string: no date maths here)
+def unwrap(out):
+    """today.py wraps long lines at about 100 characters (WI-25): join each continuation line (indented two spaces, no bullet) back onto its bullet."""
+    res = []
+    for l in out.split("\n"):
+        if l.startswith("  ") and not l.startswith("  - ") and res and res[-1].startswith(("- ", "  ")): res[-1] += " " + l.strip()
+        else: res.append(l)
+    return "\n".join(res)
+
 def run(*args, day=None):
     env = {**os.environ, "CSM_IGNORE_PERSONAL": "1"}; env.pop("CSM_TODAY", None)
     if day: env["CSM_TODAY"] = day
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True, env=env)
-    return r.returncode, r.stdout + r.stderr
+    return r.returncode, (unwrap(r.stdout) + r.stderr if "scripts/today.py" in args else r.stdout + r.stderr)
 js = lambda p: json.loads((tmp / p).read_text(encoding="utf-8"))
 key = lambda a: f"{a['account_id']}:{a['trigger_id']}"
 
@@ -65,7 +78,7 @@ def section(title, text):
     return m.group(1) if m else ""
 ren = section("Renewals in the next 30, 60 and 90 days", today1)
 check("/today: an 18-day non-auto renewal on a green account is in the renewals block", re.search(r"Next 30 days: Ironbark Construction \(scale, Green, does not auto-renew\): Renews .*in 18 days", ren), ren[:800])
-check("/today: a 1-day auto-renewal on a green account is in the renewals block, with 'no action'", re.search(r"Next 30 days: Teak and Tin Appliance Repair \(scale, Green, auto-renews\): Renews .*in 1 day\. No action", ren), ren[:800])
+check("/today: a 1-day auto-renewal on a green account is in the renewals block, with 'no action'", re.search(r"Next 30 days: Teak and Tin Appliance Repair \(scale, Green, auto-renews\): Renews .*(in 1 day|tomorrow)\. No action", ren), ren[:800])
 check("/today: every renewal line shows its open action or 'no action'", ren and all(("Open action #" in l or "No action" in l) for l in ren.splitlines() if l.startswith("- ")), ren[:800])
 need = section("Accounts that need you", today1)
 health = js(f"state/health/{D1}.json")["accounts"]
@@ -83,8 +96,8 @@ check("the scribe puts only digest actions into the cooldown", stamped == {key(a
 check("an exempt action's stamp is marked so it uses no weekly place", all(sent[key(a)].get("exempt") for a in ex1))
 carried = js("state/actions_carried.json")
 check("open actions outside the digest are carried with day 1's date", all(carried.get(key(a), {}).get("date") == D1 for a in unseen1), [key(a) for a in unseen1 if key(a) not in carried])
-dig = (tmp / f"outbox/slack/{D1}/digest.md").read_text(encoding="utf-8")
-check("the digest says why an exempt action is there", "outside the daily and weekly limits" in dig)
+dig = dgtext(tmp, D1)
+check("the digest says why an exempt action is there", "outside the daily and weekly limits" in dig or "outside the digest and weekly limits" in dig)      # said once, in the action's ranked_because (WI-23)
 
 # ---- day 2 (CSM_TODAY): day-1 reviewed signals relabelled, metrics and scores recomputed
 for s in (("scripts/compute_metrics.py",),):

@@ -384,7 +384,7 @@ def main():
              "connectors": {"read": [], "write": [], "guard": "Tools not listed in config/permissions.json tool_map are blocked unless they match its read_allowlist (a read verb at the start of the last name segment, no write-like word anywhere)."}}
     report = []; used_by_file = {}
     seg_rule = ((_company() or {}).get("segment") or {}).get("rule")
-    skip_guess = {"account.segment"} if seg_rule in ("top_n", "list") else set()      # the CSM gave a segment rule: no column is guessed as the segment
+    skip_guess = {"account.segment"} if seg_rule in ("top_n", "list", "arr_min") else set()      # the CSM gave a segment rule: no column is guessed as the segment
     for s in contract["sources"]:
         if contract["sources"][s]["file"].endswith(("/", ".json")): continue
         f = chosen.get(s)

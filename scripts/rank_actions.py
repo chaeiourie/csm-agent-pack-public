@@ -36,7 +36,7 @@ import status_words as sw
 import json, re, sys
 from datetime import date, timedelta
 from common import signal_measure, ROOT, company, today, load_json, accounts, read_jsonl, parse_date, expiring_deps, vocab
-import check_playbooks, plain, injection
+import check_playbooks, plain, injection, daily_loop
 import renewals_ahead
 import health_status as H
 from win_triggers import headline_of
@@ -254,7 +254,7 @@ def build_wins(rows, accs, cfg, now, risk, sent, acts, wcfg=None):
                           f"Ticket {ids} {'are' if len(rt) > 1 else 'is'} resolved."))
         dtr = (load_json(f"data/metrics/{aid}.json", {}) or {}).get("days_to_renewal")
         if tid == "W-04" and isinstance(dtr, (int, float)) and 0 <= dtr <= RENEWAL_HOLD_DAYS:
-            extra.append((f"renewal in {int(dtr)} days: check the ask against the renewal first", "The ask has been checked against the renewal."))
+            extra.append((f"renewal {plain.when_days(int(dtr))}: check the ask against the renewal first", "The ask has been checked against the renewal."))
         if cool: pass
         elif std or extra:
             state = "held"; parts = [hold_reason(tid, std)] if std else []
@@ -302,9 +302,9 @@ def watch_step_line(play, rw, check_in, buyer, ren_iso, talk_by=None):
     rd = plain.short_date(ren_iso); tb = plain.short_date(talk_by)
     if play == "multi-thread":
         ae = (rw or {}).get("name") or "name not available"
-        who = f"the person who signs off on the renewal ({buyer['name']}, {buyer['title']})" if buyer else "whoever signs off on the renewal (no buyer or sponsor on record)"
+        who = f"the person who signs off on the renewal ({buyer['name']}, {buyer['title']}, {buyer['company']})" if buyer else "whoever signs off on the renewal (no buyer or sponsor on record)"
         return f"Ask the AE ({ae}) to set up a call with {who}" + (f" by {tb} (renewal {rd})" if tb and rd else f" (renewal {rd}; no talk-by date available)" if rd else "")
-    if check_in: return f"Send a check-in to {check_in['name']} about next year's plans"
+    if check_in: return f"Send a check-in to {check_in['name']}" + (f", {check_in['company']}" if check_in.get("company") else "") + " about next year's plans"
     return "Add a contact to the record, then send a check-in about next year's plans" if play == "green-check-in" else plain.verb(play)
 
 def build_watch(health, accs, now, sent, qc=None, acts=None):
@@ -317,7 +317,8 @@ def build_watch(health, accs, now, sent, qc=None, acts=None):
         w = v.get("watch")
         if not w or aid not in accs: continue
         a = accs[aid]; play = w["play"]; pb = check_playbooks.load(play) if play else None
-        check_in = check_in_person(a); rw = check_in      # a check-in goes to the champion, else the admin, else the first active contact
+        check_in = check_in_person(a); rw = check_in
+        if check_in: check_in = dict(check_in, company=a["name"])      # a named person always comes with the company (UI-013)
         if (pb or {}).get("message_type") == "internal":      # multi-thread and exec-reconnect go to a colleague, not the customer
             ae = ae_name(a)
             rw = {"name": ae, "role": "AE", "email": None} if ae else None
@@ -333,6 +334,7 @@ def build_watch(health, accs, now, sent, qc=None, acts=None):
         mine = [x for x in acts or [] if x["account_id"] == aid and x["trigger_id"] in ("A-11", "A-06") and x.get("state") in ("open", "queued")]
         w = {**w, "indicators": [{**i, "also_open": i.get("also_open") or [x["trigger_id"] for x in mine]} if i["trigger_id"] == "Q-08" and mine else i for i in w["indicators"]]}      # one fact, one task
         buyer = buyer_person(a, now)
+        if buyer: buyer = dict(buyer, company=a["name"])
         also = (["exec-reconnect"] if play == "multi-thread" and any(i["trigger_id"] == "Q-02" for i in w["indicators"]) else []) + (["green-check-in"] if play == "multi-thread" and check_in else [])
         row = {"watch_id": wid, "action_id": wid, "account_id": aid, "account_name": a["name"], "segment": a["segment"], "kind": "watch", "play": play,
                "playbook_found": bool(pb), "message_type": (pb or {}).get("message_type") or "none", "points": w["points"], "families": w["families"],
@@ -395,7 +397,7 @@ def apply_leads(acts, leads):
             f["folded_into"] = ld["action_id"]; f["script_state"] = "open"
     return notes
 
-def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
+def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None, decided=None):
     rk = cfg["ranking"]; q = quintiles(accs); acts = {}; meas = {}
     rw = {**RENEWAL_WEIGHT, **(rk.get("renewal_proximity") or {})}; cred_ids = {d["id"] for d in expiring_deps(cfg)}
     for s in signals:
@@ -457,10 +459,15 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
     # an alert shown under the WI-06 exemption ("exempt" in its stamp) used no weekly place, so it does not count here either
     week_used = sum(1 for k, v in sent.items() if v.get("segment") == "scale" and not v.get("exempt") and (now - date.fromisoformat(v["date"])).days < 7 and v["date"] != now.isoformat())
     per_account, scale_open, n_exempt = {}, 0, 0
+    loop = daily_loop.verdicts(acts, now, rk) if decided is None else decided      # the CSM's own decisions from earlier days (actions/history.jsonl)
+    for a in acts:
+        v = loop.get(a["action_id"])
+        if v and v[0] == "open": a["csm_earlier"] = v[1]
     ex_cap = int(rk.get("exempt_max_per_day", EXEMPT_MAX_PER_DAY))
     renewal_pick = {}      # one exempt renewal action per account: its most severe eligible action (rank breaks a tie)
     for a in acts:
         if a.get("folded_into") or (a["agent"] == "expansion-scout" and a["account_id"] in risky): continue
+        if (loop.get(a["action_id"]) or ("",))[0] == "closed": continue      # the CSM already closed it: it takes no exempt place
         if not budget_exempt(a, accs, cred_ids).startswith("renewal"): continue
         cur = renewal_pick.get(a["account_id"])
         if cur is None or SEV.index(a["severity"]) > SEV.index(cur["severity"]): renewal_pick[a["account_id"]] = a
@@ -472,6 +479,8 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
         if ex and n_exempt >= ex_cap and not a.get("folded_into"): a["exempt_overflow"] = ex; ex = ""      # over the day's ceiling: ranked like any other action
         if a.get("folded_into"):
             a["state"], a["state_reason"] = "folded", f"folded into {a['folded_into']} by the account review: one response covers both"
+        elif (loop.get(a["action_id"]) or ("",))[0] == "closed":
+            a["state"], a["state_reason"] = "closed", loop[a["action_id"]][1]
         elif a["agent"] == "expansion-scout" and a["account_id"] in risky:
             a["state"], a["state_reason"] = "held", "open risk on this account: resolve risk first"
         elif ex:      # outside the cooldown, the per-account limit, the weekly scale budget and the digest limit while the condition holds
@@ -480,7 +489,7 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
         elif prev and prev["date"] != now.isoformat() and (now - date.fromisoformat(prev["date"])).days < rk["cooldown_days"] and SEV.index(a["severity"]) <= SEV.index(prev["severity"]):
             a["state"], a["state_reason"] = "cooldown", f"alerted on {prev['date']} at {prev['severity']}; not repeated inside {rk['cooldown_days']} days unless severity rises"
         elif per_account.get(a["account_id"], 0) >= cap:
-            a["state"], a["state_reason"] = "queued", f"account already has {cap} open action(s), the budget for {a['segment']}"
+            a["state"], a["state_reason"] = "queued", f"account already has {plain.plural(cap, 'open action')}, the budget for {a['segment']}"
         elif a["segment"] == "scale" and scale_open + week_used >= rk["scale_actions_per_week"]:
             a["state"], a["state_reason"] = "queued", f"weekly budget of {rk['scale_actions_per_week']} scale actions is used"
         else:
@@ -492,6 +501,7 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
         if c and c.get("date") and c["date"] != now.isoformat() and a["state"] == "open": a["carried_from"] = c["date"]
     for a in acts:
         if a.get("folded_into"): a["rank_reason"] = f"folded into {a['folded_into']}"; continue
+        if a["state"] == "closed": a["rank_reason"] = "closed by your decision: " + a["state_reason"]; continue
         a["rank_reason"] = ("low severity: listed after every medium or high action, then by priority" if a["severity"] == "low"
                             else "red band, or exit language: first; otherwise medium or high severity first, then priority" if first(a) == 0
                             else "medium or high severity first, then priority")
@@ -516,6 +526,7 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None):
     return acts
 
 def main():
+    import common; common.stop_if_nothing_ingested()      # nothing ingested: stop, never rank clean zeros
     cfg, now = company(), today(); day = now.isoformat(); accs = accounts()
     signals, missing = collect(day)
     wins_reviewed = (ROOT / f"signals/wins/{day}.jsonl").is_file()
@@ -546,7 +557,13 @@ def main():
            **({"order_note": ARR_NOTE} if any(not a["arr_available"] for a in acts) else {}), "notices": notices, "actions": acts,
            "wins": wins, "wins_counts": {"wins": len(wins), "in_digest": sum(w["in_digest"] for w in wins), **{st: sum(w["state"] == st for w in wins) for st in ("open", "held", "cooldown")}},
            "watch": watch, "watch_counts": {"watch": len(watch), "in_digest": sum(w["in_digest"] for w in watch), "open": sum(w["state"] == "open" for w in watch), "cooldown": sum(w["state"] == "cooldown" for w in watch)}}
+    import final_order; final_order.apply(out)      # the briefing's re-order (when one is current) and ranked_because: one final order for every surface
+    acts = out["actions"]
     (ROOT / "actions").mkdir(exist_ok=True); (ROOT / "actions/queue.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+    daily_loop.save_run(day, acts)      # what this run ranked: the next run reads it to tell a cleared signal from a continuing one
+    try:
+        import portfolio_changes; portfolio_changes.write(day)
+    except Exception as ex: print(f"note: portfolio changes not written ({type(ex).__name__}: {ex})")
     print(f"{len(signals)} signals -> {len(acts)} actions {states}; {out['counts']['in_digest']} in today's digest -> actions/queue.json")
     for m in out["not_assessed"]: print(f"not assessed: {m}")
     if wins: print(f"{len(wins)} wins (good news, outside the action budget): {out['wins_counts']['in_digest']} in today's digest")

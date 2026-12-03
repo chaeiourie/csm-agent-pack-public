@@ -37,7 +37,11 @@ The demo and a real company (apply):
   - ./run_tests.sh and evals/run.py check is-demo first: in a copy set up for a real company they run in a throwaway
     copy with the demo restored (sandbox), so the checks keep testing the shipped behaviour and never touch your config.
 """
-import copy, json, os, re, shutil, subprocess, sys, tempfile
+import contextlib, copy, json, os, re, shutil, subprocess, sys, tempfile
+try: import fcntl
+except ImportError: fcntl = None
+try: import msvcrt      # Windows: no fcntl, lock one byte of the lock file instead
+except ImportError: msvcrt = None
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,6 +53,8 @@ from common import tickets_of
 import languages as LANG
 STATE = ROOT / "state/setup"; ANS = STATE / "answers.json"; STATUS = STATE / "status.json"; DISC = STATE / "discovery.json"
 DEMO = ROOT / "demo"
+APPLYING = STATE / "apply_in_progress.json"; APPLY_BAK = STATE / "apply_backup"
+APPLY_FILES = ("config/company.json", "config/market.json", "config/voice.md", "config/resources.json", "config/data_contract.json")
 REAL_PROFILE = "own"
 
 
@@ -59,8 +65,54 @@ def now(): return datetime.now(timezone.utc).isoformat(timespec="seconds")
 def rj(p, d=None):
     try: return json.loads(Path(p).read_text(encoding="utf-8"))
     except (OSError, ValueError): return d
+KEEP_BAK = ("answers.json", "status.json")      # the files a CSM's work lives in: the last good copy is kept beside them as <name>.bak
 def wj(p, obj):
-    p = Path(p); p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    """Write JSON atomically: a temp file in the same folder, then os.replace, so a killed or parallel run never leaves half a file."""
+    p = Path(p); p.parent.mkdir(parents=True, exist_ok=True)
+    if p.name in KEEP_BAK and p.is_file():
+        try: json.loads(p.read_text(encoding="utf-8")); shutil.copyfile(p, p.with_name(p.name + ".bak"))      # never overwrite a good .bak with a damaged file
+        except (OSError, ValueError): pass
+    fd, tmp = tempfile.mkstemp(dir=p.parent, prefix="." + p.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(json.dumps(obj, indent=2, ensure_ascii=False) + "\n"); fh.flush(); os.fsync(fh.fileno())
+        os.replace(tmp, p)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True); raise
+_LOCK_DEPTH = 0
+@contextlib.contextmanager
+def locked():
+    """One writer at a time around load, change and save of the set-up files (re-entrant inside one process)."""
+    global _LOCK_DEPTH
+    if _LOCK_DEPTH or (fcntl is None and msvcrt is None):      # no lock on this system: writes are still atomic, and answers are verified after saving
+        _LOCK_DEPTH += 1
+        try: yield
+        finally: _LOCK_DEPTH -= 1
+        return
+    STATE.mkdir(parents=True, exist_ok=True)
+    with open(STATE / ".lock", "a+", encoding="utf-8") as fh:
+        if fcntl: fcntl.flock(fh, fcntl.LOCK_EX)
+        else:
+            fh.seek(0)
+            while True:
+                try: msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1); break
+                except OSError: continue      # LK_LOCK retries for about 10 s, then raises: keep waiting
+        _LOCK_DEPTH = 1
+        try: yield
+        finally:
+            _LOCK_DEPTH = 0
+            if fcntl: fcntl.flock(fh, fcntl.LOCK_UN)
+            else: fh.seek(0); msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+def load_status():
+    """status.json, or {} when there is none; a file that exists but cannot be read stops the command (never read as empty, which would forget the choice and applied_at)."""
+    if not STATUS.exists(): return {}
+    try: d = json.loads(STATUS.read_text(encoding="utf-8"))
+    except (OSError, ValueError): d = None
+    if not isinstance(d, dict):
+        rel = STATUS.relative_to(ROOT) if STATUS.is_relative_to(ROOT) else STATUS
+        sys.exit(f"STOP: {rel} exists but cannot be read (damaged or half written). Nothing was changed. "
+                 + (f"To restore the last good copy: cp {rel}.bak {rel}. " if STATUS.with_name(STATUS.name + ".bak").is_file() else f"There is no .bak copy; to start it again on purpose: mv {rel} {rel}.damaged. ") + "Run status afterwards.")
+    return d
 def cfg(root=ROOT): return rj(root / "config/company.json", {}) or {}
 def is_demo(root=ROOT): return cfg(root).get("profile") == "dummy"
 def slug(s, sep="_"):
@@ -404,13 +456,37 @@ def p_draft_view(v, A):
     if any(x in s for x in ("only", "just", "alone", "no english", "without english")) and "english check" not in s: return "language_only"
     if "english" in s or "check" in s or "with" in s: return "with_english_check"
     raise Bad("say 'language only' (just the customer's language), 'with English' (the draft plus an English version for you to check, never sent) or 'both' (the email itself carries both languages)")
+PRODUCT_GENERIC_WORDS = {"support", "help", "better", "platform", "software", "solution", "service", "tool", "app", "customer", "team", "work", "business", "data", "cloud", "management", "system", "product"}
+def _engine_generic():
+    """The engine's own list (apps/sentinel/engine/score.py GENERIC_WORDS) when it has one; read by file so no pack module is pulled in."""
+    # parsed, never imported: importing the engine would put its own modules (its injection.py among them) ahead of the pack's
+    try:
+        import ast
+        tree = ast.parse((ROOT / "apps/sentinel/engine/score.py").read_text(encoding="utf-8"))
+        for node in tree.body:
+            if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "GENERIC_WORDS" for t in node.targets):
+                return {str(x).lower() for x in ast.literal_eval(node.value)}
+    except Exception: return None
+    return None
+PRODUCT_GENERIC_WORDS = _engine_generic() or PRODUCT_GENERIC_WORDS
+def check_generic_words(items, what):
+    """Words customers use for a product that fit any text ('support', 'platform') match every competitor item: ask for a more specific word instead of storing them."""
+    hits = [(x["name"], w) for x in items for w in x.get("words") or [] if str(w).strip().lower() in PRODUCT_GENERIC_WORDS]
+    if hits: raise Bad("; ".join(f"{n}: '{w}' is too generic to match news to a product (it would match nearly every competitor item, and the brief ignores it)" for n, w in hits) + f". Ask the CSM for a more specific word customers use for {what} (a feature or product name, for example 'route planner', not 'support' or 'platform')")
 def p_core(v, A):
     x = name_what(v if isinstance(v, dict) else v, "Your main product")
     if x["name"].lower() == str(baseline().get("core_product", "")).lower(): raise Bad("that is the demo product; give your own product's name")
+    check_generic_words([x], "it")
     return x
 def p_addons(v, A):
-    items = [name_what(x, "Add-ons") for x in as_list(v)]
+    items = []
+    for x in as_list(v):
+        if isinstance(x, str):
+            m = re.match(r"^\s*([^():]+?)\s*\(([^()]+)\)\s*\.?\s*$", x)
+            if m and not re.search(r"\s(?:-|\u2013)\s", x): x = f"{m.group(1)}: {m.group(2)}"      # "Name (what it does)"
+        items.append(name_what(x, "Add-ons"))
     core = (A.get("core_product") or {}).get("name")
+    check_generic_words(items, "each of them")
     if len(items) > 6: raise Bad("at most six add-ons; name the ones you actually pitch")      # none is fine: no add-on, no add-on growth signal
     names = [i["name"] for i in items]
     if len(set(n.lower() for n in names)) != len(names) or (core and core.lower() in [n.lower() for n in names]): raise Bad("each add-on needs its own name, different from your main product")
@@ -490,13 +566,21 @@ def p_segment(v, A):
     if isinstance(v, dict): d = dict(v)
     else:
         s = str(v or "").strip(); m = re.search(r"top\s*(\d+)", s, re.I)
+        # 'ARR >= 50000', 'over 50k ARR', 'revenue above 50,000': a revenue line (WI-40)
+        ma = None if m else (re.search(r"(?:arr|acv|revenue|contract value)\s*(?:>=|=>|>|at least|over|above|of|from|\+)\s*([A-Z]{0,3}\$?\s*[\d.,]+\s*[kKmM]?)", s, re.I)
+                            or re.search(r"(?:>=|=>|>|at least|over|above)\s*([A-Z]{0,3}\$?\s*[\d.,]+\s*[kKmM]?)\s*(?:in\s+)?(?:arr|acv|revenue)", s, re.I))
         if m: d = {"rule": "top_n", "n": int(m.group(1))}
+        elif ma:
+            from common import parse_money
+            amt = parse_money(ma.group(1).strip())[0]
+            if amt is None or amt <= 0: raise Bad("say the revenue line as a number, for example: ARR >= 50000 (or 'over 50k ARR')")
+            d = {"rule": "arr_min", "min": int(amt) if amt == int(amt) else amt}
         elif re.match(r"^column\b", s, re.I):
             m = re.match(r"^column\s+(.+?)\s*(?:=|\bis\b|:)\s*(.+)$", s, re.I)
             if not m: raise Bad("say which column and which of its values mean white glove, for example: column Tier = Strategic, Enterprise")
             d = {"rule": "column", "column": m.group(1).strip(), "white_glove_values": [x.strip() for x in m.group(2).split(",") if x.strip()]}
         elif re.match(r"^list\b", s, re.I): d = {"rule": "list", "accounts": [x.strip() for x in re.split(r"[,;\n]", re.sub(r"^list\s*:?", "", s, flags=re.I)) if x.strip()]}
-        else: raise Bad("answer 'top 10' (the 10 largest by revenue), 'column <name> = <values>', or 'list: <account>, <account>'")
+        else: raise Bad("answer 'top 10' (the 10 largest by revenue), 'ARR >= 50000' (every account at or above a revenue line), 'column <name> = <values>', or 'list: <account>, <account>'")
     rule = d.get("rule")
     if rule == "top_n":
         n = d.get("n")
@@ -505,10 +589,13 @@ def p_segment(v, A):
     if rule == "column":
         if not d.get("column") or not d.get("white_glove_values"): raise Bad("a column rule needs the column name and the values that mean white glove")
         return {"rule": "column", "column": str(d["column"]), "white_glove_values": [str(x) for x in d["white_glove_values"]]}
+    if rule == "arr_min":
+        if not isinstance(d.get("min"), (int, float)) or isinstance(d.get("min"), bool) or d["min"] <= 0: raise Bad("a revenue line needs a number above 0")
+        return {"rule": "arr_min", "min": d["min"]}
     if rule == "list":
         if not d.get("accounts"): raise Bad("the list is empty; name the white-glove accounts")
         return {"rule": "list", "accounts": [str(x) for x in d["accounts"]]}
-    raise Bad("the rule must be top_n, column or list")
+    raise Bad("the rule must be top_n, arr_min, column or list")
 MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 def _md(s):
     """'20 Dec', 'Dec 20', '12-20' -> '12-20' (month-day, no year: a season comes back every year)."""
@@ -620,12 +707,23 @@ def addon_category_hint(A):
     for a in A.get("addons") or []:
         g = guess_category(a["name"] + " " + a["what"], cats, exclude=taken)
         if g: taken.add(g); out.append(f"{a['name']} -> {cats[g]['name']} (id {g})")
-        else: out.append(f"{a['name']} -> a new category made from its line ({a['what'][:60]}): answer \"new\" for it")
+        else: out.append(f"{a['name']} -> a new category made from its line ({a['what'][:60]}): answer \"new\" (every add-on listed as new) or \"{a['name']}: new\" for it")
     return "; ".join(out)
 def p_addon_cats(v, A):
     cats = dict(A.get("ticket_categories") or default_categories(A)); addons = [a for a in A.get("addons") or []]; names = [a["name"] for a in addons]
     if isinstance(v, str) and v.strip().lower() in YES: v = d_addon_cats(A)
     if isinstance(v, str) and v.strip().lower() in NONE: v = {}
+    if isinstance(v, str) and v.strip().lower() in ("new", "create", "new category"):      # a bare "new": a new category for every add-on that has no clear one, the suggested one for the rest
+        dflt = d_addon_cats(A); missing = [n_ for n_ in names if n_ not in dflt]
+        if not missing: raise Bad("every add-on already has a suggested category: say yes to keep them, or name the add-on that should get a new category ('<add-on>: new')")
+        v = {**dflt, **{n_: "new" for n_ in missing}}
+    elif isinstance(v, str) and re.search(r"[:=]|->", v):      # "Name: category; Name: new"
+        pairs = {}
+        for part in [x for x in re.split(r"[;\n]|,(?![^()]*\))", v) if x.strip()]:
+            m = re.match(r"^\s*(.+?)\s*(?::|=|->)\s*(.+?)\s*$", part)
+            if not m: raise Bad(f"'{part.strip()[:50]}': give each add-on as '<add-on>: <category id or new>'")
+            k = next((n_ for n_ in names if n_.lower() == m.group(1).strip().lower()), m.group(1).strip()); pairs[k] = m.group(2).strip()
+        v = pairs
     if not isinstance(v, dict): raise Bad("give each add-on's ticket category, for example {\"Acme Insights\": \"how_to\"}, or say skip")
     out = {}; NEW_CATS.clear()
     for k, c in v.items():
@@ -713,25 +811,94 @@ def p_pillars(v, A):
     if not 1 <= len(out) <= 8: raise Bad("name between one and eight market categories you win or lose deals in")
     if len({o["id"] for o in out}) != len(out): raise Bad("two categories have the same name")
     return out
+RENAMES = {}      # {old name: new name} from the last 'rename <old> to <new>' answer (cmd_answer moves the details with it)
+PLATFORM_HINT = re.compile(r"\b(integrat\w*|platform|apis?|connector|plug-?ins?|marketplace|sdk|webhooks?|middleware|ipaas|built on|build on|we build (?:on|with)|runs? on|sits? on|depend\w* on)\b", re.I)
+HEDGE = re.compile(r"^\s*(?:maybe|perhaps|possibly|probably)\b|\b(?:maybe|perhaps|possibly|probably|i think|not sure)\s*[?.!]*\s*$|\?\s*$", re.I)
+def norm_name(s): return re.sub(r"[^a-z0-9]", "", str(s).lower())
+def edit_distance(a, b):
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1): cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+def near_same(a, b):
+    """True when two vendor names are probably one vendor spelled twice (one letter apart; short names must match exactly)."""
+    x, y = norm_name(a), norm_name(b)
+    return bool(x and y) and (x == y or (min(len(x), len(y)) >= 5 and edit_distance(x, y) <= 1))
+def host_of(u): return re.sub(r"^www\.", "", re.sub(r"^https?://", "", str(u or "").strip().lower()).split("/")[0])
+def clean_hedge(n):
+    n = re.sub(r"^\s*(?:maybe|perhaps|possibly|probably)\b[\s,]*", "", n, flags=re.I)
+    n = re.sub(r"[\s,]*\b(?:maybe|perhaps|possibly|probably|i think|not sure)\s*[?.!]*\s*$", "", n, flags=re.I)
+    return re.sub(r"\s+", " ", re.sub(r"\?+\s*$", "", n)).strip(" ,.!?")
+def competitor_ops(v, A):
+    """'remove <name>' and 'rename <old> to <new>' answers (several separated by ; or a new line), applied to the list as it stands: the rest of the list is kept."""
+    cur = [dict(c) for c in (A.get("competitors") or A.get("_prev_competitors") or [])]
+    if not cur: raise Bad("there is no competitor list to change yet; give the names first")
+    names = [c["name"] for c in cur]
+    def find(n):
+        n = n.strip(" '\"")
+        hit = next((x for x in names if x.lower() == n.lower()), None)
+        if not hit: raise Bad(f"'{n}' is not in your competitor list ({', '.join(names)})")
+        return hit
+    for part in [x for x in re.split(r"[;\n]", str(v)) if x.strip()]:
+        m = re.match(r"^\s*rename\s+(.+?)\s+(?:to|as|->|=>)\s+(.+?)\s*$", part, re.I)
+        if m:
+            old = find(m.group(1)); mm = re.match(r"^(.+?)\s*\(([^)]*)\)\s*$", m.group(2)); new, web = (mm.group(1).strip(), mm.group(2)) if mm else (m.group(2).strip(), None)
+            if not new: raise Bad("rename <old> to <new>: the new name is empty")
+            if new.lower() != old.lower() and new.lower() in [x.lower() for x in names]: raise Bad(f"'{new}' is already in your list; remove one of them instead")
+            for c in cur:
+                if c["name"] == old: c["name"] = new; c["website"] = site(web) if web else c.get("website", "")
+            names = [c["name"] for c in cur]; RENAMES[old] = new; continue
+        m = re.match(r"^\s*(?:remove|delete|drop)\s+(.+?)\s*$", part, re.I)
+        if not m: raise Bad(f"'{part.strip()[:60]}': say 'remove <name>' or 'rename <old> to <new>', or give the whole list again")
+        for n in [x for x in re.split(r"\s*(?:,|\band\b|&)\s*", m.group(1)) if x.strip()]:
+            gone = find(n); cur = [c for c in cur if c["name"] != gone]; names = [c["name"] for c in cur]; RENAMES.pop(gone, None)
+    if not cur: raise Bad("that would leave no competitor; name at least one")
+    return cur
 def p_competitors(v, A):
+    RENAMES.clear()
+    if isinstance(v, str) and re.match(r"^\s*(?:remove|delete|drop|rename)\b", v, re.I): return competitor_ops(v, A)
     if isinstance(v, dict) and v and "name" not in v and all(isinstance(x, (dict, type(None))) for x in v.values()):      # {"Name": {"website": ...}}
         v = [{"name": k, **(x or {})} for k, x in v.items()]
-    out = []
-    for x in as_list(v):
+    if isinstance(v, str) and not as_list(v): entries = []
+    elif isinstance(v, str): entries = [x.strip() for x in re.split(r"[;\n]|,(?![^()]*\))", v) if x.strip()]      # raw: hedges such as 'maybe' are asked about, not dropped
+    else: entries = as_list(v)
+    out = []; hedged = []; hinted = []
+    for x in entries:
+        raw_s = x if isinstance(x, str) else str(x.get("name") or "")
+        confirmed = isinstance(x, dict) and bool(x.get("competitor") or x.get("confirmed"))
+        flagged = False
+        if not confirmed and HEDGE.search(raw_s) and norm_name(raw_s): hedged.append((raw_s.strip(), clean_hedge(raw_s))); flagged = True
+        elif not confirmed and PLATFORM_HINT.search(raw_s if isinstance(x, str) else " ".join(str(y) for k, y in x.items() if k not in ("website", "site"))): hinted.append(raw_s.strip()); flagged = True
+        if flagged: continue
         if isinstance(x, str):
-            x = re.sub(r"^\s*(?:and|&)\s+", "", x)
+            x = strip_filler(re.sub(r"^\s*(?:and|&)\s+", "", x))
             m = re.match(r"^\s*(.+?)\s*\(([^)]*)\)\s*(.*)$", x)
             if m and m.group(3).strip(): raise Bad(f"'{x.strip()[:60]}' has a sentence after the name. Give names only, one per entry, with the website in brackets when you have it: Name (site), Name (site)")
             x = {"name": m.group(1), "website": m.group(2)} if m else {"name": x}
         n = str(x.get("name") or "").strip()
         if not n: raise Bad("each competitor needs a name")
         if len(n.split()) > 5 or re.search(r"[.!?]\s+\w", n): raise Bad(f"'{n[:60]}' reads like a sentence, not a company name. Give names only, as your customers say them: Name (site), Name (site)")
-        if n.lower() in (str(A.get("company") or "").lower(),): raise Bad(f"{n} is your own company")
-        out.append({"name": n, "website": site(x.get("website") or x.get("site") or "")})
+        out.append({"name": n, "website": site(x.get("website") or x.get("site") or ""), "_distinct": bool(x.get("distinct"))})
+    if hedged:
+        raise Bad("; ".join(f"I read '{raw}' as unsure, so nothing was stored for it. Ask the CSM: is {c or raw} a competitor your customers name in deals? If yes, answer again with '{c or raw}' (no question mark or maybe); if not, leave it out" for raw, c in hedged))
+    if hinted:
+        raise Bad("; ".join(f"'{h[:60]}' sounds like an integration or a platform. Ask the CSM: is this a platform you build on (its releases can break your product)? If yes, leave it out here and name it in the platforms question, where its changes are read like your own, not as a rival. If it really competes with you in deals, answer again with {{\"name\": \"<name>\", \"competitor\": true}}" for h in hinted))
     if not out: raise Bad("name at least one competitor, as your customers say it")
+    for o in out:
+        if norm_name(o["name"]) == norm_name(A.get("company")): raise Bad(f"{o['name']} is your own company")
+        hit = next((p_ for p_ in products(A) if near_same(o["name"], p_)), None)
+        if hit: raise Bad(f"{o['name']} is your own product or bundle ({hit}), not a competitor: a competitor entry would make the brief treat your own product's news as a threat. Leave it out; if a vendor really has a similar name, give its website and name it differently")
     if len(out) > 40: raise Bad("at most 40 competitors; keep the ones that come up in deals")
     if len({o['name'].lower() for o in out}) != len(out): raise Bad("a competitor is listed twice")
-    return out
+    for i, a in enumerate(out):
+        for b in out[i + 1:]:
+            if a["_distinct"] or b["_distinct"]: continue
+            same_site = bool(a["website"] and b["website"] and host_of(a["website"]) == host_of(b["website"]))
+            if near_same(a["name"], b["name"]) or same_site:
+                raise Bad(f"'{a['name']}' and '{b['name']}' look like the same vendor (" + ("the same website" if same_site else "one letter apart") + "), and storing both would count its news twice. Ask the CSM which spelling is right and answer again with one of them; if they are two different vendors, mark each with {\"name\": \"<name>\", \"website\": \"<site>\", \"distinct\": true}")
+    return [{"name": o["name"], "website": o["website"]} for o in out]
 TIERS = ("primary", "secondary", "watch")
 COMMON_WORDS = set("""junction anchor bridge beacon compass harbor harbour summit pivot signal bolt flow stream relay pulse spark atlas nimbus orbit vector vertex matrix nexus
     apex prism echo ember forge fusion gateway kernel lattice ledger lumen mosaic nova oasis pilot quartz radar ripple scout stack sprout thread tide trellis unity vault wave zenith
@@ -741,11 +908,15 @@ COMMON_WORDS = set("""junction anchor bridge beacon compass harbor harbour summi
     crown dawn dock edge fable flare flint gather glide grove halo ivy jade knot lantern leaf lift lime maple meadow mill mirror moss oak ocean olive paper pearl pine plain
     pool post quill rail range reed ridge river rock root rose rush sand shell silver slate snow spring star stone storm sun swan table tower union valley velvet violet willow wind""".split())
 
+# Built in because the container may have no system dictionary: weekdays, months and common nouns that are also product names.
+BUILTIN_ORDINARY = set("""monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december
+    notion slack asana box zoom teams square stripe linear figma miro airtable trello basecamp front gusto rippling brex ramp mercury plaid twilio segment mixpanel amplitude
+    loom canva dropbox drive meet calendar mail gmail office word excel outlook sheets docs forms pages keynote numbers paper ticket desk help support service cloud""".split())
 def ordinary_word(name):
     """True when a one-word name is also an ordinary English word (a ticket about a 'junction table' is not about the vendor Junction)."""
     w = name.strip()
     if not re.fullmatch(r"[A-Za-z]{3,}", w): return False
-    if w.lower() in COMMON_WORDS: return True
+    if w.lower() in COMMON_WORDS or w.lower() in BUILTIN_ORDINARY: return True
     for f in ("/usr/share/dict/words", "/usr/share/dict/american-english", "/usr/share/dict/british-english"):
         try:
             if w.lower() in {l.strip() for l in open(f, errors="ignore", encoding="utf-8") if l.strip().islower()}: return True      # lower-case entries only: proper names are capitalised in a word list
@@ -754,14 +925,16 @@ def ordinary_word(name):
 
 def p_comp_details(v, A):
     """Details per competitor, one competitor at a time or all together: what is given is merged onto what was stored; the rest keeps its default."""
-    if isinstance(v, str) and v.strip().lower() in YES: v = d_comp_details(A)
+    if isinstance(v, str) and v.strip().lower() in YES: v = {}      # yes keeps what is stored (and the proposal for a new competitor); it never resets details
     if not isinstance(v, dict): raise Bad("give a competitor's details as {\"<name>\": {\"aliases\": [...], \"competes_with\": [...], \"tier\": \"primary\", \"pillar\": \"<category>\", \"ordinary_word\": true}}")
     names = [c["name"] for c in A.get("competitors") or []]; prods = products(A); pills = {p["id"]: p for p in A.get("pillars") or []}
     base = d_comp_details(A); prev = A.get("competitor_details") or A.get("_prev_competitor_details") or {}; out = {}
     extra = [k for k in v if k not in names]
     if extra: raise Bad(f"{', '.join(extra)} is not in your competitor list; add it in the competitors question first")
     for n in names:
-        x = {**base[n], **(prev.get(n) or {}), **(v.get(n) or {})}
+        given = v.get(n) or {}
+        x = {**base[n], **(prev.get(n) or {}), **given}
+        pb = given.get("proposed_by") if given.get("proposed_by") in ("claude", "csm") else ("csm" if given else (prev.get(n) or {}).get("proposed_by") if (prev.get(n) or {}).get("proposed_by") in ("claude", "csm") else "claude")
         ordinary = x.get("ordinary_word"); ordinary = ordinary if isinstance(ordinary, bool) else (str(ordinary).strip().lower() in YES | {"true"} if ordinary is not None else None)
         al = [str(a).strip() for a in as_list(x.get("aliases")) if str(a).strip()]
         ex = [str(a).strip() for a in as_list(x.get("exact_case_aliases")) if str(a).strip()]
@@ -770,6 +943,8 @@ def p_comp_details(v, A):
         if ordinary is False: ex = [e for e in ex if e != n]
         if ordinary is not False: ex += [a for a in al if a != n and a not in ex and ordinary_word(a) and "ordinary_word" not in (v.get(n) or {})]      # a short form that is an ordinary word ("Beacon" for "Beacon Hill Systems") is matched with its capital letter only too
         al = [a for a in dict.fromkeys([n] + al) if a not in ex]
+        short = [a for a in al + ex if a != n and len(a) < 3]
+        if short: raise Bad(f"{n}: the alias {', '.join(repr(a) for a in short)} is shorter than 3 characters and would match unrelated text in tickets and calls. Give a longer form, or leave it out")
         cw = list(x.get("competes_with") or [])
         bad = [p for p in cw if p not in prods]
         if not cw: raise Bad(f"{n}: which of your products does it compete with? ({', '.join(prods)})")
@@ -777,7 +952,7 @@ def p_comp_details(v, A):
         if x.get("tier") not in TIERS: raise Bad(f"{n}: tier must be primary (comes up in most deals), secondary (some deals) or watch (keep an eye on it)")
         pid = x.get("pillar"); pid = pid if pid in pills else next((k for k, p in pills.items() if p["name"].lower() == str(pid).lower()), None)
         if not pid: raise Bad(f"{n}: the market category must be one of {', '.join(p['name'] for p in pills.values())}")
-        out[n] = {"aliases": al, "competes_with": cw, "tier": x["tier"], "pillar": pid, **({"exact_case_aliases": ex} if ex else {}), **({"ordinary_word": bool(ordinary)} if ordinary is not None else {})}
+        out[n] = {"aliases": al, "competes_with": cw, "tier": x["tier"], "pillar": pid, "proposed_by": pb, **({"exact_case_aliases": ex} if ex else {}), **({"ordinary_word": bool(ordinary)} if ordinary is not None else {})}
     return out
 def ordinary_names(A):
     """Competitor names that look like an ordinary word: shown with the competitor question so the CSM can confirm or say it is only a name."""
@@ -905,6 +1080,47 @@ def p_delivery(v, A):
     if d not in DAYS: raise Bad("say which weekday, for example 'monday 07:30' or 'monday 9am' (add 'me and my manager' if your manager reads it too)")
     if not re.match(r"^([01]\d|2[0-3]):[0-5]\d$", t_): raise Bad("give the time as hours and minutes, for example 07:30 or 9am")
     return {"day": d, "time": t_, "audience": aud}
+SCORE_TESTS = ("replace", "reduce", "conflict", "grow")
+SCORE_LISTS = ("incident_markers", "claim_markers", "move_markers")
+def p_scoring_changes(v, A):
+    """A reviewed change to the brief's scoring words: {"add": {"<test>": [markers]}, "remove": {"<test>": [markers]}, "incident_markers": [...], "claim_markers": [...], "move_markers": [...]}. Points, levels and weights are not changed here."""
+    if isinstance(v, str) and v.strip().lower() in NONE | YES: return {}
+    if not isinstance(v, dict): raise Bad('give the change as {"add": {"grow": ["price rise"]}, "remove": {"reduce": ["pricing"]}, "incident_markers": [...], "claim_markers": [...], "move_markers": [...]}, or none')
+    extra = [k for k in v if k not in ("add", "remove") + SCORE_LISTS]
+    if extra: raise Bad(f"unknown key {', '.join(extra)}; allowed: add, remove, {', '.join(SCORE_LISTS)}")
+    base = (baseline_market().get("scoring") or {}); out = {}
+    for side in ("add", "remove"):
+        for t, ms in (v.get(side) or {}).items():
+            if t not in SCORE_TESTS: raise Bad(f"'{t}' is not a scoring test; use {', '.join(SCORE_TESTS)}")
+            ms = [str(m).strip().lower() for m in as_list(ms) if str(m).strip()]
+            short = [m for m in ms if len(m) < 3]
+            if short: raise Bad(f"marker {', '.join(map(repr, short))} is shorter than 3 characters and would match unrelated text")
+            gen = [m for m in ms if m in PRODUCT_GENERIC_WORDS]
+            if side == "add" and gen: raise Bad(f"marker {', '.join(map(repr, gen))} is too generic: it fits nearly every item")
+            have = ((base.get("tests") or {}).get(t) or {}).get("markers") or []
+            if side == "remove":
+                miss = [m for m in ms if m not in have]
+                if miss: raise Bad(f"cannot remove {', '.join(map(repr, miss))} from {t}: it is not one of its markers ({', '.join(have)})")
+            if ms: out.setdefault(side, {})[t] = list(dict.fromkeys(ms))
+    for k in SCORE_LISTS:
+        ms = [str(m).strip().lower() for m in as_list(v.get(k)) if str(m).strip()]
+        if any(len(m) < 3 for m in ms): raise Bad(f"{k}: a marker shorter than 3 characters would match unrelated text")
+        if ms: out[k] = list(dict.fromkeys(ms))
+    return out
+def apply_scoring_changes(scoring, ch):
+    """The baseline scoring with the reviewed changes on top (a copy)."""
+    sc = copy.deepcopy(scoring or {})
+    for t, ms in ((ch or {}).get("add") or {}).items():
+        cur = sc.setdefault("tests", {}).setdefault(t, {}).setdefault("markers", []); cur += [m for m in ms if m not in cur]
+    for t, ms in ((ch or {}).get("remove") or {}).items():
+        cur = (sc.get("tests") or {}).get(t, {}).get("markers")
+        if cur is not None: sc["tests"][t]["markers"] = [m for m in cur if m not in ms]
+    for k in SCORE_LISTS:
+        if (ch or {}).get(k): cur = sc.setdefault(k, []); cur += [m for m in ch[k] if m not in cur]
+    return sc
+def scoring_changes_text(ch):
+    parts = [f"add {', '.join(ms)} to {t}" for t, ms in (ch.get("add") or {}).items()] + [f"remove {', '.join(ms)} from {t}" for t, ms in (ch.get("remove") or {}).items()] + [f"add {', '.join(ch[k])} to {k.replace('_', ' ')}" for k in SCORE_LISTS if ch.get(k)]
+    return "; ".join(parts)
 def p_tone(v, A): return text(v, "The tone", 300)
 def p_spend(v, A):
     if isinstance(v, str) and v.strip().lower() in YES: return d_spend(A)
@@ -912,10 +1128,20 @@ def p_spend(v, A):
     except (ValueError, IndexError): raise Bad("give a number of US dollars a month, for example 5 (0 means the model never runs)")
     if n < 0 or n > 1000: raise Bad("between 0 and 1000 US dollars a month")
     return n
+def p_cap(v, A):
+    if isinstance(v, str) and (v.strip().lower() in NONE or v.strip().lower() in ("0", "no cap", "no limit")): return 0
+    try: n = float(str(v).strip().lstrip("$").split()[0])
+    except (ValueError, IndexError): raise Bad("give the most one scan may cost, in US dollars, for example 10, or say none")
+    if n < 0 or n > 100000: raise Bad("between 1 and 100000 US dollars, or none")
+    return n
+VAGUE_APPROVAL = {"the", "a", "an", "default", "defaults", "as", "usual", "ok", "okay", "sure", "please", "thanks", "thank", "you", "we", "have", "it", "is", "approved", "approval", "yes", "that", "one", "go", "ahead", "fine", "whatever", "decide", "i", "think", "so", "do", "does", "and", "to", "of", "my", "your", "our", "this", "they", "been", "has", "company", "data", "stored", "stores", "store", "kept", "keep"}
 def p_approval(v, A):
     s = str(v or "").strip().lower()
     if dont_know(s) or re.search(r"\b(unsure|do not know|don'?t know|not sure|no idea)\b", s): return "unknown"
-    if re.match(r"^(yes|y|approved|yes,? .*|we have|it is approved)\b", s) and not re.search(r"\b(not|no|n't|unsure|don'?t know)\b", s): return "yes"
+    if re.match(r"^(yes|y|approved|yes,? .*|we have|it is approved)\b", s) and not re.search(r"\b(not|no|n't|unsure|don'?t know)\b", s):
+        where = [w for w in re.findall(r"[a-z0-9']+", approval_storage(v).lower()) if w not in VAGUE_APPROVAL and len(w) >= 2]
+        if not where: raise Bad("that yes does not say where the data may be stored. This answer unlocks reading real customer data, so I need an explicit approval that names the place, for example 'yes, approved, stored in our EU tenant'. Ask again: has your company approved it, and where may it be stored? (Say no or I don't know if you are not sure)")
+        return "yes"
     if re.match(r"^(no|n|not yet|not approved|nope|no,? .*)\b", s) or "not approved" in s or "not yet" in s: return "no"
     raise Bad("answer yes (your company has approved it), no, or I don't know")
 def approval_storage(raw):
@@ -1004,8 +1230,8 @@ def d_phrases(A):
     suites = A.get("bundling_suites") or []
     return ["built into the platform", "built in now", "comes with our suite", "native feature"] + [f"comes with {x}" for x in suites]
 def d_comp_details(A):
-    core = (A.get("core_product") or {}).get("name"); pills = A.get("pillars") or []
-    return {c["name"]: {"aliases": [c["name"]], "competes_with": [core] if core else [], "tier": "secondary", "pillar": pills[0]["id"] if pills else None} for c in A.get("competitors") or []}
+    core = (A.get("core_product") or {}).get("name"); pills = A.get("pillars") or []; prev = A.get("competitor_details") or A.get("_prev_competitor_details") or {}
+    return {c["name"]: {**{"aliases": [c["name"]], "competes_with": [core] if core else [], "tier": "secondary", "pillar": pills[0]["id"] if pills else None}, **(prev.get(c["name"]) or {})} for c in A.get("competitors") or []}
 def d_cards(A): return (baseline_market().get("brief") or {}).get("max_cards", 8)
 def d_spend(A): return (baseline_market().get("brief") or {}).get("monthly_spend_cap_usd", 5.0)
 def wordless(A):
@@ -1076,7 +1302,7 @@ QUESTIONS = [
       p_channel, default=lambda A: "direct", shape='"direct" or "partners"'),
     Q("segment", "a", "How do you tell your white-glove (high-touch) accounts from the rest: a column in your CRM, a list, or simply your top N by revenue?",
       "White-glove accounts are reviewed every day and get bespoke drafts; the rest follow thresholds.", p_segment, default=d_segment,
-      shape='"top 10", "column Tier = Strategic, Enterprise" or "list: <account>, <account>"'),
+      shape='"top 10", "ARR >= 50000", "column Tier = Strategic, Enterprise" or "list: <account>, <account>"'),
     Q("speaker_marker", "a", "If you have call transcripts: how are your own colleagues marked? For example 'Sam Lee (Acme):' means the tag is (Acme). Say none if you have no transcripts.", "So what your colleagues say is never read as the customer speaking.",
       p_marker, default=lambda A: "", optional=True),
     Q("core_features", "b", "Which few features show a customer really uses the main product (two to eight)?", "Adoption checks whether customers use them.", p_features,
@@ -1117,6 +1343,10 @@ QUESTIONS = [
     Q("brief_tone", "c", "Any notes on tone for the brief? Keep the default or say yours.", "Model-written lines follow it; the rules against promises stay whatever you say.", p_tone, default=d_tone),
     Q("brief_spend", "c", "What is the most the brief may spend on the model each month, in US dollars? 0 means it never calls a model and uses plain template text.",
       "A hard cap; the brief falls back to template text when it is reached.", p_spend, default=d_spend, shape="a number"),
+    Q("brief_regulated", "c", "Do you sell into a regulated market such as healthcare, life sciences, finance or government? yes or no.",
+      "With yes the brief never puts a competitor's headline into a talk track or a customer question (a vendor's own compliance claims are not repeated to customers).", p_allowance, default=lambda A: False, shape="yes or no"),
+    Q("scoring_changes", "c", "Reopen-only: change the words that score a competitor item (add or remove a marker per test: replace, reduce, conflict, grow; or add incident, claim or move markers).",
+      "The shipped scoring words are kept unless you ask; apply accepts exactly the change you reviewed and stops on any other scoring difference.", p_scoring_changes, default=lambda A: {}, optional=True, shape='{"add": {"grow": ["price rise"]}, "remove": {...}, "incident_markers": [...], "claim_markers": [...], "move_markers": [...]} or none'),
     Q("brief_layout", "c", "How big should the brief be: the most vendor cards in a week (1 to 20), and any section to leave out? Sections: " + ", ".join(SECTIONS) + ". Say yes to keep 8 cards and every section.",
       "A smaller brief is read faster; a section left out is not built.", p_layout, default=lambda A: {"cards": d_cards(A), "sections": {x: True for x in SECTIONS}}, shape='"5 cards, without: wins, battlecards" or yes'),
     Q("ai_approval", "d", "Before I read any real customer data: has your company approved processing it with an AI model, and where may it be stored? Answer yes, no, or I don't know.",
@@ -1127,6 +1357,8 @@ QUESTIONS = [
     Q("edit_capture", "e", "Optional: should the system notice how you change its drafts, so the weekly review can learn from it? It compares your edited draft file with the original and keeps only the difference, on this machine; it sends nothing. If your company does not allow reading drafts or mail, say no. yes or no (the default is no).",
       "Off unless you say yes. With yes it reads only the draft files in drafts/ (no mail account); reading drafts back from Gmail is a separate switch you make yourself later (python3 scripts/edit_capture.py status). It never records a decision for you.",
       p_allowance, default=lambda A: False, optional=True, shape="yes or no"),
+    Q("spend_cap", "e", "What is the most you want one scan to cost, in US dollars? Say none for no limit. A scan shows an estimate and asks before it runs; a scheduled run without a limit will not start. (This interview itself costs roughly 1.50 to 2.20 US dollars, estimated, on a pay-as-you-go account.) The limit is checked against estimated dollars from recorded tokens (assumed prices).",
+      "A limit you can change any time with /profile. It is stored on this machine only (config/run_profile.local.json).", p_cap, default=lambda A: 0, optional=True, shape="a number of US dollars, or none"),
     Q("brand", "e", "Do you have a brand guide (a file) or a Canva brand template id (starts with BTM) for decks? Or default.", "Decks use it; the default look is neutral.", p_brand, default=lambda A: {"default": True}),
     Q("confirm", "f", "Here is what I understood (the summary). Everything outward stays parked: no email is sent, nothing is posted, nothing is written to your systems; you switch each action on yourself, one at a time, in config/permissions.json, and no agent can. Shall I write it?", "Nothing is written before you say yes.", p_confirm, show="summary"),
 ]
@@ -1145,30 +1377,63 @@ def owners(A):
     if A.get("own_site"): out[A.get("company") or "own"] = ("own", A["own_site"])
     return out
 
+FAILED_NOTE = re.compile(r"could not (reach|check)")
+def failed_notes(notes): return any(FAILED_NOTE.search(n) for n in notes or [])
+def home_reachable(site_):
+    """True when the site's home page answers at all (any HTTP answer counts); used only to say why no feed was found."""
+    import urllib.request, urllib.error
+    try: urllib.request.urlopen(urllib.request.Request(site_, headers={"User-Agent": "setup-feed-check"}), timeout=8).close(); return True
+    except urllib.error.HTTPError: return True
+    except Exception: return False
 def discover_one(name, site_):
+    """(candidates, notes). A failure is never final: feed_candidates tries the site again the next time the feeds are shown."""
     fx = os.environ.get("SETUP_DISCOVER_FIXTURE")   # tests: a JSON file {site: [candidates]} instead of the network
     if fx:
         data = rj(fx, {}) or {}
-        return (data.get(site_) or [], [] if site_ in data else [f"could not reach {site_}; not added"])
-    try:
-        r = subprocess.run([sys.executable, str(ROOT / "apps/sentinel/discover_sources.py"), "--vendor", name, "--site", site_, "--json"],
-                           cwd=ROOT, capture_output=True, text=True, timeout=120)
-        d = json.loads(r.stdout or "{}")
-        return d.get("candidates") or [], d.get("notes") or []
-    except (subprocess.TimeoutExpired, ValueError, OSError) as e:
-        return [], [f"could not check {site_} ({type(e).__name__}); not added"]
+        if site_ not in data: return [], [f"could not reach {site_}; will try again the next time the feeds are shown"]
+        cands = data.get(site_) or []
+        return cands, [] if cands else [f"{site_} answers but no news feed was found on it (checked the home page and the usual feed and release-note paths); a press or newsroom page without a feed cannot be watched. Give its feed address if it has one"]
+    cands, notes = [], []
+    for attempt in range(2):      # one retry: a briefly unreachable site is not a dead one
+        try:
+            r = subprocess.run([sys.executable, str(ROOT / "apps/sentinel/discover_sources.py"), "--vendor", name, "--site", site_, "--json"],
+                               cwd=ROOT, capture_output=True, text=True, timeout=120)
+            d = json.loads(r.stdout or "{}"); cands, notes = d.get("candidates") or [], d.get("notes") or []
+        except (subprocess.TimeoutExpired, ValueError, OSError) as e:
+            cands, notes = [], [f"could not check {site_} ({type(e).__name__}); will try again the next time the feeds are shown"]
+        if cands or not failed_notes(notes): break
+    if not cands and not failed_notes(notes):
+        if home_reachable(site_): notes = notes + [f"{site_} answers but no news feed was found on it (checked the home page and the usual feed and release-note paths); a press or newsroom page without a feed cannot be watched. Give its feed address if it has one"]
+        else: notes = notes + [f"could not reach {site_}; will try again the next time the feeds are shown"]
+    return cands, notes
 
+QUIET_DAYS = 90
+def feed_age_days(newest, today_=None):
+    """Whole days from a feed's newest item (YYYY-MM-DD) to today (CSM_TODAY when set, else the real date); None when it has no usable date."""
+    from datetime import date as _date
+    try: d0 = _date.fromisoformat(str(newest)[:10])
+    except ValueError: return None
+    t = today_ or (_date.fromisoformat(os.environ["CSM_TODAY"]) if os.environ.get("CSM_TODAY") else _date.today())
+    return (t - d0).days
+def feed_view(c):
+    """One discovered feed as shown at the feeds question: newest-item age, and 'quiet, probably inactive' when older than 90 days."""
+    out = {k: c.get(k) for k in ("kind", "url", "dated", "newest", "sample")}
+    age = feed_age_days(c.get("newest"))
+    out["newest_age_days"] = age
+    out["status"] = "newest item date not available" if age is None else (f"quiet, probably inactive (newest item {age} days old)" if age > QUIET_DAYS else f"live (newest item {age} days old)")
+    return out
 def feed_state(A, c):
     """Why a competitor has no feed, in plain words: no website, could not check (offline or blocked), or nothing found on a site that did answer."""
     if not c.get("website"): return "no website given"
     notes = ((rj(DISC, {}) or {}).get(c["website"]) or {}).get("notes") or []
-    if any(re.search(r"could not (reach|check)", n) for n in notes): return "could not check (offline or the site did not answer)"
+    if failed_notes(notes): return "could not check (offline or the site did not answer)"
+    if any("answers but no news feed" in n for n in notes): return "its site answers but has no news feed I could find"
     if (rj(DISC, {}) or {}).get(c["website"]) is None: return "not checked yet"
     return "no feed found on its site"
 def feed_candidates(A, discover=True):
     """{owner: [candidates]} from the cache; with discover, check sites not yet checked (in parallel)."""
     cache = rj(DISC, {}) or {}; own = owners(A)
-    todo = [(n, s) for n, (_, s) in own.items() if s not in cache]
+    todo = [(n, s) for n, (_, s) in own.items() if s not in cache or failed_notes((cache[s] or {}).get("notes"))]      # a cached failure is retried, never final
     if discover and todo:
         with ThreadPoolExecutor(max_workers=8) as ex:
             for (n, s), (c, notes) in zip(todo, ex.map(lambda t: discover_one(*t), todo)): cache[s] = {"candidates": c, "notes": notes, "checked_at": now()}
@@ -1177,8 +1442,18 @@ def feed_candidates(A, discover=True):
 
 # ---------------------------------------------------------------- storage
 def load():
-    d = rj(ANS)
-    return d if isinstance(d, dict) and "answers" in d else {"version": 1, "started": None, "answers": {}}
+    if ANS.exists():
+        try: d = json.loads(ANS.read_text(encoding="utf-8"))
+        except (OSError, ValueError): d = None
+        if not (isinstance(d, dict) and isinstance(d.get("answers"), dict)):
+            rel = ANS.relative_to(ROOT) if ANS.is_relative_to(ROOT) else ANS
+            bak = ANS.with_name(ANS.name + ".bak")
+            sys.exit(f"STOP: {rel} exists but cannot be read (it is damaged or half written). Nothing was changed and the interview was NOT started over. "
+                     + (f"Your last good copy is {rel}.bak. To restore it: cp {rel}.bak {rel}  (then run status to check it). " if bak.is_file() else
+                        "There is no .bak copy. To start the interview again on purpose, move the damaged file aside: mv " + f"{rel} {rel}.damaged. ")
+                     + "Run status afterwards.")
+        return d
+    return {"version": 1, "started": None, "answers": {}}
 def values(d=None):
     d = d or load(); out = {k: v["value"] for k, v in d["answers"].items()}
     for k, v in d["answers"].items():
@@ -1187,7 +1462,7 @@ def values(d=None):
     return out
 # Questions with a safe shipped default that are not asked: they are used as they are, listed in the summary, and any can be answered later with reopen.
 # (Testers measured 35 to 45 minutes for 40 questions; these three were the ones nobody had an opinion on.)
-DEFAULTED = ("brief_tone", "brief_spend", "brief_layout", "platform_phrases")
+DEFAULTED = ("brief_tone", "brief_layout", "platform_phrases", "scoring_changes")      # brief_spend is asked: a monthly cost nobody chose must not be a silent default
 ASKED = [q for q in QUESTIONS if q["id"] not in DEFAULTED]
 def pending(d=None):
     d = d or load(); return [q for q in ASKED if q["id"] not in d["answers"]]
@@ -1270,7 +1545,7 @@ def show(q, A):
         return {"thresholds": rows}
     if q["show"] == "feeds":
         cands = feed_candidates(A, discover=True); cache = rj(DISC, {}) or {}
-        return {"feeds": {n: {"role": r, "website": s, "found": [{k: c.get(k) for k in ("kind", "url", "dated", "newest", "sample")} for c in cands.get(n) or []],
+        return {"feeds": {n: {"role": r, "website": s, "found": [feed_view(c) for c in cands.get(n) or []],
                               "notes": (cache.get(s) or {}).get("notes") or []} for n, (r, s) in owners(A).items()},
                 "no_website": [c["name"] for c in A.get("competitors") or [] if not c.get("website")]}
     if q["show"] == "summary": return {"summary_markdown": summary_md(A)}
@@ -1304,7 +1579,7 @@ def time_budget():
 
 # ---------------------------------------------------------------- commands
 def cmd_greet():
-    st = rj(STATUS, {}) or {}
+    st = load_status()
     if cfg().get("profile") == "quick_start": print("NO GREETING: quick start on the CSM's own customer list; wording, thresholds and competitors are still the demo's until /setup"); return
     if not is_demo(): print("NO GREETING: this copy is set up for " + str(cfg().get("company"))); return
     d = load()
@@ -1319,20 +1594,22 @@ def cmd_greet():
     print("GREET")
     print(f"This copy still runs the {c} demo: an invented company with fictional customers.")
     print("/setup sets it up for your company: about 30 minutes of questions if you accept the defaults, up to 45 if you think each one through (one at a time; stop and resume any time). Have ready if you can: one customer list (account name, renewal date, revenue); usage, tickets and contacts are optional and follow one at a time, 10 to 20 minutes each.")
-    print("Or see your own board first, in minutes, from one customer list (/start <file.csv>; it uses the demo's wording until you run /setup), or explore the demo. Which would you like?")
+    print("Or see your own board first, in minutes, from one customer list (/start <file.csv>; it uses the demo's wording until you run /setup), or explore the demo for free with /today (the morning view) and /why <account> (why an account has its status); a scan costs money, so it shows an estimate and asks first. Which would you like?")
 
 def cmd_choose(args):
     if not args or args[0] not in ("setup", "demo", "quick"): sys.exit("usage: setup_interview.py choose setup|demo|quick")
-    st = rj(STATUS, {}) or {}; st.update({"choice": args[0], "at": now()}); wj(STATUS, st)
+    st = load_status(); st.update({"choice": args[0], "at": now()}); wj(STATUS, st)
     print(f"recorded: {args[0]}" + (" (the offer is not repeated; /setup starts the interview whenever you like)" if args[0] in ("demo", "quick") else ""))
 
 def cmd_status():
-    d = load(); A = values(d); st = rj(STATUS, {}) or {}
+    half = unfinished_apply()
+    if half: print(half.replace("STOP: ", "WARNING: ", 1))
+    d = load(); A = values(d); st = load_status()
     co = values(d).get("company")
     print((f"Profile: {cfg().get('profile')} ({cfg().get('company')}); set-up applied on {st['applied_at']}" if st.get("applied_at") else
            f"Set-up in progress for {co or 'your company'} (this copy still runs the demo until you apply)" if d["answers"] else f"Profile: {cfg().get('profile')} ({cfg().get('company')}); set-up not started"))
     for sid, name, mins in STAGES:
-        qs = [q for q in QUESTIONS if q["stage"] == sid]; done = [q for q in qs if q["id"] in d["answers"]]
+        qs = [q for q in ASKED if q["stage"] == sid]; done = [q for q in qs if q["id"] in d["answers"]]      # only the questions that are asked (si.DEFAULTED are not)
         print(f"  {'[x]' if len(done) == len(qs) else '[ ]'} {sid}. {name}: {len(done)} of {len(qs)} answered (about {mins} min)")
     p = pending(d)
     print(f"Next: {p[0]['id']} - {p[0]['ask']}" if p else ("Next: python3 scripts/setup_interview.py apply" if (not st.get("applied_at") or st.get("dirty")) else "Done. Next: /start"))
@@ -1343,11 +1620,11 @@ def cmd_status():
 def cmd_next():
     d = load(); p = pending(d)
     if not p:
-        st_ = rj(STATUS, {}) or {}
+        st_ = load_status()
         print(json.dumps({"done": True, "next": "apply" if (not st_.get("applied_at") or st_.get("dirty")) else "/start", "minutes_left": 0}, indent=1)); return
     print(json.dumps(question_json(p[0], d), indent=1, ensure_ascii=False))
 
-YES_MEANS_YES = ("confirm", "volume_allowance", "ai_approval", "edit_capture")      # a yes/no question: "yes" is the answer, not "take the default"
+YES_MEANS_YES = ("confirm", "volume_allowance", "ai_approval", "edit_capture", "brief_regulated")      # a yes/no question: "yes" is the answer, not "take the default"
 # questions that are not asked when an earlier answer makes them pointless: {answered id: [(skipped id, skipped when..., value stored instead)]}
 NOT_ASKED = "not asked: does not apply to your answers"
 AUTO = {"customer_languages": [("draft_view", lambda A: not A.get("customer_languages"), "with_english_check")],
@@ -1377,6 +1654,28 @@ def not_known(q, A, qid):
     if q["optional"]: return ([] if q["default"] is None else (q["default"](A) if q["default"] else [])), f"skipped {qid}."
     sys.exit(f"REJECTED: '{qid}' is one only you can answer: {q['ask'](A) if callable(q['ask']) else q['ask']} Nothing was stored.")
 
+def carry_competitor_details(d, A, new_list, note=None):
+    """The competitor list changed: keep the details (aliases, tier, category, competes_with, proposed_by) of competitors that remain, move them with a rename,
+    and ask competitor_details again only when a new name needs details."""
+    old_names = [c["name"] for c in (A.get("competitors") or A.get("_prev_competitors") or [])]; new_names = [c["name"] for c in new_list]
+    ans = d["answers"].get("competitor_details"); old_det = (ans or {}).get("value") or (d.get("previous") or {}).get("competitor_details") or {}
+    if not old_det or old_names == new_names and ans: return
+    kept = {}
+    for n, x in old_det.items():
+        n2 = RENAMES.get(n, n)
+        if n2 not in new_names: continue
+        x = dict(x)
+        if n2 != n: x["aliases"] = [n2 if a == n else a for a in x.get("aliases") or []]
+        kept[n2] = x
+    dropped = [n for n in old_det if RENAMES.get(n, n) not in new_names]
+    if note is not None:
+        if dropped: note.append(f"dropped the details of {', '.join(dropped)}; the details of {', '.join(kept) or 'no one else'} are kept")
+        if RENAMES: note.append("renamed " + ", ".join(f"{a} to {b}" for a, b in RENAMES.items()) + " with its details; if customers still say the old name, add it as an alias in competitor_details")
+    if all(n in kept for n in new_names): d["answers"]["competitor_details"] = {**(ans or {"raw": "kept from the earlier list", "at": now(), "flags": []}), "value": kept}
+    else:
+        d["answers"].pop("competitor_details", None); d.setdefault("previous", {})["competitor_details"] = kept
+        if note is not None: note.append("new competitor(s) " + ", ".join(n for n in new_names if n not in kept) + " need details (competitor_details, asked next); the details of the others are kept and a yes keeps them")
+
 def cmd_answer(args):
     if len(args) < 2: sys.exit("usage: setup_interview.py answer <id> <json-or-text>")
     qid, raw = args[0], " ".join(args[1:])
@@ -1386,14 +1685,14 @@ def cmd_answer(args):
     d = load(); A = values(d)
     try: v = json.loads(raw)
     except ValueError: v = raw
-    if isinstance(v, (int, float)) and not isinstance(v, bool) and qid not in ("brief_cards", "brief_spend"): v = raw
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and qid not in ("brief_cards", "brief_spend", "spend_cap"): v = raw
     note = []; NOTES.clear(); DERIVED.clear()
     if dont_know(v) and qid not in YES_MEANS_YES:
         val, msg = not_known(q, A, qid); note.append(msg)
         flags, v = [], None
         if qid == "segment" and isinstance(val, dict) and val.get("rule") == "top_n": note.append(f"that is the top {val['n']} by revenue: it needs a revenue column in your customer list. If you have none, give a list of accounts or a column rule instead")
     else:
-        if isinstance(v, str) and v.strip().lower() in YES and q["default"] is not None and qid not in YES_MEANS_YES:
+        if isinstance(v, str) and v.strip().lower() in YES and q["default"] is not None and qid not in YES_MEANS_YES + ("competitor_details",):
             dv = q["default"](A)
             if dv is None or (dv == "" and not q["optional"]): sys.exit(f"REJECTED: there is no default for '{qid}'; please answer it")
             v = "skip" if dv == "" else dv
@@ -1426,7 +1725,7 @@ def cmd_answer(args):
         if qid == "brief_tone" and val != d_tone(A): note.append("stored as you wrote it, in any language. It steers only the model-written lines of the weekly brief (none when the monthly spend cap is 0); fixed texts and drafts are not changed by it, and the rules against promising a price, discount, term or date stay whatever it says")
         if qid == "segment" and val.get("rule") == "top_n": note.append(f"top {val['n']} by revenue needs a revenue column in your customer list. If you have none, answer again with a list of the accounts ('list: <account>, <account>') or a column rule ('column Tier = Strategic'); without a revenue column no account is ranked by size")
         if qid == "core_product" and not (val.get("words") or []):
-            sug = derive_keywords(val["name"] + " " + val["what"])[:3]; DERIVED.clear()
+            sug = [w for w in derive_keywords(val["name"] + " " + val["what"]) if w not in PRODUCT_GENERIC_WORDS][:3]; DERIVED.clear()
             note.append("no words customers use for it were given; the weekly brief matches news to your product by them. Ask the CSM: what do your customers call it? " + (f"From your line I would suggest: {', '.join(sug)}. Show them and store the confirmed ones with answer core_product {{\"name\": ..., \"what\": ..., \"words\": [...]}}" if sug else "Store them with answer core_product {\"name\": ..., \"what\": ..., \"words\": [...]}"))
         if qid == "addons" and any(not (x.get("words") or []) for x in val):
             note.append("no words customers use were given for " + ", ".join(x["name"] for x in val if not (x.get("words") or [])) + "; the weekly brief matches news to a product by them, so until they are added it cannot match news to it. Ask the CSM what customers call each, show your suggestions, and store them with answer addons [{\"name\", \"what\", \"words\": [...]}]")
@@ -1434,6 +1733,7 @@ def cmd_answer(args):
             note.append(f"I worked out the noun '{val['live_noun']}' for '{val['live_word']}' (used in lines such as '<noun> fell'). Ask the CSM if that is the word they use; if not, answer again as \"{val['live_word']}/<noun>\"")
         if qid == "company":
             if val != str(v).strip(): note.append(f"stored the name as '{val}': emoji and symbols are left out of customer copy, sign-offs and the brief. Tell me if the name should be different")
+    if qid == "competitors": carry_competitor_details(d, A, val, note)
     if not d["started"]: d["started"] = now()
     d["answers"][qid] = {"value": val, "raw": raw if len(raw) <= 20000 else raw[:20000], "at": now(), "flags": flags, **({"removed": removed} if flags and removed else {})}
     if qid == "ai_approval" and not dont_know(v) and (isinstance(v, str) or True):
@@ -1444,7 +1744,9 @@ def cmd_answer(args):
     if qid != "confirm": d["answers"].pop("confirm", None)
     apply_auto(d, qid)
     wj(ANS, d)
-    st_ = rj(STATUS, {}) or {}
+    back = (rj(ANS, {}) or {}).get("answers", {})
+    if qid not in back: sys.exit(f"STOP: the answer to '{qid}' was not found after saving (another process wrote the answers file at the same time). Nothing is lost that was stored before; answer '{qid}' again.")
+    st_ = load_status()
     if st_.get("applied_at") and qid != "confirm" and not st_.get("dirty"): st_["dirty"] = True; wj(STATUS, st_)      # an answer after apply: write the config again
     print(f"stored {qid}: {json.dumps(val, ensure_ascii=False)[:400]}")
     for n_ in note: print(f"NOTE: {n_}")
@@ -1464,10 +1766,12 @@ def cmd_reopen(args):
     for i in ids:
         old = d["answers"].pop(i, None)
         if old is not None: d.setdefault("previous", {})[i] = old["value"]
+        if i == "competitors" and "competitor_details" in d["answers"]:      # keep every competitor's details while the list is reopened (carry_competitor_details moves them onto the new list)
+            d.setdefault("previous", {})["competitor_details"] = d["answers"]["competitor_details"]["value"]
         if i in ("competitors", "platforms", "publications", "own_site", "company") and "feeds" in d["answers"]: d["answers"].pop("feeds", None); reopened_feeds = True
     for i in ids: apply_auto(d, i)
     d["answers"].pop("confirm", None); wj(ANS, d)
-    st = rj(STATUS, {}) or {}
+    st = load_status()
     if st.get("applied_at"): st["dirty"] = True; wj(STATUS, st)
     extra = ["feeds"] if "feeds" not in ids and "feeds" not in d["answers"] and any(i in ("competitors", "platforms", "publications", "own_site", "company") for i in ids) else []
     why = " (feeds are asked again too, because the news feeds depend on those websites)" if extra else ""
@@ -1475,9 +1779,12 @@ def cmd_reopen(args):
 
 def cmd_reset(args):
     if "--yes" not in args: sys.exit("This forgets every answer (config already written stays as it is). Run again with --yes to do it.")
+    if ANS.is_file() and rj(ANS) is not None: shutil.copyfile(ANS, ANS.with_name(ANS.name + ".bak"))
     for p in (ANS, DISC): p.unlink(missing_ok=True)
+    st = load_status()
+    if st.pop("applied_at", None): st.pop("dirty", None); wj(STATUS, st)      # "set-up applied" no longer holds once the answers are gone
     if is_demo() and DEMO.is_dir() and not (rj(DEMO / "MANIFEST.json", {}) or {}).get("tracked"): shutil.rmtree(DEMO)
-    print("answers forgotten; /setup starts again from the first question")
+    print("answers forgotten (the last copy is kept as answers.json.bak); /setup starts again from the first question. The config already written stays until you apply again; for one small fix use reopen <question> instead")
 
 # ---------------------------------------------------------------- building the two config files
 def in_progress(root=ROOT):
@@ -1509,11 +1816,12 @@ def preview_config(base):
     if ex.get("telemetry_cadence"): c["adoption"]["telemetry_cadence"] = ex["telemetry_cadence"]
     if "expiring" in A: c["adoption"]["expiring_dependencies"] = expiring_answers(A)
     if A.get("segment"):
-        seg = A["segment"]; s2 = {k: v for k, v in (c.get("segment") or {}).items() if k not in ("rule", "column", "white_glove_values", "white_glove_accounts")}
+        seg = A["segment"]; s2 = {k: v for k, v in (c.get("segment") or {}).items() if k not in ("rule", "column", "white_glove_values", "white_glove_accounts", "white_glove_min_arr")}
         s2["rule"] = seg["rule"]
         if seg["rule"] == "column": s2.update({"column": seg["column"], "white_glove_values": list(seg["white_glove_values"])})
         if seg["rule"] == "list": s2["white_glove_accounts"] = list(seg["accounts"])
         if seg["rule"] == "top_n": s2["white_glove_top_n_by_arr_when_unknown"] = seg["n"]
+        if seg["rule"] == "arr_min": s2["white_glove_min_arr"] = seg["min"]
         c["segment"] = s2
     c["_preview"] = "set-up in progress: the words given so far, not yet applied"
     return c
@@ -1596,8 +1904,10 @@ def build_market(A):
     b.update({"audience": (A.get("brief_delivery") or {}).get("audience") or A.get("brief_audience") or "csm", "sections": (A.get("brief_layout") or {}).get("sections") or A.get("brief_sections") or {s: True for s in SECTIONS}, "max_cards": (A.get("brief_layout") or {}).get("cards", A.get("brief_cards", d_cards(A))),
               "delivery": {**{k: v for k, v in (A.get("brief_delivery") or {"day": "monday", "time": "07:30"}).items() if k in ("day", "time")}, "timezone": A["timezone"]}, "tone": A.get("brief_tone") or d_tone(A),
               "monthly_spend_cap_usd": A.get("brief_spend", d_spend(A)), "publish": {"target": "none"}})
+    if A.get("brief_regulated") is True: b["regulated"] = True
+    else: b.pop("regulated", None)
     m["brief"] = b
-    if base.get("scoring"): m["scoring"] = copy.deepcopy(base["scoring"])
+    if base.get("scoring"): m["scoring"] = apply_scoring_changes(base["scoring"], A.get("scoring_changes"))
     return m
 
 def schedule_for(delivery, tz, today=None):
@@ -1662,6 +1972,7 @@ def summary_md(A):
     u = A.get("unit") or FALLBACK_UNIT; live = A.get("live") or d_live(A); det = A.get("competitor_details") or d_comp_details(A)
     seg = A.get("segment") or d_segment(A); con = A.get("connect") or {"status": "later"}; br = A.get("brand") or {"default": True}
     segline = {"top_n": f"your top {seg.get('n')} accounts by revenue", "column": f"column {seg.get('column')} = {', '.join(seg.get('white_glove_values') or [])}",
+               "arr_min": f"every account with revenue at least {seg.get('min')} (in its own currency; an account with no revenue is white glove, the safe default)",
                "list": f"a list of {len(seg.get('accounts') or [])} account(s): {', '.join(seg.get('accounts') or [])} (matched by account id or name; every other account is scale)"}[seg["rule"]]
     L = ["# Here is what I understood", "", "## You and your company",
          f"- {A.get('csm_name', 'not available')} at **{A.get('company', 'not available')}**, time zone {A.get('timezone', 'not available')}" + (f", {A['csm_email']}" if A.get("csm_email") else ""),
@@ -1695,11 +2006,13 @@ def summary_md(A):
     for c in A.get("competitors") or []:
         x = det.get(c["name"]) or {}
         others = [a for a in x.get("aliases", []) if a != c["name"]]
-        L.append(f"- Competitor **{c['name']}** ({x.get('tier')}" + (f"; also heard as {', '.join(others)}" if others else "") + ("; also an ordinary word, so matched with its capital letter only" if (x.get("exact_case_aliases") or []) else "")
+        L.append(f"- Competitor **{c['name']}** ({x.get('tier')}" + (f"; also heard as {', '.join(others)}" if others else "") + (f"; details proposed by {x['proposed_by']}" if x.get("proposed_by") else "") + ("; also an ordinary word, so matched with its capital letter only" if (x.get("exact_case_aliases") or []) else "")
                  + f"; competes with {', '.join(x.get('competes_with') or [])}): "
                  + (f"{len(feeds_[c['name']])} feed(s)" if feeds_.get(c["name"]) else f"{feed_state(A, c)}, so the brief does not watch it until a feed is added"))
     L += [f"- Platforms: {', '.join(p['name'] for p in A.get('platforms') or []) or 'none'}; publications: {', '.join(p['name'] for p in A.get('publications') or []) or 'none'}; your own feed: {'yes' if feeds_.get(A.get('company')) else 'none'}",
           f"- Battlecards: " + (f"from {len(A['positioning'])} of your own public pages" if A.get("positioning") else "none (no positioning pages given; the brief says so)"),
+          f"- Regulated market: {'yes: competitor headlines are kept out of talk tracks and customer questions' if A.get('brief_regulated') is True else 'no'}",
+          *([f"- Scoring changes you asked for: {scoring_changes_text(A['scoring_changes'])}"] if A.get("scoring_changes") else []),
           f"- Brief tone: {A.get('brief_tone') or d_tone(A)}" + ("" if "brief_tone" in A else " (default, not asked; change it with reopen brief_tone)"),
           f"- The most the brief may spend on the model: ${A.get('brief_spend', d_spend(A))} a month" + ("" if "brief_spend" in A else " (default, not asked; change it with reopen brief_spend; 0 means plain template text only)"),
           f"- Brief: for {'you and your manager' if ((A.get('brief_delivery') or {}).get('audience') or A.get('brief_audience')) == 'csm_and_manager' else 'you'}; up to {(A.get('brief_layout') or {}).get('cards', A.get('brief_cards', d_cards(A)))} cards{layout_off(A)}{'' if 'brief_layout' in A else ' (default, not asked; change it with reopen brief_layout)'}; ready {((A.get('brief_delivery') or {}).get('day') or 'monday').title()} {(A.get('brief_delivery') or {}).get('time') or '07:30'} your time; model cap {A.get('brief_spend', d_spend(A))} US dollars a month",
@@ -1894,9 +2207,48 @@ def rename_text(t, pairs):
     for a, b in pairs: t = t.replace(a, b)
     return t
 
+def unfinished_apply(root=ROOT):
+    """The plain message when a previous apply was killed half way (its marker is still there); None when none is."""
+    m = rj(root / "state/setup/apply_in_progress.json")
+    if m is None and not (root / "state/setup/apply_in_progress.json").exists(): return None
+    since = (m or {}).get("started") or "an unknown time"
+    return (f"STOP: a set-up apply started on {since} did not finish (it was stopped part way), so the config files in this copy may be half converted. "
+            "Nothing was changed now. To redo it from the files as they were before that apply, run: python3 scripts/setup_interview.py apply --redo")
+
+def _apply_begin():
+    APPLY_BAK.mkdir(parents=True, exist_ok=True)
+    for rel in APPLY_FILES:
+        src = ROOT / rel; dst = APPLY_BAK / rel.replace("/", "__")
+        if src.is_file() and not dst.exists(): shutil.copyfile(src, dst)      # the first backup wins: a second killed run must not back up a half-converted file
+    wj(APPLYING, {"started": now(), "backup": str(APPLY_BAK.relative_to(ROOT)), "files": list(APPLY_FILES)})
+
+def _apply_restore():
+    """Put the backed-up config files back; returns their names. Only those files: playbooks, the demo archive and the inbox record are not rolled back."""
+    done = []
+    for rel in APPLY_FILES:
+        b = APPLY_BAK / rel.replace("/", "__")
+        if b.is_file(): shutil.copyfile(b, ROOT / rel); done.append(rel)
+    print("  --redo: put back as they were before the unfinished apply: " + (", ".join(done) or "no file (no backup found)") +
+          ". Playbooks, demo/ and the inbox record are not rolled back; apply carries on over them.")
+    return done
+
+def _apply_end():
+    APPLYING.unlink(missing_ok=True); shutil.rmtree(APPLY_BAK, ignore_errors=True)
+
 def cmd_apply(args):
     check = "--check" in args
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was written.")
+    bad = [a for a in args if a not in ("--check", "--redo")]
+    if bad: sys.exit(f"unknown option {bad[0]}; nothing was run. Usage: setup_interview.py apply [--check] [--redo]")
+    half = unfinished_apply()
+    if half and not check and "--redo" not in args: sys.exit(half)
+    restored = _apply_restore() if (half and "--redo" in args and not check) else []
+    try: return _apply_rest(check)
+    except SystemExit as e:      # a STOP after the restore must not claim that nothing changed
+        if restored and isinstance(e.code, str): e.code = re.sub(r"(?i)nothing (was )?written", "no new file was written (the files restored above stay restored)", e.code)
+        raise
+
+def _apply_rest(check):
     d = load(); A = values(d)
     left = [q["id"] for q in pending(d) if q["id"] != "confirm" or not check]
     if left: sys.exit(f"STOP: nothing written. Still to answer: {', '.join(left)} (python3 scripts/setup_interview.py next)")
@@ -1914,7 +2266,8 @@ def cmd_apply(args):
     rc, out = market_problems(m)
     if rc: sys.exit("STOP: nothing written. The market file would not pass the brief's own check:\n" + out)
     bm = baseline_market()
-    if json.dumps(m.get("scoring"), sort_keys=True) != json.dumps(bm.get("scoring"), sort_keys=True): sys.exit("STOP: nothing written. The brief's scoring would change.")
+    want = apply_scoring_changes(bm.get("scoring"), A.get("scoring_changes"))      # only the difference the CSM reviewed (scoring_changes) is accepted
+    if json.dumps(m.get("scoring"), sort_keys=True) != json.dumps(want, sort_keys=True): sys.exit("STOP: nothing written. The brief's scoring would change in a way you did not ask for" + (f" (you asked for: {scoring_changes_text(A['scoring_changes'])})" if A.get("scoring_changes") else "") + ".")
     comp_c = {c["name"] for c in new["competitors"]}
     comp_m = {v["name"] for v in m["vendors"] if v.get("role", "competitor") == "competitor"} | {v["name"] for v in m.get("_without_feeds") or [] if v.get("role") == "competitor"}
     if comp_c != comp_m: sys.exit(f"STOP: nothing written. The two competitor lists would differ: {sorted(comp_c ^ comp_m)}")
@@ -1925,9 +2278,12 @@ def cmd_apply(args):
           f"{len(m['publications'])} publication(s), {len(m['positioning_sources'])} positioning page(s); market check passed")
     if wordless(A): print(f"  STILL TO ADD: the words customers use for {', '.join(wordless(A))}. The weekly brief matches news to a product by them: until they are added it cannot match news to it (reopen core_product / addons, then apply again)")
     if check: print("\nNothing was written (--check)."); return
-    # write
+    # write (a marker and a backup of the files first: a killed apply is then detected and can be redone from clean)
+    _apply_begin()
     (ROOT / "config/company.json").write_text(json.dumps(new, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (ROOT / "config/market.json").write_text(json.dumps(m, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if A.get("spend_cap"):      # the CSM's own spending cap (local, git-ignored); none writes nothing
+        import run_profile; _d = run_profile.read_choice(); _d["cap"] = {**(_d.get("cap") or {}), "max_usd": float(A["spend_cap"])}; run_profile.write_choice(_d)
     oldv = (ROOT / "config/voice.md").read_text(encoding="utf-8") if (ROOT / "config/voice.md").is_file() else ""
     (ROOT / "config/voice.md").write_text(voice_md(A, oldv), encoding="utf-8")
     pairs = sc.rename_pairs(base, new)
@@ -1955,7 +2311,8 @@ def cmd_apply(args):
     for l in archive_demo(A.get("connect") or {}): print(f"  {l}")
     for l in record_inbox(A.get("connect") or {}): print(f"  {l}")
     for l in write_personal(A): print(f"  {l}")
-    st = rj(STATUS, {}) or {}; st.update({"choice": "setup", "applied_at": now(), "company": A["company"]}); st.pop("dirty", None); wj(STATUS, st)
+    st = load_status(); st.update({"choice": "setup", "applied_at": now(), "company": A["company"]}); st.pop("dirty", None); wj(STATUS, st)
+    _apply_end()
     # report
     for l in write_schedule(A): print(l)
     for l in brief_report(A): print(l)
@@ -2118,8 +2475,9 @@ def main():
     a = sys.argv[1:]
     if not a: print(__doc__); return
     c, rest = a[0], a[1:]
-    if c == "reopen": cmd_reopen(rest)
-    elif c == "greet": cmd_greet()
+    if c in ("reopen", "choose", "answer", "apply", "reset"):
+        with locked(): return {"reopen": cmd_reopen, "choose": cmd_choose, "answer": cmd_answer, "apply": cmd_apply, "reset": cmd_reset}[c](rest)
+    if c == "greet": cmd_greet()
     elif c == "choose": cmd_choose(rest)
     elif c == "status": cmd_status()
     elif c == "next": cmd_next()

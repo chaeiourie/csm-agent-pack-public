@@ -18,7 +18,7 @@ the reason. It contacts nobody and writes nothing outside this repository's run 
 import re, subprocess, sys
 from pathlib import Path
 import os
-from common import ROOT, company, today, read_jsonl, load_json, supersede_match, default_inbox, inbox_setting
+from common import candidates_kept, ROOT, company, today, read_jsonl, load_json, supersede_match, default_inbox, inbox_setting
 from profile_data import plain_field
 import history_store as hs
 import profile_data
@@ -56,16 +56,25 @@ def history_summary():
     return f"History: on, kept in {hs.mode()} ({hs.root()})" if hs.enabled() else "History: off"
 
 def main():
+    unknown = [a for a in sys.argv[1:] if a.startswith("-")]
+    if unknown:      # before anything is read, written or moved aside (-h/--help is answered earlier, in common.py)
+        print(f"unknown option {unknown[0]}; nothing was run. Usage: python3 scripts/start.py [folder | one.csv]", file=sys.stderr); sys.exit(2)
+    import setup_interview as _si
+    half = _si.unfinished_apply()
+    if half: sys.exit(half)
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was run.")
+    import pause
+    if pause.line(): sys.exit("STOP: " + pause.line() + " Nothing was run. Say /resume to start again.")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     cfg = company(); day = today().isoformat(); out = []
+    if len(args) > 1 and any(q.exists() for q in (ROOT / " ".join(args), Path.cwd() / " ".join(args))): args = [" ".join(args)]      # a path with spaces, not quoted
     if args:
         one = next((q for q in (ROOT / args[0], Path.cwd() / args[0]) if q.is_file()), None)
         if one:      # one CSV of customer information: the weekly path (scripts/weekly.py)
             import quick_start; quick_start.PREPARED[:] = quick_start.prepare(one)      # WI-01: in the demo, move the demo's data aside first (the run date is then the real one)
             import weekly; sys.argv = ["weekly.py", str(one.resolve())]; return weekly.main()
         inbox = (ROOT / args[0]).resolve()
-        if not inbox.is_dir(): sys.exit(f"STOP: {args[0]} is not a folder I can find. Give the folder that holds your exports (CSV, JSON or JSON-lines), or nothing to use the fictional data.")
+        if not inbox.is_dir(): sys.exit(f"STOP: {args[0]} is not a folder I can find. Give the folder that holds your exports (CSV, JSON or JSON-lines), or nothing to use the fictional data. A path with spaces goes in quotes.")
         if not any(p.is_file() for p in inbox.rglob("*")): sys.exit(f"STOP: {args[0]} is empty. Put your exports in it (one file per tool object) and run this again.")
         out.append(f"First day on your exports in {args[0]}")
     else:
@@ -114,6 +123,10 @@ def main():
         out.append(f"  [x] {label}" + (f": {len(read_jsonl(sig))} ({sig})" if sig else f" as of {day}"))
     for kind, label, a in (("adoption", "adoption candidates", ["adoption_triggers.py", "--force"]), ("risk", "risk candidates", ["compute_risk.py", "candidates", "--force"]),
                            (None, "ticket labels", ["cluster_tickets.py", "prelabel"]), ("expansion", "expansion candidates", ["expansion_triggers.py", "--force"])):
+        if kind and not ENV.get("CSM_KEEP_FINAL"):      # the demo path keeps its shipped final signals by itself; anywhere else reviewed decisions are never moved aside here
+            why = candidates_kept(kind, day)
+            if why:
+                out.append(f"  [-] {label}: kept as they are ({why}); to start that review again on purpose: python3 scripts/{a[0]} {' '.join(a[1:-1])} --force".replace("  --force", " --force")); continue
         step(label, a, out)
         out.append(f"  [x] {label}" + (f": {len(read_jsonl(f'signals/{kind}/{day}.candidates.jsonl'))} (signals/{kind}/{day}.candidates.jsonl)" if kind else ""))
     # good news (held while a live problem is open, so after the risk candidates) and the quiet-risk watch on green accounts: neither changes a status
@@ -128,7 +141,7 @@ def main():
         # reviewed signals already exist for this day (the demo's shipped ones, or an earlier review): score, rank, status table, then the page, in that order
         for label, a in (("risk score", ["compute_risk.py", "score"]), ("ranking", ["rank_actions.py"]), ("status table", ["health_status.py"]), ("board", ["build_board.py"])):
             step(label, a, out)
-        out.append("  [x] first board with next steps: site/board.html (scored, ranked, status table, then the page)")
+        out.append("  [x] first board with next steps: [site/board.html](file://" + str(ROOT / "site/board.html") + ") (scored, ranked, status table, then the page)")
     else: out.append("  [-] board: not built yet. The analysts review the candidates first (steps 1 to 3 below), then steps 4 and 5 and python3 scripts/build_board.py")
     caps = load_json("state/capabilities.json") or {"use_cases": []}
     off = [u for u in caps["use_cases"] if u["status"] == "inactive"]; lim = [u for u in caps["use_cases"] if u["status"] == "degraded"]

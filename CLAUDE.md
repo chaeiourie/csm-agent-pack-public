@@ -65,7 +65,8 @@ a missing country), read `troubleshooting`; when they ask where to start, read `
 Start here: /setup /scan /prep /review /feedback (plus /today, /why, /start and /profile). They route to:
 Slash commands: /today /daily-scan /weekly-plan /account-prep /qbr-prep /renewal-review
 /onboard-account /maintain /learn-from-reviews /graduate /accept-lesson /feedback
-/tune-status /connect /profile (set up on any toolset)
+/tune-status /connect /profile /pause /resume (set up on any toolset)
+"I'm on leave", "stop everything", "hold the scans" means /pause; before any scan show its cost and wait for a yes.
 
 ## Answers about the portfolio
 A list or count question (which accounts are yellow, everything red, renewals before a date, open tickets for an account, how many) is answered by

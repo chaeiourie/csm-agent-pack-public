@@ -41,9 +41,9 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 |---|---|---|
 | A: You and your company | 10 min | 21 |
 | B: How your customers succeed and fail | 7 min | 8 |
-| C: Your market and the weekly brief | 7 min | 12 |
+| C: Your market and the weekly brief | 7 min | 14 |
 | D: Your tools and data | 2 min | 2 |
-| E: Voice and brand | 2 min | 3 |
+| E: Voice and brand | 2 min | 4 |
 | F: Confirm and apply | 2 min | 1 |
 
 ### Stage A: You and your company (about 10 min)
@@ -94,6 +94,8 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 - `brief_delivery`: Which day and time should the weekly brief be ready, in your time zone, and who reads it: just you, or you and your manager? *Why it asks:* It is built before then. A manager page is built only when you say so; it is never linked from yours.
 - `brief_tone`: Any notes on tone for the brief? Keep the default or say yours. *Why it asks:* Model-written lines follow it; the rules against promises stay whatever you say.
 - `brief_spend`: What is the most the brief may spend on the model each month, in US dollars? 0 means it never calls a model and uses plain template text. *Why it asks:* A hard cap; the brief falls back to template text when it is reached.
+- `brief_regulated`: Do you sell into a regulated market such as healthcare, life sciences, finance or government? yes or no. *Why it asks:* With yes the brief never puts a competitor's headline into a talk track or a customer question (a vendor's own compliance claims are not repeated to customers).
+- `scoring_changes` (can skip): Reopen-only: change the words that score a competitor item (add or remove a marker per test: replace, reduce, conflict, grow; or add incident, claim or move markers). *Why it asks:* The shipped scoring words are kept unless you ask; apply accepts exactly the change you reviewed and stops on any other scoring difference.
 - `brief_layout`: How big should the brief be: the most vendor cards in a week (1 to 20), and any section to leave out? Sections: headline, decision, summary, risks, wins, vendor_cards, battlecards, week_over_week, feed_health, month_view. Say yes to keep 8 cards and every section. *Why it asks:* A smaller brief is read faster; a section left out is not built.
 
 ### Stage D: Your tools and data (about 2 min)
@@ -105,6 +107,7 @@ It is **not** a way to set the address the safety guard trusts. The guard reads 
 
 - `voice` (can skip): Paste up to five emails you sent to customers, so drafts sound like you. Or skip. *Why it asks:* Drafts copy your style, never your content.
 - `edit_capture` (can skip): Optional: should the system notice how you change its drafts, so the weekly review can learn from it? It compares your edited draft file with the original and keeps only the difference, on this machine; it sends nothing. If your company does not allow reading drafts or mail, say no. yes or no (the default is no). *Why it asks:* Off unless you say yes. With yes it reads only the draft files in drafts/ (no mail account); reading drafts back from Gmail is a separate switch you make yourself later (python3 scripts/edit_capture.py status). It never records a decision for you.
+- `spend_cap` (can skip): What is the most you want one scan to cost, in US dollars? Say none for no limit. A scan shows an estimate and asks before it runs; a scheduled run without a limit will not start. (This interview itself costs roughly 1.50 to 2.20 US dollars, estimated, on a pay-as-you-go account.) The limit is checked against estimated dollars from recorded tokens (assumed prices). *Why it asks:* A limit you can change any time with /profile. It is stored on this machine only (config/run_profile.local.json).
 - `brand`: Do you have a brand guide (a file) or a Canva brand template id (starts with BTM) for decks? Or default. *Why it asks:* Decks use it; the default look is neutral.
 
 ### Stage F: Confirm and apply (about 2 min)
@@ -198,6 +201,7 @@ Usual file: `gainsight/company.csv`
 | `account_id` | Required | SFDC_Account_Id, SFDC Account Id, Account ID |
 | `gsid` | Core | Gsid, GSID, Company ID |
 | `health_score` | Core | Overall_Health_Score, Overall Score, Health Score |
+| `health_label` | Useful | Health_Label, Health Label, Health Color |
 | `lifecycle_stage` | Useful | Lifecycle_Stage, Stage, Lifecycle Stage |
 | `adoption_score` | Useful | Adoption_Score, Product Adoption |
 | `engagement_score` | Useful | Engagement_Score, Engagement |

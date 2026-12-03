@@ -45,8 +45,10 @@ def build(m=None, ingest=None) -> dict:
     cards = cd.build_cards(scored, m)
     week = week_of(ingest["run_at"])
     out = {"week": week, "label": week_label(week), "run_at": ingest["run_at"], "clock": clock.isoformat(),
-           "cards": cards, "risks": cd.risks(scored, m), "wins": cd.wins(scored, m),
+           "cards": cards, "risks": cd.risks(scored, m), "wins": cd.wins(scored, m), "incidents": cd.incidents(scored, m),
            "battle": positioning.build(cards, m), "scored": scored}
+    used = {(r["vendor"], r["title"]) for k in ("cards", "risks", "wins", "incidents") for r in out[k]}
+    out["set_aside"] = cd.set_aside(scored, m, used)
     return out
 
 

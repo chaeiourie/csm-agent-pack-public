@@ -21,7 +21,11 @@ def check(name, ok, detail=""):
 SHELL = r"(?:cd|cat|head|tail|ls|echo|grep|rg|find|sed|awk|wc|sort|jq|xargs|tee|bash|sh|printf|mkdir|cp|mv|rm)"
 def bad_shape(cmd):
     """Why this example command would not pass Bash(python3 scripts/*) as one call, or None. <...> and [...] are placeholders."""
-    s = cmd.strip(); s2 = re.sub(r"<[^<>]*>|\[[^\[\]]*\]", "X", s)
+    s = cmd.strip(); s2 = s
+    while True:      # nested placeholders such as <drafts/<day>/<id>.md> collapse from the inside out
+        n2 = re.sub(r"<[^<>]*>|\[[^\[\]]*\]", "X", s2)
+        if n2 == s2: break
+        s2 = n2
     if re.match(SHELL + r"\s", s) or re.match(r"(for \w+ in|while) ", s): return "a shell tool"
     if not re.match(r"python3?\s", s): return None
     if re.search(r"\|\s*(" + SHELL + r"|python3?)\b", s2): return "a pipe"
@@ -38,6 +42,7 @@ files = sorted((ROOT / ".claude/agents").glob("*.md")) + sorted((ROOT / ".claude
 found = []
 for f in files:
     for i, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+        if re.search(r"\b[Nn]ever\b", line): continue      # a line that forbids a shell tool names it; that is not an example to run
         spans = re.findall(r"`([^`]+)`", line) + [m.group(1) for m in [re.match(r"\s*(python3? .*)$", line)] if m]
         found += [f"{f.relative_to(ROOT)}:{i}: {why}: {s[:80]}" for s in spans for why in [bad_shape(s)] if why]
 check(f"no example command in {len(files)} agent, command and skill files breaks the one-script-per-call rule", not found, "; ".join(found[:8]))

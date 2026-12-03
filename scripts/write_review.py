@@ -38,6 +38,9 @@ if __name__ == "__main__":
     review = {"request": r["request"], "account_id": r["account_id"], "class_key": r["class_key"], "play": r["play"], "message_type": r["message_type"],
               "recipient_country": r["recipient_country"], "checks": checks, "flags": flags + rejects, "verdict": verdict,
               "reasons": rejects or flags or ["clean"], "request_sha256": r["request_sha256"]}
+    try:      # WI-14: the gatekeeper's pinned model, recorded by script from config/models.json
+        import models; review["model"] = models.role_model("send-gatekeeper") or "not available"
+    except ImportError: review["model"] = "not available"
     out = Path(str(p).replace(".send_request.json", ".review.json")); out.write_text(json.dumps(review, indent=1) + "\n", encoding="utf-8")
     rel = subprocess.run([sys.executable, str(ROOT / "scripts/release.py"), str(p), verdict, str(out)], capture_output=True, text=True, cwd=ROOT)
     final = rel.stdout.strip() or rel.stderr.strip()

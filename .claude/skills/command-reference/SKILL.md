@@ -16,8 +16,9 @@ python3 scripts/compare_briefs.py <a> <b>    two week.json files: same week, ven
 python3 apps/sentinel/run.py --check-only [--offline | --live] [--force-refresh]   the sentinel copy: build and check, never deploy
 python3 scripts/setup_stack.py <folder> --name <n>   work out a stack file from any exports
 python3 scripts/api_pull.py config/api_sources/<n>.json [--since <date|last>]   any REST API -> inbox CSV; --since merges only what changed
-python3 scripts/ingest.py [inbox]          exports -> data/accounts/, state/capabilities.*
+python3 scripts/ingest.py [inbox] [--allow-fewer-sources]   exports -> data/accounts/ (built aside, swapped in whole), state/capabilities.*; STOPs when the same portfolio from the same inbox lost sources the last ingest read (the flag is the CSM's call)
 python3 scripts/accept_data.py pack | status | check | confirm <id> | reject <id>   new or renamed columns: conflicts to decide, rule matches (proposals, NOT used until the CSM confirms), what waits for the data-mapper, what was withheld (docs/NEW_COLUMNS.md)
+python3 scripts/accept_data.py move <account id>   confirm a white-glove-to-scale move the ingest held (the account stays white glove, nothing sent, until you do; the next ingest applies it)
 python3 scripts/history.py status | choose folder <path> | choose runtime_branch | export   where the history is kept (the CSM chooses once; own folder recommended for company data)
 python3 scripts/history.py prune | forget --account <id> | replace --date <d>   a person's, at a terminal; never an agent's
 python3 scripts/compute_trends.py, then python3 scripts/trend_triggers.py   -> data/trends/, signals/trend/<date>.candidates.jsonl (shadow: context only, never a status change)
@@ -40,10 +41,14 @@ python3 scripts/briefing.py context | write <file> | show   the digest's plain-w
 python3 scripts/feedback_text.py --interpret "<sentence>" --json '{...}' | --confirm <n> | --cancel <n>   the assistant proposes a feedback record from the CSM's words; only a confirm records it
 python3 scripts/rank_actions.py            reviewed signals -> actions/queue.json
 python3 scripts/health_status.py [--md]     red / yellow / green / green + expansion, from the band and reviewed signals
-python3 scripts/status_feedback.py <account> <state|agree> [why]   the CSM's own call on an account's status
-python3 scripts/tune_status.py              proposes status lines from those calls; --apply and --rename are a person's, at a terminal
+python3 scripts/status_feedback.py <account> <state|agree|withdraw> [why] [--until YYYY-MM-DD] --confirm   the CSM's own call on an account's status (without --confirm: says what it would record, writes nothing; amber = yellow); a call that differs from the computed status is shown beside it everywhere (scripts/status_override.py) until the computed status changes or the date
+python3 scripts/feedback.py <action_id> <done|dismissed|wrong|snoozed|sent_unchanged|sent_edited|withdrawn> [note] [--until YYYY-MM-DD] [--follow-up YYYY-MM-DD]   what the CSM did with a ranked action -> actions/history.jsonl (the latest row per action counts)
+python3 scripts/record_decision.py <ticket> <sent_unchanged|sent_edited|discarded|withdrawn> [note] [--addressed <check,...>|none]   what the CSM did with a held message (full ticket; refuses an empty or shared prefix; a changed decision says what it replaces); --addressed names the held checks her edit fixed (none: it fixed none)
+python3 scripts/daily_loop.py   the CSM's decisions that still count today (ranking closes an action the CSM decided until the signal clears and refires, the evidence changes, the severity rises, or the parked date comes)
+python3 scripts/portfolio_changes.py   accounts that arrived, left, were renamed or changed segment since the last run -> state/portfolio_changes/<date>.json (rank_actions.py writes it every run)
+python3 scripts/tune_status.py              proposes status lines from those calls, lists every account it would move and prints a list code; --apply --reason "<why>" --list <code> [--over-my-calls] applies it (a person, at a terminal) and rebuilds the board; --rename is a terminal only
 python3 scripts/why.py "<account>"          why an account has its status, and what would change it (no model)
-python3 scripts/feedback_text.py "<text>" [--about x]   the CSM's own words -> feedback records; records nothing when unsure
+python3 scripts/feedback_text.py "<text>" --propose [--about x] [--digest YYYY-MM-DD]   the CSM's own words -> "I will record: ..." (names echoed), recorded by --confirm <n> only; "undo" / "cancel" / "take back" withdraw; records nothing when unsure
 python3 scripts/start.py <one.csv>         the weekly path: one CSV of customer information -> accounts, what can be assessed, brief cards relevant / not relevant
 python3 scripts/start.py [folder]          first day: stack, ingest, metrics, candidates, then the agent steps to run
 python3 scripts/build_board.py              today's status, movement and evidence -> site/board.html
@@ -54,22 +59,31 @@ python3 scripts/risk_register.py update "<account>" [--owner] [--plan] [--due] [
 python3 scripts/risk_register.py say "<the CSM's sentence>" [--dry]   the assistant records a save plan, recovery plan or escalation the CSM stated in chat (owner, plan, due, note, milestone)
 python3 scripts/change_watch.py plan | show | mark | carry   which accounts need review today (six reasons); carry the rest forward
 python3 scripts/presettle.py <kind> | merge <kind>   settle clear-cut candidates by rule, tier the rest small or standard
-python3 scripts/run_cost.py record ... | summary | check     tokens and minutes per agent (no money); check stops a run at the CSM's spending cap
+python3 scripts/run_cost.py record ... | summary [--run daily|weekly] | check     tokens and minutes per agent (no money); check stops a run at the CSM's spending cap
 python3 scripts/run_profile.py show | compare | set <lite|standard|full> | clear | cap   run profiles: how deep a scan goes; the choice and cap are the CSM's own, in config/run_profile.local.json
-python3 scripts/scan_plan.py [--all] [--brief] [--command]   the agent calls and tokens a scan would ask for on your accounts before a first run (estimates until a run is recorded); the claude -p line with your cap
-python3 scripts/run_tracker.py start <daily|weekly> | begin|done|skip <step> | next | status   the run tracker: refuses a daily or weekly step taken out of order and names the next one; scribe.py stops while an earlier step is open (state/run_tracker/)
+python3 scripts/pause.py pause [until <date>] [--reason "..."] | resume | status | check   pause every scan (/pause, /resume); scans, doctor.py, selfcheck.py and /today report it
+python3 scripts/scan_plan.py [--accounts N --white-glove M] [--gate [--unattended]] [--all] [--brief] [--command]   the agent calls and tokens a scan would ask for on your accounts before a first run (estimates until a run is recorded); the claude -p line with your cap
+python3 scripts/schedule.py [show] | cron | task | write | preflight <run> | last   the scheduled rhythm in your time zone and the recipe to schedule it (Claude Code scheduled tasks or cron); refuses without a dollar cap; installs nothing; last = when the last daily scan finished
+python3 scripts/run_tracker.py start <daily|weekly> | begin|done|skip <step> | next | status | reuse | monthly   the run tracker: refuses a daily or weekly step taken out of order and names the next one; reuse = may the weekly reuse today's daily scan (REUSE/FRESH); monthly = is the weekly's monthly sweep due (RUN/SKIP); scribe.py stops while an earlier step is open (state/run_tracker/)
 python3 scripts/csm_notes.py log "<account>" <text> [--kind note|call] | contact add "<account>" --name "<n>" [--title --role --email --note] | handover "<account>" <text> [--from <n>] | list ["<account>"]   what the CSM learns, kept in data/notes/<id>.jsonl (never committed); the next ingest merges it as source "CSM, <date>"; the drafter cites it as CSM-reported only; text that reads like an instruction is held and never followed
 python3 scripts/portfolio.py status <red|yellow|green|green_expansion|all> | counts | renewals --before <date> [--after <date>] | tickets "<account>" | accounts   list and count answers with the as-of date, from state/health, data/accounts and data/metrics; no model; the only source for "which accounts", "how many", "renewals before"
 python3 scripts/week.py [--days N] [--no-write]   /week: what you did and what is coming, from actions/history.jsonl, reviews/status_feedback.jsonl, state/review_ledger.jsonl, drafts, status moves, register updates and your logged notes, plus renewals in the next 7 days -> state/week/<date>.md; never the commit log; no model
-python3 scripts/today.py [--no-write]   the morning view: one page, in the order to look, of what the last run left that needs the CSM (stops, Red and Yellow accounts, renewals in the next 30, 60 and 90 days, actions, drafts to review, held messages, risk register rows, good news, injected text, what could not be checked) -> state/today/<date>.md; reads only, no model
+python3 scripts/run_tracker.py say <step> [--accounts <n>] [--mode <m>]   the one plain line the CSM sees before a scan step ("Step 7 of 21: reviewing risk on 9 accounts"); changes nothing
+python3 scripts/run_status.py [--json]   what failed, went stale or stopped (ingest, brief, analyst merge, scribe, unfinished or missed runs): the lines /today, the board and deliver.py lead with (state/run_status/)
+python3 scripts/today.py [--no-write]   the morning view: one page, in the order to look, of what the last run left that needs the CSM (stops, since your last run, waiting on you or due today, Red and Yellow accounts, renewals in the next 30, 60 and 90 days, actions, drafts to review, held messages, risk register rows, good news, injected text, what could not be checked) -> state/today/<date>.md; reads only, no model
+python3 scripts/drafting_lessons.py write | show [--play <p>]   the CSM's accepted lessons and counts of drafts sent after edits (her per-account notes are never copied) -> state/drafting_lessons.md, which the engagement-drafter reads; names replaced, injected text left out
+python3 scripts/trigger_outcomes.py [--since <date>]   the CSM's action decisions per trigger and play: wrong and dismissed rates with her reasons; proposes trigger or threshold reviews, changes nothing
+python3 scripts/review_outcomes.py   held messages: what the CSM did, graduation and demotion proposals, false alarms per check (sent past without fixing the flag)
 python3 scripts/edit_capture.py status | snapshot | collect | compare <draft> --final <file> | summary | suggest   edit capture: OPTIONAL, off by default (config/company.json edit_capture.enabled); how the CSM changed each draft, kept under state/edit_capture/ as evidence for the learning review; never records a decision, never edits permissions
 python3 scripts/setup_interview.py greet | choose | status | next | answer <id> <value> | reopen <id|stage> | summary | apply [--check] | reset   the /setup interview (resumable; state/setup/answers.json; reopen changes one answer later, then apply again)
+python3 scripts/research_market.py prompt [--product "<line>"] [--site <url>] [--out <file>] | check [<file>] | show [<file>]   set-up stage c: what to research for competitors, aliases and feeds, validate the proposal file (sources, aliases), show it to confirm one by one; proposal only, stores nothing
 python3 scripts/optional_fields.py [inbox] [--md|--json]   optional data fields your exports lack: where each could come from, which checks it would switch on (read-only, never required)
 python3 scripts/setup_guide.py [--check]   docs/SETUP_GUIDE.md, generated from the interview, the data contract and the settings code
 python3 scripts/confirm_csm_email.py [address]   the CSM's own address for the guard; a person's, at a terminal (agents cannot write config/csm_identity.json)
 python3 scripts/connector_lines.py <server|mcp__server__tool|--stack n>   the exact lines a person pastes into config/permissions.json so the guard lets a connector's read tools run (default deny); prints only, writes nothing
 python3 scripts/confirm_recipients.py propose|status [<account>] | confirm <account> | revoke <account>   the recipients the CSM confirmed for ONE account (state/confirmed_recipients.json); contacts in the exports are only proposed, a person confirms at a terminal; send check P8 holds a draft to anyone else; no contact data in the exports means P8 is not applicable
 python3 scripts/held_help.py [<draft.md>]   read-only: for each draft that was held or not filed, the check's own words, what the CSM can add, and the command to re-run
+python3 scripts/held.py [--all] [--json]   read-only: the one held list the board, /today and held_help.py read: each held message by account and subject, each problem in plain words with who fixes it and what to say
 python3 scripts/allowlist.py propose | confirm   who automatic sends may go to: a script proposes (read-only), a person confirms at a terminal; agents cannot write state/send_allowlist.json
 python3 scripts/setup_interview.py is-demo ; sandbox -- <cmd>   is this the demo profile; run the checks on the demo in a throwaway copy
 python3 scripts/setup_company.py <answers.json> [--check]   your company's products, competitors and categories -> config, plus a pitch playbook per add-on and a renewal playbook per expiring item (the scripted alternative to /setup)
@@ -82,16 +96,24 @@ python3 scripts/clone_check.py [--list]   read before you trust a clone or fork:
 python3 scripts/plugin_install.py init|update|status --into <folder> [--guards]   plugin route: copy the pack from the installed plugin into the CSM's own folder, then bring it up to date; never replaces a file the CSM changed; /csm-agent-pack:init and /csm-agent-pack:update call it
 python3 scripts/generate_brief_pack.py [dir]   base inbox + 24 fictional accounts built around a stored brief (never data/inbox)
 python3 scripts/fact_sheet.py --account <id>   the only source of figures for a draft
+python3 scripts/prep_check.py <drafts/<day>/<id>.prep.md>   the prep sheet is at most drafts.prep_max_words words (300), starts INTERNAL, and keeps its history and battle card in history/<id>.md
 python3 scripts/draft_checks.py <draft.md> ; write_verdict.py ; send_checks.py ; write_review.py
-python3 scripts/scribe.py [--dry | --plan]  park outward writes; write the digest; --plan shows write counts against the limit
+python3 scripts/prepare_account.py --account <id or name> [--refresh]   one account ready for a draft without a full scan: ingest and metrics when it is not on file yet, then its fact sheet (no model)
+python3 scripts/ready_view.py [--account <id>] [--day <date>]   one readable page per draft in drafts/<day>/ready/ (to, subject, body, what to check, the verdict in plain words; INTERNAL banner on notes) and an index; write_verdict.py rebuilds a draft's page
+python3 scripts/scribe.py [--dry | --plan | --weekly]  park outward writes; write the digest; --plan shows write counts against the limit
 python3 scripts/summarise_signals.py <file>   counts for a summary (never count yourself)
 python3 scripts/brief_match.py [--by-vendor]  this week's brief joined to the portfolio; says which cards relate to no account; writes state/brief/<date>.match.json
-python3 scripts/validate.py <file>         check a signals file
+python3 scripts/validate.py <file>         check a signals file (--require-model: every reviewed row must carry "model"; the daily scan uses it)
 python3 scripts/account_records.py --account <id> [--kind adoption|risk|expansion|wins|quiet] [--section <f>,<f>]   one account's notes, record, metrics and today's rows of a kind, in one read (read only)
 python3 scripts/append_rows.py <your signals file: signals/KIND/TODAY.jsonl or .partX.jsonl> state/scratch/<rows>.jsonl   add reviewed rows and validate; puts the file back when it does not validate
 python3 scripts/review_check.py <adoption|risk|expansion|wins> [--reason "..."] | status   after each analyst: did it write its file? NOT RUN / PARTIAL are shown on the board as "review not run"
+python3 scripts/models.py get <role> | check | stamp <signals.jsonl>   the model each role is pinned to (config/models.json); check the agent files match; record "model" on reviewed rows
+python3 scripts/second_review.py plan | compare risk | compare-verdict <draft.md> | show   two independent reviews for R-10, high R-01 and white-glove verifier passes; a disagreement keeps the higher reading or holds the draft, one line on /today
+python3 scripts/draft_name.py <action_id> [--deck | --internal <audience>] ; draft_name.py check <draft.md>   the file name of a draft, deck or internal note, from the play and the action id (never chosen by the drafter)
+python3 scripts/write_verdict.py --second <draft.md> '<judgement JSON>'   the second, independent verifier's verdict on a white-glove customer draft; compares with the first
 python3 scripts/validate_outputs.py        check everything a run produced
 python3 evals/run.py                       scorecard: every test and every agent eval
+python3 evals/check_stability_run.py [folder] ; check_stability_run.py store <case> <run-label> <account_id>   same data, same answer: three stored runs of one account must give the same band, status and deliverables
 python3 evals/edge_cases/run_edges.py [--only <ids>] [--save]   edge cases (odd data, steps out of order) in throwaway copies
 python3 evals/playbook_cycles/run_pb_cycle.py --cycle <n> --runs <k> --seed <s> [--keep <dir>]   random portfolios with seeded wins and traps, checked against fixed invariants
 python3 evals/edge_cases/fuzz.py --runs <n> --seed <n> --days <n> [--save]   random mixes of bad data and skipped steps, checked against fixed invariants

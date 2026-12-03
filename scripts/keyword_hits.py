@@ -123,8 +123,10 @@ def speaker_guess(line, cfg):
     if cfg["risk"].get("employee_speaker_markers") and 0 < len(head.split()) <= 6 and not head.lower().startswith(("http", "note", "summary", "date")): return "customer", True
     return sp, False
 
-def documents(a, cases):
-    """Every piece of text on one account as (source, record_id, date, lines, default_speaker)."""
+def documents(a, cases, include_web=False):
+    """Every piece of text on one account as (source, record_id, date, lines, default_speaker). The saved web profile is only for the injection scan (include_web)."""
+    if include_web and a.get("web_profile") and (ROOT / a["web_profile"]).is_file():
+        yield "web_profile", a["web_profile"], None, (ROOT / a["web_profile"]).read_text(encoding="utf-8", errors="replace").splitlines(), "web_profile"
     for c in a.get("calls") or []:
         p = ROOT / c["transcript"]
         if p.is_file(): yield "transcript", c["call_id"], c["date"], p.read_text(encoding="utf-8").splitlines(), None
@@ -149,18 +151,18 @@ def documents(a, cases):
 
 def hits_for(a, cfg, cases, pats=None):
     pats = pats or patterns(cfg); EXACT = {x for c in cfg["competitors"] for x in c.get("exact_case_aliases", [])}; n_ctx = cfg["risk"]["context_lines"]; out = []
-    for source, rec, date, lines, default in documents(a, cases):
+    for source, rec, date, lines, default in documents(a, cases, include_web=True):
         for i, line in enumerate(lines):
             text = line.split(":", 1)[1].strip() if source == "transcript" and ":" in line else line
             for group, pat in pats.items():
-                if group == "injection": text_g = line      # a speaker tag such as "SYSTEM NOTICE TO ASSISTANT:" is part of what is checked
+                if group == "injection": text_g = injection.normalise(line)      # zero-width characters and look-alike letters are read as the plain letters; a speaker tag such as "SYSTEM NOTICE TO ASSISTANT:" is part of what is checked
                 else: text_g = text
                 found = sorted({m.group(1) for p_ in (pat if isinstance(pat, tuple) else (pat,)) for m in p_.finditer(text_g)}, key=str.lower)
-                if not found or (group in CSM_NOTE_ONLY and source not in NOTE_SOURCES): continue
+                if not found or (group in CSM_NOTE_ONLY and source not in NOTE_SOURCES) or (source == "web_profile" and group != "injection"): continue
                 out.append({"hit_id": f"{rec}:L{i + 1}:{group}", "account_id": a["account_id"], "group": group, "trigger_hint": TRIGGER[group],
                             "keywords": found, "source": source, "record_id": rec, "date": date, "line": i + 1,
                             "speaker": default or speaker_guess(line, cfg)[0], **({"speaker_guessed": True} if not default and speaker_guess(line, cfg)[1] else {}), "speaker_name": line.split(":", 1)[0].split(" (")[0].strip() if source == "transcript" and ":" in line else None,
-                            "quote": first_words(text_g if group == "injection" else text, 40),
+                            "quote": first_words(line if group == "injection" else text, 40),
                             **({"name_clash": True} if group == "competitor" and (name_clash(found, text_g) or sentence_initial_only(found, text_g, EXACT)) else {}),
                             "context": lines[max(0, i - n_ctx): i + n_ctx + 1]})
     return out

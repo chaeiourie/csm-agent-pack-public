@@ -21,7 +21,7 @@ for d in ("scripts", "config", "schemas", "data/inbox", "playbooks"):
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
 D = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
-CMD = re.compile(r"python3? scripts/")
+CMD = re.compile(r"python3? scripts/(?!confirm_recipients\.py|confirm_csm_email\.py|graduate\.py)")      # a step only a person may take stays a command they type themselves
 
 # before any run
 rc, out = run("scripts/today.py", "--no-write")
@@ -72,7 +72,7 @@ check("feedback_text.py routes an escalation to the register, kept whole as the 
 
 # the board and the docs
 rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8") if rc == 0 else ""
-sec = page[page.find('id="h-reg"'):page.find('id="h-states"')]
+sec = page[page.find('id="h-reg"'):].split("</section>", 1)[0]
 check("the board's register says how to fill it in chat, with no terminal command", rc == 0 and "tell the assistant" in sec and "risk_register.py" not in sec, out[-300:])
 check("the board never says 'stale: New'", "stale: New" not in sec)
 fw = (ROOT / ".claude/skills/first-week/SKILL.md").read_text(encoding="utf-8")
