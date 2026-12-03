@@ -307,7 +307,8 @@ def fact_sheet(aid, day=None):
     """Every fact a draft for this account may state, already formatted, each with an id and its source."""
     cfg = company(); now = today(); day = day or now.isoformat()
     a = load_json(f"data/accounts/{aid}.json"); m = load_json(f"data/metrics/{aid}.json", {})
-    if a is None: raise SystemExit(f"unknown account {aid}")
+    if a is None: raise SystemExit(f"unknown account {aid}: it is not in data/accounts/ yet. No full scan is needed: python3 scripts/prepare_account.py --account {aid} "
+                                   "reads the exports, computes its figures and writes its fact sheet")
     facts = []
     def _source_words(e):
         """The CSM's own tool for an evidence source ('Zendesk ticket', 'HubSpot record'), never the internal key ('gainsight')."""
@@ -947,7 +948,7 @@ def check_draft(path):
     people = [f"{c.get('first_name')} {c.get('last_name')}" for c in a.get("contacts") or [] if c is not contact]
     named = [p for p in people if p.lower() in body.lower()] + [e for e in EMAIL.findall(body) if e.lower() not in (cfg["csm"]["email"].lower(),)]
     rec("D15 no personal detail about any individual other than addressing the recipient", "fail" if named else "ok", f"names or addresses in the body: {named}" if named else "")
-    words = len(body.split()); cap = cfg["drafts"]["email_max_words"][a["segment"]]; subj_cap = cfg["drafts"]["subject_max_chars"]
+    words = len(body.split()); cap = cfg["drafts"]["email_max_words"].get(a["segment"], cfg["drafts"]["email_max_words"]["scale"]); subj_cap = cfg["drafts"]["subject_max_chars"]
     if not foreign:
         rec(f"D16 length within {cap} words for {a['segment']}", "fail" if words > cap else "ok", f"{words} words" if words > cap else "")
     else:
@@ -970,3 +971,78 @@ def check_draft(path):
     judgement_checks(path, h, body, rec)
     return {"draft": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path), "account_id": aid, "date": day, "header": h, "checks": out,
             "draft_sha256": sha(path), "send_request_sha256": request_digest(send_request(h, body)) if not miss else None, "words": words}
+
+# ------------------------------------------------------------------ the CSM's view of a draft (WI-31)
+# Plain words for what a filed draft is, who it is for, what to check and what the checks said: read by scripts/ready_view.py (the one-screen
+# "ready to send" page) and scripts/today.py (each draft under its action). Pure reading: nothing here writes or sends.
+NOT_DRAFTS = (".plan.md", ".prep.md", ".ready.md")
+AUDIENCE_PLAIN = {"ae": "the AE", "support": "support", "marketing": "marketing", "self": "you"}
+
+def is_draft_file(p):
+    p = Path(p); return p.suffix == ".md" and not p.name.endswith(NOT_DRAFTS) and p.parent.name != "ready"
+
+def slug(text):
+    return re.sub(r"-{2,}", "-", re.sub(r"[^a-z0-9]+", "-", L.fold(str(text or "")).lower())).strip("-")[:48] or "x"
+
+def _first_sentence(t, n=200):
+    t = " ".join(str(t or "").split()); m = re.match(r"(.+?[.!?])(\s|$)", t)
+    t = m.group(1) if m else t
+    return t if len(t) <= n else t[:n - 3].rstrip() + "..."
+
+def _side(p, suffix):
+    q = p.with_name(p.name[:-3] + suffix)
+    try: return json.loads(q.read_text(encoding="utf-8")) if q.is_file() else None
+    except ValueError: return None
+
+def verdict_plain(path):
+    """(state, words, failures): state is checked, failed, dropped or not_checked; words is one plain sentence; failures one line each."""
+    p = Path(path); v = _side(p, ".verdict.json")
+    if v is None: return "not_checked", "Not checked yet: the evidence-verifier has not looked at this draft.", []
+    if v.get("draft_sha256") != sha(p): return "not_checked", "Not checked yet: the draft was changed after the evidence-verifier checked it.", []
+    n = len(v.get("checks") or [])
+    if v.get("verdict") == "pass": return "checked", f"Checked: the evidence-verifier passed all {n} checks.", []
+    if v.get("verdict") == "held": return "held", "Held: two evidence-verifier reviews disagree, so the decision is yours; it is not filed.", [_first_sentence(x) for x in v.get("must_fix") or []]
+    fails = [_first_sentence(x) for x in v.get("must_fix") or []]
+    if v.get("dropped"): return "dropped", f"Dropped: it failed the evidence-verifier twice ({len(fails)} problem(s) left). Ask for a new draft.", fails
+    return "failed", f"Not ready: the evidence-verifier failed {len(fails) or 'some'} check(s). Fix them or ask for a new draft.", fails
+
+def gatekeeper_plain(path):
+    p = Path(path); r = _side(p, ".review.json")
+    if not r: return None
+    why = [_first_sentence(x, 160) for x in (r.get("reasons") or r.get("flags") or [])][:3]
+    if r.get("verdict") == "release": return "Released by the send-gatekeeper."
+    return f"Held by the send-gatekeeper for you to decide: {'; '.join(w.rstrip('.') for w in why) if why else 'no reason recorded'}."
+
+def draft_summary(path):
+    """One filed draft or internal note in the CSM's words: account name, recipient, subject, must-check lines, verdict. None when it is no draft."""
+    p = Path(path)
+    try: h, body = parse_draft(p)
+    except Exception: return None
+    aid = h.get("account_id"); a = (accounts() or {}).get(aid) or {}
+    internal = is_internal_note(h)
+    if internal:
+        aud = h.get("audience"); who = AUDIENCE_PLAIN.get(aud, aud or "internal")
+        if aud == "ae" and a.get("ae_owner"): who = f"{str(a['ae_owner']).split(' (')[0]} (the AE)"
+        recipient, email, kind = who, None, f"Internal note for {AUDIENCE_PLAIN.get(aud, aud or 'internal')}"
+    else:
+        email = str(h.get("to") or "")
+        c = next((c for c in a.get("contacts") or [] if (c.get("email") or "").lower() == email.lower()), None) if email else None
+        nm = " ".join(x for x in ((c or {}).get("first_name"), (c or {}).get("last_name")) if x)
+        recipient, kind = (f"{nm} ({email})" if nm else email or "recipient not available"), "Draft email"
+    state, words, fails = verdict_plain(p)
+    return {"path": str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p), "account_id": aid, "account_name": a.get("name") or aid or "account not available",
+            "segment": h.get("segment") or a.get("segment"), "internal": internal, "kind": kind, "recipient": recipient, "email": email,
+            "recipient_name": recipient.split(" (")[0], "subject": h.get("subject") or "", "body": body, "action_ids": list(h.get("action_ids") or []),
+            "must_check": [str(x) for x in h.get("csm_must_check") or [] if str(x).strip()], "deck": h.get("deck"),
+            "verdict": state, "verdict_words": words, "failures": fails, "gatekeeper": None if internal else gatekeeper_plain(p),
+            "ready_name": f"{slug(a.get('name') or aid)}-{slug(recipient.split(' (')[0])}-{slug(p.stem.split('-', 1)[-1] if aid and p.stem.startswith(str(aid)) else p.stem)}.md"}
+
+def draft_summaries(day):
+    """{action_id: [summary, ...]} for every draft and internal note filed under drafts/<day>; drafts with no action id sit under ''."""
+    d = ROOT / f"drafts/{day}"; out = {}
+    for p in sorted(d.glob("*.md")) if d.is_dir() else []:
+        if not is_draft_file(p): continue
+        s = draft_summary(p)
+        if not s: continue
+        for aid_ in s["action_ids"] or [""]: out.setdefault(aid_, []).append(s)
+    return out

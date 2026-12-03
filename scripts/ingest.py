@@ -900,7 +900,7 @@ def main():
     import accept_data as _ad
     confirmed_moves = _ad.confirmed_moves(); held = []; applied = []
     out = _staging(final_out)      # WI-03: built in a temp folder and swapped in at the end: an interrupted ingest never leaves mixed files
-    n = 0
+    n = 0; bad_seg = {}
     for a in acc_rows:
         aid = a["id"]; g = gs_by.get(aid); gsid = g.get("gsid") if g else None
         history = sorted(({"date": parse_date(t["snapshot_date"]).isoformat(), "licensed": num(t.get("licensed")), "activated": num(t.get("activated")),
@@ -984,10 +984,19 @@ def main():
             pts = history_store.telemetry_history(aid)
             rec["telemetry"] = {"history": [{k: p.get(k) for k in ("date", "licensed", "activated", "active_30d", "origin") + tuple(f for f in TEL_EXTRA if f in p)} for p in pts]}
             rec["history"] = {"store": "on", "telemetry_points": len(pts), "first": pts[0]["date"] if pts else None, "last": pts[-1]["date"] if pts else None}
+        if rec["segment"] not in ("white_glove", "scale"):      # E2E W-11: an export value such as "mid_market" is neither: say so, and use the safe default (white glove: nothing is sent)
+            bad_seg.setdefault(str(rec["segment"]), []).append(rec.get("name") or aid)
+            rec["segment_source"] = f"assumed: the export's segment {rec['segment']!r} is not white_glove or scale; treated as white glove (the safe default: reviewed every run, nothing sent) until you set a segment rule"
+            rec["segment"] = "white_glove"
         if final_out == ROOT / "data/accounts": csm_notes_store.merge_into(rec, aid)      # what the CSM logged (/log, contact add, handover): data/notes/<id>.jsonl, source "CSM, <date>", never measured data
         (out / f"{aid}.json").write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8"); n += 1
     _swap_in(out, final_out); out = final_out
 
+    for v, names in bad_seg.items():
+        t = (f"segment {v!r} is not a segment the pack knows (white_glove or scale) on {len(names)} account(s): {', '.join(names[:5])}{' ...' if len(names) > 5 else ''}. "
+             "They are treated as white glove (the safe default: reviewed every run, nothing sent). To map your own values, answer the set-up segment question with a column rule "
+             "(white-glove values listed; any other value is scale)")
+        print(t); checks.append({"kind": "segment_unknown", "text": t, "fix_in": "set-up"})
     (ROOT / "state").mkdir(exist_ok=True)
     if out == ROOT / "data/accounts":
         import accept_data

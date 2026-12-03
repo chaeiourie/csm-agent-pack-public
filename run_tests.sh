@@ -167,6 +167,7 @@ python3 tests/test_edge_commands.py
 python3 tests/test_weekly_history.py
 python3 tests/test_sentinel_app.py
 python3 tests/test_llm_read.py
+python3 tests/test_ready_view.py        # one readable page per draft, by account name and recipient; /today shows it under its action; one account without a full scan (WI-31)
 python3 tests/test_account_review.py
 python3 tests/test_review_lead.py     # the review may change the play of an open action and fold same-story actions into the lead
 python3 tests/test_briefing.py

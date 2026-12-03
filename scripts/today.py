@@ -22,6 +22,7 @@ It writes the same text to state/today/<date>.md (never under site/: it holds cu
 changes no status, sends nothing and writes to no outside system. A source that is missing is said so, never skipped silently.
 """
 import sys, textwrap
+from pathlib import Path
 from common import ROOT, company, today, load_json, read_jsonl
 import plain, draft_lib, injection, loop_view, status_override
 import renewals_ahead
@@ -114,6 +115,7 @@ def review_disagreement_lines(day):
 
 def action_lines(queue, day=None):
     out = []; shown = plain.top_actions(queue, n=99)
+    drafts = draft_lib.draft_summaries(str(day or today().isoformat()))      # each draft under its action, by account name and recipient (WI-31)
     try: done = loop_view.handled_today(queue, day or today().isoformat())
     except Exception: done = {}
     hit = [a for a in shown if a.get("action_id") in done]
@@ -127,7 +129,13 @@ def action_lines(queue, day=None):
         earlier = f" Note: {a['csm_earlier']}." if a.get("csm_earlier") else ""
         out.append(f"#{a.get('rank')} {mark}{a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}{extra}{earlier}"
                    + (f"\n{a['ranked_because']}." if a.get("ranked_because") else ""))      # the one final order: why it is here, with status, severity, segment and ARR (final_order.py)
+        out += [f"    {s['kind']} to {s['recipient_name']}: {s['verdict_words']} {len(s['must_check'])} thing(s) to check first. Open: {_abs(_ready(s))}" for s in drafts.get(a.get("action_id"), [])]
     return out
+
+def _ready(s):
+    """The draft's one-screen page (scripts/ready_view.py) when it was built, else the draft file itself."""
+    r = str(Path(s["path"]).parent / "ready" / s["ready_name"])
+    return r if (ROOT / r).is_file() else s["path"]
 
 def draft_lines(day):
     d = ROOT / f"drafts/{day}"; ready, notready = [], []
@@ -137,8 +145,8 @@ def draft_lines(day):
         if p.name.endswith(".prep.md"): ready.append(f"Prep sheet: {_abs(rel)}"); continue
         v = plain.verdict_text(rel); label = plain.draft_label(rel)
         who = ""
-        try: h, _ = draft_lib.parse_draft(p); who = f" for {h.get('account_id')}" if h.get("account_id") else ""
-        except Exception: pass
+        s = draft_lib.draft_summary(p)
+        if s: who = f" for {s['account_name']}, to {s['recipient_name']}"; rel = _ready(s)
         (ready if v == "checked" else notready).append(f"{label}{who}: {_abs(rel)}" + ("" if v == "checked" else f" (not ready: {v})"))
     decks = []
     dk = ROOT / f"decks/{day}"
@@ -239,7 +247,7 @@ def render(day, sections):
     except Exception as ex: out += [f"Last scan: could not be read ({type(ex).__name__}).", ""]
     for i, (h, lines, empty) in enumerate(sections, 1):
         out.append(f"## {i}. {h}")
-        out += [w for l in lines for w in wrap(l)] if lines else wrap(empty)
+        out += [w for l in lines for w in (wrap(l.strip(), first="  - ", rest="    ") if l.startswith("    ") else wrap(l))] if lines else wrap(empty)      # an indented line sits under the one before it (WI-31)
         out.append("")
     out.append("Nothing here was sent, and no status was changed to make this view.")
     return "\n".join(out) + "\n"

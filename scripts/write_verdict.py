@@ -78,6 +78,7 @@ if __name__ == "__main__":
     first = Path(str(p)[:-3] + ".verdict.first.json")      # the first fail is kept: the pass that follows a fix must not erase that it was needed
     if verdict == "fail" and not first.is_file(): first.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({"verdict": verdict, "must_fix": must}, indent=1))
+    import ready_view; ready_view.one(p)      # the CSM's one-screen page for this draft (drafts/<day>/ready/) shows the new verdict
     if data["dropped"]: print("This draft has failed twice. It is dropped: the orchestrator tells the CSM and does not send it back again.")
     if Path(str(p)[:-3] + ".verdict.second.json").is_file():      # WI-14: a second verdict on file is compared with this one at once
         import second_review

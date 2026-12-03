@@ -12,3 +12,4 @@ Account: $ARGUMENTS
 4. Read .claude/skills/meeting-prep/SKILL.md and write drafts/<today>/<id>.prep.md in that format, using only facts from the fact sheet (with their ids), the account record and the matched brief cards.
 5. Print the prep sheet. It is internal: for the CSM only. Create no customer draft and contact nobody.
 If the latest signals are not from today, say which date they are from.
+When the account is not in data/accounts yet (no scan today, or a new account), do not ask for a full scan: `python3 scripts/prepare_account.py --account <id or name>` reads the exports, computes its figures and writes the fact sheet (no model).
