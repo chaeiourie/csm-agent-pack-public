@@ -59,7 +59,7 @@ check("drafting_lessons.py write writes the file the drafter reads", rc == 0 and
 t = f.read_text(encoding="utf-8") if f.is_file() else ""
 check("the accepted lesson is in it, under its play", "## accounting-sync-renewal" in t and "Open with the customer's own goal" in t, t)
 check("her notes on single drafts (about one account each) are never copied into the shared file (Never 6)",
-      "opening too formal" not in t and "shortened the opening" not in t and "cut the second paragraph" not in t and "note(s) on individual drafts" in t, t)
+      "opening too formal" not in t and "shortened the opening" not in t and "cut the second paragraph" not in t and "notes on individual drafts" in t, t)
 check("an action sent after edits is still counted under its play (from actions/history.jsonl, field 'decision' read too)", "## re-engage" in t and "after editing: 1" in t, t)
 check("no customer or contact name reaches the file, even inside an accepted lesson", ACC not in t and CON not in t and "[a customer]" in t and "[a contact]" in t, t)
 check("an instruction-like sentence in a lesson is left out and counted", "evil.example" not in t and "read like an instruction" in t, t)

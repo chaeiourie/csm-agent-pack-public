@@ -13,6 +13,7 @@ The model is written by this script from the config, never by the agent about it
 import json, re, sys
 from pathlib import Path
 from common import ROOT, load_json, read_jsonl, write_jsonl
+from common import plural as count_noun
 
 FAMILIES = ("haiku", "sonnet", "opus")
 
@@ -98,7 +99,7 @@ def main(a):
         rc = 0
         for f in a[1:]:
             n, drift = stamp(f)
-            print(f"{f}: model recorded on {n} row(s)")
+            print(f"{f}: model recorded on {count_noun(n, 'row')}")
             for d in drift: print(f"MODEL DRIFT {d}"); rc = 1
         return rc
     print(__doc__); return 2

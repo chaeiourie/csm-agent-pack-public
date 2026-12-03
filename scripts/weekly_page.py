@@ -19,6 +19,7 @@ Every value is read from those files; a value that is not there is "not availabl
 """
 import html, json, sys
 from common import ROOT, company, today, load_json, flag, final_signals, accounts, vocab
+from common import plural as count_noun
 import health_status as H
 import plain, build_board, brief_match, weekly, battlecard, deliver, brief_age
 import renewals_ahead
@@ -254,7 +255,7 @@ def fyi_html(items, title=None):
 
 def only_html(o):
     b = o["brief"]
-    if b["available"]: bl = (f'{b["cards"]} card(s) in {e(b.get("phrase") or "the brief")} touch {len(b["accounts"])} of your accounts: {e(", ".join(b["accounts"]))}. Read them under &ldquo;{e(b.get("heading") or "Market brief")} and your customers&rdquo; below.'
+    if b["available"]: bl = (f'{count_noun(b["cards"], "card")} in {e(b.get("phrase") or "the brief")} touch {len(b["accounts"])} of your accounts: {e(", ".join(b["accounts"]))}. Read them under &ldquo;{e(b.get("heading") or "Market brief")} and your customers&rdquo; below.'
                              if b["cards"] else f"No card in {e(b.get('phrase') or 'the brief')} touches your accounts.")
     else: bl = e(b["note"] or "not available")
     g = o["renewal_gates"]
@@ -263,7 +264,7 @@ def only_html(o):
     else: gl = "".join(f'<p><b>{e(x["gate"])}</b> ({len(x["accounts"])})</p><ul>' + "".join(f'<li data-gate-account="{e(a["account_id"])}"><b>{e(a["account_name"])}</b>: {e(a["renewal_text"])}; {e(a["action"])}</li>' for a in x["accounts"]) + "</ul>" for x in g)
     q = o["queued"]
     if q is None: ql = "not available: no ranked action list for today"
-    else: ql = (f'{q["scale_open"]} scale action(s) open and {q["scale_queued"]} queued' + (f', {q["behind_budget"]} of them waiting only for the weekly budget of {q["budget"]} scale actions (a rolling 7 days, not a Monday reset; a slot frees when you mark an open scale action done with /feedback)' if q["behind_budget"] else "")
+    else: ql = (f'{count_noun(q["scale_open"], "scale action")} open and {q["scale_queued"]} queued' + (f', {q["behind_budget"]} of them waiting only for the weekly budget of {q["budget"]} scale actions (a rolling 7 days, not a Monday reset; a slot frees when you mark an open scale action done with /feedback)' if q["behind_budget"] else "")
                 + f'. White-glove actions queued: {q["white_glove_queued"]}.')
     same = (f'<p class="muted">The order further down is the same ranked list as today\'s daily digest ({e(o["daily_digest"])}); this section is what the weekly adds.</p>' if o.get("daily_digest") else "")
     plan = f'<p class="muted">Every open action by play: {e(o["plan_file"])}.</p>' if o.get("plan_file") else ""
@@ -277,7 +278,7 @@ def render(d):
         more = f'<p class="muted">Also open: {e("; ".join(o["step"] for o in a["other_actions"]))}.</p>' if a["other_actions"] else ""
         files = " &middot; ".join([art(x) for x in a["artefacts"]] + ([f'<a href="../{e(k["pptx"])}" data-deck="1">{e(k["label"])}</a>' for k in a["decks"]] if a.get("decks") else ([f'<a href="../{e(a["deck"])}" data-deck="1">Deck</a>'] if a.get("deck") else []))) or "no note or sheet filed yet"
         nl = f'<p class="note">{e(note_line(a["note"]))}</p>' if a.get("note") else ""
-        bc = f'<p class="muted">Touched by {len(a["brief_cards"])} item(s) in the market brief (market context, below).</p>' if a["brief_cards"] else ""
+        bc = f'<p class="muted">Touched by {count_noun(len(a["brief_cards"]), "item")} in the market brief (market context, below).</p>' if a["brief_cards"] else ""
         bc += "".join(bc_html(x) for x in a.get("battle_cards") or [])
         quiet_html = "".join(f'<p class="note">{e(q)}</p>' for q in a.get("quiet") or [])
         cards.append(f'<li class="acct" data-account="{e(a["account_id"])}"><div class="head"><h3>{e(a["account_name"])}</h3>{badge(a)}<span class="muted">{e(a["segment"].replace("_", " "))}</span></div>'
@@ -364,4 +365,4 @@ __DELIVERY__
 
 if __name__ == "__main__":
     dest, data = build(flag(sys.argv, "--out"))
-    print(f"weekly page for {data['date']}: {len(data['in_order'])} account(s) in order, {len(data['everyone_else'])} more -> state/weekly/{data['date']}.page.json, {dest.relative_to(ROOT) if dest.is_relative_to(ROOT) else dest}")
+    print(f"weekly page for {data['date']}: {count_noun(len(data['in_order']), 'account')} in order, {len(data['everyone_else'])} more -> state/weekly/{data['date']}.page.json, {dest.relative_to(ROOT) if dest.is_relative_to(ROOT) else dest}")

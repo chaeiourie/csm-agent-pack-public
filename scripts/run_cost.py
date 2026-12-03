@@ -11,6 +11,7 @@ summary prints calls, tokens and minutes per agent and in total, as the calls re
 """
 import json, sys
 from common import ROOT, today, read_jsonl, flag
+from common import plural as count_noun
 
 LOG = "state/run_costs.jsonl"
 
@@ -139,7 +140,7 @@ def lines(s):
     """The digest's "What this run cost" lines: tokens and minutes as each call reported them."""
     L = [f"- {a['agent']} ({', '.join(a['models'])}): {a['tokens']:,} tokens, {a['minutes']} min" + (f", {a['accounts']} accounts" if a["accounts"] else "") for a in s["agents"]]
     t = s["total"]
-    return L + [f"- Total: {t['tokens']:,} tokens, {t['minutes']} min across {t['calls']} agent call(s)"]
+    return L + [f"- Total: {t['tokens']:,} tokens, {t['minutes']} min across {count_noun(t['calls'], 'agent call')}"]
 
 if __name__ == "__main__":
     a = sys.argv[1:]
@@ -150,7 +151,7 @@ if __name__ == "__main__":
         elif c["reached"]:
             print("STOP: your spending cap is reached (" + "; ".join(c["reached"]) + "). Make no further agent call in this run. Report what finished and what did not, "
                   "the scribe will not run once the cap is exceeded, so say what is unfinished, and tell the CSM to raise the cap (python3 scripts/run_profile.py cap) or choose a lighter profile to finish."); sys.exit(2)
-        else: print(f"within your cap: {c['calls']} agent call(s), {c['tokens']:,} tokens recorded against " + ", ".join(f"{k} {v:,}" for k, v in c["cap"].items()))
+        else: print(f"within your cap: {count_noun(c['calls'], 'agent call')}, {c['tokens']:,} tokens recorded against " + ", ".join(f"{k} {v:,}" for k, v in c["cap"].items()))
     elif a[:1] == ["from-transcript"]: from_transcript(a[1:])
     elif a[:1] == ["summary"]:
         s = summary(flag(a, "--day"), flag(a, "--run"))

@@ -60,6 +60,7 @@ import status_words as sw
 import json, re, sys
 from datetime import date
 from common import ROOT, company, today, load_json, accounts, read_jsonl, final_signals
+from common import plural as count_noun
 
 QUIET_DEFAULT = {"min_points": 6, "min_families": 2, "min_account_days": 120, "per_day": 3, "cooldown_days": 45, "family_cap": 4}
 MULTI_THREAD_IDS = ("Q-02", "Q-09")      # senior silence or an early renewal with no buyer in sight: the AE reaches the buyer; anything else is a value check-in
@@ -275,7 +276,7 @@ def coverage_info():
             from profile_data import plain_field
         except Exception: plain_field = str
         top = [plain_field(k) for k, _ in sorted(need.items(), key=lambda x: (-x[1], x[0]))[:2]]
-        out["reasons"].append({"kind": "not_in_export", "count": len(gap), "text": f"{len(gap)} check(s) not run: not in your export",
+        out["reasons"].append({"kind": "not_in_export", "count": len(gap), "text": f"{count_noun(len(gap), 'check')} not run: not in your export",
                                "action": "Add the missing columns or exports with /connect" + (f" (the most useful: {' and '.join(top)})" if top else "") + "."})
     short, nodata, files = 0, 0, sorted((ROOT / "data/trends").glob("*.json")) if (ROOT / "data/trends").is_dir() else []
     for p in files:
@@ -285,10 +286,10 @@ def coverage_info():
         if any((x.get("points") or 0) > 0 for x in waits): short += 1
         elif waits: nodata += 1
     if short or not files:
-        out["reasons"].append({"kind": "not_enough_history", "count": short, "text": (f"{short} account(s) with trends not assessed: not enough history yet" if files else "trends not assessed: not enough history yet (no trend has been built)"),
+        out["reasons"].append({"kind": "not_enough_history", "count": short, "text": (f"{count_noun(short, 'account')} with trends not assessed: not enough history yet" if files else "trends not assessed: not enough history yet (no trend has been built)"),
                                "action": "Keep adding a file each week with history kept (ask in chat whether history is kept); a trend starts once enough readings build up."})
     if unbuilt:
-        out["reasons"].append({"kind": "not_built", "count": len(unbuilt), "text": f"{len(unbuilt)} check(s) not run: feature not built yet",
+        out["reasons"].append({"kind": "not_built", "count": len(unbuilt), "text": f"{count_noun(len(unbuilt), 'check')} not run: feature not built yet",
                                "action": "Nothing to add: no export switches these on in this version."})
     return out
 
@@ -449,7 +450,7 @@ def main():
     cw = sorted((v for v in out.values() if v.get("champion_watch")), key=lambda v: v["champion_watch"]["rank"])
     if cw: print("green churn, champion left (stays on its numbers; ordered by share of portfolio ARR): " + "; ".join(f"{v['account_name']}" + (f" {v['champion_watch']['share_pct']}%" if v["champion_watch"]["share_pct"] is not None else " (ARR not available)") for v in cw))
     wl = [v for v in out.values() if v.get("watch")]
-    if wl: print(f"green, on watch (beside the state, never changing it): {len(wl)} account(s): " + ", ".join(v["account_name"] for v in sorted(wl, key=lambda v: v["account_name"])))
+    if wl: print(f"green, on watch (beside the state, never changing it): {count_noun(len(wl), 'account')}: " + ", ".join(v["account_name"] for v in sorted(wl, key=lambda v: v["account_name"])))
     held = [v for v in out.values() if v.get("stale_hold")]
     if held: print(f"held, {STALE_WORDS} (a stale or missing source never moves an account towards Green): " + ", ".join(f"{v['account_name']} at {v['label']}" for v in sorted(held, key=lambda v: v["account_name"])))
     cov = coverage_info()

@@ -19,6 +19,7 @@ import re, subprocess, sys
 from pathlib import Path
 import os
 from common import candidates_kept, ROOT, company, today, read_jsonl, load_json, supersede_match, default_inbox, inbox_setting
+from common import plural as count_noun
 from profile_data import plain_field
 import history_store as hs
 import profile_data
@@ -153,7 +154,7 @@ def main():
     for k in caps.get("values_to_confirm") or []:
         if k != "case.status": out.append(f"  - {k.split('.', 1)[1]}: not assessed until you confirm how its values map (python3 scripts/setup_stack.py <folder> --name <stack> --force --confirm-values)")
     if (caps.get("telemetry_cadence") or {}).get("confirm"): out.append(f"  - to confirm: {caps['telemetry_cadence']['confirm']}")
-    if lim: out.append(f"Assessed with limits: {len(lim)} check(s) run on a fallback, each labelled in its output (state/capabilities.md lists them)")
+    if lim: out.append(f"Assessed with limits: {count_noun(len(lim), 'check')} run on a fallback, each labelled in its output (state/capabilities.md lists them)")
     if not (inbox / "brief/week.json").is_file(): out.append("  - the weekly brief is not in the folder: brief matches are not assessed (python3 scripts/fetch_brief.py)")
     out += ["Next, in this order (/start does these for you):",
             f"  1. Call the adoption-monitor agent: it reviews signals/adoption/{day}.candidates.jsonl",

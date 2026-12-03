@@ -65,7 +65,7 @@ n_accts = len(list((tmp / "data/accounts").glob("*.json")))
 check("the plan counts the real accounts in data/accounts", f"{n_accts} accounts" in total("full")[1])
 # a recorded call turns that agent's figure into a measured one
 run(tmp, "scripts/run_cost.py", "record", "--agent", "adoption-monitor", "--model", "sonnet", "--tokens", "30000", "--seconds", "120")
-rc, out = run(tmp, "scripts/scan_plan.py", "--profile", "lite"); check("a recorded call of an agent is shown as measured for that agent only", "[measured, 1 recorded call(s)]" in out and "[estimate]" in out, out)
+rc, out = run(tmp, "scripts/scan_plan.py", "--profile", "lite"); check("a recorded call of an agent is shown as measured for that agent only", "[measured, 1 recorded call]" in out and "[estimate]" in out, out)
 tmp2 = make(); rc, out = run(tmp2, "scripts/scan_plan.py"); check("with no accounts the plan stops and says what to run first", rc != 0 and "STOP" in out and "ingest" in out, out)
 
 # the cap

@@ -64,7 +64,7 @@ check("verified drafts are parked in outbox/email, not sent", len(list((tmp / f"
 check("at most 40 system-of-record writes", len(shadow) <= 40, str(len(shadow)))
 snap = tree(); rc, out2 = run("scripts/scribe.py"); again = tree()
 grew = sorted(k for k in again if k not in snap or (again[k] != snap[k] and not k.endswith(("runs.jsonl", "digest.md", "digest-log.md", f"scribe_plan/{day}.json"))))
-check("a second run adds nothing: no new shadow line, alert or draft", "0 new write(s)" in out2 and not grew and again[f"state/shadow/{day}.jsonl"] == snap[f"state/shadow/{day}.jsonl"], out2[:200] + str(grew))
+check("a second run adds nothing: no new shadow line, alert or draft", "0 new writes" in out2 and not grew and again[f"state/shadow/{day}.jsonl"] == snap[f"state/shadow/{day}.jsonl"], out2[:200] + str(grew))
 rc, out3 = run("scripts/rank_actions.py"); q = json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8"))
 check("ranking again the same day does not put today's alerts into cooldown", q["counts"].get("cooldown", 0) == 0)
 # an unverified draft stops the scribe's precondition
@@ -87,13 +87,13 @@ check("--plan writes nothing, even above the limit", rc == 0 and after == snap a
 first = re.search(r"smallest limit that lets a first run through is (\d+)", outp)
 check("--plan gives the smallest limit for a first run and the sentence for the owner", first and f"to {first.group(1)} for the first run" in outp and "writes.max_per_run in config/company.json" in outp, outp[-400:])
 c["writes"]["max_per_run"] = int(first.group(1)); cfgp.write_text(json.dumps(c), encoding="utf-8"); (tmp / f"state/shadow/{day}.jsonl").unlink(); (tmp / "state/scribe_state.json").unlink()
-rc, outp = run("scripts/scribe.py", "--plan"); intends = re.search(r"intends (\d+) new write\(s\).*\nSystem-of-record writes \(Gainsight, Salesforce\): (\d+) \(([^)]*)\)", outp)
+rc, outp = run("scripts/scribe.py", "--plan"); intends = re.search(r"intends (\d+) new writes.*\nSystem-of-record writes \(Gainsight, Salesforce\): (\d+) \(([^)]*)\)", outp)
 check("at the smallest limit --plan says the run fits", "fits inside the limit" in outp, outp[:300])
 rc, outr = run("scripts/scribe.py"); shadow = [json.loads(l) for l in (tmp / f"state/shadow/{day}.jsonl").read_text(encoding="utf-8").splitlines()]
 kinds = {}
 for x in shadow: kinds[x["kind"]] = kinds.get(x["kind"], 0) + 1
 check("a first run at that limit goes through", rc == 0 and "FLOOD" not in outr, outr[:300])
-check("--plan's counts equal what the real run intended", intends and f"{intends.group(1)} new write(s)" in outr and int(intends.group(2)) == len(shadow)
+check("--plan's counts equal what the real run intended", intends and f"{intends.group(1)} new writes" in outr and int(intends.group(2)) == len(shadow)
       and intends.group(3) == ", ".join(f"{k} {v}" for k, v in sorted(kinds.items())), (outp[:300], outr[:200], kinds))
 pp = tmp / "config/permissions.json"; perm = json.loads(pp.read_text(encoding="utf-8")); perm["limits"]["writes_per_run"] = 5; pp.write_text(json.dumps(perm), encoding="utf-8")
 (tmp / "state/scribe_writes.jsonl").unlink(); snap = tree(); rc, out = run("scripts/scribe.py"); after = tree()

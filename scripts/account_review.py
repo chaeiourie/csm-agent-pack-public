@@ -34,6 +34,7 @@ Stored in state/account_review/<today>/<id>.json; a log of computed vs proposed 
 """
 import json, re, sys
 from common import ROOT, company, today, load_json, read_jsonl, write_jsonl, accounts, flag
+from common import plural as count_noun
 import injection, draft_lib, check_playbooks, keyword_hits, validate
 
 STATUSES = ("red", "yellow", "green_expansion", "green", "not_assessed")
@@ -119,7 +120,7 @@ def plan():
             rows.append((STATUSES.index(v["status"]) if v["status"] in STATUSES else 9, 0 if wg else 1, v["account_name"], aid))
     rows.sort(); chosen = rows[:c["max_accounts"]]; out["accounts"] = [r[3] for r in chosen]; out["deferred"] = len(rows) - len(chosen)
     sdir().mkdir(parents=True, exist_ok=True); (sdir() / "plan.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
-    print(f"account_review: {len(chosen)} account(s) to review; {out['deferred']} deferred (max_accounts {c['max_accounts']}); green scale accounts are not reviewed unless a signal moves them")
+    print(f"account_review: {count_noun(len(chosen), 'account')} to review; {out['deferred']} deferred (max_accounts {c['max_accounts']}); green scale accounts are not reviewed unless a signal moves them")
     for r in chosen: print(f"  {r[3]} {r[2]} ({'white_glove' if r[1] == 0 else 'scale'}, {STATUSES[r[0]] if r[0] < 9 else 'other'})")
 
 def planned(aid):
@@ -218,7 +219,7 @@ def validate_review(aid, r, ctx, known, has_open):
     if hits: errs.append(f"the text names a price, discount, term, guarantee or roadmap ({', '.join(hits)}): a review never does")
     pool = ctx + " " + " ".join(e["quote"] for e in ev + aev + lev) + " " + " ".join(t for d in known.values() for t in d["texts"]); known_nums = set(NUM.findall(pool))
     bad = sorted({n for n in NUM.findall(re.sub(r"\bP[0-4]\b", " ", text)) if n not in known_nums})      # a ticket priority (P1, P2) is a label, not a figure
-    if bad: errs.append(f"number(s) not in the context text or in a record you cite: {', '.join(bad)}. Use only figures printed by `account_review.py context` (a figure that only the account file or the history pack shows is not accepted: leave it out or quote the record it comes from). Never work figures out.")
+    if bad: errs.append(f"{count_noun(len(bad), 'number')} not in the context text or in a record you cite: {', '.join(bad)}. Use only figures printed by `account_review.py context` (a figure that only the account file or the history pack shows is not accepted: leave it out or quote the record it comes from). Never work figures out.")
     return errs, ev, aev, lres, lev
 
 def _reviewer_model():

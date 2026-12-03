@@ -24,6 +24,7 @@ import json, shutil, subprocess, sys
 from datetime import datetime, timezone
 from pathlib import Path
 from common import ROOT, flag
+from common import plural as count_noun
 
 # The files `setup_interview.py apply` writes in a git clone: set-up owns them, so an update takes the shipped version and applies again.
 APPLY_FILES = ["config/company.json", "config/market.json", "config/voice.md", "config/resources.json", "config/data_contract.json",
@@ -85,7 +86,7 @@ def plan():
     ahead = int(git("rev-list", "--count", f"{up}..HEAD").stdout.strip() or 0)
     behind = int(git("rev-list", "--count", f"HEAD..{up}").stdout.strip() or 0)
     if ahead:
-        return "stop", (f"This copy has {ahead} commit(s) of its own that the pack's repository does not have, so it cannot be moved forward in one safe step. Nothing was changed. "
+        return "stop", (f"This copy has {count_noun(ahead, 'commit')} of its own that the pack's repository does not have, so it cannot be moved forward in one safe step. Nothing was changed. "
                         "Ask whoever looks after your copy to merge them, or keep a copy without local commits (set-up files stay uncommitted).")
     changes = local_changes()
     demo_gone = [p for s, p in changes if is_demo_data(p) and s[0] == "D" or (is_demo_data(p) and s.strip() == "D")]    # demo data set-up moved out of the working copy
@@ -108,7 +109,7 @@ def plan():
                   "log": git("log", "--oneline", "-n", "10", f"HEAD..{up}").stdout.strip().splitlines()}
 
 def say_plan(p):
-    print(f"{p['behind']} newer change(s) are available from {p['up']}." if p["behind"] else f"Already up to date with {p['up']}.")
+    print(f"{count_noun(p['behind'], 'newer change')} are available from {p['up']}." if p["behind"] else f"Already up to date with {p['up']}.")
     for l in p["log"]: print(f"  {l}")
     if p["behind"] > len(p["log"]): print(f"  ... and {p['behind'] - len(p['log'])} more")
     take = [f for f in p["up_files"] if is_owned(f)]
@@ -151,7 +152,7 @@ def refresh_demo(sha, hide):
         if t.is_file(): t.unlink()
         git("rm", "--cached", "--quiet", "--ignore-unmatch", "--", f)
     man["commit"] = sha; man["snapshot_on"] = si.now(); man["source"] = f"git commit {sha} (refreshed by update_pack.py)"; si.wj(si.DEMO / "MANIFEST.json", man)
-    if hide: out.append(f"{len(hide)} demo data file(s) kept in demo/ and out of your working copy; your own files in the same folders were not touched")
+    if hide: out.append(f"{count_noun(len(hide), 'demo data file')} kept in demo/ and out of your working copy; your own files in the same folders were not touched")
     return out
 
 def rollback(old_head, backup, why, p=None):
@@ -212,8 +213,8 @@ def do_update(p):
     if other_mine and mpatch.read_text(encoding="utf-8").strip():
         if not put_back(mpatch, other_mine):
             kept_msg = f"Your own edits to {', '.join(other_mine[:6])} conflict with the new version, so they were NOT put back. They are saved in {mpatch}; nothing is lost."
-        else: kept_msg = f"Your own edits to {len(mine)} file(s) were put back."
-    elif guarded_mine: kept_msg = f"Your own edits to {len(mine)} file(s) were put back."
+        else: kept_msg = f"Your own edits to {count_noun(len(mine), 'file')} were put back."
+    elif guarded_mine: kept_msg = f"Your own edits to {count_noun(len(mine), 'file')} were put back."
     if p["answers"]:
         hide = list(dict.fromkeys(p["hidden"] + [a for a in p["added"] if is_demo_data(a)]))
         try: lines += refresh_demo(up_sha, hide)
@@ -223,7 +224,7 @@ def do_update(p):
             tail = "\n".join((r.stdout + r.stderr).strip().splitlines()[-8:])
             return rollback(old_head, backup, p=p, why="applying your saved answers to the new version stopped:\n" + tail) or 1
         lines.append("your saved answers were applied again (setup_interview.py apply)")
-    print(f"Updated: {old_head[:7]} -> {up_sha[:7]} ({p['behind']} change(s)). Backup of everything touched: {backup}")
+    print(f"Updated: {old_head[:7]} -> {up_sha[:7]} ({count_noun(p['behind'], 'change')}). Backup of everything touched: {backup}")
     for l in lines: print(f"  {l}")
     if kept_msg: print("  " + kept_msg)
     if p["guards"]: print("  Safety guard files changed by this update: " + ", ".join(f for f, n in p["guards"]) + ". Check them with python3 scripts/guard_check.py.")

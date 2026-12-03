@@ -8,6 +8,7 @@ Exits 1 and lists every problem if any line is invalid. No dependencies.
 import json, re, sys
 from pathlib import Path
 from common import ROOT, contract as _contract
+from common import plural as count_noun
 
 REQUIRED = ["signal_id", "account_id", "segment", "agent", "trigger_id", "severity", "summary", "evidence", "confidence", "status"]
 SEVERITY = {"info", "low", "medium", "high"}
@@ -223,9 +224,9 @@ def rewrite_errors(sig, cand):
     quotes = " ".join(f"{e.get('quote', '')} {e.get('record_id', '')}" for src in (sig, cand) for e in (src.get("evidence") or []) if isinstance(e, dict))      # a record id (call-9104) is a reference, not a figure
     allowed = f"{script} {quotes}"
     extra = sorted(NUMS(new) - NUMS(allowed))
-    if extra: errs.append(f"rewritten summary has number or date part(s) {extra} that are in neither the script's sentence nor an evidence quote")
+    if extra: errs.append(f"rewritten summary has number or date {'part' if len(extra) == 1 else 'parts'} {extra} that are in neither the script's sentence nor an evidence quote")
     months = sorted(_months(new) - _months(allowed))
-    if months: errs.append(f"rewritten summary names month(s) {months} that are in neither the script's sentence nor an evidence quote")
+    if months: errs.append(f"rewritten summary names {'a month' if len(months) == 1 else 'months'} {months} that are in neither the script's sentence nor an evidence quote")
     for name, rx in FORBIDDEN_IN_REWRITE:
         m = rx.search(new)
         if m and not rx.search(allowed): errs.append(f"rewritten summary carries {name} ({m.group(0)!r}): a summary states none")
@@ -338,8 +339,8 @@ def main(paths):
                 elif "scores" in sig:
                     print(f"{path}:{n}: a row re-filed from an X-NOTE candidate must not carry a 'scores' field (the note row's \"scores\": false belongs to the note, not to the trigger it shows); remove it so the trigger scores"); bad += 1
         for i, extra in number_drift(path):
-            print(f"{path}: {i}: summary has number(s) {extra} absent from the script's output and the account's data"); bad += 1
-    print("valid" if not bad else f"{bad} problem(s)")
+            print(f"{path}: {i}: summary has {count_noun(len(extra), 'number')} {extra} absent from the script's output and the account's data"); bad += 1
+    print("valid" if not bad else f"{count_noun(bad, 'problem')}")
     return 1 if bad else 0
 
 if __name__ == "__main__":

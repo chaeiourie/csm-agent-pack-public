@@ -25,6 +25,7 @@ import json, re, shutil, subprocess, sys, tempfile
 from datetime import date
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_json_or_stop
+from common import plural as count_noun
 import brief_age
 
 NEED_CARD = ("vendor", "title", "tests", "modules")
@@ -73,7 +74,7 @@ def problems(week, schema):
     except ValueError: out.append(f"week is {week.get('week')!r}, not a date")
     ids = [c.get("id") for c in week.get("cards") or [] if isinstance(c, dict) and c.get("id")]
     dup = sorted({i for i in ids if ids.count(i) > 1})
-    if dup: out.append(f"duplicate card id(s): {', '.join(dup)} (a repeated id would put one card's talk track under another card's accounts)")
+    if dup: out.append(f"duplicate card {'id' if len(dup) == 1 else 'ids'}: {', '.join(dup)} (a repeated id would put one card's talk track under another card's accounts)")
     return out
 
 def norm(s): return " ".join(str(s or "").split()).casefold()
@@ -150,9 +151,9 @@ def main():
     print(f"  week {week.get('week')} ({week.get('label')}), built {week.get('built_at')}, {len(week.get('cards') or [])} cards, {len(week.get('risks') or [])} risks, {len(week.get('wins') or [])} wins")
     if latest_indexed and latest_indexed != week.get("week"): print(f"  WARNING: weeks.json lists {latest_indexed} as the latest week but the newest week file is {week.get('week')}")
     if age is not None and age > spec["max_age_days"]: print(f"  STALE: built {age} days before the run date {now} (limit {spec['max_age_days']}). The Monday run may have failed; say so wherever a brief card is used.")
-    elif age is not None and age < 0: print(f"  built {-age} day(s) after the run date {now} (the dummy profile pins its date; on real data this would mean a clock problem)")
-    elif age is not None and ag["state"] == "current": print(f"  fresh: built {age} day(s) before the run date {now}")
-    elif age is not None: print(f"  built {age} day(s) before the run date {now}, but its week is not this week (see above): a fresh build of an old or future week is not fresh")
+    elif age is not None and age < 0: print(f"  built {count_noun(-age, 'day')} after the run date {now} (the dummy profile pins its date; on real data this would mean a clock problem)")
+    elif age is not None and ag["state"] == "current": print(f"  fresh: built {count_noun(age, 'day')} before the run date {now}")
+    elif age is not None: print(f"  built {count_noun(age, 'day')} before the run date {now}, but its week is not this week (see above): a fresh build of an old or future week is not fresh")
     for b in bad: print(f"  PROBLEM: {b}")
     if bad:
         print("  Not copied: fix the problem first."); STATUS.update(result="refused", message="; ".join(bad))
@@ -175,7 +176,7 @@ def main():
     if unknown: print(f"  vendors in this brief not matched to any account (they are not on the competitor list, so calls and tickets naming them are not picked up): {', '.join(unknown)}")
     for n in nweek.get("injected_items") or []:
         print(f"  possible injected instruction in the brief ({n['where']} {n.get('vendor') or ''}, matched: {', '.join(n['matched'])}): its text is not shown and it raises nothing. Not followed.")
-    if nweek.get("incidents"): print(f"  internal context (never for customers): {len(nweek['incidents'])} vendor incident(s) or regulatory matter(s)")
+    if nweek.get("incidents"): print(f"  internal context (never for customers): {count_noun(len(nweek['incidents']), 'vendor incident')} or regulatory matters")
     if week.get("decision"): print(f"  the brief's decision line: {week['decision'][:240]}")
     write = "--write" in sys.argv or ("--check" not in sys.argv and cfg.get("profile") != "dummy")
     if write:

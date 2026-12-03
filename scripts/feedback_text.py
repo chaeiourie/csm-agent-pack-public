@@ -41,6 +41,7 @@ Every line it reads is kept in reviews/feedback_text.jsonl with what was made of
 import json, re, subprocess, sys
 from datetime import datetime, timezone
 from common import ROOT, today, load_json, read_jsonl, company, flag, run_stamp
+from common import plural as count_noun
 import health_status as H, why, injection, daily_loop, plain, argcheck
 
 VOCAB = {
@@ -456,7 +457,7 @@ def main():
         print((r.stdout + r.stderr).strip()); sys.exit(r.returncode)
     ctx = context(); props = [] if "--propose" in sys.argv else None
     res = [handle(l, flag(sys.argv, "--about"), "--dry" in sys.argv, ctx, props) for l in lines]
-    if path: print(f"{sum(res)} of {len(res)} line(s) understood")
+    if path: print(f"{sum(res)} of {count_noun(len(res), 'line')} understood")
     if props: save_proposal("\n".join(lines), props)
     sys.exit(0 if all(res) else 1)
 

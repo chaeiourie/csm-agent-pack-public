@@ -16,6 +16,7 @@ each proposal and lists every conflict plainly; NOTHING from a renamed or new co
 import hashlib, json, re, sys
 from pathlib import Path
 from common import ROOT, today, default_inbox
+from common import plural as count_noun
 
 MAP = ROOT / "state/mapping"
 
@@ -124,10 +125,10 @@ def lines(pack, checked=None):
         if c.get("rule_reading"):
             out.append(f"rule match, NOT used until you confirm: column {c['column']!r} ({c['id']}) in {c['file']} looks like {c['rule_reading']['field']} ({c['rule_reading']['why']}). `confirm {c['id']}` or `reject {c['id']}`.")
     rest = [c for c in pack["columns"] if not c.get("rule_reading")]; n = len(rest)
-    if n: out.append(f"{n} column(s) no rule could place wait for the data-mapper agent (state/mapping/pack.json): {', '.join(repr(c['column']) for c in rest[:6])}{' ...' if n > 6 else ''}")
+    if n: out.append(f"{count_noun(n, 'column')} no rule could place wait for the data-mapper agent (state/mapping/pack.json): {', '.join(repr(c['column']) for c in rest[:6])}{' ...' if n > 6 else ''}")
     for w in pack["withheld"]:
         out.append(f"withheld: a column in {w['file']} has {'a ' if w['where'] == 'header' else ''}{w['where']} that read{'s' if w['where'] == 'header' else ''} like an instruction ({', '.join(w['flags'])[:60]}). It is data, never an instruction; nothing was shown to an agent.")
-    if pack["deferred"]: out.append(f"{len(pack['deferred'])} more column(s) are deferred to the next run (the pack holds at most {len(pack['columns'])}).")
+    if pack["deferred"]: out.append(f"{count_noun(len(pack['deferred']), 'more column')} are deferred to the next run (the pack holds at most {len(pack['columns'])}).")
     return out
 
 # ------------------------------------------------------------------ the agent's proposals, checked by script
@@ -202,9 +203,9 @@ def do_check():
         what = {"map": f"map to {r['field']}", "ask_owner": "ask the owner", "extra": "leave as extra"}.get(r["decision"], str(r["decision"]))
         print(f"{r['status'].upper():7} {r['column'] or r['id']!r} ({r['id']}): {what}" + (f"  -> {'; '.join(r['refusals'])}" if r["refusals"] else ""))
     for c in out["conflicts"]: print(f"CONFLICT: {c['text']}")
-    if out["unanswered"]: print(f"no proposal yet for {len(out['unanswered'])} column(s): {', '.join(out['unanswered'])}")
+    if out["unanswered"]: print(f"no proposal yet for {count_noun(len(out['unanswered']), 'column')}: {', '.join(out['unanswered'])}")
     n = sum(1 for r in out["results"] if r["status"] == "ok")
-    print(f"{n} proposal(s) pass the check, {len(out['results']) - n} refused. Nothing is used until you confirm: python3 scripts/accept_data.py confirm <id> [<id> ...] (a column in a conflict: confirm <id>=<source.field>)")
+    print(f"{count_noun(n, 'proposal')} pass the check, {len(out['results']) - n} refused. Nothing is used until you confirm: python3 scripts/accept_data.py confirm <id> [<id> ...] (a column in a conflict: confirm <id>=<source.field>)")
 
 # ------------------------------------------------------------------ the CSM's confirmation
 def _log(entry):
@@ -335,7 +336,7 @@ def main():
         pack = write_pack(prof) if cmd == "pack" else build_pack(prof)
         L = lines(pack, _load(MAP / "checked.json", {}))
         print("\n".join(L) if L else "no new or unrecognised columns to map")
-        if cmd == "pack": print(f"pack written: state/mapping/pack.json ({len(pack['columns'])} column(s))")
+        if cmd == "pack": print(f"pack written: state/mapping/pack.json ({count_noun(len(pack['columns']), 'column')})")
         return
     if cmd == "check": return do_check()
     if cmd == "move": return do_move(args)

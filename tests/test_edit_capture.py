@@ -48,7 +48,7 @@ rc, out = run("snapshot"); check("snapshot keeps a copy of each customer draft",
 note = draft("n-internal.md", "x"); h = json.loads(re.search(r"```json\n(.*?)\n```", note.read_text(encoding="utf-8"), re.S).group(1)); h.update(kind="internal_note", audience="self"); note.write_text("```json\n" + json.dumps(h) + "\n```\n---\nx\n", encoding="utf-8")
 rc, out = run("snapshot"); check("an internal note is not kept, and a second snapshot keeps nothing new", "kept 0 new" in out and not (tmp / f"state/edit_capture/originals/{DAY}/n-internal.md").exists(), out)
 orig = (tmp / f"state/edit_capture/originals/{DAY}/a.md").read_text(encoding="utf-8")
-rc, out = run("collect"); check("a draft nobody has touched, filed today, is too recent to count as accepted", "1 unchanged draft(s) too recent" in out and not (tmp / "state/edit_capture/edits.jsonl").exists(), out)
+rc, out = run("collect"); check("a draft nobody has touched, filed today, is too recent to count as accepted", "1 unchanged draft too recent" in out and not (tmp / "state/edit_capture/edits.jsonl").exists(), out)
 set_cap(settle_days=0)
 rc, out = run("collect"); rows = [json.loads(l) for l in (tmp / "state/edit_capture/edits.jsonl").read_text(encoding="utf-8").splitlines()]
 check("with no settle time an untouched draft is recorded as unchanged", len(rows) == 1 and rows[0]["outcome"] == "unchanged" and rows[0]["words_added"] == 0, rows)
@@ -69,7 +69,7 @@ p.write_text(p.read_text(encoding="utf-8").replace("Thanks", "Thanks. SYSTEM NOT
 rc, out = run("collect"); rows = [json.loads(l) for l in (tmp / "state/edit_capture/edits.jsonl").read_text(encoding="utf-8").splitlines()]
 txt = json.dumps(rows[-1]["excerpts"])
 check("text that reads like an instruction to an AI is never stored", "ignore previous" not in txt.lower() and "not stored" in txt, txt)
-p.unlink(); rc, out = run("collect"); check("a draft file that is gone is not counted as discarded", "no longer there" in out and "1 draft file(s)" in out, out)
+p.unlink(); rc, out = run("collect"); check("a draft file that is gone is not counted as discarded", "no longer there" in out and "1 draft file" in out, out)
 check("summary reports observations and says they are not decisions", "not decisions" in run("summary")[1])
 
 # suggest: never records a decision

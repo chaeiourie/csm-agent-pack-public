@@ -20,6 +20,7 @@ The comparison is a script: the same two inputs always give the same result.
 import json, sys
 from pathlib import Path
 from common import ROOT, load_json, read_jsonl, write_jsonl, today, run_stamp
+from common import plural as count_noun
 import models
 
 READING = ("status", "severity", "context_class", "judgement_reason", "confidence", "uncertainty", "model", "related", "summary", "script_summary")
@@ -175,7 +176,7 @@ def main(a):
     if a[0] == "plan":
         d = day(); plan = {"day": d, "risk": risk_plan(d), "drafts": verdict_plan(d)}
         p = ROOT / f"state/second_review/{d}.plan.json"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(plan, indent=1) + "\n", encoding="utf-8")
-        print(f"second review: {len(plan['risk'])} risk row(s), {len(plan['drafts'])} white-glove draft(s) -> {p.relative_to(ROOT)}")
+        print(f"second review: {count_noun(len(plan['risk']), 'risk row')}, {count_noun(len(plan['drafts']), 'white-glove draft')} -> {p.relative_to(ROOT)}")
         for i in plan["risk"]: print(f"  risk {i}")
         for x in plan["drafts"]: print(f"  draft {x}")
         if not plan["risk"] and not plan["drafts"]: print("nothing needs a second review today")

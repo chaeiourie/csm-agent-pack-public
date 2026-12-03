@@ -22,6 +22,7 @@ import hashlib, json, re
 from datetime import date
 from pathlib import Path
 from common import ROOT, company, today, load_json, accounts, read_jsonl, parse_date, renewal_inside_no_motion, renewal_motion_unknown, expiring_deps, expansion_triggers, vocab, render_vocab, resources, VOCAB_TOKEN, active_in
+from common import plural as count_noun, when_days, before_run
 import check_playbooks, status_words as sw, languages as L, plain_copy, draft_extra as X
 
 V = vocab()
@@ -190,7 +191,7 @@ def check_internal_note(path, h, body, rec):
     if h.get("audience") != "self":      # the note goes to a colleague as it is: the CSM's own checklist and the pack's codes stay out of it (WI-35, PD-12)
         boxes = len(re.findall(r"^\s*[-*]\s*\[[ xX]?\]", note, re.M)); codes = sorted(set(re.findall(r"\b(?:[ARQWXE]-\d{2}|T-0[1-9])\b|\bact-[A-Za-z0-9-]+", note)))
         rec("N11 the note to a colleague carries no checklist box and no internal code (the CSM's tasks go under 'Your next steps')", "fail" if boxes or codes else "ok",
-            "; ".join(x for x in (f"{boxes} checklist line(s) in the note: move them under 'Your next steps'" if boxes else "",
+            "; ".join(x for x in (f"{count_noun(boxes, 'checklist line')} in the note: move them under 'Your next steps'" if boxes else "",
                                   f"internal codes {codes}: say what happened in plain words" if codes else "") if x))
     words = len(note.split())
     rec(f"N2 the note is at most {INTERNAL_MAX_WORDS} words", "fail" if words > INTERNAL_MAX_WORDS or not note else "ok", f"{words} words" if words > INTERNAL_MAX_WORDS or not note else "")
@@ -279,11 +280,11 @@ def watch_facts(aid, day, add, facts):
     for k, v in (q.get("set_aside") or {}).items():
         add(f"{v}.", src, safe=False, why=why, kind="watch_indicator", indicator=k, set_aside=True)
     if q.get("contacts_merged_by_email"):
-        add(f"{q['contacts_merged_by_email']} duplicate contact record(s) with the same email were merged before counting.", src, safe=False, why=why, kind="watch_indicator", indicator="contacts")
+        add(f"{count_noun(q['contacts_merged_by_email'], 'duplicate contact record')} with the same email were merged before counting.", src, safe=False, why=why, kind="watch_indicator", indicator="contacts")
     cs = q.get("contacts") or []
     if {"Q-01", "Q-06"} & set(ids):
         for c in cs[:8]:
-            when = (f"{fmt_date(c['last_activity'])} ({c['days_ago']} days before the run date)" if c.get("days_ago") is not None
+            when = (f"{fmt_date(c['last_activity'])} ({before_run(c['days_ago'])})" if c.get("days_ago") is not None
                     else (f"{fmt_date(c['last_activity'])}, which is after the run date and was not counted" if c.get("after_run_date") else "not available"))
             add(f"Contact activity: {c['name']} ({c.get('role') or 'role blank'}, {c.get('status') or 'status not available'}) last activity {when}", f"{src} contacts",
                 safe=False, why=why, kind="watch_contact", indicator="Q-01", name=c["name"], role=c.get("role"), last_activity=c.get("last_activity"), days_ago=c.get("days_ago"))
@@ -291,13 +292,13 @@ def watch_facts(aid, day, add, facts):
     if d2 is not None and not d2.get("senior"):
         add(f"No contact with the role Economic Buyer or Executive Sponsor is on record ({d2.get('contacts_on_record')} contacts)", f"{src} watch_facts.Q-02", safe=False, why=why, kind="watch_contact", indicator="Q-02")
     for s in (d2 or {}).get("senior") or []:
-        add(f"{s['name']} ({s['role']}) was last in touch on {fmt_date(s['last_activity'])} ({s['days_ago']} days before the run date)", f"{src} watch_facts.Q-02", safe=False, why=why,
+        add(f"{s['name']} ({s['role']}) was last in touch on {fmt_date(s['last_activity'])} ({before_run(s['days_ago'])})", f"{src} watch_facts.Q-02", safe=False, why=why,
             kind="watch_contact", indicator="Q-02", name=s["name"], role=s["role"], last_activity=s["last_activity"], days_ago=s["days_ago"])
     d6 = det.get("Q-06")
-    if d6: add(f"The newest contact activity is {d6['name']} ({d6['role'] or 'role blank'}) on {fmt_date(d6['last_activity'])} ({d6['days_ago']} days before the run date)", f"{src} watch_facts.Q-06", safe=False, why=why,
+    if d6: add(f"The newest contact activity is {d6['name']} ({d6['role'] or 'role blank'}) on {fmt_date(d6['last_activity'])} ({before_run(d6['days_ago'])})", f"{src} watch_facts.Q-06", safe=False, why=why,
                kind="watch_contact", indicator="Q-06", name=d6["name"], last_activity=d6["last_activity"], days_ago=d6["days_ago"])
     d4 = det.get("Q-04")
-    if d4: add(f"Support: the last ticket was opened on {fmt_date(d4['last_ticket_date'])} ({d4['last_ticket_days_ago']} days before the run date); {d4['prior_count']} tickets were opened in days {d4['quiet_days'] + 1} to {d4['prior_days']} before it",
+    if d4: add(f"Support: the last ticket was opened on {fmt_date(d4['last_ticket_date'])} ({before_run(d4['last_ticket_days_ago'])}); {d4['prior_count']} tickets were opened in days {d4['quiet_days'] + 1} to {d4['prior_days']} before it",
                f"{src} watch_facts.Q-04", safe=False, why=why, kind="watch_support", indicator="Q-04", last_ticket_date=d4["last_ticket_date"], prior_count=d4["prior_count"])
     d7 = det.get("Q-07")
     if d7:
@@ -307,7 +308,7 @@ def watch_facts(aid, day, add, facts):
             f"{src} watch_facts.Q-07", safe=False, why="part of the watch: a falling active share is internal context, never a line in a check-in", kind="watch_usage", indicator="Q-07", label="derived",
             first_date=f_["date"], first_share=f_["share"], last_date=l_["date"], last_share=l_["share"], fall_points=d7["fall_points"])
     d9 = det.get("Q-09")
-    if d9: add(f"Renewal date {fmt_date(d9['renewal_date']) if d9.get('renewal_date') else 'not available'} (in {d9['days_to_renewal']} days); no renewal opportunity on record ({d9['opportunities']} opportunities, as of {fmt_date(d9['records_as_of'])})",
+    if d9: add(f"Renewal date {fmt_date(d9['renewal_date']) if d9.get('renewal_date') else 'not available'} ({when_days(d9['days_to_renewal'])}); no renewal opportunity on record ({d9['opportunities']} opportunities, as of {fmt_date(d9['records_as_of'])})",
                f"{src} watch_facts.Q-09", safe=False, why=why, kind="watch_renewal", indicator="Q-09", renewal_date=d9.get("renewal_date"), days_to_renewal=d9["days_to_renewal"])
     done = {"Q-02", "Q-04", "Q-06", "Q-07", "Q-09"}
     also = q.get("also_open") or {}
@@ -374,7 +375,7 @@ def fact_sheet(aid, day=None):
         field, key, label = dep["field"], dep["key"], dep["name"]
         if g.get(field) and m.get(key) is not None:
             d = m[key]
-            add(f"The {label} " + (f"expired on {fmt_date(g[field])} ({abs(d)} days ago)" if d < 0 else f"expires on {fmt_date(g[field])} (in {d} days)"), f"data/accounts/{aid}.json gainsight.{field}", expiry_field=field)
+            add(f"The {label} " + (f"expired on {fmt_date(g[field])} ({abs(d)} days ago)" if d < 0 else f"expires on {fmt_date(g[field])} ({when_days(d)})"), f"data/accounts/{aid}.json gainsight.{field}", expiry_field=field)
     if (a.get("renewal") or {}).get("date"):
         import plain      # WI-04: the fact sheet carries the same renewal sentence as every other surface (plain imports draft_lib, so imported here)
         add(plain.renewal_text(plain.renewal(aid)), f"data/accounts/{aid}.json renewal; data/metrics/{aid}.json renewal_kind",
@@ -388,10 +389,10 @@ def fact_sheet(aid, day=None):
                 if unknown:
                     pre = "if the renewal is not yet in motion (no renewal record in this file): "
                     line = ("confirm with the AE whether the renewal is in motion; " + pre + line[0].lower() + line[1:]) if tag == "inside 90 days" and i == 0 else pre + line
-                    add(f"Playbook renewal-t120, renewal {tag} (renewal in {dtr_} days, motion unknown): {line}", f"playbooks/renewal-t120.md Internal tasks [{tag}]", safe=False,
+                    add(f"Playbook renewal-t120, renewal {tag} (renewal {when_days(dtr_)}, motion unknown): {line}", f"playbooks/renewal-t120.md Internal tasks [{tag}]", safe=False,
                         why="a step from the playbook for the CSM and colleagues, conditional because no opportunities source was supplied: for the CSM's preparation and the note to the AE, never customer copy", kind="playbook", playbook="renewal-t120", inside=tag)
                     continue
-                add(f"Playbook renewal-t120, renewal {tag} (renewal in {dtr_} days, not yet in motion): {line}", f"playbooks/renewal-t120.md Internal tasks [{tag}]", safe=False,
+                add(f"Playbook renewal-t120, renewal {tag} (renewal {when_days(dtr_)}, not yet in motion): {line}", f"playbooks/renewal-t120.md Internal tasks [{tag}]", safe=False,
                     why="a step from the playbook for the CSM and colleagues: for the CSM's preparation and the note to the AE, never customer copy", kind="playbook", playbook="renewal-t120", inside=tag)
     ren_on = bool((a.get("renewal") or {}).get("date")); term, yr = m.get("term_months"), m.get("contract_year")
     if not ren_on: term_text = "Renewal term type: not available (no renewal date on record)"
@@ -405,7 +406,7 @@ def fact_sheet(aid, day=None):
     if m.get("renewal_note"):
         add(f"Renewal date check: {m['renewal_note']}", f"data/metrics/{aid}.json renewal_note", safe=False, why="a renewal date the AE must confirm: for the CSM's preparation", kind="renewal_check")
     if m.get("next_anniversary") and m.get("renewal_kind") != "anniversary":
-        add(f"Next contract anniversary: {fmt_date(m['next_anniversary'])} (in {m['days_to_next_anniversary']} days)", f"data/metrics/{aid}.json next_anniversary", safe=False,
+        add(f"Next contract anniversary: {fmt_date(m['next_anniversary'])} ({when_days(m['days_to_next_anniversary'])})", f"data/metrics/{aid}.json next_anniversary", safe=False,
             why="an anniversary inside a multi-year term: a value review is due, it is not the renewal", kind="anniversary")
     add(f"Channel: {a.get('channel_model')}" + (f", partner {a['partner_name']}" if a.get("partner_name") else ""), f"data/accounts/{aid}.json channel_model", safe=False, why="internal routing information", kind="channel")
     if a.get("ae_owner") and " ".join(a["ae_owner"].split(" (")[0].lower().split()) != " ".join(str((company() or {}).get("csm", {}).get("name") or "\0").lower().split()): add(f"Account executive: {a['ae_owner'].split(' (')[0]}", f"data/accounts/{aid}.json ae_owner", kind="ae")
@@ -864,14 +865,14 @@ def judgement_checks(path, h, body, rec):
     ex = re.search(r"````text\n.*?\n---\n(.*?)\n````", skill.read_text(encoding="utf-8"), re.S) if skill.is_file() and not is_internal_note(h) else None      # the skill's customer example body; an internal note's layout is mandated, so its example is not a source
     if ex: src += " " + ex.group(1)
     shared = sorted(_runs(_words(split_internal(body)[0] if is_internal_note(h) else body)) & _runs(_words(src)))
-    rec("D27 the wording is the drafter's own, not copied from the playbook or the skill's example", "fail" if shared else "ok", f"{len(shared)} run(s) of {COPY_WORDS} or more words copied, e.g. '{shared[0]}'" if shared else "")
+    rec("D27 the wording is the drafter's own, not copied from the playbook or the skill's example", "fail" if shared else "ok", f"{count_noun(len(shared), 'run')} of {COPY_WORDS} or more words copied, e.g. '{shared[0]}'" if shared else "")
     lang = L.code_of(h)
     if lang in ("zh-TW", "ja") and not is_internal_note(h):      # words are not separated by spaces: compare runs of characters with the language guide, apart from its stock-phrase section
         gf = ROOT / "docs/languages" / f"{lang}.md"
         gtxt = re.sub(r"`[^`]*`", "", re.sub(r"(?ms)^## Stock phrases.*?(?=^## |\Z)", "", gf.read_text(encoding="utf-8"))) if gf.is_file() else ""      # the guide's code spans (the sign-off layout) are not examples
         gshared = sorted(L.char_runs(body, L.COPY_CHARS) & L.char_runs(gtxt, L.COPY_CHARS))
         rec(f"D27c the {L.NAMES[lang]} wording is the drafter's own, not copied from the language guide's examples", "fail" if gshared else "ok",
-            f"{len(gshared)} run(s) of {L.COPY_CHARS} or more characters copied from docs/languages/{lang}.md, e.g. '{gshared[0]}'" if gshared else "")
+            f"{count_noun(len(gshared), 'run')} of {L.COPY_CHARS} or more characters copied from docs/languages/{lang}.md, e.g. '{gshared[0]}'" if gshared else "")
     if h.get("deck") and (ROOT / h["deck"]).is_file():      # the deck's own words: not a run copied from a deck skill's worked example
         import render_deck
         spec = json.loads((ROOT / h["deck"]).read_text(encoding="utf-8")); dwords = []
@@ -882,7 +883,7 @@ def judgement_checks(path, h, body, rec):
             f = ROOT / ".claude/skills" / sk / "SKILL.md"
             if f.is_file(): ex_src += " ".join(pat.findall(f.read_text(encoding="utf-8"))) + " "
         dshared = sorted(r for r in _runs(dwords) & _runs(_words(ex_src)) if "|" not in r)
-        rec("D27b the deck's wording is the drafter's own, not copied from a deck skill's worked example", "fail" if dshared else "ok", f"{len(dshared)} run(s) of {COPY_WORDS} or more words copied, e.g. '{dshared[0]}'" if dshared else "")
+        rec("D27b the deck's wording is the drafter's own, not copied from a deck skill's worked example", "fail" if dshared else "ok", f"{count_noun(len(dshared), 'run')} of {COPY_WORDS} or more words copied, e.g. '{dshared[0]}'" if dshared else "")
 
 FREE_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.uk", "outlook.com", "hotmail.com", "live.com", "msn.com", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "gmx.com", "gmx.net", "mail.com", "yandex.com", "qq.com", "163.com", "zoho.com"}
 ADDR = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
@@ -1081,8 +1082,8 @@ def verdict_plain(path):
     if v.get("verdict") == "pass": return "checked", f"Checked: the evidence-verifier passed all {n} checks.", []
     if v.get("verdict") == "held": return "held", "Held: two evidence-verifier reviews disagree, so the decision is yours; it is not filed.", [_first_sentence(x) for x in v.get("must_fix") or []]
     fails = [_first_sentence(x) for x in v.get("must_fix") or []]
-    if v.get("dropped"): return "dropped", f"Dropped: it failed the evidence-verifier twice ({len(fails)} problem(s) left). Ask for a new draft.", fails
-    return "failed", f"Not ready: the evidence-verifier failed {len(fails) or 'some'} check(s). Fix them or ask for a new draft.", fails
+    if v.get("dropped"): return "dropped", f"Dropped: it failed the evidence-verifier twice ({count_noun(len(fails), 'problem')} left). Ask for a new draft.", fails
+    return "failed", f"Not ready: the evidence-verifier failed {count_noun(len(fails), 'check') if fails else 'some checks'}. Fix them or ask for a new draft.", fails
 
 def gatekeeper_plain(path):
     p = Path(path); r = _side(p, ".review.json")

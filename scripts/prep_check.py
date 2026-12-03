@@ -10,6 +10,7 @@ when that file exists. Nothing is sent or changed.
 import re, sys
 from pathlib import Path
 from common import ROOT, company
+from common import plural as count_noun
 
 INTERNAL = "INTERNAL: for the CSM only. Not for the customer."
 HISTORY_BLOCKS = re.compile(r"^\s*(?:#+\s*|\*\*)?(90-day arc|Battle card for this account|Timeline notes)\b", re.I | re.M)
@@ -37,5 +38,5 @@ if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"): sys.exit(__doc__)
     n, bad = problems(sys.argv[1])
     for b in bad: print(f"PROBLEM: {b}")
-    print(f"prep sheet: {n} words (cap {cap()}): " + ("ok" if not bad else f"{len(bad)} problem(s)"))
+    print(f"prep sheet: {n} words (cap {cap()}): " + ("ok" if not bad else f"{count_noun(len(bad), 'problem')}"))
     sys.exit(1 if bad else 0)

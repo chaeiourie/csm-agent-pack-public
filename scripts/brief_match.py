@@ -35,6 +35,7 @@ Usage: python3 scripts/brief_match.py [--account <id>]        relevance summary,
 """
 import hashlib, json, re, sys
 from common import company, accounts, brief, today, load_json, source_map, fold_text
+from common import plural as count_noun
 import brief_age
 
 norm = fold_text
@@ -333,7 +334,7 @@ def load_report(day, rebuild=True):
 
 def print_relevance(rep):
     s = rep["summary"]
-    print(f"Brief week {rep['week']}: {s['cards_relevant']} of {s['cards']} card(s) relate to at least one of the {rep['portfolio_accounts']} accounts in this portfolio; {s['cards_not_relevant']} relate to none.")
+    print(f"Brief week {rep['week']}: {s['cards_relevant']} of {count_noun(s['cards'], 'card')} relate to at least one of the {rep['portfolio_accounts']} accounts in this portfolio; {s['cards_not_relevant']} relate to none.")
     for r in rep["items"]:
         if r["kind"] != "card": continue
         if r["relevant"]:
@@ -349,7 +350,7 @@ def print_relevance(rep):
         print(f"  portfolio notice (internal) {n['id']} {n['vendor']}: {n['title']} -> {n['action']}")
     for i in rep.get("incidents") or []:
         print(f"  internal context, never for customers: {i['vendor']}: {i['title']} (reported by {i.get('reported_by') or i['vendor']})")
-    if rep["accounts_without_competitors_field"]: print(f"  not checked by vendor (no competitors field on record): {len(rep['accounts_without_competitors_field'])} account(s)")
+    if rep["accounts_without_competitors_field"]: print(f"  not checked by vendor (no competitors field on record): {count_noun(len(rep['accounts_without_competitors_field']), 'account')}")
 
 def unknown_account(only, accs):
     """True when --account named an id that is not in data/accounts. The caller prints one line with no other customer's name and exits 1."""
@@ -376,12 +377,12 @@ if __name__ == "__main__":
         if week.get("decision"): print(f"The brief's decision line: {week['decision']}")
         for v in by_vendor(week=week, accs=accs):
             who = "; ".join(f"{x['name']} ({x['segment']}" + (f", owns {', '.join(x['exposed'])}" if x["exposed"] else "") + ")" for x in v["accounts"]) or "no account lists this vendor"
-            print(f"{v['vendor']}" + ("" if v["known"] else " [not on your competitor list: calls that name it are not picked up]") + f": {len(v['items'])} item(s); {who}")
+            print(f"{v['vendor']}" + ("" if v["known"] else " [not on your competitor list: calls that name it are not picked up]") + f": {count_noun(len(v['items']), 'item')}; {who}")
         sys.exit(0)
     rep = relevance_report(week, accs)
     if rep["age"]["banner"]: print(rep["age"]["banner"])
     rk = [c["id"] for c in week.get("cards") or [] if c.get("id_rekeyed")]
-    if rk: print(f"note: {len(rk)} card(s) in the file repeated an id and were given new ones, so no card shows another's text: {', '.join(rk)}")
+    if rk: print(f"note: {count_noun(len(rk), 'card')} in the file repeated an id and were given new ones, so no card shows another's text: {', '.join(rk)}")
     if not only: print_relevance(rep)      # the portfolio summary names other customers: never in one account's output
     if not only:
         from common import ROOT
@@ -389,7 +390,7 @@ if __name__ == "__main__":
     print()
     if only and only in accs:      # everything the brief says about vendors this account lists, including items that raise no trigger
         ab = about(accs[only], week=week)
-        print(f"{len(ab)} brief item(s) on vendors {accs[only]['name']} lists (preparation for the CSM; an item raises a trigger only where a line below says so):")
+        print(f"{count_noun(len(ab), 'brief item')} on vendors {accs[only]['name']} lists (preparation for the CSM; an item raises a trigger only where a line below says so):")
         for c in ab: print(f"  {c['id']} [{c['kind'].replace('_', ' ')}; tests: {', '.join(c.get('tests') or []) or 'none'}] {c.get('vendor')}: {c.get('title')}")
     for aid, a in accs.items():
         if only and aid != only: continue

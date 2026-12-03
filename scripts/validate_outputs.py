@@ -15,6 +15,7 @@ systems-scribe runs it first and the /daily-scan command runs it before committi
 import json, subprocess, sys
 from pathlib import Path
 from common import ROOT, today, load_json, read_jsonl
+from common import plural as count_noun
 import draft_lib
 
 def second_review_problem(p, rel):
@@ -64,5 +65,5 @@ if __name__ == "__main__":
     for p in sorted((ROOT / f"drafts/{day}").glob("*.prep.md")) if (ROOT / f"drafts/{day}").is_dir() else []:
         for b in prep_check.problems(p)[1]: print(f"WARNING: drafts/{day}/{p.name}: {b}")
     if not any(r.get("date") == day for r in read_jsonl("state/run_costs.jsonl")): print(f"WARNING: state/run_costs.jsonl has nothing for {day}: record each agent call with scripts/run_cost.py record.")
-    print(f"outputs for {day}: " + ("valid" if not bad else f"{len(bad)} problem(s). Nothing may be written outward until these are fixed."))
+    print(f"outputs for {day}: " + ("valid" if not bad else f"{count_noun(len(bad), 'problem')}. Nothing may be written outward until these are fixed."))
     sys.exit(1 if bad else 0)

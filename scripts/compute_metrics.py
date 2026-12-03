@@ -10,6 +10,7 @@ import json, sys
 from datetime import timedelta
 from pathlib import Path
 from common import ROOT, company, today, parse_date, num, expiring_deps, vocab, telemetry_max_age, usage_settings, cadence_of, quiet_periods, in_quiet
+from common import plural as count_noun
 
 def arg(flag, default):
     return ROOT / (sys.argv[sys.argv.index(flag) + 1] if flag in sys.argv else default)
@@ -317,7 +318,7 @@ def renewal_check(out, names):
     for f in sorted(out.glob("*.json")):
         m = json.loads(f.read_text(encoding="utf-8"))
         if m.get("renewal_note"): rows.append(f"  {names.get(f.stem, f.stem)}: {m.get('renewal_kind')}: {m['renewal_note']}")
-    return ([f"renewal date check: {len(rows)} account(s) to confirm with the AE"] + rows) if rows else ["renewal date check: every renewal date on record fits the contract dates"]
+    return ([f"renewal date check: {count_noun(len(rows), 'account')} to confirm with the AE"] + rows) if rows else ["renewal date check: every renewal date on record fits the contract dates"]
 
 def main():
     acc_dir, out = arg("--accounts", "data/accounts"), arg("--out", "data/metrics")

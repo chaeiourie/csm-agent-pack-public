@@ -112,7 +112,7 @@ for git in (True, False):
     check(f"[{label}] apply's demo report is truthful: it lists the files an agent reads that still name the demo", "What still names the demo" in out and "nothing found" not in out and ".claude/skills/evidence-rules/SKILL.md" in out, out[out.find("What still names"):][:1500])
     left_ = out[out.find("What still names"):out.find("Yours to change")]
     check(f"[{label}] and it lists nothing else: after set-up no shipped config, playbook, skill, agent or command names the demo (only the planted line)",
-          "1 file(s)" in left_.splitlines()[0], left_[:1500])
+          "1 file" in left_.splitlines()[0], left_[:1500])
     check(f"[{label}] apply saves the CSM's address in company.json (csm.email) for the guard to read, asks for no hand edit of permissions.json, and never edits it",
           json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["csm"]["email"] == "ada.brook@pellmoor.example" and '"csm_email"' not in out and (tmp / "config/permissions.json").read_bytes() == (ROOT / "config/permissions.json").read_bytes(), out[-1200:])
     pj = tmp / "config/personal.local.json"; pd = json.loads(pj.read_text(encoding="utf-8")) if pj.is_file() else {}

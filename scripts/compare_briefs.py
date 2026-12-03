@@ -48,7 +48,7 @@ def compare(a, b):
     for side, w in (("A", a), ("B", b)):      # a repeated card id attaches one card's text to another card's accounts: never "equivalent"
         ids = [c.get("id") for c in w["cards"] if isinstance(c, dict) and c.get("id")]
         dup = sorted({i for i in ids if ids.count(i) > 1})
-        if dup: diff.append(f"duplicate card id(s) in {side}: {', '.join(dup)}")
+        if dup: diff.append(f"duplicate card {'id' if len(dup) == 1 else 'ids'} in {side}: {', '.join(dup)}")
     va, vb = [c.get("vendor") for c in a["cards"]], [c.get("vendor") for c in b["cards"]]
     if sorted(map(str, va)) != sorted(map(str, vb)):
         diff.append(f"card vendors differ: only in A {sorted(set(map(str, va)) - set(map(str, vb)))}, only in B {sorted(set(map(str, vb)) - set(map(str, va)))}"

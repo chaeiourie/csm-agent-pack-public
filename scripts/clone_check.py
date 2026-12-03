@@ -13,6 +13,7 @@ network connection.
 import json, re, sys
 from pathlib import Path
 from common import ROOT
+from common import plural as count_noun
 
 # What the pack ships. A new hook or permission is added here, with a test, when it is added to the pack (tests/test_clone_check.py runs this on the pack itself).
 HOOK = re.compile(r'^python3 "(?:\$CLAUDE_PROJECT_DIR|\$\{CLAUDE_PLUGIN_ROOT\})/(?:\.claude/hooks|hooks|scripts)/(?:guard|path_guard|audit_log|cost_hook|greet_hook)\.py"$')
@@ -159,7 +160,7 @@ if __name__ == "__main__":
         print("Nothing unexpected: the hooks, permissions, connectors, dependency files and workflows are the ones the pack ships.\n"
               "This does not prove the code under scripts/ is harmless. For a fork, also read: git diff <original>/main -- .claude config scripts plugin requirements.txt requirements.lock .github")
         sys.exit(0)
-    print(f"{len(findings)} thing(s) to read before you trust this folder:")
+    print(f"{count_noun(len(findings), 'thing')} to read before you trust this folder:")
     for f in findings: print(f"  - {f}")
     print("\nIf you did not add these yourself, do not accept the Claude Code trust prompt for this folder; read docs/BEFORE_YOU_TRUST_A_CLONE.md.")
     sys.exit(1)

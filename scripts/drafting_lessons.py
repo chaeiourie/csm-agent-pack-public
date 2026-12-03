@@ -21,6 +21,7 @@ relaxes a check, a ban, the fact-sheet rule or any guardrail, and the file says 
 """
 import json, re, sys
 from common import ROOT, today, read_jsonl, accounts, flag
+from common import plural as count_noun
 import injection
 
 OUT = "state/drafting_lessons.md"
@@ -105,9 +106,9 @@ def render(general, by, dropped, only=None):
         if sent: L.append(f"- Sent by the CSM: {sent}; after editing: {s['sent_edited']}; unchanged: {s['sent_unchanged']} (from her recorded decisions).")
         if s["capture_edited"] or s["capture_unchanged"]: L.append(f"- Edit capture saw {s['capture_edited']} edited and {s['capture_unchanged']} kept as filed.")
         L += [f"- Lesson {x['n']} (accepted {x['accepted']}, class {x['class']}): {x['text']}" for x in s["lessons"]]
-        if s["notes_withheld"]: L.append(f"- She left {s['notes_withheld']} note(s) on individual drafts of this play. They are about one account each, so they stay with that account and are not copied here; a pattern across accounts becomes a lesson through /review and /accept-lesson.")
+        if s["notes_withheld"]: L.append(f"- She left {count_noun(s['notes_withheld'], 'note')} on individual drafts of this play. They are about one account each, so they stay with that account and are not copied here; a pattern across accounts becomes a lesson through /review and /accept-lesson.")
         L.append("")
-    if dropped: L += [f"_{dropped} sentence(s) were left out because they read like an instruction to an AI; they are reported, not followed._", ""]
+    if dropped: L += [f"_{count_noun(dropped, 'sentence')} were left out because they read like an instruction to an AI; they are reported, not followed._", ""]
     return "\n".join(L).rstrip() + "\n"
 
 def main(a):
@@ -117,8 +118,8 @@ def main(a):
     if cmd == "write":
         p = ROOT / OUT; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(render(general, by, dropped), encoding="utf-8")
         n_l = len(general) + sum(len(s["lessons"]) for s in by.values()); n_n = sum(s["notes_withheld"] for s in by.values())
-        print(f"drafting lessons -> {OUT}: {n_l} accepted lesson(s) across {sum(1 for s in by.values() if s['lessons'] or s['sent_edited'])} play(s); {n_n} note(s) on individual drafts kept out (one account each)."
-              + (f" {dropped} sentence(s) left out as possible injected instructions." if dropped else ""))
+        print(f"drafting lessons -> {OUT}: {count_noun(n_l, 'accepted lesson')} across {count_noun(sum(1 for s in by.values() if s['lessons'] or s['sent_edited']), 'play')}; {count_noun(n_n, 'note')} on individual drafts kept out (one account each)."
+              + (f" {count_noun(dropped, 'sentence')} left out as possible injected instructions." if dropped else ""))
         return 0
     if cmd == "show": print(render(general, by, dropped, flag(a, "--play")), end=""); return 0
     print(__doc__); return 1

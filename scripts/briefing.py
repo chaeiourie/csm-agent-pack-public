@@ -21,6 +21,7 @@ Stored in state/briefing/<today>.json. The digest uses it only when it was writt
 """
 import json, re, sys
 from common import ROOT, today, load_json, read_jsonl, company
+from common import plural as count_noun
 import injection, draft_lib, status_override
 
 SEV = ["low", "medium", "high"]
@@ -106,7 +107,7 @@ def validate(b, acts, ctx):
     if hits: errs.append(f"the text names a price, discount, term, guarantee or roadmap ({', '.join(hits)}): the briefing never does")
     known = set(NUM.findall(ctx))
     bad = sorted({n for n in NUM.findall(text) if n not in known})
-    if bad: errs.append(f"number(s) not in the context: {', '.join(bad)}. Copy figures from the context; never work them out.")
+    if bad: errs.append(f"{count_noun(len(bad), 'number')} not in the context: {', '.join(bad)}. Copy figures from the context; never work them out.")
     return errs
 
 def write(file):
@@ -125,7 +126,7 @@ def write(file):
     try:
         import final_order; final_order.refresh()      # the queue file takes the briefing's order, so the board, /today and the digest agree
     except Exception as ex: print(f"note: the queue could not be re-ordered ({type(ex).__name__}: {ex})")
-    print(f"briefing stored -> {p.relative_to(ROOT)}: {len(out['story'])} paragraph(s), {moved} action(s) moved, {len(out['merges'])} merge(s)")
+    print(f"briefing stored -> {p.relative_to(ROOT)}: {count_noun(len(out['story']), 'paragraph')}, {count_noun(moved, 'action')} moved, {count_noun(len(out['merges']), 'merge')}")
 
 def current(queue=None, d=None):
     """(briefing, note). The briefing only when it was written for exactly today's digest actions; else None and why (the digest then keeps the formula's order)."""

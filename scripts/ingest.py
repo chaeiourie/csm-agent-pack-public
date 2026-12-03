@@ -17,6 +17,7 @@ store and telemetry.history is written from it, so a daily single-snapshot expor
 import csv, json, os, re, sys
 from pathlib import Path
 from common import ROOT, company, today, parse_date, iso_date, num, read_csv, contract as _contract, use_setup_preview, reading_date, default_inbox, telemetry_max_age, cadence_of, period_end, plain_name
+from common import plural as count_noun
 import profile_data
 import history_store
 import csm_notes as csm_notes_store
@@ -151,7 +152,7 @@ def dedupe_rows(source, rs, notes):
         if k in seen: continue
         seen.add(k); out.append(r)
     if len(out) < len(rs):
-        _add(notes, f"{source}: {len(rs) - len(out)} exact duplicate row(s) were kept once (every field the same; a row exported twice would double tickets, contacts and signals)",
+        _add(notes, f"{source}: {count_noun(len(rs) - len(out), 'exact duplicate row')} were kept once (every field the same; a row exported twice would double tickets, contacts and signals)",
              "duplicate_rows", fix_for(source))
     return out
 
@@ -207,13 +208,13 @@ def settle_date_order(source, rs, notes, setting=None):
         elif setting in ("dmy", "mdy"): order, why = setting, "your date_order answer"
         else:
             who = list(dict.fromkeys(f"{r.get('name') or r.get('id') or r.get('account_id') or '?'} ({m.group(0).split()[0][:10]})" for r, m in amb))
-            _add(notes, f"{source}: column '{col}' has {len(amb)} date(s) such as {sample} that could be day first or month first, and nothing in the column settles it. Read day first (3 April). If your dates are month first (March 4), set \"date_order\": \"mdy\" in config/company.json (or say so in /setup) and run again. Rows read day first: {named(who)}", "ambiguous_date_order", fix_for(source)); continue
+            _add(notes, f"{source}: column '{col}' has {count_noun(len(amb), 'date')} such as {sample} that could be day first or month first, and nothing in the column settles it. Read day first (3 April). If your dates are month first (March 4), set \"date_order\": \"mdy\" in config/company.json (or say so in /setup) and run again. Rows read day first: {named(who)}", "ambiguous_date_order", fix_for(source)); continue
         if order == "mdy":
             for r, m in amb:
                 y = int(m.group(4)); y = y + 2000 if y < 100 else y
                 try: r[col] = f"{y:04d}-{int(m.group(1)):02d}-{int(m.group(3)):02d}{m.group(5)}"
                 except ValueError: pass
-            _add(notes, f"{source}: column '{col}' read month first (March 4), settled by {why}; {len(amb)} date(s) rewritten year first", "date_order_applied", "none")
+            _add(notes, f"{source}: column '{col}' read month first (March 4), settled by {why}; {count_noun(len(amb), 'date')} rewritten year first", "date_order_applied", "none")
 
 def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, display_names=None):
     """Rows of one export made safe to join and count: ids matched ignoring case and spaces (else on the account NAME, when the export holds
@@ -245,7 +246,7 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
         elif k: unmatched.add(raw); UNMATCHED.setdefault(source, []).append(r)
         else: BLANK_IDS.setdefault(source, []).append(r)
     if by_name:
-        _add(notes, f"joined {by_name} {source} row(s) on the account name (the export holds names, not account ids)", "joined_by_name", fix_for(source))
+        _add(notes, f"joined {by_name} {count_noun(source, 'row')} on the account name (the export holds names, not account ids)", "joined_by_name", fix_for(source))
     if by_stem:
         _add(notes, f"{source}: joined on the name without its legal suffix: {'; '.join(sorted(by_stem)[:5])}" + (f" and {len(by_stem) - 5} more" if len(by_stem) > 5 else "")
              + ". If one is wrong, say so: /feedback <name> and <account> are different customers", "joined_by_name", fix_for(source))
@@ -269,11 +270,11 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
                 r[datecol] = d.isoformat(); k = kind.split()[0]; kinds[k] = kinds.get(k, 0) + 1
                 if kind.endswith("not over"): open_.add(str(raw).strip())
         for k, n in kinds.items():
-            _add(notes, f"{source}: {n} reading(s) stamped with a {k} are dated by the {k}'s last day (a {k}'s reading covers the whole {k})"
+            _add(notes, f"{source}: {count_noun(n, 'reading')} stamped with a {k} are dated by the {k}'s last day (a {k}'s reading covers the whole {k})"
                  + (f"; {', '.join(sorted(open_))} is not over yet, so it is read as at the run date {now.isoformat()} (a part {k})" if open_ else ""), "period_dates", "none")
         fut = [r for r in rs if (parse_date(r.get(datecol)) or now) > now]
         if fut:
-            _add(notes, f"left out {len(fut)} snapshot(s) dated after the run date {now.isoformat()} (future dates; check the export's clock or date format)", "future_date", fix_for(source))
+            _add(notes, f"left out {count_noun(len(fut), 'snapshot')} dated after the run date {now.isoformat()} (future dates; check the export's clock or date format)", "future_date", fix_for(source))
             rs = [r for r in rs if not (parse_date(r.get(datecol)) or now) > now]
     if source == "telemetry" and any((r.get("entity_id") or "").strip() for r in rs):
         # one row per unit (workspace, project, site) per day: add the units of one account and date together, by script
@@ -287,7 +288,7 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
                         a, b = num(agg[k].get(f)), num(r.get(f))
                         agg[k][f] = "" if a is None and b is None else str((a or 0) + (b or 0))
             units[k].add(r.get("entity_id"))
-        _add(notes, f"{source}: {len(rs)} row(s) of single units added up to {len(agg)} account-day reading(s) (one row per unit and date in the export)", "aggregated", "none")
+        _add(notes, f"{source}: {count_noun(len(rs), 'row')} of single units added up to {count_noun(len(agg), 'account-day reading')} (one row per unit and date in the export)", "aggregated", "none")
         rs = list(agg.values())
     if source == "telemetry":
         last, conflicts, order = {}, [], []
@@ -301,7 +302,7 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
             else: order.append(r)
             last[k] = r
         if conflicts:
-            _add(notes, f"conflict: {len(conflicts)} account(s) have two different values on the same date (for example {conflicts[0][0]} {conflicts[0][1].isoformat()}); kept the last row", "conflict", fix_for(source))
+            _add(notes, f"conflict: {count_noun(len(conflicts), 'account')} have two different values on the same date (for example {conflicts[0][0]} {conflicts[0][1].isoformat()}); kept the last row", "conflict", fix_for(source))
         rs = order
     ranges = []
     if source == "gs_company": ranges = [(f, 0, 100) for f in SCORES] + [("nps", -100, 100)]
@@ -402,7 +403,7 @@ def assign_segments(acc_rows, seg, notes=None):
             v = num(r.get("arr"))
             if v is None: none.append(r.get("name") or r["id"]); out[r["id"]] = ("white_glove", f"assumed: no revenue on record, so your rule (revenue at least {seg['white_glove_min_arr']}) cannot place it; white glove, the safe default")
             else: out[r["id"]] = ("white_glove" if v >= lo else "scale", f"your rule: revenue at least {seg['white_glove_min_arr']}")
-        if none: say(f"{len(none)} account(s) have no revenue, so your revenue rule cannot place them: treated as white glove (the safe default): {named(none)}", "segment_no_arr", "CRM")
+        if none: say(f"{count_noun(len(none), 'account')} have no revenue, so your revenue rule cannot place them: treated as white glove (the safe default): {named(none)}", "segment_no_arr", "CRM")
         ccys = sorted({str(r.get("currency") or "").strip() for r in acc_rows if (r.get("currency") or "").strip()})
         if len(ccys) > 1: say(f"your revenue rule compares each account in its own currency ({', '.join(ccys)}); no amount is converted, so check the accounts near the line", "segment_mixed_currency", "set-up")
         return out
@@ -413,7 +414,7 @@ def assign_segments(acc_rows, seg, notes=None):
             out[r["id"]] = (("white_glove" if _plain(v) in wg else "scale"), f"export: column {seg.get('column') or 'segment'} = {v}") if v else ("scale", f"assumed: column {seg.get('column') or 'segment'} is blank")
         if not any(x[0] == "white_glove" for x in out.values()):
             say(f"no account has a white-glove value in column {seg.get('column') or 'segment'} ({', '.join(seg['white_glove_values'])}): every account is scale; check the spelling of the values", "segment_values", "CRM")
-        if blank: say(f"{len(blank)} account(s) have a blank {seg.get('column') or 'segment'}: treated as scale (assumed)", "segment_blank", "CRM")
+        if blank: say(f"{count_noun(len(blank), 'account')} have a blank {seg.get('column') or 'segment'}: treated as scale (assumed)", "segment_blank", "CRM")
         return out
     return out
 
@@ -554,7 +555,7 @@ def main():
             if v and not parse_date(v):
                 bad_dates.setdefault((f, "not a date that exists or can be read"), []).append(f"{r.get('name') or r.get('id')} ({v!r})"); r["_bad_" + f] = v
     for (f, why), who in bad_dates.items():
-        notes.add(f"{f.replace('_', ' ')} unreadable for {len(who)} account(s), {why}: {named(who)}. These accounts have no {f.replace('_', ' ')} until the export is fixed"
+        notes.add(f"{f.replace('_', ' ')} unreadable for {count_noun(len(who), 'account')}, {why}: {named(who)}. These accounts have no {f.replace('_', ' ')} until the export is fixed"
                   + (" (they are left out of the renewal review)" if f == "renewal_date" else ""), "date_unreadable", "CRM")
     ccol = (prof["sources"]["account"]["fields"].get("country") or {}).get("column")
     why_region = region_not_country(ccol, [r.get("country") for r in raw_acc]) if ccol else None
@@ -564,7 +565,7 @@ def main():
     neg = [r for r in raw_acc if (num(r.get("arr")) or 0) < 0]
     if neg:
         who = [f"{r.get('name') or r.get('id')} ({r.get('arr')})" for r in neg]
-        notes.add(f"negative revenue refused for {len(neg)} account(s), stored as not available: {named(who)}", "arr_negative", "CRM")
+        notes.add(f"negative revenue refused for {count_noun(len(neg), 'account')}, stored as not available: {named(who)}", "arr_negative", "CRM")
         for r in neg: r["arr"] = ""
     if "account.id" in (prof.get("derived") or {}):      # no id column: the id is made from the name, the same way every run
         ids_, dups_ = profile_data.assigned_ids([r.get("name") for r in raw_acc])
@@ -695,24 +696,24 @@ def main():
                 i_ = f"synth-{c.get('account_id') or 'unmatched'}-{(c.get('created') or 'nodate')[:10]}-{h}"; n_ = 2
                 while i_ in used_ids: i_ = f"synth-{c.get('account_id') or 'unmatched'}-{(c.get('created') or 'nodate')[:10]}-{h}-{n_}"; n_ += 1
                 used_ids.add(i_); c["id"] = i_
-            notes.add(f"WARNING: {len(no_id)} ticket(s) in {prof['sources']['case']['file']} have no ticket id"
+            notes.add(f"WARNING: {count_noun(len(no_id), 'ticket')} in {prof['sources']['case']['file']} have no ticket id"
                       + (" (the export has no id column)" if not (prof["sources"]["case"]["fields"].get("id") or {}).get("column") else "")
                       + ": each was given a made-up id (synth-<account>-<created>-<hash of the ticket's fields>) so it is counted, not dropped. Add the ticket number column to the export", "ticket_id_synthesised", "export")
     if ex["call"]:
         gone = [c.get("call_id") or "?" for c in ex["call"] if c.get("call_id") and not (inbox / (c.get("path") or f"transcripts/{c['call_id']}.txt")).is_file()]
-        if gone: notes.add(f"calls: {len(gone)} row(s) of the call index point to a transcript file that is not there, so their keyword scan is skipped: {named(gone)}", "transcript_missing", "export")
+        if gone: notes.add(f"calls: {count_noun(len(gone), 'row')} of the call index point to a transcript file that is not there, so their keyword scan is skipped: {named(gone)}", "transcript_missing", "export")
     if ex["subscription"]:
         sub_arr = {}
         for x in ex["subscription"]:
             if num(x.get("arr")) is not None: sub_arr[x["account_id"]] = sub_arr.get(x["account_id"], 0) + num(x["arr"])
         clash = [f"{r.get('name') or r['id']} (account {num(r.get('arr')):,.0f}, product lines {sub_arr[r['id']]:,.0f})" for r in acc_rows
                  if sub_arr.get(r["id"]) and (num(r.get("arr")) or 0) > 0 and max(sub_arr[r["id"]], num(r["arr"])) > 2 * min(sub_arr[r["id"]], num(r["arr"]))]
-        if clash: notes.add(f"revenue disagrees by more than two times between the account file and the product lines for {len(clash)} account(s): {named(clash, 5)}. "
+        if clash: notes.add(f"revenue disagrees by more than two times between the account file and the product lines for {count_noun(len(clash), 'account')}: {named(clash, 5)}. "
                             "The account file's figure is used; check which is right", "arr_conflict", "CRM")
     for s_, rs_ in BLANK_IDS.items():
-        notes.add(f"{s_}: {len(rs_)} row(s) with a blank account id were left out (they name no account)", "blank_id_dropped", fix_for(s_))
+        notes.add(f"{s_}: {count_noun(len(rs_), 'row')} with a blank account id were left out (they name no account)", "blank_id_dropped", fix_for(s_))
     for f_, n_ in RAGGED.items():
-        notes.add(f"{f_}: {n_} row(s) have more or fewer cells than the header (ragged): read as far as they go; check the export", "ragged_rows", "export")
+        notes.add(f"{f_}: {count_noun(n_, 'row')} have more or fewer cells than the header (ragged): read as far as they go; check the export", "ragged_rows", "export")
     try:
         _sn, _st = profile_data.stack_for(inbox, sys.argv[sys.argv.index("--stack") + 1] if "--stack" in sys.argv else None)
         used = {i.get("file") for i in prof["sources"].values()}
@@ -721,7 +722,7 @@ def main():
             pats = ((_st.get("sources") or {}).get(s_) or {}).get("patterns", []) + (spec.get("patterns") or [])
             other = sorted({str(p.relative_to(inbox)) for pat in pats for p in inbox.glob(pat) if p.is_file()} - used)
             other = [o for o in other if not o.startswith("_derived")]
-            if other: notes.add(f"{s_}: {len(other)} more file(s) look like this export and were not read: {named(other, 5)} (one file per export is read: {prof['sources'][s_]['file']})", "second_file_ignored", "export")
+            if other: notes.add(f"{s_}: {count_noun(len(other), 'more file')} look like this export and were not read: {named(other, 5)} (one file per export is read: {prof['sources'][s_]['file']})", "second_file_ignored", "export")
     except (SystemExit, OSError, ValueError, KeyError): pass
     arr_col = ((prof["sources"]["account"]["fields"].get("arr") or {}).get("column")) or ""
     notes_col = ((prof["sources"]["account"]["fields"].get("notes") or {}).get("column")) or ""
@@ -751,7 +752,7 @@ def main():
             r["_aid"] = canon.get(idkey(aid), aid) if aid else None
             if aid and profile_data._p(raw) not in {profile_data._p(k) for k in [aid, (gs_by.get(aid) or {}).get("gsid")]}: by_name += 1
         if by_name:
-            notes.add(f"joined {by_name} {source} row(s) on the account name (the export holds names, not ids)", "joined_by_name", "export")
+            notes.add(f"joined {by_name} {count_noun(source, 'row')} on the account name (the export holds names, not ids)", "joined_by_name", "export")
             print(notes[-1]); checks.append({"kind": "joined_by_name", "text": notes[-1], "fix_in": "export"})
         return rs
     ctas, tl, plans = gs_join(ctas, "gs_cta"), gs_join(tl, "gs_timeline"), gs_join(plans, "gs_plan")
@@ -781,16 +782,16 @@ def main():
         if why and v is None: unread.append(f"{r.get('name')}: {why}")
         elif why: guessed.append(f"{r.get('name')}: {why}")
     if unread:
-        notes.add(f"revenue not read for {len(unread)} account(s), so they are left out of any ranking by revenue: " + "; ".join(unread[:5]) + (" ..." if len(unread) > 5 else "")
+        notes.add(f"revenue not read for {count_noun(len(unread), 'account')}, so they are left out of any ranking by revenue: " + "; ".join(unread[:5]) + (" ..." if len(unread) > 5 else "")
                   + ". Write the amount as a plain number in the export.", "money_unreadable", "export")
         print(notes[-1]); checks.append({"kind": "money_unreadable", "text": notes[-1], "fix_in": "export"})
     if guessed:
-        notes.add(f"revenue read with a guess for {len(guessed)} account(s): " + "; ".join(guessed[:5]) + (" ..." if len(guessed) > 5 else "") + ". Check these amounts.", "money_guessed", "export")
+        notes.add(f"revenue read with a guess for {count_noun(len(guessed), 'account')}: " + "; ".join(guessed[:5]) + (" ..." if len(guessed) > 5 else "") + ". Check these amounts.", "money_guessed", "export")
         print(notes[-1]); checks.append({"kind": "money_guessed", "text": notes[-1], "fix_in": "export"})
     ccys = sorted({c for c in (row_ccy(r) for r in acc_rows if num(r.get("arr")) is not None) if c})
     no_ccy = [r.get("name") or r["id"] for r in acc_rows if num(r.get("arr")) is not None and not row_ccy(r)]
     if ccys and no_ccy:      # some amounts carry a currency and some do not ('$1.2M', a bare number): never ranked side by side
-        notes.add(f"revenue currency not known for {len(no_ccy)} account(s) ({named(no_ccy, 5)}; a bare $ or a plain number), while others are in {', '.join(ccys)}: "
+        notes.add(f"revenue currency not known for {count_noun(len(no_ccy), 'account')} ({named(no_ccy, 5)}; a bare $ or a plain number), while others are in {', '.join(ccys)}: "
                   "they are ranked on their own, never against the others. Put the currency in the header ('ARR (AUD)') or in a currency column", "currency_unknown", "export")
         print(notes[-1]); checks.append({"kind": "currency_unknown", "text": notes[-1], "fix_in": "export"})
     if len(ccys) > 1:
@@ -1004,7 +1005,7 @@ def main():
     _swap_in(out, final_out); out = final_out
 
     for v, names in bad_seg.items():
-        t = (f"segment {v!r} is not a segment the pack knows (white_glove or scale) on {len(names)} account(s): {', '.join(names[:5])}{' ...' if len(names) > 5 else ''}. "
+        t = (f"segment {v!r} is not a segment the pack knows (white_glove or scale) on {count_noun(len(names), 'account')}: {', '.join(names[:5])}{' ...' if len(names) > 5 else ''}. "
              "They are treated as white glove (the safe default: reviewed every run, nothing sent). To map your own values, answer the set-up segment question with a column rule "
              "(white-glove values listed; any other value is scale)")
         print(t); checks.append({"kind": "segment_unknown", "text": t, "fix_in": "set-up"})
@@ -1012,7 +1013,7 @@ def main():
     if out == ROOT / "data/accounts":
         import injection
         injection.save_ingest_scan(inj_rows)      # state/injections/ingest.json: replaced at every ingest; /today and the board list it
-        if inj_rows: print(f"possible injected instruction(s) in notes or saved web profiles: {len(inj_rows)} line(s) on {len({r['account_id'] for r in inj_rows})} account(s); not followed, listed on /today ({injection.DETECTION_NOTE})")
+        if inj_rows: print(f"possible injected instructions in notes or saved web profiles: {count_noun(len(inj_rows), 'line')} on {count_noun(len({r['account_id'] for r in inj_rows}), 'account')}; not followed, listed on /today ({injection.DETECTION_NOTE})")
         import accept_data
         accept_data.write_pack(prof)      # the mapping pack (state/mapping/pack.json) holds the short examples; the capabilities file never does. `accept_data.py status` says what waits
         for it in ((prof.get("flex") or {}).get("pack") or []) + ((prof.get("flex") or {}).get("matches") or []): it.pop("samples", None)
@@ -1030,7 +1031,7 @@ def main():
             tk = [{"account_value": t.get("account_id"), "id": t.get("id") or None, "priority": t.get("priority") or None, "status": t.get("status") or None,
                    "created": t.get("created") or None, "subject": (t.get("subject") or "")[:120] or None} for t in UNMATCHED.get("case", [])]
             um.write_text(json.dumps({"date": now.isoformat(), "tickets": tk, "other": {s_: sorted({str(r.get("account_id")) for r in v})[:50] for s_, v in UNMATCHED.items() if s_ != "case"}}, indent=1) + "\n", encoding="utf-8")
-            if tk: print(f"{len(tk)} ticket(s) match no account (priorities: {', '.join(sorted({str(t['priority'] or 'none') for t in tk}))}): listed in state/ingest_unmatched.json")
+            if tk: print(f"{count_noun(len(tk), 'ticket')} match no account (priorities: {', '.join(sorted({str(t['priority'] or 'none') for t in tk}))}): listed in state/ingest_unmatched.json")
         elif um.is_file(): um.unlink()
     print(f"ingested {n} accounts from {prof['inbox']} -> {out}; use cases {prof['summary']}")
     return prof

@@ -32,6 +32,7 @@ back to the default look and says so. The theme never changes the rules above. C
 import json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from common import ROOT, require, read_json_or_stop
+from common import plural as count_noun
 
 SHAPES = {"Grow", "Fix", "Prove", "Prepare", "Decide", "Recover", "Composed"}
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
@@ -600,7 +601,7 @@ if __name__ == "__main__":
     render(spec, dest, theme=theme, notes=False, footer=foot, title=ttl); render(spec, csm, theme=theme, notes=True, footer=foot, title="INTERNAL (CSM copy) - " + ttl)
     cust_n = len([s for s in spec["slides"] if s.get("type") != "appendix"]); app_n = len(spec["slides"]) - cust_n
     print(f"rendered {cust_n} slides ({kind_of(spec)} deck) -> {dest.relative_to(ROOT)} (customer copy, no notes, no appendix: the only one that may go to the customer)")
-    print(f"                          -> {csm.relative_to(ROOT)} (CSM copy with speaker notes, evidence" + (f" and {app_n} appendix slide(s)" if app_n else "") + ": internal, never attach it). A deck is never sent automatically.")
+    print(f"                          -> {csm.relative_to(ROOT)} (CSM copy with speaker notes, evidence" + (f" and {count_noun(app_n, 'appendix slide')}" if app_n else "") + ": internal, never attach it). A deck is never sent automatically.")
     pdf = None
     if want_pdf:
         pdf, msg = to_pdf(dest); print(f"pdf: {msg}")
