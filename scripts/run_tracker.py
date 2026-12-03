@@ -19,6 +19,7 @@ the steps that depend on earlier agents (draft, verify, gatekeeper, scribe) is t
 import json, sys
 from datetime import datetime, timezone
 from common import ROOT, today, load_json, flag
+from common import plural as count_noun
 
 DIR = "state/run_tracker"
 
@@ -168,10 +169,10 @@ def skip_problem(step, rule, day, reason):
         return None
     if rule[0] == "triage":
         n = small_left(day)
-        return f"'{step}' cannot be skipped: {n} candidate(s) are still tiered small. Call signal-triage first." if n else None
+        return f"'{step}' cannot be skipped: {count_noun(n, 'candidate')} are still tiered small. Call signal-triage first." if n else None
     if rule[0] == "send_request":
         n = send_requests(day)
-        return f"'{step}' cannot be skipped: drafts/{day}/ holds {n} send request(s), so the send-gatekeeper must review them." if n else None
+        return f"'{step}' cannot be skipped: drafts/{day}/ holds {count_noun(n, 'send request')}, so the send-gatekeeper must review them." if n else None
     if rule[0] == "free" and not (reason or "").strip(): return f"skipping '{step}' needs a reason: --reason \"...\"."
     return None
 
@@ -281,7 +282,7 @@ def cmd_done(args):
     st = (run["steps"].get(step) or {}).get("status")
     if st in ("done", "skipped"): print(f"'{step}' was already recorded as {st}."); return
     if _rule(run["mode"], step) and _rule(run["mode"], step)[0] == "triage" and small_left(run["day"]):
-        sys.exit(f"STOP: '{step}' is not done: {small_left(run['day'])} candidate(s) are still tiered small. signal-triage confirms or escalates each one first. Nothing was changed.")
+        sys.exit(f"STOP: '{step}' is not done: {count_noun(small_left(run['day']), 'candidate')} {'is' if small_left(run['day']) == 1 else 'are'} still tiered small. signal-triage confirms or escalates each one first. Nothing was changed.")
     run["steps"][step] = {"status": "done", "at": _now()}; save(run)
     if run["mode"] == "weekly" and step == "sentinel": mark_monthly(run["day"])      # step 1b: the marker the next weekly plan reads
     nxt = next_step(run); print(f"recorded: '{step}' done." + (f" Next: '{nxt}' ({_label(run['mode'], nxt)})." if nxt else " Every step is settled; the run is finished."))

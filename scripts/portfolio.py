@@ -13,6 +13,7 @@ Reads state/health, data/accounts and data/metrics only; writes nothing.
 """
 import re, sys
 from common import ROOT, load_json, accounts, metrics, parse_date
+from common import plural as count_noun
 import suggest
 
 ORDER = ["red", "yellow", "green_expansion", "green"]
@@ -61,10 +62,10 @@ def cmd_status(accs, health, args):
     rs = rows(accs, health); out = []
     for st in (ORDER if want == "all" else [want]):
         hit = [r for r in rs if r["status"] == st]
-        out.append(f"{WORD[st]}: {len(hit)} account(s)")
+        out.append(f"{WORD[st]}: {count_noun(len(hit), 'account')}")
         out += [f"  {r['name']} ({seg(r)}) - {renew_text(r)}" for r in hit]
     miss = [r for r in rs if r["status"] not in ORDER]
-    if want == "all" and miss: out.append(f"No status on record: {len(miss)} account(s): " + ", ".join(r["name"] for r in miss))
+    if want == "all" and miss: out.append(f"No status on record: {count_noun(len(miss), 'account')}: " + ", ".join(r["name"] for r in miss))
     return out
 
 def cmd_counts(accs, health, args):
@@ -92,10 +93,10 @@ def cmd_renewals(accs, health, args):
     for r in rs:
         d = parse_date(r["renewal"]) if r["renewal"] else None
         if d and d <= bd and (not ad or d >= ad): hit.append((d, r))
-    out = [f"Renewals on or before {bd.isoformat()}" + (f" and on or after {ad.isoformat()}" if ad else "") + f": {len(hit)} account(s)"]
+    out = [f"Renewals on or before {bd.isoformat()}" + (f" and on or after {ad.isoformat()}" if ad else "") + f": {count_noun(len(hit), 'account')}"]
     out += [f"  {r['renewal']}  {r['name']} ({seg(r)}, {label(r)}) - {renew_text(r)}" for d, r in sorted(hit, key=lambda x: (x[0], x[1]["name"]))]
     miss = [r["name"] for r in rs if not r["renewal"]]
-    if miss: out.append(f"Renewal date not available for {len(miss)} account(s): " + ", ".join(miss))
+    if miss: out.append(f"Renewal date not available for {count_noun(len(miss), 'account')}: " + ", ".join(miss))
     return out
 
 def cmd_tickets(accs, health, args):
@@ -109,7 +110,7 @@ def cmd_tickets(accs, health, args):
     if ts is None: return [f"{a['name']}: tickets not available (no ticket export)."]
     if a.get("tickets_open_state"): return [f"{a['name']}: open or closed not available ({a['tickets_open_state']})."]
     open_ = [t for t in ts if not t.get("closed") and str(t.get("status") or "").lower() != "closed"]
-    out = [f"{a['name']}: {len(open_)} open ticket(s) of {len(ts)} on record."]
+    out = [f"{a['name']}: {count_noun(len(open_), 'open ticket')} of {len(ts)} on record."]
     out += [f"  {t.get('id')}  opened {t.get('created')}, priority {t.get('priority') or 'not available'}, {t.get('subject') or 'subject not available'}" for t in open_]
     return out
 

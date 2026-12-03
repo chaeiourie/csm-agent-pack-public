@@ -15,7 +15,7 @@ top as "Review not run" so a result is never presented as complete. A later DONE
 Exit 0 for DONE, 1 otherwise. It never writes a signal and never changes a status.
 """
 import json, sys
-from common import ROOT, today, load_json, read_jsonl, flag
+from common import ROOT, today, load_json, read_jsonl, flag, plural as count_noun
 
 STEPS = {"adoption": ("adoption-monitor", "adoption review"), "risk": ("risk-sentinel", "risk review"),
          "expansion": ("expansion-scout", "expansion review"), "wins": ("adoption-monitor", "good-news (wins) review")}
@@ -44,9 +44,9 @@ def check(kind, day=None):
         for r in read_jsonl(f): done |= {r.get("signal_id"), r.get("from_candidate")}
     missing = [s for s in need if s not in done]
     if not need: return "DONE", 0, [], f"The {step} had nothing that needed a reviewer today."
-    if not missing: return "DONE", len(need), [], f"The {step} wrote its file: all {len(need)} candidate(s) that needed a reviewer have a reviewed row."
-    if len(missing) == len(need): return "NOT RUN", len(need), missing, f"The {step} did not run: the {agent} ended without writing its file, so none of the {len(need)} candidate(s) that needed a reviewer was reviewed."
-    return "PARTIAL", len(need), missing, f"The {step} is incomplete: {len(missing)} of {len(need)} candidate(s) that needed a reviewer have no reviewed row."
+    if not missing: return "DONE", len(need), [], f"The {step} wrote its file: {'the' if len(need) == 1 else 'all ' + str(len(need))} {'candidate that needed' if len(need) == 1 else 'candidates that needed'} a reviewer {'has a reviewed row' if len(need) == 1 else 'have a reviewed row'}."
+    if len(missing) == len(need): return "NOT RUN", len(need), missing, f"The {step} did not run: the {agent} ended without writing its file, so {'the candidate' if len(need) == 1 else 'none of the ' + str(len(need)) + ' candidates'} that needed a reviewer {'was not reviewed' if len(need) == 1 else 'was reviewed'}."
+    return "PARTIAL", len(need), missing, f"The {step} is incomplete: {len(missing)} of {count_noun(len(need), 'candidate')} that needed a reviewer {'has' if len(missing) == 1 else 'have'} no reviewed row."
 
 def record(kind, status, need, missing, sentence, reason, day):
     p = gaps_path(day); g = load_json(str(p.relative_to(ROOT))) or {}
@@ -62,7 +62,7 @@ def board_lines(day=None):
     """One plain line per step that did not run today, for the board and the run summary."""
     g = load_json(f"state/review_gaps/{day or today().isoformat()}.json") or {}
     return [f"Review not run: {v['sentence']} Why: {v.get('reason') or 'not known'}. "
-            f"The states on this page do not include this review for {len(v.get('accounts') or [])} account(s); it is not complete." for v in g.values()]
+            f"The states on this page do not include this review for {count_noun(len(v.get('accounts') or []), 'account')}; it is not complete." for v in g.values()]
 
 def main(argv):
     if (ROOT / "state/KILL_SWITCH").exists(): print("STOP: state/KILL_SWITCH exists. Nothing was read."); return 1

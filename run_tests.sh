@@ -80,10 +80,13 @@ python3 tests/test_run_tracker.py         # the run tracker refuses a daily or w
 python3 tests/test_today.py                # the morning view: one page, in the order to look
 python3 tests/test_portfolio_week.py      # list and count answers from scripts, and /week from logged decisions only
 python3 tests/test_csm_notes.py            # /log, contact add, handover: local CSM notes merged by ingest as CSM-reported, injection held
+python3 tests/test_csm_notes_today.py      # a held CSM note shows in /today in chat words; the scribe plans logged notes as [AI] timeline entries (WI-22)
 python3 tests/test_uat_wi05_run_date.py      # WI-05: one run date for every script, path and answer, in the CSM's time zone; GMT+N stored the right way round
 python3 tests/test_uat_wi04_renewal_date.py   # WI-04: one renewal date, worked out from dates and the open Renewal opportunity, same words on every surface
 python3 tests/test_daily_loop.py           # the daily loop closes: decisions carry to the next day in ranking and /today (WI-07)
+python3 tests/test_account_links.py         # a renamed or re-keyed account keeps its decisions, parked dates and status calls (WI-07, WI-17 ids)
 python3 tests/test_schedule.py             # the scheduled rhythm: /schedule, the cap before any unattended run, the last-scan line
+python3 tests/test_settings_scope.py       # WI-43/56 (approved 3 Dec 2026): Read of evals/ and showcase/ denied; python3 evals/* allowed for the scheduled /maintain
 python3 tests/test_uat_wi01_demo_out.py       # WI-01: a quick start moves the demo aside first; no demo account reaches the CSM's views; a second list says what it replaces
 python3 tests/test_uat_wi06_morning_view.py   # WI-06: unseen actions stay eligible, credential and near non-auto renewals outside the budgets, renewals block
 python3 tests/test_uat_wi02_not_assessed.py   # WI-02: no Green without a risk band, a stale source never moves towards Green, nothing ingested stops
@@ -95,6 +98,7 @@ python3 tests/test_fetch_brief_branch.py
 python3 tests/test_why.py
 python3 tests/test_tune_apply.py          # a status tuning lists what it will move, needs a reason, rebuilds the board
 python3 tests/test_status_override.py     # the CSM's own status call, shown beside the computed status everywhere
+python3 tests/test_plural_literals.py     # WI-55: no (s) plural literals, counts and day offsets in words
 python3 tests/test_plain_words.py        # WI-29: plain words, send-check names, one date format, customer-copy check CC1
 python3 tests/test_status_honesty.py
 python3 tests/test_cycle3_status.py
@@ -118,6 +122,7 @@ python3 tests/test_brief_safety.py       # brief text is data; platform notices;
 python3 tests/test_fyi.py
 python3 tests/test_commands.py
 python3 tests/test_board.py
+python3 tests/test_board_paging.py   # a 300-account book: the board shows a page of accounts with Show more / Show all; the filters reach all (WI-46)
 python3 tests/test_theme.py
 python3 tests/test_deck_notes.py
 python3 tests/test_brand.py
@@ -194,6 +199,7 @@ python3 tests/test_setup_guide.py       # the generated set-up guide and the opt
 python3 tests/test_sentinel_key_prompt.py   # the optional text step is off without a key and says so in plain words
 python3 tests/test_no_secrets.py        # no key-like secret, no direct model call outside the sentinel's opt-in step: usage is on the runner's own account
 python3 tests/test_forecast.py         # forecast.py: renewals by month, ARR at risk, change since last week, one renewal list, VP summary
+python3 tests/test_weekly_forecast.py  # the weekly page carries the forecast: renewals by month with ARR and ARR at risk, "not available" kept (WI-44)
 python3 tests/test_csm_jobs.py        # handover pack, owner column and cover, renewal-plan facts, onboarding plan record, AE hand-off, seat-overage ROI
 python3 tests/test_volume.py          # working at volume: next-10 view, /list, /batch-draft, readiness checklist, progress, grouped notices, generator --accounts --noise
 python3 tests/test_agent_bash.py      # agents use one python3 scripts/<name>.py per Bash call; review_check marks a step that did not run

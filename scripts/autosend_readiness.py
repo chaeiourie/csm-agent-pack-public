@@ -6,7 +6,7 @@ The steps are CAVEATS.md section 10. Each line says done / not done / a person m
 (a written agreement, a scheduled session, a test send) says "a person confirms" and is never shown as done. --owners groups the open steps by owner.
 """
 import sys
-from common import ROOT, load_json
+from common import ROOT, load_json, plural as count_noun
 
 def steps():
     comp = load_json("config/compliance.json") or {}; sp = load_json("config/send_policy.json") or {}; ident = load_json("config/csm_identity.json") or {}
@@ -18,14 +18,14 @@ def steps():
     P = "a person confirms"
     return [
         ("Company agreed in writing that automatic sending is permitted", "Head of Customer Success (with Legal)", P, "no file records it"),
-        ("Each country added to BOTH send_policy.json and compliance.json", "CSM with Legal", key(bool(both)), f"{len(both)} country(ies) in both" if both else "none in both"),
+        ("Each country added to BOTH send_policy.json and compliance.json", "CSM with Legal", key(bool(both)), f"{count_noun(len(both), 'country')} in both" if both else "none in both"),
         ("compliance.json reviewed and signed by legal", "Legal", key(bool(comp.get("legal_signoff"))), "legal_signoff is filled" if comp.get("legal_signoff") else "legal_signoff is empty"),
         ("Gatekeeper key pair generated; private key only in the gatekeeper session", "IT or security (runs scripts/gatekeeper_keygen.py)", P, "the private key is deliberately not visible here"),
         ("Gatekeeper running as its own scheduled session", "IT or the CSM's admin", P, "a schedule outside this folder"),
         ("The year's holiday dates loaded and the year listed as verified", "CSM", key(bool(cal)), f"verified for {cal}" if cal else "calendar_verified_for_years is empty"),
         ("Workspace sending limits and admin restrictions confirmed", "Google Workspace admin", P, "no file records it"),
         ("Bounce, complaint and unsubscribe detection built and tested", "Engineering", "not done", "specified, not built (CAVEATS.md section 7)"),
-        ("At least one message class graduated after 20 unchanged approvals", "CSM (terminal: scripts/graduate.py)", key(bool(grad)), f"{len(grad)} class(es) graduated" if grad else "none graduated"),
+        ("At least one message class graduated after 20 unchanged approvals", "CSM (terminal: scripts/graduate.py)", key(bool(grad)), f"{count_noun(len(grad), 'class')} graduated" if grad else "none graduated"),
         ("Approved-recipient list built and confirmed at a terminal", "CSM (scripts/allowlist.py propose, then confirm)", key(allow), "state/send_allowlist.json exists" if allow else "no confirmed list"),
         ("The CSM's own address confirmed for the guard", "CSM (terminal: scripts/confirm_csm_email.py)", key(bool(ident.get("confirmed_at"))), "confirmed" if ident.get("confirmed_at") else "confirmed_at is empty"),
         ("A test send to the CSM's own address to check how it renders", "CSM", P, "not recorded anywhere"),

@@ -41,6 +41,7 @@ An account is reviewed when any of these eleven reasons holds:
 import hashlib, json, re, subprocess, sys
 from datetime import date
 from common import candidates_kept, ROOT, today, load_json, accounts, read_jsonl, write_jsonl, flag, brief, caps, first_words
+from common import plural as count_noun
 import brief_match, keyword_hits
 
 QUIET_CMD = ["scripts/quiet_risk.py"]
@@ -243,7 +244,7 @@ def plan(build=True, market_all=False):
     if w["enabled"] and quiet is None: p["notes"].append("quiet-risk candidates are not available today: quiet changes are not assessed this run")
     elif quiet is not None and old is not None and old_quiet is None: p["notes"].append("quiet-risk candidates today but the previous run stored none: nothing to compare, so no account is reviewed for quiet this run")
     if no_prior: p["notes"].append(f"signals/risk/{prev}.jsonl is missing: the previous run left no reviewed decisions, so every account is reviewed and nothing is carried")
-    if n_rule_only: p["notes"].append(f"{n_rule_only} account(s) changed only in {', '.join(sorted(rule_only))}: read by rules only, so a change that matters shows up as clock")
+    if n_rule_only: p["notes"].append(f"{count_noun(n_rule_only, 'account')} changed only in {', '.join(sorted(rule_only))}: read by rules only, so a change that matters shows up as clock")
     if trend is not None and old is not None and old_trend is None: p["notes"].append("trend candidates today but the previous run stored none: nothing to compare, so no account is reviewed for trend this run")
     if p["rules_changed"]: p["notes"].append("rules changed: every account is reviewed and nothing is carried")
     if brief_changed and week is not None:
@@ -256,7 +257,7 @@ def plan(build=True, market_all=False):
         (ROOT / d).mkdir(parents=True, exist_ok=True); (ROOT / d / f"{day}.json").write_text(json.dumps(obj, indent=1) + "\n", encoding="utf-8")
     print(f"skip unchanged accounts: {'on' if w['enabled'] else 'off (watch.enabled is false: every account reviewed)'}; previous run {prev or 'none'}")
     print(f"{p['summary']} -> state/review_plan/{day}.json")
-    for agent, ids in p["analysts"].items(): print(f"{agent}: {len(ids)} account(s)")
+    for agent, ids in p["analysts"].items(): print(f"{agent}: {count_noun(len(ids), 'account')}")
     for aid, e in p["accounts"].items():
         if e["triage"] == "pending": print(f"triage: {aid} {e['name']}: run change_watch.py show --account {aid}, then mark it material or routine")
     for aid, e in p["accounts"].items():
@@ -300,7 +301,7 @@ def carry(kinds):
         add = [{**s, "carried_from": s.get("carried_from") or prev} for s in read_jsonl(src)
                if s["account_id"] in keep and s.get("status") != "candidate" and s["trigger_id"] != "R-BAND" and s["signal_id"] not in ids]
         if add or path.is_file(): write_jsonl(path, mine + add)
-        print(f"{kind}: {len(add)} decision(s) carried for {len({s['account_id'] for s in add})} account(s) from {prev} -> signals/{kind}/{day}.jsonl")
+        print(f"{kind}: {count_noun(len(add), 'decision')} carried for {count_noun(len({s['account_id'] for s in add}), 'account')} from {prev} -> signals/{kind}/{day}.jsonl")
         if path.is_file():
             r = subprocess.run([sys.executable, "scripts/validate.py", str(path)], cwd=ROOT, capture_output=True, text=True)
             if r.returncode: sys.exit(f"STOP: signals/{kind}/{day}.jsonl does not validate after carrying:\n{r.stdout[-600:]}")

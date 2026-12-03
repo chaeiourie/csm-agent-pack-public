@@ -19,6 +19,7 @@ A name may be the full name or its first word(s) when only one account starts th
 import status_words as sw
 import difflib, re, sys
 from common import licence_words, red_sentence, ROOT, company, today, load_json, read_jsonl, final_signals, flag, vocab
+from common import plural as count_noun
 import health_status as H, tune_status, plain, injection, status_override
 
 CAUSE = {"risk": "the risk score has reached the Yellow line or more",      # replaced by cause_text() with the account's real band "risk-pending": "a higher status is waiting for a second run to confirm it",
@@ -185,7 +186,7 @@ def trajectory(aid, day):
     for k, s in ok.items():
         if k == "deal":      # not a numeric series: say what moved, or that nothing did
             mv = [o for o in s.get("opportunities") or [] if o.get("pushes") or o.get("stage_moves_backward")]
-            out.append(f"  - deal: {s.get('points', 'not available')} snapshots; " + ("; ".join(f"{o.get('type') or 'opportunity'} {o.get('id')}: close date moved later {o.get('pushes')} time(s), {o.get('close_date_first')} to {o.get('close_date_last')}" for o in mv) or "no close date moved later and no stage moved backward") + " (derived)")
+            out.append(f"  - deal: {s.get('points', 'not available')} snapshots; " + ("; ".join(f"{o.get('type') or 'opportunity'} {o.get('id')}: close date moved later {count_noun(o.get('pushes'), 'time')}, {o.get('close_date_first')} to {o.get('close_date_last')}" for o in mv) or "no close date moved later and no stage moved backward") + " (derived)")
             continue
         f, l = s.get("first") or {}, s.get("last") or {}
         gl = s.get("gaps") or []

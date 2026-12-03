@@ -20,6 +20,7 @@ import re, subprocess, sys
 from pathlib import Path
 import os
 from common import candidates_kept, ROOT, company, today, read_jsonl, load_json, supersede_match, default_inbox, inbox_setting
+from common import plural as count_noun
 from profile_data import plain_field
 import history_store as hs
 import profile_data
@@ -131,7 +132,7 @@ def main():
         name = re.sub(r"[^a-z0-9]+", "-", inbox.name.lower()).strip("-") or "mine"
         text = step("work out the stack", ["setup_stack.py", rel, "--name", name], out)
         guesses = sum(1 for l in text.splitlines() if "guess" in l.lower())
-        out.append(f"  [x] stack: no stack was recorded for this folder, so one was worked out: config/stacks/{name}.json" + (f"; {guesses} column guess(es) wait for you to confirm (/connect step 5) and are not used until then" if guesses else ""))
+        out.append(f"  [x] stack: no stack was recorded for this folder, so one was worked out: config/stacks/{name}.json" + (f"; {count_noun(guesses, 'column guess')} {'waits' if guesses == 1 else 'wait'} for you to confirm (/connect step 5) and {'is' if guesses == 1 else 'are'} not used until then" if guesses else ""))
         prof = profile_data.profile(inbox)
     step("profile", ["profile_data.py", rel], out)
     s = prof["summary"]; out.append(f"  [x] profile: {s.get('active', 0)} use cases run in full, {s.get('degraded', 0)} with limits, {s.get('inactive', 0)} not at all")
@@ -177,7 +178,7 @@ def main():
     for k in caps.get("values_to_confirm") or []:
         if k != "case.status": out.append(f"  - {k.split('.', 1)[1]}: not assessed until you confirm how its values map (python3 scripts/setup_stack.py <folder> --name <stack> --force --confirm-values)")
     if (caps.get("telemetry_cadence") or {}).get("confirm"): out.append(f"  - to confirm: {caps['telemetry_cadence']['confirm']}")
-    if lim: out.append(f"Assessed with limits: {len(lim)} check(s) run on a fallback, each labelled in its output (state/capabilities.md lists them)")
+    if lim: out.append(f"Assessed with limits: {count_noun(len(lim), 'check')} run on a fallback, each labelled in its output (state/capabilities.md lists them)")
     if not (inbox / "brief/week.json").is_file(): out.append("  - the weekly brief is not in the folder: brief matches are not assessed (python3 scripts/fetch_brief.py)")
     out += ["Next, in this order (/start does these for you):",
             f"  1. Call the adoption-monitor agent: it reviews signals/adoption/{day}.candidates.jsonl",

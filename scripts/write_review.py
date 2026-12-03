@@ -16,6 +16,7 @@ holds the signing key. Writes <request>.review.json. Do not argue with the resul
 import json, subprocess, sys
 from pathlib import Path
 from common import ROOT
+from common import plural as count_noun
 import send_checks
 
 if __name__ == "__main__":
@@ -45,6 +46,6 @@ if __name__ == "__main__":
     rel = subprocess.run([sys.executable, str(ROOT / "scripts/release.py"), str(p), verdict, str(out)], capture_output=True, text=True, cwd=ROOT)
     final = rel.stdout.strip() or rel.stderr.strip()
     review["recorded_as"] = final; out.write_text(json.dumps(review, indent=1) + "\n", encoding="utf-8")
-    print(f"gatekeeper verdict: {verdict}" + (f" ({len(flags + rejects)} flag(s))" if flags or rejects else " (clean)"))
+    print(f"gatekeeper verdict: {verdict}" + (f" ({count_noun(len(flags + rejects), 'flag')})" if flags or rejects else " (clean)"))
     for f in flags + rejects: print(f"  - {f}")
     print(f"recorded by release.py as: {final}")

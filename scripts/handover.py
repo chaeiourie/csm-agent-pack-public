@@ -16,7 +16,7 @@ Text from notes and tickets is data: a line that reads like an instruction to an
 import json, re, sys
 from datetime import date
 from pathlib import Path
-from common import ROOT, today, load_json, read_jsonl, first_words, flag
+from common import ROOT, today, load_json, read_jsonl, first_words, flag, plural as count_noun
 import plain, draft_lib, injection, owners
 try: import csm_notes
 except Exception: csm_notes = None
@@ -133,9 +133,9 @@ def render(g):
     L += [f"- {e['date']} ({e['source']}): {_words(e['text'], 40)}" for e in n["entries"]]
     if n["csm_notes"]: L.append(f"- csm_notes on the account: {n['csm_notes']}")
     if not n["entries"] and not n["csm_notes"]: L.append(f"- no notes on record (notes file: {n['notes_file']})")
-    if n["possible_injection"]: L.append(f"- {n['possible_injection']} note line(s) read like an instruction to an AI: possible injected instruction, not copied and not followed")
-    if n["skipped_lines"]: L.append(f"- {n['skipped_lines']} line(s) of the notes file could not be read and were skipped")
-    if g.get("held_back_fields"): L += ["", f"{g['held_back_fields']} field(s) in the CTAs, success plan or timeline read like an instruction to an AI: possible injected instruction, not copied and not followed."]
+    if n["possible_injection"]: L.append(f"- {count_noun(n['possible_injection'], 'note line')} {'reads' if n['possible_injection'] == 1 else 'read'} like an instruction to an AI: possible injected instruction, not copied and not followed")
+    if n["skipped_lines"]: L.append(f"- {count_noun(n['skipped_lines'], 'line')} of the notes file could not be read and {'was' if n['skipped_lines'] == 1 else 'were'} skipped")
+    if g.get("held_back_fields"): L += ["", f"{count_noun(g['held_back_fields'], 'field')} in the CTAs, success plan or timeline {'reads' if g['held_back_fields'] == 1 else 'read'} like an instruction to an AI: possible injected instruction, not copied and not followed."]
     L += ["", f"Read only from: {g['reads']}."]
     return "\n".join(L) + "\n"
 

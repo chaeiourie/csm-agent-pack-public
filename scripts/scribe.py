@@ -8,6 +8,8 @@ Usage: python3 scripts/scribe.py            build today's writes, park or list t
        python3 scripts/scribe.py --plan     how many writes of each kind today's run intends, the write limit, and the smallest
                                             limit that would let a first run on this portfolio through; writes nothing
 
+For every note the CSM logged with /log in the last 14 days (scripts/csm_notes.py; a note held as a possible injected instruction never): one [AI]-tagged
+timeline entry, key <account>:<note id>:<iso week of the note>:csm_note, so a note is planned once whatever day the scribe runs.
 For every open action: one Gainsight timeline entry; a CTA when severity is high; the AI risk band and
 score when the band moved (one band per run at most). For every new high-severity action: one Slack alert.
 One daily digest. Drafts with a passing verdict are filed; held scale messages are listed with the
@@ -25,6 +27,7 @@ import json, re, sys
 from datetime import date, timedelta
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_jsonl, accounts
+from common import plural as count_noun
 import brand_setup, briefing, held_help, check_playbooks, draft_lib, plain, risk_register, status_override
 
 BANDS = ["green", "yellow", "orange", "red"]
@@ -71,6 +74,11 @@ def build(cfg, now, perms, first_run=False):
         want(f"{aid}:{'+'.join(tids)}:{week}:timeline", "gainsight.write.timeline", "timeline", aid,
              {"type": "AI Signal", "subject": f"{tag} {', '.join(tids)} {acts[0]['summary']}"[:200],
               "body": " ".join(f"[{a['trigger_id']}] {a['summary']} Evidence: {ev_refs(a)}." for a in acts), "signal_ids": [i for a in acts for i in a["signal_ids"]]})
+    for aid, n in csm_note_entries(accs, now):      # what the CSM logged with /log (WI-22): one [AI]-tagged timeline entry per note, keyed by the note's own id
+        nd = date.fromisoformat(n["date"])
+        want(f"{aid}:{n['id']}:{iso_week(nd)}:csm_note", "gainsight.write.timeline", "csm_note", aid,
+             {"type": "AI Signal", "subject": f"{tag} CSM-reported {n.get('kind') or 'note'} ({n['source']}): {n['text']}"[:200],
+              "body": f"{n['text']} Source: {n['source']} (logged by the CSM with /log, note {n['id']}). CSM-reported, not measured data.", "note_id": n["id"], "note_date": n["date"]})
     for a in queue["actions"]:
         if a["state"] != "open" or a["account_id"] not in accs: continue
         if a["severity"] == "high":
@@ -90,6 +98,26 @@ def build(cfg, now, perms, first_run=False):
         want(f"{aid}:band:{day}", "gainsight.write.ai_fields", "ai_fields", aid,
              {"fields": {w["allowed_fields"]["ai_risk_band"]: to, w["allowed_fields"]["ai_risk_score"]: r["score"], w["allowed_fields"]["ai_last_signal"]: day}, "previous_band": prev, "computed_band": r["band"]})
     return queue, writes, skipped, notes, risk
+
+NOTE_KINDS = ("note", "call", "handover")      # a new contact is a contact record, not a timeline entry
+
+NOTE_DAYS = 14      # only notes dated in the last NOTE_DAYS days of the run date are planned: a first run never floods the write limit with old notes
+
+def csm_note_entries(accs, now=None):
+    """[(account id, {id, date, kind, source, text})] for the CSM's logged notes that may be written: only notes that passed the injection scan
+    (csm_notes.for_account re-scans every entry; a held note is never planned), only for accounts in the list, only notes dated within
+    NOTE_DAYS days up to the run date, oldest first."""
+    import csm_notes
+    now = now or today(); since = (now - timedelta(days=NOTE_DAYS)).isoformat(); upto = now.isoformat()
+    out = []
+    for p in sorted(csm_notes.DIR.glob("*.jsonl")) if csm_notes.DIR.is_dir() else []:
+        aid = p.stem
+        if aid not in accs: continue
+        for e in csm_notes.for_account(aid)["notes"]:
+            if e.get("kind") not in NOTE_KINDS or not e.get("id") or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(e.get("date") or "")): continue
+            if not (since <= e["date"] <= upto): continue
+            out.append((aid, {"id": e["id"], "date": e["date"], "kind": e.get("kind"), "source": e.get("source") or f"CSM, {e['date']}", "text": csm_notes.entry_text(e)}))
+    return sorted(out, key=lambda x: (x[1]["date"], x[1]["id"]))
 
 def alert_worthy(a, red_ids):
     """A separate Slack alert only for an account whose status is Red, or exit language (R-10, not low severity); everything else is in the one digest."""
@@ -296,7 +324,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
                 if g: L += [f"  _{vs[0]['label']}, {YELLOW_GROUPS_NAME.get(code, 'other')} ({len(g)})_"] + [line(v, f" (also: {', '.join(v['reasons'][1:])})" if len(v.get("reasons") or []) > 1 else "") for v in g]
     cw = sorted(({**v, "account_id": k} for k, v in (hl or {}).get("accounts", {}).items() if v.get("champion_watch")), key=lambda v: v["champion_watch"]["rank"])
     if cw:      # green churn: Green on the numbers, but the champion has left; ordered by the account's share of the portfolio's ARR (worked out by health_status.py)
-        L += ["", f"*Green churn: champion left* ({len(cw)} account(s) that look fine on their numbers; ordered by share of the portfolio's ARR)"]
+        L += ["", f"*Green churn: champion left* ({count_noun(len(cw), 'account')} that look fine on their numbers; ordered by share of the portfolio's ARR)"]
         for v in cw:
             w = v["champion_watch"]
             L.append(f"- {v['account_name']}: {v['label']} on its numbers, but the champion or sponsor has left" + (f"; {w['arr']:,.0f} {w['currency'] or ''} ARR, {w['share_pct']}% of the portfolio's ARR (derived)" if w.get("share_pct") is not None else "; ARR not available, so not weighed") + (f"; renewal in {w['days_to_renewal']} days" if w.get("days_to_renewal") is not None else ""))
@@ -331,7 +359,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
             L.append("- Read the full brief yourself: it is built by the market sentinel (apps/sentinel/state/store/week-of-<monday>.week.json and its site).")
             if wk.get("decision"): L.append(f"- The brief asks: {wk['decision']}")
             for v in brief_match.by_vendor(cfg, wk):
-                if v["accounts"]: L.append(f"- {v['vendor']} ({len(v['items'])} item(s)): " + "; ".join(x["name"] + (f" (owns {', '.join(x['exposed'])})" if x["exposed"] else "") for x in v["accounts"]))
+                if v["accounts"]: L.append(f"- {v['vendor']} ({count_noun(len(v['items']), 'item')}): " + "; ".join(x["name"] + (f" (owns {', '.join(x['exposed'])})" if x["exposed"] else "") for x in v["accounts"]))
             dl = brief_match.decision_list(cfg, wk)
             if dl:
                 L.append("- The list that question asks for (accounts that own a product a named vendor competes with, and run that vendor):")
@@ -356,7 +384,7 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
             if s.get("hold_reason"): L.append(f"    HELD FOR TIMING (accurate, but not for sending now): {s['hold_reason']}")
             for g in s.get("not_filed", []): L.append(f"    held: {g['code']}: {g['words']}")
             for m in s.get("must_fix", [])[:3]: L.append(f"    verifier: {m[:300]}")
-    if not drafts: L.append("- none" if not internal else "- no email to a customer; the internal note(s) above are ready for you")
+    if not drafts: L.append("- none" if not internal else "- no email to a customer; the internal notes above are ready for you")
     L += ["", f"*Held messages* ({plain.plural(len(held_msgs), 'message')}; the same list as /today and the board)"]
     L += [f"- {HELD.name(e)}: {e['badge']}." + (f" When you have dealt with it: /feedback {e['ticket']} sent edited (or sent unchanged, or discarded)." if e.get("ticket") else "") for e in held_msgs] or ["- none"]
     if held_msgs: L.append("- What to fix in each, and who fixes it: the board's Held messages, or /today.")
@@ -436,7 +464,7 @@ def limit_source(cfg, perms):
 def plan_report(cfg, now, perms, writes, skipped, cap):
     """--plan: counts only. Nothing is written, not even the digest."""
     first = [x for x in build(cfg, now, perms, first_run=True)[1] if is_record(x)]; rec = [x for x in writes if is_record(x)]
-    print(f"Today's run intends {len(writes)} new write(s) ({kinds(writes)}); {skipped} skipped as already written.")
+    print(f"Today's run intends {count_noun(len(writes), 'new write')} ({kinds(writes)}); {skipped} skipped as already written.")
     print(f"System-of-record writes (Gainsight, Salesforce): {len(rec)} ({kinds(rec)}). Limit: {cap}, {limit_source(cfg, perms)}.")
     print("Today's run " + ("fits inside the limit." if len(rec) <= cap else "is above the limit: the scribe would stop with FLOOD and write nothing."))
     print(f"A first run on this portfolio ({len(accounts())} accounts, nothing written before) intends {len(first)} system-of-record writes ({kinds(first)}).")
@@ -508,7 +536,7 @@ def main():
         if dry: print("\nThe digest a run would still write (nothing written, --dry):\n" + make_digest((0, 0, 0, dummy)))
         return 2
     def run_lines():      # for the agent and the log: printed after the digest in a dry run, never above its title
-        out = [f"{len(writes)} new write(s), {skipped} skipped as already written: {plan['by_effective_mode']}. Drafts: {sum(s['file_it'] for s in drafts)} to file, {sum(not s['file_it'] for s in drafts)} not verified."]
+        out = [f"{count_noun(len(writes), 'new write')}, {skipped} skipped as already written: {plan['by_effective_mode']}. Drafts: {sum(s['file_it'] for s in drafts)} to file, {sum(not s['file_it'] for s in drafts)} not verified."]
         out += [f"note: {n}" for n in notes] + [f"not allowed (mode deny): {x['capability']} {x['key']}" for x in denied]
         return out + [f"connector calls for the agent to make: {len(plan['connector_calls'])}" + (" (none, by design: fictional data or the demo permissions profile)" if dummy else "")]
     if dry:

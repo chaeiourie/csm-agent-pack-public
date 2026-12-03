@@ -15,7 +15,7 @@ Scope: one CSM's book. Nothing is rolled up across CSMs (docs/TEAM_LEADS.md).
 """
 import json, sys
 from datetime import date, timedelta
-from common import ROOT, today, load_json, accounts, metrics, flag
+from common import ROOT, today, load_json, accounts, metrics, flag, plural as count_noun
 import plain, renewals_ahead
 
 NA = "not available"
@@ -51,6 +51,17 @@ def _add(tot, cur, v):
     if v is None: return
     tot[cur] = round(tot.get(cur, 0) + v, 2)
 
+def month_view(f):
+    """Renewals by month for a page, every figure the forecast's own: [{month, count, arr, arr_at_risk}] as text, with "not available" where
+    an ARR or a status is missing (weekly_page.py shows it; no sum is made there)."""
+    out = []
+    for m, e in f["renewals_by_month"].items():
+        miss, nost = e.get("arr_missing", 0), e.get("status_missing", 0)
+        arr = (_money(e["arr"]) if e["arr"] else "") + (f"{'; ' if e['arr'] else ''}{NA} for {miss} of {e['count']}" if miss else "")
+        risk = _money(e.get("arr_at_risk") or {}) + (f"; {NA} for {nost} with no status" if nost else "")
+        out.append({"month": m, "count": e["count"], "arr": arr or NA, "arr_at_risk": risk})
+    return out
+
 def _money(tot):
     return ", ".join(f"{v:,.0f} {c}" for c, v in sorted(tot.items())) if tot else "0"
 
@@ -79,7 +90,10 @@ def build(day=None, window=180):
             _add(at_risk, cur, r["arr"])
             if r["days"] is not None and r["days"] <= window: _add(at_risk_window, cur, r["arr"])
         if r["date"] is None: no_date.append(r["name"]); continue
-        e = by_month.setdefault(r["date"][:7], {"count": 0, "arr": {}}); e["count"] += 1; _add(e["arr"], cur, r["arr"])
+        e = by_month.setdefault(r["date"][:7], {"count": 0, "arr": {}, "arr_at_risk": {}, "arr_missing": 0, "status_missing": 0}); e["count"] += 1; _add(e["arr"], cur, r["arr"])
+        if r["arr"] is None: e["arr_missing"] += 1      # a renewal with no ARR on record: its month's sum leaves it out and says so
+        if r["status"] in AT_RISK: _add(e["arr_at_risk"], cur, r["arr"])
+        elif r["status"] == NA: e["status_missing"] += 1      # no status worked out: whether it is at risk is not available
     lst = renewal_list(rs, window)
     inside = [r for r in lst if r["days"] <= INSIDE]
     f = {"as_of": day, "health_as_of": hdate, "accounts": len(rs), "arr_total": arr_total, "renewals_by_month": dict(sorted(by_month.items())),
@@ -124,7 +138,7 @@ def _signed(d): return ", ".join(f"{v:+,.0f} {c}" for c, v in sorted(d.items()))
 def summary(f):
     """Five lines, no more, to paste. Every figure is the forecast's own."""
     s = f["arr_by_status"]; c = lambda k: s.get(k, {"count": 0})["count"]; ch = f["change"]
-    l5 = (f"Change since {ch['since']}: ARR {_signed(ch['arr_total_change'])}, ARR at risk {_signed(ch['arr_at_risk_change'])}, {len(ch['status_moves'])} account(s) changed status."
+    l5 = (f"Change since {ch['since']}: ARR {_signed(ch['arr_total_change'])}, ARR at risk {_signed(ch['arr_at_risk_change'])}, {count_noun(len(ch['status_moves']), 'account')} changed status."
           if ch["available"] else f"Change since last week: {NA} (no earlier snapshot yet). GRR and NRR: {NA}.")
     return [f"Book as of {f['as_of']} (one CSM's book): {f['accounts']} accounts, ARR {_money(f['arr_total'])}.",
             f"Renewals: {f['renewals_inside_30']['count']} inside 30 days ({_money(f['renewals_inside_30']['arr'])}), {f['renewals_inside_window']['count']} inside {f['window_days']} days ({_money(f['renewals_inside_window']['arr'])}).",

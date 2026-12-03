@@ -104,6 +104,8 @@ def spark_values(aid):
     except (ValueError, OSError): tr = None
     return [v for v in (((tr or {}).get("series") or {}).get("activation_pct") or {}).get("spark") or [] if isinstance(v, (int, float))]
 
+ROW_PAGE = 50      # rows of the account list shown at once (WI-46); the rest come with "Show n more" / "Show all"
+
 def dir_marker(d): return f'<span class="dir {DIR_TONE.get(d, "none")}"><span aria-hidden="true">{DIR_MARK.get(d, "–")}</span> Trend (context only): {e(d)}</span>'
 def trend_line(d, svg): return '<span class="trend">' + dir_marker(d) + (svg or ('<span class="muted small">no trend yet</span>' if d == "not assessed" else '')) + '</span>'
 
@@ -182,6 +184,9 @@ def code_titles():
     except OSError: return {}
     out = {}
     for m in re.finditer(r"\b([ARQWT]-\d\d) ([^.]+?)\.(?=\s|$)", t): out.setdefault(m.group(1), m.group(2).strip())
+    cfg = company(); extra = list((cfg.get("expansion") or {})) + [d.get("id") for d in ((cfg.get("adoption") or {}).get("expiring_dependencies") or [])] + list(((cfg.get("risk") or {}).get("triggers") or {}))
+    for c in list(out) + list(getattr(plain, "TITLES", {})) + [x for x in extra if isinstance(x, str) and re.fullmatch(r"[A-Z]-\d\d", x)]:
+        if plain.code_title(c): out[c] = plain.code_title(c)       # the configured plain title wins over the glossary line
     return out
 
 def risk_thresholds():
@@ -332,7 +337,7 @@ def build(out=None):
     fyi = battlecard.fyi(fyi_rep) if fyi_rep and fyi_rep.get("date") == day else []
     unreviewed = [k for k, st in run["kinds"].items() if st != "reviewed"]      # a kind with no reviewed file: its empty list means "not checked", not "checked, none found"
     held_all = HELD.entries(day=day)
-    data = {"day": day, "unreviewed": unreviewed, "run": run, "held": held_all, "codes": code_titles(), "risk_thresholds": risk_thresholds(), "kinds": run["kinds"], "labels": labels, "fyi": fyi, "fyi_title": battlecard.FYI_TITLE, "fyi_label": battlecard.FYI_LABEL, "reasons": REASONS, "order": H.ORDER, "glossary": glossary(labels), "top5": top5, "top_n": sum(1 + len(t["also"]) for t in top5), "wins": wins, "watch": watch, "order_note": (queue.get("order_note") or "") if queue_ok else "",
+    data = {"day": day, "unreviewed": unreviewed, "run": run, "held": held_all, "codes": code_titles(), "send": {k: plain.send_label(k) for k in getattr(plain, "SEND_TITLES", {})}, "risk_thresholds": risk_thresholds(), "kinds": run["kinds"], "labels": labels, "fyi": fyi, "fyi_title": battlecard.FYI_TITLE, "fyi_label": battlecard.FYI_LABEL, "reasons": REASONS, "order": H.ORDER, "glossary": glossary(labels), "top5": top5, "top_n": sum(1 + len(t["also"]) for t in top5), "wins": wins, "watch": watch, "order_note": (queue.get("order_note") or "") if queue_ok else "",
             "top5_note": "" if queue_ok else "not available: no ranked action list for today (run scripts/rank_actions.py)",
             "counts": {st: sum(v["status"] == st for v in accs.values()) for st in H.ORDER}, "notes": h.get("notes") or [],
             "movement": {"previous_run": prev, "since": since, "week": week},
@@ -344,7 +349,8 @@ def build(out=None):
     codes = data["codes"]
     def tag(c, kind="trigger code"):
         if not c: return ""
-        t = codes.get(c); return f'<span class="tag" title="{e(kind + " " + c + (": " + t if t else ""))}">{e(c)}</span>'
+        if kind == "send check": return f'<span class="tag" title="send check {e(c)}">{e(plain.send_label(c) if c in getattr(plain, "SEND_TITLES", {}) else c)}</span>'
+        t = codes.get(c); return f'<span class="tag" title="{e(kind + " " + c + (": " + t if t else ""))}">{e(f"{t} [{c}]" if t else c)}</span>'
     def marks(aid, v):
         a = data["accounts"][aid]
         return ((HELDMARK if a["win_state"] == "held" else WINMARK) if v.get("wins") and a["win_state"] else "") + (WATCHMARK if a["watch"] else "") + (INJMARK if a["injections"] else "")
@@ -365,7 +371,9 @@ def build(out=None):
                 f'<td class="c-next"><span class="next"><small class="lbl">Next step</small> {e(a["next_step"])}</span>' + (f'<span class="due">{e(a["overdue"])}</span>' if a["overdue"] else "")
                 + (f'<span class="also"><small class="lbl">Also</small> {e(a["also_step"])}</span>' if a["also_step"] else "") + '</td></tr>')
     sort_key = lambda kv: (order_ix.get(kv[1]["status"], 9), -(data["accounts"][kv[0]]["arr"]["amount"] or 0), kv[1]["account_name"])
-    rows = "".join(row(a, v) for a, v in sorted(accs.items(), key=sort_key))
+    # WI-46: a large book is paged. The first ROW_PAGE rows are shown; "Show n more" and "Show all" open the rest, and the filters and the
+    # jump box still reach every account. Without scripts the page is the same table with the later rows hidden until the button is used.
+    rows = "".join(row(a, v).replace('<tr class="item" ', '<tr class="item" hidden ', 1) if i >= ROW_PAGE else row(a, v) for i, (a, v) in enumerate(sorted(accs.items(), key=sort_key)))
     cnt = data["counts"]
     def tile(st):
         n = cnt.get(st, 0); w = sum(1 for a in accs if accs[a]["status"] == st and data["accounts"][a]["watch"])
@@ -493,7 +501,7 @@ def build(out=None):
     rare_html = held_html + reg_html + watch_html + inj_html + good_html + fyi_html + move_html
     page = (PAGE.replace("__TOPN__", str(data["top_n"])).replace("__TOP5__", top_html).replace("__RARE__", rare_html).replace("__GLOSS__", gloss).replace("__DELIVERY__", delivery_strip(day))
             .replace("__DIRS__", dirs).replace("__DAY__", e(day)).replace("__ASOF__", e(draft_lib.fmt_date(day))).replace("__N__", str(len(accs))).replace("__COUNTS__", counts).replace("__BYREASON__", by_reason)
-            .replace("__RUNTONE__", tone).replace("__RUNICO__", "✓" if tone == "ok" else "!").replace("__RUNLINE__", runhtml).replace("__NAV__", nav).replace("__ROWS__", rows)
+            .replace("__RUNTONE__", tone).replace("__RUNICO__", "✓" if tone == "ok" else "!").replace("__RUNLINE__", runhtml).replace("__NAV__", nav).replace("__ROWS__", rows).replace("__PAGE__", str(ROW_PAGE))
             .replace("__OPTS__", opts).replace("__ROPTS__", ropts).replace("__NOTES__", notes_box)
             .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if fictional else ('<span class="chip">Your list, demo set-up: wording, thresholds and competitors are the demo\'s until /setup</span>' if (company() or {}).get("profile") == "quick_start" else ""))
             .replace("__DATA__", json.dumps(data).replace("</", "<\\/")))
@@ -737,6 +745,7 @@ ul.why{margin:0;padding-left:20px}
           <thead><tr><th scope="col">Account</th><th scope="col">Status</th><th scope="col">Main reason</th><th scope="col" class="num">ARR</th><th scope="col">Renewal</th><th scope="col">Next step</th></tr></thead>
           <tbody id="accBody">__ROWS__</tbody></table>
         <div id="accEmpty" class="emptyres" hidden></div>
+        <div id="accMore" class="row pad" data-page="__PAGE__" hidden><button type="button" class="btn" id="moreBtn">Show more</button><button type="button" class="link" id="allBtn">Show all</button></div>
       </div>
     </section>
     <section id="calls" class="stack" aria-labelledby="h-fb"><h2 id="h-fb">Your calls</h2>
@@ -766,7 +775,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const tone = {red:'bad', yellow:'warn', green_expansion:'exp', green:'ok', not_assessed:'na'}, sevRank = {high:0, medium:1, low:2, info:3};
 const SEG = {white_glove:'White glove', scale:'Scale'};
 const badge = s => `<span class="badge ${tone[s]||'none'}">${esc(L[s]||s)}</span>`;
-const tag = (c, kind) => c ? `<span class="tag" title="${esc((kind||'trigger code') + ' ' + c + (D.codes[c] ? ': ' + D.codes[c] : ''))}">${esc(c)}</span>` : '';
+const tag = (c, kind) => c ? `<span class="tag" title="${esc((kind||'trigger code') + ' ' + c + (D.codes[c] ? ': ' + D.codes[c] : ''))}">${esc(kind === 'send check' ? (D.send[c] || c) : (D.codes[c] ? D.codes[c] + ' [' + c + ']' : c))}</span>` : '';
 const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const phone = () => matchMedia('(max-width:640px)').matches;
@@ -784,15 +793,18 @@ function toast(msg, undo){
 /* ---------- filters, sort, tiles ---------- */
 const rows = () => $$('#accBody tr.item');
 const N = Object.keys(D.accounts).length;
+const PAGE = Number($('#accMore').dataset.page) || 50; let limit = PAGE;      /* WI-46: a large book is shown a page at a time */
 function filter(){
-  const fs = $('#fs').value, fr = $('#fr').value, seg = $('#fseg').value, rn = $('#frenew').checked, wa = $('#fwatch').checked; let n = 0;
+  const fs = $('#fs').value, fr = $('#fr').value, seg = $('#fseg').value, rn = $('#frenew').checked, wa = $('#fwatch').checked; let n = 0, s = 0;
   rows().forEach(r => { const d = r.dataset, days = d.days === '' ? null : Number(d.days);
     const ok = (!fs || d.state === fs) && (!fr || d.reasons.split(' ').includes(fr)) && (!seg || d.seg === seg) && (!rn || (days !== null && days >= 0 && days <= 90)) && (!wa || d.watch === '1');
-    r.hidden = !ok; n += ok; });
+    const show = ok && s < limit; r.hidden = !show; n += ok; s += show; });
+  const mo = $('#accMore'); mo.hidden = s >= n;
+  if (s < n) { $('#moreBtn').textContent = `Show ${Math.min(PAGE, n - s)} more`; $('#allBtn').textContent = `Show all ${n}`; }
   const any = !!(fs || fr || seg || rn || wa);
   $$('[data-set-state]').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.setState === fs)));
   $$('[data-set-reason]').forEach(t => t.setAttribute('aria-pressed', String(t.dataset.setReason === fr)));
-  $('#shown').textContent = `${n} of ${N} shown`; $('#clearF').hidden = !any;
+  $('#shown').textContent = s < n ? `${s} of ${n} shown` + (n < N ? ` (${N} accounts in all)` : '') : `${n} of ${N} shown`; $('#clearF').hidden = !any;
   const em = $('#accEmpty'); em.hidden = !!n;
   if (!n) { em.innerHTML = `<p>No account matches these filters${fs ? ': none is ' + esc(L[fs]) + ' today' : ''}.</p><button type="button" class="btn" id="showAll">Show all ${N}</button>`; $('#showAll').onclick = () => { clearFilters(); $('#accTable').focus?.(); }; }
 }
@@ -814,6 +826,8 @@ $$('[data-set-reason]').forEach(t => t.onclick = () => { $('#fr').value = $('#fr
 ['#fs','#fr','#fseg','#frenew','#fwatch'].forEach(s => $(s).addEventListener('change', filter));
 $('#fsort').addEventListener('change', () => { sortRows(); filter(); });
 $('#clearF').onclick = clearFilters;
+$('#moreBtn').onclick = () => { limit += PAGE; filter(); };
+$('#allBtn').onclick = () => { limit = Infinity; filter(); };
 /* ---------- jump to account (accent-insensitive combobox) ---------- */
 const jin = $('#jump'), jl = $('#jumpList'); let jsel = -1, jhits = [];
 const jdocs = Object.entries(D.accounts).map(([id, a]) => [id, fold([a.name, SEG[a.segment] || a.segment, L[a.status]].join(' '))]);
@@ -965,7 +979,9 @@ function shut(fromHistory){
   const id = sel; sel = null;
   if (!fromHistory) { if (pushed) { pushed = false; history.back(); } else history.replaceState(null, '', location.pathname + location.search); }
   else pushed = false;
-  const back = (opener && opener.isConnected && opener !== document.body) ? opener : $(`tr.item[data-account="${CSS.escape(id)}"] .rowbtn`);
+  const vis = el => el && el.isConnected && el !== document.body && !el.closest('[hidden]');      /* a row paged out of view cannot take focus: the jump box does */
+  const row = $(`tr.item[data-account="${CSS.escape(id)}"] .rowbtn`);
+  const back = vis(opener) ? opener : vis(row) ? row : $('#jump');
   if (back) back.focus({preventScroll:false});
   opener = null;
 }

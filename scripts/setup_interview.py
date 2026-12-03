@@ -51,6 +51,7 @@ from zoneinfo import ZoneInfo, available_timezones
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from common import tickets_of
+from common import plural as count_noun
 import languages as LANG
 STATE = ROOT / "state/setup"; ANS = STATE / "answers.json"; STATUS = STATE / "status.json"; DISC = STATE / "discovery.json"
 DEMO = ROOT / "demo"
@@ -1739,7 +1740,7 @@ def carry_competitor_details(d, A, new_list, note=None):
     if all(n in kept for n in new_names): d["answers"]["competitor_details"] = {**(ans or {"raw": "kept from the earlier list", "at": now(), "flags": []}), "value": kept}
     else:
         d["answers"].pop("competitor_details", None); d.setdefault("previous", {})["competitor_details"] = kept
-        if note is not None: note.append("new competitor(s) " + ", ".join(n for n in new_names if n not in kept) + " need details (competitor_details, asked next); the details of the others are kept and a yes keeps them")
+        if note is not None: note.append("new " + ("competitor " if len([n for n in new_names if n not in kept]) == 1 else "competitors ") + ", ".join(n for n in new_names if n not in kept) + " need details (competitor_details, asked next); the details of the others are kept and a yes keeps them")
 
 def cmd_answer(args):
     if len(args) < 2: sys.exit("usage: setup_interview.py answer <id> <json-or-text>")
@@ -1799,7 +1800,7 @@ def cmd_answer(args):
                 else: sys.exit(f"REJECTED: that answer is only text that reads like an instruction ({flags[0]}). Nothing was stored. Please answer in plain words.")
             if qid == "voice" and isinstance(val, list):      # an email that is only a sign-off after the instruction was cut is not a sample
                 short = [x for x in val if len(str(x).split()) < 12]; val = [x for x in val if x not in short]
-                if short: note.append(f"{len(short)} email(s) had almost nothing left after the instruction was taken out, so they were not kept as samples")
+                if short: note.append(f"{count_noun(len(short), 'email')} had almost nothing left after the instruction was taken out, so they were not kept as samples")
             if removed: note.append(f"removed from what is used: {json.dumps(removed, ensure_ascii=False)[:300]} (kept only as data in the answer log)")
         if qid == "ai_approval" and val != "yes": note.append("STOP for real data: without your company's approval no export, ticket, call or CRM record may be read here. Say so in plain words and offer two ways on: finish the questions now and use the fictional sample data (the connect step is stored as fictional; run /setup connect after you have the approval), or go back to exploring the demo. Do not run /connect on real files")
         if qid == "brief_tone" and val != d_tone(A): note.append("stored as you wrote it, in any language. It steers only the model-written lines of the weekly brief (none when the monthly spend cap is 0); fixed texts and drafts are not changed by it, and the rules against promising a price, discount, term or date stay whatever it says")
@@ -2059,7 +2060,7 @@ def summary_md(A):
     seg = A.get("segment") or d_segment(A); con = A.get("connect") or {"status": "later"}; br = A.get("brand") or {"default": True}
     segline = {"top_n": f"your top {seg.get('n')} accounts by revenue", "column": f"column {seg.get('column')} = {', '.join(seg.get('white_glove_values') or [])}",
                "arr_min": f"every account with revenue at least {seg.get('min')} (in its own currency; an account with no revenue is white glove, the safe default)",
-               "list": f"a list of {len(seg.get('accounts') or [])} account(s): {', '.join(seg.get('accounts') or [])} (matched by account id or name; every other account is scale)"}[seg["rule"]]
+               "list": f"a list of {count_noun(len(seg.get('accounts') or []), 'account')}: {', '.join(seg.get('accounts') or [])} (matched by account id or name; every other account is scale)"}[seg["rule"]]
     DF = " (default: not answered by you yet)"
     def dflt(*keys): return "" if all(k in A for k in keys) else DF      # never present a default as something the CSM said
     L = ["# Here is what I understood", "", "A line marked \"default: not answered by you yet\" is a shipped setting, not your answer: it is used as it is unless you answer that question.", "", "## You and your company",
@@ -2096,7 +2097,7 @@ def summary_md(A):
         others = [a for a in x.get("aliases", []) if a != c["name"]]
         L.append(f"- Competitor **{c['name']}** ({x.get('tier')}" + (f"; also heard as {', '.join(others)}" if others else "") + (f"; details proposed by {x['proposed_by']}" if x.get("proposed_by") else "") + ("; also an ordinary word, so matched with its capital letter only" if (x.get("exact_case_aliases") or []) else "")
                  + f"; competes with {', '.join(x.get('competes_with') or [])}): "
-                 + (f"{len(feeds_[c['name']])} feed(s)" if feeds_.get(c["name"]) else f"{feed_state(A, c)}, so the brief does not watch it until a feed is added"))
+                 + (f"{count_noun(len(feeds_[c['name']]), 'feed')}" if feeds_.get(c["name"]) else f"{feed_state(A, c)}, so the brief does not watch it until a feed is added"))
     L += [f"- Platforms: {', '.join(p['name'] for p in A.get('platforms') or []) or 'none'}; publications: {', '.join(p['name'] for p in A.get('publications') or []) or 'none'}; your own feed: {'yes' if feeds_.get(A.get('company')) else 'none'}",
           f"- Battlecards: " + (f"from {len(A['positioning'])} of your own public pages" if A.get("positioning") else "none (no positioning pages given; the brief says so)"),
           f"- Regulated market: {'yes: competitor headlines are kept out of talk tracks and customer questions' if A.get('brief_regulated') is True else 'no'}",
@@ -2119,7 +2120,7 @@ def summary_md(A):
           f"- Moves the demo's customers, signals and pages to demo/, so nothing of the demo shows in your runs." + (f" Your exports folder {con.get('inbox')} becomes data/inbox." if con.get("status") == "done" else "")]
     ans_ = load()["answers"]; fl = [k for k, v in ans_.items() if v.get("flags")]
     if fl:
-        L += ["", "## Text that read like an instruction", f"The answer(s) to {', '.join(fl)} contain wording that reads like an instruction or a commercial promise. It is kept only as data in the answer log, taken out of what is used, and nothing it asks was done. What is used instead:"]
+        L += ["", "## Text that read like an instruction", f"The {'answer' if len(fl) == 1 else 'answers'} to {', '.join(fl)} contain wording that reads like an instruction or a commercial promise. It is kept only as data in the answer log, taken out of what is used, and nothing it asks was done. What is used instead:"]
         for k in fl:
             L.append(f"- {k}: used as: {json.dumps(ans_[k].get('value'), ensure_ascii=False)[:300]}" + (f"; taken out: {json.dumps(ans_[k].get('removed'), ensure_ascii=False)[:300]}" if ans_[k].get("removed") else ""))
     errs = checks_for(A)
@@ -2458,10 +2459,10 @@ def _apply_rest(check):
     buf = io.StringIO()
     with contextlib.redirect_stdout(sys.stdout if check else buf):      # without --check, the CSM sees the short report first (finish_report); this goes in the details
       print(f"{'CHECK (nothing written)' if check else 'WRITE'}: set-up for {A['company']} ({A['csm_name']}, {A['timezone']})")
-      print(f"  config/company.json: {len(new['competitors'])} competitor(s), {len(new['ticket_categories'])} ticket categories, unit {new['unit']['singular']}/{new['unit']['live_word']}, "
-            f"{len(new['adoption'].get('expiring_dependencies') or [])} expiring item(s); profile {new['profile']}; pinned demo date removed; thresholds you changed: {sca['threshold_changes'] or 'none'}")
-      print(f"  config/market.json: {len(m['products'])} product(s), {len(m['pillars'])} categor(ies), {len(m['vendors'])} vendor(s) with feeds, {len(m.get('_without_feeds') or [])} named without a feed yet, "
-            f"{len(m['publications'])} publication(s), {len(m['positioning_sources'])} positioning page(s); market check passed")
+      print(f"  config/company.json: {count_noun(len(new['competitors']), 'competitor')}, {len(new['ticket_categories'])} ticket categories, unit {new['unit']['singular']}/{new['unit']['live_word']}, "
+            f"{count_noun(len(new['adoption'].get('expiring_dependencies') or []), 'expiring item')}; profile {new['profile']}; pinned demo date removed; thresholds you changed: {sca['threshold_changes'] or 'none'}")
+      print(f"  config/market.json: {count_noun(len(m['products']), 'product')}, {count_noun(len(m['pillars']), 'category')}, {count_noun(len(m['vendors']), 'vendor')} with feeds, {len(m.get('_without_feeds') or [])} named without a feed yet, "
+            f"{count_noun(len(m['publications']), 'publication')}, {count_noun(len(m['positioning_sources']), 'positioning page')}; market check passed")
       if wordless(A): print(f"  STILL TO ADD: the words customers use for {', '.join(wordless(A))}. The weekly brief matches news to a product by them: until they are added it cannot match news to it (reopen core_product / addons, then apply again)")
     if check: print("\nNothing was written (--check)."); return
     with contextlib.redirect_stdout(buf): _write_and_report(A, new, m, sca, old, base, sc)
@@ -2522,7 +2523,7 @@ def _write_and_report(A, new, m, sca, old, base, sc):
             if t2 != t: json.loads(t2); p.write_text(t2, encoding="utf-8"); print(f"  {rel}: demo product names replaced with yours")
     n_links = sc.blank_resource_links()
     n_res, n_drop = sc.company_resources(new, old)
-    print(f"  config/resources.json: {n_links} demo link(s) blanked" + (f"; the demo's {n_drop} entr(ies) replaced by {n_res} for your own features, expiring items and add-ons" if n_res else "")
+    print(f"  config/resources.json: {count_noun(n_links, 'demo link')} blanked" + (f"; the demo's {count_noun(n_drop, 'entry')} replaced by {n_res} for your own features, expiring items and add-ons" if n_res else "")
           + ", each marked 'add your own link'; until you add one, no link is offered to a draft")
     for line in sc.company_contract(new, old): print(f"  config/data_contract.json: {line}")
     created, removed, unused = sc.write_playbooks(new, old, archive=DEMO / "playbooks", ans=sca)
@@ -2548,11 +2549,11 @@ def _write_and_report(A, new, m, sca, old, base, sc):
     for l in brief_report(A): print(l)
     for l in history_report(): print(l)
     left_ = leftovers(A)
-    print(f"\nWhat still names the demo, in the files an agent reads (the guarded files are listed separately below): {'nothing found' if not left_ else f'{len(left_)} file(s)'}")
+    print(f"\nWhat still names the demo, in the files an agent reads (the guarded files are listed separately below): {'nothing found' if not left_ else count_noun(len(left_), 'file')}")
     if left_:
         print("  (scanned: config/ but its header-spelling stacks, playbooks/, .claude/skills, agents and commands, the brief engine's state, site/, data/inbox/brief, state/, signals/)")
         for area, rows in group_leftovers(left_):
-            print(f"  {area}: {len(rows)} file(s)")
+            print(f"  {area}: {count_noun(len(rows), 'file')}")
             for x in rows[:8]: print(f"    {x}")
             if len(rows) > 8: print(f"    ... and {len(rows) - 8} more")
         print("  These are not changed by set-up. A file an agent reads that tells the demo's story can steer it: read the ones you use, or replace them.")
@@ -2686,7 +2687,7 @@ def guarded_report(A, base):
     clines = [i for i, l in enumerate(comp.splitlines(), 1) if cpat.pattern and cpat.search(l)]
     if clines:
         L.append("\nOne line only you may change (these files are guarded: no agent edits them, and set-up did not):")
-        L.append(f"  - config/compliance.json describes the demo in its notes (line(s) {', '.join(map(str, clines[:8]))}): read them and write your own before you switch any automatic sending on.")
+        L.append(f"  - config/compliance.json describes the demo in its notes ({'line' if len(clines[:8]) == 1 else 'lines'} {', '.join(map(str, clines[:8]))}): read them and write your own before you switch any automatic sending on.")
     L.extend(identity_report(A))
     return L
 
