@@ -1,9 +1,5 @@
 ---
-<<<<<<< HEAD
-description: Note what you learned about an account: a call, a contact or a handover.
-=======
 description: (advanced) Log a call, note, new contact or handover for one account.
->>>>>>> origin/uat-fixes
 argument-hint: <account> <what you heard or did> | contact add <account> --name "<name>" [--title --role --email] | handover <account> <text>
 ---
 Input: $ARGUMENTS

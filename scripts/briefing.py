@@ -21,7 +21,7 @@ Stored in state/briefing/<today>.json. The digest uses it only when it was writt
 """
 import json, re, sys
 from common import ROOT, today, load_json, read_jsonl, company
-import injection, draft_lib
+import injection, draft_lib, status_override
 
 SEV = ["low", "medium", "high"]
 NUM = re.compile(r"\d+(?:[.,]\d+)*")
@@ -56,6 +56,7 @@ def context_text():
     hl = load_json(f"state/health/{day()}.json")
     if hl:
         L += ["Account status counts: " + ", ".join(f"{k} {v}" for k, v in (hl.get("counts") or {}).items())]
+        L += [f"- CSM's own status call (state it as theirs, beside the computed status, never as the computed status): {hl['accounts'][k]['account_name']}: {status_override.line(hl['accounts'][k]['status'], o)}" for k, o in status_override.from_health(hl, day()).items()]
         for v in (hl.get("accounts") or {}).values():
             if v.get("status") in ("red",) or v.get("direction") == "worsening": L.append(f"- {v.get('account_name')}: {v.get('status')}, direction {v.get('direction') or 'not assessed'}")
     import risk_register      # its one count line is the only register text the writer may state (never an owner, plan or note: those are the CSM's own words)

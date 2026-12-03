@@ -7,6 +7,8 @@ Usage: python3 scripts/run_tracker.py start <daily|weekly> [--day <date>]   open
        python3 scripts/run_tracker.py done <step>                           after a step: records it (refuses if an earlier step is open)
        python3 scripts/run_tracker.py skip <step> --reason "<why>"          a step that does not apply today; some can only be skipped when the code can see why
        python3 scripts/run_tracker.py next | status [--mode <m>] [--day <d>]   what is done and what comes next (a stopped run resumes from here)
+       python3 scripts/run_tracker.py reuse [--day <d>]                     may the weekly plan reuse today's daily scan (REUSE) or must it run fresh (FRESH)
+       python3 scripts/run_tracker.py monthly [--day <d>]                   is the monthly sweep (weekly step 1b) due: RUN or SKIP
 
 State: state/run_tracker/<day>.<mode>.json. Nothing is sent and no outside system is touched. scripts/scribe.py asks this file
 before it writes anything (gate()): while a tracker is open for the day, the scribe stops unless the steps before it are done.
@@ -22,6 +24,9 @@ DIR = "state/run_tracker"
 # (id, what it is, rule). Rule: None = always required; ("config", "a.b") = may be skipped only when that setting is false;
 # ("free",) = may be skipped with a reason; ("triage",) = done/skipped only when no candidate is left tiered "small";
 # ("send_request",) = may be skipped only when drafts/<day>/ holds no send request.
+# ("reuse", base) = weekly only: may be skipped, with no reason needed, when today's daily scan already reviewed every account and the brief
+#   is the one it read (reuse_daily()); otherwise the base rule applies. ("monthly",) = the monthly sweep: skipped with no reason once this
+#   calendar month's sweep is recorded (state/monthly_sweep.json, written when the step is recorded done); before that a skip needs a reason.
 DAILY = [
     ("data", "Data: brief, ingest, metrics, trends, candidates (step 1)", None),
     ("watch", "Change-watcher (step 1b)", ("config", "watch.enabled")),
@@ -47,12 +52,12 @@ DAILY = [
 ]
 WEEKLY = [
     ("brief", "fetch_brief.py (step 1)", None),
-    ("sentinel", "market-sentinel monthly job, first plan of the month (step 1b)", ("free",)),
-    ("data", "ingest.py and compute_metrics.py (step 2)", None),
-    ("watch", "change_watch.py plan --no-build --market (step 2b)", ("config", "watch.enabled")),
+    ("sentinel", "market-sentinel monthly job, first plan of the month (step 1b)", ("monthly",)),
+    ("data", "ingest.py and compute_metrics.py (step 2)", ("reuse", None)),
+    ("watch", "change_watch.py plan --no-build --market (step 2b)", ("reuse", ("config", "watch.enabled"))),
     ("brand", "brand_setup.py --ask-line --weekly (step 2c)", None),
     ("match", "brief_match.py (step 3)", None),
-    ("analysts", "adoption-monitor, risk-sentinel, expansion-scout (step 4)", None),
+    ("analysts", "adoption-monitor, risk-sentinel, expansion-scout (step 4)", ("reuse", None)),
     ("rank", "rank_actions.py (step 5)", None),
     ("plan", "state/weekly_plan/<today>.md written (step 6)", None),
     ("page", "health_status.py and weekly_page.py (step 6b)", None),
@@ -107,9 +112,56 @@ def send_requests(day):
     d = ROOT / f"drafts/{day}"
     return len(list(d.glob("*.send_request.json"))) if d.is_dir() else 0
 
+DAILY_ANALYSTS = ("adoption", "risk", "expansion", "rank")
+MONTHLY = "state/monthly_sweep.json"
+
+def reuse_daily(day):
+    """(True, why) when the weekly plan may reuse today's daily scan instead of running ingest and the analysts again: the daily run of the same
+    day recorded the three analysts and the ranking, their day files exist, and the brief in the inbox has the same content (brief_sha256) the daily matched; a missing or partial match file means FRESH.
+    (False, why not) otherwise. A script decides this, never the model."""
+    d = load(day, "daily")
+    if not d: return False, f"no daily scan was run on {day}"
+    left = [s for s in DAILY_ANALYSTS if (d["steps"].get(s) or {}).get("status") != "done"]
+    if left: return False, f"the daily scan of {day} has not recorded {', '.join(left)}"
+    miss = [k for k in ("adoption", "risk", "expansion") if not (ROOT / f"signals/{k}/{day}.jsonl").is_file()]
+    if miss: return False, f"the daily scan's reviewed files are missing: {', '.join(f'signals/{k}/{day}.jsonl' for k in miss)}"
+    m = load_json(f"state/brief/{day}.match.json")
+    if not isinstance(m, dict) or m.get("date") != day or not m.get("brief_sha256"):
+        return False, f"the daily scan's brief match for {day} (state/brief/{day}.match.json) is missing or incomplete, so it cannot be shown that the brief is unchanged"
+    try:
+        import brief_match
+        from common import brief
+        wk = brief()
+        now_hash = brief_match.content_hash(wk) if wk is not None else None
+    except Exception as ex: return False, f"the brief in the inbox could not be read ({type(ex).__name__})"
+    if now_hash is None: return False, "no brief is in the inbox to compare with the one the daily scan matched"
+    if now_hash != m["brief_sha256"]:      # the content, not the week label: a same-week re-publication with changed cards counts as new
+        return False, f"the brief changed after the daily scan (week {(wk or {}).get('week') or 'not stated'}; its content differs from what the daily matched), so the brief-based checks must run again"
+    at = (d["steps"].get("rank") or {}).get("at") or d.get("started_at") or ""
+    return True, f"today's daily scan already reviewed every account (ranked at {at[11:16] or 'a time not recorded'} UTC); reused from the daily scan of {day}"
+
+def monthly_due(day):
+    """(due, line): is this the first weekly plan of the calendar month? Read from state/monthly_sweep.json, never from memory."""
+    m = load_json(MONTHLY) or {}; month = str(day)[:7]
+    if m.get("month") == month: return False, f"SKIP: the monthly sweep already ran this month, on {m.get('day')}."
+    return True, f"RUN: first weekly plan of {month}" + (f"; the last sweep was on {m.get('day')}." if m.get("day") else "; no sweep is recorded yet.")
+
+def mark_monthly(day):
+    p = ROOT / MONTHLY; p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"month": str(day)[:7], "day": str(day), "at": _now()}, indent=1) + "\n", encoding="utf-8")
+
 def skip_problem(step, rule, day, reason):
     """Why this step may not be skipped now, or None."""
     if rule is None: return f"'{step}' can never be skipped."
+    if rule[0] == "reuse":
+        ok, why = reuse_daily(day)
+        if ok: return None
+        base = skip_problem(step, rule[1], day, reason)
+        return f"{base[:-1]}, and today's daily scan cannot be reused: {why}." if base else None
+    if rule[0] == "monthly":
+        due, _ = monthly_due(day)
+        if not due: return None
+        return None if (reason or "").strip() else f"skipping '{step}' needs a reason: this is the first weekly plan of the month, when the monthly sweep is due (--reason \"...\")."
     if rule[0] == "config":
         if _enabled(rule[1], _DEFAULTS.get(rule[1], True)): return f"'{step}' cannot be skipped: {rule[1]} is on in config/company.json."
         return None
@@ -190,6 +242,15 @@ def cmd_start(args):
         return
     run = {"mode": mode, "day": day, "started_at": _now(), "steps": {}}; save(run)
     print(f"started the {mode} run of {day}: {len(_ids(mode))} steps. Next: '{_ids(mode)[0]}' ({_label(mode, _ids(mode)[0])}).")
+    if mode == "weekly": print("\n".join(weekly_hints(day)))
+
+def weekly_hints(day):
+    """What the weekly plan reuses and whether the monthly sweep is due, for the orchestrator to follow."""
+    ok, why = reuse_daily(day); out = []
+    if ok: out.append(f"REUSE: {why}. Do not run ingest or the analysts again: record 'data', 'watch' and 'analysts' with python3 scripts/run_tracker.py skip <step> (no reason needed).")
+    else: out.append(f"FRESH: {why}; run every step.")
+    out.append("Monthly sweep (step 1b): " + monthly_due(day)[1])
+    return out
 
 def _need_run(args):
     run = find(flag(args, "--day") or today().isoformat(), flag(args, "--mode"))
@@ -219,6 +280,7 @@ def cmd_done(args):
     if _rule(run["mode"], step) and _rule(run["mode"], step)[0] == "triage" and small_left(run["day"]):
         sys.exit(f"STOP: '{step}' is not done: {small_left(run['day'])} candidate(s) are still tiered small. signal-triage confirms or escalates each one first. Nothing was changed.")
     run["steps"][step] = {"status": "done", "at": _now()}; save(run)
+    if run["mode"] == "weekly" and step == "sentinel": mark_monthly(run["day"])      # step 1b: the marker the next weekly plan reads
     nxt = next_step(run); print(f"recorded: '{step}' done." + (f" Next: '{nxt}' ({_label(run['mode'], nxt)})." if nxt else " Every step is settled; the run is finished."))
 
 def cmd_skip(args):
@@ -227,7 +289,12 @@ def cmd_skip(args):
     reason = flag(args, "--reason")
     why = skip_problem(step, _rule(run["mode"], step), run["day"], reason)
     if why: sys.exit(f"STOP: {why} Nothing was changed.")
-    run["steps"][step] = {"status": "skipped", "at": _now(), "reason": (reason or "").strip() or "the setting is off, or nothing to do"}; save(run)
+    r0 = _rule(run["mode"], step); auto = None
+    if r0 and r0[0] == "reuse" and reuse_daily(run["day"])[0]: auto = reuse_daily(run["day"])[1]
+    elif r0 and r0[0] == "monthly" and not monthly_due(run["day"])[0]: auto = monthly_due(run["day"])[1][6:]
+    run["steps"][step] = {"status": "skipped", "at": _now(), "reason": (reason or "").strip() or auto or "the setting is off, or nothing to do"}
+    if auto and r0[0] == "reuse": run["steps"][step]["reused_from"] = f"{run['day']}.daily"
+    save(run)
     nxt = next_step(run); print(f"recorded: '{step}' skipped ({run['steps'][step]['reason']})." + (f" Next: '{nxt}' ({_label(run['mode'], nxt)})." if nxt else " Every step is settled; the run is finished."))
 
 def lines(run):
@@ -249,6 +316,12 @@ def summary_line(run):
 def cmd_status(args):
     run = _need_run(args); print("\n".join(lines(run)))
 
+def cmd_monthly(args):
+    due, line = monthly_due(flag(args, "--day") or today().isoformat()); print(line)
+
+def cmd_reuse(args):
+    day = flag(args, "--day") or today().isoformat(); print("\n".join(weekly_hints(day)))
+
 def cmd_next(args):
     run = _need_run(args); nxt = next_step(run)
     print(f"Next: '{nxt}' ({_label(run['mode'], nxt)})." if nxt else "Every step is settled; the run is finished.")
@@ -257,6 +330,6 @@ def cmd_next(args):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a or a[0] in ("-h", "--help"): sys.exit(__doc__)
-    fn = {"start": cmd_start, "begin": cmd_begin, "done": cmd_done, "skip": cmd_skip, "status": cmd_status, "next": cmd_next}.get(a[0])
+    fn = {"start": cmd_start, "begin": cmd_begin, "done": cmd_done, "skip": cmd_skip, "status": cmd_status, "next": cmd_next, "monthly": cmd_monthly, "reuse": cmd_reuse}.get(a[0])
     if not fn: sys.exit(__doc__)
     fn(a[1:])

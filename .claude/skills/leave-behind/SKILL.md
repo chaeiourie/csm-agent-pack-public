@@ -54,6 +54,8 @@ would any deck and decline in the plan, with the reason, when the fact sheet giv
 - Plan: the usual four parts (D26). `Playbook suggestion` says the CSM asked for a leave-behind and names the nearest
   play you read, or "none fired". State the shape, why it fits, what you left out, the exact slide count, and quote the
   CSM's account if you used one.
+- You cannot run the evidence-verifier (you have no tool for it) and you never write that the deck is verified. When the deck, the cover draft and the plan are written and `python3 scripts/deck_checks.py <deck.json>` has no FAIL, end your reply with the line `needs verifier: drafts/<today>/<id>-leave-behind.md`. The orchestrator then runs the verifier and tells the CSM the verdict; a leave-behind with no verdict is "not verified", never "passed".
+- A customer slide never says "not available" and never shows a plan status (on track, at risk, complete) without the dated reading it rests on (check K13). Leave a missing figure out of the customer slides, or turn the slide into a question; say what is missing in the plan and the notes.
 - Footer: who the deck is prepared for and by whom, as the customer reads it; no "draft for the CSM to review" wording.
 - A held cover draft beside the deck is optional and follows draft-email; its header points at the deck.
   Never send; the CSM sends the PDF themselves.

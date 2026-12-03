@@ -58,6 +58,7 @@ python3 tests/test_polish_wording.py       # WI-55: --help on plugin_install and
 python3 tests/test_review_facts.py     # review-deck facts: success plan, monthly series, support summary
 python3 tests/test_qbr_decks.py        # review decks: qbr-builder, review mode, the checks on the note that carries the deck
 python3 tests/test_deck_checks.py       # deck checks K1 to K10: each with a case that fails when it breaks, every published sample, the verifier guidance
+python3 tests/test_deck_layout.py       # customer decks a CSM can show: no "not available", measured text boxes, floors, INTERNAL banner (WI-34)
 python3 tests/test_scribe.py
 python3 tests/test_stacks.py
 python3 tests/test_health.py
@@ -76,12 +77,16 @@ python3 tests/test_portfolio_week.py      # list and count answers from scripts,
 python3 tests/test_csm_notes.py            # /log, contact add, handover: local CSM notes merged by ingest as CSM-reported, injection held
 python3 tests/test_uat_wi05_run_date.py      # WI-05: one run date for every script, path and answer, in the CSM's time zone; GMT+N stored the right way round
 python3 tests/test_uat_wi04_renewal_date.py   # WI-04: one renewal date, worked out from dates and the open Renewal opportunity, same words on every surface
+python3 tests/test_schedule.py             # the scheduled rhythm: /schedule, the cap before any unattended run, the last-scan line
 python3 tests/test_uat_wi01_demo_out.py       # WI-01: a quick start moves the demo aside first; no demo account reaches the CSM's views; a second list says what it replaces
 python3 tests/test_uat_wi06_morning_view.py   # WI-06: unseen actions stay eligible, credential and near non-auto renewals outside the budgets, renewals block
 python3 tests/test_edit_capture.py       # edit capture: optional, off by default, never records a decision
+python3 tests/test_learning_loop.py      # the Friday review: lessons reach the drafter, wrong rate per trigger, sent-past checks are false alarms
 python3 tests/test_setup_edit_capture.py # the optional set-up question for edit capture, off by default
 python3 tests/test_fetch_brief_branch.py
 python3 tests/test_why.py
+python3 tests/test_tune_apply.py          # a status tuning lists what it will move, needs a reason, rebuilds the board
+python3 tests/test_status_override.py     # the CSM's own status call, shown beside the computed status everywhere
 python3 tests/test_status_honesty.py
 python3 tests/test_cycle3_status.py
 python3 tests/test_renewal_inside.py
@@ -91,6 +96,7 @@ python3 tests/test_start.py
 python3 tests/test_weekly.py
 python3 tests/test_thin_order.py
 python3 tests/test_weekly_page.py
+python3 tests/test_weekly_reuse.py       # the weekly plan reuses the daily scan, writes its own digest, keeps its cost apart, leads with what only it has
 python3 tests/test_brief_look.py             # brief pages and weekly page share the site look; one stylesheet, hash in MIRROR.json
 python3 tests/test_deliver.py
 python3 tests/test_deck_delivery.py     # decks counted by kind, ready only after the verifier, PDF offered, Canva flow places up to 12 pages and names what it left out
@@ -166,6 +172,7 @@ python3 tests/test_no_secrets.py        # no key-like secret, no direct model ca
 python3 tests/test_install_doc.py      # WI-36: the install block, the venv recipe and doctor's externally-managed and PATH checks
 python3 tests/test_update_pack.py      # WI-37: updating a set-up clone (upstream config change, answers re-applied, own edits kept)
 python3 tests/test_team_rollout.py      # WI-45: one company set-up for several CSMs (interview answers via setup_company, personal name, team cap)
+python3 tests/test_no_conflict_markers.py   # no leftover <<<<<<< / >>>>>>> in any tracked file
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py
