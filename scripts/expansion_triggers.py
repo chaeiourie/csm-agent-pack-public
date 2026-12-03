@@ -17,6 +17,7 @@ and review the labels first); otherwise falls back to keyword labels and says so
 """
 import json, sys
 from common import tickets_of, licence_words, label_evidence, ROOT, company, today, load_json, caps, usable, accounts, write_jsonl, final_signals, first_words, brief, guard_candidates, renewal_inside_no_motion, expansion_triggers as exp_triggers, vocab, usage_settings
+from common import plural as count_noun
 from profile_data import plain_field
 import keyword_hits, brief_match, cluster_tickets, roi
 
@@ -150,7 +151,7 @@ def main():
             for s in found: s["uncertainty"] = (s["uncertainty"] + " Risk band not computed today: the gate checked open P1s and adoption signals only.").strip(); s["confidence"] = min(s["confidence"], 0.75)
         signals += found
     unl = cluster_tickets.unlabelled(now)
-    if unl: print(f"WARNING: {unl} ticket(s) not yet labelled: candidates may be incomplete; label them, then rerun with --force")
+    if unl: print(f"WARNING: {count_noun(unl, 'ticket')} not yet labelled: candidates may be incomplete; label them, then rerun with --force")
     guard_candidates(f"signals/expansion/{day}.candidates.jsonl", "--force" in sys.argv)
     write_jsonl(f"signals/expansion/{day}.candidates.jsonl", label_evidence(signals))
     (ROOT / f"signals/expansion/{day}.gated.json").write_text(json.dumps(gated, indent=1) + "\n", encoding="utf-8")

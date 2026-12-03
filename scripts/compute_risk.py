@@ -19,6 +19,7 @@ The agent never computes a score, a band or a day count. It reads them from here
 import json, re, sys
 import status_words as sw
 from common import label_evidence, ROOT, company, today, load_json, caps, usable, accounts, metrics, read_jsonl, write_jsonl, final_signals, parse_date, first_words, flag, brief, guard_candidates, vocab
+from common import plural as count_noun
 
 V = vocab()
 import keyword_hits, brief_match, plain, profile_data, injection
@@ -300,7 +301,7 @@ def run_candidates():
     n_cases = sum(len(v) for k, v in cases.items() if k in accs); n_lost = sum(len(v) for k, v in cases.items() if k not in accs)
     with_t = sum(1 for k, v in cases.items() if k in accs and v)
     if keyword_hits.inbox_rows("case") is None: print("tickets: not read (no ticket export in the inbox): ticket text was not scanned")
-    else: print(f"tickets read for the keyword scan: {n_cases} ticket row(s) on {with_t} of {len(accs)} accounts" + (f"; {n_lost} row(s) matched no account and were NOT scanned (check the account id or name column)" if n_lost else ""))
+    else: print(f"tickets read for the keyword scan: {count_noun(n_cases, 'ticket row')} on {with_t} of {len(accs)} accounts" + (f"; {count_noun(n_lost, 'row')} matched no account and were NOT scanned (check the account id or name column)" if n_lost else ""))
     if quiet: print(f"note: {quiet} of {len(accs)} accounts have no transcript on file; for them R-01 to R-03 rest on " + ("ticket and timeline text only" if n_cases else "timeline and note text only (no ticket text was read)"))
     for n in notes:
         if n != "NO_TRANSCRIPT": print(f"note: {n}")
@@ -400,7 +401,7 @@ def run_score(only=None):
     carried = [{**{k: v for k, v in c.items() if k not in ("decision", "tier")}, "status": "confirmed", "carried_undecided": True,
                 **({"context_class": c["context_class_hint"]} if c.get("context_class_hint") else {})} for c in (presettle.undecided("risk", day) if incomplete else [])]
     if carried:
-        print(f"WARNING: risk review incomplete: {len(carried)} rows. No analyst decided {len(carried)} candidate row(s) (a missing batch); they are scored at the script's own "
+        print(f"WARNING: risk review incomplete: {len(carried)} rows. No analyst decided {count_noun(len(carried), 'candidate row')} (a missing batch); they are scored at the script's own "
               f"reading, never dropped, until the batch is written and python3 scripts/presettle.py merge risk runs again: "
               + ", ".join(sorted({c['account_name'] for c in carried})))
     written = list(todays); todays = todays + carried      # carried rows are scored, never written into the reviewed day file
@@ -453,8 +454,8 @@ def run_score(only=None):
             print(f"{aid} {r['account_name']}: score {r['score']} band {r['band']}" + (f" (changed from {r['previous_band'] or 'none'})" if r["band_changed"] else "") +
                   (f" (pending {r['pending_band']}: needs a second run)" if r["pending_band"] else "") + f" | {desc or 'nothing scoring'}" +
                   (f" | renewal gates passed: T-{', T-'.join(map(str, r['renewal_gates_passed']))}" if r["renewal_gates_passed"] else "") +
-                  (f" | HELD: {len(r['held_by_injection'])} downgrade(s) rested on a flagged line and were not applied" if r.get("held_by_injection") else ""))
-    print(f"scored {len(result)} accounts; {len(bands)} band change(s) written as R-BAND -> state/risk/{day}.json")
+                  (f" | HELD: {count_noun(len(r['held_by_injection']), 'downgrade')} rested on a flagged line and were not applied" if r.get("held_by_injection") else ""))
+    print(f"scored {len(result)} accounts; {count_noun(len(bands), 'band change')} written as R-BAND -> state/risk/{day}.json")
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""

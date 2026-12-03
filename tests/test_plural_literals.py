@@ -14,7 +14,7 @@ def check(name, ok, detail=""):
 # the board and the held-message code are cleaned by the board track; generators write demo data, not CSM text
 SKIP = {"build_board.py", "held.py", "held_help.py",
         # these write the stored signal summaries; the committed signal files carry their exact words, so their wording is changed together with the stored data (risk/safety track)
-        "compute_risk.py", "adoption_triggers.py", "expansion_triggers.py", "trend_triggers.py", "win_triggers.py", "quiet_risk.py", "cluster_tickets.py", "keyword_hits.py", "trigger_outcomes.py", "presettle.py", "generate_dummy_data.py", "generate_backtest_pack.py", "generate_history_pack.py", "generate_brief_pack.py", "generate_flex_export.py"}
+        "compute_risk.py", "adoption_triggers.py", "expansion_triggers.py", "trend_triggers.py", "win_triggers.py", "quiet_risk.py", "generate_dummy_data.py", "generate_backtest_pack.py", "generate_history_pack.py", "generate_brief_pack.py", "generate_flex_export.py"}
 # machine lines that plain.why() matches and turns into words, and "http(s)" (not a plural)
 ALLOWED = ("http(s)", "signal(s)")
 LIT = re.compile(r"[A-Za-z]\(s\)")

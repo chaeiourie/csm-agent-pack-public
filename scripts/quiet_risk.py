@@ -27,6 +27,7 @@ from functools import lru_cache
 from datetime import timedelta
 from pathlib import Path
 from common import label_evidence, ROOT, company, today, parse_date, load_json, num, vocab, usage_settings
+from common import plural as count_noun
 from compute_trends import store_root, history_on, raw_from_store, raw_from_record
 
 V = vocab()
@@ -624,7 +625,7 @@ def main():
     sh = Counter(q for s in summaries for q in s.get("shadow_fired", []))
     if promote: print(f"counting shadow signs as if promoted: {', '.join(promote)}")
     if sh: print(f"shadow signs (not counted): {dict(sorted(sh.items()))}")
-    print(f"{len(watched)} account(s) would be watched if green (points, families, age): " + (", ".join(f"{s['account_id']} ({s['points']} points, {len(s['families'])} families)" for s in watched) or "none"))
+    print(f"{count_noun(len(watched), 'account')} would be watched if green (points, families, age): " + (", ".join(f"{s['account_id']} ({s['points']} points, {len(s['families'])} families)" for s in watched) or "none"))
     na = Counter(q for s in summaries for q in s["not_assessed"])
     if na: print("not assessed (accounts): " + ", ".join(f"{q} {n}" for q, n in sorted(na.items())))
     return sigs

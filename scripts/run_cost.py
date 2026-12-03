@@ -156,7 +156,7 @@ if __name__ == "__main__":
     elif a[:1] == ["summary"]:
         s = summary(flag(a, "--day"), flag(a, "--run"))
         z = zero_rows(flag(a, "--day"))
-        if not s: print(f"nothing recorded for {flag(a, '--day') or today().isoformat()}" + (f" ({flag(a, '--run')} run)" if flag(a, "--run") else "") + f" in {LOG}" + (f" ({z} row(s) with 0 tokens are flagged and not counted)" if z else "")); sys.exit(0)
+        if not s: print(f"nothing recorded for {flag(a, '--day') or today().isoformat()}" + (f" ({flag(a, '--run')} run)" if flag(a, "--run") else "") + f" in {LOG}" + (f" ({count_noun(z, 'row')} with 0 tokens {'is' if z == 1 else 'are'} flagged and not counted)" if z else "")); sys.exit(0)
         print(f"What the {(s['run'] + ' ') if s['run'] else ''}run of {s['day']} used (figures as each agent call reported them)"); print("\n".join(lines(s)))
-        if z: print(f"  Not counted: {z} row(s) reported 0 tokens (no figure).")
+        if z: print(f"  Not counted: {count_noun(z, 'row')} reported 0 tokens (no figure).")
     else: sys.exit(__doc__)

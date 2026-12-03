@@ -18,6 +18,7 @@ Nothing else is a valid label, except 'unlabelled', which means the scout has no
 import json, os, re, sys
 from datetime import timedelta
 from common import ROOT, company, today, inbox_rows, parse_date, first_words, flag, vocab
+from common import plural as count_noun
 
 WINDOW = 90
 UNLABELLED = "unlabelled"      # the label a keyword guess gives when no category's words match: the expansion-scout labels it
@@ -89,7 +90,7 @@ def prelabel():
     print("allowed labels (id: name, definition):")
     for k, d in cfg["ticket_categories"].items(): print(f"  {k}: {names.get(k, k)}, {d}")
     left = sum(1 for v in out.values() if v["suggested"] == UNLABELLED)
-    if left: print(f"{left} ticket(s) are 'unlabelled: for the expansion-scout to label': no category's keywords matched. Read the ticket and set a label; never leave a guess you doubt.")
+    if left: print(f"{count_noun(left, 'ticket')} {'is' if left == 1 else 'are'} 'unlabelled: for the expansion-scout to label': no category's keywords matched. Read the ticket and set a label; never leave a guess you doubt.")
 
 def unlabelled(now=None):
     """How many tickets of the window have no final label (agent or script): a missing labels file leaves all of them."""
