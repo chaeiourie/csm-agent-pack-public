@@ -22,7 +22,7 @@ stated in its heading; at most four short bullets; every number on a slide prese
 that fact customer-safe (an appendix is the CSM's own copy, so only the evidence is required there); no Grow deck while a risk
 signal is open; a footer the drafter wrote that names the CSM and the customer exactly as the fact sheet gives them (K10); a chart axis that starts at zero unless the agent says otherwise on the slide.
 The renderer is an adapter: .pptx today; Google Slides or HTML are slots for later.
-Two files are written: <name>.pptx is the customer copy (empty notes pane, no evidence ids, no appendix) and <name>-INTERNAL.csm.pptx is the
+Three kinds of file are written: <name>.pptx is the customer copy (empty notes pane, no evidence ids, no appendix), for-customer/<Customer name> - <deck>.pptx (and .pdf) are copies of it named for the customer (never the account id) and <name>-INTERNAL.csm.pptx is the
 CSM's copy (a red INTERNAL banner on every slide) (speaker notes, an Evidence line, the appendix; never attached to anything). --pdf also writes <name>.pdf from the
 customer copy with LibreOffice headless; without LibreOffice it says so and keeps the .pptx. A draft's header points to the deck spec.
 A deck is never sent automatically; any message that carries one is held for the CSM.
@@ -58,19 +58,21 @@ _NOT_A_FIGURE = re.compile(r"\b20\d\d\b|\bQ[1-4]\b|\b\d{1,2}(?:st|nd|rd|th)?\s+(
 def has_reading(t):
     """A status carries its reading when the line says 'reading' or 'measured', or holds a figure of its own (12 sites, 4 points, 87%). A bare year, quarter or date is not a figure: 'as of Q3' alone is no reading."""
     return bool(READING_WORD.search(t) or re.search(r"\d", _NOT_A_FIGURE.sub(" ", t)))
-MIN_PT = {"body": 20, "body_beside_chart": 16, "caption": 14, "footer": 12, "table": 16, "kpi_note": 14, "kpi_label": 16}    # smallest sizes the renderer writes; tests/test_deck_layout.py measures them
-KPI_VALUE_PT = (40, 20)                                                     # start size and the smallest the value is shrunk to
+MIN_PT = {"body": 20, "body_beside_chart": 16, "caption": 14, "footer": 12, "table": 16, "kpi_note": 16, "kpi_label": 18}    # smallest sizes the renderer writes; tests/test_deck_layout.py measures them
+KPI_VALUE_PT = (48, 20)                                                     # start size and the smallest the value is shrunk to
+BODY_TOP, BODY_H = 2.1, 4.5          # the band between the title and the footer: body content is centred in it, so a short slide is not left empty underneath
+HEADING_MAX = 100                    # characters; a heading longer than this is a paragraph, not a point (UI-073)
 INTERNAL_BANNER = "INTERNAL - CSM COPY - DO NOT SEND TO THE CUSTOMER"
 
 _FONT_CACHE = {}
 def _metric_font(pt, bold=False):
-    """A font with Calibri's metrics (Carlito) or the nearest installed one, for measuring text. None when no TrueType font is found (callers then estimate)."""
+    """A font with Arial's metrics (Liberation Sans, the wider of Arial and Calibri, so a fit is safe in both) or the nearest installed one, for measuring text. None when no TrueType font is found (callers then estimate)."""
     key = (pt, bold)
     if key in _FONT_CACHE: return _FONT_CACHE[key]
     f = None
     try:
         from PIL import ImageFont
-        for name in (("Carlito-Bold.ttf" if bold else "Carlito-Regular.ttf"), ("LiberationSans-Bold.ttf" if bold else "LiberationSans-Regular.ttf"), ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")):
+        for name in (("LiberationSans-Bold.ttf" if bold else "LiberationSans-Regular.ttf"), ("Carlito-Bold.ttf" if bold else "Carlito-Regular.ttf"), ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")):
             try: f = ImageFont.truetype(name, int(pt * 10)); break          # 10 px per point keeps rounding small
             except OSError: continue
     except ImportError: f = None
@@ -96,7 +98,7 @@ def wrapped_lines(text, pt, width_in, bold=False):
 def fit_kpi_pt(value, width_in):
     """Largest size from KPI_VALUE_PT[0] down to KPI_VALUE_PT[1] at which the value stays on one line in a tile width_in wide (the smallest when none does)."""
     for pt in range(KPI_VALUE_PT[0], KPI_VALUE_PT[1] - 1, -2):
-        if text_width_in(value, pt, True) <= width_in - 0.2: return pt
+        if text_width_in(value, pt, True) * 1.03 <= width_in - 0.2: return pt
     return KPI_VALUE_PT[1]
 
 def customer_slide_problems(spec):
@@ -215,6 +217,9 @@ def _chart_problems(n, ch):
 
 NO_NAME = {"", "not available", "n/a", "none", "unknown", "tbd"}
 def _clean(x): return " ".join(str(x or "").split())
+def _quote(t, n=60):
+    """The first n characters of a slide's text, quoted, so a refusal names the words it is about."""
+    t = _clean(t); return repr(t[:n] + ("..." if len(t) > n else ""))
 # Wording that must never reach a customer's file in a footer (K10): internal status, review and draft language.
 INTERNAL = re.compile(r"\bdrafts?\b|\bcsm\b|for (?:internal|review)|\binternal\b|not sent|\bstatus\b|\brisks?\b|\bat risk\b|\bscores?\b|\bhealth\b|\bchurn|\bwhite[- ]glove\b|\bsegment\b|\bconfidential\b", re.I)
 
@@ -285,13 +290,15 @@ def number_problems(spec, sheet):
         shown = nums(re.sub(r"\bF\d{1,3}\b", " ", " ".join(slide_texts(s)))) | {_num_text(v) for v in (ch or {}).get("values", []) if isinstance(v, (int, float))}
         if sheet is not None:
             unknown = [i for i in s.get("evidence", []) if i not in facts]
-            if unknown: out.append(f"slide {n}: evidence ids {unknown} are not on the fact sheet")
+            if unknown: out.append(f"slide {n} ({_quote(s.get('heading'))}): evidence ids {unknown} are not on the fact sheet: use ids from this account's fact sheet, or remove them")
             unsafe = [] if ty == "appendix" else [i for i in s.get("evidence", []) if i in facts and not facts[i]["customer_safe"] and nums(facts[i]["text"]) & shown]
-            if unsafe: out.append(f"slide {n}: uses figures from facts that are not customer-safe: {unsafe}")
+            if unsafe: out.append(f"slide {n} ({_quote(s.get('heading'))}): uses figures from facts that are not customer-safe: {unsafe}: take the figure out, or move the slide to the CSM appendix")
             allowed = set().union(*[nums(facts[i]["text"]) for i in s.get("evidence", []) if i in facts]) if s.get("evidence") else set()
             if ch and ch.get("axis_min"): allowed |= {_num_text(ch["axis_min"])}      # the baseline the agent states is layout, not a claim
             stray = sorted(shown - allowed)
-            if stray: out.append(f"slide {n}: numbers {stray} are not in the facts listed as this slide's evidence")
+            if stray:
+                where = "; ".join(f"{_quote(t)}" for t in dict.fromkeys(t for t in slide_texts(s) if nums(t) & set(stray)))
+                out.append(f"slide {n}: numbers {stray} are not in the facts listed as this slide's evidence (in {where or _quote(s.get('heading'))}): add the fact id to the slide's evidence, or remove the figure")
     return out
 
 def problems(spec, sheet=None, has_open_risk=False, kinds=None):
@@ -311,6 +318,7 @@ def problems(spec, sheet=None, has_open_risk=False, kinds=None):
         if ty in CONTENT_TYPES:
             if not s.get("heading") or len(s["heading"].split()) < 3: out.append(f"slide {n}: the heading must state the slide's point in a sentence")
         elif not str(s.get("heading") or "").strip(): out.append(f"slide {n}: a {ty} slide needs a heading")
+        if len(_clean(s.get("heading"))) > HEADING_MAX: out.append(f"slide {n}: the heading is {len(_clean(s.get('heading')))} characters ({_quote(s.get('heading'))}): at most {HEADING_MAX}; state the point in one short sentence and put the rest in the body")
         b = s.get("bullets") or []; cap = LIMITS["appendix_bullets"] if ty == "appendix" else LIMITS["bullets"]
         if ty in ("title", "section", "agenda", "table", "kpi", "chart") and b: out.append(f"slide {n}: a {ty} slide carries no bullets")
         if len(b) > cap: out.append(f"slide {n}: at most {'six' if ty == 'appendix' else 'four'} bullets, found {len(b)}")
@@ -447,14 +455,14 @@ def render(spec, dest, theme=None, notes=True, footer=None, title=None):
         """Text and formatting on the run, where PowerPoint reads it (a paragraph-level default is ignored by PowerPoint, UI-069)."""
         r = p.add_run(); r.text = text; r.font.size = Pt(size); r.font.color.rgb = color; r.font.name = font; r.font.bold = bold; return r
     def bullets_in(sl, x, y, w, h, items, size, prefix="• "):
-        tf = sl.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h)).text_frame; tf.word_wrap = True
+        tf = sl.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h)).text_frame; tf.word_wrap = True; tf.vertical_anchor = MSO_ANCHOR.MIDDLE      # centred in the body band
         for i, b in enumerate(items):
-            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph(); para(p, prefix + b, size, ink, bf); p.space_after = Pt(14 if size <= 20 else 18)
+            p = tf.paragraphs[0] if i == 0 else tf.add_paragraph(); para(p, prefix + b, size, ink, bf); p.space_after = Pt(14 if size <= 20 else 20)
         return tf
     def fit_body(items, width, size, floor=None):
         """Body text as large as the box allows, never below MIN_PT body: the slide is read from the back of a room."""
         floor = floor or MIN_PT["body"]
-        while size > floor and sum(wrapped_lines("• " + b, size, width) for b in items) * size * 1.2 / 72 + 0.1 * len(items) > 4.1: size -= 2
+        while size > floor and sum(wrapped_lines("• " + b, size, width) for b in items) * size * 1.2 / 72 + 0.1 * len(items) > BODY_H - 0.3: size -= 2
         return size
     def rect(sl, x, y, w, h, rgb):
         sh = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h)); sh.fill.solid(); sh.fill.fore_color.rgb = rgb; sh.line.fill.background(); return sh
@@ -464,7 +472,12 @@ def render(spec, dest, theme=None, notes=True, footer=None, title=None):
         if tpl:                                                                     # a template layout may carry placeholders the deck does not fill
             for ph in [p for p in sl.placeholders if p.placeholder_format.type not in (1, 3)]: ph._element.getparent().remove(ph._element)
         ttop = {"title": 1.9, "section": 2.5}.get(ty, lay["title_top"]); tsize = lay["title_size"] + (8 if ty in ("title", "section") else 0)
-        if lay["accent_bar"]: bar = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(0.28), prs.slide_height); bar.fill.solid(); bar.fill.fore_color.rgb = accent; bar.line.fill.background()
+        kind_ = kind_of(spec)
+        if kind_ == "leave_behind":                                                # each kind has its own look at a glance (UI-076): a leave-behind carries a band across the top
+            bar = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, prs.slide_width, Inches(0.16)); bar.fill.solid(); bar.fill.fore_color.rgb = accent; bar.line.fill.background()
+        elif kind_ == "meeting":                                                   # a meeting deck carries a thin side bar
+            bar = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(0.12), prs.slide_height); bar.fill.solid(); bar.fill.fore_color.rgb = accent; bar.line.fill.background()
+        elif lay["accent_bar"]: bar = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, Inches(0.28), prs.slide_height); bar.fill.solid(); bar.fill.fore_color.rgb = accent; bar.line.fill.background()
         else:                                                                  # a short accent rule above the heading instead of a full-height bar: one restrained use of colour
             bar = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(M), Inches(ttop - 0.25), Inches(0.9), Inches(0.06)); bar.fill.solid(); bar.fill.fore_color.rgb = accent; bar.line.fill.background()
         t = sl.shapes.title
@@ -480,27 +493,30 @@ def render(spec, dest, theme=None, notes=True, footer=None, title=None):
         if ty in ("title", "section"):
             if s.get("subtitle"): box(sl, M, ttop + 2.3, CW, 1.0, s["subtitle"], lay["body_size"], mute)
         elif ty == "agenda":
-            its = s.get("items") or []; bullets_in(sl, M, lay["body_top"], CW, 4.1, its, fit_body(its, CW, lay["body_size"] + 4))
+            its = s.get("items") or []; bullets_in(sl, M, BODY_TOP, CW, BODY_H, its, fit_body(its, CW, lay["body_size"] + 8))
         elif ty == "table":
-            tb = s["table"]; cols, rows = tb["columns"], tb["rows"]; fs = MIN_PT["table"]
-            gf = sl.shapes.add_table(len(rows) + 1, len(cols), Inches(M), Inches(lay["body_top"] - 0.1), Inches(CW), Inches(0.5 * (len(rows) + 1))); tbl = gf.table
+            tb = s["table"]; cols, rows = tb["columns"], tb["rows"]
+            fs = MIN_PT["table"] + (4 if len(rows) <= 4 and len(cols) <= 4 else 2 if len(rows) <= 6 and len(cols) <= 5 else 0)   # fewer cells, bigger type
+            rh = 0.75 if len(rows) <= 4 else 0.62 if len(rows) <= 6 else 0.5; th_ = rh * (len(rows) + 1); ty0 = BODY_TOP + max(0.0, (BODY_H - th_) / 2)      # the table sits in the middle of the band
+            gf = sl.shapes.add_table(len(rows) + 1, len(cols), Inches(M), Inches(ty0), Inches(CW), Inches(th_)); tbl = gf.table
+            for row_ in tbl.rows: row_.height = Inches(rh)
             for r_i, row in enumerate([cols] + rows):
                 for c_i, text in enumerate(row):
-                    cell = tbl.cell(r_i, c_i); cell.text = ""; cell.fill.solid()
+                    cell = tbl.cell(r_i, c_i); cell.text = ""; cell.fill.solid(); cell.vertical_anchor = MSO_ANCHOR.MIDDLE
                     cell.fill.fore_color.rgb = accent if r_i == 0 else RGBColor.from_string("FFFFFF" if r_i % 2 else "F1F5F9")
                     para(cell.text_frame.paragraphs[0], str(text), fs, RGBColor.from_string("FFFFFF") if r_i == 0 else ink, bf, bold=r_i == 0)
         elif ty == "kpi":
-            kp = s["kpis"]; gap = 0.3; tw = round((CW - gap * (len(kp) - 1)) / len(kp), 3)
+            kp = s["kpis"]; gap = 0.3; tw = round((CW - gap * (len(kp) - 1)) / len(kp), 3); ky = BODY_TOP + 0.5      # tiles are 3.3 in tall: centred in the band
             for i, k in enumerate(kp):
-                x = M + i * (tw + gap); rect(sl, x, lay["body_top"], tw, 0.05, accent)
-                vtf = box(sl, x, lay["body_top"] + 0.2, tw, 1.0, str(k["value"]), fit_kpi_pt(str(k["value"]), tw), accent, bold=True, font=hf)   # shrunk to stay on one line: never onto its label
-                box(sl, x, lay["body_top"] + 1.4, tw, 0.9, str(k["label"]), MIN_PT["kpi_label"], ink)
-                if k.get("note"): box(sl, x, lay["body_top"] + 2.3, tw, 1.0, str(k["note"]), MIN_PT["kpi_note"], mute)
+                x = M + i * (tw + gap); rect(sl, x, ky, tw, 0.05, accent)
+                vtf = box(sl, x, ky + 0.2, tw, 1.0, str(k["value"]), fit_kpi_pt(str(k["value"]), tw), accent, bold=True, font=hf)   # shrunk to stay on one line: never onto its label
+                box(sl, x, ky + 1.3, tw, 1.1, str(k["label"]), MIN_PT["kpi_label"] + 2, ink)
+                if k.get("note"): box(sl, x, ky + 2.5, tw, 1.1, str(k["note"]), MIN_PT["kpi_note"], mute)
         elif ty == "chart":
             _chart(sl, ch, M, 2.2, CW, 4.2, accent, Inches, Pt, CategoryChartData, XL_CHART_TYPE)
             if ch.get("axis_note"): box(sl, M, 6.4, CW, 0.4, ch["axis_note"], MIN_PT["caption"], mute)
         else:                                                                       # content and appendix: bullets, with an optional chart beside them
-            bl = s.get("bullets") or []; bullets_in(sl, M, lay["body_top"], width, 4.1, bl, fit_body(bl, width, lay["body_size"] + (0 if ch else 4), MIN_PT["body_beside_chart"] if ch else None))
+            bl = s.get("bullets") or []; bullets_in(sl, M, BODY_TOP, width, BODY_H, bl, fit_body(bl, width, lay["body_size"] + (2 if ch else 8), MIN_PT["body_beside_chart"] if ch else None))
             if ch:
                 _chart(sl, ch, 7.1, 2.2, 5.6, 4.3, accent, Inches, Pt, CategoryChartData, XL_CHART_TYPE)
                 if ch.get("axis_note"): box(sl, 7.1, 6.45, 5.6, 0.4, ch["axis_note"], MIN_PT["caption"], mute)
@@ -510,6 +526,24 @@ def render(spec, dest, theme=None, notes=True, footer=None, title=None):
     if title: prs.core_properties.title = title                                    # the PDF's title: the customer's name, never an internal id
     prs.core_properties.author = ""
     prs.save(dest)
+
+CUSTOMER_DIR = "for-customer"
+def customer_file_stem(cust_name, dest_stem, account_id):
+    """The name the customer sees on the file: the customer's company name, then what the deck is (the part of the working name after the account id). Never the account id.
+    The working files keep their id-first names because deliver, today, plain and the board find a deck by them; this is a copy beside them under for-customer/."""
+    what = dest_stem[len(account_id):].lstrip("-_ ") if account_id and dest_stem.startswith(str(account_id)) else dest_stem
+    clean = lambda t: re.sub(r"\s+", " ", re.sub(r"[^A-Za-z0-9._ ()&+-]", " ", str(t))).strip(" .-")
+    return f"{clean(cust_name) or 'Deck'} - {clean(what) or 'deck'}"
+
+def write_customer_copies(dest, cust_name, account_id):
+    """Copy the customer .pptx (and its .pdf when it exists) to <day folder>/for-customer/<Customer name> - <deck>.pptx|pdf. Returns the paths written.
+    Only the customer copy is ever copied; the CSM copy (.csm.pptx) is not."""
+    dest = Path(dest)
+    if dest.name.endswith(".csm.pptx"): return []
+    d = dest.parent / CUSTOMER_DIR; d.mkdir(exist_ok=True); stem = customer_file_stem(cust_name, dest.stem, account_id); out = []
+    for src in (dest, dest.with_suffix(".pdf")):
+        if src.is_file(): t = d / (stem + src.suffix); shutil.copy(src, t); out.append(t)
+    return out
 
 def to_pdf(pptx):
     """The customer copy as a PDF (LibreOffice headless). Returns (pdf path or None, message). Never refuses a deck and never fakes a PDF:
@@ -557,3 +591,4 @@ if __name__ == "__main__":
     print(f"                          -> {csm.relative_to(ROOT)} (CSM copy with speaker notes, evidence" + (f" and {app_n} appendix slide(s)" if app_n else "") + ": internal, never attach it). A deck is never sent automatically.")
     if want_pdf:
         pdf, msg = to_pdf(dest); print(f"pdf: {msg}")
+    for c in write_customer_copies(dest, cust_name, aid): print(f"customer-named copy -> {c.relative_to(ROOT)} (same file, named for the customer: this is the one to attach)")

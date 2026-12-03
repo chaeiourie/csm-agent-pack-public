@@ -162,7 +162,7 @@ def lb(**over):
     d = review(kind="leave_behind", slides=[
         {"type": "title", "heading": "Where the rollout stands for the Acme team", "subtitle": "Prepared for your admin team", "evidence": []},
         {"type": "content", "heading": "Your tickets this quarter number eight", "bullets": ["8 tickets in the last 90 days"], "evidence": ["F1"]},
-        {"type": "content", "heading": "What happens next", "bullets": ["Your admin books one working session; our CSM follows up with a note"], "evidence": []}])
+        {"type": "content", "heading": "What happens next", "bullets": ["Your admin books one working session; our CSM follows up with a note", "Questions go to Sam Rivera, who prepared this for you"], "evidence": []}])
     d.update(over); return d
 pdf12 = tmp / "lb.pdf"; pdf12.write_bytes(b"%PDF-1.4")
 r12 = lambda spec, pdf=pdf12: K.leave_behind_read_alone(spec, pdf)
