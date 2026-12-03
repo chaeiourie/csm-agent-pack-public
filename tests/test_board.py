@@ -234,6 +234,47 @@ rc, out = run("scripts/build_board.py"); bj = js(f"state/board/{D2}.json")
 check("'not checked' vs 'checked, none found': a kind with no reviewed file is listed as not checked", rc == 0 and bj["kinds"]["expansion"] != "reviewed" and "expansion" in bj["unreviewed"] and bj["kinds"]["risk"] == "reviewed" and "checked, none found" in (tmp / "site/board.html").read_text(encoding="utf-8"))
 (tmp / f"signals/expansion/{D2}.jsonl.off").rename(tmp / f"signals/expansion/{D2}.jsonl"); run("scripts/build_board.py")
 
+# ---- the remainders (WI-24/WI-30 round 2): commands that exist, overdue dates, sparkline ends, the notes below the counts, one register
+sys.path.insert(0, str(ROOT / "scripts")); import held as HELD_SRC
+ref = (ROOT / ".claude/skills/command-reference/SKILL.md").read_text(encoding="utf-8")
+slash = {p_.stem for p_ in (ROOT / ".claude/commands").glob("*.md")}
+says = [x[2] for x in list(HELD_SRC.CHECKS.values()) + [HELD_SRC.GENERIC]] + [HELD_SRC.RECHECK, HELD_SRC.RESEND]
+scripts_named = {m for t in says for m in re.findall(r"python3 (scripts/\w+\.py)", t)}
+slash_named = {m for t in says for m in re.findall(r"(?<![\w/])/([a-z][a-z-]+)\b", t)}
+check("every 'what to do' in held.py names a script in the command reference or a real slash command, never a phrase with no command behind it",
+      scripts_named and all(x.split("/")[1] in ref for x in scripts_named) and slash_named <= slash and not any(re.search(r'\bSay "', t) for t in says),
+      str(sorted(x for x in scripts_named if x.split("/")[1] not in ref)) + str(sorted(slash_named - slash)))
+check("P8 points to confirm_recipients.py propose and confirm; P3 to the account's country or the protected compliance file, asking first",
+      "confirm_recipients.py propose" in HELD_SRC.CHECKS["P8"][2] and "confirm_recipients.py confirm" in HELD_SRC.CHECKS["P8"][2]
+      and "config/compliance.json" in HELD_SRC.CHECKS["P3"][2] and "asks you before changing it" in HELD_SRC.CHECKS["P3"][2])
+rc, out = run("-c", "import sys; sys.path.insert(0, 'scripts'); import build_board as b; print(repr(b.overdue('Ask the AE to set up a call by 22 Sep 2026', '2026-11-20'))); print(repr(b.overdue('Outcome due 31 August 2026', '2026-11-14'))); print(repr(b.overdue('Set up a call by 22 Dec 2026', '2026-11-20'))); print(repr(b.overdue('no date here', '2026-11-20')))")
+ov = out.strip().splitlines()[-4:] if rc == 0 else []
+check("UI-017: a 'by <date>' or 'due <date>' before the run date reads 'Overdue since <date>: do this now'; a later date or none adds nothing",
+      ov == ["'Overdue since 22 Sep 2026: do this now'", "'Overdue since 31 Aug 2026: do this now'", "''", "''"], out[-300:])
+bsrc = (ROOT / "scripts/build_board.py").read_text(encoding="utf-8")
+check("UI-017: the overdue line is shown on Today cards, watch cards, the account row and the drawer",
+      bsrc.count('if t["overdue"]') == 1 and 'if w["overdue"]' in bsrc and 'if a["overdue"]' in bsrc and "${a.overdue ?" in bsrc)
+(tmp / "data/trends").mkdir(parents=True, exist_ok=True)      # one stored trend line (the docs/HISTORY.md format), so the sparkline has values to show
+(tmp / f"data/trends/{up}.json").write_text(json.dumps({"account_id": up, "as_of": D2, "direction": "worsening", "direction_why": "Activation fell 15.2 points (13 readings over 84 days).",
+    "series": {"activation_pct": {"status": "assessed", "label": "derived", "unit": "points", "points": 13, "span_days": 84, "spark": [92.7, 92.1, 90.5, 88.0, 85.2, 80.1, 77.5],
+    "first": {"date": "2026-08-21", "value": 92.7}, "last": {"date": "2026-11-13", "value": 77.5}}}}), encoding="utf-8")
+rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8"); bj = js(f"state/board/{D2}.json")
+sp = [a for a in bj["accounts"].values() if "<svg" in (a["trend_html"] or "")]
+check("UI-020 / UI-029: every sparkline has its two end dots, and the drawer names the window first and both end values from the trend file",
+      len(sp) == 1 and bj["accounts"][up]["spark_text"] == "84-day trend of activation: 92.7% on 21 Aug 2026 to 77.5% on 13 Nov 2026 (13 readings), derived" and all(a["trend_html"].count("<circle") == 2 and re.match(r"\d+-day trend of .+: [\d.]+% on .+ to [\d.]+% on .+, derived", a["spark_text"]) for a in sp)
+      and "data-spark-text" in page and all(not a["spark_text"] for a in bj["accounts"].values() if a not in sp), str([a["spark_text"] for a in sp][:2]))
+ib, ie = page.find('id="h-states"'), page.find('<nav class="anchors"')
+(tmp / f"data/trends/{up}.json").unlink()
+check("phone: the coverage and data notes sit in a <details> below the counts (open by default, closed on a phone, opened for print), with WI-02's lines unchanged inside",
+      'id="datanotes" open>' in page and ib < page.find('id="datanotes"') < ie and "Coverage: " in page.split('id="datanotes"', 1)[1].split("</details>", 1)[0]
+      and "matchMedia('(max-width:760px)').matches) dn.open = false" in page and "details.rare, #datanotes" in page)
+check("no '(s)' plurals left in the board's own sentences or held.py's", "(s)" not in re.sub(r"\(s\)\s*=>|\$\(s\)|\(s, ", "", bsrc.split('PAGE = r"""', 1)[0]) and "(s)" not in (ROOT / "scripts/held.py").read_text(encoding="utf-8")
+      and "change(s)" not in out, out[-200:])
+rc, out = run("scripts/today.py"); s9 = out.split("Renewal risk register: rows", 1)[1].split("\n## ", 1)[0] if "Renewal risk register: rows" in out else ""
+rc2, cl = run("-c", "import sys; sys.path.insert(0, 'scripts'); import risk_register as r; reg, note = r.current(); print(r.count_line(reg, note))")
+check("UI-021: /today's register section starts with the same count line the board shows (risk_register.current), never 'No risk register' beside a board that has one",
+      rc == 0 and rc2 == 0 and " ".join(cl.strip().splitlines()[-1].split()) in " ".join(s9.split()) and "No risk register for" not in s9, s9[:300])
+
 (tmp / "config/status_profile.json").write_text(json.dumps({"settings": {"health": {"labels": {"yellow": "Watch", "green_expansion": "Grow now"}}}}), encoding="utf-8")
 rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("a status profile that renames a state: the page uses the new word everywhere", rc == 0 and '<span class="badge warn">Watch</span>' in page and ">Yellow<" not in page and ">Green + expansion<" not in page and ">Grow now<" in page

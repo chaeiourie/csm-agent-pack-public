@@ -166,10 +166,14 @@ def held_lines():
     return held.lines()
 
 def register_lines(day):
-    r = load_json(f"state/risk_register/{day}.json")
-    if r is None: return [f"No risk register for {day} (python3 scripts/risk_register.py builds it)."]
+    """The register the board shows (risk_register.current: built from today's files, the same rows as the file the command writes), so /today and
+    the board never disagree about whether there is one (UI-021); then each stale row with how to update it."""
+    import risk_register
+    try: r, note = risk_register.current(day)
+    except Exception as ex: r, note = None, f"could not be read ({type(ex).__name__})"
+    if r is None: return [risk_register.count_line(None, note)]
     stale = [x for x in r.get("rows") or [] if x.get("stale")]
-    out = []
+    out = [risk_register.count_line(r)]
     for x in stale:
         why = (x.get("stale_reason") or "no recent update").capitalize(); name = x.get("account_name")
         out.append(f"{name}: {x.get('renewal_text') or 'renewal not available'}. {why}. Update it: python3 scripts/risk_register.py update \"{name}\" --owner ... --plan ... --due ...")
@@ -196,6 +200,9 @@ def not_assessed_lines(queue):
     if cov:
         out.append(f"Coverage: {cov['text']} ({cov['full']} in full, {cov['limited']} with limits); every Green rests on these only.")
         out += [f"{r['text']}. {r['action']}" for r in cov["reasons"]]
+    dc = load_json("state/data_checks.json") or {}      # the board's Data checks, said here too (UI-021): same file, same day
+    if dc.get("date") == ((queue or {}).get("date") or today().isoformat()):
+        out += [f"Data check: {c.get('text')} (fix in: {c.get('fix_in') or 'not available'})" for c in dc.get("checks") or []]
     caps = ROOT / "state/capabilities.md"
     out.append(f"Use cases not assessed because a field is missing: see {caps}" if caps.is_file() else "state/capabilities.md was not found: what can be assessed is not known (run python3 scripts/ingest.py).")
     return out
