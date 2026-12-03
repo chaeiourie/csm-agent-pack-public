@@ -46,6 +46,15 @@ check("dummy profile: no connector call is listed for the agent", plan["connecto
 digest = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
 check("the digest lists top actions, drafts waiting, notices and what was not assessed", all(x in digest + (tmp / f"outbox/slack/{day}/digest-log.md").read_text(encoding="utf-8") for x in ("Top 7 actions", "Drafts waiting for you", "Not assessed today", "X-INJECTION")))
 check("the digest shows the gatekeeper's hold on the clean certificate reminder", "has not been graduated" in digest)
+rc, out = run("-c", "import sys, json; sys.path.insert(0, 'scripts'); import held; es = held.entries(); print(json.dumps([len(es), [held.name(e) for e in es]]))")
+hn, hnames = json.loads(out.strip().splitlines()[-1]) if rc == 0 else (None, [])
+hdr = next((l for l in digest.splitlines() if l.startswith("*Top ")), "")
+hb = digest.split("*Held messages*", 1)[1].split("\n\n", 1)[0] if "*Held messages*" in digest else ""
+check("W-16: the digest header counts held messages from held.py (the list /today and the board read), and calls held actions 'waiting on another step'",
+      rc == 0 and re.search(rf"\b{hn} held messages?\b", hdr) and " held, " not in hdr and "waiting on another step" in hdr, hdr + " | " + out[-200:])
+grm = [l for l in digest.splitlines() if l.startswith("- drafts/") and "ready for you to send by hand: automatic sending is off" in l]
+check("W-16: a draft the gatekeeper passed but kept only because automatic sending is off reads 'ready for you to send by hand', not 'held'", bool(grm), str([l for l in digest.splitlines() if l.startswith('- drafts/')])[:400])
+check("W-16: a Held messages block names each held message by account and subject, as /today does", hb and (all(n in hb for n in hnames) if hnames else "- none" in hb), hb[:400])
 top_lines = [l for l in digest.splitlines() if re.match(r"\d+\. ", l)]
 check("digest top actions: plain verb phrase and account first, renewal read from the record, plain evidence, no play id or trigger code in the line", top_lines and all(re.match(r"\d+\. \S+ [A-Z][^|]+ \| [^|]+ \| ", l) and not re.search(r"\b[ARE]-\d\d\b|Play:", l) and "Evidence: " in l and ("Renews " in l or "enewal date not available" in l) for l in top_lines), str(top_lines[:1]))
 check("digest: no decimal risk score and no code-led status lines", not re.search(r"\(score [\d.]+\)|Score \d", digest) and not re.search(r"signal\(s\) [ARE]-\d\d", digest))
