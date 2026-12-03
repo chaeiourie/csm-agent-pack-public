@@ -9,6 +9,7 @@ import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 fails = []
 def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{str(detail)[:600]}]" if detail and not ok else ""))
@@ -23,7 +24,7 @@ ANS = {"company": "Pellmoor Payroll", "csm_name": "Ada Brook", "csm_email": "ada
        "pillars": json.dumps([{"name": "Payroll software", "scope": "Payroll", "keywords": ["payroll"]}]), "competitors": "Tandemly, Quillpay", "competitor_details": "yes",
        "platforms": "none", "publications": "none", "own_site": "none", "feeds": "none", "positioning": "none", "brief_delivery": "monday 07:30",
        "ai_approval": "no", "voice": "none", "brand": "default", "confirm": "yes"}
-SHIPPED_CO = (ROOT / "config/company.json").read_bytes()
+SHIPPED_CO = (ROOT / "config/company.json").read_bytes(); SHIPPED_MK = (ROOT / "config/market.json").read_bytes()
 SHIPPED_INBOX = sorted(p.relative_to(ROOT / "data/inbox").as_posix() for p in (ROOT / "data/inbox").rglob("*") if p.is_file() and "_derived" not in p.parts)
 
 def scenario(git):
@@ -44,9 +45,9 @@ def scenario(git):
         if not any(run("answer", q["id"], raw)[0] == 0 for raw in [ANS.get(q["id"], "yes"), "yes", "none", "skip"]): check(tag + f"interview: {q['id']}", False, out); break
     rc, ap = run("apply")
     check(tag + "apply runs", rc == 0, ap[-500:])
-    check(tag + "apply keeps the shipped company file as config/company.json.bak", (tmp / "config/company.json.bak").read_bytes() == SHIPPED_CO and "<file>.bak" in ap)
+    check(tag + "apply leaves config/company.json as shipped (the overlay holds the settings) and keeps the shipped market file as config/market.json.bak", (tmp / "config/company.json").read_bytes() == SHIPPED_CO and (tmp / "config/company.local.json").is_file() and (tmp / "config/market.json.bak").read_bytes() == SHIPPED_MK and "<file>.bak" in ap)
     rc, ap2 = run("apply")
-    check(tag + "a second apply never overwrites the .bak with the CSM's own version", (tmp / "config/company.json.bak").read_bytes() == SHIPPED_CO)
+    check(tag + "a second apply never overwrites the .bak with the CSM's own version", (tmp / "config/market.json.bak").read_bytes() == SHIPPED_MK)
     # the CSM's own files after set-up
     (tmp / "data/inbox/customers.csv").write_text("Account Name,Renewal Date\nHollin Haulage,2027-03-01\n", encoding="utf-8")
     (tmp / "data/accounts").mkdir(parents=True, exist_ok=True); (tmp / "data/accounts/PM-1.json").write_text("{}", encoding="utf-8")
@@ -54,7 +55,7 @@ def scenario(git):
     # asks first
     rc, out = run("restore-demo")
     check(tag + "restore-demo without --yes says what it would do and changes nothing", rc != 0 and "Nothing was changed" in out and "--yes" in out and "never deleted" not in out.split("Nothing")[1]
-          and json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["company"] == "Pellmoor Payroll", out)
+          and __import__("common").load_company_raw(tmp)["company"] == "Pellmoor Payroll", out)
     check(tag + "it says what it keeps", "data/inbox_pellmoor_payroll" in out and "setup_backup/" in out and "guarded" in out and "answers" in out, out)
     rc, out = run("restore-demo", "--yes")
     check(tag + "restore-demo --yes runs and says what it kept", rc == 0 and "Kept, not deleted" in out and "data/inbox_pellmoor_payroll" in out, out)
@@ -63,7 +64,7 @@ def scenario(git):
     check(tag + "the demo's exports are back in data/inbox, and nothing of the CSM's is mixed in", inbox == SHIPPED_INBOX, sorted(set(inbox) ^ set(SHIPPED_INBOX))[:6])
     check(tag + "the CSM's exports were moved, not deleted", (tmp / "data/inbox_pellmoor_payroll/customers.csv").is_file())
     kept = sorted((tmp / "setup_backup").glob("*"))
-    check(tag + "the CSM's settings and run output were moved to setup_backup/<time>/", kept and json.loads((kept[0] / "config/company.json").read_text(encoding="utf-8"))["company"] == "Pellmoor Payroll"
+    check(tag + "the CSM's settings and run output were moved to setup_backup/<time>/", kept and json.loads((kept[0] / "config/company.local.json").read_text(encoding="utf-8"))["company"] == "Pellmoor Payroll" and not (tmp / "config/company.local.json").exists()
           and (kept[0] / "data/accounts/PM-1.json").is_file(), [str(k) for k in kept])
     check(tag + "the guarded files are left as they were", ident.read_text(encoding="utf-8") == mine)
     check(tag + "the answers are kept and status no longer says applied", (tmp / "state/setup/answers.json").is_file() and "applied" not in run("status")[1], run("status")[1])
@@ -74,7 +75,7 @@ def scenario(git):
         st = g("status", "--porcelain", "--", "data/inbox", "signals", "config/company.json").stdout
         check(tag + "git sees the demo exactly as committed again (index put back)", st.strip() == "", st[:500])
     rc, ap3 = run("apply")
-    check(tag + "apply after restore-demo brings the set-up back from the kept answers", rc == 0 and json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["company"] == "Pellmoor Payroll", ap3[-400:])
+    check(tag + "apply after restore-demo brings the set-up back from the kept answers", rc == 0 and __import__("common").load_company_raw(tmp)["company"] == "Pellmoor Payroll", ap3[-400:])
     rc, out = run("reset", "--yes")
     st = run("status")[1]
     check(tag + "reset after apply: status no longer says applied, and it says the written settings stay until the next apply", rc == 0 and "applied" not in st.split("\n")[0]

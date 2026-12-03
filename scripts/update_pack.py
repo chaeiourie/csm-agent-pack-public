@@ -5,7 +5,7 @@ Usage: python3 scripts/update_pack.py            what an update would do (same a
        python3 scripts/update_pack.py --check    the same, said plainly
        python3 scripts/update_pack.py --yes      do it (an update that changes safety guard files also needs --guards, after you read the list)
 
-Why this exists: set-up (`setup_interview.py apply`) rewrites tracked files (config/company.json and five more config files, the playbooks,
+Why this exists: set-up (`setup_interview.py apply`) rewrites tracked files (config/company.json in older copies, and five more config files, the playbooks,
 the weekly workflow, and moves the demo's data to demo/). A plain `git pull` then stops, or leaves a JSON conflict nobody can read.
 What --yes does, in order, and undoes if any step fails:
   1. Saves everything it is about to touch in state/update_backup/<time>/ (a patch of every local change, copies of the files set-up owns).
@@ -130,7 +130,7 @@ def snapshot(stamp):
     try: shutil.copy2(Path(git("rev-parse", "--path-format=absolute", "--git-path", "index").stdout.strip()), d / "index.before")
     except OSError: pass
     (d / "untracked-before.txt").write_text(git("ls-files", "--others", "--exclude-standard").stdout, encoding="utf-8")
-    for rel in APPLY_FILES + ["config/personal.local.json", "state/setup/answers.json", "state/setup/status.json", "demo/MANIFEST.json"]:
+    for rel in APPLY_FILES + ["config/company.local.json", "config/personal.local.json", "state/setup/answers.json", "state/setup/status.json", "demo/MANIFEST.json"]:
         s = ROOT / rel
         if s.is_file(): (d / "files" / rel).parent.mkdir(parents=True, exist_ok=True); shutil.copy2(s, d / "files" / rel)
     if (ROOT / "demo/config").is_dir(): shutil.copytree(ROOT / "demo/config", d / "demo-config-before", dirs_exist_ok=True)
