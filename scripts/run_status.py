@@ -53,10 +53,10 @@ def ingest_lines(day):
     s = read("ingest")
     if not s: return []
     when = s.get("run_date")
-    if s.get("status") == "unreadable": return ["The last ingest left a status file that cannot be read (state/run_status/ingest.json): whether it finished is not known. Run python3 scripts/ingest.py again."]
+    if s.get("status") == "unreadable": return ["The last ingest left a status file that cannot be read (state/run_status/ingest.json): whether it finished is not known. Say /scan in this chat to read the files again."]
     if s.get("status") == "running":
         return [f"The last ingest (run date {when}, started {s.get('at')}) did not finish: it was interrupted, or is still running. "
-                "The account files are the ones from the ingest before it. Run python3 scripts/ingest.py again."]
+                "The account files are the ones from the ingest before it. Say /scan in this chat to read the files again."]
     if s.get("exit_code") not in (0, None):
         return [f"The last ingest FAILED (run date {when}): {_short(s.get('message') or 'no message recorded')}. Nothing in the account files changed: "
                 "everything below is from the ingest before it."]
@@ -89,7 +89,7 @@ def merge_lines(day):
         u = s.get("undecided"); n = len(u) if isinstance(u, list) else 0
         out.append(f"{kind} review incomplete: {n} rows. An analyst batch was never written, so {n} {kind} candidate row(s) have no decision"
                    + (" (the risk score carries them at the script's own reading until a person or the analyst decides them)" if kind == "risk" else "")
-                   + f". Write the missing batch and run python3 scripts/presettle.py merge {kind} again.")
+                   + f". Say /scan in this chat and I will write the missing batch and finish the {kind} review.")
     rk = None
     if not any(l.startswith("risk ") for l in out):
         try: rk = load_json(f"state/risk/{day}.json")
@@ -97,7 +97,7 @@ def merge_lines(day):
     inc = rk.get("incomplete") if isinstance(rk, dict) else None
     if isinstance(inc, dict):      # the score itself found undecided rows (merge was never run, or the day file was written another way)
         out.append(f"risk review incomplete: {inc.get('undecided')} rows. No analyst decided them; the risk score carries them at the script's own reading. "
-                   "Write the missing batch and run python3 scripts/presettle.py merge risk, then python3 scripts/compute_risk.py score.")
+                   "Say /scan in this chat and I will write the missing batch and score the risk again.")
     return out
 
 
@@ -105,7 +105,7 @@ def scribe_lines(day):
     s = read("scribe")
     if s and s.get("status") == "unreadable": return ["The scribe left a status file that cannot be read (state/run_status/scribe.json): whether it finished is not known."]
     if not s or s.get("status") != "stopped": return []
-    return [f"The scribe stopped (run date {s.get('run_date')}): {_short(s.get('why'), 400)}. Today's writes and alerts were not filed; run python3 scripts/scribe.py again once that is fixed."]
+    return [f"The scribe stopped (run date {s.get('run_date')}): {_short(s.get('why'), 400)}. Today's writes and alerts were not filed; ask me in chat to file them again once that is fixed."]
 
 
 def run_lines(day):

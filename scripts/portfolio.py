@@ -29,7 +29,7 @@ def as_of(accs):
     return None
 
 def as_of_line(accs):
-    d = as_of(accs); return f"As of {d}." if d else "As of date not available: no metrics file (run python3 scripts/compute_metrics.py); the system clock is not used."
+    d = as_of(accs); return f"As of {d}." if d else "As of date not available: no metrics file (say /scan in this chat); the system clock is not used."
 
 def header(accs, health, fname):
     line = as_of_line(accs).rstrip(".")
@@ -57,7 +57,7 @@ def renew_text(r):
 def cmd_status(accs, health, args):
     want = (args[0] if args else "all").lower().replace("+", "_").replace(" ", "_").replace("-", "_")
     if want not in ORDER + ["all"]: sys.exit("usage: portfolio.py status <red|yellow|green|green_expansion|all>")
-    if not health: return ["Status not available: no state/health file. Run python3 scripts/health_status.py first."]
+    if not health: return ["Status not available: no state/health file. Say /scan in this chat first."]
     rs = rows(accs, health); out = []
     for st in (ORDER if want == "all" else [want]):
         hit = [r for r in rs if r["status"] == st]
@@ -69,7 +69,7 @@ def cmd_status(accs, health, args):
 
 def cmd_counts(accs, health, args):
     rs = rows(accs, health); out = []
-    if not health: out.append("Status not available: no state/health file. Run python3 scripts/health_status.py first.")
+    if not health: out.append("Status not available: no state/health file. Say /scan in this chat first.")
     else:
         none = sum(r["status"] not in ORDER for r in rs)
         out.append("By status: " + ", ".join(f"{WORD[s]} {sum(r['status'] == s for r in rs)}" for s in ORDER) + (f", none on record {none}" if none else ""))
@@ -104,7 +104,7 @@ def cmd_tickets(accs, health, args):
     if not aid:
         part = [i for i, n in pr if name.lower() in n.lower()]      # a start of a name that fits exactly one account
         aid = part[0] if len(part) == 1 else None
-    if not aid: sys.exit(f"account {name!r} not found." + (suggest.didyoumean(name, pr) or " Run python3 scripts/portfolio.py accounts to list them."))
+    if not aid: sys.exit(f"account {name!r} not found." + (suggest.didyoumean(name, pr) or " Ask me in chat to list the accounts."))
     a = accs[aid]; ts = a.get("tickets")
     if ts is None: return [f"{a['name']}: tickets not available (no ticket export)."]
     if a.get("tickets_open_state"): return [f"{a['name']}: open or closed not available ({a['tickets_open_state']})."]

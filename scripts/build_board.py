@@ -290,7 +290,7 @@ def build(out=None):
         win = next((w for w in wins if w["account_id"] == aid), None)
         if win and win["state"] == "open": return win["step"], (act if act and act != win["step"] else "")
         held_ = sorted((a for a in acts if a["account_id"] == aid and a.get("state") in ("queued", "held", "cooldown")), key=lambda a: a.get("rank") or 10**6)
-        none = (f"{held_[0]['state']}: {held_[0]['state_reason']} ({plain.verb(held_[0].get('play'), held_[0])})" if held_ else plain.nothing_needed(aid)) if queue_ok else "not assessed: no ranked action list for today (run python3 scripts/rank_actions.py, then rebuild this page)"      # no queue is a missing source, not "nothing to do"
+        none = (f"{held_[0]['state']}: {held_[0]['state_reason']} ({plain.verb(held_[0].get('play'), held_[0])})" if held_ else plain.nothing_needed(aid)) if queue_ok else "not assessed: no ranked action list for today (say /scan in this chat, then ask me to rebuild this page)"      # no queue is a missing source, not "nothing to do"
         if win: return act or none, f"{win['step']} (held)"
         return act or none, ""
     next_step = lambda aid: steps(aid)[0]

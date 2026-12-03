@@ -357,7 +357,7 @@ def unfinished_lines(day):
         if d_ == day and run is None: out.append(f"The {m} run tracker for {d_} is damaged (state/run_tracker/{d_}.{m}.json): whether that run finished is not known.")
     cur = find(day)
     if cur and next_step(cur):
-        out.append(summary_line(cur, day) + ("" if in_progress(cur, day) else f" Resume it: python3 scripts/run_tracker.py start {cur['mode']}"))
+        out.append(summary_line(cur, day) + ("" if in_progress(cur, day) else " Say /scan in this chat to resume it."))
     older = [(d_, m, r) for d_, m, r in runs if d_ < day and r and next_step(r)]
     if older:
         d_, m, r = older[-1]

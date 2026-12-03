@@ -70,7 +70,7 @@ def attention_lines(queue, health):
         out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {v.get('label', str(v.get('status', '')).capitalize())}.{worse} {plain.summary(why)}".rstrip() + (f" Your call: {status_override.line(v['status'], ovs[aid])}" if aid in ovs else ""))
         listed.add(aid)
     if more:
-        out.append(f"and {len(more)} more: python3 scripts/health_status.py --md"); listed.update(aid for aid, _ in more)
+        out.append(f"and {len(more)} more: ask me in chat for the full status list"); listed.update(aid for aid, _ in more)
     for aid, v in sorted(accts.items(), key=lambda kv: kv[1].get("account_name", "")):
         if aid in ovs and aid not in listed:      # a call on an account that is not Red or Yellow
             out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {status_override.line(v['status'], ovs[aid])}"); listed.add(aid)
@@ -91,7 +91,7 @@ def attention_lines(queue, health):
         for aid, v in na[:NA_SHOWN]:
             d = v.get("derived_flag") or {}
             out.append(f"{v.get('account_name', aid)}: Not assessed ({', '.join(v.get('reasons') or []) or 'no reason recorded'})" + (f". {d['text']}" if d.get("text") else ""))
-        if len(na) > NA_SHOWN: out.append(f"and {len(na) - NA_SHOWN} more Not assessed account(s): see the board or python3 scripts/health_status.py")
+        if len(na) > NA_SHOWN: out.append(f"and {len(na) - NA_SHOWN} more Not assessed account(s): see the board, or ask me in chat for the full status list")
     return out
 
 NA_SHOWN = 10
@@ -103,20 +103,20 @@ def attention_empty(health):
         demo = (company() or {}).get("profile") == "dummy"
         return ("Nothing ingested yet: no account has been read, so no account has a status (not Red, not Green). Next: "
                 + ("say /start in this chat with your own customer list, or /scan to build the demo's fictional run." if demo else "say /start in this chat with your customer file."))
-    if not health: return "No status has been worked out yet (python3 scripts/health_status.py), so nothing can be said about Red accounts."
+    if not health: return "No status has been worked out yet (say /scan in this chat), so nothing can be said about Red accounts."
     return "No account is Red or Yellow and no risk band moved."
 
 def renewal_lines(queue, health):
     """Renewals in the next 30, 60 and 90 days, whatever the status (scripts/renewals_ahead.py; no model)."""
     try: return renewals_ahead.lines(queue, health)
-    except Exception as ex: return [f"Renewals could not be listed ({type(ex).__name__}); run python3 scripts/renewals_ahead.py."]
+    except Exception as ex: return [f"Renewals could not be listed ({type(ex).__name__}); ask me in chat to list the renewals."]
 
 def review_disagreement_lines(day):
     """WI-14: two independent reviews of a status-changing decision or a white-glove draft disagreed (scripts/second_review.py)."""
     try:
         import second_review
         return [f"Two reviews disagree. {l}" for l in second_review.lines(day)]
-    except Exception as ex: return [f"The second-review record could not be read ({type(ex).__name__}): python3 scripts/second_review.py show"]
+    except Exception as ex: return [f"The second-review record could not be read ({type(ex).__name__}): ask me in chat to show the second reviews."]
 
 def action_lines(queue, day=None):
     out = []; shown = plain.top_actions(queue, n=99)
