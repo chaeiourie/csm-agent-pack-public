@@ -11,7 +11,9 @@ scripts/ingest.py merges the entries into the account record: the text joins csm
 csm_reported, and a contact joins the contacts with source "CSM, <date>". The drafter may cite an entry only as "CSM-reported", never as measured data
 and never as the customer's words. Every entry is read through scripts/injection.py when it is written: text that reads like an instruction to an
 assistant (injection.py plus the wider notes patterns here, scanned again at merge time) is kept for the CSM to see, flagged, and is NOT merged into the account record. It is data, never followed.
-Nothing here writes to Gainsight or Salesforce: an [AI]-tagged timeline write for the CSM to approve is not built (the scribe is the only writer).
+Nothing here writes to Gainsight or Salesforce. The systems-scribe (scripts/scribe.py, the only writer) plans one [AI]-tagged timeline entry per
+note, call or handover that passed the scan, with an idempotency key from the note's id, in the mode config/permissions.json gives
+gainsight.write.timeline (shadow: state/shadow/<date>.jsonl only, nothing sent; the demo is never sent).
 """
 import json, re, sys
 from common import ROOT, today, accounts
@@ -84,6 +86,25 @@ def merge_into(rec, aid):
         rec["csm_notes"] = " | ".join(([rec["csm_notes"]] if rec.get("csm_notes") else []) + add)
     if cn["contacts"]: rec["contacts"] = (rec.get("contacts") or []) + cn["contacts"]
     return rec
+
+HELD_SHOWN_DAYS = 14      # /today names a held note for this many days after it was written
+
+def held_lines(day=None, accs=None):
+    """/today's lines for notes held as a possible injected instruction in the last HELD_SHOWN_DAYS days: what to look at, in chat words."""
+    from datetime import date, timedelta
+    d = date.fromisoformat(day) if isinstance(day, str) else (day or today())
+    since = (d - timedelta(days=HELD_SHOWN_DAYS)).isoformat(); accs = accounts() if accs is None else accs
+    out = []
+    for p in sorted(DIR.glob("*.jsonl")) if DIR.is_dir() else []:
+        aid = p.stem; name = (accs.get(aid) or {}).get("name") or aid
+        for e in for_account(aid)["flagged"]:
+            if not (since <= str(e.get("date") or "") <= d.isoformat()): continue
+            try: x = date.fromisoformat(e["date"]); when = f"{x.day} {x.strftime('%b')}"
+            except (KeyError, ValueError): when = "an earlier day"
+            out.append(f"{name}: your {e.get('kind') or 'note'} of {when} was kept but not added to the account, because it reads like an"
+                       f" instruction to an assistant (\"{(e.get('injection_flags') or ['?'])[0]}\"). Look at it: if you meant it as a note,"
+                       f" say it again in other words with /log {name}.")
+    return out
 
 def resolve(text):
     accs = accounts()
