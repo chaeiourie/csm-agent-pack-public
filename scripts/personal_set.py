@@ -7,7 +7,7 @@ Usage: python3 scripts/personal_set.py --name "Ada Brook" [--email ada@example.c
 
 Used by `/setup personal` on a copy that was set up by someone else (a team roll-out) and by the demo, whose outputs would otherwise say
 "Prepared by <the demo CSM>". It merges into the file set-up writes (common.personal), keeps the exports folder, and never touches
-config/csm_identity.json: the safety guard trusts only the address you confirm with scripts/confirm_csm_email.py.
+config/csm_identity.local.json: the safety guard trusts only the address you confirm with scripts/confirm_csm_email.py.
 """
 import json, re, sys
 from zoneinfo import ZoneInfo
