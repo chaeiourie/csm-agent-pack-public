@@ -88,7 +88,7 @@ def merge_lines(day):
         if s and s.get("status") == "unreadable": out.append(f"The {kind} merge left a status file that cannot be read (state/run_status/merge_{kind}.json): whether the {kind} review is complete is not known."); continue
         if not s or s.get("complete", True) or s.get("run_date") != day: continue
         u = s.get("undecided"); n = len(u) if isinstance(u, list) else 0
-        out.append(f"{kind} review incomplete: {n} rows. An analyst batch was never written, so {n} {count_noun(kind, 'candidate row')} have no decision"
+        out.append(f"{kind} review incomplete: {count_noun(n, 'row')}. An analyst batch was never written, so {count_noun(n, kind + ' candidate row')} {'has' if n == 1 else 'have'} no decision"
                    + (" (the risk score carries them at the script's own reading until a person or the analyst decides them)" if kind == "risk" else "")
                    + f". Write the missing batch and run python3 scripts/presettle.py merge {kind} again.")
     rk = None

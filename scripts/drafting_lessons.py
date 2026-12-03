@@ -108,7 +108,7 @@ def render(general, by, dropped, only=None):
         L += [f"- Lesson {x['n']} (accepted {x['accepted']}, class {x['class']}): {x['text']}" for x in s["lessons"]]
         if s["notes_withheld"]: L.append(f"- She left {count_noun(s['notes_withheld'], 'note')} on individual drafts of this play. They are about one account each, so they stay with that account and are not copied here; a pattern across accounts becomes a lesson through /review and /accept-lesson.")
         L.append("")
-    if dropped: L += [f"_{count_noun(dropped, 'sentence')} were left out because they read like an instruction to an AI; they are reported, not followed._", ""]
+    if dropped: L += [f"_{count_noun(dropped, 'sentence')} {'was' if dropped == 1 else 'were'} left out because they read like an instruction to an AI; they are reported, not followed._", ""]
     return "\n".join(L).rstrip() + "\n"
 
 def main(a):

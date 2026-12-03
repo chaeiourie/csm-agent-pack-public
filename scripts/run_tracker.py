@@ -282,7 +282,7 @@ def cmd_done(args):
     st = (run["steps"].get(step) or {}).get("status")
     if st in ("done", "skipped"): print(f"'{step}' was already recorded as {st}."); return
     if _rule(run["mode"], step) and _rule(run["mode"], step)[0] == "triage" and small_left(run["day"]):
-        sys.exit(f"STOP: '{step}' is not done: {count_noun(small_left(run['day']), 'candidate')} are still tiered small. signal-triage confirms or escalates each one first. Nothing was changed.")
+        sys.exit(f"STOP: '{step}' is not done: {count_noun(small_left(run['day']), 'candidate')} {'is' if small_left(run['day']) == 1 else 'are'} still tiered small. signal-triage confirms or escalates each one first. Nothing was changed.")
     run["steps"][step] = {"status": "done", "at": _now()}; save(run)
     if run["mode"] == "weekly" and step == "sentinel": mark_monthly(run["day"])      # step 1b: the marker the next weekly plan reads
     nxt = next_step(run); print(f"recorded: '{step}' done." + (f" Next: '{nxt}' ({_label(run['mode'], nxt)})." if nxt else " Every step is settled; the run is finished."))

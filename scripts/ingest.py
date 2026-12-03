@@ -246,7 +246,7 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
         elif k: unmatched.add(raw); UNMATCHED.setdefault(source, []).append(r)
         else: BLANK_IDS.setdefault(source, []).append(r)
     if by_name:
-        _add(notes, f"joined {by_name} {count_noun(source, 'row')} on the account name (the export holds names, not account ids)", "joined_by_name", fix_for(source))
+        _add(notes, f"joined {count_noun(by_name, source + ' row')} on the account name (the export holds names, not account ids)", "joined_by_name", fix_for(source))
     if by_stem:
         _add(notes, f"{source}: joined on the name without its legal suffix: {'; '.join(sorted(by_stem)[:5])}" + (f" and {len(by_stem) - 5} more" if len(by_stem) > 5 else "")
              + ". If one is wrong, say so: /feedback <name> and <account> are different customers", "joined_by_name", fix_for(source))
@@ -752,7 +752,7 @@ def main():
             r["_aid"] = canon.get(idkey(aid), aid) if aid else None
             if aid and profile_data._p(raw) not in {profile_data._p(k) for k in [aid, (gs_by.get(aid) or {}).get("gsid")]}: by_name += 1
         if by_name:
-            notes.add(f"joined {by_name} {count_noun(source, 'row')} on the account name (the export holds names, not ids)", "joined_by_name", "export")
+            notes.add(f"joined {count_noun(by_name, source + ' row')} on the account name (the export holds names, not ids)", "joined_by_name", "export")
             print(notes[-1]); checks.append({"kind": "joined_by_name", "text": notes[-1], "fix_in": "export"})
         return rs
     ctas, tl, plans = gs_join(ctas, "gs_cta"), gs_join(tl, "gs_timeline"), gs_join(plans, "gs_plan")
