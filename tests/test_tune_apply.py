@@ -4,7 +4,7 @@ Lists every account that would change, flags the ones that contradict a recorded
 --reason, --list <code> and (for contradictions) --over-my-calls; records who/why, rebuilds the board, shows "moved by tuning on <date>".
 Run: python3 tests/test_tune_apply.py   (applying needs a terminal: the test gives the script a pseudo-terminal)
 """
-import json, os, pty, re, shutil, subprocess, sys, tempfile
+import json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 fails = 0
@@ -18,17 +18,12 @@ for d in ("scripts", "config", "schemas", "signals", "playbooks", "data/inbox"):
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True, stdin=subprocess.DEVNULL); return r.returncode, r.stdout + r.stderr
 def run_tty(*args):
-    """Run a script with a pseudo-terminal on stdin and stdout, as a person at a terminal would."""
-    m, sl = pty.openpty()
-    r = subprocess.run([sys.executable, *args], cwd=tmp, stdin=sl, stdout=sl, stderr=sl); os.close(sl)
-    out = b""
-    try:
-        while True:
-            c = os.read(m, 65536)
-            if not c: break
-            out += c
-    except OSError: pass
-    os.close(m); return r.returncode, out.decode("utf-8", "replace")
+    """Run a script as a person at their own terminal (WI-15): the first run shows a one-time code there and stops (exit 3);
+    the person runs the same command again with --code. A run refused before the gate returns at once."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); import person_tty
+    rc, out, seen = person_tty.run([sys.executable, *args], cwd=tmp)
+    if rc != 3 or "one-time code" not in out: return rc, out
+    rc, out, _ = person_tty.run([sys.executable, *args, "--code", person_tty.code_in(seen)], cwd=tmp); return rc, out
 for s in (["scripts/ingest.py"], ["scripts/compute_metrics.py"], ["scripts/compute_risk.py", "score"], ["scripts/rank_actions.py"], ["scripts/health_status.py"], ["scripts/build_board.py"]):
     rc, out = run(*s)
     if rc: check("setup " + " ".join(s), False, out[-300:]); sys.exit(1)

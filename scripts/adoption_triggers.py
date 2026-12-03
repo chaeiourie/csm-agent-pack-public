@@ -195,4 +195,5 @@ def main():
     return signals
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     main()

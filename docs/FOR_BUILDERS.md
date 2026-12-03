@@ -122,7 +122,7 @@ A use case whose data is missing is reported as "not assessed", never guessed.
 
 **4. Tell it about your company.** Follow "Make it yours" above: `/setup` asks for your products, competitors as your customers say them, ticket categories and the weekly brief's market, writes `config/company.json` and `config/market.json`, and keeps every threshold you did not change. Then review `playbooks/`, `config/resources.json` (your real links), `config/market.json` (what the weekly brief watches) and `config/voice.md` (five emails you sent).
 
-**5. Run it parked.** `/daily-scan` runs the whole team. Emails land in `outbox/email/`, the digest and alerts in `outbox/slack/`, system-of-record writes in `state/shadow/` (all after a run). Read them for two weeks; mark each with `/feedback`.
+**5. Run it parked.** `/daily-scan` runs the whole team. Emails land in `outbox/email/`, the digest and alerts in `outbox/slack/`, system-of-record writes in `state/shadow/` (all after a run). Read them for two weeks; mark each with `/tell`.
 
 **6. Turn things on, one at a time.** `config/permissions.json` has one switch per capability. You change it; the agents cannot. Digest first; drafts in your mailbox; notes in your system of record; automatic sending last, for one message type you have approved twenty times running, and only if your company and its legal team agree.
 
@@ -137,7 +137,7 @@ History can live in two places, and you choose once. Your own folder outside the
 | Command | What it does |
 |---|---|
 | `python3 scripts/history.py status`, `choose folder <path>`, `choose runtime_branch` | Shows the choice; records it |
-| `history.py prune`, `forget`, `replace`, `export` | Retention, removing an account or contact, re-absorbing a day, CSV export (prune, forget and replace are for a person at a terminal) |
+| `history.py prune`, `forget`, `replace`, `export` | Retention, removing an account or contact, re-absorbing a day, CSV export (prune, forget and replace are a person's, with a one-time code) |
 | `compute_trends.py`, `trend_triggers.py` | Trends per account, and shadow trend candidates |
 | `account_history.py`, `history_pack.py --account <id> --for <role>` | Account memory, and the bounded pack each agent reads |
 | `join_report.py <inbox> --stack <name>`, `generate_history_pack.py` | Accounts in one Tableau or Salesforce source only; fictional history for testing |

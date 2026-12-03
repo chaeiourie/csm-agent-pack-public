@@ -187,8 +187,12 @@ check("no 'Tallyroot' (or a demo vendor) is left in company.json, market.json, v
       not any(n in t for t in txt.values() for n in ("Tallyroot", "tallyroot", "Wrenchly", "Corvane", "Ombrix")), [p for p, t in txt.items() if "allyroot" in t or "Corvane" in t])
 check("voice.md keeps the house rules (the sign-off names the company from config) and holds their email as an example",
       "Plain and direct" in txt["config/voice.md"] and "Customer Success, <company>" in txt["config/voice.md"] and "Your payment run for November is ready to approve." in txt["config/voice.md"])
-check("the CSM's address lands in company.json (csm.email); apply asks for no hand edit of permissions.json for it, and never edits that file",
-      json.loads(txt["config/company.json"])["csm"]["email"] == "robin.okafor@brindlemark.example" and "csm@tallyroot.example" not in apply_out and '"csm_email"' not in apply_out and "nothing found" in apply_out and (tmp / "config/permissions.json").read_text(encoding="utf-8") == (ROOT / "config/permissions.json").read_text(encoding="utf-8"), apply_out[-600:])
+_pa, _pb = (tmp / "config/permissions.json").read_text(encoding="utf-8"), (ROOT / "config/permissions.json").read_text(encoding="utf-8")
+check("the CSM's address lands in company.json (csm.email); apply asks for no hand edit of permissions.json for it, and changes only that file's profile",
+      json.loads(txt["config/company.json"])["csm"]["email"] == "robin.okafor@brindlemark.example" and "csm@tallyroot.example" not in apply_out and '"csm_email"' not in apply_out and "nothing found" in apply_out
+      and _pa == _pb.replace('"profile": "dummy"', '"profile": "own"', 1), apply_out[-600:])
+check("WI-15: apply sets the real profile in permissions.json (it stayed 'dummy', so the scribe skipped its guard gate) and keeps every capability's mode",
+      json.loads(_pa)["profile"] == "own" and json.loads(_pa)["capabilities"] == json.loads(_pb)["capabilities"] and "config/permissions.json: profile own" in apply_out, apply_out[-600:])
 check("apply tells the CSM to confirm their address for the guard at a terminal, and never writes config/csm_identity.json itself",
       "python3 scripts/confirm_csm_email.py" in apply_out and (tmp / "config/csm_identity.json").read_text(encoding="utf-8") == (ROOT / "config/csm_identity.json").read_text(encoding="utf-8"), apply_out[-900:])
 st = json.loads((tmp / "state/setup/status.json").read_text(encoding="utf-8"))

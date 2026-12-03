@@ -56,7 +56,10 @@ for c in BLOCK:
     code, msg = run(c, **A)
     check(f"agent blocked: {c!r}", code == 2 and "path guard" in msg, f"{code} {msg[:120]}")
 # the same commands from the person's main session (neither agent field) are never restricted
-check("main session is never restricted", all(run(c)[0] == 0 for c in BLOCK), str([c for c in BLOCK if run(c)[0] != 0][:3]))
+# WI-15 re-review: code piped into an interpreter is refused for every caller (the guard cannot read it), so it is left out here
+OPEN_MAIN = [c for c in BLOCK if c != "echo 'x=1' | python3"]
+check("main session is not restricted by the protected-path rules", all(run(c)[0] == 0 for c in OPEN_MAIN), str([c for c in OPEN_MAIN if run(c)[0] != 0][:3]))
+check("code piped into an interpreter is refused for the main session too (WI-15 re-review)", run("echo 'x=1' | python3")[0] == 2)
 # an agent id alone, or a type alone, is still an agent
 check("agent_id without agent_type is blocked", run("echo x > CLAUDE.md", agent_id="x")[0] == 2)
 check("agent_type without agent_id (a --agent session) is blocked", run("echo x > CLAUDE.md", agent_type="risk-sentinel")[0] == 2)
@@ -70,7 +73,7 @@ ALLOW = [
     "python3 scripts/validate.py signals/risk/2026-01-01.jsonl", "python3 scripts/compute_metrics.py", "python3 scripts/fact_sheet.py --account A1 > state/scratch/A1.facts.json",
     "python3 scripts/draft_checks.py drafts/2026-01-01/A1-x.md && python3 scripts/write_verdict.py A1", "python3 -m pytest tests -q", "python3 tests/test_risk.py", "./run_tests.sh",
     "echo x > signals/risk/a.jsonl", "echo x >> state/scratch/log.txt", "cat > drafts/2026-01-01/A1-x.md <<'EOF'\nhello config/permissions.json is mentioned in the text\nEOF",
-    "cat <<EOF > decks/2026-01-01/A1.json\n{\"a\": 1}\nEOF", "cp signals/a.jsonl state/scratch/a.jsonl", "cp config/thresholds.json state/scratch/", "cp -r config /tmp/config_copy",
+    "cat <<EOF > decks/2026-01-01/A1.json\n{\"a\": 1}\nEOF", "cp signals/a.jsonl state/scratch/a.jsonl", "cp config/thresholds.json state/scratch/", "cp -r config state/scratch/config_copy",
     "mv state/scratch/a.json state/scratch/b.json", "rm state/scratch/a.json", "rm -f drafts/2026-01-01/*.tmp", "rm -rf state/scratch", "mkdir -p state/scratch/x", "touch state/scratch/.keep",
     "sed -n '1,5p' config/permissions.json", "sed -i 's/a/b/' state/scratch/a.txt", "sort signals/a.jsonl -o state/scratch/sorted.jsonl", "sort -u config/x.txt > state/scratch/u.txt",
     "tee state/scratch/t.txt < signals/a.jsonl", "echo x | tee signals/a.txt", "find signals -name '*.jsonl'", "find config -name '*.json'", "find state/scratch -name '*.tmp' -delete",

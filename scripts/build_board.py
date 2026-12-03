@@ -17,7 +17,7 @@ Direction summary sits beside the counts. The direction never changes the state;
 The state words come from the status profile when one exists. The page adds no judgement of its own.
 
 A static page cannot write to the repository, so agree / disagree builds a list of
-`/feedback <account> is <status> because <reason>` lines ("Copy for Claude") to paste to Claude on the same day: /feedback
+`/tell <account> is <status> because <reason>` lines ("Copy for Claude") to paste to Claude on the same day: /tell
 shows "I will record: ..." (scripts/feedback_text.py --propose) and records it through scripts/status_feedback.py only once the
 CSM says yes (--confirm). Nothing on the page is sent anywhere.
 """
@@ -853,9 +853,9 @@ jl.addEventListener('mousedown', ev => { const li = ev.target.closest('li[data-i
 jin.addEventListener('blur', () => setTimeout(jclose, 100));
 /* ---------- calls (this page cannot save) ---------- */
 const clean = s => String(s).replace(/[\r\n]+/g, ' ').trim();
-function feedbackLine(id){ const c = calls[id], a = D.accounts[id]; if (!c || !a) return '';      // one line /feedback accepts (scripts/feedback_text.py); an agree names the status it agrees with
+function feedbackLine(id){ const c = calls[id], a = D.accounts[id]; if (!c || !a) return '';      // one line /tell accepts (scripts/feedback_text.py); an agree names the status it agrees with
   const to = c.call === 'agree' ? a.status : c.call;
-  return `/feedback ${clean(a.name)} is ${L[to]}` + (c.why ? ' because ' + clean(c.why) : ''); }
+  return `/tell ${clean(a.name)} is ${L[to]}` + (c.why ? ' because ' + clean(c.why) : ''); }
 function commands(){
   const ids = Object.keys(calls).filter(id => D.accounts[id]);
   const out = ids.map(feedbackLine);
@@ -1003,5 +1003,6 @@ commands(); filter(); fromHash();
 """
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     dest, day, n, prev, since, week = build(flag(sys.argv, "--out"))
     print(f"board for {day}: {n} accounts; {len(since)} moved since {prev or 'no earlier run'}, {plain.plural(len(week), 'change')} in the last 7 days -> {dest.relative_to(ROOT) if dest.is_relative_to(ROOT) else dest}")

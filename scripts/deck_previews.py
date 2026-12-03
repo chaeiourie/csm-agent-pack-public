@@ -37,4 +37,5 @@ def main(argv):
     print(f"wrote {out / (deck.stem + '.pdf')} and {count_noun(len(list(out.glob(deck.stem + '-*.png'))), 'PNG')}")
 
 if __name__ == "__main__":
+    if {"-h", "--help"} & set(sys.argv[1:]): print((__doc__ or "").strip()); sys.exit(0)      # usage, before anything is read or written
     main(sys.argv[1:])

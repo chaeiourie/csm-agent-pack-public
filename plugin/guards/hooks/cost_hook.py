@@ -38,4 +38,5 @@ def main():
     except Exception as e: print(f"cost_hook: {type(e).__name__}: {e}", file=sys.stderr)
 
 if __name__ == "__main__":
+    if {"-h", "--help"} & set(sys.argv[1:]): print((__doc__ or "").strip()); sys.exit(0)      # usage, before anything is read or written
     main(); sys.exit(0)

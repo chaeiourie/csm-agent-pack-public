@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/review_outcomes.py
 Reads state/review_ledger.jsonl (one line per gatekeeper decision; the CSM's decision is recorded
-on it by scripts/record_decision.py or /feedback). Prints, and writes to state/graduation_proposals.json:
+on it by scripts/record_decision.py or /tell). Prints, and writes to state/graduation_proposals.json:
   - per class: held, sent unchanged, sent after edits, discarded, still waiting
   - a graduation proposal for a class whose last N held messages were all sent unchanged
     (N = unedited_approvals_to_graduate in config/permissions.json, default 20)
@@ -55,6 +55,7 @@ def analyse(ledger, need, graduated):
     return {"classes": classes, "graduation_proposals": proposals, "demotion_proposals": demotions, "checks": checks}
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     ledger = read_jsonl("state/review_ledger.jsonl")
     need = load_json("config/permissions.json")["limits"]["scale_send"]["unedited_approvals_to_graduate"]
     graduated = (load_json("state/graduated_classes.json") or {}).get("classes", {})

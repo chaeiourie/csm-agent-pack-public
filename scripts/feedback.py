@@ -76,4 +76,4 @@ extra = (f"; parked until {L.short(until)}" if until else "") + (f"; follow up o
 fold = f"; it also covers {count_noun(len(row['folded']), 'folded action')}" if row["folded"] else ""
 print(f"Recorded: {label} -> {dec}{extra}{fold}. ({a['action_id']})")
 if prior: print(f"This replaces your earlier call ({prior['csm_decision']} on {L.short(L.rec_date(prior))} -> {dec}). Your latest call is the one that counts.")
-print(f"To take it back: /feedback undo {name}")
+print(f"To take it back: /tell undo {name}")

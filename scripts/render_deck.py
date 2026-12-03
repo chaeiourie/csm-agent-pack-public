@@ -573,6 +573,7 @@ def to_pdf(pptx):
     return out, f"wrote {out}"
 
 if __name__ == "__main__":
+    __import__("common").stop_if_killed()      # the shared kill-switch check (WI-15)
     args = [a for a in sys.argv[1:] if a != "--pdf"]; want_pdf = "--pdf" in sys.argv[1:]
     if "--help" in args or "-h" in args or len(args) != 1: sys.exit("usage: render_deck.py decks/<run date>/<account_id>-<slug>.deck.json [--pdf]\n" + __doc__.split("Spec:")[0].split("\n", 1)[1].strip())
     src = Path(args[0]).resolve(); require(src, "/prep <account> deck (it writes the deck into decks/<run date>/)")

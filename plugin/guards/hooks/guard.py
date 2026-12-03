@@ -64,6 +64,14 @@ def main():
         block("the kill switch is on (state/KILL_SWITCH exists). All connector calls are stopped.")
 
     cap = next((m["capability"] for m in perms["tool_map"] if re.search(m["pattern"], tool)), None)
+    if cap is not None and cap.endswith(".read"):              # the write-word veto applies to mapped reads too (WI-16, UAT EC Top 3)
+        try: write_like = re.compile(perms["write_like_pattern"])
+        except Exception: block("config/permissions.json write_like_pattern is missing or invalid.")
+        part = tool.split("__")[-1]
+        hit = write_like.search(part)
+        if hit or not READ_VERB.match(re.sub(r"^[^A-Za-z]+", "", part)) and not re.match(r"(?i)(suggest|history|download|soql)", part):
+            block(f"'{tool}' is mapped as {cap}, but its name " + (f"contains the write-like word '{hit.group(0).strip('_-')}'" if hit else "does not start with a read verb") +
+                  ", so it is not treated as a read.", "a person maps it in tool_map in config/permissions.json with the capability it really has.")
     if cap is None:
         unmapped_decision(tool, perms)               # default deny: exits 0 only for an allow-listed read
         sys.exit(0)
@@ -101,15 +109,22 @@ def main():
                 sends.append(e)
             ok, why = send_policy.decide(to[0], approved[to[0]], now, sends, pol, ROOT)
             if not ok: block(f"send policy: {why}.", "leave it as a draft; it can go in a later run if still relevant.")
-            verify_release(tin, sl)
+            verify_release(tin, sl, to[0], approved[to[0]], send_policy)
             sys.exit(0)
         if mode == "approve": ask(f"Send email to {', '.join(to)}?")
         if mode == "outbox": block("sending is switched to the outbox.", "run python3 scripts/outbox.py email <draft file>; nothing is sent.")
         block(f"sending email is not allowed for {'/'.join(sorted(segs))} recipients (mode: {mode}).", "create a Gmail draft instead.")
 
+    if cap == "email.draft":                                   # draft mode checks recipients too (WI-16): no draft to a do-not-contact address or domain
+        dnc = load(lim["scale_send"]["suppression_file"], {}) or {}
+        mails, doms = {x.lower() for x in dnc.get("emails", [])}, {x.lower().lstrip("@") for x in dnc.get("domains", [])}
+        for a in addrs:
+            if a != csm and (a in mails or a.split("@")[1] in doms): block(f"{a} is on the do-not-contact list; no draft is made to it.")
     if cap == "calendar.write":
         others = [a for a in addrs if a != csm]
-        cap = "calendar.invite_others" if others else "calendar.hold_self"
+        # An update (or patch, move) names an existing event by its id: its attendees are not in the call, so it is never a self-hold (Never rule 3; WI-16)
+        by_id = bool(re.search(r"(?i)(update|patch|move|modify|edit)", tool.split("__")[-1])) or any(k in tin for k in ("event_id", "eventId", "id")) and not re.search(r"(?i)create|insert|quick_add", tool.split("__")[-1])
+        cap = "calendar.invite_others" if (others or by_id) else "calendar.hold_self"
         if others and not csm and caps.get("calendar.hold_self") == "auto":
             block("calendar.invite_others is not allowed, and your own address is not confirmed, so no attendee can count as you.",
                   "the CSM confirms their address once by running python3 scripts/confirm_csm_email.py at a terminal.")
@@ -193,8 +208,10 @@ def now_utc(perms):
         return datetime.fromisoformat(os.environ["CSM_TEST_NOW"])
     return datetime.now(timezone.utc)
 
-def verify_release(tin, sl):
-    """The exact message must carry a release from the send-gatekeeper, signed with its key."""
+def verify_release(tin, sl, recipient=None, entry=None, send_policy=None):
+    """The exact message must carry a release from the send-gatekeeper, signed with its key, and compliance must still allow it NOW (WI-16):
+    legal sign-off still signed and unchanged since the release, the recipient's country taken from state/send_allowlist.json (not the
+    gatekeeper's review) still 'allow' for a service message."""
     digest = hashlib.sha256(json.dumps(tin, sort_keys=True).encode()).hexdigest()
     t = ((load("state/release_tickets.json", {}) or {}).get("tickets", {})).get(digest)
     hint = "save the send request, have the send-gatekeeper review it, and hold it as a draft for the CSM if it is not released."
@@ -203,12 +220,34 @@ def verify_release(tin, sl):
     if sl.get("requires_signed_release", True):
         pub = ROOT / "config/gatekeeper_public_key.pem"
         if not pub.is_file(): block("signed releases are required but config/gatekeeper_public_key.pem is missing.", "a person must run scripts/gatekeeper_keygen.py.")
+        pinned = str(sl.get("gatekeeper_key_sha256") or "").strip().lower()
+        if not pinned: block("signed releases are required but the gatekeeper's key is not pinned (config/permissions.json limits.scale_send.gatekeeper_key_sha256).", "a person runs scripts/gatekeeper_keygen.py, which writes the key and its pin.")
         try:
             from cryptography.hazmat.primitives import serialization
             key = serialization.load_pem_public_key(pub.read_bytes())
+            raw = key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        except Exception:
+            block("config/gatekeeper_public_key.pem cannot be read as a public key.", hint)
+        if hashlib.sha256(raw).hexdigest() != pinned:
+            block("config/gatekeeper_public_key.pem is not the pinned gatekeeper key (its fingerprint differs from limits.scale_send.gatekeeper_key_sha256): it was replaced.", "a person checks who changed the key; nothing is sent until the pin and the key agree.")
+        try:
             key.verify(bytes.fromhex(t.get("signature", "")), f"{digest}:release".encode())
         except Exception:
             block("the release for this message is not signed by the send-gatekeeper's key.", hint)
+    if send_policy is not None:
+        comp = load("config/compliance.json", {}) or {}
+        ok, why = send_policy.compliance_signed(comp)
+        if not ok: block(f"compliance at send time: {why}.", "hold it as a draft; a person fixes config/compliance.json and the gatekeeper reviews it again.")
+        country = str((entry or {}).get("country") or "")
+        mtype = t.get("message_type") or "service"
+        if not country: block(f"{recipient} has no country on the approved recipient list (state/send_allowlist.json).", "a person re-runs allowlist.py propose and confirm.")
+        if t.get("recipient_country") and t.get("recipient_country") != country:
+            block(f"the release was for country '{t.get('recipient_country')}' but the approved list says {recipient} is in '{country}'.", "the gatekeeper reviews it again with the country on the account record.")
+        if mtype != "service": block(f"only service messages are sent automatically (this release says {mtype}).")
+        rule = ((comp.get("countries") or {}).get(country) or {}).get(mtype)
+        if rule != "allow": block(f"compliance at send time: the rule for {country}/{mtype} is {rule!r}, not 'allow'.", "hold it as a draft.")
+        if t.get("signoff_digest") != send_policy.signoff_digest(comp, country, mtype):
+            block("the legal sign-off or the country's rule changed after this message was released, so the release has expired.", "the gatekeeper reviews it again.")
 
 def ask(reason):
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask", "permissionDecisionReason": reason}}))

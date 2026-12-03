@@ -48,12 +48,19 @@ put(f"data/memory/{A}.json", "{}"); put(f"data/trends/{A}.json", "{}"); put(f"da
 put("signals/risk/2026-11-14.jsonl", json.dumps({"account_id": A}) + "\n"); put("data/accounts/001TR99990000TEST2.json", "{}"); put("data/accounts/other.json", json.dumps({"account_id": "other", "name": "Other Co"}))
 put("data/inbox/accounts.csv", f"id,name\n{A},Zeta Fern Testing\n")
 def count(): return sorted(str(f) for d in ("data", "drafts", "signals", "state") if (tmp / d).is_dir() for f in (tmp / d).rglob("*") if f.is_file())
+def forget(acc):
+    """history.py forget as a person runs it (WI-15): a one-time code on their own terminal, then the same command with --code."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); import person_tty
+    cmd = [sys.executable, "scripts/history.py", "forget", "--account", acc]
+    rc, out, seen = person_tty.run(cmd, cwd=tmp)
+    if rc == 3 and "one-time code" in out: rc, out, _ = person_tty.run(cmd + ["--code", person_tty.code_in(seen)], cwd=tmp)
+    return rc, out
 n0 = count()
 for short in ("TEST", "001TR9999", "DUMMY"):
-    r = subprocess.run([sys.executable, "scripts/history.py", "forget", "--account", short, "--i-am-the-csm"], cwd=tmp, capture_output=True, text=True)
-    check(f"forget with a piece of an id ({short}) is refused and deletes nothing", r.returncode != 0 and "REFUSED" in (r.stdout + r.stderr) and count() == n0, (r.stdout + r.stderr)[-300:])
-r = subprocess.run([sys.executable, "scripts/history.py", "forget", "--account", A, "--i-am-the-csm"], cwd=tmp, capture_output=True, text=True); out = r.stdout + r.stderr
-check("forget runs", r.returncode == 0, out[-300:])
+    rc, out = forget(short)
+    check(f"forget with a piece of an id ({short}) is refused and deletes nothing", rc != 0 and "REFUSED" in out and count() == n0, out[-300:])
+rc, out = forget(A)
+check("forget runs", rc == 0, out[-300:])
 gone = [f"data/accounts/{A}.json", f"data/memory/{A}.json", f"data/trends/{A}.json", f"data/metrics/{A}.json", f"drafts/2026-11-14/{A}-x.md"]
 check("forget deletes the record, memory, trend, metrics and draft files named for the account", not any((tmp / g).exists() for g in gone), out[-400:])
 check("forget leaves other accounts alone, even one whose id starts with the same letters", (tmp / "data/accounts/other.json").is_file() and (tmp / "data/accounts/001TR99990000TEST2.json").is_file())

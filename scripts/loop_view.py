@@ -82,7 +82,7 @@ def earlier_drafts(day, latest):
             ids = h.get("action_ids") or []
             if ids and not any(i in latest for i in ids):
                 a = L.find_action(ids[0]) or {}
-                out.append(f"Earlier draft with no decision: {a.get('account_name') or h.get('account_id')}, {L.short(d)}: {p}. Tell /feedback whether you sent it (unchanged or with edits), did it another way, or dismissed it")
+                out.append(f"Earlier draft with no decision: {a.get('account_name') or h.get('account_id')}, {L.short(d)}: {p}. Tell /tell whether you sent it (unchanged or with edits), did it another way, or dismissed it")
     return out
 
 

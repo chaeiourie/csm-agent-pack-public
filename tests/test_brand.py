@@ -90,7 +90,7 @@ import fnmatch
 guard_blocks = lambda perms_, tool: next((perms_["capabilities"].get(m["capability"]) for m in perms_["tool_map"] if re.search(m["pattern"], tool)), None)
 check("with the lines added, publish, comment, reply, move and delete are deny", all(guard_blocks(p2, "mcp__Canva__" + n) == "deny" for n in ("publish-brand-template", "comment-on-design", "reply-to-comment", "move-item-to-folder", "delete-design", "create-upload-url", "upload-asset-from-url", "import-design-from-url", "create-design", "copy-design")))
 check("edit-design and create-design-from-brand-template map to approve; the read tools to auto", all(guard_blocks(p2, "mcp__Canva__" + n) == "approve" for n in ("edit-design", "create-design-from-brand-template")) and all(guard_blocks(p2, "mcp__Canva__" + n) == "auto" for n in ("read-design", "get-brand-template-dataset", "search-brand-templates")))
-check("edit-design is not write-like to the guard, so only the explicit map line gates it", not re.search(perms["write_like_pattern"], "edit-design") and guard_blocks(perms, "mcp__Canva__edit-design") is None)
+check("edit-design is write-like to the guard (WI-16: 'edit' as a whole word), so it can never pass as a read; only the explicit map line lets it run", re.search(perms["write_like_pattern"], "edit-design") and guard_blocks(perms, "mcp__Canva__edit-design") is None)
 check("docs/CANVA_SETUP.md carries the same lines", all(m["pattern"] in (ROOT / "docs/CANVA_SETUP.md").read_text(encoding="utf-8").replace("\\\\", "\\") or json.dumps(m) in (ROOT / "docs/CANVA_SETUP.md").read_text(encoding="utf-8") for m in B.PROPOSED_TOOL_MAP) if (ROOT / "docs/CANVA_SETUP.md").is_file() else False)
 
 # 4. the scribe's plan for a verified deck

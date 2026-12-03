@@ -4,7 +4,7 @@ Run: python3 tests/test_feedback_safety.py
 Unknown options and --help never write; the direct status path needs --confirm; the same call twice counts once; a changed call says what it
 replaces; "cancel", "undo" and "take back" withdraw instead of recording; sarcasm, questions and an "agreed" inside a sentence record nothing
 new; a ticket must be named, never the last row; digest numbers are tied to the digest's date; plain phrasing ("number 4", lists, "emailed",
-"amber") is understood; every match echoes the account's name; /feedback always proposes first.
+"amber") is understood; every match echoes the account's name; /tell always proposes first.
 """
 import json, os, shutil, subprocess, sys, tempfile
 from datetime import date, timedelta
@@ -115,9 +115,9 @@ rc, o = run(FT, "#5 from 2020-01-01 done", day=D2); check("a digest date with no
 rc, o = run(FT, f"#5 from {D1} done", day=D2); check("an earlier day's action can be recorded", rc == 0 and lines(AH)[-1]["action_id"] == digest[5]["action_id"], o)
 
 # the command file
-cmd = (ROOT / ".claude/commands/feedback.md").read_text(encoding="utf-8")
-check("/feedback always proposes first and records only on yes", "--propose" in cmd and "--confirm <n>" in cmd and "only after" in cmd.lower())
-check("/feedback forbids editing reviews/ or actions/ by hand", "Never edit" in cmd and "reviews/" in cmd and "actions/" in cmd)
+cmd = (ROOT / ".claude/commands/tell.md").read_text(encoding="utf-8")
+check("/tell always proposes first and records only on yes", "--propose" in cmd and "--confirm <n>" in cmd and "only after" in cmd.lower())
+check("/tell forbids editing reviews/ or actions/ by hand", "Never edit" in cmd and "reviews/" in cmd and "actions/" in cmd)
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print(f"\n{'all passed' if not fails else f'{len(fails)} failed'}")
 sys.exit(1 if fails else 0)
