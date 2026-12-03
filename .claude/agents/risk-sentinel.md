@@ -70,6 +70,8 @@ Work through signals/risk/<today>.candidates.jsonl one account at a time.
       class is growth_event: not a risk; the expansion-scout handles it.
    c. A downgraded or dismissed candidate needs judgement_reason: the class
       and the customer's words that show it, 40 words at most.
+      An R-10 summary names what the customer asked to export in the customer's own words, never a reworded version of them:
+      a reworded request spreads into the fact sheet, /today and the notes. scripts/validate.py checks it.
    d. A dismissed platform_capability_question keeps recommended_play
       "education-pack": it is a learning need the CSM should see.
 3. Brief candidates (R-12, R-13; needs_judgement contains "brief_relevance").

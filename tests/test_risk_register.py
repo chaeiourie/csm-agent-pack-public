@@ -152,7 +152,7 @@ check("the board shows the counts first, then the Today list, then the register 
 check("the board lists the enrolled account with its owner, plan and ARR", f'data-register="{a}"' in page and "Owner: x" in page and "96,000 AUD" in page)
 bd = js(f"state/board/{D}.json"); check("the board's data file carries the register", bd["risk_register"]["counts"]["rows"] == len(register()[2]["rows"]))
 os_ = js("state/health/2026-11-14.json"); (tmp / f"state/health/{D}.json").rename(tmp / "h.bak")
-rc, out = run("scripts/risk_register.py"); check("no status file: the command stops and says why", rc != 0 and "health_status.py" in out, out)
+rc, out = run("scripts/risk_register.py"); check("no status file: the command stops and says why", rc != 0 and "is missing" in out and "/scan" in out, out)
 (tmp / "h.bak").rename(tmp / f"state/health/{D}.json")
 
 rc, ctx = run("scripts/briefing.py", "context"); line = [l for l in ctx.splitlines() if l.startswith("Renewal risk register:")]

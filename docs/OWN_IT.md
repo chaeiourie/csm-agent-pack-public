@@ -110,7 +110,7 @@ Each use case is one of: runs in full; runs with limits (and says which fallback
 /start
 ```
 
-Your first status board. Then `/scan` each weekday. Every outward action is parked inside the repository: emails in `outbox/email/`, the digest and alerts in `outbox/slack/`, system-of-record writes in `state/shadow/`. Read them for two weeks and mark each item with `/feedback`.
+Your first status board. Then `/scan` each weekday. Every outward action is parked inside the repository: emails in `outbox/email/`, the digest and alerts in `outbox/slack/`, system-of-record writes in `state/shadow/` (these folders appear after a run). Read them for two weeks and mark each item with `/feedback`.
 
 Also worth a look after the interview: `playbooks/` where your motion differs, and `config/resources.json` (replace the placeholder links with real ones).
 

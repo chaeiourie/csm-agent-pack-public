@@ -82,6 +82,109 @@ def check(sig, known_accounts, known_triggers):
     if "from_candidate" in sig and not isinstance(sig["from_candidate"], str): errs.append("from_candidate must be a signal id")
     return errs
 
+# ---- Quotes must match their source (WI-18) ----
+_QSRC_SKIP = {"compute_risk", "health_status", "derived"}      # a script's own formatted line ("score 28.4; R-01 28.4"), not record text
+_QUOTED = re.compile(r'"([^"]{12,}?)"')
+def _qnorm(t):
+    t = str(t).replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"').replace("\u2013", "-").replace("\u2014", "-")
+    return re.sub(r"\s+", " ", t).strip().strip("\"' ").strip().lower()
+def _strings(o, out):
+    if isinstance(o, dict):
+        for v in o.values(): _strings(v, out)
+    elif isinstance(o, list):
+        for v in o: _strings(v, out)
+    elif o is not None: out.append(str(o))
+_CORPUS = {}
+def _vnorm(t):
+    """Whitespace and quote-mark normalisation only: case and digits are kept, so a changed case or a clipped number is a different quote."""
+    t = str(t).replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"').replace("\u2013", "-").replace("\u2014", "-")
+    return re.sub(r"\s+", " ", t).strip().strip("\"' ").strip()
+def _json_or_none(p):
+    try: return json.loads(Path(p).read_text(encoding="utf-8"))
+    except (OSError, ValueError): return None
+def record_corpus(account_id, exclude=None):
+    """Text of everything the pack holds on one account that a quote may come from (record, metrics, transcripts, the script's candidate
+    rows, other signal and state files naming the account), never the file being validated, whitespace and quote marks normalised.
+    None when the account has no record; "!unreadable" when the record or its metrics file is not valid JSON."""
+    key = (account_id, str(exclude)); rec = ROOT / "data/accounts" / f"{account_id}.json"
+    if key in _CORPUS: return _CORPUS[key]
+    if not rec.is_file(): _CORPUS[key] = None; return None
+    r = _json_or_none(rec); mf = ROOT / "data/metrics" / f"{account_id}.json"
+    m = _json_or_none(mf) if mf.is_file() else {}
+    if not isinstance(r, dict) or m is None: _CORPUS[key] = "!unreadable"; return "!unreadable"
+    out = []; _strings(r, out); _strings(m, out)
+    for c in r.get("calls") or []:
+        t = ROOT / str(c.get("transcript") or "x")
+        if t.is_file(): out.append(t.read_text(encoding="utf-8", errors="replace"))
+    for p in sorted(list((ROOT / "signals").glob("*/*.jsonl")) + list((ROOT / "state").glob("**/*.json"))):
+        if exclude is not None and p.resolve() == Path(exclude).resolve(): continue
+        try: txt = p.read_text(encoding="utf-8")
+        except (OSError, ValueError): continue
+        if account_id not in txt: continue
+        for ln in (txt.splitlines() if p.suffix == ".jsonl" else [txt]):
+            if account_id not in ln: continue
+            try: _strings(json.loads(ln), out)
+            except ValueError: pass
+    _CORPUS[key] = _vnorm("\n".join(out)); return _CORPUS[key]
+
+def _in_corpus(frag, corp):
+    """The fragment appears in the record whole words only (no clipped start or end) and in the same case."""
+    f = _vnorm(frag)
+    return bool(f) and re.search(r"(?<![\w])" + re.escape(f) + r"(?![\w])", corp) is not None
+
+def quote_errors(sig, exclude=None):
+    """A quote a CSM may repeat to a customer must be the record's own words: every evidence quote, and every quoted string of three or
+    more words in the summary, judgement_reason, doubt and uncertainty, must appear verbatim in what the pack holds on the account
+    (whitespace and quote-mark differences ignored; case, digits and word edges must match), "..." allowed between verbatim fragments.
+    Checked whether or not the signal has evidence; an account with no record cannot have a quote checked, which is an error."""
+    if str(sig.get("agent") or "").endswith("-script"): return []      # a script's own rows (quiet-script) are formatted lines, not an analyst's quotes
+    def frags(q): return [f for f in re.split(r"\.\.\.|\u2026", str(q)) if _vnorm(f)]
+    ev = sig.get("evidence"); evq = [(i, e) for i, e in enumerate(ev if isinstance(ev, list) else []) if isinstance(e, dict) and str(e.get("source", "")).split(":")[0] not in _QSRC_SKIP]
+    phrases = []
+    for field in ("summary", "judgement_reason", "doubt", "uncertainty"):
+        text = str(sig.get(field) or "").replace("\u201c", '"').replace("\u201d", '"')
+        for m in _QUOTED.finditer(text):
+            if len(m.group(1).split()) >= 3 and (field, m.group(1)) not in phrases: phrases.append((field, m.group(1)))
+    if not any(frags(e.get("quote", "")) for _, e in evq) and not phrases: return []
+    corp = record_corpus(sig.get("account_id"), exclude)
+    if corp is None: return [f"account {sig.get('account_id')} has no record in data/accounts, so its quotes cannot be checked against the source"]
+    if corp == "!unreadable": return [f"the record or metrics file of {sig.get('account_id')} is not valid JSON, so its quotes cannot be checked: re-run ingest.py and compute_metrics.py"]
+    errs = []
+    for i, e in evq:
+        for f in frags(e.get("quote", "")):
+            if not _in_corpus(f, corp): errs.append(f"evidence[{i}] quote {str(e.get('quote'))[:80]!r} is not verbatim in the record (same words, case and numbers): quote the record's own words (use \"...\" between verbatim pieces) or write \"not available\""); break
+    for field, q in phrases:
+        for f in frags(q):
+            if not _in_corpus(f, corp): errs.append(f"{field} quotes {q[:80]!r}, which is not verbatim in the record: copy the customer's or the record's own words, never reword inside quote marks"); break
+    return errs
+
+def season_errors(sig):
+    """A dismissal on seasonality stands only if the level really did change around the stated season: when the account's trend file
+    holds the same window a year earlier and the activation level did not fall then, the note is not borne out by the record (WI-18).
+    Nothing is judged when the trend file or that window is not available (the dismissal then needs its doubt recorded by the analyst)."""
+    if sig.get("status") != "dismissed" or not re.search(r"season", str(sig.get("judgement_reason") or ""), re.I): return []
+    tf = ROOT / "data/trends" / f"{sig.get('account_id')}.json"
+    if not tf.is_file(): return []
+    try: ly = (((json.loads(tf.read_text(encoding="utf-8")).get("series") or {}).get("activation_pct") or {}).get("same_window_last_year") or {})
+    except ValueError: return []
+    if ly.get("status") != "available": return []
+    ch = ly.get("change")
+    if not isinstance(ch, (int, float)) or isinstance(ch, bool): return []
+    flat = ((_json_or_none(ROOT / "config/history.json") or {}).get("trend") or {}).get("flat_within", 2.0)
+    if ch <= -flat: return []      # the level fell in that window last year: the note is borne out
+    return [f"a seasonality dismissal needs the level to have changed around the season, but the record shows it did not fall in the same window a year earlier ({ly.get('sentence', 'see data/trends')}): keep the signal open, or record the doubt"]
+
+_EXPORT_OBJ = re.compile(r"\bexport(?:ing)?\s+(?:their|our|its|the|all)?\s*((?:[\w'-]+\s+){0,3}?data)\b", re.I)
+def customer_words_errors(sig):
+    """An R-10 summary names the data the customer wants to export in the customer's own words: the phrase before 'data' must be in an
+    evidence quote ('job and seat data' stays 'job and seat data', never 'seat inventory data')."""
+    if sig.get("trigger_id") != "R-10": return []
+    m = _EXPORT_OBJ.search(str(sig.get("summary") or ""))
+    quotes = _qnorm(" ".join(str(e.get("quote", "")) for e in sig.get("evidence") or [] if isinstance(e, dict)))
+    if m and _qnorm(m.group(1)) not in quotes:
+        return [f"R-10 summary says the customer wants to export {m.group(1)!r}, which is not their own wording in any evidence quote: keep the customer's words"]
+    return []
+
 NUMS = lambda t: set(re.findall(r"\d+(?:\.\d+)?", t))
 
 # ---- An analyst's rewrite of the script's summary (docs/AGENT_CONTRACTS.md, "Rewriting the summary") ----
@@ -218,6 +321,9 @@ def main(paths):
             except ValueError as e: print(f"{path}:{n}: not JSON ({e})"); bad += 1; continue
             for err in check(sig, accounts, triggers): print(f"{path}:{n}: {err}"); bad += 1
             for err in model_errors(sig, path): print(f"{path}:{n}: {err}"); bad += 1
+            for err in customer_words_errors(sig): print(f"{path}:{n}: {err}"); bad += 1
+            for err in season_errors(sig): print(f"{path}:{n}: {err}"); bad += 1
+            for err in ([] if ".candidates." in str(path) else quote_errors(sig, path)): print(f"{path}:{n}: {err}"); bad += 1
             cfp = Path(path).with_name(Path(path).name.replace(".jsonl", ".candidates.jsonl"))
             if ".candidates." not in str(path) and cfp.is_file() and Path(path).parent.name in ("risk", "adoption", "expansion"):
                 if cfp not in _CANDS: _CANDS[cfp] = {json.loads(l)["signal_id"]: json.loads(l) for l in cfp.read_text(encoding="utf-8").splitlines() if l.strip()}

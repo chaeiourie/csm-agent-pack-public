@@ -92,7 +92,7 @@ def signal_index(win_days):
         for f in sorted((ROOT / "signals" / kind).glob("*.jsonl")) if (ROOT / "signals" / kind).is_dir() else []:
             m = re.fullmatch(r"(\d{4}-\d\d-\d\d)\.jsonl", f.name)                # reviewed files only, not <date>.candidates.jsonl
             d = parse_date(m.group(1)) if m else None
-            if not d or d < lo or d > t: continue
+            if not d or d < lo or d >= t: continue       # today's own file is not history: a dismissal never counts as having happened before itself
             for r in read_jsonl(f):
                 if r.get("account_id") and r.get("trigger_id"):
                     idx.setdefault(r["account_id"], {}).setdefault(r["trigger_id"], {})[d.isoformat()] = r   # one disposition per day: a carried copy counts once

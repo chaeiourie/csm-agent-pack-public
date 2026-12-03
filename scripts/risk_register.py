@@ -105,7 +105,7 @@ def why_enrolled(v, m, cfg, ov=None, reviewed=None):
 def build(d=None, es=None):
     """(register, note). register is None with a note saying why when today's status file is missing."""
     d = d or day(); h = load_json(f"state/health/{d}.json")
-    if not h: return None, f"not available: state/health/{d}.json is missing (run python3 scripts/health_status.py first)"
+    if not h: return None, f"not available: state/health/{d}.json is missing (say /scan in this chat to work out the statuses first)"
     cfg = company(); s = settings(cfg); labels = H.labels(cfg); es = entries() if es is None else es
     reviewed_file = (ROOT / f"signals/risk/{d}.jsonl").is_file()      # only reviewed signals enrol: with no review today, only Red accounts are enrolled
     sigs = {x.get("signal_id"): x for x in read_jsonl(f"signals/risk/{d}.jsonl") if x.get("status") in ("confirmed", "downgraded")} if reviewed_file else {}
