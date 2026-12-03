@@ -21,6 +21,7 @@ Never edit actions/history.jsonl by hand: take a decision back with "withdrawn".
 import json, sys
 from datetime import date
 from common import ROOT, today, run_stamp
+from common import plural as count_noun
 import argcheck, daily_loop as L, plain
 
 VALUED = ("--until", "--follow-up")
@@ -72,7 +73,7 @@ if dec == "withdrawn":
     print(f"Your earlier call counts again: {back['csm_decision']} on {L.short(L.rec_date(back))}." if back else "No decision is left on it: it is open again from the next run.")
     sys.exit(0)
 extra = (f"; parked until {L.short(until)}" if until else "") + (f"; follow up on {L.short(follow)}" if follow else "")
-fold = f"; it also covers {len(row['folded'])} folded action(s)" if row["folded"] else ""
+fold = f"; it also covers {count_noun(len(row['folded']), 'folded action')}" if row["folded"] else ""
 print(f"Recorded: {label} -> {dec}{extra}{fold}. ({a['action_id']})")
 if prior: print(f"This replaces your earlier call ({prior['csm_decision']} on {L.short(L.rec_date(prior))} -> {dec}). Your latest call is the one that counts.")
 print(f"To take it back: /feedback undo {name}")

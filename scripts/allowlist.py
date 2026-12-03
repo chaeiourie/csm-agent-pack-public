@@ -12,6 +12,7 @@ Nothing changes who can be sent to until the person confirms; agents cannot conf
 import json, sys
 from datetime import datetime, timezone
 from common import ROOT, load_json, accounts
+from common import plural as count_noun
 import send_policy, status_words as sw
 
 PROPOSED, FINAL = ROOT / "state/send_allowlist.proposed.json", ROOT / "state/send_allowlist.json"
@@ -37,7 +38,7 @@ def main():
     if cmd == "propose":
         rec, left = propose()
         PROPOSED.parent.mkdir(exist_ok=True); PROPOSED.write_text(json.dumps({"proposed_at": datetime.now(timezone.utc).isoformat(), "recipients": rec, "left_out": left}, indent=1) + "\n", encoding="utf-8")
-        print(f"Proposed {len(rec)} recipient(s) at scale accounts -> {PROPOSED.relative_to(ROOT)}; {len(left)} left out.")
+        print(f"Proposed {count_noun(len(rec), 'recipient')} at scale accounts -> {PROPOSED.relative_to(ROOT)}; {len(left)} left out.")
         for why in sorted({x["reason"] for x in left}): print(f"  left out, {why}: {sum(1 for x in left if x['reason'] == why)}")
         print("Nothing has changed: no one can be sent to until you run  python3 scripts/allowlist.py confirm  at a terminal.")
     elif cmd == "confirm":
@@ -46,11 +47,11 @@ def main():
         p = load_json("state/send_allowlist.proposed.json")
         if not p or not p.get("recipients"): sys.exit("No proposal to confirm (or it is empty). Run  python3 scripts/allowlist.py propose  first.")
         n = len(p["recipients"]); cur = len((load_json("state/send_allowlist.json", {}) or {}).get("recipients") or {})
-        print(f"This replaces the approved list ({cur} now) with {n} recipient(s) at {len({v['account_id'] for v in p['recipients'].values()})} scale account(s). First five:")
+        print(f"This replaces the approved list ({cur} now) with {count_noun(n, 'recipient')} at {count_noun(len({v['account_id'] for v in p['recipients'].values()}), 'scale account')}. First five:")
         for e, v in list(p["recipients"].items())[:5]: print(f"  {e}  ({v['country']}, one message per {v['min_days_between_sends']} days)")
         if input(f"Type the number of recipients ({n}) to confirm: ").strip() != str(n): sys.exit("not confirmed; nothing changed")
         FINAL.write_text(json.dumps({"recipients": p["recipients"], "confirmed_by": "the CSM at a terminal", "confirmed_at": datetime.now(timezone.utc).isoformat()}, indent=1) + "\n", encoding="utf-8")
-        print(f"Confirmed: {n} recipient(s) in {FINAL.relative_to(ROOT)}. Automatic sending is still off until a person starts it in config/send_policy.json.")
+        print(f"Confirmed: {count_noun(n, 'recipient')} in {FINAL.relative_to(ROOT)}. Automatic sending is still off until a person starts it in config/send_policy.json.")
     else: sys.exit("usage: allowlist.py propose | confirm")
 
 if __name__ == "__main__":

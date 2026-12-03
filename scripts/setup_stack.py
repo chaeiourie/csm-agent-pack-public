@@ -21,6 +21,7 @@ can and cannot assess with your data. Nothing leaves the machine. Rerun after ev
 import csv, json, os, re, sys
 from pathlib import Path
 from common import ROOT, flag, parse_date, contract as _contract, use_setup_preview, read_csv, company as _company, record_exports_folder, plain_name
+from common import plural as count_noun
 READ_NOTES = {}      # plain lines from the CSV reader (a semicolon file, a cp1252 file), printed once
 import profile_data
 
@@ -525,7 +526,7 @@ def main():
     for s, f, mapped, guesses, missing in report:
         if f is None: print(f"  {s:<13} not found"); continue
         missing = [m for m in missing if f"{s}.{m}" not in (prof.get("derived") or {}) and not (s == "account" and m == "id" and "name" in mapped)]
-        print(f"  {s:<13} {f}: {len(mapped)} column(s) mapped" + (f"; needed and not found: {', '.join(profile_data.plain_field(s + '.' + m) for m in missing)}" if missing else ""))
+        print(f"  {s:<13} {f}: {count_noun(len(mapped), 'column')} mapped" + (f"; needed and not found: {', '.join(profile_data.plain_field(s + '.' + m) for m in missing)}" if missing else ""))
         for h, fld in guesses.items(): print(f"        guess, not used until you confirm: column \"{h}\" may be {s}.{fld}  (one at a time: --force --accept \"{h}\" or --reject \"{h}\")")
     for k, m in stack["value_maps"].items(): print(f"  values: {k} -> {m}   (confirmed: used)")
     for k, m in (stack.get("value_maps_to_confirm") or {}).items():

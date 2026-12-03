@@ -8,7 +8,7 @@ key and the new threshold, refreshes the demo archive, keeps the CSM's own edit 
 and a folder that is not a clone stop with a plain message and change nothing; the /update commands and the docs exist.
 Run: python3 tests/test_update_pack.py   (the repository itself is never written)
 """
-import json, os, shutil, subprocess, sys, tempfile
+import json, os, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 fails = []
@@ -123,7 +123,7 @@ check("with the CSM's conflicting edit gone, --yes --guards brings the guard cha
 (cl / "x.txt").write_text("own\n", encoding="utf-8"); vc(cl, "add", "x.txt"); vc(cl, "commit", "-q", "-m", "own commit")
 (up / "y.txt").write_text("u\n", encoding="utf-8"); vc(up, "add", "-A"); vc(up, "commit", "-q", "-m", "more")
 h = vc(cl, "rev-parse", "HEAD").stdout.strip(); rc, out = py(cl, "scripts/update_pack.py", "--yes")
-check("a copy with its own commits stops in plain words and changes nothing", rc == 1 and "commit(s) of its own" in out and vc(cl, "rev-parse", "HEAD").stdout.strip() == h, out)
+check("a copy with its own commits stops in plain words and changes nothing", rc == 1 and re.search(r"\bcommits? of its own", out) and vc(cl, "rev-parse", "HEAD").stdout.strip() == h, out)
 plain = tmpd / "plain"; shutil.copytree(cl, plain, ignore=shutil.ignore_patterns(".git")); rc, out = py(plain, "scripts/update_pack.py", "--yes")
 check("a folder that is not a clone says to use the plugin update", rc == 1 and "/csm-agent-pack:update" in out, out)
 

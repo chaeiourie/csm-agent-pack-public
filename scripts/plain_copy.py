@@ -17,9 +17,9 @@ def problems(text):
     """A list of what is wrong, each naming the offending token; [] when the copy is plain."""
     t = str(text or ""); out = []
     codes = sorted({c for c in CODE.findall(t) if plain.code_title(c) or c in plain.TITLES})      # only the pack's own codes ("T-90 models" is a product name)
-    if codes: out.append(f"pack code(s) {codes}: say it in words")
+    if codes: out.append(f"{'pack code' if len(codes) == 1 else 'pack codes'} {codes}: say it in words")
     snake = sorted(set(SNAKE.findall(re.sub(r"\S+://\S+|\bwww\.\S+", " ", t))))      # a link's own path, anchor and query (utm_source) are not field names
-    if snake: out.append(f"internal field or enum name(s) {snake}: use the product's own words")
+    if snake: out.append(f"internal field or enum {'name' if len(snake) == 1 else 'names'} {snake}: use the product's own words")
     if PHRASE.search(t): out.append("\"live share\" is the pack's term: use the company's own word for it")
     return out
 

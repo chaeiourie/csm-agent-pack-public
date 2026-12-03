@@ -15,7 +15,7 @@ The start is --start, else the account's contract start. Dates are worked out he
 """
 import json, sys
 from datetime import date, timedelta
-from common import ROOT, company, today, load_json, read_jsonl, flag
+from common import ROOT, company, today, load_json, read_jsonl, flag, plural as count_noun
 import risk_register
 
 STORE = "reviews/onboarding_plans.jsonl"
@@ -90,7 +90,7 @@ def board():
         p = replay(aid); left = (cfg.get("adoption") or {}).get("onboarding_max_days") - m["days_since_contract_start"]
         if p:
             open_ms = [x for x in p["milestones"] if not x["done"]]; late = [x for x in open_ms if date.fromisoformat(x["due"]) < today()]
-            L.append(f"{a.get('name')}: day {m['days_since_contract_start']}, {left} days to the time-to-value target; plan on record, {len(open_ms)} milestone(s) open, {len(late)} overdue")
+            L.append(f"{a.get('name')}: day {m['days_since_contract_start']}, {left} days to the time-to-value target; plan on record, {count_noun(len(open_ms), 'milestone')} open, {len(late)} overdue")
         else: L.append(f"{a.get('name')}: day {m['days_since_contract_start']}, {left} days to the time-to-value target; NO onboarding plan yet (create one)")
     return L
 

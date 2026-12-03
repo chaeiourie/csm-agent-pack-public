@@ -16,7 +16,11 @@ def prev_run(day):
 
 
 def _health(d):
-    return (load_json(f"state/health/{d}.json") or {}).get("accounts") or {}
+    acc = (load_json(f"state/health/{d}.json") or {}).get("accounts") or {}
+    try:      # an earlier day's file under today's ids (scripts/account_links.py)
+        import account_links
+        return {account_links.canon(k): v for k, v in acc.items()}
+    except Exception: return acc
 
 
 def status_moves(day, prev):

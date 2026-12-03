@@ -17,6 +17,7 @@ It writes only under data/accounts, data/metrics, signals/ and state/. It contac
 import csv, json, re, shutil, subprocess, sys
 from pathlib import Path
 from common import candidates_kept, ROOT, company, today, parse_date, num, load_json, read_jsonl, vocab, expiring_deps, contract as _contract
+from common import plural as count_noun
 import profile_data, setup_stack
 
 STACK = "salesforce-gainsight"
@@ -188,7 +189,7 @@ def read_csv(path):
     # that names an account column
     top = next((i for i, r in enumerate(rows[:10]) if "name" in map_headers([h.strip() for h in r])[0].values()), 0)
     if top:
-        READ_NOTES.append(f"skipped {top} title line(s) above the header ({'; '.join(' '.join(c for c in r if c.strip())[:40] for r in rows[:top])})")
+        READ_NOTES.append(f"skipped {count_noun(top, 'title line')} above the header ({'; '.join(' '.join(c for c in r if c.strip())[:40] for r in rows[:top])})")
         rows = rows[top:]
     heads = [h.strip() for h in rows[0]]
     body, dropped = rows[1:], []
@@ -197,7 +198,7 @@ def read_csv(path):
     for r in body:
         if total_row(r, name_at): dropped.append(r)
         else: kept.append(r)
-    if dropped: READ_NOTES.append(f"dropped {len(dropped)} total or footer row(s): {'; '.join(' '.join(c for c in r if c.strip())[:40] for r in dropped[:4])}")
+    if dropped: READ_NOTES.append(f"dropped {count_noun(len(dropped), 'total or footer row')}: {'; '.join(' '.join(c for c in r if c.strip())[:40] for r in dropped[:4])}")
     rows = [rows[0]] + kept
     return heads, [dict(zip(heads, [c.strip() for c in r] + [""] * len(heads))) for r in rows[1:]]
 
@@ -291,7 +292,7 @@ def build_inbox(src):
         if get(r, "contact_email"):
             first, _, last = get(r, "contact").partition(" ")
             con.append({"account_id": i, "email": get(r, "contact_email"), "first_name": first, "last_name": last, "role": "Main contact"})
-    if bad_seg: notes.append(f"segment value(s) not understood and left to the ARR-rank assumption: {', '.join(sorted(bad_seg))}")
+    if bad_seg: notes.append(f"{count_noun(len(bad_seg), 'segment value')} not understood and left to the ARR-rank assumption: {', '.join(sorted(bad_seg))}")
     if "contact" in col and not con: notes.append("main contact names were found without email addresses: contacts need an email, so none were stored")
     a_cols = [c for c in dict.fromkeys(k for a in acc for k in a)]
     write(WORK / "salesforce/accounts.csv", a_cols, acc)

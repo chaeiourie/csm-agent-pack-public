@@ -116,7 +116,7 @@ def checks(version=None, system=None, have=None, root=None, managed=None, which=
     if pl: out.append((WARN, pl, "say /resume in Claude Code to start scans again"))
     return out
 
-UNATTENDED_RULE = "Bash(python3 scripts/*)"
+UNATTENDED_RULE = "Bash(python3 scripts/*)"      # the first rule of the unattended allow-list (scripts/unattended.py, read by the schedule recipe too)
 
 def allow_list_check(root):
     """(level, what, fix) for the one permission rule an unattended run needs: the pack's agents run only python3 scripts/<name>.py, so
@@ -145,7 +145,7 @@ def main():
         if fix: print("        fix: %s" % fix)
     blocked = [r for r in res if r[0] == FAIL]
     paused = [r for r in res if r[0] == WARN and r[1].startswith("Scans are paused")]
-    print("\n%s" % ("%d thing(s) block a run. Fix them in the order shown, then run this again." % len(blocked) if blocked
+    print("\n%s" % (("1 thing blocks a run. Fix it first, then run this again." if len(blocked) == 1 else f"{len(blocked)} things block a run. Fix them in the order shown, then run this again.") if blocked
                     else "No error blocks a run, but scans are paused on purpose (see above); say /resume when you want them back." if paused
                     else "Nothing blocks a run. Next: open this folder in Claude Code and say /setup (or /start with one customer list)."))
     return 1 if blocked else 0

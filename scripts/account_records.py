@@ -10,7 +10,7 @@ Read only: it writes nothing and never prints another account's data. A missing 
 History is not printed here: read it with python3 scripts/history_pack.py --account <id> --for <role>.
 """
 import json, re, sys
-from common import ROOT, today, load_json, read_jsonl, flag
+from common import ROOT, today, load_json, read_jsonl, flag, plural as count_noun
 
 KINDS = ("adoption", "risk", "expansion", "wins", "quiet")
 
@@ -40,7 +40,7 @@ def report(aid, kind=None, sections=None, day=None):
         for label, rel in (("Candidates", f"signals/{kind}/{day}.candidates.jsonl"), ("Reviewed rows", f"signals/{kind}/{day}.jsonl")):
             rows = [r for r in read_jsonl(rel) if r.get("account_id") == aid]
             have = (ROOT / rel).is_file()
-            out += [f"## {label} for this account ({rel}): " + (f"{len(rows)} row(s)" if have else "file not found")]
+            out += [f"## {label} for this account ({rel}): " + (count_noun(len(rows), 'row') if have else "file not found")]
             out += [json.dumps(r, ensure_ascii=False) for r in rows]
             out.append("")
     return "\n".join(out)

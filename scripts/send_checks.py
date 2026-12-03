@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from common import ROOT, company, today, load_json, read_jsonl, parse_date, read_json_or_stop
+from common import plural as count_noun
 import draft_lib, check_playbooks, send_policy, confirm_recipients, languages
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
@@ -60,7 +61,7 @@ def check(req_path):
     r5 = ([f"{words} words, limit {wcap}"] if words > wcap else []) + ([] if sig else [f"no signature naming {cfg['csm']['name']}, Customer Success"])
     rec("R5", "flag" if r5 else "ok", "; ".join(r5))
     long_par = [p for p in body.split("\n\n") if len(p.split()) > 70]
-    r6 = (["a table or pipe character"] if "|" in body else []) + ([f"{len(long_par)} paragraph(s) over 70 words"] if long_par else [])
+    r6 = (["a table or pipe character"] if "|" in body else []) + ([f"{count_noun(len(long_par), 'paragraph')} over 70 words"] if long_par else [])
     rec("R6", "flag" if r6 else "ok", "; ".join(r6))
     rec("R7", "flag" if h.get("deck") or req.get("attachments") else "ok", "a deck or attachment is present: never sent automatically" if h.get("deck") or req.get("attachments") else "")
     # --- content
@@ -101,7 +102,7 @@ def check(req_path):
     # --- relevance
     v2 = []
     risk = (load_json(f"state/risk/{today().isoformat()}.json") or {}).get("accounts", {}).get(aid) or {}
-    if m.get("p1_open"): v2.append(f"{m['p1_open']} P1 ticket(s) open")
+    if m.get("p1_open"): v2.append(f"{count_noun(m['p1_open'], 'P1 ticket')} open")
     if risk.get("band") in ("orange", "red"): v2.append(f"risk band is {risk['band']}")
     if risk.get("band_changed") and risk.get("band") != "green": v2.append(f"risk band changed to {risk['band']} today")
     dtr = m.get("days_to_renewal")
@@ -192,7 +193,7 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--batch":
         res, upstream = batch(sys.argv[2])
         for r in res.values(): show(r)
-        print(f"\n{len(res)} request(s)." + (f" BATCH HOLD: {upstream}" if upstream else ""))
+        print(f"\n{count_noun(len(res), 'request')}." + (f" BATCH HOLD: {upstream}" if upstream else ""))
         print_needs(res)
     elif len(sys.argv) == 2:
         p = Path(sys.argv[1]).resolve(); res, _ = batch(p.parent); show(res[p])

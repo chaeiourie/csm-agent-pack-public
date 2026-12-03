@@ -32,7 +32,7 @@ for v in health.values(): by.setdefault(v["status"], []).append(v["account_name"
 # ---- portfolio.py
 rc, out = run("scripts/portfolio.py", "status", "yellow")
 check("status yellow starts with the as-of date", rc == 0 and out.startswith(f"As of {asof}"), out[:200])
-check("it lists exactly the yellow accounts the status file holds, with the count", f"Yellow: {len(by.get('yellow', []))} account(s)" in out and all(n in out for n in by.get("yellow", [])) and not any(n in out for n in by.get("green", [])), out)
+check("it lists exactly the yellow accounts the status file holds, with the count", f"Yellow: {len(by.get('yellow', []))} accounts" in out and all(n in out for n in by.get("yellow", [])) and not any(n in out for n in by.get("green", [])), out)
 rc, out = run("scripts/portfolio.py", "counts")
 check("counts by status and segment match the files, and the total is every account", f"Yellow {len(by.get('yellow', []))}" in out and f"Total: {len(accs)}" in out and "By segment:" in out, out)
 rc, out = run("scripts/portfolio.py", "status", "all")
@@ -46,7 +46,7 @@ check("renewals without a date refuses with the usage line", rc != 0 and "--befo
 aid = next(k for k, a in accs.items() if a.get("tickets"))
 openn = sum(1 for t in accs[aid]["tickets"] if not t.get("closed") and str(t.get("status") or "").lower() != "closed")
 rc, out = run("scripts/portfolio.py", "tickets", accs[aid]["name"])
-check("open tickets for an account is counted by the script", f"{openn} open ticket(s) of {len(accs[aid]['tickets'])}" in out, out)
+check("open tickets for an account is counted by the script", f"{openn} open tickets of {len(accs[aid]['tickets'])}" in out, out)
 rc, out = run("scripts/portfolio.py", "tickets", "No Such Customer Ltd")
 check("an unknown account is said so, never guessed", rc != 0 and "not found" in out)
 rc, out = run("scripts/portfolio.py", "--help")

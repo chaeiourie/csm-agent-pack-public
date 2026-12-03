@@ -61,7 +61,7 @@ check("a plain profile_data.py reads it too", rc == 0 and "data/inbox_brindle [b
 before = tree_hash(r, ("data", "config", "state", "signals"))
 rc, o = run(r, "scripts/selfcheck.py")
 check("selfcheck runs and reports the recorded folder, the stack, each file's rows and dates, what runs, and what to fix next",
-      rc == 0 and "data/inbox_brindle" in o and "config/stacks/brindle.json" in o and "usage.csv: 30 row(s), dates 2026-06-30 to 2026-10-31" in o
+      rc == 0 and "data/inbox_brindle" in o and "config/stacks/brindle.json" in o and "usage.csv: 30 rows, dates 2026-06-30 to 2026-10-31" in o
       and "What runs with this data" in o and "What to fix next" in o, o[-1500:])
 check("selfcheck names the owner guess still waiting for the CSM", "\"Owner\" may be account.ae_owner" in o, o[-800:])
 check("selfcheck changes no file (not even the derived files in the exports folder)", tree_hash(r, ("data", "config", "state", "signals")) == before)

@@ -167,7 +167,7 @@ hc["wins"]["advocacy_max_per_run"] = 2; HC.write_text(json.dumps(hc), encoding="
 code, out = run("win_triggers.py")
 capped = [json.loads(l)["account_id"] for l in OUTF.read_text(encoding="utf-8").splitlines() if '"W-04"' in l]
 check("finding 2b: W-04 is capped at wins.advocacy_max_per_run, the summary says how many were left out, NPS 9 goes first",
-      code == 0 and len(capped) == 2 and "PROMO_NINE" not in capped and "left out by the cap of 2" in out and f"{sum(1 for r in rows if r['trigger_id'] == 'W-04') - 2} promoter(s)" in out, (capped, out))
+      code == 0 and len(capped) == 2 and "PROMO_NINE" not in capped and "left out by the cap of 2" in out and f"{sum(1 for r in rows if r['trigger_id'] == 'W-04') - 2} promoters" in out, (capped, out))
 check("finding 2b: the cap leaves other triggers alone", sum(1 for l in OUTF.read_text(encoding="utf-8").splitlines() if '"W-04"' not in l) == sum(1 for r in rows if r["trigger_id"] != "W-04"))
 check("finding 2b: the capped file carries no internal rank field", "_rank" not in OUTF.read_text(encoding="utf-8"))
 hc["wins"]["advocacy_max_per_run"] = 50; HC.write_text(json.dumps(hc), encoding="utf-8"); run("win_triggers.py")

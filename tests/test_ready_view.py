@@ -75,7 +75,7 @@ v = json.loads((d / "001TR00330000DUMMY-accounting-sync-renewal.verdict.json").r
 v.update({"verdict": "fail", "must_fix": ["D6 the figure 12 is on no listed fact. Add the fact or remove it.", "J4: two asks in one email."], "draft_sha256": draft_lib.sha(dp)})
 (d / "001TR00330000DUMMY-accounting-sync-renewal.verdict.json").write_text(json.dumps(v), encoding="utf-8")
 run("scripts/ready_view.py"); em3 = (ready / "driftwood-heating-aiko-khan-accounting-sync-renewal.md").read_text(encoding="utf-8")
-check("a failed check reads 'Not ready' and lists each problem in one sentence", "Not ready: the evidence-verifier failed 2 check(s)" in em3 and "1. D6 the figure 12 is on no listed fact." in em3 and "mailto:" not in em3, em3[:700])
+check("a failed check reads 'Not ready' and lists each problem in one sentence", "Not ready: the evidence-verifier failed 2 checks" in em3 and "1. D6 the figure 12 is on no listed fact." in em3 and "mailto:" not in em3, em3[:700])
 
 v.update({"verdict": "held", "held_by": "second_review", "must_fix": []}); (d / "001TR00330000DUMMY-accounting-sync-renewal.verdict.json").write_text(json.dumps(v), encoding="utf-8")
 run("scripts/ready_view.py"); em4 = (ready / "driftwood-heating-aiko-khan-accounting-sync-renewal.md").read_text(encoding="utf-8")

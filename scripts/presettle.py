@@ -34,6 +34,7 @@ signal-triage may only confirm or escalate: this script refuses any other decisi
 """
 import hashlib, json, os, re, sys
 from common import ROOT, today, read_jsonl, write_jsonl, accounts, metrics, vocab, company
+from common import plural as count_noun
 
 V = vocab()
 from cluster_tickets import guess_rules
@@ -195,7 +196,7 @@ def mark(kind, day):
         for c in rows: c.pop("_rule", None)
     save(kind, day, rows)
     print(f"{kind}: {n['script']} settled by script, {n['small']} small (signal-triage), {n['standard']} standard -> {paths(kind, day).relative_to(ROOT)}")
-    if audited: print(f"{kind}: {len(audited)} rule-settled row(s) sampled for signal-triage (audit_of_rule): {', '.join(audited)}")
+    if audited: print(f"{kind}: {count_noun(len(audited), 'rule-settled row')} sampled for signal-triage (audit_of_rule): {', '.join(audited)}")
 
 def triage(items, kind, day):
     """items: [(action, id, why)]. All applied to one read and written once; running counts printed."""
@@ -239,7 +240,7 @@ def audit(action, kind, ids, why, day):
     d = ROOT / "state/presettle_audit"; d.mkdir(parents=True, exist_ok=True)
     with open(d / f"{day}.jsonl", "a", encoding="utf-8") as f: f.write("".join(json.dumps(r) + "\n" for r in log))
     pend = sum(1 for c in rows if c.get("audit_status") == "pending")
-    print(f"{kind}: {sum(1 for c in rows if c.get('audit_status') == 'agreed')} audit rows agreed, {sum(1 for c in rows if c.get('audit_status') == 'disagreed')} rule disagreement(s), {pend} still to audit")
+    print(f"{kind}: {sum(1 for c in rows if c.get('audit_status') == 'agreed')} audit rows agreed, {count_noun(sum(1 for c in rows if c.get('audit_status') == 'disagreed'), 'rule disagreement')}, {pend} still to audit")
 
 def join_parts(kind, day, have):
     """Rows of signals/<kind>/<day>.part*.jsonl (parallel analyst batches, one file each), after refusing a signal id that is in two files.
@@ -287,9 +288,9 @@ def merge(kind, day):
                 if q.is_file(): every |= {r["signal_id"] for r in read_jsonl(q)}
     for r in have + added:
         bad = [x for x in r.get("related") or [] if x not in every]
-        if bad: print(f"WARNING: {r['signal_id']} lists related id(s) found in no adoption, risk or expansion file for {day}: {', '.join(bad)}")
+        if bad: print(f"WARNING: {r['signal_id']} lists related ids found in no adoption, risk or expansion file for {day}: {', '.join(bad)}")
     unaudited = [c["signal_id"] for c in load(kind, day) if c.get("audit_status") == "pending"]
-    if unaudited: print(f"audit: {len(unaudited)} sampled row(s) were not audited by signal-triage (the rule's decision stands, unread): {', '.join(unaudited)}")
+    if unaudited: print(f"audit: {count_noun(len(unaudited), 'sampled row')} {'was' if len(unaudited) == 1 else 'were'} not audited by signal-triage (the rule's decision stands, unread): {', '.join(unaudited)}")
     print(f"{kind}: {len(have)} from the analyst + {len(added)} settled or triaged -> {fin.relative_to(ROOT)}")
     import run_status      # WI-03: the day file is marked incomplete, so scoring and /today never read it as the whole review
     run_status.write(f"merge_{kind}", complete=not missing, undecided=missing, day_file=str(fin.relative_to(ROOT)))

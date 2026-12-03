@@ -13,6 +13,7 @@ with her reasons listed; one with at least MIN_WRONG dismissals and a dismissed 
 """
 import json, sys
 from common import ROOT, read_jsonl, flag
+from common import plural as count_noun
 
 MIN_WRONG = 3
 WRONG_RATE = 0.4
@@ -68,7 +69,7 @@ def main(a):
     res = analyse(hist, since)
     p = ROOT / "state/trigger_outcomes.json"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     if not hist: print("No action decisions are recorded yet (actions/history.jsonl is empty or missing): nothing to report. Record them with /feedback."); return 0
-    print(f"Action decisions{' since ' + since if since else ''}: {res['actions_decided']} action(s) with a decision (the latest per action).")
+    print(f"Action decisions{' since ' + since if since else ''}: {count_noun(res['actions_decided'], 'action')} with a decision (the latest per action).")
     for tid, t in sorted(res["by_trigger"].items(), key=lambda kv: (-kv[1]["wrong_rate"], kv[0])):
         print(f"  trigger {tid}: {t['decided']} decided; done {t['done']}, dismissed {t['dismissed']}, wrong {t['wrong']}, sent unchanged {t['sent_unchanged']}, sent after edits {t['sent_edited']}"
               + (f", other {t['other']}" if t["other"] else "") + f"; wrong rate {t['wrong_rate']}")

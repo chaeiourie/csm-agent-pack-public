@@ -275,20 +275,19 @@ def days(n):
     return f"{k} day" + ("" if abs(k) == 1 else "s")
 
 def plural(n, word, many=None):
-    """A count with its noun, plural when it is not one: '1 open sign', '2 open signs', '0 use cases'. The plural is `many` when given, else common.plural_word."""
-    try: k = int(n)
-    except (TypeError, ValueError): return f"{n} {word}"
+    """A count with its noun, plural when it is not one: '1 open sign', '2 open signs'. One implementation: common.plural."""
     import common
-    return f"{k} {word}" if abs(k) == 1 else f"{k} {many or common.plural_word(word)}"
+    return common.plural(n, word, many)
 
 def when_days(n):
-    """A day offset in the CSM's words: 'today', 'tomorrow', 'yesterday', 'in 45 days', '3 days ago'. Never 'in 0 days'."""
-    try: k = int(n)
-    except (TypeError, ValueError): return f"in {n} days"
-    if k == 0: return "today"
-    if k == 1: return "tomorrow"
-    if k == -1: return "yesterday"
-    return f"in {k} days" if k > 0 else f"{-k} days ago"
+    """A day offset in the CSM's words: 'today', 'tomorrow', 'yesterday', 'in 45 days', '3 days ago'. Never 'in 0 days'. One implementation: common.when_days."""
+    import common
+    return common.when_days(n)
+
+def before_run(n):
+    """'on the run date', '1 day before the run date', '14 days before the run date'. One implementation: common.before_run."""
+    import common
+    return common.before_run(n)
 
 def where_word(kind):
     """Where a record lives, for 'Check the <kind> <id> ... in <where>': a ticket or case in the CSM's support tool, a call in the call-recording tool, anything else in the CS platform,

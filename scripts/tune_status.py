@@ -28,6 +28,7 @@ import getpass, json, sys
 from datetime import datetime, timezone
 from itertools import product
 from common import ROOT, company, load_json, STATUS_PROFILE
+from common import plural as count_noun
 import health_status as H, status_feedback, status_override
 import subprocess
 from common import today, run_stamp
@@ -111,7 +112,7 @@ def moves(best, cur, h):
 
 def move_lines(ms, lab):
     w = lambda s: lab.get(s, s)
-    out = [f"WOULD CHANGE {len(ms)} account(s):" if ms else "It would change the status of no account today."]
+    out = [f"WOULD CHANGE {count_noun(len(ms), 'account')}:" if ms else "It would change the status of no account today."]
     for m in ms:
         tail = (f"  CONTRADICTS your {'override' if m['override'] else 'recorded call'}: you called it {w(m['call'])}. The computed status would move; your call stays shown beside it" if m["call"] else "")
         out.append(f"  - {m['name']}: {w(m['from'])} -> {w(m['to'])}{tail}")
@@ -142,7 +143,7 @@ def main():
         prof["settings"].setdefault("health", {}).setdefault("labels", {})[state] = term; save(prof, {"change": f"renamed {state} to {term!r}"})
         print(f"{state} is now shown as {term!r}. The rules are unchanged."); return
     calls = latest(status_feedback.read()); cur = current(cfg)
-    print(f"{len(calls)} account(s) with a recorded CSM call (reviews/status_feedback.jsonl; the latest call per account counts)")
+    print(f"{count_noun(len(calls), 'account')} with a recorded CSM call (reviews/status_feedback.jsonl; the latest call per account counts)")
     if not calls: print("Nothing to tune yet. Record calls with: python3 scripts/status_feedback.py <account> <red|yellow|green|green_expansion|agree> [why] --confirm"); return
     best, hit, base = propose(calls, cur)
     print(f"today's lines agree with {len(base)} of {len(calls)}")

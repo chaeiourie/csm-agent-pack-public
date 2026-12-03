@@ -12,7 +12,7 @@ The account record has no CSM field (ingest.py reads the export's Owner column a
 No such column: every account is "not available" and the filter says so. It never guesses an owner from the AE column.
 """
 import csv, json, re, sys
-from common import ROOT, accounts, default_inbox, flag
+from common import ROOT, accounts, default_inbox, flag, plural as count_noun
 
 NA = "not available"
 HEADERS = ("csm", "csm name", "csm owner", "customer success manager", "customer success owner", "csm_name")
@@ -70,12 +70,12 @@ def main(argv):
         rows = owned_by(want)
         if "--json" in argv: print(json.dumps(rows)); return 0
         if not known: print(f"CSM owner: {NA}. No CSM column was found in the Gainsight export, so accounts cannot be filtered by CSM. Add a column named CSM to data/inbox/gainsight/company.csv."); return 0
-        print(f"{len(rows)} account(s) with CSM matching '{want}':"); [print(f"- {n} ({a})") for a, n in rows]
+        print(f"{count_noun(len(rows), 'account')} with CSM matching '{want}':"); [print(f"- {n} ({a})") for a, n in rows]
         if not rows: print("Names on record: " + ", ".join(sorted(known)))
         return 0
     if "--json" in argv: print(json.dumps({k: [n for _, n in v] for k, v in d.items()})); return 0
     if not known: print(f"CSM owner: {NA} for all {sum(len(v) for v in d.values())} accounts (no CSM column in the Gainsight export)."); return 0
-    for k, v in sorted(d.items(), key=lambda kv: (kv[0] == NA, kv[0])): print(f"{k}: {len(v)} account(s)")
+    for k, v in sorted(d.items(), key=lambda kv: (kv[0] == NA, kv[0])): print(f"{k}: {count_noun(len(v), 'account')}")
     return 0
 
 if __name__ == "__main__":

@@ -25,6 +25,7 @@ Usage: python3 scripts/deck_checks.py <deck.json> [--facts <facts.json>]    one 
 import json, re, subprocess, sys
 from pathlib import Path
 from common import ROOT
+from common import plural as count_noun
 import render_deck as R, plain_copy
 
 OK, FAIL, WARN = "ok", "fail", "warn"
@@ -141,8 +142,8 @@ def trend_problems(spec, sheet=None):
         if ch:     # the heading and the bars must name the same dates (a verifier once caught a heading from August over bars that began in September)
             cats = " ".join(str(c) for c in ch.get("categories") or []); head = " ".join(str(x or "") for x in (s.get("heading"), ch.get("title"), ch.get("axis_note")))
             hm, cm, hy, cy = months_in(head), months_in(cats), years_in(head), years_in(cats)
-            if cm and hm - cm: out.append(f"slide {n}: the heading or chart title names month(s) {sorted(hm - cm)} that the chart's bars do not show")
-            if cy and hy - cy: out.append(f"slide {n}: the heading or chart title names year(s) {sorted(hy - cy)} that the chart's bars do not show")
+            if cm and hm - cm: out.append(f"slide {n}: the heading or chart title names {'a month' if len(hm - cm) == 1 else 'months'} {sorted(hm - cm)} that the chart's bars do not show")
+            if cy and hy - cy: out.append(f"slide {n}: the heading or chart title names {'a year' if len(hy - cy) == 1 else 'years'} {sorted(hy - cy)} that the chart's bars do not show")
     return out
 
 # ---------------------------------------------------------------- K10 the footer
@@ -249,7 +250,7 @@ def main(argv):
     if argv[:1] == ["--published"]:
         bad = published_problems()
         for b in bad: print("FAIL K9 " + b)
-        print("K9 ok: every published sample deck has the agent's plan and a verifier pass" if not bad else f"{len(bad)} K9 problem(s)")
+        print("K9 ok: every published sample deck has the agent's plan and a verifier pass" if not bad else f"{count_noun(len(bad), 'K9 problem')}")
         return 1 if bad else 0
     if not argv or not argv[0].endswith(".deck.json"): sys.exit(__doc__)
     dp = Path(argv[0]).resolve(); spec = json.loads(dp.read_text(encoding="utf-8"))

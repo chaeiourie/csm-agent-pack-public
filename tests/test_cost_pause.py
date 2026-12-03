@@ -68,7 +68,7 @@ rc, out = run("scripts/selfcheck.py"); check("selfcheck names the kill switch", 
 day = "2026-11-12"
 rc, out = run("scripts/run_cost.py", "record", "--agent", "x", "--model", "m", "--tokens", "0", "--seconds", "1", "--day", day)
 check("a 0-token row is flagged", rc == 0 and "WARNING" in out and '"zero_tokens": true' in (tmp / "state/run_costs.jsonl").read_text(encoding="utf-8"))
-rc, out = run("scripts/run_cost.py", "summary", "--day", day); check("a 0-token row is not counted as a recorded run", "nothing recorded" in out and "1 row(s)" in out, out)
+rc, out = run("scripts/run_cost.py", "summary", "--day", day); check("a 0-token row is not counted as a recorded run", "nothing recorded" in out and "1 row with 0 tokens" in out, out)
 run("scripts/run_cost.py", "record", "--agent", "x", "--model", "m", "--tokens", "500", "--seconds", "1", "--day", day)
 run("scripts/run_profile.py", "cap", "--tokens", "100")
 rc, out = run("-c", "import sys; sys.path.insert(0,'scripts'); import run_cost; print(run_cost.cap_status('%s')['exceeded'])" % day)
