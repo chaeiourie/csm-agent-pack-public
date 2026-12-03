@@ -1,7 +1,7 @@
 {
  "_about": "Pinned by scripts/clone_manifest.py --write. scripts/clone_check.py (and --target <folder> from a trusted copy) compares a folder against it.",
  "files": {
-  ".claude/settings.json": "e6f4f05068b62292ae4090b459f5c64222e7397f12389b53cdd40c39f434d8e2",
+  ".claude/settings.json": "7e6699de724dc7488b9e414ae7e2148c90e5c94fb6b5a09596bb0a82cbf5b6c4",
   "plugin/hooks.json": "186c9c5900b568e75002e951bd31179c1c6baab3f3913b76527805daa319855f",
   ".claude/hooks/guard.py": "214bea095bda60612d7731660acc1130544ae1ca2df7316760dc96bd7f43bcd4",
   ".claude/hooks/path_guard.py": "f8d50ac7d43d8c26f005bb6688769021ddaeca3f6fc39aec4f52ad6ea04b8ab2",
