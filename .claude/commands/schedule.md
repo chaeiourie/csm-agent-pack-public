@@ -15,7 +15,7 @@ Read docs/SCHEDULING.md first. You run one script; you install nothing yourself 
    - `write`: both, saved as files. Run `python3 scripts/schedule.py write` and give the two paths it prints.
    Say that installing is theirs: `crontab state/schedule/crontab.txt` replaces their crontab (or they paste the lines with `crontab -e`), and a scheduled task is created in Claude Code. Never run crontab yourself.
 5. Say these, once each, in plain words:
-   - The permissions an unattended session needs are listed in the recipe. The full allow-list for unattended runs is work item WI-13 in .claude/settings.json, a guarded file: only the CSM changes it, after reading what it allows.
+   - The permissions an unattended session needs are listed in the recipe: the unattended allow-list (WI-13; the command-reference skill, Unattended runs). The show output's "Allow-list" line says which rules .claude/settings.json lacks; a scheduled task uses that file, a guarded one: only the CSM adds a line, after reading what it allows.
    - Every scheduled line starts with `python3 scripts/schedule.py preflight <run>`, which stops the run on the kill switch or a missing cap.
    - On the weekly day the weekly plan reuses that morning's daily scan, so it adds only the brief, the renewals at each gate and the queued work.
    - The weekly brief needs no git: the `brief` line builds it on this computer an hour before the weekly plan. Skip that line if the GitHub workflow already builds it.
