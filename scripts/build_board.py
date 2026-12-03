@@ -25,7 +25,7 @@ import html, json, re, sys
 from datetime import date, timedelta
 from common import red_sentence, ROOT, company, today, load_json, read_jsonl, final_signals, flag, vocab
 import health_status as H
-import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register, status_override
+import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register, review_check, status_override
 import held as HELD
 
 REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "champion": "Champion left", "expansion": "Expansion",
@@ -385,7 +385,7 @@ def build(out=None):
     since_html = moves(since, "since", "No account changed state since the last run.") if prev else '<p class="empty">No earlier run on record: movement starts with the next run.</p>'
     week_html = moves(week, "week", "No account changed state in the last seven days.")
     ci = H.coverage_info()
-    notes = "".join(f'<li>{e(n)}</li>' for n in (h.get("notes") or []) + ([f"Coverage: {ci['text']} ({ci['full']} in full, {ci['limited']} with limits); every Green rests on these only."] + [f"{r['text']}. {r['action']}" for r in ci["reasons"]] if ci else []))
+    notes = "".join(f'<li data-review-gap="1"><b>{e(n)}</b></li>' for n in review_check.board_lines(day)) + "".join(f'<li>{e(n)}</li>' for n in (h.get("notes") or []) + ([f"Coverage: {ci['text']} ({ci['full']} in full, {ci['limited']} with limits); every Green rests on these only."] + [f"{r['text']}. {r['action']}" for r in ci["reasons"]] if ci else []))
     dc_html = ('<h3>Data checks</h3><ul class="notes">' + "".join(f'<li>{e(c["text"])} (fix in: {e(c["fix_in"])})</li>' for c in dchecks) + '</ul>') if dchecks else ""
     nb_sum = (f"Coverage: {ci['text']}" if ci else "Notes on this run") + (" · data checks" if dc_html else "")
     notes_box = (f'<details class="datanotes" id="datanotes" open><summary>{e(nb_sum)}</summary><div class="dn-body">' + (f'<ul class="notes">{notes}</ul>' if notes else "") + dc_html + '</div></details>') if (notes or dc_html) else ""      # below the counts, closed on a phone (opened again for print); WI-02's lines unchanged inside
@@ -435,7 +435,7 @@ def build(out=None):
                 f'<div class="t-meta small muted"><span>Owner: {e(r["owner"] or "not set")}</span><span>Plan: {e(r["plan"] or "not set")}</span><span>Due: {e(due)}</span>'
                 f'<span>Last update: {e(r["last_update"] or "none")}</span></div>'
                 + (f'<div class="small muted">Say to Claude: “set the owner and plan for {e(r["account_name"])} in the risk register”.</div>' if new else "") + '</li>')
-    reg_intro = '<p class="muted small">Accounts that need a named recovery plan. Owner, plan and due date are your own entries. It never changes a status and sends nothing.</p>'
+    reg_intro = '<p class="muted small">Accounts that need a named recovery plan. Owner, plan and due date are your own entries: tell the assistant in your own words, for example &ldquo;the plan is an exec call, owner me, due 5 Dec&rdquo;. It never changes a status and sends nothing.</p>'
     if reg:
         reg_html = rare("register", "h-reg", "Renewal risk register", risk_register.count_line(reg), reg_intro + (f'<ul class="top5 plain">{"".join(reg_li(r) for r in reg["rows"])}</ul>' if reg["rows"] else ""))
     else:

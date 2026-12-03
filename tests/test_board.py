@@ -189,7 +189,7 @@ hm = re.search(r'<li data-held-msg="[^"]*"><div class="t-main">(.*?)</div>', hs,
 check("held: a Held messages section names it by account and subject, never by its hash", bool(hm) and "Your renewal" in hm.group(1) and h2["accounts"][a0]["account_name"] in hm.group(1) and tk not in hm.group(1), hs[:300])
 rc, out = run("-c", "import sys; sys.path.insert(0, 'scripts'); import held, today; print('\\n'.join(held.lines())); print('TODAY', today.held_lines() == held.lines())")
 check("held.py is the one list: today.py's held lines are held.py's, named by account and subject, with how to record the decision",
-      rc == 0 and "TODAY True" in out and f'{h2["accounts"][a0]["account_name"]}: "Your renewal"' in out and f"record_decision.py {tk}" in out and "Held: 3 things to fix" in out, out[-400:])
+      rc == 0 and "TODAY True" in out and f'{h2["accounts"][a0]["account_name"]}: "Your renewal"' in out and f'say "ticket {tk} discarded"' in out and "Held: 3 things to fix" in out, out[-400:])
 rc, out = run("scripts/held_help.py")
 check("held_help.py explains the same hold in the same plain words", rc == 0 and "Held: 3 things to fix" in out and "add the compliance rule for Sweden" in out, out[-400:])
 check("after a call the Copy for Claude button is inside the panel (the sticky bar sits under the drawer) and focus goes there", 'id="copyHere"' in page and "const b = $('#copyHere'); b && b.focus" in page)
