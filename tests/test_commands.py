@@ -11,8 +11,8 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + ("" if ok or not detail else f"  [{detail}]"))
 
 CMD = ROOT / ".claude/commands"; files = {p.stem: p.read_text(encoding="utf-8") for p in sorted(CMD.glob("*.md"))}
-ENTRY = ["scan", "prep", "review", "feedback", "setup"]
-OLD = ["daily-scan", "weekly-plan", "account-prep", "qbr-prep", "renewal-review", "onboard-account", "maintain", "learn-from-reviews", "graduate", "accept-lesson", "feedback", "tune-status", "connect"]
+ENTRY = ["scan", "prep", "review", "tell", "setup"]
+OLD = ["daily-scan", "weekly-plan", "account-prep", "qbr-prep", "renewal-review", "onboard-account", "maintain", "learn-from-reviews", "graduate", "accept-lesson", "tell", "tune-status", "connect"]
 def front(t):
     m = re.match(r"---\n(.*?)\n---\n", t, re.S)
     return dict(l.split(":", 1) for l in m.group(1).splitlines() if ":" in l) if m else {}
@@ -23,7 +23,7 @@ check("every old command still exists, so the old names keep working", all(n in 
 check("the five entry points and the two new commands exist", all(n in files for n in ENTRY + ["why", "start"]))
 
 # commands only the CSM may start: the model must not start them itself (graduating a class, accepting a lesson, set-up, connecting data)
-CSM_ONLY = ["accept-lesson", "graduate", "review", "setup", "connect", "start", "profile", "feedback", "tune-status"]
+CSM_ONLY = ["accept-lesson", "graduate", "review", "setup", "connect", "start", "profile", "tell", "tune-status"]
 check("CSM-only commands carry disable-model-invocation, so the model cannot start them on its own",
       all(front(files[n]).get("disable-model-invocation", "").strip() == "true" for n in CSM_ONLY), str([n for n in CSM_ONLY if front(files[n]).get("disable-model-invocation", "").strip() != "true"]))
 check("the scan, prep and report commands stay available to the model", not any("disable-model-invocation" in front(files[n]) for n in ["scan", "prep", "today", "why"] if n in files))
@@ -42,11 +42,11 @@ check("every agent a command calls exists", not bad_agent, str(bad_agent))
 
 def reaches(t): return {n for n in files if re.search(r"(\.claude/commands/" + re.escape(n) + r"\.md|(?<![\w./-])/" + re.escape(n) + r"(?![\w-]))", t)}
 reach = {e: reaches(files[e]) | {e} for e in ENTRY}
-everything = set(files) - set(ENTRY) | {"feedback"}
+everything = set(files) - set(ENTRY) | {"tell"}
 unreached = sorted(everything - set().union(*reach.values()))
 check(f"the five entry points between them reach all {len(everything)} procedures", not unreached, str(unreached))
 for e, want in {"scan": {"daily-scan", "weekly-plan", "renewal-review"}, "prep": {"account-prep", "qbr-prep", "renewal-review", "onboard-account"},
-                "review": {"learn-from-reviews", "accept-lesson", "graduate"}, "feedback": {"tune-status", "why"}, "setup": {"start", "connect", "maintain"}}.items():
+                "review": {"learn-from-reviews", "accept-lesson", "graduate"}, "tell": {"tune-status", "why"}, "setup": {"start", "connect", "maintain"}}.items():
     check(f"/{e} reaches {', '.join(sorted(want))}", want <= reach[e], str(sorted(want - reach[e])))
 check("an entry point never takes a CSM-only decision itself: graduation stays at a person's terminal", "no agent graduates" in files["review"] and "graduate.py" not in files["review"])
 check("/why and /start run their scripts and add nothing of their own", "scripts/why.py" in files["why"] and "Add nothing of your own" in files["why"] and "scripts/start.py" in files["start"])
