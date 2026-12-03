@@ -151,7 +151,8 @@ def draft_lines(day):
         who = ""
         s = draft_lib.draft_summary(p)
         if s: who = f" for {s['account_name']}, to {s['recipient_name']}"; rel = _ready(s)
-        (ready if v == "checked" else notready).append(f"{label}{who}: {_abs(rel)}" + ("" if v == "checked" else f" (not ready: {v})"))
+        why = plain.hold_reason(rel)
+        (ready if v == "checked" else notready).append(f"{label}{who}: {_abs(rel)}" + ("" if v == "checked" else f" (HELD, not for sending now: {why}. It is accurate, but timing is yours to judge; nothing is filed or sent)" if why else f" (not ready: {v})"))
     decks = []
     dk = ROOT / f"decks/{day}"
     for x in sorted(dk.glob("*.pptx")) if dk.is_dir() else []:
