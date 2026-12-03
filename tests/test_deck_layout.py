@@ -180,7 +180,7 @@ kp = next(sl for sl in cust.slides if any(sh.has_text_frame and sh.text_frame.te
 check("KPI tiles sit in the middle of the band, not under the title", Emu(lab.top).inches > R.BODY_TOP + 1.2, Emu(lab.top).inches)
 # file names for the customer
 files = sorted(str(p.relative_to(work / f"decks/{day}")) for p in (work / f"decks/{day}").rglob("*") if p.is_file())
-cf = [f for f in files if f.startswith("for-customer/")]
+cf = [f for f in files if f.startswith("for-customer/") and f.endswith((".pptx", ".pdf"))]
 check("a customer-named copy is written under for-customer/ and carries the company name, not the account id", cf and all("Acme Foods" in f and "ACC-1" not in f for f in cf) and any(f.endswith(".pptx") for f in cf), files)
 check("the customer-named copy of the pdf is written too", any(f.endswith(".pdf") for f in cf) or not (work / f"decks/{day}/ACC-1-x.pdf").is_file(), files)
 check("no CSM copy is ever copied into for-customer/", not [f for f in cf if "INTERNAL" in f or f.endswith(".csm.pptx")], cf)
@@ -190,6 +190,25 @@ check("the customer-named copy is the customer copy: the same slides, no INTERNA
 check("the readers that find a deck by id (today, deliver, plain) do not count the for-customer copy",
       len([x for x in (work / f"decks/{day}").glob("*.pptx") if not x.name.endswith(".csm.pptx")]) == 1 and len(list((work / f"decks/{day}").glob("ACC-1-*.pptx"))) == 2)
 check("customer_file_stem never contains the account id and strips odd characters", R.customer_file_stem("Acme / Foods: Ltd", "ACC-1-review", "ACC-1") == "Acme Foods Ltd - review", R.customer_file_stem("Acme / Foods: Ltd", "ACC-1-review", "ACC-1"))
+# review fixes: wrapped tables fit, stale PDF, odd names, same-name collision
+wide = {"type": "table", "heading": "Each outcome has a state we can discuss", "table": {"columns": ["Outcome", "Measure", "Target", "Owner"], "rows": [["Self-serve onboarding for every new starter in the regional offices", "Share of new field users activated in their first week of use", "90%", "Regional operations lead for the northern group"]] * 3}, "evidence": []}
+R.render(deck(wide), tmp / "wide.pptx", theme=R.load_theme()[0], notes=False, footer=FOOT)
+tw = next(sh for sh in Presentation(tmp / "wide.pptx").slides[0].shapes if sh.has_table)
+cw_t = Emu(tw.width).inches / len(tw.table.columns)
+short = [(i, round(Emu(r.height).inches, 2)) for i, r in enumerate(tw.table.rows) if Emu(r.height).inches + 0.01 < max(R.wrapped_lines(c.text_frame.text, c.text_frame.paragraphs[0].runs[0].font.size.pt, cw_t - 0.2, i == 0) * c.text_frame.paragraphs[0].runs[0].font.size.pt * 1.2 / 72 for c in r.cells)]
+check("every table row is as tall as its wrapped text needs (measured), so the table cannot run into the footer", not short, short)
+check("a table of wrapped cells is shrunk and its rows grown so it ends inside the band above the footer (measured)", Emu(tw.top).inches >= R.BODY_TOP - 0.01 and sum(Emu(r.height).inches for r in tw.table.rows) <= R.BODY_H + 0.01 and Emu(tw.top).inches + sum(Emu(r.height).inches for r in tw.table.rows) <= 6.85, [Emu(r.height).inches for r in tw.table.rows])
+ds = tmp / "dd" / "decks"; ds.mkdir(parents=True); pp = ds / "ACC-1-x.pptx"; shutil.copy(tmp / "customer.pptx", pp); stale = ds / "ACC-1-x.pdf"; stale.write_bytes(b"%PDF old")
+R.write_customer_copies(pp, "Acme Foods", "ACC-1", pdf=stale); R.write_customer_copies(pp, "Acme Foods", "ACC-1", pdf=None)
+check("a PDF that was not made this run is not copied, and an older copy is removed", not list((ds / "for-customer").glob("*.pdf")) and list((ds / "for-customer").glob("*.pptx")), list((ds / "for-customer").iterdir()))
+st = R.customer_file_stem("Zażółć Gęślą & Co. 日本語/株式会社: Ltd?", "ACC-1-review", "ACC-1")
+check("an accented or non-Latin name keeps its letters and loses / : ?", "Zażółć" in st and "日本語" in st and not re.search(r"[/\\:*?<>|]", st), st)
+long_st = R.customer_file_stem("N" * 300, "ACC-1-" + "s" * 300, "ACC-1")
+check("a 300-character name gives a file name well under the 255-byte limit", len((long_st + ".pptx").encode()) <= 255 and len(long_st) <= 125, len(long_st))
+pp2 = ds / "ACC-2-x.pptx"; shutil.copy(pp, pp2); R.write_customer_copies(pp2, "Acme Foods", "ACC-2", pdf=None); fc = sorted(p.name for p in (ds / "for-customer").glob("*.pptx"))
+check("a second account with the same customer name and deck never overwrites the first account's copy", len(fc) == 2 and any("(2)" in f for f in fc) and "Acme Foods - x.pptx" in fc, fc)
+own = json.loads((ds / "for-customer/owners.json").read_text(encoding="utf-8"))
+check("for-customer/owners.json records which account each file was made for, and re-running the same account reuses its name", own.get("Acme Foods - x") == "ACC-1" and own.get("Acme Foods - x (2)") == "ACC-2" and (R.write_customer_copies(pp2, "Acme Foods", "ACC-2", pdf=None)[0].name == "Acme Foods - x (2).pptx"), own)
 # refusals quote the words and give the remedy
 sheet2 = {"facts": [{"id": "F1", "kind": "fact", "text": "8 tickets in 90 days", "customer_safe": True}, {"id": "F2", "kind": "fact", "text": "20 seats idle", "customer_safe": False}]}
 bs = {"type": "content", "heading": "A slide that quotes twenty-five seats in its bullet", "bullets": ["We saw 25 seats active this week in your team"], "evidence": ["F1"]}

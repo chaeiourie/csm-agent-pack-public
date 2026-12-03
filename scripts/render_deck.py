@@ -497,9 +497,12 @@ def render(spec, dest, theme=None, notes=True, footer=None, title=None):
         elif ty == "table":
             tb = s["table"]; cols, rows = tb["columns"], tb["rows"]
             fs = MIN_PT["table"] + (4 if len(rows) <= 4 and len(cols) <= 4 else 2 if len(rows) <= 6 and len(cols) <= 5 else 0)   # fewer cells, bigger type
-            rh = 0.75 if len(rows) <= 4 else 0.62 if len(rows) <= 6 else 0.5; th_ = rh * (len(rows) + 1); ty0 = BODY_TOP + max(0.0, (BODY_H - th_) / 2)      # the table sits in the middle of the band
+            rh = 0.75 if len(rows) <= 4 else 0.62 if len(rows) <= 6 else 0.5; cw_ = CW / len(cols)
+            need = lambda f: [max(rh, max(wrapped_lines(str(t), f, cw_ - 0.2, i == 0) * f * 1.2 / 72 + 0.15 for t in r)) for i, r in enumerate([cols] + rows)]   # wrapped cells make a row taller
+            while fs > MIN_PT["table"] and sum(need(fs)) > BODY_H: fs -= 2                                   # bigger type only while the table still fits the band
+            hs = need(fs); th_ = sum(hs); ty0 = BODY_TOP + max(0.0, (BODY_H - th_) / 2)      # the table sits in the middle of the band
             gf = sl.shapes.add_table(len(rows) + 1, len(cols), Inches(M), Inches(ty0), Inches(CW), Inches(th_)); tbl = gf.table
-            for row_ in tbl.rows: row_.height = Inches(rh)
+            for row_, h_ in zip(tbl.rows, hs): row_.height = Inches(h_)
             for r_i, row in enumerate([cols] + rows):
                 for c_i, text in enumerate(row):
                     cell = tbl.cell(r_i, c_i); cell.text = ""; cell.fill.solid(); cell.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -532,17 +535,26 @@ def customer_file_stem(cust_name, dest_stem, account_id):
     """The name the customer sees on the file: the customer's company name, then what the deck is (the part of the working name after the account id). Never the account id.
     The working files keep their id-first names because deliver, today, plain and the board find a deck by them; this is a copy beside them under for-customer/."""
     what = dest_stem[len(account_id):].lstrip("-_ ") if account_id and dest_stem.startswith(str(account_id)) else dest_stem
-    clean = lambda t: re.sub(r"\s+", " ", re.sub(r"[^A-Za-z0-9._ ()&+-]", " ", str(t))).strip(" .-")
-    return f"{clean(cust_name) or 'Deck'} - {clean(what) or 'deck'}"
+    clean = lambda t, n: re.sub(r"\s+", " ", re.sub(r"[^\w.,' ()&+-]", " ", str(t))).strip(" .-")[:n].strip(" .-")      # \w keeps accented and non-Latin names; capped well under 255 bytes
+    return f"{clean(cust_name, 60) or 'Deck'} - {clean(what, 60) or 'deck'}"
 
-def write_customer_copies(dest, cust_name, account_id):
-    """Copy the customer .pptx (and its .pdf when it exists) to <day folder>/for-customer/<Customer name> - <deck>.pptx|pdf. Returns the paths written.
-    Only the customer copy is ever copied; the CSM copy (.csm.pptx) is not."""
+def write_customer_copies(dest, cust_name, account_id, pdf=None):
+    """Copy the customer .pptx (and the .pdf made in this run) to <day folder>/for-customer/<Customer name> - <deck>.pptx|pdf. Returns the paths written.
+    Only the customer copy is ever copied; the CSM copy (.csm.pptx) is not. for-customer/owners.json records which account each name was made for: a file made
+    for another account is never overwritten (two customers can share a name), the new one gets " (2)", " (3)" ... in its name (CLAUDE.md Never 6)."""
     dest = Path(dest)
     if dest.name.endswith(".csm.pptx"): return []
-    d = dest.parent / CUSTOMER_DIR; d.mkdir(exist_ok=True); stem = customer_file_stem(cust_name, dest.stem, account_id); out = []
-    for src in (dest, dest.with_suffix(".pdf")):
-        if src.is_file(): t = d / (stem + src.suffix); shutil.copy(src, t); out.append(t)
+    d = dest.parent / CUSTOMER_DIR; d.mkdir(exist_ok=True); base = customer_file_stem(cust_name, dest.stem, account_id); out = []
+    mf = d / "owners.json"
+    try: owners = json.loads(mf.read_text(encoding="utf-8"))
+    except (OSError, ValueError): owners = {}
+    stem, k = base, 1
+    while owners.get(stem, str(account_id)) != str(account_id) or (stem not in owners and (d / (stem + ".pptx")).is_file()): k += 1; stem = f"{base} ({k})"    # a file with no record is treated as another account's
+    owners[stem] = str(account_id); mf.write_text(json.dumps(owners, indent=1, sort_keys=True), encoding="utf-8")
+    for src, ext in ((dest, ".pptx"), (pdf, ".pdf")):            # only a PDF made in this run: an older one beside the deck is stale
+        t = d / (stem + ext)
+        if src and Path(src).is_file(): shutil.copy(src, t); out.append(t)
+        elif t.is_file(): t.unlink()
     return out
 
 def to_pdf(pptx):
@@ -589,6 +601,8 @@ if __name__ == "__main__":
     cust_n = len([s for s in spec["slides"] if s.get("type") != "appendix"]); app_n = len(spec["slides"]) - cust_n
     print(f"rendered {cust_n} slides ({kind_of(spec)} deck) -> {dest.relative_to(ROOT)} (customer copy, no notes, no appendix: the only one that may go to the customer)")
     print(f"                          -> {csm.relative_to(ROOT)} (CSM copy with speaker notes, evidence" + (f" and {app_n} appendix slide(s)" if app_n else "") + ": internal, never attach it). A deck is never sent automatically.")
+    pdf = None
     if want_pdf:
         pdf, msg = to_pdf(dest); print(f"pdf: {msg}")
-    for c in write_customer_copies(dest, cust_name, aid): print(f"customer-named copy -> {c.relative_to(ROOT)} (same file, named for the customer: this is the one to attach)")
+    base_stem = customer_file_stem(cust_name, dest.stem, aid)
+    for c in write_customer_copies(dest, cust_name, aid, pdf): print(f"customer-named copy -> {c.relative_to(ROOT)} (same file, named for the customer: this is the one to attach)" + (" - that name was already used for another account, so this one carries a number" if c.stem != base_stem else ""))
