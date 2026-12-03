@@ -150,16 +150,8 @@ def draft_lines(day):
     return ready + notready + decks
 
 def held_lines():
-    latest = {}
-    for e in read_jsonl("state/review_ledger.jsonl"):      # one line per ticket: the newest entry for it says where it stands, so a ticket reviewed twice is listed once
-        latest[e["ticket"]] = e
-    out = []
-    for e in latest.values():
-        if e.get("csm_decision") is None and e.get("gatekeeper_verdict") != "release":
-            flag = (e.get("flags") or ["no flag recorded"])[0]
-            out.append(f"Ticket {e['ticket']} ({e.get('class_key') or 'unknown class'}): {e.get('gatekeeper_verdict', 'held')}, {str(flag)[:120]}. "
-                       f"Record what you did: python3 scripts/record_decision.py {e['ticket']} <sent_unchanged|sent_edited|discarded>")
-    return out
+    import held      # the one held list (held.py): the board and held_help.py read the same one
+    return held.lines()
 
 def register_lines(day):
     r = load_json(f"state/risk_register/{day}.json")

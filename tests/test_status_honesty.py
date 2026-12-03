@@ -140,7 +140,7 @@ check("fixture: the demo has a planted instruction on record", bool(inj))
 n0 = inj[0]; aid0 = n0["account_id"]
 os_ = lambda: subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0,'scripts'); import injection; print(len(injection.notices()))"], cwd=tmp, capture_output=True, text=True).stdout.strip()
 check("board: a list names the account, record, date and quote and says 'not followed'", "Possible injected instructions" in page and n0["record_id"] in page.split("Possible injected instructions", 1)[1].split("</section>", 1)[0] and "not followed" in page)
-row_html = page.split(f'data-account="{aid0}"', 1)[1].split("</button>", 1)[0]
+row_html = page.split(f'data-account="{aid0}"', 1)[1].split("</tr>", 1)[0]
 check("board: the account row carries a marker", "instruction in the data, not followed" in row_html)
 check("board: the account detail data carries the notice", js(f"state/board/{day}.json")["accounts"][aid0]["injections"][0]["record_id"] == n0["record_id"])
 import why as W

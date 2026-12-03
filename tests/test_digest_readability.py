@@ -163,7 +163,7 @@ with (tmp / f"signals/risk/{day}.jsonl").open("a", encoding="utf-8") as f: f.wri
 ok, tail = redo("build_board"); bj = js(f"state/board/{day}.json"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 line = bj["accounts"][green]["why"][0]
 check("board: green band with an open R-07 reads 'risk band green; open: ... support problems (2 P1 tickets in 90 days)'", line.startswith("risk band green; open: ") and "support problems (2 P1 tickets in 90 days)" in line, line)
-check("board: no 'no open risk' wording on that row", "no open risk" not in line and "no open risk" not in page.split(f'data-account="{green}"', 1)[1].split("</button>", 1)[0])
+check("board: no 'no open risk' wording on that row", "no open risk" not in line and "no open risk" not in page.split(f'data-account="{green}"', 1)[1].split("</tr>", 1)[0])
 check("an account with no open risk signal keeps the plain 'no open risk and no expansion evidence' line", any(v["why"][0] == "no open risk and no expansion evidence" for a, v in bj["accounts"].items() if a != green))
 check("states unchanged: the status file and the board's states are the baseline's", js(f"state/health/{day}.json")["accounts"][green]["status"] == "green" and all(bj["accounts"][a]["status"] == v["status"] for a, v in h0["accounts"].items())
       and {a: v["status"] for a, v in js(f"state/health/{day}.json")["accounts"].items()} == {a: v["status"] for a, v in h0["accounts"].items()})
@@ -214,13 +214,13 @@ def top_act(aid): return next(iter(sorted((a for a in qj["actions"] if a["accoun
 ows2 = [w for w in qj["wins"] if w["state"] == "open"]; hw = next(w for w in qj["wins"] if w["state"] == "held")
 exp = {w["account_id"]: (plain.verb(top_act(w["account_id"])["play"], top_act(w["account_id"])) if top_act(w["account_id"]) else "") for w in ows2}
 check("board row: an account with an open listed win shows the win's step first and its action's step as Also", all(bj["accounts"][a]["next_step"] == "Recognise the customer's progress" and bj["accounts"][a]["also_step"] == x for a, x in exp.items()) and any(exp.values()) and not all(exp.values()), str(exp))
-wacc = next(a for a, x in exp.items() if x); rowhtml = page.split(f'data-account="{wacc}"', 1)[1].split("</button>", 1)[0]
+wacc = next(a for a, x in exp.items() if x); rowhtml = page.split(f'data-account="{wacc}"', 1)[1].split("</tr>", 1)[0]
 check("board row: the HTML shows 'Next step' then 'Also' for it", rowhtml.index("Next step") < rowhtml.index("Also") and "Recognise the customer&#x27;s progress" in rowhtml and exp[wacc] in rowhtml.replace("&#x27;", "'"))
 nacc = next(a for a, x in exp.items() if not x)
-check("board row: a win with no other action has the win's step and no Also", "Also" not in page.split(f'data-account="{nacc}"', 1)[1].split("</button>", 1)[0])
+check("board row: a win with no other action has the win's step and no Also", "Also" not in page.split(f'data-account="{nacc}"', 1)[1].split("</tr>", 1)[0])
 check("board row: a held win never leads; the action does, the win follows as 'Also ... (held)'", bj["accounts"][hw["account_id"]]["also_step"].endswith("(held)") and bj["accounts"][hw["account_id"]]["next_step"] != plain.verb(hw["play"]))
 other = next(a for a in qj["actions"] if a["state"] == "open" and a["account_id"] not in {w["account_id"] for w in qj["wins"]})
-check("board row: an account with no win keeps its action as the Next step and has no Also", bj["accounts"][other["account_id"]]["also_step"] == "" and "Also" not in page.split(f'data-account="{other["account_id"]}"', 1)[1].split("</button>", 1)[0])
+check("board row: an account with no win keeps its action as the Next step and has no Also", bj["accounts"][other["account_id"]]["also_step"] == "" and "Also" not in page.split(f'data-account="{other["account_id"]}"', 1)[1].split("</tr>", 1)[0])
 ps = "Tell the AE (Dana Whitlock) about the licence true-up"
 check("plain.verb uses plain_step before the generic verb", plain.verb("licence-true-up", {"plain_step": ps}) == ps and plain.verb("licence-true-up", {}) == "Flag the licence true-up to the account owner")
 t5 = next(a for a in qj["actions"] if a["state"] == "open" and a["in_digest"]); t5["plain_step"] = ps; t5["play"] = "licence-true-up"
