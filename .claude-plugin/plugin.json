@@ -2,7 +2,7 @@
   "name": "csm-agent-pack",
   "displayName": "Stuey, the CSM agent team",
   "version": "0.2.0",
-  "description": "A team of Claude agents for one Customer Success Manager: adoption, risk and expansion review, drafts, verification and a send gatekeeper. Nothing is sent or written without the CSM. Install it, run /csm-agent-pack:init in a folder of your own, and that folder works like a clone: your data, config and run state stay in it, not in the plugin.",
+  "description": "Stuey: a team of Claude agents for one Customer Success Manager: adoption, risk and expansion review, drafts, verification and a send gatekeeper. Nothing is sent or written without the CSM. Install it, run /csm-agent-pack:init in a folder of your own, and that folder works like a clone: your data, config and run state stay in it, not in the plugin.",
   "author": {"name": "csm-agent-pack maintainers"},
   "keywords": ["customer-success", "csm", "agents", "renewals", "adoption"],
   "commands": ["./plugin/commands"],
