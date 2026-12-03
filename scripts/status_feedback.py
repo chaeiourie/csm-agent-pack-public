@@ -53,7 +53,7 @@ def main():
     pos = argcheck.positional(sys.argv, valued=("--until",))
     word = " ".join(pos[1:2]).strip().lower() if len(pos) >= 2 else ""
     word = ALIAS.get(word, word)
-    if len(pos) < 2 or word not in H.ORDER + ["agree", "withdraw"]:
+    if len(pos) < 2 or word not in [k for k in H.ORDER if k != "not_assessed"] + ["agree", "withdraw"]:
         sys.exit((f"NOT RECORDED: '{pos[1][:40]}' is not a status. " if len(pos) >= 2 else "NOT RECORDED: ") +
                  "Say one of: red, yellow (or amber), green, green_expansion (Green + expansion), agree, or withdraw.\n\n" + __doc__)
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was recorded.")

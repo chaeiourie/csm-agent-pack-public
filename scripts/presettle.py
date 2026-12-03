@@ -291,8 +291,23 @@ def merge(kind, day):
     unaudited = [c["signal_id"] for c in load(kind, day) if c.get("audit_status") == "pending"]
     if unaudited: print(f"audit: {len(unaudited)} sampled row(s) were not audited by signal-triage (the rule's decision stands, unread): {', '.join(unaudited)}")
     print(f"{kind}: {len(have)} from the analyst + {len(added)} settled or triaged -> {fin.relative_to(ROOT)}")
-    if missing: print(f"undecided (the analyst has not written them): {', '.join(missing)}"); return 1
+    import run_status      # WI-03: the day file is marked incomplete, so scoring and /today never read it as the whole review
+    run_status.write(f"merge_{kind}", complete=not missing, undecided=missing, day_file=str(fin.relative_to(ROOT)))
+    if missing:
+        print(f"undecided (the analyst has not written them): {', '.join(missing)}")
+        print(f"STOP: {kind} review incomplete: {len(missing)} rows have no decision. An analyst batch is missing (an agent crashed or was skipped). "
+              f"The day file holds only what was decided and is marked incomplete (state/run_status/merge_{kind}.json)"
+              + ("; compute_risk.py score carries those rows at the script's own reading, never drops them" if kind == "risk" else "")
+              + f". Write the missing batch (signals/{kind}/{day}.part<name>.jsonl) and run python3 scripts/presettle.py merge {kind} again.")
+        return 1
     return 0
+
+def undecided(kind, day):
+    """Candidates of the day that no analyst row, re-filed row or rule decision covers: the rows merge lists as undecided. Reads only."""
+    fin = ROOT / f"signals/{kind}/{day}.jsonl"; cand = paths(kind, day)
+    if not cand.is_file() or not fin.is_file(): return []
+    have = read_jsonl(fin); ids = {r["signal_id"] for r in have}; refiled = {r["from_candidate"] for r in have if r.get("from_candidate")}
+    return [c for c in read_jsonl(cand) if c["signal_id"] not in ids and c["signal_id"] not in refiled and not c.get("decision")]
 
 if __name__ == "__main__":
     a = sys.argv[1:]; day = today().isoformat()

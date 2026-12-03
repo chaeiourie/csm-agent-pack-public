@@ -43,7 +43,10 @@ def setup(aid, status=None, reasons=None, open_risk=None, champion=None, watch=N
         if val is not None: v[k] = val
     put(f"state/health/{D}.json", H)
     if dtr is not None: m = js(f"data/metrics/{aid}.json"); m["days_to_renewal"] = dtr; put(f"data/metrics/{aid}.json", m)
-def risk(trig, sev, scores=True): return [{"trigger_id": trig, "severity": sev, "status": "confirmed", "signal_id": f"s-{trig}", "points": 10.0, "scores": scores}]
+def risk(trig, sev, scores=True):
+    # the signal is also in today's reviewed file: only a reviewed signal enrols (WI-41)
+    with (tmp / f"signals/risk/{D}.jsonl").open("a", encoding="utf-8") as fh: fh.write(json.dumps({"signal_id": f"s-{trig}", "trigger_id": trig, "status": "confirmed", "severity": sev}) + "\n")
+    return [{"trigger_id": trig, "severity": sev, "status": "confirmed", "signal_id": f"s-{trig}", "points": 10.0, "scores": scores}]
 def reset(aid): setup(aid, status="green", reasons=[], open_risk=[], champion={} and None, watch=None, dtr=900); H = js(f"state/health/{D}.json"); H["accounts"][aid]["champion_watch"] = None; put(f"state/health/{D}.json", H)
 def enrolled(aid): return rows(register()[2]).get(aid)
 a, b, c, d, e = ids[:5]
@@ -62,6 +65,9 @@ setup(b, reasons=["adoption"], dtr=10); check("an adoption reason alone does not
 setup(b, reasons=["champion"], dtr=100); check("a champion reason with renewal near enrols", enrolled(b) is not None)
 reset(b)
 
+REVIEWED = (tmp / f"signals/risk/{D}.jsonl").read_bytes()
+setup(c, status="yellow", open_risk=[dict(x, signal_id="s-unreviewed") for x in risk("R-10", "medium")], dtr=900)
+check("WI-41: an open risk row that is not in today's reviewed file (an unreviewed candidate) does not enrol", enrolled(c) is None)
 setup(c, status="yellow", open_risk=risk("R-10", "medium"), dtr=900); r = enrolled(c)
 check("a listed trigger open at the minimum severity enrols, renewal far away", r and r["enrolled_by"] == ["trigger:R-10"], r)
 setup(c, open_risk=risk("R-10", "low")); check("a listed trigger below the minimum severity does not", enrolled(c) is None)
@@ -70,7 +76,7 @@ setup(c, open_risk=risk("R-10", "high", scores=False)); check("a context-only si
 cfg["risk"]["register"]["enrol_triggers"] = ["R-02"]; cfgp.write_text(json.dumps(cfg), encoding="utf-8")
 setup(c, open_risk=risk("R-02", "high")); check("the trigger list is read from config", enrolled(c) is not None)
 cfg["risk"]["register"]["enrol_triggers"] = ["R-01", "R-04", "R-10"]; cfgp.write_text(json.dumps(cfg), encoding="utf-8")
-reset(c)
+reset(c); (tmp / f"signals/risk/{D}.jsonl").write_bytes(REVIEWED)
 
 cw = {"arr": 1000.0, "currency": "USD", "share_pct": 1.0, "days_to_renewal": 100, "rank": 1}
 setup(d, champion=cw, dtr=100); r = enrolled(d)

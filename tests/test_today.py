@@ -64,6 +64,10 @@ check("the kill switch and the send pause are the first lines", s1.strip().split
 # a run that stopped is said, and how to resume
 rc, o = run("scripts/run_tracker.py", "start", "daily"); rc, o = run("scripts/run_tracker.py", "done", "data")
 rc, out3 = run("scripts/today.py", "--no-write")
+check("a run with a step recorded minutes ago is in progress, not stopped (WI-03, UI-065)", "is in progress" in section(1, out3) and "stopped before" not in section(1, out3), section(1, out3))
+trk = tmp / f"state/run_tracker/{DAY}.daily.json"; tj = json.loads(trk.read_text(encoding="utf-8"))
+tj["started_at"] = "2020-01-01T00:00:00+00:00"; tj["steps"]["data"]["at"] = "2020-01-01T00:00:00+00:00"; trk.write_text(json.dumps(tj), encoding="utf-8")
+rc, out3 = run("scripts/today.py", "--no-write")
 check("a stopped run is reported with where it stopped and how to resume", "stopped before 'watch'" in section(1, out3) and "run_tracker.py start daily" in section(1, out3), section(1, out3))
 sys.path.insert(0, str(tmp / "scripts")); import run_tracker as rt
 cfgp = tmp / "config/company.json"
