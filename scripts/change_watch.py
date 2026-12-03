@@ -137,6 +137,14 @@ def rules_hash():
     raw = load_json("config/company.json")
     return h([raw.get(s) for s in RULE_SECTIONS] + [fh(ROOT / f) for f in RULE_FILES])
 
+def status_word(code):
+    """The status word a person reads (config/company.json health.labels over the defaults), never the raw code: 'Not assessed', not 'not_assessed'."""
+    try:
+        import health_status
+        from common import company
+        return health_status.labels(company()).get(code, code)
+    except Exception: return str(code).replace("_", " ")
+
 def status_at(prev):
     hs = (load_json(f"state/health/{prev}.json") or {}).get("accounts") if prev else None
     if hs: return {aid: v.get("status") for aid, v in hs.items()}
@@ -223,7 +231,7 @@ def plan(build=True, market_all=False):
             sweep = int(hashlib.sha256(aid.encode()).hexdigest(), 16) % N == now.toordinal() % N
             if last is None or (now - date.fromisoformat(last)).days >= N or sweep: reasons.append("stale"); why.append("weekly sweep day" if sweep else f"last full review {last}")
         if a["segment"] == "white_glove": why.append("white glove")
-        if prev and was.get(aid, "unknown") not in ("green", "green_expansion"): why.append(f"status at the previous run: {was.get(aid, 'not on record')}")
+        if prev and was.get(aid, "unknown") not in ("green", "green_expansion"): why.append(f"status at the previous run: {status_word(was.get(aid)) if was.get(aid) else 'not on record'}")
         if any(k.startswith("risk:") and ":X-INJECTION:" in k for k in cands.get(aid, {})): why.append("injection flag")
         if w["enabled"] and any(x in ("white glove", "injection flag") or x.startswith("status at") for x in why): reasons.append("always")
         triage = "pending" if reasons == ["record"] else None
@@ -246,7 +254,7 @@ def plan(build=True, market_all=False):
     finish(p)
     for d, obj in (("state/watch", snap), ("state/review_plan", p)):
         (ROOT / d).mkdir(parents=True, exist_ok=True); (ROOT / d / f"{day}.json").write_text(json.dumps(obj, indent=1) + "\n", encoding="utf-8")
-    print(f"watch {'on' if w['enabled'] else 'off (watch.enabled is false: every account reviewed)'}; previous run {prev or 'none'}")
+    print(f"skip unchanged accounts: {'on' if w['enabled'] else 'off (watch.enabled is false: every account reviewed)'}; previous run {prev or 'none'}")
     print(f"{p['summary']} -> state/review_plan/{day}.json")
     for agent, ids in p["analysts"].items(): print(f"{agent}: {len(ids)} account(s)")
     for aid, e in p["accounts"].items():
@@ -282,7 +290,7 @@ def mark(aid, call, why):
 def carry(kinds):
     day = today().isoformat(); p = load_json(f"state/review_plan/{day}.json") or sys.exit("STOP: no review plan for today. Run change_watch.py plan first.")
     prev = p["previous_run"]
-    if not p["enabled"] or not prev: print("carry: nothing carried (watch is off, or this is the first run)"); return
+    if not p["enabled"] or not prev: print("carry: nothing carried (skipping unchanged accounts is off, or this is the first run)"); return
     if p["rules_changed"]: print("carry: nothing carried (the rules changed: every account is reviewed)"); return
     keep = {aid for aid, e in p["accounts"].items() if not e["review"]}
     for kind in kinds:

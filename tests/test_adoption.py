@@ -23,7 +23,7 @@ import atexit; atexit.register(lambda: [f.write_bytes(b) for f, b in _kept.items
 rc, out = run("scripts/generate_dummy_data.py"); check("dummy data generates", rc == 0, out)
 rc, out = run("scripts/ingest.py"); check("ingest runs on the full export", rc == 0, out)
 rc, out = run("scripts/compute_metrics.py"); check("metrics compute", rc == 0, out)
-rc, out = run("scripts/adoption_triggers.py"); check("adoption triggers run", rc == 0, out)
+rc, out = run("scripts/adoption_triggers.py", "--force"); check("adoption triggers run", rc == 0, out)
 cand_file = sorted((ROOT / "signals/adoption").glob("*.candidates.jsonl"))[-1]
 rc, out = run("scripts/validate.py", str(cand_file)); check("every candidate passes validation", rc == 0, out)
 

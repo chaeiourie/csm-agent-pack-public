@@ -22,7 +22,7 @@ def front(t):
 
 CMD = ROOT / ".claude/commands"
 files = {p.stem: p.read_text(encoding="utf-8") for p in sorted(CMD.glob("*.md"))}
-ENTRY = {"setup", "scan", "prep", "review", "feedback", "today", "why", "start", "profile", "connect"}
+ENTRY = {"setup", "scan", "prep", "review", "feedback", "today", "why", "start", "profile", "connect", "log", "update", "pause", "resume"}
 desc = {n: front(t).get("description", "") for n, t in files.items()}
 
 check("every command description is one non-empty line", all(desc.values()))

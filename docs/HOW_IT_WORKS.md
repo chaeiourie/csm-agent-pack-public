@@ -7,12 +7,12 @@ For a CSM who wants the detail behind the README. Nothing here is needed to use 
 | When | What | Where it lands |
 |---|---|---|
 | Weekdays 05:20 | Health check by the system-maintainer (`/maintain`) | Its report |
-| Weekdays 06:40 | Daily scan (`/scan`): ingest, compute, three analysts, quiet-risk watch, rank, draft, verify, gatekeep, scribe | Digest, drafts, board, parked outbox |
+| Weekdays 06:40 | Daily scan (`/scan`): ingest, compute, three analysts, quiet-risk watch, rank, draft, verify, gatekeep, scribe. A scheduled run sets `CSM_UNATTENDED=1` and a spending cap (`/profile`), or it will not start | Digest, drafts, board, parked outbox |
 | Your brief day (the demo's is Monday), at the time you gave in set-up, then the weekly plan | The weekly brief is published; the weekly plan (`/scan weekly`) matches it to your accounts | `site/weekly.html` |
 | Fridays 16:10 | Learning review of held messages (`/review`) | Proposed lessons, for you to accept |
 | 1st of the month | Renewal review for accounts inside 180 days of renewal | Gate status and risk band per account |
 
-All times are in your time zone (`config/company.json` `csm.timezone`); the brief's day and time are your set-up answer (`config/market.json` `brief.delivery`). Nothing runs if `state/KILL_SWITCH` exists.
+All times are in your time zone (`config/company.json` `csm.timezone`); the brief's day and time are your set-up answer (`config/market.json` `brief.delivery`). Nothing runs if `state/KILL_SWITCH` exists. **Nothing runs on its own until you schedule it**: these times are the rhythm the pack is built for, and `/schedule` sets them up as Claude Code scheduled tasks or cron lines, only once you have set a dollar spending cap ([SCHEDULING.md](SCHEDULING.md)).
 
 ### What the four statuses mean, in detail
 

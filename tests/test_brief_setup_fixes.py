@@ -184,7 +184,7 @@ for qid, raw in [("customer_countries", "skip"), ("timezone", "UTC"), ("csm_name
                  ("plan_tiers", "none"), ("bundles", "none"), ("unit", "vehicle"), ("live", "active"), ("value_basis", "units"), ("telemetry_cadence", "weekly"), ("channel", "direct"), ("segment", "top 3"),
                  ("speaker_marker", "none"), ("core_features", "route planning, driver app"), ("ticket_categories", "yes"), ("quiet_periods", "none"), ("expiring", "none"), ("bundling_suites", "none"), ("thresholds", "yes"),
                  ("platforms", "none"), ("publications", "none"), ("own_site", "none"), ("feeds", "none"), ("positioning", "none"), ("brief_delivery", "friday 9am"), ("brief_spend", "2"),
-                 ("brief_regulated", "yes"), ("ai_approval", "no"), ("connect", json.dumps({"status": "later"})), ("voice", "skip"), ("edit_capture", "no"), ("brand", "default")]:
+                 ("brief_regulated", "yes"), ("ai_approval", "no"), ("connect", json.dumps({"status": "later"})), ("voice", "skip"), ("edit_capture", "no"), ("spend_cap", "none"), ("brand", "default")]:
     rc, out = run("answer", qid, raw)
     if rc: check(f"answer {qid}", False, out); break
 rc, out = run("answer", "competitors", "Vanturo (vanturo.example), Gridline Fleet (gridline.example)"); rc, out = run("answer", "competitor_details", "yes"); rc, out = run("answer", "feeds", "none")

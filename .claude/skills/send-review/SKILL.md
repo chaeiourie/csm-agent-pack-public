@@ -5,6 +5,8 @@ description: The send-gatekeeper's R, C, P, V, B and L checks, which are done by
 ---
 # Send review
 
+Naming: the ids below (R1, P1, ...) are the ids in the files. Whatever the CSM reads is written `S-P1 (recipient allowed)` (see the glossary skill; `plain.send_label()` and `plain.send_reason()`), so a send check is never mistaken for a risk trigger (R-09) or a ticket priority (P1).
+
 A scale message may go out unseen only if it is clean on every check below, its class has been graduated by the CSM, legal has signed `config/compliance.json`, and it is a service message. Everything else is held for the CSM. The bias is to hold.
 
 ## Done by `python3 scripts/send_checks.py --batch <folder>` (final; you cannot clear a flag)

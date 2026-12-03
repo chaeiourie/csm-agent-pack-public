@@ -7,7 +7,7 @@ description: The deck JSON spec, the rules the renderer enforces, and worked exa
 
 A deck is two to four slides that let the customer see, weigh or show something an email cannot carry. Decide whether one helps before reading further; most actions need none.
 
-1. Write `decks/<today>/<account_id>-<slug>.deck.json`. Example (invented customer and figures; use only the fact sheet's):
+1. Write `decks/<today>/<account_id>-<slug>.deck.json`, the path `python3 scripts/draft_name.py <action_id> --deck` prints (never a name of your own; WI-14). Example (invented customer and figures; use only the fact sheet's):
 ```json
 {
   "account_id": "ACC-0003",
@@ -47,10 +47,11 @@ A deck is two to four slides that let the customer see, weigh or show something 
 4. Lead with their situation, not our product. One idea per slide.
 5. Put the deck path in the draft header (`"deck": "decks/<today>/<file>.deck.json"`). In the plan, state the intent, why this shape, what you left out, and the exact number of slides. If you say "three slides" anywhere, the deck must have three.
 6. Brand: run `python3 scripts/brand_setup.py --choose` and put its answer in the deck JSON as `"brand": {"source": "user_guide | canva_brand_template | default", "why": "..."}` (the checklist is in the drafter's file). The look comes from config/deck_theme.json; the rules above never change with it. A missing Canva or Figma connector never blocks the deck: the local .pptx is always built, and Canva is only for the CSM at the screen (/prep <account> deck); neither you nor the scribe touches it.
-7. `render_deck.py` writes two files: `<name>.pptx` is the customer copy (empty notes pane, no evidence ids) and `<name>.csm.pptx` is the CSM's copy with your speaker notes and evidence. Only `<name>.pptx` may ever go to the customer; `.csm.pptx` is for the CSM only and is never attached. Put nothing in `notes` you would not show the CSM, and nothing the customer must see only in `notes`.
+7. `render_deck.py` writes two files: `<name>.pptx` is the customer copy (empty notes pane, no evidence ids) and `<name>-INTERNAL.csm.pptx` is the CSM's copy (a red INTERNAL banner on every slide) with your speaker notes and evidence. Only `<name>.pptx` may ever go to the customer; `.csm.pptx` is for the CSM only and is never attached. Put nothing in `notes` you would not show the CSM, and nothing the customer must see only in `notes`.
 8. A deck is never sent automatically. Any message carrying one is held for the CSM.
 
 The three most likely mistakes:
+0. Putting "not available" or a bare plan status ("On track") on a customer slide. A gap goes in an appendix slide or the notes, or becomes a question on the slide; a status carries its dated reading (check K13). Percentage charts use a unit of "%" and the renderer caps the axis at 100. The rule is conservative and unsure cases are refused: "unavailable", "not yet available", "TBD" and "n/a" count as not available; a status line (on track, at risk, complete) passes when it holds a figure of its own ("complete across all 12 sites", "4 points ahead of the 2026 target") or the word "reading" or "measured"; a bare year, quarter or date ("as of Q3") is not a reading; a line that ends in a question is not a status; a KPI tile with a due date must say "target" (or give the measured reading) so a goal never reads as a result.
 1. Building a deck because one was possible. If an email carries it, no deck.
 2. A slide count in the plan or email that differs from the deck.
 3. A number on a slide with no fact id behind it.
@@ -100,7 +101,7 @@ no model). Add to the deck JSON: "brand": {"source": "<user_guide | canva_brand_
    show up in a later heading (K2); every number from a customer-safe fact the slide cites (K3); nothing in the customer copy but what a customer
    reads, no notes, no fact ids, no appendix (K4); no price, discount, contract term, roadmap date or legal wording (K5); no other customer's
    name anywhere, notes included (K6); a trend slide that cites a series fact or says "not assessed: <n> snapshots", with the same dates in the
-   heading and the bars (K7); a PDF as long as the customer deck (K8); a footer you wrote with both names exactly as the fact sheet gives them, no internal wording and no uncited figure (K10); no product the customer does not own on a slide, except a Grow deck while the growth conversation is open (K11); and, for a leave-behind, no placeholder wording and a closing slide that says what happens next (K12). A script writes none of your words.
+   heading and the bars (K7); a PDF as long as the customer deck (K8); a footer you wrote with both names exactly as the fact sheet gives them, no internal wording and no uncited figure (K10); no product the customer does not own on a slide, except a Grow deck while the growth conversation is open (K11); and, for a leave-behind, no placeholder wording and a closing slide that says what happens next (K12); and no "not available" or bare plan status on a customer slide (K13). A script writes none of your words.
 Then python3 scripts/render_deck.py as before. If python3 scripts/brand_setup.py --ask-line
 prints a line (the look is still the default and nobody has been asked), put that line
 at the end of the plan, once. Do not ask anything else about brand; you cannot ask

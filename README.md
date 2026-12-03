@@ -1,6 +1,6 @@
 # Stuey
 
-Stuey is a CSM agent pack: a team of Claude agents for one Customer Success Manager at a B2B technology company. You give it your customers' records (a spreadsheet export is enough to start). It tells you which accounts need you today and why, drafts the messages for you to send yourself, and prepares your calls.
+Stuey is a CSM agent pack: a team of Claude agents for one Customer Success Manager at a B2B technology company. You give it your customers' records (one spreadsheet saved as CSV is enough to start). It tells you which accounts need you today and why, drafts the messages for you to send yourself, and prepares your calls.
 
 **New here?** Go straight to [Start here](#start-here): install, then type `/setup`. The background comes after.
 
@@ -38,7 +38,7 @@ Dates, names and currencies from any country are handled: `03/04/2026` is settle
 ## Before you start
 
 - Your company must have approved processing customer data with an AI model before any real customer record is read. Set-up asks before any real data is read; if the answer is no or you do not know, you can still finish the questions and look at the fictional sample data.
-- Have one customer list ready if you can: a CSV or spreadsheet export with one row per customer (an account name is the only required column; a renewal date and annual revenue help a lot). Usage, tickets and contacts are optional and come later, one at a time.
+- Have one customer list ready if you can: a CSV file with one row per customer (from Excel, Google Sheets or Numbers, save or download it as CSV: .xlsx is not read) (an account name is the only required column; a renewal date and annual revenue help a lot). Usage, tickets and contacts are optional and come later, one at a time.
 
 ## Set it up for your company (about 30 minutes)
 
@@ -101,6 +101,13 @@ Your accounts fall into two kinds. **White-glove** accounts are the ones you han
 ## How deep, and what it costs
 
 Three run profiles set the cost-driving switches together: **lite** (no extra reading of calls and tickets, no whole-account review, drafts for the top 5 actions), **standard** (both on, smaller caps) and **full** (the shipped defaults). `/scan plan` counts the agent calls each would make on your own accounts before you run anything, with token figures marked as estimates until a run is recorded; `/profile` chooses one and sets a spending cap for unattended runs. Your choice is saved in `config/run_profile.local.json`, which git ignores. One measured full scan on the 36-account demo used about 1.15 million new tokens over 40 agent calls (invented data, one model release); lite came out about 45% below that and standard about 13%, derived from those calls. The change-watcher skips unchanged green accounts so you are asked about fewer, but in a 10-run test it did not reduce token use on that book, so no cost saving is claimed for it. The model cost always falls on your own Claude account.
+
+**What a scan costs.** A scan starts agents on your own Claude account, so it asks first: it shows the estimate ("Run it? about N agent calls, about $X estimated, about M minutes") and waits for your yes. Numbers measured in testing on the 36-account demo (your book will differ):
+- One full daily scan took about 23 minutes. Across runs a daily scan used about 260 thousand to 4.1 million tokens (a wide range: it depends on how much is new that day). A weekly run measured 418 thousand tokens.
+- A realistic week (daily scans, the Monday plan, a few renewals and decks) came to about 307 agent calls, about 9.85 million tokens and 108 to 133 minutes of waiting.
+- The change-watcher does not cut tokens much: about 130 thousand new tokens a run either way (docs/WATCH.md).
+- Set-up with `/setup` cost about $1.50 to $2.20 (estimated from the tested run) on a pay-as-you-go account; a first board on 15 accounts about $1.40 (estimated).
+Dollar figures for a scan come from a small price table (config/run_prices.json). Those prices are assumed, dated, and your plan may differ, so rely on calls and minutes first. Until you choose a depth the standard profile applies (lite above 100 accounts). Exploring the demo is free with `/today` and `/why`. `/pause` stops all scans (leave, holiday); `/resume` starts them again.
 
 ## What it never does on its own
 

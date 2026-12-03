@@ -16,6 +16,12 @@ def stable(f):  # parts() without the chart workbooks' bytes: each embedded .xls
     return {k: (None if "embeddings" in k else v) for k, v in parts(f).items()}
 def slides_xml(f): return b"".join(v for k, v in sorted(parts(f).items()) if k.startswith("ppt/slides/slide"))
 
+def slide_words(f):      # the words on each slide: the layout changed on purpose in WI-34 (larger text, run-level formatting), the words must not
+    from pptx import Presentation
+    return [[sh.text_frame.text.removeprefix("• ") for sh in sl.shapes if sh.has_text_frame and sh.text_frame.text.strip() and sh.text_frame.text != R.INTERNAL_BANNER]
+             + [(sh.chart.chart_title.text_frame.text, list(sh.chart.plots[0].categories), [list(se.values) for se in sh.chart.plots[0].series]) for sh in sl.shapes if getattr(sh, "has_chart", False) and sh.has_chart]      # chart titles and data must not change either
+             + [[c.text for row in sh.table.rows for c in row.cells] for sh in sl.shapes if getattr(sh, "has_table", False) and sh.has_table] for sl in Presentation(f).slides]
+
 AID, DAY = "001TR00320000DUMMY", "2026-11-14"
 SPEC = {"account_id": AID, "intent": "Show the ticket pattern and the fix", "shape": "Fix", "why_this_shape": "help", "left_out": "pricing", "footer": "Acme Test  |  Draft for the CSM to review. Not sent automatically.",
         "slides": [{"heading": "Five tickets asked the same question", "bullets": ["The same crew group question came up 5 times"], "evidence": ["F1"], "notes": "n",
@@ -37,8 +43,7 @@ old = ROOT / "tests/fixtures/legacy_render_deck.py"      # the renderer as it wa
 if old.is_file():
     (tmp / "old").mkdir(); (tmp / "old/render_deck.py").write_text(old.read_text(encoding="utf-8"), encoding="utf-8"); shutil.copy(ROOT / "scripts/common.py", tmp / "old/common.py")
     r = subprocess.run([sys.executable, "-c", f"import json,render_deck as R; R.render(json.loads({json.dumps(json.dumps(LEGACY))}), {str(tmp / 'c.pptx')!r}, 'Acme Test')"], cwd=tmp / "old", capture_output=True, text=True)
-    check("the default look is byte for byte the renderer before kinds (slides and charts), when the deck carries the old footer text itself", r.returncode == 0 and slides_xml(tmp / "a.pptx") == slides_xml(tmp / "c.pptx")
-          and {k: v for k, v in parts(tmp / "a.pptx").items() if "embeddings" not in k} == {k: v for k, v in parts(tmp / "c.pptx").items() if "embeddings" not in k}, r.stderr[-300:])
+    check("the default look says the same words as the renderer before kinds (slides and charts), when the deck carries the old footer text itself", r.returncode == 0 and slide_words(tmp / "a.pptx") == slide_words(tmp / "c.pptx"), r.stderr[-300:])
 else: print("FAIL  the frozen legacy renderer is missing"); fails += 1
 x = slides_xml(tmp / "a.pptx")
 check("default: Fix accent and the footer handed to the renderer", b"B45309" in x and OLDFOOT.encode() in x)

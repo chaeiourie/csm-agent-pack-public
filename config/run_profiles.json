@@ -1,6 +1,7 @@
 {
- "_about": "Run profiles: lite, standard, full. Each profile is a set of config values that drive how many agent calls a scan makes. The CSM's choice is kept in config/run_profile.local.json (git ignores it) and is applied over config/company.json by scripts/common.py company(), so every script reads the profile's values. Unset, nothing is changed: the shipped defaults are the 'full' profile. Only the keys named below can be set by a profile. Every profile keeps the change-watcher on (watch.enabled): unchanged accounts are carried forward but tracked, and silence counts as a signal, so no profile skips an account untracked. Costs are shown as calls, from scripts/scan_plan.py; tokens are an estimate until a real run has been recorded (scripts/run_cost.py).",
- "default_when_unset": "full",
+ "_about": "Run profiles: lite, standard, full. Each profile is a set of config values that drive how many agent calls a scan makes. The CSM's choice is kept in config/run_profile.local.json (git ignores it) and is applied over config/company.json by scripts/common.py company(), so every script reads the profile's values. Until the CSM chooses, the 'standard' profile applies, and 'lite' for a book of more than 100 accounts (lite_above_accounts); the shipped config values are the 'full' profile, chosen on purpose. Only the keys named below can be set by a profile. Every profile keeps the change-watcher on (watch.enabled): unchanged accounts are carried forward but tracked, and silence counts as a signal, so no profile skips an account untracked. Costs are shown as calls, from scripts/scan_plan.py; tokens are an estimate until a real run has been recorded (scripts/run_cost.py).",
+ "default_when_unset": "standard",
+ "lite_above_accounts": 100,
  "order": [
   "lite",
   "standard",

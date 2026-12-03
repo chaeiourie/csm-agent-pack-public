@@ -24,7 +24,7 @@ Discovery question: "Which field workflows would your team need on day one if yo
 
 The ask: please agree with me who speaks to the director, and when, once the P1 has an owner.
 
-Also: this week's brief card on Wrenchly (R-12) matches; preparation only.
+Also: this week's brief card on Wrenchly matches; preparation only.
 
 ## Your next steps
 - Send this note to Dana today (the same day).

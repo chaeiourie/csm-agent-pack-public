@@ -7,6 +7,8 @@ Writes state/weekly/<today>.page.json (everything the page shows, for a front en
 Reads actions/queue.json (the order), state/health/<today>.json (status), state/risk/<today>.json, the signals files (through the
 board's reader), state/brief/<today>.match.json (the market brief joined to the portfolio), drafts/<today>/ (the notes, prep sheets
 and plans, each with its check result) and state/capabilities.json (what could not be checked). Sections, in order:
+  (0) Only in this week's plan (WI-57): what the daily digest does not have: how many brief cards touch which accounts, the accounts at each
+      renewal gate (state/risk/<today>.json) with their open action or "no action", and the scale work queued behind the weekly budget.
   (a) This week, in order: accounts (not actions) by their top action, at most 7, each with status, reasons and where each came from,
       renewal, and links to its files.
   (b) This week's market brief and your customers: cards that touch an account, then one line of the cards that do not.
@@ -18,7 +20,7 @@ Every value is read from those files; a value that is not there is "not availabl
 import html, json, sys
 from common import ROOT, company, today, load_json, flag, final_signals, accounts, vocab
 import health_status as H
-import plain, build_board, brief_match, weekly, battlecard, deliver
+import plain, build_board, brief_match, weekly, battlecard, deliver, brief_age
 import renewals_ahead
 
 MAX_ACCOUNTS = 7
@@ -108,8 +110,8 @@ def brief_section(day):
     try: left = [{"vendor": i.get("vendor"), "title": i.get("title")} for i in brief_match.excluded_items(brief_match_week())]
     except Exception: pass
     line = brief_match.excluded_line([{"vendor": x["vendor"]} for x in left]) if left else None
-    return {"available": True, "label": rep.get("label"), "week": rep.get("week"), "market_context_note": "Market context from this week's external brief. It says what is happening in the market, not what is true of any customer.",
-            "relevant": rel, "not_relevant_titles": none, "fyi_title": battlecard.FYI_TITLE, "fyi": battlecard.fyi(rep), "excluded_line": line, "excluded": left}
+    return {"available": True, "label": rep.get("label") or brief_age.label(rep.get("week")), "week": rep.get("week"), "age": brief_age.age(rep.get("week")), "heading": brief_age.heading(rep.get("week")), "phrase": brief_age.phrase(rep.get("week")), "market_context_note": f"Market context from {brief_age.phrase(rep.get('week'))}, an external brief. It says what is happening in the market, not what is true of any customer.",
+            "relevant": rel, "not_relevant_titles": none, "fyi_title": brief_age.fyi_title(rep.get("week"), battlecard.FYI_TITLE), "fyi": battlecard.fyi(rep), "excluded_line": line, "excluded": left}
 
 def competes_with(vendor):
     """Your products a vendor competes with, from the competitor registry; empty when the vendor is not in it."""
@@ -130,6 +132,42 @@ def top_signal_text(sigs):
     live = [x for x in sigs or [] if x.get("trigger_id") != "R-BAND" and x.get("plain")]
     live.sort(key=lambda x: (SIGN.get(x.get("severity"), 9), x.get("kind") != "risk"))
     return live[0]["plain"] if live else None
+
+def renewal_gates(day, queue):
+    """Accounts that have passed a renewal gate, grouped by the nearest gate passed (T-30 before T-60 ...), each with its days to renewal as the
+    risk step wrote it and its open action, else its queued or held one, else "no action". Copied, never computed."""
+    r = load_json(f"state/risk/{day}.json") or {}
+    if r.get("date") != day: return None
+    acts = queue.get("actions", []) if queue.get("date") == day else []
+    groups = {}
+    for aid, v in (r.get("accounts") or {}).items():
+        gates = v.get("renewal_gates_passed") or []
+        if not gates: continue
+        mine = sorted((a for a in acts if a["account_id"] == aid and a.get("state") in ("open", "queued", "held", "folded")), key=lambda a: (a.get("state") != "open", a.get("rank") or 10**6))
+        act = (("open: " if mine[0]["state"] == "open" else f"{mine[0]['state']}: ") + plain.verb(mine[0].get("play"), mine[0])) if mine else "no action"
+        ren = plain.renewal(aid)      # the one renewal sentence every surface uses (WI-04): renewal, anniversary or unsure, with its date
+        groups.setdefault(min(gates), []).append({"account_id": aid, "account_name": v.get("account_name", aid), "segment": v.get("segment"), "days": v.get("days_to_renewal"),
+                                                  "renewal_text": plain.renewal_text(ren), "renewal_kind": ren.get("kind"), "action": act})
+    return [{"gate": f"T-{g}", "accounts": sorted(groups[g], key=lambda x: (x["days"] if isinstance(x["days"], (int, float)) else 10**6, x["account_name"]))} for g in sorted(groups)]
+
+def queued_work(queue, day):
+    """The scale work waiting behind the budget, counted from the ranked list (a script count, not the model's)."""
+    if queue.get("date") != day: return None
+    acts = queue.get("actions", []); budget = (queue.get("budget") or {}).get("scale_actions_per_week")
+    sc = [a for a in acts if a.get("segment") == "scale"]
+    behind = [a for a in sc if a.get("state") == "queued" and "weekly budget" in str(a.get("state_reason") or "")]
+    return {"scale_open": sum(a.get("state") == "open" for a in sc), "scale_queued": sum(a.get("state") == "queued" for a in sc), "behind_budget": len(behind),
+            "white_glove_queued": sum(a.get("state") == "queued" and a.get("segment") == "white_glove" for a in acts), "budget": budget,
+            "accounts_behind_budget": sorted({a.get("account_name") or a["account_id"] for a in behind})}
+
+def only_weekly(day, brief, queue):
+    rel = brief.get("relevant") or []
+    names = sorted({a["name"] for c in rel for a in c["accounts"]})
+    digest = f"outbox/slack/{day}/digest.md"
+    return {"brief": {"available": brief.get("available"), "cards": len(rel), "accounts": names, "note": None if brief.get("available") else brief.get("note")},
+            "renewal_gates": renewal_gates(day, queue), "queued": queued_work(queue, day),
+            "daily_digest": digest if (ROOT / digest).is_file() else None,
+            "plan_file": f"state/weekly_plan/{day}.md" if (ROOT / f"state/weekly_plan/{day}.md").is_file() else None}
 
 def brief_match_week():
     from common import brief
@@ -175,7 +213,7 @@ def build(out=None):
     full = [l for l in gap if l.startswith("full list:")]; gap = [l for l in gap if not l.startswith("full list:")]
     data = {"schema": "csm.weekly_page/1", "date": day, "fictional": (company() or {}).get("profile") == "dummy", "status_labels": labels, "counts": {st: sum(v["status"] == st for v in accs.values()) for st in H.ORDER},
             "order_note": queue.get("order_note") or "", "in_order_note": "" if queue_ok else "not available: no ranked action list for today (ask me to rank the actions)",
-            "in_order": in_order, "brief": brief, "everyone_else": rest,
+            "only_weekly": only_weekly(day, brief, queue), "in_order": in_order, "brief": brief, "everyone_else": rest,
             "renewals": [{"title": t, "lines": ls} for t, ls in renewals_ahead.groups(queue if queue_ok else None, h)],      # WI-06: whatever the status
             "could_not_check": {"lines": gap, "full_list": full[0].split(": ", 1)[1] if full else "state/capabilities.md", "not_assessed": queue.get("not_assessed") or []}}
     jp = ROOT / f"state/weekly/{day}.page.json"; jp.parent.mkdir(parents=True, exist_ok=True); jp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -190,7 +228,9 @@ def bc_html(b):
     ca = "".join(f"<li>{battlecard.cite_html(x, b.get('source_map'))}</li>" for x in b.get("counter_arguments") or []) or "<li>not available</li>"
     mirror = f' &middot; <a href="{e(b["mirror_page"])}">Mirrored brief page</a>' if b.get("mirror_page") else ""
     link = f'<a href="{e(b["link"])}" rel="noopener">Full card</a>' if b.get("link") else "Full card: not available"
-    return (f'<div class="bcard" data-battlecard="{e(b["id"])}"><p class="bc-head"><span class="ctx">Battle card</span> <b>{e(b["vendor"])}</b>: {e(b["title"])}</p>'
+    stale = f'<p class="stale" role="note">{e(b["stale_banner"])}</p>' if b.get("stale_banner") else ""
+    wk = f' <span class="muted">{e(b["week_label"])}</span>' if b.get("week_label") else ""
+    return (f'<div class="bcard" data-battlecard="{e(b["id"])}"><p class="bc-head"><span class="ctx">Battle card</span> <b>{e(b["vendor"])}</b>: {e(b["title"])}{wk}</p>{stale}'
             f'<p class="bc-label">{e(b["label"])}</p><p class="bc-q"><b>Customer question:</b> {na(b.get("customer_question"))}</p>'
             f'<details><summary>Talk track, counter-arguments and next step</summary><p><b>Talk track:</b> {na(b.get("talk_track"))}</p>'
             f'<p><b>Counter-arguments:</b></p><ul>{ca}</ul><p><b>Why it matters:</b> {na(b.get("why_it_matters"))}</p>'
@@ -212,15 +252,32 @@ def fyi_html(items, title=None):
                    f'<p><b>Counter-arguments:</b>{gen(b, "counter_arguments")}</p><ul>{ca}</ul><p><b>Next step:</b> {na(b.get("next_step"), b)}{gen(b, "next_step")}</p><p>{link}</p></details></li>')
     return f'<ul class="cards fyis">{"".join(out)}</ul>' if out else '<p class="empty">Nothing in this week\'s brief falls outside your customers.</p>'
 
+def only_html(o):
+    b = o["brief"]
+    if b["available"]: bl = (f'{b["cards"]} card(s) in {e(b.get("phrase") or "the brief")} touch {len(b["accounts"])} of your accounts: {e(", ".join(b["accounts"]))}. Read them under &ldquo;{e(b.get("heading") or "Market brief")} and your customers&rdquo; below.'
+                             if b["cards"] else f"No card in {e(b.get('phrase') or 'the brief')} touches your accounts.")
+    else: bl = e(b["note"] or "not available")
+    g = o["renewal_gates"]
+    if g is None: gl = '<p class="empty">not available: no renewal gates for today (the risk step has not run for this date)</p>'
+    elif not g: gl = '<p class="empty">No account has passed a renewal gate.</p>'
+    else: gl = "".join(f'<p><b>{e(x["gate"])}</b> ({len(x["accounts"])})</p><ul>' + "".join(f'<li data-gate-account="{e(a["account_id"])}"><b>{e(a["account_name"])}</b>: {e(a["renewal_text"])}; {e(a["action"])}</li>' for a in x["accounts"]) + "</ul>" for x in g)
+    q = o["queued"]
+    if q is None: ql = "not available: no ranked action list for today"
+    else: ql = (f'{q["scale_open"]} scale action(s) open and {q["scale_queued"]} queued' + (f', {q["behind_budget"]} of them waiting only for the weekly budget of {q["budget"]} scale actions (a rolling 7 days, not a Monday reset; a slot frees when you mark an open scale action done with /feedback)' if q["behind_budget"] else "")
+                + f'. White-glove actions queued: {q["white_glove_queued"]}.')
+    same = (f'<p class="muted">The order further down is the same ranked list as today\'s daily digest ({e(o["daily_digest"])}); this section is what the weekly adds.</p>' if o.get("daily_digest") else "")
+    plan = f'<p class="muted">Every open action by play: {e(o["plan_file"])}.</p>' if o.get("plan_file") else ""
+    return (f'{same}<h3>Brief matches</h3><p>{bl}</p><h3>Renewals at each gate</h3>{gl}<h3>Queued work</h3><p data-queued>{e(ql)}</p>{plan}')
+
 def render(d):
     def art(x): return f'<a href="../{e(x["path"])}">{e(x["label"])}</a> <span class="chk" data-check="{e(x["check"])}">({e(x["check"])})</span>'
     cards = []
     for a in d["in_order"]:
-        rs = "".join(f'<li>{e(r["text"])} <span class="src">{e(" and ".join(r["from"]))}</span> <span class="tag" title="trigger code">{e(r["tag"])}</span></li>' for r in a["reasons"])
+        rs = "".join(f'<li>{e(r["text"])} <span class="src">{e(" and ".join(r["from"]))}</span> {plain.chip(r["tag"])}</li>' for r in a["reasons"])
         more = f'<p class="muted">Also open: {e("; ".join(o["step"] for o in a["other_actions"]))}.</p>' if a["other_actions"] else ""
         files = " &middot; ".join([art(x) for x in a["artefacts"]] + ([f'<a href="../{e(k["pptx"])}" data-deck="1">{e(k["label"])}</a>' for k in a["decks"]] if a.get("decks") else ([f'<a href="../{e(a["deck"])}" data-deck="1">Deck</a>'] if a.get("deck") else []))) or "no note or sheet filed yet"
         nl = f'<p class="note">{e(note_line(a["note"]))}</p>' if a.get("note") else ""
-        bc = f'<p class="muted">Touched by {len(a["brief_cards"])} item(s) in this week\'s market brief (market context, below).</p>' if a["brief_cards"] else ""
+        bc = f'<p class="muted">Touched by {len(a["brief_cards"])} item(s) in the market brief (market context, below).</p>' if a["brief_cards"] else ""
         bc += "".join(bc_html(x) for x in a.get("battle_cards") or [])
         quiet_html = "".join(f'<p class="note">{e(q)}</p>' for q in a.get("quiet") or [])
         cards.append(f'<li class="acct" data-account="{e(a["account_id"])}"><div class="head"><h3>{e(a["account_name"])}</h3>{badge(a)}<span class="muted">{e(a["segment"].replace("_", " "))}</span></div>'
@@ -232,9 +289,11 @@ def render(d):
     else:
         items = "".join(f'<li data-card="{e(c["id"])}"><div><span class="ctx">Market context</span> <b>{e(c["vendor"])}</b>: {e(c["title"])} <span class="muted">({e(c["kind"])})</span></div>'
                         + "<ul>" + "".join(f'<li><b>{e(a["name"])}</b>: {e(a["why"])}.' + (f' It {e(exposure_text(a))}.' if exposure_text(a) else "") + (bc_html(c["battle_card"]) if c.get("battle_card") else "") + "</li>" for a in c["accounts"]) + "</ul></li>" for c in b["relevant"])
-        none = f'<p class="muted"><b>Not relevant to your customers this week:</b> {e("; ".join(b["not_relevant_titles"]))}. They are listed in full under &ldquo;{e(b.get("fyi_title") or "")}&rdquo; below.</p>' if b["not_relevant_titles"] else '<p class="muted">Every item in this week\'s brief touches at least one customer.</p>'
+        none = f'<p class="muted"><b>Not relevant to your customers this week:</b> {e("; ".join(b["not_relevant_titles"]))}. They are listed in full under &ldquo;{e(b.get("fyi_title") or "")}&rdquo; below.</p>' if b["not_relevant_titles"] else '<p class="muted">Every item in {e(b.get("phrase") or "the brief")} touches at least one customer.</p>'
         left = f'<p class="muted">{e(b["excluded_line"])}.</p>' if b["excluded_line"] else ""
-        brief_html = f'<p class="muted">{e(b["market_context_note"])}</p>' + (f'<ul class="cards">{items}</ul>' if items else '<p class="empty">No item in this week\'s brief touches your customers.</p>') + none + left
+        ag = b.get("age") or {}
+        banner = f'<p class="stale" role="note"><b>{e(ag["banner"])}</b></p>' if ag.get("banner") else ""
+        brief_html = f'<p class="muted"><b>{e(b.get("label") or "")}</b>. {e(b["market_context_note"])}</p>' + banner + (f'<ul class="cards">{items}</ul>' if items else '<p class="empty">No item in {e(b.get("phrase") or "the brief")} touches your customers.</p>') + none + left
     fyi_section = fyi_html(b.get("fyi") or []) if b["available"] else f'<p class="empty">{e(b["note"])}</p>'
     rows = "".join(f'<tr data-account="{e(a["account_id"])}"><td data-l="Customer"><b>{e(a["account_name"])}</b></td><td data-l="Status">{badge(a)}</td><td data-l="Renewal">{e(a["renewal"]["text"])}</td><td data-l="Reason">{e(a["reason"])}' + (f'<br><span class="note">{e(note_line(a["note"]))}</span>' if a.get("note") else "") + "".join(f'<br><span class="note">{e(q)}</span>' for q in a.get("quiet") or []) + '</td></tr>' for a in d["everyone_else"])
     rest = f'<table class="rest"><thead><tr><th>Customer</th><th>Status</th><th>Renewal</th><th>Reason</th></tr></thead><tbody>{rows}</tbody></table>' if rows else '<p class="empty">Nobody else: every account is above.</p>'
@@ -242,8 +301,9 @@ def render(d):
         or '<p class="empty">No renewal date on record falls in the next 90 days.</p>'
     ck = d["could_not_check"]
     gap = "<ul>" + "".join(f"<li>{e(l)}</li>" for l in ck["lines"] + [f"Not run: {x}" for x in ck["not_assessed"]]) + f'</ul><p class="muted">Full list: {e(ck["full_list"])}</p>'
-    return (PAGE.replace("__DAY__", e(d["date"])).replace("__ORDER__", order_html).replace("__RENEWALS__", ren_html).replace("__BRIEF__", brief_html).replace("__FYI__", fyi_section).replace("__FYITITLE__", e(b.get("fyi_title") or battlecard.FYI_TITLE)).replace("__REST__", rest).replace("__GAP__", gap).replace("__DELIVERY__", deliver.strip_html(d["date"]))
-            .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if d["fictional"] else ""))
+    return (PAGE.replace("__DAY__", e(d["date"])).replace("__ONLY__", only_html(d["only_weekly"])).replace("__ORDER__", order_html).replace("__RENEWALS__", ren_html).replace("__PHRASE__", e(b.get("phrase") or "this week's brief")).replace("__BRIEFTITLE__", e(b.get("heading") or "Market brief")).replace("__BRIEF__", brief_html).replace("__FYI__", fyi_section).replace("__FYITITLE__", e(b.get("fyi_title") or battlecard.FYI_TITLE)).replace("__REST__", rest).replace("__GAP__", gap).replace("__DELIVERY__", deliver.strip_html(d["date"]))
+            .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if d["fictional"] else "")
+            .replace("<body><main>", "<body><main>" + __import__("run_status").banner_html(d["date"]), 1))      # WI-03: a failure, staleness or stop leads the page
 
 PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -261,7 +321,7 @@ a{color:var(--accent)}
 .chip,.tag,.ctx{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);white-space:nowrap}
 .ctx{background:var(--exp-soft);color:var(--exp);border-color:transparent}
 .badge{font-size:13px;font-weight:600;border-radius:999px;padding:1px 10px}
-.badge.red{background:var(--bad-soft);color:var(--bad)}.badge.yellow{background:var(--warn-soft);color:var(--warn)}.badge.green{background:var(--ok-soft);color:var(--ok)}.badge.green_expansion{background:var(--exp-soft);color:var(--exp)}
+.badge.red{background:var(--bad-soft);color:var(--bad)}.badge.yellow{background:var(--warn-soft);color:var(--warn)}.badge.green{background:var(--ok-soft);color:var(--ok)}.badge.green_expansion{background:var(--exp-soft);color:var(--exp)}.badge.not_assessed{border:1px dashed var(--muted);color:var(--muted)}
 .order{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:n}
 .acct{counter-increment:n;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px 12px 52px;position:relative;min-width:0;overflow-wrap:anywhere}
 .acct::before{content:counter(n);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--bg);font-weight:600;display:flex;align-items:center;justify-content:center}
@@ -286,14 +346,16 @@ section>h2{padding-left:12px;border-left:4px solid #06acd3}
 .acct,.cards>li,.rest{box-shadow:0 8px 28px rgba(31,33,48,.07)}.acct,.cards>li{border-radius:16px}.rest{border-radius:14px;border-collapse:separate;border-spacing:0;overflow:hidden}
 .rest th{background:#f5eee2;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .bcard{border-left-color:#06acd3;border-radius:12px}
+.stale{border-left:4px solid var(--bad);background:var(--bad-soft);color:var(--ink);padding:6px 10px;border-radius:8px}
 .badge.red::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;background:#dc5318;transform:rotate(45deg)}
 @media (prefers-color-scheme:dark){header{background:#171925;border:1px solid #3d4158}.acct,.cards>li,.rest{box-shadow:none}.rest th{background:#30344a}}
 </style></head><body><main>
 <header><h1>This week <span class="muted">as of __DAY__</span> __FICTIONAL__</h1><p class="muted">One page: who to look at first and why. Nothing here is sent to anyone.</p></header>
+<section aria-labelledby="h-w" data-only-weekly><h2 id="h-w">Only in this week's plan</h2><p class="muted">Start here: what the daily digest does not have.</p>__ONLY__</section>
 <section aria-labelledby="h-a"><h2 id="h-a">This week, in order</h2><p class="muted">Ordered by what needs doing first, not by status: a green account can rank high because its renewal is near.</p>__ORDER__</section>
 <section aria-labelledby="h-r"><h2 id="h-r">Renewals in the next 30, 60 and 90 days</h2><p class="muted">Every renewal date on record in the next 90 days, whatever the status, with its open action or "no action".</p>__RENEWALS__</section>
-<section aria-labelledby="h-b"><h2 id="h-b">This week's market brief and your customers</h2>__BRIEF__</section>
-<section aria-labelledby="h-fyi"><h2 id="h-fyi">__FYITITLE__</h2><p class="muted">Items from this week's brief that touch none of your customers. Read them for awareness; nothing here is about, or for, any customer.</p>__FYI__</section>
+<section aria-labelledby="h-b"><h2 id="h-b">__BRIEFTITLE__ and your customers</h2>__BRIEF__</section>
+<section aria-labelledby="h-fyi"><h2 id="h-fyi">__FYITITLE__</h2><p class="muted">Items from __PHRASE__ that touch none of your customers. Read them for awareness; nothing here is about, or for, any customer.</p>__FYI__</section>
 <section aria-labelledby="h-c"><h2 id="h-c">Everyone else</h2>__REST__</section>
 <section aria-labelledby="h-d"><h2 id="h-d">What I could not check</h2>__GAP__</section>
 __DELIVERY__

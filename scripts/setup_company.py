@@ -109,7 +109,7 @@ def validate(ans, old):
             if v is not None and (isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= top): errs.append(f"answers: usage.{k} must be a whole number from 1 to {top}")
     if ans.get("telemetry_cadence") not in (None, "", "daily", "weekly", "monthly"): errs.append("answers: telemetry_cadence must be daily, weekly or monthly")
     seg = ans.get("segment")
-    if seg is not None and seg.get("rule") not in ("top_n", "column", "list"): errs.append("answers: segment.rule must be top_n, column or list")
+    if seg is not None and seg.get("rule") not in ("top_n", "column", "list", "arr_min"): errs.append("answers: segment.rule must be top_n, arr_min, column or list")
     qp = ans.get("quiet_periods")
     if qp is not None:
         for x in qp:
@@ -213,10 +213,11 @@ def build(ans, old):
     if "expiring_dependencies" in ans: new["adoption"]["expiring_dependencies"] = [dict(d) for d in ans["expiring_dependencies"]]
     if "speaker_marker" in ans: new["risk"]["employee_speaker_markers"] = [ans["speaker_marker"]] if ans["speaker_marker"] else []      # "none" stays none: no tag is invented
     if ans.get("segment"):
-        seg = ans["segment"]; s2 = {k: v for k, v in new["segment"].items() if k not in ("rule", "column", "white_glove_values", "white_glove_accounts")}
+        seg = ans["segment"]; s2 = {k: v for k, v in new["segment"].items() if k not in ("rule", "column", "white_glove_values", "white_glove_accounts", "white_glove_min_arr")}
         s2["rule"] = seg["rule"]
         if seg["rule"] == "column": s2.update({"column": seg["column"], "white_glove_values": list(seg["white_glove_values"])})
         if seg["rule"] == "list": s2["white_glove_accounts"] = list(seg["accounts"])
+        if seg["rule"] == "arr_min": s2["white_glove_min_arr"] = seg["min"]
         new["segment"] = s2
     if "bundling_suites" in ans:   # the demo's suite names go; the generic phrases stay
         demo_words = {c["name"].split()[0].lower() for c in old.get("competitors") or []}

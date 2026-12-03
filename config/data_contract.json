@@ -45,7 +45,9 @@
       "ARR (USD)",
       "ARR (GBP)",
       "Annual Recurring Revenue (EUR)",
-      "Contract Value"
+      "Contract Value",
+      "Annual Contract Value",
+      "Annual Contract Value (USD)"
      ]
     },
     "renewal_date": {
@@ -528,6 +530,16 @@
       "Health",
       "Customer Health",
       "Health Score (0-100)"
+     ]
+    },
+    "health_label": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Health_Label",
+      "Health Label",
+      "Health Color",
+      "Health Colour"
      ]
     },
     "lifecycle_stage": {
@@ -1025,7 +1037,11 @@
       "customer_id",
       "company_id",
       "Customer ID",
-      "Company ID"
+      "Company ID",
+      "org_name",
+      "Org Name",
+      "Organization Name",
+      "Organisation Name"
      ]
     },
     "snapshot_date": {
@@ -2561,6 +2577,7 @@
     "stage",
     "forecast",
     "lifecycle_stage",
+    "health_label",
     "in_use",
     "language",
     "support_plan",

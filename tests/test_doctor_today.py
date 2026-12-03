@@ -52,10 +52,11 @@ rows = [{"ticket": "t1", "class_key": "a/v1/en", "gatekeeper_verdict": "hold", "
         {"ticket": "t2", "class_key": "a/v1/en", "gatekeeper_verdict": "hold", "flags": [], "csm_decision": None},
         {"ticket": "t3", "class_key": "a/v1/en", "gatekeeper_verdict": "hold", "flags": [], "csm_decision": None},
         {"ticket": "t3", "class_key": "a/v1/en", "gatekeeper_verdict": "hold", "flags": [], "csm_decision": "discarded"}]
-orig = today.read_jsonl
-today.read_jsonl = lambda p, *a, **k: rows if p == "state/review_ledger.jsonl" else orig(p, *a, **k)
+import held      # today.py reads the one held list (held.py), which reads the ledger
+orig = held.read_jsonl
+held.read_jsonl = lambda p, *a, **k: rows if p == "state/review_ledger.jsonl" else orig(p, *a, **k)
 try: lines = today.held_lines()
-finally: today.read_jsonl = orig
+finally: held.read_jsonl = orig
 check("a ticket reviewed three times is listed once, with its newest verdict", sum("Ticket t1" in l for l in lines) == 1 and any("Ticket t1" in l and "reject" in l and "P4" in l for l in lines), lines)
 check("a ticket the CSM decided later is not listed, and another waiting ticket is", not any("Ticket t3" in l for l in lines) and any("Ticket t2" in l for l in lines), lines)
 print(f"\n{len(fails)} FAILED" if fails else "\nall passed")

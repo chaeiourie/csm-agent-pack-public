@@ -29,7 +29,7 @@ check("health_status still writes its day file and prints its counts line", rc =
 hist = js("state/health/history.json"); n = len(h1["accounts"])
 check("history: one entry per account after the first run", hist and len(hist) == n and all(len(v["runs"]) == 1 for v in hist.values()))
 e = next(iter(hist.values()))["runs"][0]
-check("history entry: date, status, reasons, score, points", set(e) == {"date", "status", "reasons", "score", "points"} and e["date"] == D1)
+check("history entry: date, status, reasons, score, points, sources (WI-02: what each status rested on)", set(e) == {"date", "status", "reasons", "score", "points", "sources"} and e["date"] == D1)
 run("scripts/health_status.py"); hist = js("state/health/history.json")
 check("history: a second run on the same day adds nothing", all(len(v["runs"]) == 1 for v in hist.values()))
 rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
@@ -66,7 +66,7 @@ check("since the last run: Green -> Yellow, and only the accounts that changed",
 week = [(m.group(2), m.group(3), m.group(4)) for m in re.finditer(r'<li data-move="(week)" data-account="([^"]+)" data-from="([^"]*)" data-to="([^"]*)">', page)]
 check("last 7 days: the day-2 changes and the day-1 change are listed; the older green -> red is not",
       {up, gr} <= {a for a, _, _ in week} and [(f, t) for a, f, t in week if a == aid_old] == [("red", hist[aid_old]["runs"][2]["status"])] and len(week) == 3, str(week))
-items = re.findall(r'<button class="item" type="button" data-account="([^"]+)"', page)
+items = re.findall(r'<tr class="item"[^>]*data-account="([^"]+)"', page)
 check("the page holds every account once", sorted(items) == sorted(h2["accounts"]) and len(items) == len(set(items)), f"{len(items)} items for {len(h2['accounts'])} accounts")
 check("each account's row shows its state as a word", all(re.search(rf'data-account="{a}"[^>]*>.*?<span class="badge [a-z]+">{re.escape(lab[v["status"]])}</span>', page) for a, v in h2["accounts"].items()))
 y = [a for a, v in h2["accounts"].items() if v["status"] == "yellow"]
@@ -74,9 +74,15 @@ check("yellow is grouped by reason with counts", all(f'data-set-reason="{r}">' i
       and re.search(rf'data-set-reason="risk">Risk <b>{sum("risk" in h2["accounts"][a]["reasons"] for a in y)}</b>', page))
 check("one self-contained file: no external script or stylesheet but the fonts", not re.search(r"<script[^>]+src=", page) and all("fonts.googleapis.com" in l or re.search(r'rel="icon" href="data:image/svg\+xml,', l) for l in re.findall(r"<link[^>]+>", page)))
 check("the embedded data cannot close its script tag", page.count("</script>") == 2)
-check("feedback controls build status_feedback.py commands", "python3 scripts/status_feedback.py ${id} ${c.call}" in page and 'id="copy"' in page and 'download:' in page)
+check("calls: the page never says a call is recorded; it says 'Not saved yet: n calls waiting' in a sticky bar with 'Copy for Claude'", "Not saved yet: " in page and "Copy for Claude" in page and 'id="callbar"' in page and re.search(r"\.callbar\{position:(fixed|sticky)", page) and not re.search(r"[Rr]ecorded below|your call recorded|Copy commands", page))
+check("calls: the lines are /feedback <account> is <status> because <reason>, and the dropdown starts on 'It should be...' with Disagree disabled until chosen",
+      "`/feedback ${clean(a.name)} is ${L[to]}`" in page and "' because '" in page and '<option value="">It should be...</option>' in page and 'id="dis" disabled>Disagree</button>' in page and "'Disagree: record ' + L[v]" in page and 'class="btn primary" type="button" id="dis"' not in page)
+rc, out = run("scripts/feedback_text.py", "--dry", f"{acc[up]['account_name']} is red because they asked for the contract")
+check("the line the board builds is one /feedback accepts", rc == 0 and "would record" in out and "red" in out, out)
 rc, out = run("scripts/status_feedback.py", up, "agree")
-check("the command the board builds is one status_feedback.py accepts", rc == 0 and "recorded" in out, out)
+check("status_feedback.py without --confirm records nothing: it says what it would record", rc == 0 and "Would record" in out and "recorded:" not in out, out)
+rc, out = run("scripts/status_feedback.py", up, "agree", "--confirm")
+check("status_feedback.py records an agree once the CSM confirms", rc == 0 and "recorded" in out, out)
 
 
 # top five, renewal context, plain words, next step, glossary, the JSON behind the page (rank_actions run on day 2)
@@ -96,13 +102,13 @@ check("the board also writes state/board/<day>.json with the top five, accounts 
 top = bj["top5"]; sec = re.search(r'<ol class="top5">(.*?)</ol>', page, re.S)
 check("top list: up to daily_digest (7) accounts, each once, in the order of their top open in-digest action; each account's other actions are short lines under it", [t["account_id"] for t in top] == [a["account_id"] for a in openq] and sec and sec.group(1).count("<li ") == len(openq) <= 7 + n_ex and all(len(t["also"]) == sum(x["account_id"] == t["account_id"] for x in allq) - 1 for t in top)
       and sec.group(1).count('class="t-also') == sum(len(t["also"]) for t in top), str([t["rank"] for t in top]))
-check("top 5 appears before the state tiles", page.index('id="h-top"') < page.index('id="h-states"'))
+check("the counts and the jump search come before the Today list (first screen)", page.index('id="h-states"') < page.index('id="jump"') < page.index('id="h-top"') < page.index('id="h-acc"'))
 check("top 5 line: verb phrase, account, reason, renewal date and days read from the record",
       all(t["step"] and t["reason"] and t["account_name"] in sec.group(1) and (t["renewal_date_text"] is None or (t["renewal_date_text"] in t["renewal"] and f"in {int(t['days_to_renewal'])} days" in t["renewal"])) for t in top)
       and all(js(f"data/metrics/{t['account_id']}.json")["days_to_renewal"] == t["days_to_renewal"] for t in top if t["days_to_renewal"] is not None))
-li = re.findall(r'<li data-top="[^"]+">(.*?)</li>', page, re.S)
+li = re.findall(r'<li [^>]*data-top="[^"]+">(.*?)</li>', page, re.S)
 check("top 5 line: a link to the draft or prep sheet when the file exists, 'no draft yet' when not",
-      f'href="../drafts/{D2}/{first["account_id"]}-reminder.md"' in li[0] and f'href="../drafts/{D2}/{openq[1]["account_id"]}.prep.md"' in li[1] and all("no draft yet" in x for x in li[2:]) and "no draft yet" not in li[0], str(li[0])[-300:])
+      f'href="../drafts/{D2}/{first["account_id"]}-reminder.md"' in li[0] and f'href="../drafts/{D2}/{openq[1]["account_id"]}.prep.md"' in li[1] and all(re.search(r'data-art="(none|not-run)"', x) for x in re.findall(r'<li [^>]*data-top="[^"]+">', page)[2:]) and "No draft" not in li[0], str(li[0])[-300:])
 # labels by kind, verdict beside a draft or note
 nd = tmp / f"drafts/{D2}"; a0, a1 = first["account_id"], openq[1]["account_id"]
 hdr = lambda kind_fields: "```json\n" + json.dumps({"account_id": "x", "subject": "s", **kind_fields}) + "\n```\n---\nbody\n"
@@ -111,11 +117,11 @@ hdr = lambda kind_fields: "```json\n" + json.dumps({"account_id": "x", "subject"
 import hashlib
 for nm, vd in ((f"{a0}-reminder", "pass"), (f"{a1}-internal-competitive-defence", "fail")):
     (nd / f"{nm}.verdict.json").write_text(json.dumps({"verdict": vd, "draft_sha256": hashlib.sha256((nd / f"{nm}.md").read_bytes()).hexdigest()}), encoding="utf-8")
-rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8"); li = re.findall(r'<li data-top="[^"]+">(.*?)</li>', page, re.S)
+rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8"); li = re.findall(r'<li [^>]*data-top="[^"]+">(.*?)</li>', page, re.S)
 check("top 5 labels a draft by kind: 'Draft email' for a customer email, 'Internal note (for the AE)' for a note", ">Draft email</a>" in li[0] and ">Internal note (for the AE)</a>" in li[1] and "Prep sheet" not in li[0], li[0][-300:] + li[1][-300:])
 check("top 5 shows the verifier's verdict next to a draft or note: checked, failed check", 'data-verdict="checked">(checked)' in li[0] and 'data-verdict="failed check">(failed check)' in li[1])
 (nd / f"{a0}-reminder.md").write_text(hdr({"to": "a@b.example", "message_class": "m/v1/en"}) + "edited", encoding="utf-8")
-rc, out = run("scripts/build_board.py"); li = re.findall(r'<li data-top="[^"]+">(.*?)</li>', (tmp / "site/board.html").read_text(encoding="utf-8"), re.S)
+rc, out = run("scripts/build_board.py"); li = re.findall(r'<li [^>]*data-top="[^"]+">(.*?)</li>', (tmp / "site/board.html").read_text(encoding="utf-8"), re.S)
 check("a draft edited after its check reads 'not checked yet'", 'data-verdict="not checked yet">(not checked yet)' in li[0])
 for aud, word in (("support", "for support"), ("self", "for you")):
     (nd / f"{a1}-internal-competitive-defence.md").write_text(hdr({"kind": "internal_note", "audience": aud}), encoding="utf-8")
@@ -130,23 +136,108 @@ check("every signal line carries renewal context", sigs and all(s["renewal"] and
 check("a call or ticket signal carries that record's date", any(any(d.startswith("Call on 20") for d in s["evidence_dates"]) for s in sigs) and any(any(d.startswith("Ticket ") and " on 20" in d for d in s["evidence_dates"]) for s in sigs))
 check("signal text and why lines have no trigger codes and no decimal scores in CSM-facing wording",
       all(not re.search(r"\b[ARE]-\d\d\b|Score \d|\(score", s["plain"]) for s in sigs) and all(not re.search(r"\b[ARE]-\d\d\b|\(score|threshold", w) for a in bj["accounts"].values() for w in a["why"]))
-check("the risk band shows as a word; the score is only a tooltip and in the JSON", 'Risk score' not in page and all("risk_score" in a for a in bj["accounts"].values()) and "title=\"${a.risk_score" in page)
+check("one word, status: the detail shows the risk score as a plain number with its thresholds and no risk band word", "<small>Risk score</small>" in page and "<small>Risk band</small>" not in page and "D.risk_thresholds" in page and bj["risk_thresholds"] and all("risk_score" in a for a in bj["accounts"].values()))
 byid = {t["account_id"] for t in openq}
 check("each account row has a Next step: its top open action, or 'Nothing needed'",
       all(a["next_step"] for a in bj["accounts"].values()) and any(a["next_step"] == "Nothing needed" for a in bj["accounts"].values()) and page.count('class="next"') == len(bj["accounts"])
       and all(bj["accounts"][t["account_id"]]["next_step"] == t["step"] for t in top if t["rank"] == min(x["rank"] for x in q["actions"] if x["account_id"] == t["account_id"] and x["state"] == "open")))
 check("footer glossary names every state and both segments", all(w in page.split('aria-label="Glossary"')[1] for w in (lab["red"], lab["yellow"], lab["green"], lab["green_expansion"], "White glove", "Scale")))
-check("on a narrow screen the account list scrolls with the page, not in its own box", re.search(r"@media \(max-width:760px\)\{.*?\.pick>\.list\{[^}]*max-height:none;overflow:visible", page))
+check("the account list is a table with a caption that scrolls with the page, not in its own box", '<table class="acc"' in page and "<caption>" in page and "max-height:760px" not in page)
 sys.path.insert(0, str(tmp / "scripts")); import plain as P
-check("plain.summary strips codes and scores", P.summary("Risk band is yellow (was none (first run)). Score 40.9: R-01+R-12 28.1; R-07 12.8.") == "Risk band is yellow (first run, no earlier band)."
+check("plain.summary strips codes and scores", P.summary("Risk band is yellow (was none (first run)). Score 40.9: R-01+R-12 28.1; R-07 12.8.") == "Risk score is now 40.9 (Yellow from 20, Red from 50). First run, no earlier score."
       and P.summary("X has two open high-severity adoption signals A-02 and A-15: activation is 39.3% at day 62.") == "X has two open high-severity adoption signals: activation is 39.3% at day 62."
       and P.summary("one open signal, A-04: activation fell 13.0 points") == "one open signal: activation fell 13.0 points")
 check("plain.renewal_text says 'not available' for a missing record", P.renewal_text({"date": None, "date_text": None, "days": None}) == "renewal date not available" and P.verb("nope") == "Review this signal")
 
+# ---- the redesign (WI-30, WI-24, WI-52): run state, held state from held.py, the honest call flow, the first screen, accessibility hooks
+page = (tmp / "site/board.html").read_text(encoding="utf-8"); bj = js(f"state/board/{D2}.json")
+check("not run: with no tracked scan the run line says the analysts have not run and absence is not good news", "Analysts not run yet" in page and "absence here is not good news" in page and bj["run"]["state"] == "not-run")
+check("every Today item carries ARR from the account record and the queue's 'Ranked #n because' sentence, numbered by the queue's own rank (one list on every surface, WI-23)",
+      bj["top5"] and all(t["arr"]["text"] and t["ranked_because"].startswith(f"Ranked #{t['rank']} because") and f'<span class="rank" aria-hidden="true">{t["rank"]}</span>' in page for t in bj["top5"])
+      and all(t["arr"]["amount"] == (js(f"data/accounts/{t['account_id']}.json").get("arr") or {}).get("amount") for t in bj["top5"]) and all(f"ARR {t['arr']['text']}" in x for t, x in zip(bj["top5"], li)))
+check("every account in the page data carries arr, a main reason and a short renewal", all({"arr", "main_reason", "renews_short"} <= set(a) for a in bj["accounts"].values()))
+check("no 'recorded' for a pending call: the page says 'Not saved yet' and never 'Recorded below' or 'your call recorded'", "Recorded below" not in page and "your call recorded" not in page and "Not saved yet" in page)
+check("the call flow: the 'It should be' select starts empty with a visible label and Disagree starts disabled", '<label for="should">It should be<select id="should">${others}</select>' in page and '<option value="">It should be...</option>' in page and 'id="dis" disabled>' in page)
+check("the only copy is a /feedback line for Claude (no terminal command on the page); Clear all asks first",
+      "function feedbackLine(" in page and "`/feedback ${clean(a.name)} is ${L[to]}`" in page and 'id="cmds"' not in page and "status_feedback.py" not in page.split("<script")[0] and "confirm(`Clear all" in page and "Undo" in page)
+check("the CSM's saved call (WI-10) shows in the account row and in the drawer, beside the unchanged computed status",
+      '<small class="yourcall">' in (ROOT / "scripts/build_board.py").read_text(encoding="utf-8") and 'data-your-call="1"' in page and "the computed status is unchanged" in page)
+check("the detail: a dialog with Back, Prev/Next, Escape and #account= deep links, leading with '<status> because', with /why and /prep copy lines (qbr for white glove)",
+      'role="dialog"' in page and 'id="dBack"' in page and 'id="dPrev"' in page and "Escape" in page and "'#account=' + encodeURIComponent(id)" in page and "because:</b>" in page and "`/prep ${a.name} qbr`" in page and "fromHash();" in page)
+check("accessibility: a <main> landmark, a skip link, a table caption, a combobox search and isolated names", '<main id="main"' in page and 'class="skip" href="#main"' in page and "<caption>" in page and 'role="combobox"' in page and 'role="listbox"' in page and "<bdi>" in page)
+check("the search folds accents and matches the segment and status words", "normalize('NFD')" in page and "SEG[a.segment]" in page)
+check("filters: segment, renews within 90 days, on watch only, a sort, a live count with Clear filters and an empty state", all(x in page for x in ('id="fseg"', 'id="frenew"', 'id="fwatch"', 'id="fsort"', 'id="clearF"', "Show all ${N}")))
+z = [st for st, n in bj["counts"].items() if not n]
+check("a zero-count tile is aria-disabled, the others are not", all(bool(re.search(rf'data-set-state="{st}" aria-pressed="false" aria-disabled="true"', page)) == (not n) for st, n in bj["counts"].items()))
+check("rare sections are collapsed with a count in the summary", '<details class="rare" id="register"><summary><h2 id="h-reg">' in page and '<details class="rare" id="moved">' in page and "<details open" not in page)
+# held: a gatekeeper hold beside the first item's draft
+hd = {"account_id": a0, "to": "a@b.example", "subject": "Your renewal", "message_class": "m/v1/en", "segment": "scale", "play": "renewal-t120"}
+(nd / f"{a0}-reminder.md").write_text(hdr(hd), encoding="utf-8")
+(nd / f"{a0}-reminder.verdict.json").write_text(json.dumps({"verdict": "pass", "draft_sha256": hashlib.sha256((nd / f"{a0}-reminder.md").read_bytes()).hexdigest()}), encoding="utf-8")
+req = {"to": ["a@b.example"], "subject": "Your renewal", "body": "b"}; (nd / f"{a0}-reminder.send_request.json").write_text(json.dumps(req), encoding="utf-8")
+(nd / f"{a0}-reminder.review.json").write_text(json.dumps({"account_id": a0, "verdict": "hold", "recipient_country": "Sweden", "recorded_as": "hold (flags)", "flags": ["P3 x", "P8 y"],
+    "checks": [{"id": "P3", "result": "flag", "reason": "country 'Sweden' is not in config/compliance.json"}, {"id": "P8", "result": "flag", "reason": "not confirmed"},
+               {"id": "V3", "result": "ok", "reason": "holiday calendar not verified", "blocks_send": True}, {"id": "R2", "result": "ok", "reason": ""}]}), encoding="utf-8")
+rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8"); li = re.findall(r'<li [^>]*data-top="[^"]+">(.*?)</li>', page, re.S)
+tk = hashlib.sha256(json.dumps(req, sort_keys=True).encode()).hexdigest()[:16]
+check("a held review shows a Held state on its Today item, with its count, never '(checked)'", rc == 0 and re.search(rf'data-art="held" data-top="{a0}"', page) and "Held: 3 things to fix · do not send as is" in li[0] and "(checked)" not in li[0], li[0][-400:])
+check("held: each problem in plain words with who fixes it and what to say; the ok-but-blocking V3 is listed; the code is only a tag",
+      "The recipient&#x27;s country has no rule in the compliance settings (Sweden)." in li[0] and "Who fixes it:" in li[0] and "add the compliance rule for Sweden" in li[0] and "it still stops the send" in li[0] and '>V3</span>' in li[0] and '>R2</span>' not in li[0])
+check("held: the item says it can be sent by hand after fixing", "You can send it by hand after fixing it." in li[0] and "You can send this by hand after fixing these" in li[0])
+hs = page.split('id="h-held"', 1)[1].split("</section>", 1)[0] if 'id="h-held"' in page else ""
+hm = re.search(r'<li data-held-msg="[^"]*"><div class="t-main">(.*?)</div>', hs, re.S)
+check("held: a Held messages section names it by account and subject, never by its hash", bool(hm) and "Your renewal" in hm.group(1) and h2["accounts"][a0]["account_name"] in hm.group(1) and tk not in hm.group(1), hs[:300])
+rc, out = run("-c", "import sys; sys.path.insert(0, 'scripts'); import held, today; print('\\n'.join(held.lines())); print('TODAY', today.held_lines() == held.lines())")
+check("held.py is the one list: today.py's held lines are held.py's, named by account and subject, with how to record the decision",
+      rc == 0 and "TODAY True" in out and f'{h2["accounts"][a0]["account_name"]}: "Your renewal"' in out and f"record_decision.py {tk}" in out and "Held: 3 things to fix" in out, out[-400:])
+rc, out = run("scripts/held_help.py")
+check("held_help.py explains the same hold in the same plain words", rc == 0 and "Held: 3 things to fix" in out and "add the compliance rule for Sweden" in out, out[-400:])
+check("after a call the Copy for Claude button is inside the panel (the sticky bar sits under the drawer) and focus goes there", 'id="copyHere"' in page and "const b = $('#copyHere'); b && b.focus" in page)
+# a hold on a draft whose verifier row is not a pass, and a review with no draft beside it: held_help.py, held.py and today.py all list both
+a1_ = openq[1]["account_id"]; nb_ = f"{a1_}-orphan"
+(nd / f"{nb_}.send_request.json").write_text(json.dumps({"to": ["o@b.example"], "subject": "Orphan subject", "body": "o"}), encoding="utf-8")
+(nd / f"{nb_}.review.json").write_text(json.dumps({"account_id": a1_, "verdict": "hold", "recorded_as": "hold (flags)", "checks": [{"id": "V5", "result": "flag", "reason": "written to recently"}]}), encoding="utf-8")
+(nd / f"{a0}-reminder.verdict.json").write_text(json.dumps({"verdict": "fail", "draft_sha256": "x"}), encoding="utf-8")
+rc, hh = run("scripts/held_help.py"); rc2, tl = run("scripts/today.py", "--no-write"); rc3, hl = run("scripts/held.py")
+check("held_help.py, held.py and today.py agree: a hold beside a draft that failed its check, and a review with no draft, are listed by all three",
+      all("Your renewal" in x and "Orphan subject" in x for x in (hh, tl, hl)) and hh.count("Held by gatekeeper-hold") == 2, hh[-600:])
+(nd / f"{a0}-reminder.verdict.json").write_text(json.dumps({"verdict": "pass", "draft_sha256": hashlib.sha256((nd / f"{a0}-reminder.md").read_bytes()).hexdigest()}), encoding="utf-8")
+(nd / f"{nb_}.review.json").unlink(); (nd / f"{nb_}.send_request.json").unlink()
+# an older day's hold drops off the run day's list
+od = tmp / "drafts/2026-11-01"; od.mkdir(parents=True, exist_ok=True)
+(od / "x-old.send_request.json").write_text(json.dumps({"to": ["q@b.example"], "subject": "Old subject", "body": "q"}), encoding="utf-8")
+(od / "x-old.review.json").write_text(json.dumps({"account_id": a0, "verdict": "hold", "recorded_as": "hold", "checks": [{"id": "V5", "result": "flag", "reason": "r"}]}), encoding="utf-8")
+rc, hl = run("scripts/held.py"); rc2, hla = run("scripts/held.py", "--every-day")
+check("held.py lists the run day's holds only (an older day's hold drops off; --every-day shows it)", "Old subject" not in hl and "Old subject" in hla and "Your renewal" in hl, hl[-300:])
+shutil.rmtree(od)
+# a review the gatekeeper passed, kept by release.py only because automatic sending is off: ready to send by hand, not held
+(nd / f"{a0}-reminder.review.json").write_text(json.dumps({"account_id": a0, "verdict": "release", "recorded_as": "hold (class m/v1/en is not graduated)", "flags": [],
+    "checks": [{"id": "P3", "result": "ok", "reason": ""}, {"id": "R2", "result": "ok", "reason": ""}]}), encoding="utf-8")
+rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8"); li = re.findall(r'<li [^>]*data-top="[^"]+">(.*?)</li>', page, re.S); bj = js(f"state/board/{D2}.json")
+rc2, hl = run("scripts/held.py"); rc3, hh = run("scripts/held_help.py")
+check("auto-send off is not a hold: the item reads 'Ready for you to send by hand: automatic sending is off', nothing to fix, not counted as held",
+      re.search(rf'data-art="ready" data-top="{a0}"', page) and "Ready for you to send by hand: automatic sending is off" in li[0] and "Held:" not in li[0] and "Nobody" not in page
+      and bj["held"] == [] and bj["run"]["drafts"]["held"] == 0 and 'id="h-held"' not in page and "Your renewal" not in hl and "gatekeeper-hold" not in hh, li[0][-300:])
+(tmp / f"drafts/{D2}/{a0}-reminder.review.json").unlink()
+# a tracked, finished scan: the run line says it ran; the queue's own order is final and its ranked_because is shown
+rc, out = run("scripts/run_tracker.py", "start", "daily"); tf = tmp / f"state/run_tracker/{D2}.daily.json"; t_ = json.loads(tf.read_text(encoding="utf-8"))
+ids = re.findall(r'^\s*\("(\w+)", "', (tmp / "scripts/run_tracker.py").read_text(encoding="utf-8").split("DAILY = [", 1)[1].split("]", 1)[0], re.M)
+t_["steps"] = {i: {"status": "done"} for i in ids}; tf.write_text(json.dumps(t_), encoding="utf-8")
+qj = js("actions/queue.json"); ins = [a for a in qj["actions"] if a["state"] == "open" and a["in_digest"]]
+qj["actions"].remove(ins[1]); qj["actions"].insert(0, ins[1]); ins[1]["ranked_because"] = "Ranked #1 because the briefing put it first."
+(tmp / "actions/queue.json").write_text(json.dumps(qj), encoding="utf-8")
+rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8"); bj = js(f"state/board/{D2}.json")
+check("ran: a finished tracked scan reads 'Today's scan ran' with drafts by state and 'Nothing was sent'", rc == 0 and "Today's scan ran for" in page and "Nothing was sent." in page and bj["run"]["state"] == "ran", out[-200:])
+check("the queue's own order is final (no re-ranking) and its ranked_because is shown as written", bj["top5"][0]["account_id"] == ins[1]["account_id"] and bj["top5"][0]["ranked_because"] == "Ranked #1 because the briefing put it first." and "Ranked #1 because the briefing put it first." in page)
+(tmp / f"signals/expansion/{D2}.jsonl").rename(tmp / f"signals/expansion/{D2}.jsonl.off")
+rc, out = run("scripts/build_board.py"); bj = js(f"state/board/{D2}.json")
+check("'not checked' vs 'checked, none found': a kind with no reviewed file is listed as not checked", rc == 0 and bj["kinds"]["expansion"] != "reviewed" and "expansion" in bj["unreviewed"] and bj["kinds"]["risk"] == "reviewed" and "checked, none found" in (tmp / "site/board.html").read_text(encoding="utf-8"))
+(tmp / f"signals/expansion/{D2}.jsonl.off").rename(tmp / f"signals/expansion/{D2}.jsonl"); run("scripts/build_board.py")
+
 (tmp / "config/status_profile.json").write_text(json.dumps({"settings": {"health": {"labels": {"yellow": "Watch", "green_expansion": "Grow now"}}}}), encoding="utf-8")
 rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("a status profile that renames a state: the page uses the new word everywhere", rc == 0 and '<span class="badge warn">Watch</span>' in page and ">Yellow<" not in page and ">Green + expansion<" not in page and ">Grow now<" in page
-      and '<option value="yellow">Watch</option>' in page and "Watch · Risk" in page)
+      and '<option value="yellow">Watch</option>' in page)
 m = re.search(rf'<li data-move="since" data-account="{up}".*?</li>', page)
 check("movement uses the renamed word too", m and ">Watch<" in m.group(0))
 shutil.rmtree(tmp.parent, ignore_errors=True)
