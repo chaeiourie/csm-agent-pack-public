@@ -86,8 +86,14 @@ rc, out = run("scripts/today.py", "--no-write")
 def section(text, title):      # find a /today section by its title, whatever its number
     m = re.search(r"^## \d+\. " + re.escape(title) + r".*?$(.*?)(?=^## |\Z)", text, re.M | re.S); return m.group(1) if m else ""
 blk = section(out, "Today's actions, in order")
-bl = blk.strip().splitlines(); line = next((l for l in bl if "Driftwood Heating" in l), ""); nxt = bl[bl.index(line) + 1] if line and bl.index(line) + 1 < len(bl) else ""
-check("/today shows the draft right under its action, by recipient, with its page", nxt.startswith("  - Draft email to Aiko Khan:") and "ready/driftwood-heating-aiko-khan" in nxt, nxt)
+bl = blk.strip().splitlines(); i0 = next((i for i, l in enumerate(bl) if "Driftwood Heating" in l and l.startswith("- #")), None)
+own = []      # the action's own block: its wrapped lines up to the next action
+for l in (bl[i0 + 1:] if i0 is not None else []):
+    if l.startswith("- "): break
+    own.append(l)
+sub = next((i for i, l in enumerate(own) if l.startswith("  - ")), None)
+nxt = " ".join([own[sub]] + [l.strip() for l in own[sub + 1:] if not l.startswith("  - ")]) if sub is not None else ""
+check("/today shows the draft right under its action, by recipient, with its page", nxt.startswith("  - Draft email to Aiko Khan:") and "ready/driftwood-heating-aiko-khan" in nxt, "\n".join(own))
 d4 = section(out, "Drafts and decks to look at")
 check("/today's drafts list names the account and recipient, never the record id (E2E section 12)", "for Meridian Quay Building Services, to Dana Whitlock" in d4 and "for 001TR" not in d4, d4[:500])
 
