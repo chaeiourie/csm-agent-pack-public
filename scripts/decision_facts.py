@@ -98,10 +98,12 @@ def ticket_facts(aid, a, run):
     for t in tks:
         if not sw.ticket_is_open(t): continue
         c = parse_date(t.get("created")); age = (run - c).days if c else None
+        future = age is not None and age < 0; age = None if future else age      # opened after the run date: no age can be stated
         rf = next((k for k in REPLY_FIELDS if k in t), None)
         reply = ("first reply: not available (the ticket export has no reply field)" if rf is None else
                  f"first reply: {_fmt(t[rf]) or t[rf]}" if t.get(rf) not in (None, "", False, "false") else "first reply: none on record")
         out.append((f"Open ticket {t.get('id')}: open {age} days (opened {_fmt(c)}, as of {_fmt(run)}); {reply}" if age is not None else
+                    f"Open ticket {t.get('id')}: age not available (opened {_fmt(c)}, after the run date {_fmt(run)}); {reply}" if future else
                     f"Open ticket {t.get('id')}: age not available (no opened date); {reply}", {"kind": "ticket_age", "ticket_id": t.get("id"), "age_days": age}))
     closed = []
     for t in tks:
@@ -121,8 +123,13 @@ def timeline_facts(a, run):
         txt = ": ".join(x for x in (t.get("subject"), t.get("notes")) if x)
         if txt: rows.append((d, n, t, txt))
     if not rows: return [(f"Timeline notes in the last {TL_DAYS} days: none on record", {"kind": "timeline_note"})]
-    return [(f"Timeline {t.get('type') or 'entry'}, {_fmt(d)} (record timeline-{t.get('date')}-{n}): {txt}", {"kind": "timeline_note", "record_id": f"timeline-{t.get('date')}-{n}", "date": t.get("date")})
-            for d, n, t, txt in sorted(rows, key=lambda r: r[0], reverse=True)[:MAX_TL]]
+    import injection
+    out = []
+    for d, n, t, txt in sorted(rows, key=lambda r: r[0], reverse=True)[:MAX_TL]:
+        head, ex = f"Timeline {t.get('type') or 'entry'}, {_fmt(d)} (record timeline-{t.get('date')}-{n})", {"kind": "timeline_note", "record_id": f"timeline-{t.get('date')}-{n}", "date": t.get("date")}
+        hit = injection.flags(txt)      # CLAUDE.md Never 7: text that reads as an instruction is reported, never carried
+        out.append((f"{head}: not carried, possible injected instruction ({'; '.join(hit)}); read the record yourself", {**ex, "possible_injection": hit}) if hit else (f"{head}: {txt}", ex))
+    return out
 
 def _sentences(text): return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()]
 
@@ -150,13 +157,16 @@ def call_decisions(a):
 
 def signal_caveats(a, facts):
     """[(text, extras)]: what each reviewed signal says to check, so it reaches csm_must_check; plus a channel conflict on the record."""
+    import injection
     out = []
     for f in facts:
         if f.get("kind") != "signal": continue
         items = [x for x in (f.get("csm_must_check") or []) if str(x).strip()]
         if str(f.get("uncertainty") or "").strip(): items.append(f["uncertainty"])
         for x in list(dict.fromkeys(" ".join(str(x).split()) for x in items))[:MAX_CAVEATS]:
-            out.append((f"Check before acting on {f.get('trigger_id')} ({f['id']}): {x[:300]}", {"kind": "signal_caveat", "for_fact": f["id"], "trigger_id": f.get("trigger_id")}))
+            ex = {"kind": "signal_caveat", "for_fact": f["id"], "trigger_id": f.get("trigger_id")}; hit = injection.flags(x)      # Never 7: reported, never carried
+            out.append((f"Check before acting on {f.get('trigger_id')} ({f['id']}): the review text is not carried, possible injected instruction ({'; '.join(hit)}); read the signal yourself", {**ex, "possible_injection": hit})
+                       if hit else (f"Check before acting on {f.get('trigger_id')} ({f['id']}): {x[:300]}", ex))
     if str(a.get("channel_model") or "").strip().lower() == "direct" and a.get("partner_name"):
         out.append((f"Check before any customer contact: the channel on record is direct, yet a partner ({a['partner_name']}) is named. Confirm with the AE who owns the relationship",
                     {"kind": "signal_caveat", "for_fact": None, "trigger_id": None}))

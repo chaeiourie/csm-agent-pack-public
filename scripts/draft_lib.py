@@ -38,6 +38,12 @@ def ticket_subject_text(t):
     return ('subject "' + t['subject'] + '"') if t.get('subject') else 'subject not available (the export has no subject column)'
 
 
+def weekday_text(d):
+    """'Saturday 14 November 2026 (a weekend day: "today" and "this week" are read from this date; the CSM may read it on Monday)'. By script, never by a model."""
+    d = parse_date(d) if not isinstance(d, date) else d
+    if not d: return "not available"
+    return f"{d.strftime('%A')} {fmt_date(d)}" + (" (a weekend day: the CSM may read this on Monday, so say a date, never 'today' or 'tomorrow')" if d.weekday() >= 5 else "")
+
 def fmt_date(d):
     d = parse_date(d) if not isinstance(d, date) else d
     return f"{d.day} {d.strftime('%B %Y')}" if d else None
@@ -83,7 +89,10 @@ def neg_claim_check(text, rec):
     if hits: rec("N9 no unsupported negative claim (price, discount or term 'not discussed')", "warn", f"found: {hits}: judge that a fact-sheet fact says so; otherwise it is a FAIL: write it as a point for the CSM to confirm, or leave it out")
     else: rec("N9 no unsupported negative claim (price, discount or term 'not discussed')", "ok")
 
-PROMISE_WORDS = ["discount", "% off", "price", "pricing", "roadmap", "guarantee", "SLA"]
+# Words of a commercial promise: ONE list, config/company.json drafts.promise_phrases (also part of drafts.banned_phrases, the customer list).
+# Every check that refuses a promise reads it from here; no prompt file spells the lists out (WI-35, prompt audit F6, F15).
+PROMISE_WORDS = list(((company() or {}).get("drafts") or {}).get("promise_phrases") or [p for p in ((company() or {}).get("drafts") or {}).get("banned_phrases") or []
+                                                                                       if p.lower() in ("discount", "% off", "price", "pricing", "roadmap", "guarantee", "sla")])
 QUOTE = re.compile(r"\"([^\"]+)\"|\u201c([^\u201d]+)\u201d")
 FACT_REF = re.compile(r"\bF\d+\b")
 INTERNAL_SKIPPED = ["D2 recipient (an internal note has no recipient)", "D4b not-customer-safe figures (an internal note may use internal facts, each with its id)",
@@ -178,6 +187,11 @@ def check_internal_note(path, h, body, rec):
     if twin: rec("N7 one internal note per account and audience", "warn", f"{', '.join(twin)} is also an internal note for {h.get('audience')} on this account: merge them into one note led by the most pressing item, the others as short lines under it, one ask (a support escalation stays its own note for support)")
     note, steps = split_internal(body); text = f"{h.get('subject', '')}\n{body}"
     leaks = leak_check(text, aid); rec("D3 nothing from any other customer (names, domains, people)", "fail" if leaks else "ok", "; ".join(leaks))
+    if h.get("audience") != "self":      # the note goes to a colleague as it is: the CSM's own checklist and the pack's codes stay out of it (WI-35, PD-12)
+        boxes = len(re.findall(r"^\s*[-*]\s*\[[ xX]?\]", note, re.M)); codes = sorted(set(re.findall(r"\b(?:[ARQWXE]-\d{2}|T-0[1-9])\b|\bact-[A-Za-z0-9-]+", note)))
+        rec("N11 the note to a colleague carries no checklist box and no internal code (the CSM's tasks go under 'Your next steps')", "fail" if boxes or codes else "ok",
+            "; ".join(x for x in (f"{boxes} checklist line(s) in the note: move them under 'Your next steps'" if boxes else "",
+                                  f"internal codes {codes}: say what happened in plain words" if codes else "") if x))
     words = len(note.split())
     rec(f"N2 the note is at most {INTERNAL_MAX_WORDS} words", "fail" if words > INTERNAL_MAX_WORDS or not note else "ok", f"{words} words" if words > INTERNAL_MAX_WORDS or not note else "")
     lo, hi = INTERNAL_STEPS
@@ -302,6 +316,12 @@ def watch_facts(aid, day, add, facts):
             + (f" Same as the open adoption action {', '.join(also[t])}." if also.get(t) else ""), f"signal:{r.get('signal_id')}", safe=False, why=why, kind="watch_indicator", indicator=t)
     r1 = next((r for r in rows if r.get("trigger_id") == "Q-01"), None)
     if r1: add(f"Watch Q-01: {r1['summary']}", f"signal:{r1.get('signal_id')}", safe=False, why=why, kind="watch_indicator", indicator="Q-01")
+
+# The "how we know" rule is for sources the customer did NOT give the CSM directly (a brief card, the web, a third party, another contact, an internal
+# score). What a customer told the CSM on a call the CSM was on is the CSM's own conversation: raise it with that contact in your own words; only the
+# written customer copy never quotes or cites the recording (WI-35, OQ Top 10).
+CALL_WHY = ("said to the CSM on a call: the CSM may raise it with that contact in conversation, in their own words; customer copy never quotes the call "
+            "or cites the recording, and it is never repeated to a different contact")
 
 def fact_sheet(aid, day=None):
     """Every fact a draft for this account may state, already formatted, each with an id and its source."""
@@ -446,7 +466,7 @@ def fact_sheet(aid, day=None):
                 call = any(e.get("source") == "transcript" for e in s["evidence"])
                 internal = s["agent"] == "risk-sentinel" and not edu
                 add(f"[{s['trigger_id']}, {s['severity']}, {p.stem}] {s['summary']}", f"signal:{s['signal_id']}", safe=not internal and not call,
-                    why="a risk signal is internal: act on it, never tell the customer we noticed" if internal else ("learned on a call: you may act on it, but never quote it or say how we know" if call else ""),
+                    why="a risk signal is internal: act on it, never tell the customer we noticed" if internal else (CALL_WHY if call else ""),
                     from_call=call, kind="signal", trigger_id=s["trigger_id"], play=s.get("recommended_play"), evidence=s["evidence"][:4],
                     severity=s["severity"], status=s["status"], scores=s.get("scores"), context_class=s.get("context_class"),
                     uncertainty=s.get("uncertainty") or "", csm_must_check=s.get("csm_must_check") or [])
@@ -459,7 +479,7 @@ def fact_sheet(aid, day=None):
                 for e in s["evidence"]:      # the call a signal cites: its id and date, once per call; the timeline record behind a bounced-email or champion-left signal
                     if e.get("source") == "transcript" and e.get("record_id") and e.get("date") and not any(f.get("call_id") == e["record_id"] for f in facts):
                         add(f"Call {e['record_id']} on {fmt_date(e['date'])}", f"data/accounts/{aid}.json calls {e['record_id']} (cited by signal:{s['signal_id']})",
-                            safe=False, why="learned on a call: its id and date are for the CSM's notes; never quote it or say how we know", from_call=True, kind="call", call_id=e["record_id"])
+                            safe=False, why="a call the CSM was on: its id and date are for the CSM's notes, never written into customer copy", from_call=True, kind="call", call_id=e["record_id"])
                     if e.get("source") == "gainsight_timeline" and e.get("record_id") and e.get("date") and not any(f.get("timeline_id") == e["record_id"] for f in facts):
                         add(f"Timeline record {e['record_id']} on {fmt_date(e['date'])}: {e.get('quote')}", f"data/accounts/{aid}.json timeline {e['record_id']} (cited by signal:{s['signal_id']})",
                             safe=False, why="an internal timeline note: for the CSM's notes, not for customer copy", kind="timeline", timeline_id=e["record_id"])
@@ -607,7 +627,7 @@ def fact_sheet(aid, day=None):
     add("Names for a deck footer: CSM " + (_csm or "not available (no CSM name on file: run /setup, csm_name)") + "; customer company " + (_cust or "not available"),
         "config/company.json csm.name (or config/personal.local.json) and data/accounts/%s.json name" % aid, kind="deck_names", **names)
     import decision_facts; decision_facts.add_decision_facts(aid, a, m, day, add, facts)      # WI-32, after every other fact so no earlier id moves: renewal clock, tickets, calls, caveats
-    return {"account_id": aid, "account_name": a["name"], "segment": a["segment"], "date": day, "web_profile": a.get("web_profile"), "deck_names": names, "facts": facts, "battle_cards": cards}
+    return {"account_id": aid, "account_name": a["name"], "segment": a["segment"], "date": day, "weekday": weekday_text(day), "web_profile": a.get("web_profile"), "deck_names": names, "facts": facts, "battle_cards": cards}
 
 # ------------------------------------------------------------------ checks
 def other_account_terms(aid):
