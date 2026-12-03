@@ -900,7 +900,7 @@ def main():
     import accept_data as _ad
     confirmed_moves = _ad.confirmed_moves(); held = []; applied = []
     out = _staging(final_out)      # WI-03: built in a temp folder and swapped in at the end: an interrupted ingest never leaves mixed files
-    n = 0; bad_seg = {}
+    n = 0; bad_seg = {}; inj_rows = []
     for a in acc_rows:
         aid = a["id"]; g = gs_by.get(aid); gsid = g.get("gsid") if g else None
         history = sorted(({"date": parse_date(t["snapshot_date"]).isoformat(), "licensed": num(t.get("licensed")), "activated": num(t.get("activated")),
@@ -990,6 +990,9 @@ def main():
             rec["segment"] = "white_glove"
         if final_out == ROOT / "data/accounts": csm_notes_store.merge_into(rec, aid)      # what the CSM logged (/log, contact add, handover): data/notes/<id>.jsonl, source "CSM, <date>", never measured data
         (out / f"{aid}.json").write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8"); n += 1
+        if final_out == ROOT / "data/accounts":      # CSM notes, CRM notes and the saved web profile are scanned here too, not only transcripts and tickets (scripts/injection.py)
+            import injection
+            inj_rows += injection.scan_account(rec)
     _swap_in(out, final_out); out = final_out
 
     for v, names in bad_seg.items():
@@ -999,6 +1002,9 @@ def main():
         print(t); checks.append({"kind": "segment_unknown", "text": t, "fix_in": "set-up"})
     (ROOT / "state").mkdir(exist_ok=True)
     if out == ROOT / "data/accounts":
+        import injection
+        injection.save_ingest_scan(inj_rows)      # state/injections/ingest.json: replaced at every ingest; /today and the board list it
+        if inj_rows: print(f"possible injected instruction(s) in notes or saved web profiles: {len(inj_rows)} line(s) on {len({r['account_id'] for r in inj_rows})} account(s); not followed, listed on /today ({injection.DETECTION_NOTE})")
         import accept_data
         accept_data.write_pack(prof)      # the mapping pack (state/mapping/pack.json) holds the short examples; the capabilities file never does. `accept_data.py status` says what waits
         for it in ((prof.get("flex") or {}).get("pack") or []) + ((prof.get("flex") or {}).get("matches") or []): it.pop("samples", None)
