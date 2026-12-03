@@ -105,7 +105,9 @@ for args in (["scripts/compute_metrics.py"], ["scripts/health_status.py"], ["scr
     check(f"nothing ingested: {' '.join(args)} stops with 'nothing ingested', non-zero", rc != 0 and "STOP: nothing ingested" in out and "status counts" not in out, out[-300:])
     if demo: check(f"nothing ingested (demo): {args[0]} points to bootstrap_state.py, not /start <your file>", "bootstrap_state.py" in out and "/start <your" not in out, out[-300:])
 rc, out = run("scripts/today.py", "--no-write")
-sec2 = out.split("## 2.")[1].split("## 3.")[0] if "## 2." in out else out
+import re as _re   # the "Accounts that need you" section, found by its heading (its number moves as sections are added)
+_m = _re.search(r"## \d+\. Accounts that need you\n(.*?)(?=\n## \d+\. |\Z)", out, _re.S)
+sec2 = _m.group(1) if _m else out
 check("nothing ingested: /today never says 'No account is Red'", rc == 0 and "No account is Red" not in out and "Nothing ingested yet" in sec2, sec2)
 
 csv = tmp / "quick.csv"
