@@ -282,6 +282,16 @@ def metrics_for(a, cfg, now, export_end=None, seat_end=None):
     else:
         na["gainsight"] = "no Gainsight export"
 
+    # Two sources, two last-contact dates (Gainsight's last touch, a contact's last_activity in Salesforce): when the contact record is newer,
+    # use the newer date and say so, so a silence is never counted from the older source alone (WI-18, Granite Fern).
+    if m.get("days_since_last_touch") is not None and not m.get("last_touch_source"):
+        gt = parse_date((a.get("gainsight") or {}).get("last_touch"))
+        newer = [d for d in (parse_date(c.get("last_activity")) for c in a.get("contacts") or []) if d and gt and gt < d <= now]
+        if newer:
+            d = max(newer); m["days_since_last_touch"] = (now - d).days
+            m["last_touch_source"] = f"derived: newest contacts.last_activity ({d.isoformat()}), newer than Gainsight's last touch {gt.isoformat()}"
+            m["last_touch_gainsight"] = gt.isoformat()
+
     # R-05 fallback the capability profile promises: with no CS-platform last touch, the newest contact last_activity, then the newest timeline date (labelled)
     if m.get("days_since_last_touch") is None:
         cands = [(d, "contacts.last_activity") for d in (parse_date(c.get("last_activity")) for c in a.get("contacts") or []) if d] + \

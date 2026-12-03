@@ -14,7 +14,7 @@
 
 prune, forget and replace refuse unless stdin is a terminal or --i-am-the-csm is given. No agent prompt mentions that flag.
 """
-import json, os, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys
 from pathlib import Path
 from common import ROOT, today, flag, parse_date, company
 import history_store as hs
@@ -123,15 +123,65 @@ def cmd_prune(args):
     print(("Would remove" if "--dry" in args else "Removed") + f": {r['series_expired']} expired series points, {r['series_thinned']} thinned (weekly after the thin date), {r['events_expired']} expired events")
     for aid, n in sorted(r["accounts"].items()): print(f"  {aid}: {n['expired']} expired, {n['thinned']} thinned, {n['events']} events")
 
+RUN_OUTPUT_DIRS = ("data/accounts", "data/metrics", "data/memory", "data/trends", "signals", "state", "actions", "drafts", "decks", "outbox", "site", "reviews")
+TOMBSTONES = "state/forgotten_accounts.json"
+
+def forget_run_output(aid, name):
+    """After the store is cleared (WI-19): delete the run-output files whose own name carries the account id (the record, metrics, memory and
+    trend files, drafts, decks, per-account state), list the shared files that still name the account (a signal file or the board holds many
+    accounts), keep a tombstone (id and date only), and say whether the CSM's exports still hold it. Returns (deleted, remaining, in_exports)."""
+    deleted, remaining = [], []
+    idrx = re.compile(r"(?<![A-Za-z0-9])" + re.escape(aid) + r"(?![A-Za-z0-9])")      # the whole id, never a piece of a longer one ("DUMMY" is not "001TR0001DUMMY")
+    for d in RUN_OUTPUT_DIRS:
+        base = ROOT / d
+        if not base.is_dir(): continue
+        for f in sorted(base.rglob("*")):
+            if not f.is_file() or f.name == "forgotten_accounts.json": continue
+            rel = f.relative_to(ROOT).as_posix()
+            if idrx.search(f.name):
+                f.unlink(); deleted.append(rel); continue
+            try: txt = f.read_text(encoding="utf-8", errors="ignore")
+            except OSError: continue
+            if idrx.search(txt) or (name and name in txt): remaining.append(rel)
+    tf = ROOT / TOMBSTONES
+    tomb = json.loads(tf.read_text(encoding="utf-8")) if tf.is_file() else {}
+    tomb[aid] = {"date": today().isoformat()}
+    tf.parent.mkdir(parents=True, exist_ok=True); tf.write_text(json.dumps(tomb, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    from common import default_inbox
+    in_exports = []
+    ib = default_inbox()
+    if ib.is_dir():
+        for f in sorted(ib.rglob("*")):
+            if not f.is_file(): continue
+            try: txt = f.read_text(encoding="utf-8", errors="ignore")
+            except OSError: continue
+            if idrx.search(txt) or (name and name in txt): in_exports.append(str(f.relative_to(ib)))
+    return deleted, remaining, in_exports
+
 def cmd_forget(args):
     person_only(args, "forget")
     acc, con = flag(args, "--account"), flag(args, "--contact")
     if bool(acc) == bool(con): sys.exit("usage: history.py forget --account <id> | --contact <email>")
+    name = None
+    if acc:
+        rf = ROOT / "data/accounts" / f"{acc}.json"
+        try: name = json.loads(rf.read_text(encoding="utf-8")).get("name") if rf.is_file() else None
+        except ValueError: name = None
+    if acc and not (ROOT / "data/accounts" / f"{acc}.json").is_file() and not hs._acct_path(acc).is_file():
+        sys.exit(f"REFUSED: {acc} is not an account id in data/accounts or in the history store, so nothing was deleted. Use the full account id exactly as it appears in your exports.")
     r = hs.forget(account=acc, contact=con)
     if not r["accounts_removed"] and not r["event_rows_removed"]:
-        print(f"{acc or con} is not in the store: nothing removed"); return
-    print(f"Removed {r['accounts_removed']} account file(s) and {r['event_rows_removed']} event row(s). The manifest keeps the account id and the date only.")
+        print(f"{acc or con} is not in the store: nothing removed")
+    else:
+        print(f"Removed {r['accounts_removed']} account file(s) and {r['event_rows_removed']} event row(s) from the store. The manifest keeps the account id and the date only.")
     if con: print("Note: the contact is also held in the account records and exports of the CSM's own tools; this command removes only the history store's rows.")
+    if acc:
+        deleted, remaining, in_exports = forget_run_output(acc, name)
+        print(f"Also deleted {len(deleted)} run-output file(s) named for the account" + (": " + ", ".join(deleted[:12]) + (" ..." if len(deleted) > 12 else "") if deleted else "") + ".")
+        if remaining: print(f"Still naming the account ({len(remaining)} shared file(s), rebuilt by the next scan or edited by hand): " + ", ".join(remaining[:12]) + (" ..." if len(remaining) > 12 else ""))
+        else: print("No other run-output file names the account.")
+        print(f"Tombstone kept in {TOMBSTONES} (account id and date only).")
+        if in_exports: print(f"WARNING: the account is still in your exports ({', '.join(in_exports[:5])}). The next ingest would add it back: remove it from the exports first.")
 
 def cmd_replace(args):
     person_only(args, "replace")

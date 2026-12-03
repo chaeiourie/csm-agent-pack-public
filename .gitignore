@@ -35,3 +35,5 @@ _derived/
 config/no_trace_terms.local.txt
 # The CSM's own notes, calls, contacts and handovers (scripts/csm_notes.py): their data, never committed
 data/notes/
+# The generated board holds real customer data once your own exports are scored: never committed
+/site/board.html

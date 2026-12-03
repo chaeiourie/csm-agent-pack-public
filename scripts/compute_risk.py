@@ -155,14 +155,14 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
         season = ["seasonality_note_present"] if m.get("seasonality_note") else []
         newer = sorted((c.get("last_activity") or "" for c in a.get("contacts") or []), reverse=True)
         lt = (a.get("gainsight") or {}).get("last_touch") or ""
-        clash = f"Sources disagree: the last touch in {plain.tool_word('cs')} is {lt} but a contact shows activity on {newer[0]}. Check which is right." if newer and newer[0] > lt and lt else ""
+        clash = f"Sources disagree: the last touch in {plain.tool_word('cs')} is {lt} but a contact shows activity on {newer[0]}. Both are shown and the more recent date is used for the days of silence. Check which is right." if newer and newer[0] > lt and lt else ""
         if a["segment"] == "white_glove" and touch is not None and touch >= rk["no_contact_days_white_glove"]:
             add("R-05", f"No contact logged for {plain.days(touch)} (white-glove limit {rk['no_contact_days_white_glove']}).",
                 [touch_ev(a, m, touch)], "quiet", season + (["source_conflict"] if clash else []), uncertainty=clash or ("Derived from " + m["last_touch_source"].replace("derived: ", "") + f": {plain.tool_word('cs')} has no last touch for this account." if m.get("last_touch_source") else ""))
         elif a["segment"] == "scale" and act is not None and m.get("activated") and act < rk["scale_silent_active_pct"]:
             add("R-05", f"Usage has gone quiet: {act}% of {V.live_word} {V.units} active in 30 days" + (f", and no contact logged for {touch} days." if touch is not None else "."),
                 [{"source": "telemetry", "record_id": aid, "date": m.get("telemetry_as_of"), "quote": f"active in 30 days {int(m['active_30d'])} of {int(m['activated'])} {V.live_word} ({act}%)"}] +
-                ([{"source": "gainsight", "record_id": (a.get("gainsight") or {}).get("gsid"), "date": lt, "quote": f"last touch {touch} days ago"}] if touch is not None and lt else
+                ([{"source": "gainsight", "record_id": (a.get("gainsight") or {}).get("gsid"), "date": lt, "quote": f"last touch {touch} days ago"}] if touch is not None and lt and not m.get("last_touch_source") else
                  [touch_ev(a, m, touch)] if touch is not None else []),      # no last-touch column: the derived touch carries its own date
                 "quiet", season + (["source_conflict"] if clash else []), uncertainty=clash)
     # --- R-06 open high-severity adoption signals: flat, however many
