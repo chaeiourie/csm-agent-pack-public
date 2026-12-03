@@ -51,7 +51,7 @@ check("an id that matches nothing is listed", any(x == "not matched to any accou
 out, notes, _ = clean("telemetry", [tel("001A", "2026-11-13"), tel("001A", "2027-01-01"), tel("001A", "2027-01-02")])
 check("future telemetry left out and counted", len(out) == 1 and any("left out 2 snapshots dated after the run date 2026-11-14 (future dates;" in x for x in notes), notes)
 out, notes, _ = clean("feature", [{"account_id": "001A", "as_of": "2027-02-01", "feature": "x"}])
-check("future feature rows left out too", out == [] and any("left out 1 snapshot" in x for x in notes), notes)
+check("future feature rows left out too", out == [] and any("left out 1 snapshot dated after the run date" in x for x in notes), notes)
 out, notes, _ = clean("telemetry", [tel("001A", "2026-11-13", activated="10"), tel("001A", "13/11/2026", activated="5")])
 check("conflicting values on one date: last row kept and said", len(out) == 1 and out[0]["activated"] == "5" and any(x.startswith("conflict: 1 account has two different values on the same date (for example 001A 2026-11-13); kept the last row") for x in notes), (out, notes))
 out, notes, _ = clean("telemetry", [tel("001A", "2026-11-13"), tel("001A", "2026-11-13")])

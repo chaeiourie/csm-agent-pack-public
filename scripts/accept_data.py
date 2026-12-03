@@ -205,7 +205,7 @@ def do_check():
     for c in out["conflicts"]: print(f"CONFLICT: {c['text']}")
     if out["unanswered"]: print(f"no proposal yet for {count_noun(len(out['unanswered']), 'column')}: {', '.join(out['unanswered'])}")
     n = sum(1 for r in out["results"] if r["status"] == "ok")
-    print(f"{count_noun(n, 'proposal')} pass the check, {len(out['results']) - n} refused. Nothing is used until you confirm: python3 scripts/accept_data.py confirm <id> [<id> ...] (a column in a conflict: confirm <id>=<source.field>)")
+    print(f"{count_noun(n, 'proposal')} {'passes' if n == 1 else 'pass'} the check, {len(out['results']) - n} refused. Nothing is used until you confirm: python3 scripts/accept_data.py confirm <id> [<id> ...] (a column in a conflict: confirm <id>=<source.field>)")
 
 # ------------------------------------------------------------------ the CSM's confirmation
 def _log(entry):

@@ -17,14 +17,16 @@ SKIP = {"build_board.py", "held.py", "held_help.py",
         "compute_risk.py", "adoption_triggers.py", "expansion_triggers.py", "trend_triggers.py", "win_triggers.py", "quiet_risk.py", "generate_dummy_data.py", "generate_backtest_pack.py", "generate_history_pack.py", "generate_brief_pack.py", "generate_flex_export.py"}
 # machine lines that plain.why() matches and turns into words, and "http(s)" (not a plural)
 ALLOWED = ("http(s)", "signal(s)")
-LIT = re.compile(r"[A-Za-z]\(s\)")
+LIT = re.compile(r"[A-Za-z]\((?:s|es|ies)\)")
 hits = []
 for p in sorted((ROOT / "scripts").glob("*.py")):
     if p.name in SKIP: continue
     for t in tokenize.generate_tokens(io.StringIO(p.read_text(encoding="utf-8")).readline):
-        if t.type not in (tokenize.STRING, tokenize.FSTRING_MIDDLE): continue
+        if t.type not in (tokenize.STRING, getattr(tokenize, "FSTRING_MIDDLE", -1)): continue      # 3.11 has no f-string tokens: an f-string is one STRING
         if t.string.startswith(('"""', "'''", 'f"""', "f'''")): continue      # docstrings are for developers
         txt = t.string
+        if t.type == tokenize.STRING and re.match(r"[rRbBuU]*[fF]", txt):      # 3.11: the whole f-string, so drop its {expressions} (len(s) is not a plural)
+            while re.search(r"\{[^{}]*\}", txt): txt = re.sub(r"\{[^{}]*\}", "", txt)
         for a in ALLOWED: txt = txt.replace(a, "")
         if LIT.search(txt): hits.append(f"{p.name}:{t.start[0]}: {t.string.strip()[:60]}")
 check("no '(s)' plural literal in any CSM-facing string", not hits, "; ".join(hits[:6]))

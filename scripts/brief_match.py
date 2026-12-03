@@ -334,7 +334,7 @@ def load_report(day, rebuild=True):
 
 def print_relevance(rep):
     s = rep["summary"]
-    print(f"Brief week {rep['week']}: {s['cards_relevant']} of {count_noun(s['cards'], 'card')} relate to at least one of the {rep['portfolio_accounts']} accounts in this portfolio; {s['cards_not_relevant']} relate to none.")
+    print(f"Brief week {rep['week']}: {s['cards_relevant']} of {count_noun(s['cards'], 'card')} {'relates' if s['cards_relevant'] == 1 else 'relate'} to at least one of the {rep['portfolio_accounts']} accounts in this portfolio; {s['cards_not_relevant']} {'relates' if s['cards_not_relevant'] == 1 else 'relate'} to none.")
     for r in rep["items"]:
         if r["kind"] != "card": continue
         if r["relevant"]:

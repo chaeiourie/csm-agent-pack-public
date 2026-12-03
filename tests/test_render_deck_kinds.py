@@ -252,7 +252,7 @@ def cli(spec, name, *flags, cwd=repo):
     p = repo / f"decks/{DAY}/{AID}-{name}.deck.json"; p.write_text(json.dumps(spec), encoding="utf-8")
     r = subprocess.run([sys.executable, "scripts/render_deck.py", str(p), *flags], cwd=cwd, capture_output=True, text=True); return r, p.with_name(p.name.replace(".deck.json", ".pptx"))
 r, f = cli(review(), "rev")
-check("command line: a review deck renders both copies and says what each is", r.returncode == 0 and "rendered 8 slides (review deck)" in r.stdout and "customer copy" in r.stdout and "1 appendix slide" in r.stdout and f.is_file() and f.with_name(f.stem + "-INTERNAL.csm.pptx").is_file(), r.stdout + r.stderr)
+check("command line: a review deck renders both copies and says what each is", r.returncode == 0 and "rendered 8 slides (review deck)" in r.stdout and "customer copy" in r.stdout and "and 1 appendix slide:" in r.stdout and f.is_file() and f.with_name(f.stem + "-INTERNAL.csm.pptx").is_file(), r.stdout + r.stderr)
 check("command line: no PDF unless asked", not f.with_suffix(".pdf").exists())
 r, f = cli({k: v for k, v in review().items() if k != "footer"}, "nofoot")
 check("command line: a deck with no footer is refused with the reason and nothing is written: no scripted footer", r.returncode == 1 and "deck problem: the deck has no footer" in r.stdout and not f.exists(), r.stdout)

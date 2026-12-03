@@ -194,7 +194,7 @@ check("start.py <one.csv> runs the weekly path", rc == 0 and "Weekly run on week
 run("weekly.py", str(FIX / "weekly_thin.csv"))      # the same weekly run in this copy, which the brief checks below read
 
 # brief_match: relevance rules, --by-vendor still works, nothing is forced
-rc, out = run("brief_match.py", "--by-vendor"); check("brief_match --by-vendor still works", rc == 0 and "Wrenchly" in out and "item" in out, out[:200])
+rc, out = run("brief_match.py", "--by-vendor"); check("brief_match --by-vendor still works", rc == 0 and "Wrenchly" in out and re.search(r"Wrenchly: \d+ items?;", out), out[:200])
 week = {"week": "w", "cards": [
     {"id": "c1", "vendor": "Tallyroot", "title": "Tallyroot Assure change", "tests": ["conflict"], "modules": ["Tallyroot Assure"]},
     {"id": "c2", "vendor": "Tallyroot", "title": "Tallyroot Access launch", "tests": ["grow"], "modules": ["Tallyroot Access"]},

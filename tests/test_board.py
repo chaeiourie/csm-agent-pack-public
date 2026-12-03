@@ -284,7 +284,7 @@ check("movement uses the renamed word too", m and ">Watch<" in m.group(0))
 # WI-29: no tag on the board is a bare code (R-10, A-14 ...): each reads "Plain title [code]"
 _real = subprocess.run([sys.executable, "scripts/build_board.py"], cwd=str(Path(__file__).resolve().parent.parent), capture_output=True, text=True)
 _bare = re.findall(r'<span class="tag"[^>]*>[RAQWTE]-\d\d</span>', (Path(__file__).resolve().parent.parent / "site/board.html").read_text(encoding="utf-8"))
-check("board tags are never bare pack codes", _bare == [], _bare)
+check("the real board builds, and its tags are never bare pack codes", _real.returncode == 0 and _bare == [], (_real.stderr[-300:], _bare[:3]))
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print(f"\n{fails} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)
 

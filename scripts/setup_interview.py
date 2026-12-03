@@ -2284,7 +2284,7 @@ def _apply_rest(check):
     print(f"{'CHECK (nothing written)' if check else 'WRITE'}: set-up for {A['company']} ({A['csm_name']}, {A['timezone']})")
     print(f"  config/company.json: {count_noun(len(new['competitors']), 'competitor')}, {len(new['ticket_categories'])} ticket categories, unit {new['unit']['singular']}/{new['unit']['live_word']}, "
           f"{count_noun(len(new['adoption'].get('expiring_dependencies') or []), 'expiring item')}; profile {new['profile']}; pinned demo date removed; thresholds you changed: {sca['threshold_changes'] or 'none'}")
-    print(f"  config/market.json: {count_noun(len(m['products']), 'product')}, {len(m['pillars'])} categor(ies), {count_noun(len(m['vendors']), 'vendor')} with feeds, {len(m.get('_without_feeds') or [])} named without a feed yet, "
+    print(f"  config/market.json: {count_noun(len(m['products']), 'product')}, {count_noun(len(m['pillars']), 'category')}, {count_noun(len(m['vendors']), 'vendor')} with feeds, {len(m.get('_without_feeds') or [])} named without a feed yet, "
           f"{count_noun(len(m['publications']), 'publication')}, {count_noun(len(m['positioning_sources']), 'positioning page')}; market check passed")
     if wordless(A): print(f"  STILL TO ADD: the words customers use for {', '.join(wordless(A))}. The weekly brief matches news to a product by them: until they are added it cannot match news to it (reopen core_product / addons, then apply again)")
     if check: print("\nNothing was written (--check)."); return
@@ -2304,7 +2304,7 @@ def _apply_rest(check):
             if t2 != t: json.loads(t2); p.write_text(t2, encoding="utf-8"); print(f"  {rel}: demo product names replaced with yours")
     n_links = sc.blank_resource_links()
     n_res, n_drop = sc.company_resources(new, old)
-    print(f"  config/resources.json: {count_noun(n_links, 'demo link')} blanked" + (f"; the demo's {n_drop} entr(ies) replaced by {n_res} for your own features, expiring items and add-ons" if n_res else "")
+    print(f"  config/resources.json: {count_noun(n_links, 'demo link')} blanked" + (f"; the demo's {count_noun(n_drop, 'entry')} replaced by {n_res} for your own features, expiring items and add-ons" if n_res else "")
           + ", each marked 'add your own link'; until you add one, no link is offered to a draft")
     for line in sc.company_contract(new, old): print(f"  config/data_contract.json: {line}")
     created, removed, unused = sc.write_playbooks(new, old, archive=DEMO / "playbooks", ans=sca)

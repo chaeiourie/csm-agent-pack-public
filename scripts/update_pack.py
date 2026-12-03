@@ -109,7 +109,7 @@ def plan():
                   "log": git("log", "--oneline", "-n", "10", f"HEAD..{up}").stdout.strip().splitlines()}
 
 def say_plan(p):
-    print(f"{count_noun(p['behind'], 'newer change')} are available from {p['up']}." if p["behind"] else f"Already up to date with {p['up']}.")
+    print(f"{count_noun(p['behind'], 'newer change')} {'is' if p['behind'] == 1 else 'are'} available from {p['up']}." if p["behind"] else f"Already up to date with {p['up']}.")
     for l in p["log"]: print(f"  {l}")
     if p["behind"] > len(p["log"]): print(f"  ... and {p['behind'] - len(p['log'])} more")
     take = [f for f in p["up_files"] if is_owned(f)]

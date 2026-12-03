@@ -152,7 +152,7 @@ def dedupe_rows(source, rs, notes):
         if k in seen: continue
         seen.add(k); out.append(r)
     if len(out) < len(rs):
-        _add(notes, f"{source}: {count_noun(len(rs) - len(out), 'exact duplicate row')} were kept once (every field the same; a row exported twice would double tickets, contacts and signals)",
+        _add(notes, f"{source}: {count_noun(len(rs) - len(out), 'exact duplicate row')} {'was' if len(rs) - len(out) == 1 else 'were'} kept once (every field the same; a row exported twice would double tickets, contacts and signals)",
              "duplicate_rows", fix_for(source))
     return out
 

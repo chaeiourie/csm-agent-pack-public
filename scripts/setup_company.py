@@ -404,7 +404,7 @@ def company_contract(new, old, root=None):
             if len(kept) != len(al): n_al += len(al) - len(kept); fld["aliases"] = kept
     pv = gs.get("product_version")
     if pv is not None: pv["aliases"] = list(dict.fromkeys((pv.get("aliases") or []) + ["Product_Version__gc", "Product Version", "Version"]))
-    if n_al: done.append(f"{n_al} alias(es) that carried a demo product name removed")
+    if n_al: done.append(f"{n_al} {'alias' if n_al == 1 else 'aliases'} that carried a demo product name removed")
     p.write_text(json.dumps(c, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return done
 
@@ -452,7 +452,7 @@ def main():
     if new.get("profile") not in (None, "dummy"):
         print(f"config/resources.json: {count_noun(blank_resource_links(), 'demo link')} blanked; add your own links there")
         n_res, n_drop = company_resources(new, old)
-        if n_res: print(f"config/resources.json: {n_drop} demo entr(ies) replaced by {n_res} for your own features, expiring items and add-ons (no link yet)")
+        if n_res: print(f"config/resources.json: {count_noun(n_drop, 'demo entry')} replaced by {n_res} for your own features, expiring items and add-ons (no link yet)")
         for line in company_contract(new, old): print(f"config/data_contract.json: {line}")
 
 if __name__ == "__main__":

@@ -176,7 +176,7 @@ def main():
     if unknown: print(f"  vendors in this brief not matched to any account (they are not on the competitor list, so calls and tickets naming them are not picked up): {', '.join(unknown)}")
     for n in nweek.get("injected_items") or []:
         print(f"  possible injected instruction in the brief ({n['where']} {n.get('vendor') or ''}, matched: {', '.join(n['matched'])}): its text is not shown and it raises nothing. Not followed.")
-    if nweek.get("incidents"): print(f"  internal context (never for customers): {count_noun(len(nweek['incidents']), 'vendor incident')} or regulatory matters")
+    if nweek.get("incidents"): print(f"  internal context (never for customers): {len(nweek['incidents'])} vendor {'incident or regulatory matter' if len(nweek['incidents']) == 1 else 'incidents or regulatory matters'}")
     if week.get("decision"): print(f"  the brief's decision line: {week['decision'][:240]}")
     write = "--write" in sys.argv or ("--check" not in sys.argv and cfg.get("profile") != "dummy")
     if write:

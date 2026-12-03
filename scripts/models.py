@@ -94,7 +94,7 @@ def main(a):
     if a[0] == "check":
         bad = check()
         for b in bad: print(f"MISMATCH {b}")
-        print("models match config/models.json" if not bad else f"{len(bad)} mismatch(es)"); return 1 if bad else 0
+        print("models match config/models.json" if not bad else f"{count_noun(len(bad), 'mismatch')}"); return 1 if bad else 0
     if a[0] == "stamp" and len(a) >= 2:
         rc = 0
         for f in a[1:]:
