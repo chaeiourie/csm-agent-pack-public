@@ -134,7 +134,7 @@ def build(cfg, now, perms, first_run=False):
             if alert_worthy(a, red_ids):      # one digest carries the rest; a separate alert only for a Red account or new exit language (WI-23)
               want(f"alert:{a['account_id']}:{a['trigger_id']}:{week}", "slack.post_alert_channel", "slack_alert", a["account_id"], {"text": alert_text(a, accs[a["account_id"]]), "action_id": a["action_id"]})
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts", {}); notes = []
-    if pending_calls: notes_pending = [f"{len(pending_calls)} connector write(s) an earlier run listed are still pending (not listed again): check each in the system; if it was written, mark it with python3 scripts/scribe.py --done <key>. First: {pending_calls[0]}"]
+    if pending_calls: notes_pending = [f"Still pending from an earlier run (not listed again): {count_noun(len(pending_calls), 'connector write')}: check each in the system; if it was written, mark it with python3 scripts/scribe.py --done <key>. First: {pending_calls[0]}"]
     else: notes_pending = []
     last = {} if first_run else load_json("state/scribe_state.json", {}) or {}
     for aid, r in risk.items():
