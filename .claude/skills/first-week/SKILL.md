@@ -8,7 +8,7 @@ For the CSM. Offer this once when asked "where do I start?" or "what next?". Use
 
 **Before day 1.** If the copy is still the demo, `/setup` (about 30 minutes, resumable) turns it into your company. Files you connect are extra, 10 to 20 minutes each. Nothing is sent without you: a message is always a draft you send yourself unless you graduate a class later.
 
-**Day 1: see your portfolio.** `/start` with your exports, or `/connect` to add one source at a time. Then open `site/board.html`: each account's status and the evidence behind it. `/why "<account>"` explains any status in plain words. Disagree with a few: tell the assistant in your own words, for example `/feedback Sandalwood is red for me, they asked for a contract copy`.
+**Day 1: see your portfolio.** `/start` with your exports, or `/connect` to add one source at a time. Then open `site/board.html`: each account's status and the evidence behind it. `/why "<account>"` explains any status in plain words. Disagree with a few: tell the assistant in your own words, for example `/feedback <account> is red for me, they asked for a contract copy`.
 
 **Day 2: what is missing.** Read the "not assessed" lines: each names a field your exports lack. Ask the assistant "which optional fields am I missing, and where do I get them?" (it runs the check for you). Fix the one that unlocks the most.
 
