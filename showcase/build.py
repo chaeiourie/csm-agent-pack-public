@@ -25,7 +25,7 @@ E = html.escape
 
 # ------------------------------------------------------------------ page chrome
 NAV = [("index.html", "Overview"), ("start.html", "Get started"), ("setup.html", "Set-up"), ("how-it-works.html", "How it works"),
-       ("guardrails.html", "Guardrails"), ("improvements.html", "What's new"), ("samples/index.html", "Samples"), ("limits.html", "Honest limits")]
+       ("guardrails.html", "Guardrails"), ("updates.html", "Updates"), ("samples/index.html", "Samples"), ("limits.html", "Honest limits")]
 
 def page(title, body, depth=0, current="", desc="", scripts="", company=""):
     return fix_headings(collapse_method(fix_tables(_page(title, body, depth, current, desc, scripts, company))))
@@ -84,7 +84,7 @@ def _page(title, body, depth=0, current="", desc="", scripts="", company=""):
 <p class="foot-brand"><svg class="brand-bird foot-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip2"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip2)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><b>Stuey</b>, a CSM agent pack. A team of Claude agents for customer success. Every call is billed to your own Claude account.</p>
 <p>{foot_a}</p>
 <p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source.</p>
-<p class="foot-links"><a href="{root}start.html">Get started</a> &middot; <a href="{root}setup.html">Set-up</a> &middot; <a href="{root}limits.html">Honest limits</a> &middot; <a href="{root}guardrails.html">Guardrails</a></p>
+<p class="foot-links"><a href="{root}start.html">Get started</a> &middot; <a href="{root}updates.html">Newest updates</a> &middot; <a href="{root}improvements.html">What each part does</a> &middot; <a href="{root}setup.html">Set-up</a> &middot; <a href="{root}limits.html">Honest limits</a> &middot; <a href="{root}guardrails.html">Guardrails</a></p>
 </div></footer>
 {scripts}
 </body>
@@ -195,11 +195,10 @@ def index_page():
 <a href="#fit">The full fit list, and who it is not yet for &darr;</a></div>
 <div class="cta-row">
 <a class="btn primary" href="start.html">Get started, step by step</a>
-<a class="btn" href="#worth">Try it with your own numbers</a>
-<a class="btn" href="#halves">Two halves: market and customers</a>
 <a class="btn" href="samples/index.html">See sample outputs</a>
-<a class="btn" href="setup.html">What set-up involves</a>
+<a class="btn" href="#worth">Try it with your own numbers</a>
 </div>
+<p class="news"><span class="pill">New</span> December 2026: a week of testing as a CSM, and what it changed: a morning view you can trust, your own words as feedback, and sharper risk calls. <a href="updates.html">Read the newest updates &rarr;</a></p>
 <p class="notice"><b>Read this first:</b> everything on this site is invented companies, run on fictional data: Tallyroot (seat-priced), Marrowlake (device-priced) and Streamwell (usage-priced). It shows that the machinery works. It is not evidence that the judgement is right on real customers; that needs a shadow period on yours. <a href="limits.html">The honest limits are on one page.</a></p>
 <aside class="peek" aria-label="Sample of the morning list">
 <div class="peek-h"><span>Morning list</span><em>sample, invented data</em></div>
@@ -311,7 +310,7 @@ def index_page():
 <div class="card"><h3>Only when it is big enough to matter</h3><p>Under 40 hours a year the figure stays with you and the draft leads with the pattern in words. A small number never leads a pitch. No price, discount or saving is ever promised in a draft.</p></div>
 <div class="card"><h3>Value seen before the renewal</h3><p>Seats activated, usage against what was committed, and anything about to expire and break a feature are checked all along, so the review shows what landed, not only what is due.</p></div>
 </div>
-<p style="margin-top:20px"><a class="btn primary" href="improvements.html">What each part is for, and what is new &rarr;</a></p>
+<p style="margin-top:20px"><a class="btn primary" href="improvements.html">What each part is for &rarr;</a> <a class="btn" href="updates.html">Newest updates &rarr;</a></p>
 </div></section>
 
 <section id="fit"><div class="wrap">
@@ -500,7 +499,7 @@ def improvements_page():
 <p>Arithmetic and dates, scores and bands, export parsing, the send rules, the guard on files and addresses, the kill switch, and the verifier&rsquo;s hard checks. A model supplies judgement; the code supplies the consequence and the final stop, so a model is never the last line of defence for anything that leaves the building.</p></div>
 </div></section>
 """
-    return page("What's new", body, 0, "improvements.html", "What Stuey is worth, the two sentinels, the agents, and what is released versus still being built.")
+    return page("What each part does", body, 0, "improvements.html", "What Stuey is worth, the two sentinels, the agents, and what is released versus still being built.")
 
 def setup_page():
     from setup_interview import QUESTIONS, STAGES, ASKED
@@ -696,8 +695,8 @@ def start_page():
 <p class="lede">Each step says what you do, what it means for you, what a sample input looks like and what comes out. Every example is from the invented demo companies. The longer detail is on the <a href="setup.html">set-up page</a>.</p>
 <div class="aud"><b>Before you start</b><ul><li>A Claude account you are happy to have the usage charged to</li><li>Python 3.11 or later</li><li>At least one customer list you are allowed to use</li><li>About 30 minutes for the questions, then 10 to 20 minutes per data file</li></ul></div>
 </div></section>
-<section class="first-cmd"><div class="wrap"><h2>Your first command</h2><p class="muted">Open the pack&rsquo;s folder in Claude Code, then run this. It only reads and changes nothing.</p>
-<pre class="cmd"><code>python3 scripts/doctor.py</code></pre><p class="small muted">On the plugin route the first command is <code>/csm-agent-pack:init</code>. The video below walks through all seven steps.</p></div></section>
+<section class="first-cmd"><div class="wrap"><h2>Your first command</h2><p class="muted">Type this in a terminal, in the pack&rsquo;s folder. It only reads and changes nothing, and says in plain words what is still missing.</p>
+<pre class="cmd"><code>python3 scripts/doctor.py</code></pre><p class="small muted">Switch on the private Python folder first; the <a href="setup.html">set-up page</a> has the full copy-and-paste block. On the plugin route the first command is <code>/csm-agent-pack:init</code>, typed in Claude Code. The video below walks through all seven steps.</p></div></section>
 {demo_video()}
 <section><div class="wrap">
 <ol class="onboard">{"".join(steps)}</ol>
@@ -910,18 +909,55 @@ def profiles_only():
         CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn(), encoding="utf-8")
     print(f"built the run-profiles page and 6 linking pages (pack commit {COMMIT})")
 
+UPDATES_MD = PACK / "docs/UPDATES.md"
+UPDATES_LINKS = {"../CAVEATS.md": "limits.html"}   # repo links in docs/UPDATES.md that have a page on the site
+
+def _upd_inline(s):
+    out, pos = [], 0
+    for m in re.finditer(r"\[([^\]]+)\]\(([^)\s]+)\)", s):
+        href = UPDATES_LINKS.get(m.group(2), m.group(2))
+        out.append(inline(s[pos:m.start()]) + f'<a href="{E(href)}">{inline(m.group(1))}</a>'); pos = m.end()
+    return "".join(out) + inline(s[pos:])
+
+def updates_page():
+    """Newest updates, rendered from docs/UPDATES.md so the README's link and the site never say different things."""
+    text = UPDATES_MD.read_text(encoding="utf-8")
+    intro, _, rest = text.partition("\n## ")
+    lede = " ".join(l for l in intro.splitlines() if l.strip() and not l.startswith("#"))
+    sections = []
+    for chunk in ("## " + rest).split("\n## "):
+        head, _, body = chunk.lstrip("# ").partition("\n")
+        parts = body.split("\n### ")
+        paras = "".join(f"<p>{_upd_inline(p)}</p>" for p in parts[0].split("\n\n") if p.strip())
+        cards = []
+        for g in parts[1:]:
+            gh, _, gb = g.partition("\n")
+            items = "".join(f"<li>{_upd_inline(l[2:])}</li>" for l in gb.splitlines() if l.startswith("- "))
+            cards.append(f'<div class="card"><h3>{_upd_inline(gh)}</h3><ul>{items}</ul></div>')
+        sections.append(f'<section><div class="wrap"><span class="eyebrow">Update</span><h2>{_upd_inline(head)}</h2>{paras}<div class="grid g2">{"".join(cards)}</div></div></section>')
+    body = f"""
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow">Newest updates</span>
+<h1>What changed, in plain words.</h1>
+<p class="lede">{_upd_inline(lede)}</p>
+<p><a class="btn primary" href="start.html">Get started &rarr;</a></p>
+</div></section>
+{"".join(sections)}
+"""
+    return page("Newest updates", body, 0, "updates.html", "What changed in Stuey, newest first, written for the Customer Success Manager who uses it.")
+
 def not_found_page():
     nf = page("Not found", '<section class="hero"><div class="wrap"><h1>That page is not here.</h1><p class="lede"><a href="/">Back to the overview</a> &middot; <a href="/start.html">Get started</a></p></div></section>', 0)
     return re.sub(r'(href|src)="(?!https?:|/)([^"]*)"', r'\1="/\2"', nf)   # served at any depth: absolute paths
 
 def static_only():
-    """Refresh the pages that need no run copy (overview, set-up, how it works, guardrails, start, what's new, limits, profiles, 404), and give every
+    """Refresh the pages that need no run copy (overview, set-up, how it works, guardrails, start, what each part does, updates, limits, profiles, 404), and give every
     scroll wrapper on the committed sample pages its keyboard attributes. The sample pages that come from a run are left as they are."""
     global COMMIT
     r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=PACK, capture_output=True, text=True)
     COMMIT = r.stdout.strip() or "unknown"
     fns = [("index.html", index_page), ("setup.html", setup_page), ("how-it-works.html", how_page), ("guardrails.html", guardrails_page), ("start.html", start_page),
-           ("improvements.html", improvements_page), ("limits.html", limits_page)]
+           ("improvements.html", improvements_page), ("updates.html", updates_page), ("limits.html", limits_page)]
     if PROFILE_SAMPLES.is_file(): fns.append(("profiles.html", profiles_page))
     for rel, fn in fns:
         CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn(), encoding="utf-8")
@@ -1944,7 +1980,7 @@ def main():
     def build(rel, cur, what, depth, fn, *args):
         CTX.update(cur=cur, what=what, depth=depth); pages[rel] = fn(*args)
     CTX.update(cur="seat", what="index", depth=0)
-    pages.update({"index.html": index_page(), "setup.html": setup_page(), "how-it-works.html": how_page(), "guardrails.html": guardrails_page(), "start.html": start_page(), "improvements.html": improvements_page(),
+    pages.update({"index.html": index_page(), "setup.html": setup_page(), "how-it-works.html": how_page(), "guardrails.html": guardrails_page(), "start.html": start_page(), "improvements.html": improvements_page(), "updates.html": updates_page(),
                   "limits.html": limits_page()})
     if PROFILE_SAMPLES.is_file(): pages["profiles.html"] = profiles_page()
     build("samples/index.html", "seat", "index", 1, samples_index)

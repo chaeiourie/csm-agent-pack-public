@@ -4,7 +4,7 @@
 Usage: python3 scripts/start.py [folder | one.csv]
 
 Given ONE CSV file instead of a folder, it runs the weekly path (scripts/weekly.py): accounts from that file, what can and
-cannot be assessed, and this week's brief match. See README.md, "Weekly: one CSV". The file (or folder) can be anywhere: a full
+cannot be assessed, and this week's brief match. See README.md, "Your first week". The file (or folder) can be anywhere: a full
 path, ~/..., or a path with spaces. Once set-up is applied, a file from outside is also copied into the exports folder.
 
 With no folder it uses the fictional exports in data/inbox (built by scripts/generate_dummy_data.py if the folder

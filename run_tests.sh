@@ -41,6 +41,7 @@ python3 tests/test_menu.py                # slash menu: entry points first, adva
 python3 tests/test_errors.py              # error messages: require() and JSON STOPs, no tracebacks in the named scripts, /why suggestions, demo history way out, troubleshooting coverage
 python3 tests/test_showcase.py
 python3 tests/test_showcase_pages.py     # WI-53: brief and showcase pages as finished pages
+python3 tests/test_updates_page.py       # Newest updates: docs/UPDATES.md, the README section and the site's Updates page say the same
 python3 tests/test_showcase_example.py   # WI-53: the showcase example runs finish and their works-cards appear
 python3 tests/test_demo_video.py          # the onboarding demo video on the site: controls, no autoplay, captions, transcript, size
 python3 tests/test_deck_samples.py
