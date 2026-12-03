@@ -12,6 +12,11 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{str(detail)[:400]}]" if detail and not ok else ""))
     if not ok: fails.append(name)
 
+def dgtext(tmp, day):
+    """The digest message plus its log file (status lines, the brief and the codes moved to digest-log.md, WI-23)."""
+    d = tmp / f"outbox/slack/{day}"
+    return (d / "digest.md").read_text(encoding="utf-8") + ((d / "digest-log.md").read_text(encoding="utf-8") if (d / "digest-log.md").is_file() else "")
+
 tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "signals", "evals/runs"):
     shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -40,7 +45,7 @@ check("why names the quiet period and the measure not compared", want in out_y a
 bj = json.loads((tmp / f"state/board/{day}.json").read_text(encoding="utf-8")); ba = next((a for a in (bj.get("accounts") or {}).values() if a.get("name") == name), None) if isinstance(bj.get("accounts"), dict) else next((a for a in bj.get("accounts", []) if a.get("name") == name), None)
 check("board data carries the quiet-period line for that account", bool(ba) and any(want in q for q in ba.get("quiet", [])), str(ba)[:300])
 check("board page shows the quiet-period line", "a.quiet" in (tmp / "site/board.html").read_text(encoding="utf-8"))
-dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+dg = dgtext(tmp, day)
 check("digest names the quiet period for that account", f"- {name}: quiet period (Off-season): " in dg and "fall not compared" in dg, dg[:200])
 wp = json.loads((tmp / f"state/weekly/{day}.page.json").read_text(encoding="utf-8")) if (tmp / f"state/weekly/{day}.page.json").is_file() else {}
 mine = [x for x in (wp.get("in_order") or []) + (wp.get("everyone_else") or []) if x.get("account_id") == aid]
@@ -59,7 +64,7 @@ r = subprocess.run([sys.executable, "-c", code], cwd=tmp, capture_output=True, t
 check("a stack that names several tools says 'your call tool' and plain 'call'", r.startswith("your call tool | None | None | call | ticket"), r)
 cj["stack"] = "gainsight-zendesk"; (tmp / "state/capabilities.json").write_text(json.dumps(cj), encoding="utf-8")
 run("scripts/build_board.py"); run("scripts/scribe.py"); run("scripts/weekly_page.py")
-bp = (tmp / "site/board.html").read_text(encoding="utf-8"); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+bp = (tmp / "site/board.html").read_text(encoding="utf-8"); dg = dgtext(tmp, day)
 check("board evidence tag uses the tool name, not the internal source key", "ev.tool || ev.source" in bp and any(a.get("tool") for x in json.loads((tmp / f"state/board/{day}.json").read_text(encoding="utf-8")).get("accounts", {}).values() for s in x.get("signals", []) for a in s.get("evidence", [])) if isinstance(json.loads((tmp / f"state/board/{day}.json").read_text(encoding="utf-8")).get("accounts"), dict) else True)
 check("digest evidence names the tool ('Zendesk ticket' or 'Gong call'), never a bare 'ticket'/'call' for a named stack", ("Zendesk ticket" in dg or "Gong call" in dg) or not re.search(r"Evidence: [^.]*\b(ticket|call) ", dg), dg[:300])
 
@@ -109,7 +114,7 @@ check("a quiet scale account reads 'No contact for 105 days; silence is not a tr
 mm["days_since_last_touch"] = 3; (tmp / f"data/metrics/{sid}.json").write_text(json.dumps(mm), encoding="utf-8")
 r = subprocess.run([sys.executable, "-c", f"import sys; sys.path.insert(0,'scripts'); import plain; print(plain.nothing_needed('{sid}'))"], cwd=tmp, capture_output=True, text=True).stdout.strip()
 check("a scale account in recent contact still reads 'Nothing needed'", r == "Nothing needed", r)
-run("scripts/scribe.py"); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+run("scripts/scribe.py"); dg = dgtext(tmp, day)
 sec = dg.split("*Not assessed today*", 1)[1].split("\n\n", 1)[0]
 check("digest 'Not assessed today' has no empty 'missing ' item and no raw field names", not re.search(r"missing\s*$", sec, re.M) and not re.search(r"\b(?:telemetry|gs_company|account|case|contact)\.[a-z_]+\b", sec), sec[:300])
 nums = [int(x) for x in re.findall(r"^- Action (\d+),", dg, re.M)]

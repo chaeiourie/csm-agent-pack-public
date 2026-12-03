@@ -46,7 +46,8 @@ for s in ("scribe", "commit", "publish", "summary"):
     rc, _ = tr("done", s)
     if rc: tr("skip", s, "--reason", "test")
 daily_digest = (tmp / f"outbox/slack/{DAY}/digest.md").read_bytes(); h0 = hashlib.sha256(daily_digest).hexdigest()
-check("the daily digest says what the daily run used", b"daily run only" in daily_digest and b"200,000" in daily_digest)
+_dlog = tmp / f"outbox/slack/{DAY}/digest-log.md"      # what the run used moved to the log file beside the message (WI-23)
+check("the daily digest says what the daily run used", b"daily run only" in daily_digest + (_dlog.read_bytes() if _dlog.is_file() else b"") and b"200,000" in daily_digest + (_dlog.read_bytes() if _dlog.is_file() else b""))
 
 # the weekly plan on the same date: REUSE, with no dead end
 rc, out = tr("start", "weekly")
@@ -74,6 +75,7 @@ wk = tmp / f"outbox/slack/{DAY}/digest.weekly.md"
 check("the weekly scribe writes its own digest.weekly.md", rc == 0 and wk.is_file() and "digest.weekly.md" in out, out[-500:])
 check("the daily digest.md is byte-for-byte unchanged", hashlib.sha256((tmp / f"outbox/slack/{DAY}/digest.md").read_bytes()).hexdigest() == h0)
 w = wk.read_text(encoding="utf-8") if wk.is_file() else ""
+_wl = tmp / f"outbox/slack/{DAY}/digest.weekly-log.md"; w += _wl.read_text(encoding="utf-8") if _wl.is_file() else ""
 check("the weekly digest names itself and points at the daily one", w.startswith("*Weekly plan digest") and "is left as it was" in w, w[:300])
 check("the weekly digest does not repeat the daily's cost: no weekly call was made", "No agent call was recorded for the weekly plan" in w and "200,000" not in w, w[-900:])
 check("the weekly scribe plan is its own file", (tmp / f"state/scribe_plan/{DAY}.weekly.json").is_file() and (tmp / f"state/scribe_plan/{DAY}.json").is_file())

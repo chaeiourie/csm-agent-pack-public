@@ -21,7 +21,7 @@ risk register, wins, possible injected instructions, what could not be assessed,
 It writes the same text to state/today/<date>.md (never under site/: it holds customer names). It counts and copies; it works out nothing,
 changes no status, sends nothing and writes to no outside system. A source that is missing is said so, never skipped silently.
 """
-import sys
+import sys, textwrap
 from common import ROOT, company, today, load_json, read_jsonl
 import plain, draft_lib, injection, loop_view, status_override
 import renewals_ahead
@@ -125,7 +125,8 @@ def action_lines(queue, day=None):
                 (f" Outside the daily and weekly limits: {a['budget_exempt']}." if a.get("budget_exempt") else "")
         mark = f"[{done[a['action_id']]}] " if a.get("action_id") in done else ""
         earlier = f" Note: {a['csm_earlier']}." if a.get("csm_earlier") else ""
-        out.append(f"#{a.get('rank')} {mark}{a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}{extra}{earlier}")
+        out.append(f"#{a.get('rank')} {mark}{a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}{extra}{earlier}"
+                   + (f"\n{a['ranked_because']}." if a.get("ranked_because") else ""))      # the one final order: why it is here, with status, severity, segment and ARR (final_order.py)
     return out
 
 def draft_lines(day):
@@ -226,18 +227,27 @@ def build(day=None):
     ]
     return day, sections
 
+WIDTH = 100      # lines stay under about 110 characters so the view reads in a chat pane and on a phone (a path or command that cannot be broken goes on its own line)
+
+def wrap(line, first="- ", rest="  "):
+    parts = line.split("\n"); out = []
+    for i, p in enumerate(parts):
+        import linewrap      # a copyable command stays on one line
+        out += linewrap.unkeep(textwrap.wrap(linewrap.keep(p), WIDTH, initial_indent=first if i == 0 else rest, subsequent_indent=rest, break_long_words=False, break_on_hyphens=False)) or [first.rstrip()]
+    return out
+
 def render(day, sections):
     cfg = company() or {}
     out = [f"# This morning, {day}" + (" (fictional demo data)" if cfg.get("profile") == "dummy" else ""), ""]
     if cfg.get("profile") == "quick_start": out[1:1] = ["", "Your own customer list on the demo's set-up: wording, thresholds and competitors are still the demo's until /setup."]      # WI-01
     import run_date      # WI-05: say once where "today" comes from, so a pinned demo date never looks like a wrong count
-    out[2:2] = [run_date.line(), ""]
+    out[2:2] = wrap(run_date.line(), first="", rest="") + [""]
     try:      # how old this view is, first of all (scripts/schedule.py counts the days; WI-56)
-        import schedule; out += [schedule.last_scan_line(day), ""]
+        import schedule; out += wrap(schedule.last_scan_line(day), first="", rest="") + [""]
     except Exception as ex: out += [f"Last scan: could not be read ({type(ex).__name__}).", ""]
     for i, (h, lines, empty) in enumerate(sections, 1):
         out.append(f"## {i}. {h}")
-        out += [f"- {l}" for l in lines] if lines else [f"- {empty}"]
+        out += [w for l in lines for w in wrap(l)] if lines else wrap(empty)
         out.append("")
     out.append("Nothing here was sent, and no status was changed to make this view.")
     return "\n".join(out) + "\n"

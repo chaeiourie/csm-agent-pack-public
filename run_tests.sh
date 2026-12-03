@@ -159,6 +159,7 @@ python3 tests/test_green_watch.py
 python3 tests/test_backtest.py
 python3 tests/test_win_facts.py
 python3 tests/test_digest_readability.py
+python3 tests/test_morning_view.py
 python3 tests/test_data_checks.py
 python3 tests/test_edge_commands.py
 python3 tests/test_weekly_history.py

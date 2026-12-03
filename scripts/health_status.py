@@ -460,6 +460,9 @@ def main():
     print(("\n" if md else "") + "direction (beside the state, never changing it): " + ", ".join(f"{k} {dc[k]}" for k in DIRECTIONS))
     print("status counts: " + ", ".join(f"{LABEL[k]} {counts[k]}" for k in ORDER) + f" -> state/health/{day}.json")
     for n in notes: print(f"note: {n}")
+    try:
+        import final_order; final_order.refresh()      # ranked_because names the status: refresh it now that the status is known
+    except Exception: pass
 
 if __name__ == "__main__":
     main()
