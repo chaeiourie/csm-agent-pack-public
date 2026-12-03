@@ -86,4 +86,10 @@ check("a call about an escalation ('the escalation was wrong') is feedback, not 
 check("/feedback: save plans, recovery plans and escalations go to the register", "risk_register.py say" in fb and "escalation" in fb.lower())
 
 shutil.rmtree(tmp.parent, ignore_errors=True)
+# a status call that mentions a save plan is still a status call, not a register entry
+_o = subprocess.run([sys.executable, "scripts/feedback_text.py", "Meridian Quay Building Services is red for me: they are shopping around, save plan agreed", "--dry"], capture_output=True, text=True, cwd=ROOT)
+check("a status call naming a save plan stays a status call", "-> red" in _o.stdout + _o.stderr and "owner the CSM" not in _o.stdout, (_o.stdout + _o.stderr)[-300:])
+_o = subprocess.run([sys.executable, "scripts/feedback_text.py", "Meridian Quay Building Services save plan is exec call with ops, owner me, due 5 Dec", "--dry"], capture_output=True, text=True, cwd=ROOT)
+check("a save plan without a status call goes to the register", "-> red" not in _o.stdout and "owner the CSM" in _o.stdout, (_o.stdout + _o.stderr)[-300:])
 print("\nall passed" if not fails else f"\n{fails} failed"); sys.exit(1 if fails else 0)
+
