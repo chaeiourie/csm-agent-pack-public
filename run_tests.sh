@@ -120,6 +120,7 @@ python3 tests/test_brief_safety.py       # brief text is data; platform notices;
 python3 tests/test_fyi.py
 python3 tests/test_commands.py
 python3 tests/test_board.py
+python3 tests/test_board_paging.py   # a 300-account book: the board shows a page of accounts with Show more / Show all; the filters reach all (WI-46)
 python3 tests/test_theme.py
 python3 tests/test_deck_notes.py
 python3 tests/test_brand.py

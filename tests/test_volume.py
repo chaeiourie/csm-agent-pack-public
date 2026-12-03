@@ -108,7 +108,7 @@ check("the demo's own exports are not touched", hashlib.sha256((tmp / "data/inbo
 rc, out, err = run("scripts/generate_dummy_data.py", "--accounts", "10"); check("fewer than the seeded 36 is refused", rc != 0 and "at least 36" in (out + err), out + err)
 rc, out, err = run("scripts/ingest.py", "data/bigbook"); check("the bigger noisy book ingests", rc == 0 and "ingested" in out, out + err)
 rc, out, err = run("scripts/generate_dummy_data.py"); check("with no flags the generator still writes the demo exactly as before", rc == 0 and hashlib.sha256((tmp / "data/inbox/salesforce/accounts.csv").read_bytes()).hexdigest() == before and "accounts 36" in out, out + err)
-check("the readiness and board paging gap is stated: a paged board belongs to the UI track", True)
+# the board's paging for a large book is tested in tests/test_board_paging.py (a 300-account book)
 
 # review fixes
 for bad in (".", "data", "data/inbox", "data/dummy", "../elsewhere", "state"):
