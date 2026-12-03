@@ -107,7 +107,7 @@ for copyname, notes in (("customer", False), ("internal", True)):
     check(f"{copyname} copy: footer and captions are not below the floors", min(sizes) >= R.MIN_PT["footer"] and R.MIN_PT["caption"] >= 14 and R.MIN_PT["table"] >= 16)
     if copyname == "customer": cust = prs
     else: internal = prs
-check("a long KPI value is shrunk below 40 pt but not below 20 pt", R.fit_kpi_pt("90.1% and 90.2%", 2.8) < 40 and R.fit_kpi_pt("90.1% and 90.2%", 2.8) >= 20 and R.fit_kpi_pt("8", 2.8) == 40)
+check("a long KPI value is shrunk below the start size but not below the floor", R.fit_kpi_pt("90.1% and 90.2%", 2.8) < R.KPI_VALUE_PT[0] and R.fit_kpi_pt("90.1% and 90.2%", 2.8) >= R.KPI_VALUE_PT[1] and R.fit_kpi_pt("8", 2.8) == R.KPI_VALUE_PT[0])
 check("table text is 16 pt or more", all(r.font.size.pt >= 16 for sh in cust.slides[5].shapes if sh.has_table for row in sh.table.rows for cell in row.cells for r in cell.text_frame.paragraphs[0].runs))
 xml = zipfile.ZipFile(tmp / "customer.pptx").read("ppt/slides/slide3.xml").decode()
 check("slide XML has sz on runs (rPr) and no paragraph defRPr", "defRPr" not in xml and len(re.findall(r'<a:rPr[^>]* sz="', xml)) >= 4)
@@ -161,6 +161,97 @@ check("deck_checks defaults --facts to the account's fact sheet for that day (K3
 (work / f"drafts/{day}/ACC-1.facts.json").rename(work / f"drafts/{day}/moved.json")
 dc = subprocess.run([sys.executable, "scripts/deck_checks.py", str(dj)], cwd=work, capture_output=True, text=True)
 check("without a fact sheet deck_checks says so instead of guessing", "no fact sheet" in dc.stdout, dc.stdout)
+
+# ---- WI-34b: body fills the band, customer-named copies, refusals quote the text, heading cap, contact line, per-kind look, own template
+cust_sl = {sh.text_frame.text[:12]: sh for sl in cust.slides for sh in sl.shapes if sh.has_text_frame}
+bodies = [sh for sl in (cust.slides[1], cust.slides[2]) for sh in sl.shapes if sh.has_text_frame and sh.text_frame.text.startswith(("•", "A fairly"))]
+check("body bullets are anchored mid-height in the band between title and footer", bodies and all(sh.text_frame.vertical_anchor == 3 and abs(Emu(sh.top).inches - R.BODY_TOP) < 0.01 and abs(Emu(sh.height).inches - R.BODY_H) < 0.01 for sh in bodies), [(sh.text_frame.vertical_anchor, Emu(sh.top).inches) for sh in bodies])
+two = {"type": "content", "heading": "Two things matter this quarter", "bullets": ["First short point", "Second short point"], "evidence": []}
+R.render(deck(two), tmp / "two.pptx", theme=R.load_theme()[0], notes=False, footer=FOOT)
+tb2 = next(sh for sh in Presentation(tmp / "two.pptx").slides[0].shapes if sh.has_text_frame and sh.text_frame.text.startswith("•"))
+check("two short bullets are set at 28 pt or more, not 24", tb2.text_frame.paragraphs[0].runs[0].font.size.pt >= 28, tb2.text_frame.paragraphs[0].runs[0].font.size.pt)
+tbl_sl = cust.slides[5]; tshape = next(sh for sh in tbl_sl.shapes if sh.has_table)
+check("a table is centred in the band and its type is larger when it has few cells", R.BODY_TOP <= Emu(tshape.top).inches and Emu(tshape.top + tshape.height).inches <= R.BODY_TOP + R.BODY_H + 0.01 and all(r.font.size.pt >= 16 for row in tshape.table.rows for c in row.cells for r in c.text_frame.paragraphs[0].runs))
+fewrows = {"type": "table", "heading": "Each outcome has a state we can discuss", "table": {"columns": ["Outcome", "Target"], "rows": [["Onboarding", "90%"], ["Scheduling", "100%"]]}, "evidence": []}
+R.render(deck(fewrows), tmp / "few.pptx", theme=R.load_theme()[0], notes=False, footer=FOOT)
+ts = next(sh for sh in Presentation(tmp / "few.pptx").slides[0].shapes if sh.has_table)
+check("a small table is set at 20 pt", ts.table.cell(1, 0).text_frame.paragraphs[0].runs[0].font.size.pt == 20)
+kp = next(sl for sl in cust.slides if any(sh.has_text_frame and sh.text_frame.text == "Seats activated" for sh in sl.shapes)); lab = next(sh for sh in kp.shapes if sh.has_text_frame and sh.text_frame.text == "Seats activated")
+check("KPI tiles sit in the middle of the band, not under the title", Emu(lab.top).inches > R.BODY_TOP + 1.2, Emu(lab.top).inches)
+# file names for the customer
+files = sorted(str(p.relative_to(work / f"decks/{day}")) for p in (work / f"decks/{day}").rglob("*") if p.is_file())
+cf = [f for f in files if f.startswith("for-customer/") and f.endswith((".pptx", ".pdf"))]
+check("a customer-named copy is written under for-customer/ and carries the company name, not the account id", cf and all("Acme Foods" in f and "ACC-1" not in f for f in cf) and any(f.endswith(".pptx") for f in cf), files)
+check("the customer-named copy of the pdf is written too", any(f.endswith(".pdf") for f in cf) or not (work / f"decks/{day}/ACC-1-x.pdf").is_file(), files)
+check("no CSM copy is ever copied into for-customer/", not [f for f in cf if "INTERNAL" in f or f.endswith(".csm.pptx")], cf)
+check("the working files keep their id-first names and the .csm.pptx suffix", "ACC-1-x.pptx" in files and "ACC-1-x-INTERNAL.csm.pptx" in files, files)
+cpy = [work / f"decks/{day}" / f for f in cf if f.endswith(".pptx")][0]
+check("the customer-named copy is the customer copy: the same slides, no INTERNAL banner, no notes", [s.shapes.title.text_frame.text for s in Presentation(cpy).slides] == [s.shapes.title.text_frame.text for s in Presentation(work / f"decks/{day}/ACC-1-x.pptx").slides] and "INTERNAL" not in " ".join(sh.text_frame.text for sl in Presentation(cpy).slides for sh in sl.shapes if sh.has_text_frame))
+check("the readers that find a deck by id (today, deliver, plain) do not count the for-customer copy",
+      len([x for x in (work / f"decks/{day}").glob("*.pptx") if not x.name.endswith(".csm.pptx")]) == 1 and len(list((work / f"decks/{day}").glob("ACC-1-*.pptx"))) == 2)
+check("customer_file_stem never contains the account id and strips odd characters", R.customer_file_stem("Acme / Foods: Ltd", "ACC-1-review", "ACC-1") == "Acme Foods Ltd - review", R.customer_file_stem("Acme / Foods: Ltd", "ACC-1-review", "ACC-1"))
+# review fixes: wrapped tables fit, stale PDF, odd names, same-name collision
+wide = {"type": "table", "heading": "Each outcome has a state we can discuss", "table": {"columns": ["Outcome", "Measure", "Target", "Owner"], "rows": [["Self-serve onboarding for every new starter in the regional offices", "Share of new field users activated in their first week of use", "90%", "Regional operations lead for the northern group"]] * 3}, "evidence": []}
+R.render(deck(wide), tmp / "wide.pptx", theme=R.load_theme()[0], notes=False, footer=FOOT)
+tw = next(sh for sh in Presentation(tmp / "wide.pptx").slides[0].shapes if sh.has_table)
+cw_t = Emu(tw.width).inches / len(tw.table.columns)
+short = [(i, round(Emu(r.height).inches, 2)) for i, r in enumerate(tw.table.rows) if Emu(r.height).inches + 0.01 < max(R.wrapped_lines(c.text_frame.text, c.text_frame.paragraphs[0].runs[0].font.size.pt, cw_t - 0.2, i == 0) * c.text_frame.paragraphs[0].runs[0].font.size.pt * 1.2 / 72 for c in r.cells)]
+check("every table row is as tall as its wrapped text needs (measured), so the table cannot run into the footer", not short, short)
+check("a table of wrapped cells is shrunk and its rows grown so it ends inside the band above the footer (measured)", Emu(tw.top).inches >= R.BODY_TOP - 0.01 and sum(Emu(r.height).inches for r in tw.table.rows) <= R.BODY_H + 0.01 and Emu(tw.top).inches + sum(Emu(r.height).inches for r in tw.table.rows) <= 6.85, [Emu(r.height).inches for r in tw.table.rows])
+ds = tmp / "dd" / "decks"; ds.mkdir(parents=True); pp = ds / "ACC-1-x.pptx"; shutil.copy(tmp / "customer.pptx", pp); stale = ds / "ACC-1-x.pdf"; stale.write_bytes(b"%PDF old")
+R.write_customer_copies(pp, "Acme Foods", "ACC-1", pdf=stale); R.write_customer_copies(pp, "Acme Foods", "ACC-1", pdf=None)
+check("a PDF that was not made this run is not copied, and an older copy is removed", not list((ds / "for-customer").glob("*.pdf")) and list((ds / "for-customer").glob("*.pptx")), list((ds / "for-customer").iterdir()))
+st = R.customer_file_stem("Zażółć Gęślą & Co. 日本語/株式会社: Ltd?", "ACC-1-review", "ACC-1")
+check("an accented or non-Latin name keeps its letters and loses / : ?", "Zażółć" in st and "日本語" in st and not re.search(r"[/\\:*?<>|]", st), st)
+long_st = R.customer_file_stem("N" * 300, "ACC-1-" + "s" * 300, "ACC-1")
+check("a 300-character name gives a file name well under the 255-byte limit", len((long_st + ".pptx").encode()) <= 255 and len(long_st) <= 125, len(long_st))
+pp2 = ds / "ACC-2-x.pptx"; shutil.copy(pp, pp2); R.write_customer_copies(pp2, "Acme Foods", "ACC-2", pdf=None); fc = sorted(p.name for p in (ds / "for-customer").glob("*.pptx"))
+check("a second account with the same customer name and deck never overwrites the first account's copy", len(fc) == 2 and any("(2)" in f for f in fc) and "Acme Foods - x.pptx" in fc, fc)
+own = json.loads((ds / "for-customer/owners.json").read_text(encoding="utf-8"))
+check("for-customer/owners.json records which account each file was made for, and re-running the same account reuses its name", own.get("Acme Foods - x") == "ACC-1" and own.get("Acme Foods - x (2)") == "ACC-2" and (R.write_customer_copies(pp2, "Acme Foods", "ACC-2", pdf=None)[0].name == "Acme Foods - x (2).pptx"), own)
+# refusals quote the words and give the remedy
+sheet2 = {"facts": [{"id": "F1", "kind": "fact", "text": "8 tickets in 90 days", "customer_safe": True}, {"id": "F2", "kind": "fact", "text": "20 seats idle", "customer_safe": False}]}
+bs = {"type": "content", "heading": "A slide that quotes twenty-five seats in its bullet", "bullets": ["We saw 25 seats active this week in your team"], "evidence": ["F1"]}
+msg = [m for m in R.number_problems(deck(bs), sheet2) if "numbers" in m]
+check("a number refusal quotes the text the number is in and says what to do", msg and "We saw 25 seats active this week" in msg[0] and "add the fact id" in msg[0] and "remove the figure" in msg[0], msg)
+uns = {"type": "content", "heading": "Twenty seats sit idle this month", "bullets": ["20 seats idle"], "evidence": ["F2"]}
+msg = [m for m in R.number_problems(deck(uns), sheet2) if "customer-safe" in m]
+check("a not-customer-safe refusal names the slide's words and the remedy", msg and "Twenty seats sit idle" in msg[0] and "appendix" in msg[0], msg)
+long_h = {"type": "content", "heading": "word " * 30, "bullets": ["x"], "evidence": []}
+msg = [m for m in R.problems(deck(long_h), None) if "characters" in m]
+check("a heading over 100 characters is refused with its first 60 characters quoted", msg and "at most 100" in msg[0] and "'word word" in msg[0], msg)
+check("a heading of 92 characters (the longest published sample) still passes", not [m for m in R.problems(deck({**long_h, "heading": ("abcdefgh " * 12)[:92]}), None) if "characters" in m])
+# leave-behind closing slide names who to reply to
+lbs = deck({"type": "title", "heading": "Where things stand for Acme Foods", "subtitle": "Readings", "evidence": []}, {"type": "content", "heading": "What happens next with your team", "bullets": ["Reply to the cover email"], "evidence": []}, kind="leave_behind")
+sh_names = {"deck_names": {"csm_name": "Sam Rivera", "customer_name": "Acme Foods"}, "facts": []}
+f_, w_ = K.leave_behind_read_alone(lbs, None, sh_names)
+check("K12 warns when a leave-behind's closing slide names no one to reply to", any("names no one to reply to" in w for w in w_), w_)
+lbs["slides"][1]["bullets"].append("Questions go to Sam Rivera, who prepared it for you")
+f_, w_ = K.leave_behind_read_alone(lbs, None, sh_names)
+check("K12 is satisfied by a closing line that names the CSM", not any("names no one" in w for w in w_), w_)
+# each kind has its own look
+def bar_of(kind):
+    f = tmp / f"k-{kind}.pptx"; R.render(deck(content, kind=kind), f, theme=R.load_theme()[0], notes=False, footer=FOOT)
+    return [(round(Emu(sh.left).inches, 2), round(Emu(sh.width).inches, 2), round(Emu(sh.height).inches, 2)) for sh in Presentation(f).slides[0].shapes if sh.shape_type == 1]
+check("review, meeting and leave-behind decks look different at a glance (short rule, thin side bar, top band)", len({tuple(bar_of(k)) for k in ("review", "meeting", "leave_behind")}) == 3, [bar_of(k) for k in ("review", "meeting", "leave_behind")])
+# own PowerPoint template (W-22)
+rd = lambda p: (ROOT / p).read_text(encoding="utf-8")
+import brand_setup as B
+broot = tmp / "brandrepo"; (broot / "config").mkdir(parents=True); (broot / "config/deck_theme.json").write_text(json.dumps({"brand_source": "default", "template": None}), encoding="utf-8"); shutil.copy(ROOT / "config/permissions.json", broot / "config/permissions.json")
+Presentation().save(tmp / "tpl.pptx")
+import io, contextlib
+def bs_run(*a):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        try: rc = B.main(list(a), root=broot)
+        except SystemExit as e: rc = e.code
+    return rc, buf.getvalue()
+rc, out = bs_run("--pptx-template", str(tmp / "tpl.pptx")); th_ = json.loads((broot / "config/deck_theme.json").read_text(encoding="utf-8"))
+check("brand_setup --pptx-template copies the file under config/brand/ and records it as the theme's template", th_.get("template") == "config/brand/tpl.pptx" and (broot / "config/brand/tpl.pptx").is_file() and "live PowerPoint" in out, out)
+rc, out = bs_run("--pptx-template", str(tmp / "nope.pptx")); check("a missing or non-pptx template is refused with what to do", rc not in (0, None) and "STOP" in str(rc), (rc, out))
+rc, out = bs_run("--pptx-template", "none"); check("--pptx-template none clears it", json.loads((broot / "config/deck_theme.json").read_text(encoding="utf-8")).get("template") is None)
+check("the deck skill names the template option and says it needs live PowerPoint", "--pptx-template" in rd(".claude/skills/deck-builder/SKILL.md") and "PowerPoint" in rd(".claude/skills/deck-builder/SKILL.md"))
+check("the leave-behind skill asks for a caption, a chart and a contact line (UI-077)", "Standing alone as a PDF" in rd(".claude/skills/leave-behind/SKILL.md") and "contact line" in rd(".claude/skills/leave-behind/SKILL.md"))
 
 # ---- skills and commands: the drafter hands the verifier to the orchestrator; a thin QBR is built, not refused
 rd = lambda p: (ROOT / p).read_text(encoding="utf-8")

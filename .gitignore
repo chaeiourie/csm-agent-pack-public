@@ -37,3 +37,5 @@ config/no_trace_terms.local.txt
 data/notes/
 # A larger synthetic book from generate_dummy_data.py --accounts N (its own folder; the demo folders are untouched)
 data/inbox_scale/
+# The generated board holds real customer data once your own exports are scored: never committed
+/site/board.html

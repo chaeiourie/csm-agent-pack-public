@@ -36,10 +36,11 @@ check("the X-NOTE row itself scores nothing", note == 0)
 
 # ---- 2. validate: scores on a re-filed row, slug-safe ids, no future evidence dates
 accs = {p.stem for p in (ROOT / "data/accounts").glob("*.json")}; aid = sorted(accs)[0]
+ACCNAME = json.loads((ROOT / "data/accounts" / f"{aid}.json").read_text(encoding="utf-8"))["name"]      # a quote must be the record's own words (WI-18)
 trig = {"R-04", "R-09", "R-01"}
 def vrow(**kw):
     r = {"signal_id": "risk-R-04-x-" + day, "account_id": aid, "segment": "scale", "agent": "risk-sentinel", "trigger_id": "R-04", "severity": "medium", "summary": "s",
-         "evidence": [{"source": "csm_note", "record_id": "n1", "date": day, "quote": "q"}], "confidence": 0.75, "status": "confirmed"}
+         "evidence": [{"source": "csm_note", "record_id": "n1", "date": day, "quote": ACCNAME}], "confidence": 0.75, "status": "confirmed"}
     r.update(kw); return r
 check("validate: a clean row passes", V.check(vrow(), accs, trig) == [])
 check("validate: a signal id with spaces is rejected", any("slug" in e for e in V.check(vrow(signal_id="risk-R-01-001-2026-11-18 Harbourvale Bank-2026-11-24"), accs, trig)))

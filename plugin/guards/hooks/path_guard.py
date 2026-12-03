@@ -165,9 +165,12 @@ def main():
     if raw is None:
         block("the call names no file path, so it cannot be checked.")
     rel = rel_to_root(raw, call.get("cwd"))
-    if rel is None or not blocked_for(rel, agent_type):
-        sys.exit(0)
     who = agent_type or "an agent without a type"
+    if rel is None:        # outside the pack folder (WI-19): a subagent never writes customer information where the pack's evidence, deletion and do-not-contact rules do not reach
+        block(f"{who} may not write '{raw}': it is outside the pack folder, and customer information stays inside it.",
+              "write run output inside this folder (signals/, state/, drafts/, decks/, actions/) or report the problem in your reply.")
+    if not blocked_for(rel, agent_type):
+        sys.exit(0)
     if rel in CONTROL_FILES:
         block(f"{who} may not write '{rel}': it is the run's own evidence or stop file, written by scripts and hooks and changed by a person only.",
               "use the script that records it (for example python3 scripts/run_cost.py record ...) or report the problem in your reply.")

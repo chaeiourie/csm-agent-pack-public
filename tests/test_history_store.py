@@ -308,7 +308,7 @@ shutil.rmtree(TMP / "envstore"); rc, out = run(K, "scripts/ingest.py", env={"CSM
 check("P11 env override keeps today's behaviour (new store is made)", rc == 0 and (TMP / "envstore/manifest.json").is_file(), out)
 
 rc, out = run(E, *HIST, "forget", "--account", "001NOPE", "--i-am-the-csm", env=on(ES, "2026-12-03"))
-check("P13 forget unknown account: not in the store, exit 0", rc == 0 and "001NOPE is not in the store: nothing removed" in out, out)
+check("P13 forget unknown account: refused, nothing deleted (WI-19)", rc != 0 and "REFUSED" in out and "001NOPE" in out, out)
 rc, out = run(E, *HIST, "forget", "--contact", "nobody@example.com", "--i-am-the-csm", env=on(ES, "2026-12-03"))
 check("P13 forget unknown contact: not in the store, exit 0", rc == 0 and "nobody@example.com is not in the store: nothing removed" in out, out)
 

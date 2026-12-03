@@ -86,7 +86,7 @@ check("adoption: usage that went dark fires A-04 (high) with data_freshness_ok f
 
 # ---- the gone-quiet candidate without a last-touch column
 src = (ROOT / "scripts/compute_risk.py").read_text(encoding="utf-8")
-check("risk: R-05's second evidence row is dated only when the CS platform has a last touch (else the derived touch row)", '"date": lt, "quote": f"last touch {touch} days ago"}] if touch is not None and lt else' in src)
+check("risk: R-05's second evidence row is dated only when the CS platform has a last touch (else the derived touch row)", '"date": lt, "quote": f"last touch {touch} days ago"}] if touch is not None and lt and not m.get("last_touch_source") else' in src)
 
 # ---- ranking: an unscored reminder below a scored signal
 src = (ROOT / "scripts/rank_actions.py").read_text(encoding="utf-8")
