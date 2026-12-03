@@ -5,6 +5,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def _help_before_anything():
+    """A script run directly with -h/--help prints its own docstring and exits 0 before it reads, writes or moves anything. Runs when common is
+    imported, which every writing script does first. A script that handles --help itself (argparse, its own text) is left to do so."""
+    if not ({"-h", "--help"} & set(sys.argv[1:])): return
+    m = sys.modules.get("__main__"); f = getattr(m, "__file__", None)
+    try:
+        if not f or Path(f).resolve().parent != Path(__file__).resolve().parent: return
+        src = Path(f).read_text(encoding="utf-8")
+    except OSError: return
+    if "argparse" in src or re.search(r"""["']--help["']|["']-h["']""", src): return
+    print((getattr(m, "__doc__", None) or f"{Path(f).name}: no usage text.").strip()); sys.exit(0)
+_help_before_anything()
+
 def load_json(rel, default=None):
     p = ROOT / rel
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
@@ -523,6 +536,7 @@ def supersede_final(cand, force=True):
     while dest.exists(): dest = dest.with_name(f"{kind}.{stamp}-{n}.jsonl"); n += 1
     dest.parent.mkdir(parents=True, exist_ok=True); fin.replace(dest)
     print(f"Moved the earlier {fin.relative_to(ROOT)} aside to {dest.relative_to(ROOT)}: the analyst starts from no file.")
+    print(f"  To undo: mv {dest.relative_to(ROOT)} {fin.relative_to(ROOT)}  (this overwrites the new file at that path).")
     return dest
 
 def supersede_match(day=None):
@@ -535,6 +549,7 @@ def supersede_match(day=None):
     while dest.exists(): dest = dest.with_name(f"brief.match.{stamp}-{n}.json"); n += 1
     dest.parent.mkdir(parents=True, exist_ok=True); f.replace(dest)
     print(f"Moved the earlier {f.relative_to(ROOT)} aside to {dest.relative_to(ROOT)}: it was built for another portfolio.")
+    print(f"  To undo: mv {dest.relative_to(ROOT)} {f.relative_to(ROOT)}")
     return dest
 
 def write_jsonl(path, rows):

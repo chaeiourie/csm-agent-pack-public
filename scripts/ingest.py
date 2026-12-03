@@ -375,10 +375,10 @@ def main():
     raw_acc = rows("account")
     settle_date_order("account", raw_acc, notes, (company() or {}).get("date_order"))
     if "account.id" in (prof.get("derived") or {}):      # no id column: the id is made from the name, the same way every run
-        used_ids = {}
-        for r in raw_acc:
-            base = profile_data.name_id(r.get("name")) or "account"; i = used_ids.get(base, 0) + 1; used_ids[base] = i
-            r["id"] = base if i == 1 else f"{base}-{i}"
+        ids_, dups_ = profile_data.assigned_ids([r.get("name") for r in raw_acc])
+        if dups_: sys.exit("STOP: the same account name appears on more than one row of " + ai["file"] + ": " + "; ".join(repr(d) for d in dups_[:5]) +
+                           ". With no id column, two rows with one name cannot be told apart. Remove or rename one, or add an id column, and run this again. Nothing was changed.")
+        for r, i_ in zip(raw_acc, ids_): r["id"] = i_ or "account"
         notes.add(f"no id column in {ai['file']}: each account's id is made from its name (for example {raw_acc[0].get('name')!r} -> {raw_acc[0]['id']!r})"
                   if raw_acc else f"no id column in {ai['file']}", "id_from_name", "CRM")
     # a column of the account file that no rule reads stays on the record as "extra": context for a person and the agents, used by no rule.
