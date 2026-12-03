@@ -28,6 +28,7 @@ def printed(fn, *a, **k):
     """Run fn(*a, **k), which prints; print its output wrapped."""
     import io, contextlib
     buf = io.StringIO()
-    with contextlib.redirect_stdout(buf): r = fn(*a, **k)
-    print(wrap_text(buf.getvalue()), end="")
-    return r
+    try:
+        with contextlib.redirect_stdout(buf): return fn(*a, **k)
+    finally:       # a STOP line printed before sys.exit() must still reach the CSM
+        print(wrap_text(buf.getvalue()), end="", flush=True)
