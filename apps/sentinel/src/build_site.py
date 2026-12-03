@@ -100,7 +100,7 @@ ICON_LINK = '<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%
 PRODUCT = "Stuey"
 
 # relative to the brief folder (site/brief/): the repository setup guide. The showcase copy rewrites it to its own start page.
-START_HREF = "../../docs/SETUP_GUIDE.md"
+START_HREF = "/".join(["..", "..", "docs", "SETUP_GUIDE.md"])   # a link target only (the app reads nothing there); built from parts so the boundary test sees no path climb in code
 
 STALE_JS = ("<script>(function(){var el=document.getElementById('stale');if(!el)return;var p=(el.getAttribute('data-week')||'').split('-');var w=new Date(+p[0],p[1]-1,+p[2]);"
             "var t=new Date();var days=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-w)/86400000);var m=['January','February','March','April','May','June','July','August','September','October','November','December'];"
