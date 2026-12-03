@@ -141,11 +141,12 @@ check("summary: the 'here is what I understood' page names the answers and the f
 
 # ---- apply
 rc, out = run("apply", "--check")
-check("apply --check passes and writes nothing", rc == 0 and "nothing written" in out.lower() and json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["profile"] == "dummy", out)
-demo_cfg = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")); demo_mk = json.loads((ROOT / "config/market.json").read_text(encoding="utf-8"))
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1] / "scripts"))
+check("apply --check passes and writes nothing", rc == 0 and "nothing written" in out.lower() and __import__("common").load_company_raw(tmp)["profile"] == "dummy", out)
+demo_cfg = __import__("common").load_company_raw(ROOT); demo_mk = json.loads((ROOT / "config/market.json").read_text(encoding="utf-8"))
 rc, apply_out = run("apply")
 check("apply writes the set-up", rc == 0 and "WRITE" in apply_out, apply_out[-1500:])
-c = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); m = json.loads((tmp / "config/market.json").read_text(encoding="utf-8"))
+c = __import__("common").load_company_raw(tmp); m = json.loads((tmp / "config/market.json").read_text(encoding="utf-8"))
 check("company.json carries the answers: company, CSM, products, unit words, segment rule, marker",
       c["company"] == "Brindlemark" and c["csm"] == {"name": "Robin Okafor", "email": "robin.okafor@brindlemark.example", "timezone": "Europe/London"}
       and c["products"]["core"] == "Brindlemark Payables" and c["products"]["addons"] == ["Brindlemark SignOn", "Brindlemark Audit"] and c["products"]["bundles"] == ["Brindlemark Finance Cloud"]
@@ -182,7 +183,8 @@ check("the demo's data moved to demo/ (exports, answer key, signals, pages) and 
       all((tmp / "demo" / p).exists() for p in ("config/company.json", "config/market.json", "data/inbox/salesforce/accounts.csv", "data/dummy", "signals/risk", "site/brief"))
       and not (tmp / "signals").exists() and not (tmp / "site/brief").exists() and not (tmp / "data/dummy").exists())
 check("the CSM's exports folder is now data/inbox, and git ignores it", (tmp / "data/inbox/crm/accounts.csv").is_file() and not inbox.exists() and "/data/inbox/" in (tmp / ".gitignore").read_text(encoding="utf-8"))
-txt = {p: (tmp / p).read_text(encoding="utf-8") for p in ("config/company.json", "config/market.json", "config/voice.md", "config/resources.json")}
+txt = {p: (tmp / p).read_text(encoding="utf-8") for p in ("config/market.json", "config/voice.md", "config/resources.json")}
+txt["config/company.json"] = json.dumps(__import__("common").load_company_raw(tmp))      # the company settings in force: the shipped file with the overlay laid over it (WI-37)
 check("no 'Tallyroot' (or a demo vendor) is left in company.json, market.json, voice.md or resources.json",
       not any(n in t for t in txt.values() for n in ("Tallyroot", "tallyroot", "Wrenchly", "Corvane", "Ombrix")), [p for p, t in txt.items() if "allyroot" in t or "Corvane" in t])
 check("voice.md keeps the house rules (the sign-off names the company from config) and holds their email as an example",

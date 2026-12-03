@@ -47,3 +47,5 @@ data/notes/
 data/inbox_scale/
 # The generated board holds real customer data once your own exports are scored: never committed
 /site/board.html
+# The CSM's company settings written by set-up (apply), laid over the shipped config/company.json by scripts/common.py: yours, never committed
+config/company.local.json

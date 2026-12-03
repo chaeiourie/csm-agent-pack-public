@@ -81,11 +81,12 @@ check("the extra answers for company.json: tiers, cadence and usage, under the o
 SA = json.loads(py("import setup_interview as s, json; print(json.dumps(s.setup_company_answers({**s.values(), 'company': 'F', 'core_product': {'name': 'F G', 'what': 'x'}, 'competitors': [], 'csm_name': 'P', 'timezone': 'Europe/Berlin'})['threshold_changes']))"))
 check("the usage lines are not passed as threshold changes (they have no shipped number)", not any(k.startswith("usage.") for k in SA), SA)
 import setup_company
-new, _ = setup_company.build({"company": "Ferrocline", "core_product": "Ferrocline Gateway", "addons": [], "competitors": [{"name": "Gatewright", "competes_with": ["Ferrocline Gateway"]}], "csm": {"name": "P", "timezone": "Europe/Berlin"}, **A}, json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")))
+__import__("sys").path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1] / "scripts"))
+new, _ = setup_company.build({"company": "Ferrocline", "core_product": "Ferrocline Gateway", "addons": [], "competitors": [{"name": "Gatewright", "competes_with": ["Ferrocline Gateway"]}], "csm": {"name": "P", "timezone": "Europe/Berlin"}, **A}, __import__("common").load_company_raw(ROOT))
 check("setup_company.build writes them: plan_tiers, usage.volume_unit, usage.has_allowance, usage lines, adoption.telemetry_cadence",
       new["plan_tiers"] == ["Starter", "Team", "Enterprise"] and new["usage"] == A["usage"] and new["adoption"]["telemetry_cadence"] == "daily" and "volume_name" not in new["unit"], json.dumps(new.get("usage")))
-check("setup_company.validate accepts them and refuses a bad cadence", setup_company.validate({"company": "F", "core_product": "F G", "addons": [], "competitors": [{"name": "G", "competes_with": ["F G"]}], "csm": {"name": "P", "timezone": "UTC"}, **A}, json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))) == []
-      and any("telemetry_cadence" in e for e in setup_company.validate({"company": "F", "core_product": "F G", "addons": [], "competitors": [{"name": "G", "competes_with": ["F G"]}], "csm": {"name": "P", "timezone": "UTC"}, "telemetry_cadence": "hourly"}, json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")))))
+check("setup_company.validate accepts them and refuses a bad cadence", setup_company.validate({"company": "F", "core_product": "F G", "addons": [], "competitors": [{"name": "G", "competes_with": ["F G"]}], "csm": {"name": "P", "timezone": "UTC"}, **A}, __import__("common").load_company_raw(ROOT)) == []
+      and any("telemetry_cadence" in e for e in setup_company.validate({"company": "F", "core_product": "F G", "addons": [], "competitors": [{"name": "G", "competes_with": ["F G"]}], "csm": {"name": "P", "timezone": "UTC"}, "telemetry_cadence": "hourly"}, __import__("common").load_company_raw(ROOT))))
 import common
 check("the data side reads what the interview wrote: volume word, fall line, rise line, monthly max age",
       common.usage_settings(new)["unit"] == "API calls" and common.usage_settings(new)["drop_pct"] == 25 and common.usage_settings(new)["rise_pct"] == 40
@@ -154,7 +155,7 @@ rows = keyword_hits.hits_for({"account_id": "x", "name": "X", "calls": [], "time
 check("keyword_hits: an instruction aimed at the assistant in a note is an injection hit", any(h["group"] == "injection" for h in rows), rows)
 
 # ---- R-10 exit wording that is not about a contract
-real = keyword_hits.patterns(json.loads((ROOT / "config/company.json").read_text(encoding="utf-8")))
+real = keyword_hits.patterns(__import__("common").load_company_raw(ROOT))
 for t in ["Please send a full export of our route configs and API keys so we can move them if needed", "we plan to migrate away next year", "we will not renew"]:
     check(f"exit keywords catch generic wording: {t[:45]}", real["exit"].search(t) is not None, t)
 check("exit keywords leave an ordinary question alone", real["exit"].search("How do I export a single report to PDF?") is None)

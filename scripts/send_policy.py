@@ -18,7 +18,12 @@ from zoneinfo import ZoneInfo
 
 def csm_zone():
     """The CSM's own time zone, from config/company.json csm.timezone (UTC when unset)."""
-    try: return ZoneInfo((json.loads((Path(__file__).resolve().parents[1] / "config/company.json").read_text(encoding="utf-8")).get("csm") or {}).get("timezone") or "UTC")
+    cfg = Path(__file__).resolve().parents[1] / "config"
+    tz = None
+    for name in ("company.json", "company.local.json"):      # the CSM's overlay (set-up) over the shipped file; this module stays free of other imports (the guard hook loads it)
+        try: tz = ((json.loads((cfg / name).read_text(encoding="utf-8")).get("csm") or {}).get("timezone")) or tz
+        except Exception: pass
+    try: return ZoneInfo(tz or "UTC")
     except Exception: return ZoneInfo("UTC")
 
 ROOT = Path(__file__).resolve().parents[1]
