@@ -71,6 +71,27 @@ def overlay_diff(base, new):
     if unset: d["_unset"] = unset
     return d
 
+def update_company(mutate, root=None, legacy_text=None, indent=2, ensure_ascii=False):
+    """The one way a script changes the company settings after set-up. mutate(cfg) edits the dict in place (or returns a new one).
+    With an overlay (config/company.local.json): mutate runs on the merged config and the new diff against the shipped file is written to the
+    overlay, atomically; config/company.json is not touched. Without one (the demo, or a copy set up before the overlay): config/company.json is
+    written as before, atomically; legacy_text(text) -> text, when given, edits the file's text so its layout is kept. Returns the new config."""
+    root = Path(root) if root else ROOT
+    p, o = root / COMPANY_REL, root / COMPANY_OVERLAY_REL
+    def put(path, text):
+        tmp = path.with_name("." + path.name + ".tmp"); tmp.write_text(text, encoding="utf-8"); os.replace(tmp, path)
+    if o.is_file():
+        shipped = json.loads(p.read_text(encoding="utf-8")); cfg = load_company_raw(root); r = mutate(cfg); cfg = cfg if r is None else r
+        ov = overlay_diff(shipped, cfg)
+        if json.dumps(apply_overlay(shipped, ov), sort_keys=True) != json.dumps(cfg, sort_keys=True): ov = cfg      # never write an overlay that does not rebuild the config exactly
+        put(o, json.dumps(ov, indent=2, ensure_ascii=False) + "\n"); return cfg
+    text = p.read_text(encoding="utf-8")
+    if legacy_text:
+        out = legacy_text(text); cfg = json.loads(out)      # never write a file that does not parse
+        put(p, out); return cfg
+    cfg = json.loads(text); r = mutate(cfg); cfg = cfg if r is None else r
+    put(p, json.dumps(cfg, indent=indent, ensure_ascii=ensure_ascii) + "\n"); return cfg
+
 def load_json(rel, default=None):
     if rel == COMPANY_REL:
         c = load_company_raw()

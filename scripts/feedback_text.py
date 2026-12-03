@@ -147,12 +147,14 @@ def duplicate_call(text, targets, rest):
 
 def write_duplicate_call(kind, pair):
     """Writes config accounts.same_as / accounts.keep_separate (config/company.json). The accounts are merged, or the report silenced, at the next ingest."""
-    f = ROOT / "config/company.json"; cfg = json.loads(f.read_text(encoding="utf-8")); acc = cfg.setdefault("accounts", {})
-    if kind == "same_as": acc.setdefault("same_as", {})[pair[0]] = pair[1]
-    else:
-        lst = acc.setdefault("keep_separate", [])
-        if sorted(pair) not in [sorted(x) for x in lst]: lst.append(pair)
-    f.write_text(json.dumps(cfg, indent=1) + "\n", encoding="utf-8")
+    def mutate(cfg):
+        acc = cfg.setdefault("accounts", {})
+        if kind == "same_as": acc.setdefault("same_as", {})[pair[0]] = pair[1]
+        else:
+            lst = acc.setdefault("keep_separate", [])
+            if sorted(pair) not in [sorted(x) for x in lst]: lst.append(pair)
+    from common import update_company
+    update_company(mutate, ROOT, indent=1, ensure_ascii=True)      # the overlay when set-up wrote one, else config/company.json
 
 def parse(text, about=None, ctx=None):
     """What the text says, as {result: record|needs|seen, ...}. Never writes."""

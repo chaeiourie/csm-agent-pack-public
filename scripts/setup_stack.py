@@ -297,11 +297,12 @@ def confirm_named_column(d, h):
     set-up answer (state/setup/answers.json) now name h, the typed words kept as an alias, so no later run asks again or shows the old name."""
     typed = (d.get("column") or "").strip()
     try:
-        cfg_p = ROOT / "config/company.json"; cfg = json.loads(cfg_p.read_text(encoding="utf-8"))
-        for e in ((cfg.get("adoption") or {}).get("expiring_dependencies") or []):
-            if e.get("field") == d["field"] and e.get("column") != h:
-                e["column"] = h; e["aliases"] = list(dict.fromkeys([h] + [a for a in e.get("aliases") or [] if a] + ([typed] if typed else [])))
-                cfg_p.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        def mutate(cfg):
+            for e in ((cfg.get("adoption") or {}).get("expiring_dependencies") or []):
+                if e.get("field") == d["field"] and e.get("column") != h:
+                    e["column"] = h; e["aliases"] = list(dict.fromkeys([h] + [a for a in e.get("aliases") or [] if a] + ([typed] if typed else [])))
+        from common import update_company
+        update_company(mutate, ROOT)      # the overlay when set-up wrote one, else config/company.json
     except (OSError, ValueError): pass
     try:
         ans_p = ROOT / "state/setup/answers.json"; ans = json.loads(ans_p.read_text(encoding="utf-8"))

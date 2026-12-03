@@ -87,6 +87,29 @@ check("the new upstream key arrived, and so did the changed number the CSM never
 rc, out = py(cl, S, "apply"); check("a second apply works on the pulled files, and still leaves company.json as git has it", rc == 0 and vc(cl, "status", "--porcelain", "--", "config/company.json").stdout.strip() == "", out[-600:])
 check("... and the overlay still carries the company and no copy of the new shipped number", json.loads(ov.read_text(encoding="utf-8"))["company"] == "Pellmoor Payroll" and "risk" not in json.loads(ov.read_text(encoding="utf-8")) or k not in json.loads(ov.read_text(encoding="utf-8")).get("risk", {}))
 
+# ---- the scripts that change the company settings after set-up write the overlay, never the shipped file
+shipped_now = (cl / "config/company.json").read_bytes()
+def in_clone(code):
+    r = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, 'scripts'); " + code], cwd=cl, capture_output=True, text=True, env=env); return r.returncode, r.stdout + r.stderr
+def writer(name, code, seen):
+    rc, out = in_clone(code); n = cj()
+    check(f"{name}: runs, the change is in the overlay and visible after a reload, and config/company.json is byte-identical",
+          rc == 0 and seen(n) and seen(common.apply_overlay(json.loads(shipped_now.decode("utf-8")), json.loads(ov.read_text(encoding="utf-8"))))
+          and (cl / "config/company.json").read_bytes() == shipped_now and vc(cl, "status", "--porcelain", "--", "config/company.json").stdout.strip() == "", out[-600:])
+writer("feedback_text.write_duplicate_call (same_as)", "import feedback_text as f; f.write_duplicate_call('same_as', ['Acme Ltd', 'Acme Limited'])", lambda c: c["accounts"]["same_as"].get("Acme Ltd") == "Acme Limited")
+writer("feedback_text.write_duplicate_call (keep_separate)", "import feedback_text as f; f.write_duplicate_call('keep_separate', ['Beta A', 'Beta B'])", lambda c: ["Beta A", "Beta B"] in c["accounts"]["keep_separate"])
+writer("sync_competitors.add_pillar_vendors", "import sync_competitors as s, common; s.add_pillar_vendors({'Zetacorp': {'pillars': ['Payroll software'], 'aliases': ['Zetacorp']}}, common.company(), False)", lambda c: "Zetacorp" in [x["name"] for x in c["competitors"]])
+writer("sync_competitors.add_pillar_vendors (lifting an exclusion)", "import sync_competitors as s, common; s.add_pillar_vendors({'Yotacorp': {'pillars': ['Payroll software'], 'aliases': ['Yotacorp']}}, common.company(), False, lifted=['Ombrix'])", lambda c: "Yotacorp" in [x["name"] for x in c["competitors"]] and "Ombrix" not in json.dumps(c["excluded_vendors"]))
+in_clone("import common; common.update_company(lambda c: c['adoption'].setdefault('expiring_dependencies', []).append({'id': 'A-90', 'name': 'Cert', 'field': 'cert_expiry', 'column': 'Cert Exp'}), common.ROOT)")
+writer("setup_stack.confirm_named_column", "import setup_stack as s; s.confirm_named_column({'field': 'cert_expiry', 'column': 'cert exp date', 'name': 'Cert'}, 'Certificate Expiry')",
+       lambda c: any(e.get("field") == "cert_expiry" and e.get("column") == "Certificate Expiry" and "cert exp date" in e.get("aliases", []) for e in c["adoption"]["expiring_dependencies"]))
+rc, out = in_clone("import common; common.update_company(lambda c: c.update(profile='x'), common.ROOT)")
+check("update_company writes the overlay only when one exists; with none it writes config/company.json as before",
+      (cl / "config/company.json").read_bytes() == shipped_now and cj()["profile"] == "x", out)
+nov = tmpd / "nov"; shutil.copytree(up, nov, ignore=shutil.ignore_patterns(".git", "state", "data", "demo"))
+r = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, 'scripts'); import common; common.update_company(lambda c: c.update(profile='probe'), common.ROOT)"], cwd=nov, capture_output=True, text=True)
+check("... no overlay: the shipped file is the one written, and no overlay appears", r.returncode == 0 and json.loads((nov / "config/company.json").read_text(encoding="utf-8"))["profile"] == "probe" and not (nov / "config/company.local.json").exists(), r.stdout + r.stderr)
+
 # ---- a damaged overlay stops, never falls back silently
 ov.write_text("{ not json", encoding="utf-8")
 rc, out = py(cl, "-c", "import sys; sys.path.insert(0, 'scripts'); import common; common.company()")
