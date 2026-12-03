@@ -1866,7 +1866,7 @@ def cmd_reset(args):
     st = load_status()
     if st.pop("applied_at", None): st.pop("dirty", None); wj(STATUS, st)      # "set-up applied" no longer holds once the answers are gone
     if is_demo() and DEMO.is_dir() and not (rj(DEMO / "MANIFEST.json", {}) or {}).get("tracked"): shutil.rmtree(DEMO)
-    print("answers forgotten (the last copy is kept as answers.json.bak); /setup starts again from the first question.")
+    print("answers forgotten (the last copy is kept as answers.json.bak); /setup starts again from the first question. The config already written stays until you apply again.")
     if not is_demo():
         print(f"The settings set-up already wrote (config/company.json and the others, for {cfg().get('company')}) stay as they are until you apply again. "
               "To change one answer, /setup <question> (for example /setup competitors) is quicker than starting over. "
