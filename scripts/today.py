@@ -34,6 +34,10 @@ def _exists(rel): return (ROOT / rel).exists()
 def stop_lines(day, queue, health):
     out = []
     if _exists("state/KILL_SWITCH"): out.append("The kill switch is on (state/KILL_SWITCH). Nothing runs and nothing is written until a person removes it.")
+    try:
+        import pause
+        if pause.line(): out.append(pause.line())
+    except Exception: pass
     if _exists("state/SEND_PAUSE"):
         why = (ROOT / "state/SEND_PAUSE").read_text(encoding="utf-8").strip().splitlines()
         out.append("Sending is paused (state/SEND_PAUSE)" + (f": {why[0]}" if why else "") + ". A person clears it.")
@@ -232,7 +236,7 @@ def build(day=None):
         ("Held messages waiting for your decision", held_lines(), "No held message is waiting."),
         ("Renewal risk register: rows with no recent update", register_lines(day), "Every enrolled row has a recent update, or no account is enrolled."),
         ("Good news", good_news_lines(queue), "No good news in today's digest."),
-        ("Possible injected instructions (text in your data that reads like an order to an AI; not followed; detection is a phrase list and can miss things)", injection_lines(day), "None found. " + injection.DETECTION_NOTE),
+        ("Possible injected instructions (orders to an AI in your data; not followed; a word list may miss some)", injection_lines(day), "None found. " + injection.DETECTION_NOTE),
         ("What could not be checked", not_assessed_lines(queue), "Nothing was reported as not assessed."),
         ("Where everything is", where_lines(day), "Nothing has been produced yet."),
     ]

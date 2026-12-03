@@ -13,7 +13,7 @@ Two-word endings come first: `renewal plan` follows .claude/commands/renewal-pla
 - `leave-behind`: follow .claude/commands/leave-behind.md (/leave-behind), passing the account and the CSM's `covered:` text if there is one, unchanged.
 - `deck`: the attended Canva flow below. Only with the CSM at the screen; never from a scheduled run.
 Book-level requests that name no one account: `/list` (filter the book, export recipients) follows .claude/commands/list.md; `/batch-draft` (draft requests from one approved template) follows .claude/commands/batch-draft.md; `/cover <csm>` follows .claude/commands/cover.md. Handing an expansion to the AE: `<account> ae-handoff` follows .claude/commands/ae-handoff.md.
-If the name matches more than one account, list them and stop. If state/KILL_SWITCH exists, stop and say so. Internal output for the CSM only: no customer draft is created and nobody is contacted.
+Before any mode that calls the drafter and verifier (qbr, meeting, leave-behind), say in one line "this starts about N agents, about X minutes" (N and X from that command file) and carry on unless the CSM says stop. If the name matches more than one account, list them and stop. If state/KILL_SWITCH exists, stop and say so. Internal output for the CSM only: no customer draft is created and nobody is contacted.
 
 ## deck mode (attended; the CSM is watching)
 The local .pptx (and the PDF, where one was made) is always the deliverable. This mode brings one deck into the CSM's own Canva as a private design. Never in a scheduled run (the guard pauses these tools for a person: mode approve). Any kind of deck can go: engagement (2 to 4 slides), meeting (5 to 8), leave-behind (3 to 6) or review (8 to 12 numbered slides).
