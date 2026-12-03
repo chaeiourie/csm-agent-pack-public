@@ -35,6 +35,7 @@ Usage: python3 scripts/brief_match.py [--account <id>]        relevance summary,
 """
 import hashlib, json, re, sys
 from common import company, accounts, brief, today, load_json, source_map, fold_text
+import brief_age
 
 norm = fold_text
 
@@ -253,7 +254,7 @@ def relevance_report(week, accs, cfg=None):
     rel = relevance(week, accs, cfg); cards = [r for r in rel if r["kind"] == "card"]; lines = [r for r in rel if r["kind"] != "card"]
     touched = sorted({(x["account_id"], x["name"]) for r in rel for x in r["accounts"]}, key=lambda t: t[1])
     no_comp = sorted(a["name"] for a in accs.values() if a.get("competitors_present") is None)
-    return {"schema": "csm.brief_match/1", "date": today().isoformat(), "fingerprint": fingerprint(accs, week), "brief_sha256": content_hash(week), "week": week.get("week"), "label": week.get("label"), "portfolio_accounts": len(accs),
+    return {"schema": "csm.brief_match/1", "date": today().isoformat(), "fingerprint": fingerprint(accs, week), "brief_sha256": content_hash(week), "week": week.get("week"), "label": week.get("label"), "age": brief_age.age(week.get("week")), "portfolio_accounts": len(accs),
             "accounts_without_competitors_field": no_comp,
             "injected_items": list((week or {}).get("injected_items") or []), "portfolio_notices": portfolio_notices(week, accs, cfg),
             "incidents": [{k: i.get(k) for k in ("vendor", "title", "link", "published", "reported_by", "line")} for i in (week or {}).get("incidents") or []],
@@ -350,9 +351,20 @@ def print_relevance(rep):
         print(f"  internal context, never for customers: {i['vendor']}: {i['title']} (reported by {i.get('reported_by') or i['vendor']})")
     if rep["accounts_without_competitors_field"]: print(f"  not checked by vendor (no competitors field on record): {len(rep['accounts_without_competitors_field'])} account(s)")
 
+def unknown_account(only, accs):
+    """True when --account named an id that is not in data/accounts. The caller prints one line with no other customer's name and exits 1."""
+    return bool(only) and only not in accs
+
 if __name__ == "__main__":
+    if "--account" in sys.argv and (sys.argv.index("--account") + 1 >= len(sys.argv) or sys.argv[sys.argv.index("--account") + 1].startswith("--")):
+        print("--account needs an account id"); sys.exit(1)
+    only = sys.argv[sys.argv.index("--account") + 1] if "--account" in sys.argv else None
+    if unknown_account(only, accounts()):      # before anything is printed or written: no portfolio, no other customer's name
+        print(f"unknown account: {only}"); sys.exit(1)
     week = brief()
     if week is None:
+        held = brief_age.blocked_reason()
+        if held: sys.exit(f"not assessed: {held}")
         from common import brief_inbox, load_json, brief_for_other_company
         other = brief_for_other_company(load_json(f"{brief_inbox()}/brief/week.json"))
         if other: sys.exit(f"not assessed: the brief in the inbox (brief/week.json) was built for {other}, not this company; it is never matched. Run python3 scripts/fetch_brief.py for this company's week")
@@ -366,8 +378,11 @@ if __name__ == "__main__":
             who = "; ".join(f"{x['name']} ({x['segment']}" + (f", owns {', '.join(x['exposed'])}" if x["exposed"] else "") + ")" for x in v["accounts"]) or "no account lists this vendor"
             print(f"{v['vendor']}" + ("" if v["known"] else " [not on your competitor list: calls that name it are not picked up]") + f": {len(v['items'])} item(s); {who}")
         sys.exit(0)
-    only = sys.argv[sys.argv.index("--account") + 1] if "--account" in sys.argv else None
-    rep = relevance_report(week, accs); print_relevance(rep)
+    rep = relevance_report(week, accs)
+    if rep["age"]["banner"]: print(rep["age"]["banner"])
+    rk = [c["id"] for c in week.get("cards") or [] if c.get("id_rekeyed")]
+    if rk: print(f"note: {len(rk)} card(s) in the file repeated an id and were given new ones, so no card shows another's text: {', '.join(rk)}")
+    if not only: print_relevance(rep)      # the portfolio summary names other customers: never in one account's output
     if not only:
         from common import ROOT
         dest = write_report(rep); print(f"  written to {dest.relative_to(ROOT)}")

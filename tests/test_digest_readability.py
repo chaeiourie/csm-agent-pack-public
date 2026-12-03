@@ -17,6 +17,11 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail and not ok else ""))
     if not ok: fails.append(name)
 
+def dgtext(tmp, day):
+    """The digest message plus its log file (the codes and write counts live in digest-log.md, WI-23)."""
+    d = tmp / f"outbox/slack/{day}"
+    return (d / "digest.md").read_text(encoding="utf-8") + ((d / "digest-log.md").read_text(encoding="utf-8") if (d / "digest-log.md").is_file() else "")
+
 tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "signals", "evals/runs"):
     shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -29,7 +34,7 @@ shutil.copytree(tmp / "evals/runs" / day / "drafter", tmp / "drafts" / day)
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
 def js(rel): return json.loads((tmp / rel).read_text(encoding="utf-8"))
-def digest(): return (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+def digest(): return dgtext(tmp, day)
 def good_section(dg): return dg.split("*Good news*", 1)[1].split("\n\n", 1)[0].splitlines()[1:]
 def blocks(gs):
     """[(first line without '- ', {label: value})] from the Good news lines: a block is a '- ' line and the indented 'Label: value' lines under it."""
@@ -140,8 +145,8 @@ check("no caveat on any action: no renewal note in the header", "no renewal reco
 
 # ---- the log section
 dg = digest(); head, _, log = dg.partition("*For the log*")
-check("'For the log' is the last section and holds the write counts and the rehearsal line", log and "Writes prepared this run" in log and "Rehearsed, nothing written" in log and dg.rstrip().endswith(log.rstrip()[-40:]))
-check("write counts, play ids and trigger codes are not in the CSM-facing text above it", "Rehearsed" not in head and "Writes prepared" not in head and "Play:" not in head and not re.search(r"\[[AREWX]-[\dA-Z]+\]", head) and "{" not in head)
+check("'For the log' is the last section and holds the write counts and the rehearsal line", log and "Writes prepared this run" in log and "Rehearsed, nothing written" in dg and dg.rstrip().endswith(log.rstrip()[-40:]))      # the parked line stays the last line of the message; the log is its own file (WI-23)
+check("write counts, play ids and trigger codes are not in the CSM-facing text above it", "Rehearsed" not in "\n".join(l for l in head.splitlines() if not l.startswith("_Parked")) and "Writes prepared" not in head and "Play:" not in head and not re.search(r"\[[AREWX]-[\dA-Z]+\]", head) and "{" not in head)
 check("the log carries the play id and trigger code of each action and win", "play momentum-recognise" in log and "trigger W-01" in log and "trigger A-" in log or "trigger R-" in log)
 check("the CSM-facing text still says nothing was sent to a customer", "Nothing was sent to a customer" in head)
 
@@ -158,7 +163,7 @@ with (tmp / f"signals/risk/{day}.jsonl").open("a", encoding="utf-8") as f: f.wri
 ok, tail = redo("build_board"); bj = js(f"state/board/{day}.json"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
 line = bj["accounts"][green]["why"][0]
 check("board: green band with an open R-07 reads 'risk band green; open: ... support problems (2 P1 tickets in 90 days)'", line.startswith("risk band green; open: ") and "support problems (2 P1 tickets in 90 days)" in line, line)
-check("board: no 'no open risk' wording on that row", "no open risk" not in line and "no open risk" not in page.split(f'data-account="{green}"', 1)[1].split("</button>", 1)[0])
+check("board: no 'no open risk' wording on that row", "no open risk" not in line and "no open risk" not in page.split(f'data-account="{green}"', 1)[1].split("</tr>", 1)[0])
 check("an account with no open risk signal keeps the plain 'no open risk and no expansion evidence' line", any(v["why"][0] == "no open risk and no expansion evidence" for a, v in bj["accounts"].items() if a != green))
 check("states unchanged: the status file and the board's states are the baseline's", js(f"state/health/{day}.json")["accounts"][green]["status"] == "green" and all(bj["accounts"][a]["status"] == v["status"] for a, v in h0["accounts"].items())
       and {a: v["status"] for a, v in js(f"state/health/{day}.json")["accounts"].items()} == {a: v["status"] for a, v in h0["accounts"].items()})
@@ -209,13 +214,13 @@ def top_act(aid): return next(iter(sorted((a for a in qj["actions"] if a["accoun
 ows2 = [w for w in qj["wins"] if w["state"] == "open"]; hw = next(w for w in qj["wins"] if w["state"] == "held")
 exp = {w["account_id"]: (plain.verb(top_act(w["account_id"])["play"], top_act(w["account_id"])) if top_act(w["account_id"]) else "") for w in ows2}
 check("board row: an account with an open listed win shows the win's step first and its action's step as Also", all(bj["accounts"][a]["next_step"] == "Recognise the customer's progress" and bj["accounts"][a]["also_step"] == x for a, x in exp.items()) and any(exp.values()) and not all(exp.values()), str(exp))
-wacc = next(a for a, x in exp.items() if x); rowhtml = page.split(f'data-account="{wacc}"', 1)[1].split("</button>", 1)[0]
+wacc = next(a for a, x in exp.items() if x); rowhtml = page.split(f'data-account="{wacc}"', 1)[1].split("</tr>", 1)[0]
 check("board row: the HTML shows 'Next step' then 'Also' for it", rowhtml.index("Next step") < rowhtml.index("Also") and "Recognise the customer&#x27;s progress" in rowhtml and exp[wacc] in rowhtml.replace("&#x27;", "'"))
 nacc = next(a for a, x in exp.items() if not x)
-check("board row: a win with no other action has the win's step and no Also", "Also" not in page.split(f'data-account="{nacc}"', 1)[1].split("</button>", 1)[0])
+check("board row: a win with no other action has the win's step and no Also", "Also" not in page.split(f'data-account="{nacc}"', 1)[1].split("</tr>", 1)[0])
 check("board row: a held win never leads; the action does, the win follows as 'Also ... (held)'", bj["accounts"][hw["account_id"]]["also_step"].endswith("(held)") and bj["accounts"][hw["account_id"]]["next_step"] != plain.verb(hw["play"]))
 other = next(a for a in qj["actions"] if a["state"] == "open" and a["account_id"] not in {w["account_id"] for w in qj["wins"]})
-check("board row: an account with no win keeps its action as the Next step and has no Also", bj["accounts"][other["account_id"]]["also_step"] == "" and "Also" not in page.split(f'data-account="{other["account_id"]}"', 1)[1].split("</button>", 1)[0])
+check("board row: an account with no win keeps its action as the Next step and has no Also", bj["accounts"][other["account_id"]]["also_step"] == "" and "Also" not in page.split(f'data-account="{other["account_id"]}"', 1)[1].split("</tr>", 1)[0])
 ps = "Tell the AE (Dana Whitlock) about the licence true-up"
 check("plain.verb uses plain_step before the generic verb", plain.verb("licence-true-up", {"plain_step": ps}) == ps and plain.verb("licence-true-up", {}) == "Flag the licence true-up to the account owner")
 t5 = next(a for a in qj["actions"] if a["state"] == "open" and a["in_digest"]); t5["plain_step"] = ps; t5["play"] = "licence-true-up"

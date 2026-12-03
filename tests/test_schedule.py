@@ -112,7 +112,7 @@ check("the last finished daily scan, 3 days ago (a stopped later run does not co
 for d in ("data/accounts", "data/metrics"):
     (tmp / d).mkdir(parents=True, exist_ok=True)
 rc, out = run("scripts/today.py", "--no-write")
-first = [l for l in out.splitlines() if l.strip()][:3]
+first = [l for l in out.splitlines() if l.strip()][:5]      # the run-date line wraps over two lines (WI-25)
 check("/today opens with the last-scan line, right under its title and the run-date line", any(l.startswith(f"Last scan: {d0} (3 days ago)") for l in first) and first[0].startswith("# This morning"), out[:400])
 
 # 5. the brief without git: no git program -> no crash, the local build is read

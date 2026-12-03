@@ -44,7 +44,7 @@ check("AI field writes touch only the allow-listed fields", all(set(x["payload"]
 plan = json.loads((tmp / f"state/scribe_plan/{day}.json").read_text(encoding="utf-8"))
 check("dummy profile: no connector call is listed for the agent", plan["connector_calls"] == [])
 digest = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
-check("the digest lists top actions, drafts waiting, notices and what was not assessed", all(x in digest for x in ("Top 7 actions", "Drafts waiting for you", "Not assessed today", "X-INJECTION")))
+check("the digest lists top actions, drafts waiting, notices and what was not assessed", all(x in digest + (tmp / f"outbox/slack/{day}/digest-log.md").read_text(encoding="utf-8") for x in ("Top 7 actions", "Drafts waiting for you", "Not assessed today", "X-INJECTION")))
 check("the digest shows the gatekeeper's hold on the clean certificate reminder", "has not been graduated" in digest)
 top_lines = [l for l in digest.splitlines() if re.match(r"\d+\. ", l)]
 check("digest top actions: plain verb phrase and account first, renewal read from the record, plain evidence, no play id or trigger code in the line", top_lines and all(re.match(r"\d+\. \S+ [A-Z][^|]+ \| [^|]+ \| ", l) and not re.search(r"\b[ARE]-\d\d\b|Play:", l) and "Evidence: " in l and ("Renews " in l or "enewal date not available" in l) for l in top_lines), str(top_lines[:1]))
@@ -54,7 +54,7 @@ check("alerts: headline is a verb phrase with no code, code is the trailing tag"
 check("verified drafts are parked in outbox/email, not sent", len(list((tmp / f"outbox/email/{day}").glob("*.md"))) == sum(d["file_it"] for d in plan["drafts"]) > 0)
 check("at most 40 system-of-record writes", len(shadow) <= 40, str(len(shadow)))
 snap = tree(); rc, out2 = run("scripts/scribe.py"); again = tree()
-grew = sorted(k for k in again if k not in snap or (again[k] != snap[k] and not k.endswith(("runs.jsonl", "digest.md", f"scribe_plan/{day}.json"))))
+grew = sorted(k for k in again if k not in snap or (again[k] != snap[k] and not k.endswith(("runs.jsonl", "digest.md", "digest-log.md", f"scribe_plan/{day}.json"))))
 check("a second run adds nothing: no new shadow line, alert or draft", "0 new write(s)" in out2 and not grew and again[f"state/shadow/{day}.jsonl"] == snap[f"state/shadow/{day}.jsonl"], out2[:200] + str(grew))
 rc, out3 = run("scripts/rank_actions.py"); q = json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8"))
 check("ranking again the same day does not put today's alerts into cooldown", q["counts"].get("cooldown", 0) == 0)
@@ -90,7 +90,7 @@ pp = tmp / "config/permissions.json"; perm = json.loads(pp.read_text(encoding="u
 (tmp / "state/scribe_writes.jsonl").unlink(); snap = tree(); rc, out = run("scripts/scribe.py"); after = tree()
 changed = sorted(k for k in after if after.get(k) != snap.get(k))
 check("the limit in permissions.json still stops the scribe: FLOOD, no write parked or made, only today's digest (and, WI-06, the local cooldown and carried-forward state)", rc == 2 and "FLOOD" in out and "limit 5" in out
-      and [k for k in changed if k not in ("state/alerts_sent.json", "state/actions_carried.json")] == [f"outbox/slack/{day}/digest.md"], (out[:300], changed))
+      and [k for k in changed if k not in ("state/alerts_sent.json", "state/actions_carried.json")] in ([f"outbox/slack/{day}/digest-log.md", f"outbox/slack/{day}/digest.md"], [f"outbox/slack/{day}/digest.md"]), (out[:300], changed))
 check("that digest says plainly that nothing was written and why", "Nothing was written to your systems today" in (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8"))
 rc, out = run("scripts/scribe.py", "--plan"); check("--plan names permissions.json in the owner's sentence when it is the one below", "set limits.writes_per_run in config/permissions.json to" in out, out[-300:])
 # the digest groups yellow accounts by reason code

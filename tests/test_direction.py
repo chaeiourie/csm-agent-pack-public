@@ -83,7 +83,7 @@ rc, out = run(base, "scripts/why.py", name(A))
 check("why: runs and still names the state", rc == 0 and "on 14 November 2026." in out, out[-300:])
 check("why: Trajectory section with the direction sentence", "Trajectory" in out and "direction: worsening: activation fell 12.1 points over 84 days (5 snapshots)" in out, out[-900:])
 check("why: one line per assessed series with first and last value and date, points and gaps",
-      "activation_pct: 90.1 on 2026-08-21 to 78.0 on 2026-11-13, 5 readings, gaps: 2026-09-04 to 2026-10-09 (35 days)" in out, out[-900:])
+      "activation_pct: 90.1 on 2026-08-21 to 78.0 on 2026-11-13, 5 readings, gaps: 2026-09-04 to 2026-10-09 (35 days)" in " ".join(out.split()), out[-900:])      # long lines are wrapped at about 100 characters (WI-25)
 check("why: the candidates line and the candidate", "Trend candidates are context for the analysts; they do not change the status." in out and "T-01 medium: T-01 test summary" in out)
 check("why: the series that are not assessed carry their reason", "health_score: not assessed: 2 points over 3 days" in out)
 check("why: the existing sections come before the trajectory", out.index("What would change it") < out.index("Trajectory"))
@@ -95,7 +95,7 @@ check("why: no trend file gives the not-assessed line", "Trajectory: not assesse
 # ---- the board
 rc, out = run(base, "scripts/build_board.py"); page = (base / "site/board.html").read_text(encoding="utf-8")
 check("board: builds with trend files", rc == 0, out[-300:])
-item = lambda a: re.search(rf'<button class="item" type="button" data-account="{re.escape(a)}".*?</button>', page, re.S).group(0)
+item = lambda a: re.search(rf'<tr class="item"[^>]*data-account="{re.escape(a)}".*?</tr>', page, re.S).group(0)
 check("board: an assessed account has an SVG polyline with a title giving first and last value and dates",
       "<polyline" in item(A) and "<title>Activation 90.1% on 2026-08-21 to 78.0% on 2026-11-13</title>" in item(A) and "Trend (context only): worsening" in item(A))
 check("board: an unassessed account shows no trend yet and no polyline", "no trend yet" in item(C) and "<polyline" not in item(C) and "Trend (context only): not assessed" in item(C))

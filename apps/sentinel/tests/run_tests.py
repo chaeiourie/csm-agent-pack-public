@@ -374,8 +374,8 @@ dist = st / "dist"
 check("pages: dashboard, months, month hub, week page, stylesheet, 404 and robots",
       all((dist / p).is_file() for p in ("index.html", "months.html", "2026/11/index.html", "2026/11/week-of-16-november.html", "assets/site.css", "404.html", "robots.txt")))
 page = (dist / "2026/11/week-of-16-november.html").read_text(encoding="utf-8")
-check("the week page labels template text, shows the unwatched pillar, the battlecards and how it was generated",
-      "template text" in page and "not watched" in page and "How this brief was generated" in page and "Answering Wrenchly" in page)
+check("the week page says once that the wording is template text, shows the unwatched area, the battlecards and how it was made",
+      "comes from templates" in page and "not watched" in page and "How this brief was made" in page and "Answering Wrenchly" in page and "template text (no model" not in page)
 check("no manager page for a CSM-only audience", not list(dist.rglob("*-manager.html")))
 check("the store has the week file, its Markdown and the index", all((st / "store" / f).is_file() for f in ("week-of-2026-11-16.week.json", "week-of-2026-11-16.md", "weeks.json")))
 

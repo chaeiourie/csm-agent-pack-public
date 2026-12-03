@@ -34,6 +34,7 @@ python3 tests/test_skills_split.py        # skills that load only when used: the
 python3 tests/test_menu.py                # slash menu: entry points first, advanced and used-by-scan marks, short descriptions, internal skills hidden
 python3 tests/test_errors.py              # error messages: require() and JSON STOPs, no tracebacks in the named scripts, /why suggestions, demo history way out, troubleshooting coverage
 python3 tests/test_showcase.py
+python3 tests/test_showcase_pages.py     # WI-53: brief and showcase pages as finished pages
 python3 tests/test_demo_video.py          # the onboarding demo video on the site: controls, no autoplay, captions, transcript, size
 python3 tests/test_deck_samples.py
 python3 tests/test_render_deck_kinds.py
@@ -108,6 +109,7 @@ python3 tests/test_brief_look.py             # brief pages and weekly page share
 python3 tests/test_deliver.py
 python3 tests/test_deck_delivery.py     # decks counted by kind, ready only after the verifier, PDF offered, Canva flow places up to 12 pages and names what it left out
 python3 tests/test_brief_stale.py
+python3 tests/test_brief_age.py     # WI-42: brief week label, stale banner, status file, duplicate ids, unknown account, brief not active
 python3 tests/test_battlecard.py
 python3 tests/test_brief_safety.py       # brief text is data; platform notices; positioning reaches the prep sheet; incidents and claims stay out of customer text
 python3 tests/test_fyi.py
@@ -159,12 +161,16 @@ python3 tests/test_watch_facts.py
 python3 tests/test_green_watch.py
 python3 tests/test_backtest.py
 python3 tests/test_win_facts.py
+python3 tests/test_decision_facts.py     # the fact sheet carries what a CSM decides with: renewal clock, tickets, calls, caveats (WI-32)
+python3 tests/test_internal_outputs.py   # prep sheet capped and checked; how-we-know scoped; AE note without the CSM checklist; weekday; one promise list (WI-35)
 python3 tests/test_digest_readability.py
+python3 tests/test_morning_view.py
 python3 tests/test_data_checks.py
 python3 tests/test_edge_commands.py
 python3 tests/test_weekly_history.py
 python3 tests/test_sentinel_app.py
 python3 tests/test_llm_read.py
+python3 tests/test_ready_view.py        # one readable page per draft, by account name and recipient; /today shows it under its action; one account without a full scan (WI-31)
 python3 tests/test_account_review.py
 python3 tests/test_review_lead.py     # the review may change the play of an open action and fold same-story actions into the lead
 python3 tests/test_briefing.py

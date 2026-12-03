@@ -59,6 +59,8 @@ def build(cfg, now, perms, first_run=False):
         if key in done: skipped += 1; return
         writes.append({"key": key, "capability": capability, "mode": caps.get(capability, "deny"), "kind": kind, "account_id": account_id, "date": day, "payload": payload})
     week = iso_week(now)
+    hl_ = load_json(f"state/health/{day}.json") or {}
+    red_ids = {k for k, v in (hl_.get("accounts") or {}).items() if v.get("status") == "red"}
     roll = {}                                             # one timeline entry per account per week, covering every open action that clears the floor
     for a in queue["actions"]:
         if a["state"] != "open" or a["account_id"] not in accs: continue
@@ -76,7 +78,8 @@ def build(cfg, now, perms, first_run=False):
             want(f"{a['account_id']}:{a['trigger_id']}:{week}:cta", "gainsight.write.cta", "cta", a["account_id"],
                  {"name": f"{tag} {a['trigger_id']} {a['account_name']}", "type": "Risk" if a["agent"] == "risk-sentinel" else "Lifecycle", "owner": cfg["csm"]["name"],
                   "due_date": due_from(a["play"], now), "playbook": a["play"], "tasks": cta_tasks(pb), "reason": a["summary"]})
-            want(f"alert:{a['account_id']}:{a['trigger_id']}:{week}", "slack.post_alert_channel", "slack_alert", a["account_id"], {"text": alert_text(a, accs[a["account_id"]]), "action_id": a["action_id"]})
+            if alert_worthy(a, red_ids):      # one digest carries the rest; a separate alert only for a Red account or new exit language (WI-23)
+              want(f"alert:{a['account_id']}:{a['trigger_id']}:{week}", "slack.post_alert_channel", "slack_alert", a["account_id"], {"text": alert_text(a, accs[a["account_id"]]), "action_id": a["action_id"]})
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts", {}); last = {} if first_run else load_json("state/scribe_state.json", {}) or {}; notes = []
     for aid, r in risk.items():
         prev = last.get(aid, {}).get("band", "green")
@@ -87,6 +90,42 @@ def build(cfg, now, perms, first_run=False):
         want(f"{aid}:band:{day}", "gainsight.write.ai_fields", "ai_fields", aid,
              {"fields": {w["allowed_fields"]["ai_risk_band"]: to, w["allowed_fields"]["ai_risk_score"]: r["score"], w["allowed_fields"]["ai_last_signal"]: day}, "previous_band": prev, "computed_band": r["band"]})
     return queue, writes, skipped, notes, risk
+
+def alert_worthy(a, red_ids):
+    """A separate Slack alert only for an account whose status is Red, or exit language (R-10, not low severity); everything else is in the one digest."""
+    return a["account_id"] in red_ids or (a["trigger_id"] == "R-10" and a["severity"] != "low")
+
+MOVE_TO_LOG = ("*Account status*", "*Green churn", "*Account reviews", "*Data checks", "*Quiet periods", "*Risk band changes", "*This week's market brief", "*Not assessed today", "*What this run used", "*Drafts older", "*Plans that recommend", "*Internal notes (not tied", "*Brand for decks*", "*Decks (local")
+
+def split_digest(text, log_name="digest-log.md"):
+    """(message, log). The message is what the CSM reads in Slack, short enough for a phone: the top actions with why each is here, good news, the watch,
+    names to confirm, drafts, notices and what is parked. The rest (every account's status line, band changes, the market brief, data checks, reviews, what was
+    not assessed, what the run used, and the codes, play ids and write counts) goes to a file beside it, named in one line. The parked line stays last."""
+    head, sep, log = text.partition("\n*For the log*")
+    if not sep: return text, ""
+    lines = log.rstrip().splitlines(); tail = lines[-1] if lines and (lines[-1].startswith("_Parked") or lines[-1].startswith("_Nothing was parked")) else ""
+    log_body = "*For the log*" + (log[:log.rstrip().rfind("\n")] if tail else log)
+    keep, moved = [], []
+    for blk in head.split("\n\n"):
+        t = blk.lstrip("\n")
+        if t.startswith(MOVE_TO_LOG):
+            ls = t.splitlines()
+            if t.startswith("*Account status*"): keep.append("\n".join(ls[:2])); moved.append("\n".join(ls))      # the heading and the counts stay
+            else: moved.append(t)
+        else: keep.append(blk)
+    msg = "\n\n".join(keep).rstrip() + f"\n\nStatus of every account, band changes, the market brief, data checks, what was not assessed and the codes are in {log_name}, beside this message and on the board.\n" + (("\n" + tail + "\n") if tail else "")
+    return msg, "\n\n".join(moved + [log_body.rstrip()]).rstrip() + "\n"
+
+def write_digest(sl, text):
+    """Write the one Slack message and its log file, both escaped for Slack."""
+    name = digest_name(); logname = name[:-3] + "-log.md"      # digest.md and digest-log.md, or digest.weekly.md and digest.weekly-log.md
+    msg, log = split_digest(text, logname)
+    (sl / name).write_text(slack_escape(msg), encoding="utf-8")
+    if log: (sl / logname).write_text(slack_escape(log), encoding="utf-8")
+
+def slack_escape(text):
+    """Slack reads < > and & as markup (<monday> would vanish, <!channel> would ping): escape them, as Slack asks, & first."""
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 def alert_text(a, acc):
     pb = check_playbooks.load(a["play"]) if a["play"] else None
@@ -190,8 +229,9 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     top = [a for a in queue["actions"] if a["in_digest"]]
     top, brf, brf_note = briefing.ordered(top, queue)      # the briefing-writer's order and words, only when written for exactly today's digest actions
     if brf:
-        L += ["*Today in short* (written by the briefing-writer from today's signals; the ranked queue keeps its own order)", brf["headline"], ""] + brf["story"] + [""]
+        L += ["*Today in short* (written by the briefing-writer from today's signals; the list below is in its order)", brf["headline"], ""] + brf["story"] + [""]
     elif brf_note: L += [f"_{brf_note}_", ""]
+    if (ROOT / "site/board.html").is_file(): L += ["Open the board for every account and the full reasons: site/board.html in your pack folder", ""]
     cav = []; clean = {}                                  # the renewal caveat is said once, in the header, not on every line
     for a in top:
         clean[id(a)], had = plain.drop_renewal_caveat(plain.summary(a["summary"]))
@@ -207,11 +247,12 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
     for n_, a in enumerate(top, 1):      # numbered in the order shown, never by queue rank (a held or watch-listed action in between left gaps: 1, 2, 3, 6)
         ren = plain.renewal(a["account_id"])
         L.append(f"{n_}. {ICON[a['severity']]} {plain.verb(a['play'], a)} | {a['account_name']} | {(clean[id(a)] + ' ' + plain.renewal_suffix(a['summary'], ren)).strip().rstrip('.')}. Evidence: {plain.evidence_plain(a)}." + (" (also on watch, see below)" if a["account_id"] in on_watch else ""))
-        if a.get("budget_exempt"): L.append(f"    outside the daily and weekly limits: {a['budget_exempt']}")
+        if a.get("ranked_because"): L.append(f"    {a['ranked_because']}.")
+        if a.get("budget_exempt") and "outside the digest and weekly limits" not in (a.get("ranked_because") or ""): L.append(f"    outside the daily and weekly limits: {a['budget_exempt']}")
         if a.get("carried_from"): L.append(f"    carried from {a['carried_from']}: open then, not in that day's digest")
         if a.get("folded"): L.append("    one response covers: " + "; ".join(f"{plain.verb(f['play'])} ({f['trigger_id']})" for f in a["folded"]) + " (folded in by the account review)")
         if a.get("play_changed_by"): L.append(f"    play chosen by the account review instead of the script's {plain.verb(a.get('script_play'))}: {a.get('review_reason')}")
-        if brf and brf["order_reasons"].get(a["action_id"]): L.append(f"    Why here: {brf['order_reasons'][a['action_id']]}")
+        if brf and brf["order_reasons"].get(a["action_id"]) and not a.get("ranked_because"): L.append(f"    Why here: {brf['order_reasons'][a['action_id']]}")      # ranked_because already carries the writer's reason: said once
         for n in internal:
             if n["account_id"] == a["account_id"] and n["play"] == a["play"]:
                 L.append(f"    internal note ready ({n['audience']}): {n['draft']}" if n["verdict"] == "pass" else f"    internal note NOT ready ({n['verdict']}): {n['draft']}")
@@ -454,7 +495,7 @@ def main():
             sl = ROOT / f"outbox/slack/{day}"; sl.mkdir(parents=True, exist_ok=True)
             head = (f"_Nothing was written to your systems today: this run intends {len(records)} record writes, above the limit of {cap}. On a first run that is expected "
                     f"(every account gets its first entry). The list below is still today's; the owner can raise the limit for one run (python3 scripts/scribe.py --plan)._\n\n")
-            (sl / digest_name()).write_text(head + make_digest((0, 0, 0, dummy)), encoding="utf-8")
+            write_digest(sl, head + make_digest((0, 0, 0, dummy)))
             stamp_seen(queue, day)      # local state: what the digest showed goes into the cooldown, what it left out keeps its first-left-out date
             print(f"digest only -> outbox/slack/{day}/{digest_name()} (no write was parked or made)")
         if dry: print("\nThe digest a run would still write (nothing written, --dry):\n" + make_digest((0, 0, 0, dummy)))
@@ -474,14 +515,14 @@ def main():
             for x in shadow_lines: f.write(json.dumps({k: x[k] for k in ("key", "capability", "kind", "account_id", "date", "payload")}) + "\n")
     sl = ROOT / f"outbox/slack/{day}"; sl.mkdir(parents=True, exist_ok=True)
     for x in writes:
-        if x["kind"] == "slack_alert" and x["effective_mode"] == "outbox": (sl / f"alert-{x['payload']['action_id']}.md").write_text(x["payload"]["text"] + "\n", encoding="utf-8")
+        if x["kind"] == "slack_alert" and x["effective_mode"] == "outbox": (sl / f"alert-{x['payload']['action_id']}.md").write_text(slack_escape(x["payload"]["text"]) + "\n", encoding="utf-8")
     if email_mode == "outbox":
         em = ROOT / f"outbox/email/{day}"; em.mkdir(parents=True, exist_ok=True)
         for s in drafts:
             if s["file_it"]: (em / Path(s["draft"]).name).write_text((ROOT / s["draft"]).read_text(encoding="utf-8"), encoding="utf-8")
     import deliver; c = deliver.counts(day)      # the digest ends with what is parked for the day, counted from the files just written
     digest = make_digest((c["slack_alerts"], c["email_drafts"], c["writes_rehearsed"], dummy))
-    (sl / digest_name()).write_text(digest, encoding="utf-8")
+    write_digest(sl, digest)
     with (ROOT / "state/scribe_writes.jsonl").open("a", encoding="utf-8") as f:
         for x in writes:
             if x["effective_mode"] != "deny": f.write(json.dumps({"key": x["key"], "at": day, "capability": x["capability"], "mode": x["effective_mode"], "record_id": None}) + "\n")

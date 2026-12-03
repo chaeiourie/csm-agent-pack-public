@@ -182,4 +182,5 @@ def main():
         print("Starting point: " + (f"{'standard' if 'standard' in under else under[0]} fits your cap." if cap and under else "standard, then read python3 scripts/run_cost.py summary after the first real run and move up or down." if not cap else "none of the three fits your cap; raise it or start with lite and run fewer actions."))
     print(f"In force: {ch['run_profile'] or 'none chosen yet (the default applies)'}. Choose: python3 scripts/run_profile.py set <lite|standard|full>. Nothing was run, sent or written.")
 
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    import linewrap; linewrap.printed(main)      # the assistant pastes this output into its reply: lines stay under about 110 characters

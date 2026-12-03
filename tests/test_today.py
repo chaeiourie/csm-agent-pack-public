@@ -20,9 +20,17 @@ for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / 
 for d in ("risk", "health", "risk_register"):
     if (ROOT / "state" / d).is_dir(): shutil.copytree(ROOT / "state" / d, tmp / "state" / d)
 DAY = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
+def unwrap(out):
+    """today.py wraps long lines at about 100 characters (WI-25): join each continuation line (indented two spaces, no bullet) back onto its bullet."""
+    res = []
+    for l in out.split("\n"):
+        if l.startswith("  ") and not l.startswith("  - ") and res and res[-1].startswith(("- ", "  ")): res[-1] += " " + l.strip()
+        else: res.append(l)
+    return "\n".join(res)
+
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True)
-    return r.returncode, r.stdout + r.stderr
+    return r.returncode, (unwrap(r.stdout) + r.stderr if "scripts/today.py" in args else r.stdout + r.stderr)
 
 rc, out = run("scripts/rank_actions.py"); check("ranking runs in the copy", rc == 0, out[-300:])
 rc, out = run("scripts/health_status.py"); check("status runs in the copy", rc == 0, out[-300:])
@@ -37,7 +45,7 @@ heads = re.findall(r"^## (\d+)\. (.+)$", out, re.M)
 check("thirteen sections, numbered in order", [n for n, _ in heads] == [str(i) for i in range(1, 14)], heads)
 want = ["Before anything else", "Since your last run", "Waiting on you or due today", "Accounts that need you", "Renewals in the next 30, 60 and 90 days", "Today's actions", "Drafts and decks", "Held messages", "Renewal risk register", "Good news", "Possible injected", "What could not be checked", "Where everything is"]
 check("the sections come in the order a CSM looks", all(h.startswith(w) for (_, h), w in zip(heads, want)), heads)
-check("it is written to state/today/<date>.md and not to site/", (tmp / f"state/today/{DAY}.md").read_text(encoding="utf-8") == out and not list((tmp / "site").glob("today*")) if (tmp / "site").exists() else (tmp / f"state/today/{DAY}.md").read_text(encoding="utf-8") == out)
+check("it is written to state/today/<date>.md and not to site/", unwrap((tmp / f"state/today/{DAY}.md").read_text(encoding="utf-8")) == out and not list((tmp / "site").glob("today*")) if (tmp / "site").exists() else unwrap((tmp / f"state/today/{DAY}.md").read_text(encoding="utf-8")) == out)
 
 def section(n, text=out):
     m = re.search(rf"^## {n}\. .*?\n(.*?)(?=^## |\Z)", text, re.M | re.S)

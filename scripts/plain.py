@@ -233,7 +233,13 @@ def brief_gap():
     import common
     try: week = load_json(f"{common.caps()['inbox']}/brief/week.json")
     except (ValueError, OSError): week = None
-    if not week: return "no brief in the inbox: none was published, or the brief could not be fetched or was refused; ask me why"
+    import brief_age
+    held = brief_age.blocked_reason((week or {}).get("week"))
+    if held: return held
+    if not week:
+        ok, why = brief_age.brief_active()
+        if not ok: return why
+        return "no brief in the inbox: none was published, or the brief could not be fetched or was refused; ask me why"
     other = common.brief_for_other_company(week)
     if other: return f"the brief on file was built for another company ({other}), so it is not read"
     return None
