@@ -45,6 +45,26 @@ check("/today after a run: no terminal command anywhere", rc == 0 and not CMD.se
 check("/today: a held message says what to say in chat", 'say "ticket 525dc9b0750f469e discarded"' in out, out)
 check("/today: a register row says what to say in chat", f'say "{name} plan is <your plan>, owner me, due <date>"' in " ".join(out.split()), out)  # /today wraps long lines
 
+# run-status lines in a few states: a failed run, a partial run, an interrupted one, an unreadable one (WI-28)
+(tmp / "state/run_status").mkdir(parents=True, exist_ok=True)
+def _status_case(label, files):
+    for f in (tmp / "state/run_status").glob("*.json"): f.unlink()
+    for name_, body in files.items():
+        if isinstance(body, dict): body.setdefault("run_date", D)
+        (tmp / "state/run_status" / f"{name_}.json").write_text(body if isinstance(body, str) else json.dumps(body), encoding="utf-8")
+    rc_, o_ = run("scripts/run_status.py"); rc2, t_ = run("scripts/today.py", "--no-write")
+    check(f"run status ({label}): no terminal command in run_status or /today", rc_ == 0 and rc2 == 0 and not CMD.search(o_) and not CMD.search(t_), [l for l in (o_ + t_).splitlines() if CMD.search(l)])
+    return o_
+o_ = _status_case("failed ingest", {"ingest": {"status": "done", "exit_code": 2, "message": "boom"}})
+check("run status: a failed ingest is still reported", "FAILED" in o_, o_)
+o_ = _status_case("interrupted ingest", {"ingest": {"status": "running", "at": "x"}})
+check("run status: an interrupted ingest says /scan", "/scan" in o_, o_)
+_status_case("unreadable ingest", {"ingest": "{not json"})
+o_ = _status_case("partial run: risk merge incomplete", {"merge_risk": {"complete": False, "undecided": ["a", "b"]}})
+check("run status: an incomplete merge is reported", "review incomplete" in o_, o_)
+o_ = _status_case("scribe stopped", {"scribe": {"status": "stopped", "why": "no token"}})
+check("run status: a stopped scribe is reported", "scribe stopped" in o_.lower(), o_)
+
 # the assistant records a save plan the CSM stated in words
 short = " ".join(name.split()[:2])
 rc, out = run("scripts/risk_register.py", "say", f"{short} plan is exec call with the ops director, owner me, due 5 Dec, milestone send the outage report by 1 Dec", "--dry")

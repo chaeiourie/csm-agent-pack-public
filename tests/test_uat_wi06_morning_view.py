@@ -202,7 +202,7 @@ h['accounts']['id19'].update(status='red', label='Red'); h['accounts']['id18']['
 ls = today.attention_lines({}, h); print(len(ls)); print(ls[0]); print(ls[1]); print(ls[-1])
 """
 rc, out = run("-c", probe3, D1); o = out.strip().splitlines()
-check("'Accounts that need you' stops at 15 lines, Red and worsening first, then 'and N more'", rc == 0 and o[0] == "16" and o[1].startswith("Acct 19") and o[2].startswith("Acct 18") and o[3] == "and 5 more: python3 scripts/health_status.py --md", out[-400:])
+check("'Accounts that need you' stops at 15 lines, Red and worsening first, then 'and N more'", rc == 0 and o[0] == "16" and o[1].startswith("Acct 19") and o[2].startswith("Acct 18") and o[3] == "and 5 more: ask me in chat for the full status list", out[-400:])
 # stale metrics: day counts from another date are not shown as today's
 rc, out = run("scripts/renewals_ahead.py", day="2026-11-20")
 check("renewals block: metrics dated another day give 'not available (metrics dated X)', no day count", rc == 0 and f"not available (metrics dated {D2}" in out and "in 16 days" not in out, out[-400:])

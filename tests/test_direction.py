@@ -90,7 +90,7 @@ check("why: the existing sections come before the trajectory", out.index("What w
 rc, out = run(base, "scripts/why.py", name(B))
 check("why: an account with no candidates today says so, without the candidates line", "Trend candidates today: none." in out and "Trend candidates are context" not in out)
 rc, out = run(base, "scripts/why.py", name(C))
-check("why: no trend file gives the not-assessed line", "Longer trend: not assessed (no trend file; run python3 scripts/compute_trends.py)" in out, out[-300:])
+check("why: no trend file gives the not-assessed line", "Longer trend: not assessed (no trend file; say /scan in this chat)" in out, out[-300:])
 
 # ---- the board
 rc, out = run(base, "scripts/build_board.py"); page = (base / "site/board.html").read_text(encoding="utf-8")

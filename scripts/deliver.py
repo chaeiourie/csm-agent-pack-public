@@ -91,7 +91,7 @@ def not_ready(day):
         out += [f"The {m} run of {day} has not finished: it is at '{b}' ({run_tracker._label(m, b)})." for m, b in at.items()]
     out += [l for l in run_tracker.unfinished_lines(day) if not any(l.startswith(f"The {m} run of {day} ") for m in run_tracker.MODES)] + run_tracker.missed_day_lines(day)
     h = load_json(f"state/health/{day}.json")
-    if h is None and not nothing_ingested(): out.append(f"No account status was worked out for {day} (python3 scripts/health_status.py): what is listed may be older.")
+    if h is None and not nothing_ingested(): out.append(f"No account status was worked out for {day} (say /scan in this chat): what is listed may be older.")
     return list(dict.fromkeys(out))
 
 def collect(day):
@@ -120,7 +120,7 @@ def lines(d):
         out.append("                " + "; ".join(x for x in (f"outbox {d['outbox_folder']}" if d["outbox_folder"] else "", f"rehearsal {d['shadow_file']}" if d["shadow_file"] else "") if x))
     why = d.get("not_ready") or []
     head = [f"Not ready yet (run date {d['date']}): {why[0]}"] + [f"  Also: {w}" for w in why[1:]] if why else []
-    if not out: return head + [f"Nothing produced yet for run date {d['date']}. The weekly page, board and digest are made by python3 scripts/weekly_page.py, scripts/build_board.py and scripts/scribe.py."]
+    if not out: return head + [f"Nothing produced yet for run date {d['date']}. Say /scan in this chat to make the weekly page, the board and the digest."]
     if why: return head + ["What is there so far (not a finished week):"] + out
     return [f"Your week is ready (run date {d['date']})"] + out
 

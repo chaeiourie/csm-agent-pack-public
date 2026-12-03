@@ -72,7 +72,7 @@ def line(r):
 STALE_TITLE = "Days to renewal not available"
 
 def stale_line(dated, names):
-    return f"not available (metrics dated {dated}, not the run date) for {count_noun(len(names), 'account')}: run python3 scripts/compute_metrics.py"
+    return f"not available (metrics dated {dated}, not the run date) for {count_noun(len(names), 'account')}: say /scan in this chat to work the metrics out again"
 
 def groups(queue=None, health=None):
     """[(title, [line, ...])] for every group that has a row, in order: passed, then 30, 60, 90 days. Accounts whose data/metrics file

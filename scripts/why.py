@@ -179,7 +179,7 @@ def trajectory(aid, day):
     """The Trajectory section as lines, copied from the account's trend file and today's trend candidates. No arithmetic."""
     try: tr = load_json(f"data/trends/{aid}.json")
     except (ValueError, OSError): tr = None
-    if not isinstance(tr, dict): return ["Longer trend: not assessed (no trend file; run python3 scripts/compute_trends.py)"]
+    if not isinstance(tr, dict): return ["Longer trend: not assessed (no trend file; say /scan in this chat)"]
     out = [f"Longer trend (readings up to {tr.get('as_of', 'date not available')}, history {tr.get('history', 'not available')}):",
            f"  direction: {direction_label(tr)}: {tr.get('direction_why') or 'no reason recorded'}"]
     series = tr.get("series") or {}; ok = {k: s for k, s in series.items() if str(s.get("status")) == "assessed"}
