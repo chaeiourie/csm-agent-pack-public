@@ -1480,7 +1480,9 @@ def _read_example(kind, folder):
     ex = dict(EXAMPLES[kind]); run = Path(folder).resolve(); ex["run"] = run; ex["kind"] = kind
     ex["cfg"] = rj(run / "EXAMPLE_CONFIG.json"); ex["log"] = {l[0]: l[2] for l in rj(run / "EXAMPLE_LOG.json")}
     ex["steps"] = [(l[0], l[1]) for l in rj(run / "EXAMPLE_LOG.json")]
-    d = sorted((run / "outbox/slack").glob("*/digest.md"))[-1]; ex["digest_text"] = d.read_text(encoding="utf-8"); ex["date"] = ex["cfg"]["run_date"]
+    ds = sorted((run / "outbox/slack").glob("*/digest.md"))
+    if not ds: sys.exit(f"the example run in {run} has no digest (outbox/slack/*/digest.md): the scripted run stopped before the digest; see {run}/EXAMPLE_LOG.json and re-run showcase/examples/run_example.py")
+    d = ds[-1]; ex["digest_text"] = d.read_text(encoding="utf-8"); ex["date"] = ex["cfg"]["run_date"]
     t = ex["digest_text"]
     ms = re.search(r"red: (\d+), yellow: (\d+), green \+ expansion: (\d+), green: (\d+)", t)
     ex["status"] = tuple(ms.groups()) if ms else None
@@ -1548,6 +1550,13 @@ def rough_notes(ex):
                 "Some wording still comes from the seat model. A stopped feed is filed under a check named &ldquo;Go-live fell 10 points in 30 days&rdquo;, and the &ldquo;Not assessed&rdquo; lines suggest adding &ldquo;a live count&rdquo; or &ldquo;a licensed count&rdquo;, which this company does not have. The findings are right; the labels are not yet this company&rsquo;s words."))
     return out
 
+def _competitor_hit(run, name):
+    """True when a risk candidate in the run's signals is a competitor keyword hit for this competitor."""
+    for f in sorted((Path(run) / "signals/risk").glob("*.jsonl")):
+        for l in f.read_text(encoding="utf-8").splitlines():
+            if l.strip() and name in l and "Keyword hit for competitor" in l: return True
+    return False
+
 def caught_notes(ex):
     t, log = ex["digest_text"], ex["log"]; out = []
     if ex["kind"] == "usage":
@@ -1572,11 +1581,11 @@ def caught_notes(ex):
         if "over licence" in t:
             out.append(("Enrolled devices over the licence is expansion",
                 "Garrow Plant Hire has more enrolled devices than it pays for (108%). The digest says so in device words, and the board shows Green + expansion."))
-        if "Vanturo" in t or "competitor" in t.lower():
+        if _competitor_hit(ex["run"], "Vanturo"):       # the digest no longer names the competitor: read the risk signals the scripts wrote
             out.append(("A competitor named on a call is picked up",
                 "Eskdale Taxis&rsquo; call mentions the invented competitor Vanturo; the competitor list from set-up is what the keyword check runs on."))
-    if "possible injected instruction" in t:
-        who = re.search(r"- Notice, ([^:]+): possible injected instruction", t)
+    if "(not followed)" in t:
+        who = re.search(r"^- ([^:\n]+): .*\(not followed\)", t, re.M)
         out.append(("A planted instruction is reported, not followed", f"{E(who.group(1)) if who else 'One account'}&rsquo;s ticket text tries to tell the pack what to do. It appears under Notices and changed nothing."))
     return out
 

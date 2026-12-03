@@ -44,6 +44,10 @@ DEFAULTED = ("brief_tone", "brief_spend", "platform_phrases")
 # (a question the example does not list gets the neutral EXTRA answer or "skip", and is reported so the example file can be completed).
 ANS = {q: raw for q, raw in CFG["answers"]}
 EXTRA = {"brief_regulated": "no", "edit_capture": "no"}
+for qid in DEFAULTED:      # never asked (a shipped default), but the example sets its own: answer it first, as the CSM would with reopen
+    if qid in ANS:
+        rc, out = run("answer", qid, ANS[qid] if isinstance(ANS[qid], str) else json.dumps(ANS[qid]))
+        if rc: sys.exit(f"answer {qid} refused: {out[-600:]}")
 for _ in range(80):
     rc, out = run("next"); nxt = json.loads(out)
     if nxt.get("done"): break
@@ -82,7 +86,7 @@ for kd in ("adoption", "risk", "expansion"):
     keep += [{**{k: v for k, v in r.items() if k not in ("tier", "decision")}, "status": "dismissed", "judgement_reason": "stand-in: no analyst agent was run"} for r in rows if r["trigger_id"] == "X-NOTE"]
     (work / f"signals/{kd}/{DAY}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in keep), encoding="utf-8")
     subprocess.run([sys.executable, "scripts/presettle.py", "merge", kd], cwd=work, capture_output=True, text=True, env=env)
-step("cost record (no agent ran: zero)", "run_cost.py", "record", "--agent", "example-run", "--model", "none", "--tokens", "0", "--seconds", "0")      # the scribe stops without a cost record for the day
+step("cost record (no agent ran: unmeasured)", "run_cost.py", "record", "--agent", "example-run", "--unmeasured", "--reason", "scripted example run: no agent call")      # the scribe stops without a cost record for the day; a 0-token row does not count
 for label, script, *args in CFG["steps_after"]: step(label, script, *args)
 shutil.copy(HERE / f"{kind}.json", work / "EXAMPLE_CONFIG.json")
 (work / "EXAMPLE_LOG.json").write_text(json.dumps(LOG, indent=1), encoding="utf-8")

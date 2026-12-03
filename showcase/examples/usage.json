@@ -245,6 +245,30 @@
    "yes"
   ],
   [
+   "date_order",
+   "skip"
+  ],
+  [
+   "customer_countries",
+   "skip"
+  ],
+  [
+   "customer_languages",
+   "skip"
+  ],
+  [
+   "brief_regulated",
+   "no"
+  ],
+  [
+   "edit_capture",
+   "no"
+  ],
+  [
+   "spend_cap",
+   "none"
+  ],
+  [
    "ai_approval",
    "yes, approved, stored in our EU tenant"
   ],
