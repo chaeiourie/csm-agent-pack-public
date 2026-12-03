@@ -85,7 +85,7 @@ def row(aid, agent, tid, status="confirmed", sev="medium", play=None, summary="s
     return {"signal_id": f"{agent}-{tid}-{aid}", "account_id": aid, "account_name": a["name"], "segment": a["segment"], "agent": agent, "trigger_id": tid, "severity": sev, "status": status,
             "summary": summary, "evidence": [{"source": "tickets", "record_id": "1", "date": "2026-11-09", "quote": "q"}], "confidence": 1.0, "recommended_play": play, **kw}
 def build(rows, released=None, risk=None):
-    return RA.build(rows, accs, cfg, NOW, risk if risk is not None else {}, {}, None, released if released is not None else {})
+    return RA.build(rows, accs, cfg, NOW, risk if risk is not None else {}, {}, None, released=released if released is not None else {})
 by = lambda acts, aid, tid: next((a for a in acts if a["account_id"] == aid and a["trigger_id"] == tid), None)
 check("the scenario accounts exist in the demo data", bool(near and far))
 acts = build([row(far, "expansion-scout", "E-01", "confirmed", "high", "licence-true-up"), row(far, "risk-sentinel", "R-03", "confirmed", "low", "budget-defence", context_class="evaluating")])
