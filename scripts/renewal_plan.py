@@ -12,7 +12,7 @@ proposals and are labelled "proposed" in the plan. No price, discount, term or d
 """
 import json, re, sys
 from datetime import date
-from common import ROOT, today, load_json, read_jsonl
+from common import ROOT, today, load_json, read_jsonl, plural as count_noun
 import plain, risk_register, owners
 
 NA = "not available"
@@ -46,7 +46,7 @@ def gather(aid):
     if a.get("channel_model") in ("partner_led", "distributor", "unknown"): asks.append({"ask": "Align with the partner first", "because": f"channel is {str(a.get('channel_model')).replace('_', ' ')}" + (f", partner {a['partner_name']}" if a.get("partner_name") else "")})
     if m.get("is_final_term_year") is False: asks.append({"ask": "Treat this as an anniversary: annual value review, not a renewal motion", "because": "not in the last term year of a multi-year contract"})
     if "Economic Buyer" not in roles: asks.append({"ask": "Introduce us to the economic buyer", "because": "no economic buyer on record"})
-    if m.get("p1_open"): asks.append({"ask": "Escalate the open P1 ticket(s) before the renewal conversation", "because": f"{m['p1_open']} open P1 ticket(s)"})
+    if m.get("p1_open"): asks.append({"ask": f"Escalate the open P1 ticket{'s' if m['p1_open'] != 1 else ''} before the renewal conversation", "because": f"{count_noun(m['p1_open'], 'open P1 ticket')}"})
     return {"as_of": day, "account_id": aid, "name": a.get("name") or aid,
             "position": {"renewal": plain.renewal_text(ren), "date": ren["date"] or NA, "days": ren["days"], "arr": a.get("arr"), "term_months": rn.get("term_months"),
                          "auto_renew": rn.get("auto_renew"), "contract_year": rn.get("contract_year"), "final_term_year": m.get("is_final_term_year"),
