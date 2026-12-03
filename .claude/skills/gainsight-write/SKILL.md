@@ -9,6 +9,7 @@ You never compose a Gainsight write. `python3 scripts/scribe.py` builds each one
 
 1. Allowed objects, each its own switch in `config/permissions.json`:
    - **Timeline entry** (`gainsight.write.timeline`): type "AI Signal", subject starting `[AI]`, body = the action's summary and evidence references.
+   - **CSM note** (`gainsight.write.timeline`, kind `csm_note`): one per note, call or handover the CSM logged with /log in the last 14 days that passed the injection scan (older notes are never planned, so a first run cannot hit the write limit with them); subject starting `[AI] CSM-reported`, body = the CSM's words, the source "CSM, <date>" and "CSM-reported, not measured data". Key `<account_id>:<note id>:<iso week of the note>:csm_note`. A held note is never planned.
    - **CTA** (`gainsight.write.cta`): only for severity high; name starting `[AI]`; owner the CSM; due date and tasks from the playbook.
    - **AI fields** (`gainsight.write.ai_fields`): only the fields named in `config/company.json` under `writes.allowed_fields` (risk band, risk score, last signal date, open signals).
    - Anything else (`gainsight.write.other`), and every Salesforce write: denied.

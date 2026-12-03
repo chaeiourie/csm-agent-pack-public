@@ -37,10 +37,13 @@ The pack never installs a schedule for you and never edits `.claude/settings.jso
 ## Permissions for an unattended run
 
 A scheduled session cannot answer a permission prompt: a prompt, or a capability in `approve` mode, stalls it. The recipe passes the narrow tool list
-`Bash(python3 scripts/*)`, Read, Glob, Grep and Task, and Write and Edit only in the run-output folders a scan writes (`signals/`, `state/`,
+`Bash(python3 scripts/*)` (and, for the `/maintain` run only, `Bash(python3 tests/*)` and `Bash(python3 evals/*)` for its health check), Read, Glob, Grep and Task, and Write and Edit only in the run-output folders a scan writes (`signals/`, `state/`,
 `drafts/`, `decks/`, `actions/`). It grants no write to `.claude/`, `config/`, `scripts/` or any other folder, so a scheduled run cannot change the
-pack's code, settings or guardrails even where the path-guard hook is not active; a scheduled `/maintain` therefore reports and never changes code. The full allow-list for unattended runs belongs in `.claude/settings.json`, a guarded file
-(work item WI-13): only you change it, after reading what it allows.
+pack's code, settings or guardrails even where the path-guard hook is not active; a scheduled `/maintain` therefore reports and never changes code. Those Bash rules are the unattended allow-list (the command-reference skill, "Unattended runs"; `scripts/unattended.py` names them once for the
+recipe and the health check). A `claude -p` line grants them itself; a Claude Code scheduled task uses `.claude/settings.json`, so its
+`permissions.allow` must carry them. `/schedule` says which ones it lacks. That file is guarded: only you add a line, after reading what it allows.
+As shipped it allows `Bash(python3 scripts/*)` and `Bash(python3 tests/*)` but not `Bash(python3 evals/*)`, so a scheduled `/maintain` task would
+stop at its health check until you add `"Bash(python3 evals/*)"` to `permissions.allow`.
 
 ## The brief without git
 
