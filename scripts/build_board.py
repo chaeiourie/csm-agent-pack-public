@@ -975,7 +975,9 @@ function shut(fromHistory){
   const id = sel; sel = null;
   if (!fromHistory) { if (pushed) { pushed = false; history.back(); } else history.replaceState(null, '', location.pathname + location.search); }
   else pushed = false;
-  const back = (opener && opener.isConnected && opener !== document.body) ? opener : $(`tr.item[data-account="${CSS.escape(id)}"] .rowbtn`);
+  const vis = el => el && el.isConnected && el !== document.body && !el.closest('[hidden]');      /* a row paged out of view cannot take focus: the jump box does */
+  const row = $(`tr.item[data-account="${CSS.escape(id)}"] .rowbtn`);
+  const back = vis(opener) ? opener : vis(row) ? row : $('#jump');
   if (back) back.focus({preventScroll:false});
   opener = null;
 }

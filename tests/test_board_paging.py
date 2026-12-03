@@ -43,6 +43,7 @@ n = len(re.findall(r'<tr class="item"', page)); hid = len(re.findall(r'<tr class
 check("every account is still on the page (the filters and the jump box reach all of them)", n == 300, n)
 check(f"only the first {PAGE} rows are shown at first", hid == 300 - PAGE, hid)
 check("a 'Show more' / 'Show all' control carries the page size", f'id="accMore" class="row pad" data-page="{PAGE}"' in page and 'id="moreBtn"' in page and 'id="allBtn"' in page)
+check("closing the drawer never focuses a row paged out of view (falls back to the jump box)", "!el.closest('[hidden]')" in page and "$('#jump')" in page)
 check("the filter shows at most a page and counts what is hidden", "const show = ok && s < limit" in page and "limit += PAGE" in page and "limit = Infinity" in page)
 data = json.loads(re.search(r'<script type="application/json" id="data">(.*?)</script>', page, re.S).group(1)) if 'id="data"' in page else {}
 check("the page data still holds all 300 accounts", len(data.get("accounts") or {}) == 300, len(data.get("accounts") or {}))
@@ -55,15 +56,20 @@ if node and pw.is_dir():
   const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e)));
   await p.goto('file://' + process.argv[2]);
   const vis = async () => p.$$eval('#accBody tr.item', rs => rs.filter(r => !r.hidden).length);
+  const last = await p.$$eval('#accBody tr.item', rs => rs[rs.length - 1].dataset.account);
+  await p.evaluate(id => { location.hash = 'account=' + encodeURIComponent(id); }, last); await p.waitForTimeout(300);
+  const opened = await p.isVisible('#drawer'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  const focusOk = opened && await p.evaluate(() => document.activeElement && document.activeElement.id === 'jump');
   const out = [await vis(), await p.textContent('#moreBtn')]; await p.click('#moreBtn'); out.push(await vis());
-  await p.click('#allBtn'); out.push(await vis(), await p.isHidden('#accMore'), errs.length); console.log(JSON.stringify(out)); await b.close(); })();
+  await p.click('#allBtn'); out.push(await vis(), await p.isHidden('#accMore'), errs.length, focusOk); console.log(JSON.stringify(out)); await b.close(); })();
 """ % json.dumps(str(pw)), encoding="utf-8")
     r = subprocess.run([node, str(js), str(tmp / "site/board.html")], capture_output=True, text=True, timeout=120)
     if "NOBROWSER" in r.stdout or r.returncode: print("SKIP  browser check: no headless browser here")
     else:
         got = json.loads(r.stdout.strip().splitlines()[-1])
         check("in a browser: a page, 'Show 50 more' adds a page, 'Show all' shows all and hides the control, no script error",
-              got == [PAGE, f"Show {PAGE} more", 2 * PAGE, 300, True, 0], got)
+              got[:6] == [PAGE, f"Show {PAGE} more", 2 * PAGE, 300, True, 0], got)
+        check("in a browser: closing the drawer of an account paged out of view puts focus on the jump box", got[6] is True, got)
 else: print("SKIP  browser check: node/playwright not installed")
 
 shutil.rmtree(tmp.parent, ignore_errors=True)
