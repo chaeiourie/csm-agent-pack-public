@@ -35,7 +35,10 @@ def newest(store, pattern):
     return files[-1] if files else None          # week-of-YYYY-MM-DD sorts by date
 
 def git(*args, repo=None):
-    return subprocess.run(["git", *args], cwd=repo or ROOT, capture_output=True, text=True, encoding="utf-8")
+    """A read-only git call. A folder with no git (a plugin install, a copied folder) or no git program reads as "no branch": the local build is used."""
+    try: return subprocess.run(["git", *args], cwd=repo or ROOT, capture_output=True, text=True, encoding="utf-8")
+    except (FileNotFoundError, NotADirectoryError, PermissionError) as ex:
+        return subprocess.CompletedProcess(["git", *args], 127, "", f"git not available: {type(ex).__name__}")
 
 def branch_text(spec, rel, repo=None):
     """One file from the sentinel-state branch as text (read-only `git show <ref>:<rel>`), or None when the branch or file is absent.
@@ -103,6 +106,7 @@ def main():
         else:
             print("  This folder was installed as a plugin, so it has no git history and cannot fetch the weekly brief. Ask the pack's maintainer for this week's "
                   "brief file and save it as data/inbox/brief/week.json, or build it here with the command above.")
+        print("  Without git (a plugin install or a copied folder): schedule the local build an hour before your weekly plan: python3 scripts/schedule.py (the 'brief' line).")
         if have and have.get("company") and norm(have.get("company")) != norm(cfg.get("company")):
             print(f"  The brief in the inbox (week {have.get('week')}) was built for {have.get('company')}, not {cfg.get('company')}: not usable. R-12, R-13 and E-06 are not assessed."); return 1
         if have: print(f"  Using the brief already in the inbox: week {have.get('week')}. R-12, R-13 and E-06 run on that file and may be stale.")
@@ -115,7 +119,9 @@ def main():
     index = json.loads((store / "weeks.json").read_text(encoding="utf-8")) if (store / "weeks.json").is_file() else []
     latest_indexed = max((w.get("week", "") for w in index), default=None)
     built = (week.get("built_at") or "")[:10]; age = (now - date.fromisoformat(built)).days if built else None
-    print(f"CONNECTED: {src}")
+    why = None if bad else refusal(store, src, week, cfg)
+    # one verdict on the first line: a week found but refused never reads as CONNECTED (brief UAT F-22)
+    print(f"{'CONNECTED' if not (bad or why) else 'FOUND, NOT USED'}: {src}")
     print(f"  source: {used}")
     print(f"  week {week.get('week')} ({week.get('label')}), built {week.get('built_at')}, {len(week.get('cards') or [])} cards, {len(week.get('risks') or [])} risks, {len(week.get('wins') or [])} wins")
     if latest_indexed and latest_indexed != week.get("week"): print(f"  WARNING: weeks.json lists {latest_indexed} as the latest week but the newest week file is {week.get('week')}")
@@ -124,7 +130,6 @@ def main():
     elif age is not None: print(f"  fresh: built {age} day(s) before the run date {now}")
     for b in bad: print(f"  PROBLEM: {b}")
     if bad: print("  Not copied: fix the problem first."); return 1
-    why = refusal(store, src, week, cfg)
     if why: print(f"  REFUSED: {why}"); print("  Not copied."); return 1
     if not src.with_name(src.name.replace(".week.json", ".check.json")).is_file():
         print("  note: no publish-check record for this week (week-of-<monday>.check.json): it was built before checks were recorded")
@@ -138,6 +143,9 @@ def main():
     unknown = sorted({i["vendor"] for i in brief_match.items(nweek, cfg) if i.get("vendor") and brief_match.competitor(i["vendor"], cfg) is None
                       and brief_match.norm(i["vendor"]) not in brief_match.own_side(cfg)})
     if unknown: print(f"  vendors in this brief not matched to any account (they are not on the competitor list, so calls and tickets naming them are not picked up): {', '.join(unknown)}")
+    for n in nweek.get("injected_items") or []:
+        print(f"  possible injected instruction in the brief ({n['where']} {n.get('vendor') or ''}, matched: {', '.join(n['matched'])}): its text is not shown and it raises nothing. Not followed.")
+    if nweek.get("incidents"): print(f"  internal context (never for customers): {len(nweek['incidents'])} vendor incident(s) or regulatory matter(s)")
     if week.get("decision"): print(f"  the brief's decision line: {week['decision'][:240]}")
     write = "--write" in sys.argv or ("--check" not in sys.argv and cfg.get("profile") != "dummy")
     if write:

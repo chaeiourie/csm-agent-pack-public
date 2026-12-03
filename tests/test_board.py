@@ -74,9 +74,15 @@ check("yellow is grouped by reason with counts", all(f'data-set-reason="{r}">' i
       and re.search(rf'data-set-reason="risk">Risk <b>{sum("risk" in h2["accounts"][a]["reasons"] for a in y)}</b>', page))
 check("one self-contained file: no external script or stylesheet but the fonts", not re.search(r"<script[^>]+src=", page) and all("fonts.googleapis.com" in l or re.search(r'rel="icon" href="data:image/svg\+xml,', l) for l in re.findall(r"<link[^>]+>", page)))
 check("the embedded data cannot close its script tag", page.count("</script>") == 2)
-check("feedback controls build status_feedback.py commands", "python3 scripts/status_feedback.py ${id} ${c.call}" in page and 'id="copy"' in page and 'download:' in page)
+check("calls: the page never says a call is recorded; it says 'Not saved yet: n calls waiting' in a sticky bar with 'Copy for Claude'", "Not saved yet: " in page and "Copy for Claude" in page and 'id="callbar"' in page and "position:fixed" in page and not re.search(r"[Rr]ecorded below|your call recorded|Copy commands", page))
+check("calls: the lines are /feedback <account> is <status> because <reason>, and the dropdown starts on 'It should be...' with Disagree disabled until chosen",
+      "`/feedback ${clean(a.name)} is ${L[to]}`" in page and "' because '" in page and '<option value="">It should be...</option>' in page and 'id="dis" disabled>Disagree</button>' in page and "'Disagree: record ' + L[v]" in page and 'class="btn primary" type="button" id="dis"' not in page)
+rc, out = run("scripts/feedback_text.py", "--dry", f"{acc[up]['account_name']} is red because they asked for the contract")
+check("the line the board builds is one /feedback accepts", rc == 0 and "would record" in out and "red" in out, out)
+rc, out = run("scripts/status_feedback.py", up, "agree")
+check("status_feedback.py without --confirm records nothing: it says what it would record", rc == 0 and "Would record" in out and "recorded:" not in out, out)
 rc, out = run("scripts/status_feedback.py", up, "agree", "--confirm")
-check("the command the board builds is one status_feedback.py accepts", rc == 0 and "recorded" in out, out)
+check("status_feedback.py records an agree once the CSM confirms", rc == 0 and "recorded" in out, out)
 
 
 # top five, renewal context, plain words, next step, glossary, the JSON behind the page (rank_actions run on day 2)

@@ -169,7 +169,8 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
     if usable(status, "R-06"):
         high = [s for s in adoption if s["account_id"] == aid and s["severity"] == "high" and s.get("status") != "dismissed"]
         if high:
-            add("R-06", f"{len(high)} open high-severity adoption signal(s): {', '.join(sorted({s['trigger_id'] for s in high}))}. Scored once, flat.",
+            ids = sorted({str(s.get("trigger_id") or "") for s in high} - {""})
+            add("R-06", f"{plain.plural(len(high), 'open high-severity adoption signal')}" + (f": {', '.join(ids)}" if ids else "") + ". Scored once, flat.",
                 [{"source": "signals/adoption", "record_id": s["signal_id"], "date": day, "quote": first_words(s["summary"], 40)} for s in high[:3]], "adoption",
                 uncertainty="" if adoption_src == "final" else f"Adoption signals read from {adoption_src}.", confidence=1.0 if adoption_src == "final" else 0.75,
                 related=[s["signal_id"] for s in high])
@@ -241,6 +242,17 @@ def candidates_for(a, m, status, cfg, now, hits, adoption, adoption_src, week, c
             add(tid, f"This week's brief has {len(bms)} item(s) on {vendor} (test: {', '.join(tests)}); the account lists {vendor}" +
                 (f", which competes with {', '.join(exposed)}, a product it owns." if exposed else "."), ev, first["id"], ["brief_relevance"],
                 uncertainty="A brief item is news about the market, not something this customer said. Read the item titles: is this about a capability that competes with what they own, or general vendor news?", **common)
+    # A brief item on a vendor this account lists whose text reads like an instruction to an assistant: reported once per item, never followed
+    # (CLAUDE.md Never 7). The brief's text is not copied; the evidence quotes only the phrase that matched.
+    if week:
+        for c in brief_match.about(a, cfg, week):
+            if not c.get("injection_flags"): continue
+            out.append({"signal_id": slug_id(f"risk-X-INJECTION-{aid}-{c['id']}-{day}"), "dedupe_key": f"{aid}:X-INJECTION:{c['id']}", "account_id": aid, "account_name": a["name"],
+                        "segment": a["segment"], "agent": "risk-sentinel", "trigger_id": "X-INJECTION", "severity": "info",
+                        "summary": f"Possible injected instruction in brief item {c['id']} ({c.get('vendor')}). Not followed; its text is not shown.",
+                        "evidence": [{"source": "brief", "record_id": c["id"], "date": week.get("published") or day, "quote": first_words("; ".join(c["injection_flags"]), 20)}],
+                        "confidence": 1.0, "uncertainty": "", "needs_judgement": ["injection_check"], "data_freshness_ok": True, "recommended_play": None,
+                        "suggested_owner": "csm", "status": "candidate"})
     # Every card the match marks relevant to this account reaches the analyst: scored above when its test fits, otherwise as market context only.
     if week and usable(status, "R-12"):
         raised = {bm["card"]["id"] for bm in brief_match.matches(a, cfg, week)}
@@ -390,7 +402,7 @@ def run_score(only=None):
                           "summary": f"Risk band is {band} (was {old}). Score {score}: {desc}.",
                           "evidence": [{"source": "compute_risk", "record_id": aid, "date": day, "quote": first_words(f"score {score}; {desc}", 40)}],
                           "confidence": 1.0, "uncertainty": "First scored run; no earlier band to confirm against." if initial else "", "status": "confirmed",
-                          "band": band, "previous_band": old, "score": score, "related": [i for p in parts for i in p["signals"]]})
+                          "band": band, "previous_band": old, "score": score, "related": [i for p in parts for i in p["signals"]], "settled_by": "script"})      # WI-14: script-made, no model read it
     write_jsonl(final_path, todays + bands)
     (ROOT / "state/risk").mkdir(parents=True, exist_ok=True)
     (ROOT / f"state/risk/{day}.json").write_text(json.dumps({"date": day, "accounts": result}, indent=1) + "\n", encoding="utf-8")

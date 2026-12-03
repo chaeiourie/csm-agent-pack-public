@@ -2,7 +2,8 @@
 
 No positioning is written by hand and none ships with the engine. Each battlecard answers one competitor card of
 the week with short quotes from those pages, each quote cited (P1, P2, ...) to the page it came from. A quote is
-chosen because it shares words with the products the competitor's move touches; when no page says anything about
+chosen first because it names the competitor, then because it shares words with the products the competitor's move
+touches; a paragraph that reads like an instruction to an assistant is never quoted; when no page says anything about
 them, that vendor gets no battlecard and the brief says so. With no positioning source configured the brief has no
 battlecards at all and says so plainly.
 
@@ -26,6 +27,7 @@ sys.path.insert(0, str(HERE))
 
 import faultlog
 import feeds
+import injection
 import market as mk
 from sentinel_paths import STATE
 
@@ -102,16 +104,20 @@ def build(cards: list[dict], m, cache: dict | None = None) -> dict:
         scored = []
         for url, page in pages.items():
             for para in page["paragraphs"]:
+                if injection.flags(para):       # a page's text is data: a line that reads like an instruction is never quoted
+                    continue
                 ws = _words(para) | {w.lower() for w in re.findall(r"[A-Za-z]+", para) if len(w) <= 4}
                 hit = len(want & ws)
-                if hit:
-                    scored.append((hit, -len(para), url, para))
+                # a paragraph that names this competitor answers it directly: it ranks above one that only shares product words
+                names = 1 if any(v["name"] == c["vendor"] for v in mk.vendors_named(m, para)) else 0
+                if hit or names:
+                    scored.append((names, hit, -len(para), url, para))
         if not scored:
             missing.append(c["vendor"]); continue
         scored.sort(reverse=True)
         points, sources, seen = [], {}, set()
-        for hit, _, url, para in scored:
-            if para in seen or (points and hit < 2):   # a second quote must share more than one word
+        for names, hit, _, url, para in scored:
+            if para in seen or (points and hit < 2 and not names):   # a second quote must share more than one word, or name the competitor
                 continue
             seen.add(para)
             key = next((k for k, u in sources.items() if u == url), None) or f"P{len(sources) + 1}"

@@ -93,6 +93,13 @@ reader should look at it.)
    decides pass or fail, and writes <draft>.verdict.json. Do not use
    apostrophes inside the JSON text; write "do not" rather than a contraction.
 
+# Second review (WI-14, white-glove customer drafts)
+When the orchestrator says "second review" and gives you a path, you are the second, independent verifier of a white-glove
+customer draft another verifier passed. Do not open <draft>.verdict.json or anything that says what the first verifier decided:
+read the draft and its inputs as if no one had. Do the same procedure and record your judgement with
+`python3 scripts/write_verdict.py --second <draft.md> '<judgement JSON>'`. It writes <draft>.verdict.second.json and compares the
+two verdicts itself (scripts/second_review.py): when they differ the draft is held for the CSM. Your model is recorded by the script.
+
 # Output
 The JSON the script prints, then two or three plain sentences: the verdict,
 and for a fail, what must be fixed and where. Nothing else.
