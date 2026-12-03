@@ -15,6 +15,7 @@ def check(name, ok, detail=""):
 tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "data/dummy", "signals", "actions", "evals/runs"):
     shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
+if (ROOT / "data/inbox_manifest.json").is_file(): shutil.copy(ROOT / "data/inbox_manifest.json", tmp / "data/inbox_manifest.json")   # the generator's record of the demo files it wrote
 (tmp / "state").mkdir()
 for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / f, tmp / "state" / f)
 for d in ("risk", "health"): shutil.copytree(ROOT / "state" / d, tmp / "state" / d)
