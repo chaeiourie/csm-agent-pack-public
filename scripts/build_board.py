@@ -182,6 +182,9 @@ def code_titles():
     except OSError: return {}
     out = {}
     for m in re.finditer(r"\b([ARQWT]-\d\d) ([^.]+?)\.(?=\s|$)", t): out.setdefault(m.group(1), m.group(2).strip())
+    cfg = company(); extra = list((cfg.get("expansion") or {})) + [d.get("id") for d in ((cfg.get("adoption") or {}).get("expiring_dependencies") or [])] + list(((cfg.get("risk") or {}).get("triggers") or {}))
+    for c in list(out) + list(getattr(plain, "TITLES", {})) + [x for x in extra if isinstance(x, str) and re.fullmatch(r"[A-Z]-\d\d", x)]:
+        if plain.code_title(c): out[c] = plain.code_title(c)       # the configured plain title wins over the glossary line
     return out
 
 def risk_thresholds():
@@ -332,7 +335,7 @@ def build(out=None):
     fyi = battlecard.fyi(fyi_rep) if fyi_rep and fyi_rep.get("date") == day else []
     unreviewed = [k for k, st in run["kinds"].items() if st != "reviewed"]      # a kind with no reviewed file: its empty list means "not checked", not "checked, none found"
     held_all = HELD.entries(day=day)
-    data = {"day": day, "unreviewed": unreviewed, "run": run, "held": held_all, "codes": code_titles(), "risk_thresholds": risk_thresholds(), "kinds": run["kinds"], "labels": labels, "fyi": fyi, "fyi_title": battlecard.FYI_TITLE, "fyi_label": battlecard.FYI_LABEL, "reasons": REASONS, "order": H.ORDER, "glossary": glossary(labels), "top5": top5, "top_n": sum(1 + len(t["also"]) for t in top5), "wins": wins, "watch": watch, "order_note": (queue.get("order_note") or "") if queue_ok else "",
+    data = {"day": day, "unreviewed": unreviewed, "run": run, "held": held_all, "codes": code_titles(), "send": {k: plain.send_label(k) for k in getattr(plain, "SEND_TITLES", {})}, "risk_thresholds": risk_thresholds(), "kinds": run["kinds"], "labels": labels, "fyi": fyi, "fyi_title": battlecard.FYI_TITLE, "fyi_label": battlecard.FYI_LABEL, "reasons": REASONS, "order": H.ORDER, "glossary": glossary(labels), "top5": top5, "top_n": sum(1 + len(t["also"]) for t in top5), "wins": wins, "watch": watch, "order_note": (queue.get("order_note") or "") if queue_ok else "",
             "top5_note": "" if queue_ok else "not available: no ranked action list for today (run scripts/rank_actions.py)",
             "counts": {st: sum(v["status"] == st for v in accs.values()) for st in H.ORDER}, "notes": h.get("notes") or [],
             "movement": {"previous_run": prev, "since": since, "week": week},
@@ -344,7 +347,8 @@ def build(out=None):
     codes = data["codes"]
     def tag(c, kind="trigger code"):
         if not c: return ""
-        t = codes.get(c); return f'<span class="tag" title="{e(kind + " " + c + (": " + t if t else ""))}">{e(c)}</span>'
+        if kind == "send check": return f'<span class="tag" title="send check {e(c)}">{e(plain.send_label(c) if c in getattr(plain, "SEND_TITLES", {}) else c)}</span>'
+        t = codes.get(c); return f'<span class="tag" title="{e(kind + " " + c + (": " + t if t else ""))}">{e(f"{t} [{c}]" if t else c)}</span>'
     def marks(aid, v):
         a = data["accounts"][aid]
         return ((HELDMARK if a["win_state"] == "held" else WINMARK) if v.get("wins") and a["win_state"] else "") + (WATCHMARK if a["watch"] else "") + (INJMARK if a["injections"] else "")
@@ -766,7 +770,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const tone = {red:'bad', yellow:'warn', green_expansion:'exp', green:'ok', not_assessed:'na'}, sevRank = {high:0, medium:1, low:2, info:3};
 const SEG = {white_glove:'White glove', scale:'Scale'};
 const badge = s => `<span class="badge ${tone[s]||'none'}">${esc(L[s]||s)}</span>`;
-const tag = (c, kind) => c ? `<span class="tag" title="${esc((kind||'trigger code') + ' ' + c + (D.codes[c] ? ': ' + D.codes[c] : ''))}">${esc(c)}</span>` : '';
+const tag = (c, kind) => c ? `<span class="tag" title="${esc((kind||'trigger code') + ' ' + c + (D.codes[c] ? ': ' + D.codes[c] : ''))}">${esc(kind === 'send check' ? (D.send[c] || c) : (D.codes[c] ? D.codes[c] + ' [' + c + ']' : c))}</span>` : '';
 const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const phone = () => matchMedia('(max-width:640px)').matches;
