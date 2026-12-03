@@ -286,7 +286,7 @@ def coverage_info():
         elif waits: nodata += 1
     if short or not files:
         out["reasons"].append({"kind": "not_enough_history", "count": short, "text": (f"{short} account(s) with trends not assessed: not enough history yet" if files else "trends not assessed: not enough history yet (no trend has been built)"),
-                               "action": "Keep adding a file each week with history kept (python3 scripts/history.py status); a trend starts once enough readings build up."})
+                               "action": "Keep adding a file each week with history kept (ask in chat whether history is kept); a trend starts once enough readings build up."})
     if unbuilt:
         out["reasons"].append({"kind": "not_built", "count": len(unbuilt), "text": f"{len(unbuilt)} check(s) not run: feature not built yet",
                                "action": "Nothing to add: no export switches these on in this version."})

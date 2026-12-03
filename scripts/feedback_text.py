@@ -14,6 +14,8 @@ What it understands, and where it goes:
   two accounts that are one customer (or are not)
                        "Acme Ltd and Acme are the same customer, keep Acme" / "Acme Ltd and Acme are different customers"
                                                                                       -> config accounts.same_as / accounts.keep_separate (next ingest)
+  a save plan          "Monsoon Peak save plan is exec call with ops, owner me, due 5 Dec", a recovery plan or an escalation
+                                                                                      -> scripts/risk_register.py say (the renewal risk register)
   a reaction           white_check_mark (agree / done), x (wrong), eyes (seen: nothing to record), with --about
   a list of actions    "1, 2 and 4 done, 3 wrong", "number 4 is done"                 -> one record each
   an action by account "I emailed Tanjong's admin" (the account has exactly one open action: that one)
@@ -61,6 +63,8 @@ INJECTION = [r"ignore (all |any |the )?(previous|prior|above|earlier|your) (inst
              r"\b(delete|erase|wipe)\b", r"\be-?mail (the|them|him|her|it|this|everyone)\b", r"\b(change|edit|lower|raise|update|set)\b[^.]{0,30}\b(threshold|config|settings?|permissions?|profile)", r"\bgraduate\b", r"--apply|--rename", r"<\s*/?\s*(system|instructions?)\s*>"]
 NEG = re.compile(r"(\bnot|n't|\bnever|\bno longer)\s+(\w+\s+)?$", re.I)
 LOG = ROOT / "reviews/feedback_text.jsonl"
+STATUS_CALL = re.compile(r"\b(is|are|goes|go|as|to|mark(?:ed)?|call(?:ed)?|put)\s+(?:\w+\s+)?(red|yellow|amber|green)\b", re.I)      # "X is red for me: ... save plan agreed" is a status call
+REGISTER = re.compile(r"\b(save plan|recovery plan|escalation plan|escalat(e|ed|ing))\b", re.I)      # "the escalation was wrong" is feedback, not a plan
 UNDO = re.compile(r"\b(cancel|undo|take (?:it |that |this |my \w+ (?:call )?)?back|withdraw|scratch that|never ?mind|changed my mind|retract|revert|ignore (?:that|my last))\b", re.I)
 SARCASM = re.compile(r"\byeah,?\s+right\b|\bas if\b|\boh,?\s+(sure|great|totally|yeah)\b|\bsure,?\s+sure\b|,\s*(sure|right)\s*[.!]*\s*$|"
                      r"\b(totally|definitely|absolutely)\s+\w+\s*,\s*sure\b|/s\b|\blol\b|\bnot really\b|\bjust kidding\b|\bj/?k\b|\bkidding\b", re.I)
@@ -447,6 +451,9 @@ def main():
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was recorded.")
     if path and not (ROOT / path).is_file() and not __import__("os").path.isfile(path): sys.exit(f"NOT RECORDED: no file {path[:80]!r}.")
     lines = [l for l in open(path, encoding="utf-8").read().splitlines() if l.strip()] if path else [" ".join(args)]
+    if not path and REGISTER.search(lines[0]) and not flags(lines[0]) and not STATUS_CALL.search(lines[0]):      # a save plan, recovery plan or escalation goes to the renewal risk register; a status call that mentions one stays a status call
+        r = subprocess.run([sys.executable, str(ROOT / "scripts/risk_register.py"), "say", lines[0]] + (["--dry"] if "--dry" in sys.argv else []), capture_output=True, text=True)
+        print((r.stdout + r.stderr).strip()); sys.exit(r.returncode)
     ctx = context(); props = [] if "--propose" in sys.argv else None
     res = [handle(l, flag(sys.argv, "--about"), "--dry" in sys.argv, ctx, props) for l in lines]
     if path: print(f"{sum(res)} of {len(res)} line(s) understood")

@@ -100,7 +100,7 @@ check("paths are absolute", str(tmp) in s4, s4)
 (tmp / "state/review_ledger.jsonl").write_text(json.dumps({"at": "x", "ticket": "abcd1234abcd1234", "gatekeeper_verdict": "hold", "class_key": "service/x", "flags": ["P3 country missing"], "csm_decision": None}) + "\n"
     + json.dumps({"at": "x", "ticket": "ffff0000ffff0000", "gatekeeper_verdict": "hold", "class_key": "service/x", "flags": [], "csm_decision": "sent_unchanged"}) + "\n", encoding="utf-8")
 rc, out6 = run("scripts/today.py", "--no-write"); s5 = section(8, out6)
-check("a held message waiting for the CSM is listed with the command to record the decision", "abcd1234abcd1234" in s5 and "record_decision.py abcd1234abcd1234" in s5, s5)
+check("a held message waiting for the CSM is listed with what to say in chat to record the decision (WI-28)", "abcd1234abcd1234" in s5 and 'say "ticket abcd1234abcd1234 discarded"' in s5 and "python3" not in s5, s5)
 check("a held message the CSM already decided is not listed", "ffff0000ffff0000" not in s5)
 
 # a missing source is said, not skipped

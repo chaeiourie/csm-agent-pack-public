@@ -28,8 +28,8 @@ RECORD = "python3 scripts/record_decision.py {t} <sent_unchanged|sent_edited|dis
 # check id -> (plain words, who fixes it, what to do). Every "what to do" is a hand edit, a slash command or a script in
 # .claude/skills/command-reference/SKILL.md (tests/test_board.py checks that), never a phrase Claude has no command for.
 # {acc} is the account name, {country} the recipient's country, {draft} the draft's path, {batch} its day's folder.
-RECHECK = "Then check it again: python3 scripts/draft_checks.py {draft}."
-RESEND = "Then check the batch again: python3 scripts/send_checks.py --batch {batch}."
+RECHECK = "Then ask me in chat to check it again ({draft})."
+RESEND = "Then ask me in chat to check the batch again ({batch})."
 CHECKS = {
     "R1": ("Raw template text would show in the message (a merge field, a placeholder or formatting marks).", "You", "Remove it by hand in the draft. " + RECHECK),
     "R2": ("The greeting does not use the recipient's first name as it is on the record.", "You", "Fix the greeting by hand. " + RECHECK),
@@ -39,14 +39,14 @@ CHECKS = {
     "R6": ("The message has a table or a very long paragraph.", "You", "Split it into short paragraphs by hand. " + RECHECK),
     "R7": ("A deck or attachment goes with it, and those are never sent automatically.", "You", "Read the attachment, then send it yourself."),
     "R9": ("It is written in another language (beta); the first ones in a language are read by you.", "You", "Read it; if it is right, send it yourself."),
-    "C1": ("The evidence check did not pass this exact message (it changed, or it was never checked).", "Claude (the evidence-verifier)", "Check it again: python3 scripts/draft_checks.py {draft}; the evidence-verifier reads it on the next /scan."),
+    "C1": ("The evidence check did not pass this exact message (it changed, or it was never checked).", "Claude (the evidence-verifier)", "Ask me in chat to check it again ({draft}); the evidence-verifier reads it on the next /scan."),
     "C2": ("The tone may be wrong for this customer.", "You", "Read it and soften it by hand."),
     "C3": ("It does not read as one person writing to one person.", "You", "Rewrite it by hand as a personal note."),
     "C4": ("It names a competitor, or uses banned or pressure wording.", "You", "Remove the wording by hand. " + RECHECK),
     "C5": ("It asks for more than one thing, or the ask is not easy to say yes to.", "You", "Cut it to one easy ask by hand."),
     "P1": ("The recipient is not allowed: not an active contact, more than one recipient, or a white-glove account.", "You", "Check the recipient. White-glove mail is always yours to send."),
     "P2": ("This kind of message is never sent automatically.", "You", "Read it and send it yourself if it is right."),
-    "P3": ("The recipient's country has no rule in the compliance settings{country_in}.", "You", "Add the country to the account in your CRM export and ingest again (python3 scripts/ingest.py), or add the compliance rule for {country} to config/compliance.json: it is a protected setting, so Claude explains the impact and asks you before changing it. " + RESEND),
+    "P3": ("The recipient's country has no rule in the compliance settings{country_in}.", "You", "Add the country to the account in your CRM export and say /scan in this chat so it is read again, or add the compliance rule for {country} to config/compliance.json: it is a protected setting, so Claude explains the impact and asks you before changing it. " + RESEND),
     "P4": ("The body has personal data or another customer's data.", "You", "Do not send it as it is. Remove that data by hand. " + RECHECK),
     "P5": ("It quotes or attributes something said on a call.", "You", "Remove the quote by hand. " + RECHECK),
     "P6": ("It is not signed by a named person at your company.", "You", "Add your signature by hand."),
@@ -55,12 +55,12 @@ CHECKS = {
     "V1": ("The topic may not concern a product they own or a problem their data shows.", "You", "Read it and decide. For the check's own words: {help}."),
     "V2": ("There is a live problem or the renewal is close, so a person should send this.", "You", "Read it against the open problem and send it yourself if it still fits."),
     "V3": ("The date is not safe: a public holiday or quiet period, a date already past, or a holiday calendar that is not confirmed{country_in}.", "You", "Check the date. If the holiday calendar for {country} is not confirmed, add the year's holidays to config/send_policy.json and the year to calendar_verified_for_years. " + RESEND),
-    "V4": ("The recipient's role may not fit what the message asks.", "You", "Send it yourself to the right person, or add the right contact in your CRM export and ingest again (python3 scripts/ingest.py)."),
+    "V4": ("The recipient's role may not fit what the message asks.", "You", "Send it yourself to the right person, or add the right contact in your CRM export and say /scan in this chat so it is read again."),
     "V5": ("This contact was written to recently.", "You", "Wait, or send it yourself if it cannot wait."),
     "V6": ("A business claim in it may not match the customer's site.", "You", "Check the claim and correct it by hand."),
     "V7": ("The account is partner-led: align with the partner first.", "You", "Talk to the partner, then send it yourself."),
     "B1": ("Another message in today's batch goes to the same person.", "You", "Keep one of the two."),
-    "B2": ("More than a third of today's batch shares one fault, so the cause is upstream.", "You", "See every held message in the check's own words: python3 scripts/held_help.py."),
+    "B2": ("More than a third of today's batch shares one fault, so the cause is upstream.", "You", "Ask me in chat to show every held message in the check's own words."),
     "L1": ("One of your saved lessons applies to it.", "You", "Read it with the lesson in mind."),
 }
 GENERIC = ("A send check flagged it.", "You", "For the check's own words: {help}.")
@@ -112,7 +112,8 @@ def by_hand(e):
 def record_line(e):
     t = e.get("ticket")
     if not t: return "Tell Claude what you did with it."
-    return f"Record what you did: /feedback {t} sent edited (or sent unchanged, or discarded). At a terminal: {RECORD.format(t=t)}"
+    return (f'Tell me what you did, in chat: say "ticket {t} discarded" (or "sent unchanged", or "sent edited: <what you changed>") '
+            "and I record it for you (WI-28: a to-do is something you say, never a command to type).")
 
 def entries(include_decided=False, day=None, include_by_hand=False):
     """The held or rejected messages of the run day (day="all": every day on file). Each: {account_id, account_name, subject, to, day, draft,
