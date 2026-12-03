@@ -140,7 +140,7 @@ rows = [json.loads(l) for l in (s2 / "state/scribe_writes.jsonl").read_text(enco
 done = [r["key"] for r in rows if r.get("status") == "done"]
 shadow = [json.loads(l)["key"] for l in (s2 / f"state/shadow/{day}.jsonl").read_text(encoding="utf-8").splitlines()] if (s2 / f"state/shadow/{day}.jsonl").is_file() else []
 check("four scribe runs at once: each key is written once (it was 180 rows for 48 keys)", done and len(done) == len(set(done)) and len(shadow) == len(set(shadow)), (len(done), len(set(done)), len(shadow), len(set(shadow))))
-check("and the runs that found the lock held say so", sum("another scribe run is in progress" in o for o in outs) >= 1 or len([o for o in outs if "new write(s)" in o]) == 1, [o[-120:] for o in outs])
+check("and the runs that found the lock held say so", sum("another scribe run is in progress" in o for o in outs) >= 1 or len([o for o in outs if "new write" in o]) == 1, [o[-120:] for o in outs])
 check("each logged key went pending, then done", all(r.get("status") in ("pending", "done") for r in rows) and {r["key"] for r in rows if r.get("status") == "pending"} == set(done))
 # a crash after the pending rows: the shadow file is written but no 'done' row (as when the write log became unwritable part way)
 lines = (s2 / "state/scribe_writes.jsonl").read_text(encoding="utf-8").splitlines()
@@ -153,7 +153,7 @@ rows = [json.loads(l) for l in (s2 / "state/scribe_writes.jsonl").read_text(enco
 last = {}
 for r in rows: last[r["key"]] = r.get("status", "done")
 check("and every key ends done", last and all(v == "done" for v in last.values()), [k for k, v in last.items() if v != "done"][:5])
-rc, out = run2("scripts/scribe.py"); check("a third run adds nothing", rc == 0 and "0 new write(s)" in out, out[-300:])
+rc, out = run2("scripts/scribe.py"); check("a third run adds nothing", rc == 0 and "0 new writes" in out, out[-300:])
 rc, out = run2("scripts/scribe.py", "--done", "no:such:key"); check("--done refuses a key that is not pending", rc != 0 and "not a pending write" in out, out)
 import fcntl
 lk = open(s2 / "state/scribe.lock", "a+", encoding="utf-8"); fcntl.flock(lk.fileno(), fcntl.LOCK_EX)
