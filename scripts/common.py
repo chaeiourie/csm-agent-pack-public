@@ -19,7 +19,11 @@ def _help_before_anything():
 _help_before_anything()
 
 def load_json(rel, default=None):
-    """A JSON file under the repository, or the default when it is missing. A file that is not valid JSON STOPs with its name (read_json_or_stop)."""
+    p = ROOT / rel
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
+
+def load_json_or_stop(rel, default=None):
+    """load_json for a script that must not crash: a missing file gives the default, a file that is not valid JSON STOPs with its name."""
     p = ROOT / rel
     return read_json_or_stop(p) if p.is_file() else default
 

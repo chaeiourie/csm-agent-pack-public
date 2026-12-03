@@ -25,7 +25,7 @@ import csv, json, os, re, sys, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit, urlencode, parse_qsl, urlunsplit
-from common import ROOT, load_json, flag, read_json_or_stop
+from common import ROOT, load_json, flag, read_json_or_stop, load_json_or_stop
 
 def dig(o, path):
     for k in [x for x in (path or "").split(".") if x]:
@@ -113,7 +113,7 @@ def main():
     cfg = read_json_or_stop(src, "fix the file's JSON (or ask Claude to rewrite it from the usage in scripts/api_pull.py)")
     if not isinstance(cfg, dict) or not all(isinstance(cfg.get(k), str) and cfg.get(k) for k in ("name", "url", "write_to")):
         sys.exit(f"STOP: {sys.argv[1][:80]} is not a source file: it must be a JSON object with name, url and write_to. Nothing was fetched. See the usage in scripts/api_pull.py.")
-    perms = load_json("config/permissions.json") or {}
+    perms = load_json_or_stop("config/permissions.json") or {}
     if (ROOT / perms.get("kill_switch_file", "state/KILL_SWITCH")).exists(): sys.exit("STOP: the kill switch is on. Nothing fetched.")
     cap = cfg.get("capability"); mode = (perms.get("capabilities") or {}).get(cap, "deny") if cap else "deny"
     if mode != "auto": sys.exit(f"not fetched: capability '{cap}' is '{mode}' in config/permissions.json. Name a read capability that is allowed.")

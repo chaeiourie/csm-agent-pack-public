@@ -40,7 +40,7 @@ Every line it reads is kept in reviews/feedback_text.jsonl with what was made of
 """
 import json, re, subprocess, sys
 from datetime import datetime, timezone
-from common import ROOT, today, load_json, read_json_or_stop, read_jsonl, company, flag, run_stamp
+from common import ROOT, today, load_json, load_json_or_stop, read_json_or_stop, read_jsonl, company, flag, run_stamp
 import health_status as H, why, injection, daily_loop, plain, argcheck
 
 VOCAB = {
@@ -314,12 +314,12 @@ def split_list(text):
     return [f"#{n} {w}" for n, w in items]
 
 def context():
-    day = today().isoformat(); h = load_json(f"state/health/{day}.json") or {}
+    day = today().isoformat(); h = load_json_or_stop(f"state/health/{day}.json") or {}
     recs = {p.stem: read_json_or_stop(p) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
     # every account the last ingest read (a new one, or one renamed, before health_status has run on it), with today's status names over them
     accts = {**{k: r["name"] for k, r in recs.items()}, **{k: v["account_name"] for k, v in (h.get("accounts") or {}).items() if k in recs or not recs}}
     ALIASES.clear(); ALIASES.update({k: r["also_named"] for k, r in recs.items() if r.get("also_named")})
-    q = load_json("actions/queue.json") or {}
+    q = load_json_or_stop("actions/queue.json") or {}
     DIGEST_DAY["today"] = day
     return accts, (q.get("actions") or []) if q.get("date") == day else [], read_jsonl("state/review_ledger.jsonl"), {v: k for k, v in H.labels(company()).items()}
 
