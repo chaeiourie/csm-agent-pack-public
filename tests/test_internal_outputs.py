@@ -60,8 +60,11 @@ check("the drafter carries the same scope", "covers what the customer did not te
 sheet = draft_lib.fact_sheet("001TR00030000DUMMY", day)
 calls = [f for f in sheet["facts"] if f["from_call"] and f["kind"] in ("signal", "call")]
 check("Meridian has call facts on its sheet", bool(calls))
-check("a call fact no longer says 'never ... say how we know'; it lets the CSM raise it with that contact", calls and all("how we know" not in f["not_safe_because"] for f in calls)
-      and any("may raise it with that contact" in f["not_safe_because"] or "CSM's notes" in f["not_safe_because"] for f in calls), [f["not_safe_because"] for f in calls][:2])
+check("a call fact no longer says 'never ... say how we know'", calls and all("how we know" not in f["not_safe_because"] for f in calls), [f["not_safe_because"] for f in calls][:2])
+acme = draft_lib.fact_sheet("001TR00010000DUMMY", day)      # this account has a reviewed signal taken from a call: its fact carries CALL_WHY
+csig = [f for f in acme["facts"] if f["kind"] == "signal" and f["from_call"] and not f["not_safe_because"].startswith("a risk signal is internal")]      # a risk signal keeps its own reason
+check("a signal fact from a call lets the CSM raise it with that contact (CALL_WHY)", bool(csig) and all("may raise it with that contact" in f["not_safe_because"] for f in csig),
+      [(f["id"], f["not_safe_because"][:80]) for f in csig])
 check("customer copy still never quotes the call", "customer copy never quotes the call" in draft_lib.CALL_WHY)
 
 # ---- 3. a note to a colleague: no checklist box, no pack code (N11)
@@ -79,6 +82,10 @@ r = note_checks("ae", "Dana, a heads-up: A-11 fired (act-001TR00030000DUMMY-R-01
 check("N11 fails a pack code inside a note to the AE", r.get("N11", ("",))[0] == "fail" and "A-11" in r["N11"][1], r.get("N11"))
 r = note_checks("ae", "Dana, a heads-up on the consolidation question. Ask: join a call next week.")
 check("N11 passes a plain note whose checklist sits under 'Your next steps'", r.get("N11", ("",))[0] == "ok", r.get("N11"))
+r = note_checks("ae", "Dana, a heads-up: renewal gate T-90 is open. Ask: join a call.")
+check("N11 passes a playbook gate label such as T-90 (not a pack code)", r.get("N11", ("",))[0] == "ok", r.get("N11"))
+r = note_checks("ae", "Dana, a heads-up: R-06 fired on the account. Ask: join a call.")
+check("N11 fails a risk code such as R-06", r.get("N11", ("",))[0] == "fail" and "R-06" in r["N11"][1], r.get("N11"))
 r = note_checks("self", "A reminder for you.\n- [ ] Call Gavin.")
 check("N11 does not apply to a note to yourself", "N11" not in r)
 de = rd(".claude/skills/draft-email/SKILL.md")

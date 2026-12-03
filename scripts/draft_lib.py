@@ -188,7 +188,7 @@ def check_internal_note(path, h, body, rec):
     note, steps = split_internal(body); text = f"{h.get('subject', '')}\n{body}"
     leaks = leak_check(text, aid); rec("D3 nothing from any other customer (names, domains, people)", "fail" if leaks else "ok", "; ".join(leaks))
     if h.get("audience") != "self":      # the note goes to a colleague as it is: the CSM's own checklist and the pack's codes stay out of it (WI-35, PD-12)
-        boxes = len(re.findall(r"^\s*[-*]\s*\[[ xX]?\]", note, re.M)); codes = sorted(set(re.findall(r"\b[ARQWTXE]-\d{2}\b|\bact-[A-Za-z0-9-]+", note)))
+        boxes = len(re.findall(r"^\s*[-*]\s*\[[ xX]?\]", note, re.M)); codes = sorted(set(re.findall(r"\b(?:[ARQWXE]-\d{2}|T-0[1-9])\b|\bact-[A-Za-z0-9-]+", note)))
         rec("N11 the note to a colleague carries no checklist box and no internal code (the CSM's tasks go under 'Your next steps')", "fail" if boxes or codes else "ok",
             "; ".join(x for x in (f"{boxes} checklist line(s) in the note: move them under 'Your next steps'" if boxes else "",
                                   f"internal codes {codes}: say what happened in plain words" if codes else "") if x))
