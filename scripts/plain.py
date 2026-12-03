@@ -268,12 +268,12 @@ def days(n):
     except (TypeError, ValueError): return f"{n} days"
     return f"{k} day" + ("" if abs(k) == 1 else "s")
 
-def plural(n, word):
-    """A count with its noun, plural when it is not one: '1 open sign', '2 open signs', '0 use cases'. The plural comes from common.plural_word."""
+def plural(n, word, many=None):
+    """A count with its noun, plural when it is not one: '1 open sign', '2 open signs', '0 use cases'. The plural is `many` when given, else common.plural_word."""
     try: k = int(n)
     except (TypeError, ValueError): return f"{n} {word}"
     import common
-    return f"{k} {word}" if abs(k) == 1 else f"{k} {common.plural_word(word)}"
+    return f"{k} {word}" if abs(k) == 1 else f"{k} {many or common.plural_word(word)}"
 
 def when_days(n):
     """A day offset in the CSM's words: 'today', 'tomorrow', 'yesterday', 'in 45 days', '3 days ago'. Never 'in 0 days'."""
@@ -678,10 +678,14 @@ SEND_TITLES = TITLES.get("send") or {}
 CODE_RE = re.compile(r"\b([ARQWTE]-\d{2}|R-BAND|X-[A-Z]+)\b")
 
 def code_title(code):
-    """The plain title for a pack code (R-10, A-04, T-01 ...); falls back to the company's own trigger name, then None."""
-    t = TITLES.get(code)
-    if t: return t
-    return (((_CFG.get("risk") or {}).get("triggers") or {}).get(code) or {}).get("name")
+    """The plain title for a pack code (R-10, A-04, T-01 ...). The company's own config comes first (expansion.E-xx.plain_title, the expiring dependencies' names, then a
+    risk trigger's name where the static map has none); the static map in config/plain_titles.json is the fallback; None when nothing names it."""
+    cfg = _CFG
+    t = ((cfg.get("expansion") or {}).get(code) or {}).get("plain_title") if isinstance((cfg.get("expansion") or {}).get(code), dict) else None
+    if not t:
+        dep = next((d for d in ((cfg.get("adoption") or {}).get("expiring_dependencies") or []) if d.get("id") == code), None)
+        t = (dep["name"][:1].upper() + dep["name"][1:]) if dep and dep.get("name") else None
+    return t or TITLES.get(code) or (((cfg.get("risk") or {}).get("triggers") or {}).get(code) or {}).get("name")
 
 def label(code, sentence=None, html=False):
     """'Plain title: sentence [code]' for text; with html=True the code is a small <abbr class="code"> tag. No sentence: 'Plain title [code]'.
@@ -742,10 +746,6 @@ def window(change, days_n, frm=None, to=None):
     return out + (f" ({frm} to {to})" if frm is not None and to is not None else "")
 
 WATCH_OPTIMISER = "skip unchanged accounts"      # the change-watcher cost saver (config watch.enabled): CSM-facing name; "watch" alone means Green, on watch
-
-def plural(n, word, many=None):
-    """'1 open sign', '3 open signs' (never 'sign(s)')."""
-    return f"{n} {word if n == 1 else (many or word + 's')}"
 
 SNAKE_RE = re.compile(r"(?<![/\w.\-])([a-z][a-z0-9]*(?:_[a-z0-9]+)+)(?![/\w.]|\-)")
 SERIES_WORDS = {"active_30d_pct": "active share", "touch_gap_days": "days since last contact", "tickets_opened": "tickets opened", "features_in_use": "features in use", "health_score": "health score"}

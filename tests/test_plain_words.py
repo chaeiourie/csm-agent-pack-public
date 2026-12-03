@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WI-29: one vocabulary. plain.label, send-check names that cannot collide, one date format, windowed drops, and the customer-copy check W1.
+"""WI-29: one vocabulary. plain.label, send-check names that cannot collide, one date format, windowed drops, and the customer-copy check CC1.
 Run: python3 tests/test_plain_words.py"""
 import json, re, sys, tempfile
 from pathlib import Path
@@ -39,25 +39,31 @@ check("risk score has thresholds and no colour word of its own", re.fullmatch(r"
 check("plain.why shows a risk score, never 'risk band is <colour>'", "band" not in plain.why("risk band yellow (score 25.0)").lower() and "risk score 25.0" in plain.why("risk band yellow (score 25.0)"))
 check("a drop carries its window", plain.window(-13, 30) == "down 13.0 points over 30 days" and plain.window(15.2, 84) == "up 15.2 points over 84 days")
 check("the compute_risk band sentence is shown as a score", plain.summary("Risk band is yellow (was none (first run)). Score 40.9: R-01 28.1.").startswith("Risk score is now 40.9"))
+check("one plural: common.plural_word, an explicit plural, a numeric string", plain.plural(2, "opportunity") == "2 opportunities" and plain.plural(2, "person", "people") == "2 people" and plain.plural("1", "sign") == "1 sign")
 check("plural never writes (s)", plain.plural(1, "open sign") == "1 open sign" and plain.plural(3, "open sign") == "3 open signs")
 check("unsnake: fields and enums as words, paths untouched", plain.unsnake("crew_groups on white_glove, see data/metrics/a_b.json") == "crew groups on white-glove, see data/metrics/a_b.json")
 
 # the 'watch' word: the optimiser has its own CSM-facing name
 check("the cost optimiser is not called 'watch' in CSM text", "watch" not in plain.WATCH_OPTIMISER)
 
-# W1: customer copy
+# CC1: customer copy
 bad = ["Your A-04 signal is open", "route_planning is unused", "Live share has reached 96%", "see R-10 and Q-12", "the live-share figure"]
-check("W1 fails a pack code, snake_case and 'live share'", all(plain_copy.check(t)[1] == "fail" for t in bad), str([t for t in bad if plain_copy.check(t)[1] != "fail"]))
-good = ["Hi Sam, go-live reached 96% across 4,050 seats. Details: https://example.com/some_page.html and sam_lee@example.com", "Order T-shirt sizes", "Area 51-A"]
-check("W1 passes plain copy, urls, emails and non-code dashes", all(plain_copy.check(t)[1] == "ok" for t in good), str([(t, plain_copy.check(t)) for t in good if plain_copy.check(t)[1] != "ok"]))
-check("W1 is a separate check code on drafts and decks", plain_copy.check("x")[0].startswith("W1 ") and "W1" in deck_checks.NAMES)
+check("CC1 fails a pack code, snake_case and 'live share'", all(plain_copy.check(t)[1] == "fail" for t in bad), str([t for t in bad if plain_copy.check(t)[1] != "fail"]))
+good = ["Hi Sam, go-live reached 96% across 4,050 seats. Details: https://example.com/some_page.html and sam_lee@example.com", "Order T-shirt sizes", "Area 51-A", "Start here: https://help.example.com/start?utm_source=email&utm_campaign=q4#getting_started"]
+check("CC1 passes plain copy, urls, emails and non-code dashes", all(plain_copy.check(t)[1] == "ok" for t in good), str([(t, plain_copy.check(t)) for t in good if plain_copy.check(t)[1] != "ok"]))
+check("CC1 is a separate check code on drafts and decks", plain_copy.check("x")[0].startswith("CC1 ") and "CC1" in deck_checks.NAMES)
 spec = {"kind": "meeting", "slides": [{"type": "content", "title": "Where you are", "bullets": ["crew_groups unused (A-11)"]}], "footer": ""}
 r = deck_checks.run(spec)
-check("W1 runs on a deck's customer slides and fails on a code", any(c == "W1" and res == deck_checks.FAIL for c, res, _ in r), str(r)[:300])
+check("CC1 runs on a deck's customer slides and fails on a code", any(c == "CC1" and res == deck_checks.FAIL for c, res, _ in r), str(r)[:300])
 dl = (ROOT / "scripts/draft_lib.py").read_text(encoding="utf-8")
-check("W1 is wired into the draft's mechanical checks", "plain_copy.check(text)" in dl)
+check("CC1 is wired into the draft's mechanical checks", "plain_copy.check(text)" in dl)
 import held_help
 hs = {"draft": "d.md", "verdict": "pass", "gatekeeper": "hold", "flags": ["P2 message type is promotional"], "file_it": True, "to": "a@b.c"}
 check("held_help shows a send check by its S- label", any("S-P2 (message type)" in r["words"] for r in held_help.reasons(hs)), str(held_help.reasons(hs)))
+check("T-90 style product names pass CC1, pack codes still fail", plain_copy.check("the T-90 models")[1] == "ok" and plain_copy.check("see A-04")[1] == "fail")
+check("code titles come from the company's config first", plain.code_title("E-02") == plain.code_title("E-02") and (company().get("expansion", {}).get("E-02", {}).get("plain_title") or "") in plain.code_title("E-02"))
+check("every code a script can emit has a title", all(plain.code_title(c) for c in ("A-00", "X-REVIEW", "E-04", "E-07", "E-12", "E-15", "R-14", "R-18")))
+sc = (ROOT / "scripts/scribe.py").read_text(encoding="utf-8")
+check("digest action rows go through the one date format", "plain.dates_in(f\"{n_}. {ICON" in sc)
 print(f"\n{'all passed' if not fails else f'{fails} failed'}")
 sys.exit(1 if fails else 0)

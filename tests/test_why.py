@@ -79,7 +79,7 @@ import re as _re
 check("wording: no 'risk band' beside a status; the score is shown with its thresholds", "risk band" not in out.lower() and (not has_risk or _re.search(r"risk score [\d.]+ \(Yellow from \d+, Red from \d+\)", out)), out[:400])
 check("wording: a code is a trailing tag after a plain title", _re.search(r"[A-Za-z][^\n\[]+ \[[ARQWT]-\d\d\]", out) and not _re.search(r"^\s+- (risk|adoption|expansion) [ARE]-\d\d", out, _re.M), out[:600])
 check("wording: no ISO date and no long-month date in the text", not _re.search(r"(?<![\w-])\d{4}-\d{2}-\d{2}(?![\w-])", out) and not _re.search(r"\d{1,2} (January|February|March|April|May|June|July|August|September|October|November|December) \d{4}", out), out[:300])
-check("wording: no signal ids without --ids, and no snake_case or white_glove", not _re.search(r"\b(risk|adoption|expansion)-[ARE]-\d\d-\d", out.split("signals/")[0]) and "white_glove" not in out and not _re.search(r"\b[a-z]+_[a-z_]+\b", _re.sub(r"\S*/\S*", "", out)), out[:300])
+check("wording: no signal ids without --ids (whole output), and no snake_case or white_glove", not _re.search(r"\b(risk|adoption|expansion)-[ARE]-\d\d-", out) and "white_glove" not in out and not _re.search(r"\b[a-z]+_[a-z_]+\b", _re.sub(r"\S*/\S*", "", out)), out[:300])
 check("wording: every drop that shows a number also shows a window", all(_re.search(r"(in|over|about) [^.;]*\d+ days|\bdays\b|\d+ days", l) for l in out.splitlines() if _re.search(r"fell \d[\d.]* points", l)), out[:300])
 (tmp / "state/KILL_SWITCH").write_text("stop", encoding="utf-8"); rc, out = run("scripts/why.py", first); check("the kill switch stops it", rc != 0 and "KILL_SWITCH" in out)
 shutil.rmtree(tmp.parent, ignore_errors=True)

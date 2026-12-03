@@ -877,7 +877,7 @@ def check_draft(path):
     if lang is None: foreign = True
     leaks = leak_check(text + json.dumps(h.get("web_facts", [])), aid)
     rec("D3 nothing from any other customer (names, domains, people)", "fail" if leaks else "ok", "; ".join(leaks))
-    rec(*plain_copy.check(text))      # W1: no pack codes, snake_case or "live share" in customer copy
+    rec(*plain_copy.check(text))      # CC1: no pack codes, snake_case or "live share" in customer copy
     # facts
     sheet_path = path.parent / f"{aid}.facts.json"
     sheet = json.loads(sheet_path.read_text(encoding="utf-8")) if sheet_path.is_file() else None

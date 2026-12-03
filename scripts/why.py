@@ -68,7 +68,9 @@ def names(cfg):
 def evidence_line(s):
     e = (s.get("evidence") or [{}])[0]
     q = " ".join(str(e.get("quote", "")).split()[:20])
-    return f"{e.get('source', 'source not available')} {e.get('record_id', '')}, {e.get('date', 'date not available')}: \"{q}\""
+    rid = str(e.get("record_id", ""))
+    if not IDS and re.match(r"(risk|adoption|expansion|trend)-", rid): rid = ""      # a derived signal's own id is for the log; --ids shows it
+    return f"{e.get('source', 'source not available')} {rid}".replace("  ", " ").strip() + f", {e.get('date', 'date not available')}: \"{q}\""
 
 def moves(f, L):
     """Each single change that would move the status, as dicts {what, field, now, at, gap, to}, nearest first.

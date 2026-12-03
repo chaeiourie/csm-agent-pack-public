@@ -51,7 +51,7 @@ K1 kind and slide count. K2 agenda matches slides. K3 every number is in a cited
 - **Window**: every drop is written with its number of days ("down 13.0 points over 30 days"; the trend line says "over 84 days"; the rule says "10 points in 30 days").
 - **Watch**: only "Green, on watch". The cost saver is "skip unchanged accounts" (config `watch.enabled`, docs/WATCH.md).
 - **Dates** the CSM reads are "5 Dec 2026"; ISO dates stay in files.
-- **Customer copy** never carries a code like A-04, a snake_case name or "live share" (check W1).
+- **Customer copy** never carries a code like A-04, a snake_case name or "live share" (check CC1).
 - **Held**: a message the system will not send until a person looks; **released**: signed off by the send-gatekeeper for a graduated class. **Graduated**: a message class the CSM allowed to send automatically.
 - **STOP**, **FLOOD**: see `.claude/skills/troubleshooting/SKILL.md`.
 - **Not assessed: <field>**: the data needed was missing, so nothing was guessed.
