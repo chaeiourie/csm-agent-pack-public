@@ -33,7 +33,7 @@ rc, out = run("scripts/why.py", name)
 check("no call recorded: /why shows no 'your call' line", rc == 0 and "your call" not in out.lower(), out[:300])
 
 # record a call that differs from the computed status
-rc, out = run("scripts/status_feedback.py", aid, "red", "they asked for the contract copy")
+rc, out = run("scripts/status_feedback.py", aid, "red", "they asked for the contract copy", "--confirm")
 check("recording a differing call says how it will be shown", rc == 0 and BESIDE in out, out)
 rc, out = run("scripts/why.py", name)
 check("/why: 'Yellow (computed) · Red (your call, <date>)' with the reason; the computed status line is unchanged", rc == 0 and BESIDE in out and "they asked for the contract copy" in out and f"{name} (" in out and ") is Yellow on" in out, out[:500])
@@ -59,12 +59,12 @@ rc, out = run("scripts/tune_status.py")
 check("the call still counts for tuning", rc == 0 and "1 account(s) with a recorded CSM call" in out, out[:300])
 
 # expiry: a past --until date
-rc, out = run("scripts/status_feedback.py", aid2, "red", "watch this one", "--until", "2026-01-01")
+rc, out = run("scripts/status_feedback.py", aid2, "red", "watch this one", "--until", "2026-01-01", "--confirm")
 rc, out = run("scripts/why.py", name2)
 check("a call past its --until date is no longer shown", rc == 0 and "your call" not in out.lower(), out[:300])
 rc, out = run("scripts/status_feedback.py", aid2, "red", "x", "--until", "next week")
 check("--until must be a date", rc != 0 and "YYYY-MM-DD" in out, out)
-rc, out = run("scripts/status_feedback.py", aid2, "red", "watch this one", "--until", "2026-12-31")
+rc, out = run("scripts/status_feedback.py", aid2, "red", "watch this one", "--until", "2026-12-31", "--confirm")
 rc, out = run("scripts/why.py", name2)
 check("a call before its --until date is shown and says when it holds until", BESIDE in out and "until 31 Dec" in out, out[:400])
 
@@ -75,11 +75,19 @@ rc, out = run("scripts/why.py", name)
 check("the computed status moved since the call: the override has expired", rc == 0 and "your call" not in out.lower(), out[:300])
 rows[0]["script_status"] = "yellow"; LOG.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
 
+# a call the CSM takes back (withdraw, WI-08) is no longer shown
+rc, out = run("scripts/status_feedback.py", aid2, "withdraw", "--confirm")
+rc2, out2 = run("scripts/why.py", name2)
+check("a withdrawn call is no longer shown beside the computed status", rc == 0 and "taken back" in out and "your call" not in out2.lower() and "withdrawn" not in out2.lower(), out + out2[:300])
+rc, out = run("scripts/status_feedback.py", aid2, "red", "not confirmed yet")
+rc2, out2 = run("scripts/why.py", name2)
+check("a call without --confirm is only proposed: nothing is shown", rc == 0 and "Would record" in out and "your call" not in out2.lower(), out + out2[:300])
+
 # agree ends it
-rc, out = run("scripts/status_feedback.py", aid, "agree")
+rc, out = run("scripts/status_feedback.py", aid, "agree", "--confirm")
 rc, out = run("scripts/why.py", name)
 check("recording 'agree' ends the override", rc == 0 and "your call" not in out.lower(), out[:300])
-rc, out = run("scripts/status_feedback.py", aid, "yellow", "same as computed")
+rc, out = run("scripts/status_feedback.py", aid, "yellow", "same as computed", "--confirm")
 rc, out = run("scripts/why.py", name)
 check("a call equal to the computed status is not an override", rc == 0 and "your call" not in out.lower())
 

@@ -40,6 +40,7 @@ def scoring_ids(aid, v):
     return ids
 
 for state in H.ORDER:
+    if state == "not_assessed" and not any(v["status"] == state for v in h["accounts"].values()): continue      # the scored demo has none (tests/test_uat_wi02_not_assessed.py covers it)
     aid = red if state == "red" else next(k for k, v in sorted(h["accounts"].items()) if v["status"] == state)
     v = h["accounts"][aid]; f = v["features"]
     rc, out = run("scripts/why.py", v["account_name"])

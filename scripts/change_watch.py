@@ -137,6 +137,14 @@ def rules_hash():
     raw = load_json("config/company.json")
     return h([raw.get(s) for s in RULE_SECTIONS] + [fh(ROOT / f) for f in RULE_FILES])
 
+def status_word(code):
+    """The status word a person reads (config/company.json health.labels over the defaults), never the raw code: 'Not assessed', not 'not_assessed'."""
+    try:
+        import health_status
+        from common import company
+        return health_status.labels(company()).get(code, code)
+    except Exception: return str(code).replace("_", " ")
+
 def status_at(prev):
     hs = (load_json(f"state/health/{prev}.json") or {}).get("accounts") if prev else None
     if hs: return {aid: v.get("status") for aid, v in hs.items()}
@@ -223,7 +231,7 @@ def plan(build=True, market_all=False):
             sweep = int(hashlib.sha256(aid.encode()).hexdigest(), 16) % N == now.toordinal() % N
             if last is None or (now - date.fromisoformat(last)).days >= N or sweep: reasons.append("stale"); why.append("weekly sweep day" if sweep else f"last full review {last}")
         if a["segment"] == "white_glove": why.append("white glove")
-        if prev and was.get(aid, "unknown") not in ("green", "green_expansion"): why.append(f"status at the previous run: {was.get(aid, 'not on record')}")
+        if prev and was.get(aid, "unknown") not in ("green", "green_expansion"): why.append(f"status at the previous run: {status_word(was.get(aid)) if was.get(aid) else 'not on record'}")
         if any(k.startswith("risk:") and ":X-INJECTION:" in k for k in cands.get(aid, {})): why.append("injection flag")
         if w["enabled"] and any(x in ("white glove", "injection flag") or x.startswith("status at") for x in why): reasons.append("always")
         triage = "pending" if reasons == ["record"] else None

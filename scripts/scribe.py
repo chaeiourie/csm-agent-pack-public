@@ -240,8 +240,8 @@ def digest_text(day, cfg, queue, writes, notes, drafts, risk, parked_note, inter
         mine = status_override.from_health(hl, day)
         if mine:      # the CSM's own calls, beside the computed status (scripts/status_override.py)
             L += ["", "*Your status calls* (shown beside the computed status; the computed status is unchanged)"] + [f"- {hl['accounts'][k]['account_name']}: {status_override.line(hl['accounts'][k]['status'], o)}" for k, o in sorted(mine.items(), key=lambda kv: hl["accounts"][kv[0]]["account_name"])]
-        L += ["", "*Account status* (red / yellow / green / green with an expansion opportunity)",
-              "- " + ", ".join(f"{k.replace('_', ' + ')}: {v}" + (f" ({onw[k]} on watch)" if onw.get(k) else "") for k, v in hl["counts"].items())]
+        L += ["", "*Account status* (red / yellow / green / green with an expansion opportunity / not assessed)",
+              "- " + ", ".join(f"{'not assessed' if k == 'not_assessed' else k.replace('_', ' + ')}: {v}" + (f" ({onw[k]} on watch)" if onw.get(k) else "") for k, v in hl["counts"].items())]
         sg = {}
         for a in queue["actions"]: sg.setdefault(a["account_id"], []).append({"kind": {"adoption-monitor": "adoption", "expansion-scout": "expansion", "risk-sentinel": "risk"}.get(a["agent"]), "trigger_id": a["trigger_id"], "severity": a["severity"], "plain": plain.drop_renewal_caveat(plain.summary(a["summary"]))[0]})
         line = lambda v, also="": f"- {v['label']}: {v['account_name']}: {'; '.join(plain.why(w, sg.get(v['account_id'], [])) for w in v['why'])}" + also + (f" [{plain.summary(v['parked_expansion']['note'])}]" if v.get("parked_expansion") else "")
@@ -499,5 +499,19 @@ def main():
     print(f"digest -> outbox/slack/{day}/{digest_name()}; plan -> {plan_rel}")
     return 0
 
+def _record_status():
+    """state/run_status/scribe.json (WI-03): finished, or stopped and why. A --dry or --plan run records nothing."""
+    import run_status
+    if "--dry" in sys.argv or "--plan" in sys.argv: return main()
+    try: rc = main()
+    except SystemExit as e:
+        if e.code not in (0, None): run_status.write("scribe", status="stopped", exit_code=1, why=str(e.code).splitlines()[0][:400])
+        raise
+    except BaseException as e:
+        run_status.write("scribe", status="stopped", exit_code=1, why=f"it crashed ({type(e).__name__}: {e})"[:400]); raise
+    if rc == 2: run_status.write("scribe", status="stopped", exit_code=2, why="FLOOD: more system-of-record writes than the limit, so nothing was written to your systems (digest only); python3 scripts/scribe.py --plan says what limit a first run needs")
+    else: run_status.write("scribe", status="finished" if rc == 0 else "stopped", exit_code=rc)
+    return rc
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(_record_status())

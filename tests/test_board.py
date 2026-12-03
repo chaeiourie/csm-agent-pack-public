@@ -29,7 +29,7 @@ check("health_status still writes its day file and prints its counts line", rc =
 hist = js("state/health/history.json"); n = len(h1["accounts"])
 check("history: one entry per account after the first run", hist and len(hist) == n and all(len(v["runs"]) == 1 for v in hist.values()))
 e = next(iter(hist.values()))["runs"][0]
-check("history entry: date, status, reasons, score, points", set(e) == {"date", "status", "reasons", "score", "points"} and e["date"] == D1)
+check("history entry: date, status, reasons, score, points, sources (WI-02: what each status rested on)", set(e) == {"date", "status", "reasons", "score", "points", "sources"} and e["date"] == D1)
 run("scripts/health_status.py"); hist = js("state/health/history.json")
 check("history: a second run on the same day adds nothing", all(len(v["runs"]) == 1 for v in hist.values()))
 rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8")
@@ -80,7 +80,9 @@ check("calls: the lines are /feedback <account> is <status> because <reason>, an
 rc, out = run("scripts/feedback_text.py", "--dry", f"{acc[up]['account_name']} is red because they asked for the contract")
 check("the line the board builds is one /feedback accepts", rc == 0 and "would record" in out and "red" in out, out)
 rc, out = run("scripts/status_feedback.py", up, "agree")
-check("status_feedback.py still records an agree", rc == 0 and "recorded" in out, out)
+check("status_feedback.py without --confirm records nothing: it says what it would record", rc == 0 and "Would record" in out and "recorded:" not in out, out)
+rc, out = run("scripts/status_feedback.py", up, "agree", "--confirm")
+check("status_feedback.py records an agree once the CSM confirms", rc == 0 and "recorded" in out, out)
 
 
 # top five, renewal context, plain words, next step, glossary, the JSON behind the page (rank_actions run on day 2)

@@ -41,6 +41,13 @@ check("digest: it ends with the parked and rehearsed counts", alerts and reh and
 dk = tmp / f"decks/{day}"; dk.mkdir(parents=True)
 plan = json.loads((tmp / f"state/scribe_plan/{day}.json").read_text(encoding="utf-8")); first = plan["drafts"][0]["account_id"]
 (dk / f"{first}-fixture.pptx").write_bytes(b"PK fixture")
+run("scripts/health_status.py")
+rc, out = run("scripts/deliver.py")
+check("deliver: with no tracked run it never says the week is ready (WI-03)", rc == 0 and out.startswith(f"Not ready yet (run date {day})") and "Your week is ready" not in out, out[:300])
+(tmp / "state/run_tracker").mkdir(parents=True, exist_ok=True)      # today's tracked run, settled up to its last step (the step deliver.py runs in)
+sys.path.insert(0, str(tmp / "scripts")); import run_tracker as _rt
+(tmp / f"state/run_tracker/{day}.daily.json").write_text(json.dumps({"mode": "daily", "day": day, "started_at": "2026-01-01T00:00:00+00:00",
+    "steps": {s: {"status": "done", "at": "2026-01-01T00:00:00+00:00"} for s in _rt._ids("daily")[:-1]}}), encoding="utf-8")
 rc, out = run("scripts/deliver.py")
 check("deliver: it runs and prints the block", rc == 0 and out.startswith(f"Your week is ready (run date {day})"), out)
 for label, rel in (("digest", f"outbox/slack/{day}/digest.md"), ("drafts folder", f"drafts/{day}"), ("decks folder", f"decks/{day}"), ("outbox", f"outbox/email/{day}"), ("shadow file", f"state/shadow/{day}.jsonl")):
@@ -106,7 +113,7 @@ rc, out = wrun("scripts/weekly.py", str(ROOT / "tests/fixtures/weekly_rich.csv")
 nxt = out.split("Next, in this order:")[1] if "Next, in this order:" in out else ""
 check("weekly: the Next list names scribe.py, then weekly_page.py, then deliver.py, in that order", rc == 0 and 0 < nxt.find("scripts/scribe.py") < nxt.find("scripts/weekly_page.py") < nxt.find("scripts/deliver.py"), out[-400:])
 tail = out.split("Next, in this order:")[1] if "Next, in this order:" in out else ""
-check("weekly: the run ends with the delivery block, and says plainly when nothing was produced yet (no 'not produced' lines)", rc == 0 and ("Your week is ready" in tail or "Nothing produced yet" in tail) and "not produced" not in tail, out[-300:])
+check("weekly: the run ends with the delivery block, and says plainly when nothing was produced yet (no 'not produced' lines)", rc == 0 and ("Your week is ready" in tail or "Nothing produced yet" in tail or "Not ready yet" in tail) and "not produced" not in tail, out[-300:])
 wp = w / "site/weekly.html"; wp.parent.mkdir(exist_ok=True); wp.write_text("<html></html>", encoding="utf-8")
 rc, out = wrun("scripts/deliver.py", "--no-write")
 check("deliver: site/weekly.html is listed once it exists, and a rehearsal count names the CSM's own tool, not 'your CS platform' when the stack names it",

@@ -5,6 +5,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def _help_before_anything():
+    """A script run directly with -h/--help prints its own docstring and exits 0 before it reads, writes or moves anything. Runs when common is
+    imported, which every writing script does first. A script that handles --help itself (argparse, its own text) is left to do so."""
+    if not ({"-h", "--help"} & set(sys.argv[1:])): return
+    m = sys.modules.get("__main__"); f = getattr(m, "__file__", None)
+    try:
+        if not f or Path(f).resolve().parent != Path(__file__).resolve().parent: return
+        src = Path(f).read_text(encoding="utf-8")
+    except OSError: return
+    if "argparse" in src or re.search(r"""["']--help["']|["']-h["']""", src): return
+    print((getattr(m, "__doc__", None) or f"{Path(f).name}: no usage text.").strip()); sys.exit(0)
+_help_before_anything()
+
 def load_json(rel, default=None):
     p = ROOT / rel
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
@@ -310,7 +323,7 @@ def iso_date(s):
     return d.isoformat() if d else s
 
 _SYM_CCY = {"\u20ac": "EUR", "\u00a3": "GBP", "\u00a5": "JPY", "\u20b9": "INR", "A$": "AUD", "AU$": "AUD", "NZ$": "NZD", "C$": "CAD", "CA$": "CAD", "S$": "SGD",
-            "HK$": "HKD", "US$": "USD", "R$": "BRL", "$": None}
+            "HK$": "HKD", "US$": "USD", "R$": "BRL", "FJ$": "FJD", "NT$": "TWD", "MX$": "MXN", "$": None}
 _EURO_DECIMAL = {"EUR", "DKK", "NOK", "SEK", "BRL", "IDR", "TRY", "CHF"}      # currencies whose exports often write 9.800,50 (a hint for a lone '.', never a rule)
 
 def parse_money(s):
@@ -451,6 +464,28 @@ def resolve_account_ids(rows):
 def accounts():
     return {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "data/accounts").glob("*.json"))}
 
+NOTHING_INGESTED = ("STOP: nothing ingested. No account has been read yet (data/accounts is empty), so there is nothing to score, rank or show, "
+                    "and no status (not even Green) is given. Read your customer file first: /start <your file or folder> "
+                    "(python3 scripts/start.py <file or folder>).")
+NOTHING_INGESTED_DEMO = ("STOP: nothing ingested. No account has been read yet (data/accounts is empty), so there is nothing to score, rank or show, "
+                         "and no status (not even Green) is given. This copy is still the demo: build its fictional run first with "
+                         "python3 scripts/bootstrap_state.py (or /scan).")
+
+def nothing_ingested_text():
+    """The STOP line for nothing ingested: the demo is pointed at its own fictional run, a real copy at its customer file."""
+    try: demo = (company() or {}).get("profile") == "dummy"
+    except Exception: demo = False
+    return NOTHING_INGESTED_DEMO if demo else NOTHING_INGESTED
+
+def nothing_ingested(acc_dir=None):
+    """True when no account file exists yet (data/accounts, or the folder given)."""
+    d = Path(acc_dir) if acc_dir else ROOT / "data/accounts"
+    return not (d.is_dir() and any(d.glob("*.json")))
+
+def stop_if_nothing_ingested(acc_dir=None):
+    """Stop with the plain message and a non-zero exit when nothing was ingested: clean zeros would read as 'all fine'."""
+    if nothing_ingested(acc_dir): sys.exit(nothing_ingested_text())
+
 def metrics(aid):
     return load_json(f"data/metrics/{aid}.json", {})
 
@@ -532,6 +567,7 @@ def supersede_final(cand, force=True):
     while dest.exists(): dest = dest.with_name(f"{kind}.{stamp}-{n}.jsonl"); n += 1
     dest.parent.mkdir(parents=True, exist_ok=True); fin.replace(dest)
     print(f"Moved the earlier {fin.relative_to(ROOT)} aside to {dest.relative_to(ROOT)}: the analyst starts from no file.")
+    print(f"  To undo: mv {dest.relative_to(ROOT)} {fin.relative_to(ROOT)}  (this overwrites the new file at that path).")
     return dest
 
 def supersede_match(day=None):
@@ -544,6 +580,7 @@ def supersede_match(day=None):
     while dest.exists(): dest = dest.with_name(f"brief.match.{stamp}-{n}.json"); n += 1
     dest.parent.mkdir(parents=True, exist_ok=True); f.replace(dest)
     print(f"Moved the earlier {f.relative_to(ROOT)} aside to {dest.relative_to(ROOT)}: it was built for another portfolio.")
+    print(f"  To undo: mv {dest.relative_to(ROOT)} {f.relative_to(ROOT)}")
     return dest
 
 def write_jsonl(path, rows):

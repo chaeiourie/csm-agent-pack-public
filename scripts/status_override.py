@@ -6,7 +6,7 @@ rules computed is a CSM override: it is shown BESIDE the computed status ("Yello
 instead of it, and the computed status itself is not changed. It stays in force until the first of:
   - the computed status changes from what it was when the call was made (the next material change),
   - the date the CSM gave with --until, when there is one,
-  - the CSM records "agree" for the account, or a newer call.
+  - the CSM records "agree" for the account, takes the call back ("withdraw"), or records a newer call.
 It still counts for tuning (tune_status.py reads the same log). A tuning moves the computed status of every account its lines reach,
 override or not; the override stays shown beside the moved status (a move made only by tuning is not a material change), and
 tune_status.py refuses to apply a list that contradicts a call unless the CSM says --over-my-calls.
@@ -42,6 +42,7 @@ def _tuned(aid, was, now):
 
 def _live(c, computed, day):
     if c.get("csm_status") in (None, c.get("script_status")): return False        # "agree": the CSM gave the computed status itself
+    if c.get("csm_status") == "withdrawn": return False                            # the CSM took the call back (status_feedback.py withdraw)
     if computed is not None and computed != c.get("script_status") and not _tuned(c.get("account_id"), c.get("script_status"), computed): return False  # moved since the call: a material change
     if computed is not None and computed == c["csm_status"]: return False         # the rules now say the same thing
     if c.get("until") and str(c["until"]) < day: return False

@@ -298,7 +298,8 @@ def render(d):
     ck = d["could_not_check"]
     gap = "<ul>" + "".join(f"<li>{e(l)}</li>" for l in ck["lines"] + [f"Not run: {x}" for x in ck["not_assessed"]]) + f'</ul><p class="muted">Full list: {e(ck["full_list"])}</p>'
     return (PAGE.replace("__DAY__", e(d["date"])).replace("__ONLY__", only_html(d["only_weekly"])).replace("__ORDER__", order_html).replace("__RENEWALS__", ren_html).replace("__BRIEF__", brief_html).replace("__FYI__", fyi_section).replace("__FYITITLE__", e(b.get("fyi_title") or battlecard.FYI_TITLE)).replace("__REST__", rest).replace("__GAP__", gap).replace("__DELIVERY__", deliver.strip_html(d["date"]))
-            .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if d["fictional"] else ""))
+            .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if d["fictional"] else "")
+            .replace("<body><main>", "<body><main>" + __import__("run_status").banner_html(d["date"]), 1))      # WI-03: a failure, staleness or stop leads the page
 
 PAGE = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -316,7 +317,7 @@ a{color:var(--accent)}
 .chip,.tag,.ctx{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);white-space:nowrap}
 .ctx{background:var(--exp-soft);color:var(--exp);border-color:transparent}
 .badge{font-size:13px;font-weight:600;border-radius:999px;padding:1px 10px}
-.badge.red{background:var(--bad-soft);color:var(--bad)}.badge.yellow{background:var(--warn-soft);color:var(--warn)}.badge.green{background:var(--ok-soft);color:var(--ok)}.badge.green_expansion{background:var(--exp-soft);color:var(--exp)}
+.badge.red{background:var(--bad-soft);color:var(--bad)}.badge.yellow{background:var(--warn-soft);color:var(--warn)}.badge.green{background:var(--ok-soft);color:var(--ok)}.badge.green_expansion{background:var(--exp-soft);color:var(--exp)}.badge.not_assessed{border:1px dashed var(--muted);color:var(--muted)}
 .order{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:n}
 .acct{counter-increment:n;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 16px 12px 52px;position:relative;min-width:0;overflow-wrap:anywhere}
 .acct::before{content:counter(n);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--bg);font-weight:600;display:flex;align-items:center;justify-content:center}

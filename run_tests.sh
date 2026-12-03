@@ -54,6 +54,8 @@ python3 tests/test_people_surname.py   # D21 does not read a surname as another 
 python3 tests/test_review_numbers.py    # review number check: P1-P4 are labels, and the refusal says what to do
 python3 tests/test_deck_fact_ids.py      # K3 does not read a fact id (F50) as a number
 python3 tests/test_help_flags.py         # --help on make_send_request.py; briefing knock-on wording
+python3 tests/test_uat_wi17_stable_ids.py  # WI-17: ids from names are stable, non-Latin names do not collapse, duplicate names stop
+python3 tests/test_uat_wi21_no_data_loss.py  # WI-21: parallel answers kept, damaged answers file refused, killed apply detected, adoption file guarded, --help runs nothing
 python3 tests/test_polish_wording.py       # WI-55: --help on plugin_install and held_help, plurals, 'today' not 'in 0 days', board file:// link, history off, must-check heading, contact company
 python3 tests/test_review_facts.py     # review-deck facts: success plan, monthly series, support summary
 python3 tests/test_qbr_decks.py        # review decks: qbr-builder, review mode, the checks on the note that carries the deck
@@ -77,9 +79,12 @@ python3 tests/test_portfolio_week.py      # list and count answers from scripts,
 python3 tests/test_csm_notes.py            # /log, contact add, handover: local CSM notes merged by ingest as CSM-reported, injection held
 python3 tests/test_uat_wi05_run_date.py      # WI-05: one run date for every script, path and answer, in the CSM's time zone; GMT+N stored the right way round
 python3 tests/test_uat_wi04_renewal_date.py   # WI-04: one renewal date, worked out from dates and the open Renewal opportunity, same words on every surface
+python3 tests/test_daily_loop.py           # the daily loop closes: decisions carry to the next day in ranking and /today (WI-07)
 python3 tests/test_schedule.py             # the scheduled rhythm: /schedule, the cap before any unattended run, the last-scan line
 python3 tests/test_uat_wi01_demo_out.py       # WI-01: a quick start moves the demo aside first; no demo account reaches the CSM's views; a second list says what it replaces
 python3 tests/test_uat_wi06_morning_view.py   # WI-06: unseen actions stay eligible, credential and near non-auto renewals outside the budgets, renewals block
+python3 tests/test_uat_wi02_not_assessed.py   # WI-02: no Green without a risk band, a stale source never moves towards Green, nothing ingested stops
+python3 tests/test_uat_wi03_run_status.py     # WI-03: failed, interrupted or stale steps lead /today, the board and deliver; a missing analyst batch never drops a risk
 python3 tests/test_edit_capture.py       # edit capture: optional, off by default, never records a decision
 python3 tests/test_learning_loop.py      # the Friday review: lessons reach the drafter, wrong rate per trigger, sent-past checks are false alarms
 python3 tests/test_setup_edit_capture.py # the optional set-up question for edit capture, off by default
@@ -92,8 +97,10 @@ python3 tests/test_cycle3_status.py
 python3 tests/test_renewal_inside.py
 python3 tests/test_exclusion_lift.py
 python3 tests/test_feedback_text.py
+python3 tests/test_feedback_safety.py       # feedback is safe, confirmable and undoable (WI-08)
 python3 tests/test_start.py
 python3 tests/test_weekly.py
+python3 tests/test_uat_wi40_41_ingest.py
 python3 tests/test_thin_order.py
 python3 tests/test_weekly_page.py
 python3 tests/test_weekly_reuse.py       # the weekly plan reuses the daily scan, writes its own digest, keeps its cost apart, leads with what only it has

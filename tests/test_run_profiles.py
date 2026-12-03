@@ -115,7 +115,7 @@ check("CLAUDE.md's first-message rule offers quick start and records choose quic
 rc, out = run(tmpq, "scripts/start.py", "tests/fixtures/weekly_rich.csv") if (tmpq / "tests/fixtures/weekly_rich.csv").is_file() else (1, "no fixture")
 if rc == 1 and out == "no fixture":
     shutil.copytree(ROOT / "tests/fixtures", tmpq / "tests/fixtures"); rc, out = run(tmpq, "scripts/start.py", "tests/fixtures/weekly_rich.csv")
-check("start.py on one CSV runs the weekly path in the demo copy and prints the page and the agent steps", rc == 0 and "Accounts read: 12" in out and "Next, in this order" in out and "Your week is ready" in out, out[-300:])
+check("start.py on one CSV runs the weekly path in the demo copy and prints the page and the agent steps", rc == 0 and "Accounts read: 12" in out and "Next, in this order" in out and "Not ready yet" in out and "Your week is ready (run date" not in out, out[-300:])      # WI-03: a quick start is not a reviewed week
 check("the set-up page shows the quick start card, with the honest demo-wording caveat", "Quick start" in (SC / "setup.html").read_text(encoding="utf-8") and "demo company&rsquo;s wording" in (SC / "setup.html").read_text(encoding="utf-8"))
 check("README's first week offers the quick start", "Quick start" in (ROOT / "README.md").read_text(encoding="utf-8"))
 
