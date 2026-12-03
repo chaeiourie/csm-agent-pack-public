@@ -148,7 +148,7 @@ check("generic wording: no company or product name in the script or the config b
 (tmp / "state/KILL_SWITCH").unlink(missing_ok=True)
 rc, out = run("scripts/rank_actions.py"); check("ranking runs in the copy", rc == 0, out[-300:]); rc2, out2 = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8") if (tmp / "site/board.html").is_file() else ""
 check("the board builds with the register", rc2 == 0, out2[-300:])
-check("the board shows the register section after the top list and before the rest", page.find('id="h-top"') < page.find('id="h-reg"') < page.find('id="h-states"'))
+check("the board shows the counts first, then the Today list, then the register among the collapsed sections", 0 <= page.find('id="h-states"') < page.find('id="h-top"') < page.find('id="h-reg"'))
 check("the board lists the enrolled account with its owner, plan and ARR", f'data-register="{a}"' in page and "Owner: x" in page and "96,000 AUD" in page)
 bd = js(f"state/board/{D}.json"); check("the board's data file carries the register", bd["risk_register"]["counts"]["rows"] == len(register()[2]["rows"]))
 os_ = js("state/health/2026-11-14.json"); (tmp / f"state/health/{D}.json").rename(tmp / "h.bak")

@@ -532,6 +532,16 @@
       "Health Score (0-100)"
      ]
     },
+    "health_label": {
+     "need": "useful",
+     "sparse_ok": true,
+     "aliases": [
+      "Health_Label",
+      "Health Label",
+      "Health Color",
+      "Health Colour"
+     ]
+    },
     "lifecycle_stage": {
      "need": "useful",
      "aliases": [
@@ -2567,6 +2577,7 @@
     "stage",
     "forecast",
     "lifecycle_stage",
+    "health_label",
     "in_use",
     "language",
     "support_plan",

@@ -93,6 +93,7 @@ python3 scripts/confirm_csm_email.py [address]   the CSM's own address for the g
 python3 scripts/connector_lines.py <server|mcp__server__tool|--stack n>   the exact lines a person pastes into config/permissions.json so the guard lets a connector's read tools run (default deny); prints only, writes nothing
 python3 scripts/confirm_recipients.py propose|status [<account>] | confirm <account> | revoke <account>   the recipients the CSM confirmed for ONE account (state/confirmed_recipients.json); contacts in the exports are only proposed, a person confirms at a terminal; send check P8 holds a draft to anyone else; no contact data in the exports means P8 is not applicable
 python3 scripts/held_help.py [<draft.md>]   read-only: for each draft that was held or not filed, the check's own words, what the CSM can add, and the command to re-run
+python3 scripts/held.py [--all] [--json]   read-only: the one held list the board, /today and held_help.py read: each held message by account and subject, each problem in plain words with who fixes it and what to say
 python3 scripts/allowlist.py propose | confirm   who automatic sends may go to: a script proposes (read-only), a person confirms at a terminal; agents cannot write state/send_allowlist.json
 python3 scripts/setup_interview.py is-demo ; sandbox -- <cmd>   is this the demo profile; run the checks on the demo in a throwaway copy
 python3 scripts/setup_company.py <answers.json> [--check]   your company's products, competitors and categories -> config, plus a pitch playbook per add-on and a renewal playbook per expiring item (the scripted alternative to /setup)
@@ -105,7 +106,10 @@ python3 scripts/clone_check.py [--list]   read before you trust a clone or fork:
 python3 scripts/plugin_install.py init|update|status --into <folder> [--guards]   plugin route: copy the pack from the installed plugin into the CSM's own folder, then bring it up to date; never replaces a file the CSM changed; /csm-agent-pack:init and /csm-agent-pack:update call it
 python3 scripts/generate_brief_pack.py [dir]   base inbox + 24 fictional accounts built around a stored brief (never data/inbox)
 python3 scripts/fact_sheet.py --account <id>   the only source of figures for a draft
+python3 scripts/prep_check.py <drafts/<day>/<id>.prep.md>   the prep sheet is at most drafts.prep_max_words words (300), starts INTERNAL, and keeps its history and battle card in history/<id>.md
 python3 scripts/draft_checks.py <draft.md> ; write_verdict.py ; send_checks.py ; write_review.py
+python3 scripts/prepare_account.py --account <id or name> [--refresh]   one account ready for a draft without a full scan: ingest and metrics when it is not on file yet, then its fact sheet (no model)
+python3 scripts/ready_view.py [--account <id>] [--day <date>]   one readable page per draft in drafts/<day>/ready/ (to, subject, body, what to check, the verdict in plain words; INTERNAL banner on notes) and an index; write_verdict.py rebuilds a draft's page
 python3 scripts/scribe.py [--dry | --plan | --weekly]  park outward writes; write the digest; --plan shows write counts against the limit
 python3 scripts/summarise_signals.py <file>   counts for a summary (never count yourself)
 python3 scripts/brief_match.py [--by-vendor]  this week's brief joined to the portfolio; says which cards relate to no account; writes state/brief/<date>.match.json

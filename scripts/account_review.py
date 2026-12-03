@@ -136,12 +136,16 @@ def signals_of(aid):
 
 def context_text(aid):
     accs = accounts(); a = accs[aid]; v = health()["accounts"].get(aid) or {}; sigs = signals_of(aid); q = load_json("actions/queue.json") or {}
-    L = [f"Account review context for {a['name']} ({aid}), run date {day()} (use this for every 'today')",
+    L = [f"Account review context for {a['name']} ({aid}), run date {day()}, {draft_lib.weekday_text(day())} (use this for every 'today')",
          f"Segment: {a['segment']}. Renewal: {(a.get('renewal') or {}).get('date') or 'not available'}. ARR: " + (f"{(a.get('arr') or {}).get('amount')} {(a.get('arr') or {}).get('currency') or '(currency not available)'}" if (a.get("arr") or {}).get("amount") is not None else "not available"), "",
          f"Computed status: {v.get('status')} ({v.get('label')}); reasons {', '.join(v.get('reasons') or []) or 'none'}; direction {v.get('direction') or 'not assessed'}."]
     L += [f"  why: {w}" for w in v.get("why") or []]
     L += [f"Risk band {v.get('risk_band')}, score {v.get('risk_score')}; expansion points {v.get('expansion_points')}."]
     if v.get("watch"): L.append(f"Quiet-risk watch: {json.dumps(v['watch'])[:300]}")
+    try:
+        import decision_facts
+        L += [""] + decision_facts.context_lines(aid, a, load_json(f"data/metrics/{aid}.json", {}), day(), v.get("label"))      # WI-32 / OQ-21: figures a reviewer may state
+    except Exception as e: L += ["", f"Figures and facts: not available ({type(e).__name__})"]
     L += ["", f"Reviewed signals today on this account ({len(sigs)}):"]
     for s in sigs:
         L.append(f"- id {s['signal_id']} | {s['_kind']} | {s['trigger_id']} | {s['severity']} | {s['status']} | {s['summary']}")

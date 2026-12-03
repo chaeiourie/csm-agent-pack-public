@@ -200,6 +200,7 @@ Usual file: `gainsight/company.csv`
 | `account_id` | Required | SFDC_Account_Id, SFDC Account Id, Account ID |
 | `gsid` | Core | Gsid, GSID, Company ID |
 | `health_score` | Core | Overall_Health_Score, Overall Score, Health Score |
+| `health_label` | Useful | Health_Label, Health Label, Health Color |
 | `lifecycle_stage` | Useful | Lifecycle_Stage, Stage, Lifecycle Stage |
 | `adoption_score` | Useful | Adoption_Score, Product Adoption |
 | `engagement_score` | Useful | Engagement_Score, Engagement |
