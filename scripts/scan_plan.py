@@ -118,6 +118,8 @@ def fmt(p):
         out.append(f"{r['agent']:20}{calls:>9}   {tok:>19}   {r['note']} [{r['source']}]")
     t = p["total"]
     out.append(f"{'Total':20}{str(t['floor']) + ' to ' + str(t['most']):>9}   {t['tokens_floor']:,} to {t['tokens_most']:,}   ({'measured' if t['all_measured'] else PRIOR_NOTE}; the top is a ceiling, not a forecast)")
+    if p["profile"] == "lite":      # WI-11: say plainly what the cheapest profile does not catch
+        out.append("Trade-off: " + run_profile.profiles()["profiles"]["lite"]["trade_off"])
     return "\n".join(out)
 
 def cap_note(p, cap):

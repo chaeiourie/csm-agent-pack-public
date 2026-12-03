@@ -43,7 +43,7 @@ check("the register in words never calls a day-one row STALE", "STALE" not in md
 rc, out = run("scripts/today.py", "--no-write")
 check("/today after a run: no terminal command anywhere", rc == 0 and not CMD.search(out), [l for l in out.splitlines() if CMD.search(l)])
 check("/today: a held message says what to say in chat", 'say "ticket 525dc9b0750f469e discarded"' in out, out)
-check("/today: a register row says what to say in chat", f'say "{name} plan is <your plan>, owner me, due <date>"' in out, out)
+check("/today: a register row says what to say in chat", f'say "{name} plan is <your plan>, owner me, due <date>"' in " ".join(out.split()), out)  # /today wraps long lines
 
 # the assistant records a save plan the CSM stated in words
 short = " ".join(name.split()[:2])

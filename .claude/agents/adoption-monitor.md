@@ -65,6 +65,11 @@ For each account that has at least one candidate of severity medium or high:
    (for example a lapsed expiring item, a go-live ticket) does not excuse the
    problem; it is the probable cause. Keep the status confirmed and name the
    blocker in "related" (step 5).
+   Re-open a settled reason when a NEW call explains the signal: if a call dated after the signal's last review (a champion saying why use fell, a
+   hiring freeze, a rollout paused) accounts for an open adoption signal, read that call (python3 scripts/keyword_hits.py --account <id>) and rewrite
+   judgement_reason from the customer's own words with the call's record id and date. Do not leave an earlier "no known reason" standing, and do not
+   dismiss the signal on a reason that is only the CSM's or our own staff's view. A reason that sounds like budget or leaving is passed to the
+   risk-sentinel in your summary: an open R-03 or R-10 holds customer-facing adoption messages on that account.
 5. Link signals that share a cause. If one account has several candidates,
    ask whether one explains another. Example: a low live share at day 60
    and a lapsed expiring item are one story. Give each signal a

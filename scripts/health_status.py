@@ -59,7 +59,7 @@ entry per account per run day: a second run on the same day replaces that day's 
 import status_words as sw
 import json, re, sys
 from datetime import date
-from common import ROOT, company, today, load_json, accounts, read_jsonl, final_signals
+from common import ROOT, company, today, load_json, accounts, read_jsonl, final_signals, parse_date
 
 QUIET_DEFAULT = {"min_points": 6, "min_families": 2, "min_account_days": 120, "per_day": 3, "cooldown_days": 45, "family_cap": 4}
 MULTI_THREAD_IDS = ("Q-02", "Q-09")      # senior silence or an early renewal with no buyer in sight: the AE reaches the buyer; anything else is a value check-in
@@ -81,7 +81,7 @@ def decide(f, yellow_min, red_min, exp_min, count_adoption=True, count_p1=True, 
     if f.get("champion_red") or (f["risk_score"] is not None and f["risk_score"] >= red_min): return "red"
     if (f["risk_score"] is not None and f["risk_score"] >= yellow_min) or f.get("pending") or (count_p1 and f.get("p1_open")) or (count_adoption and f.get("high_adoption")): return "yellow"
     if f["risk_score"] is None or f.get("churned") or f.get("stale"): return "not_assessed"      # Green needs a risk band from a scored run
-    if f["expansion_points"] >= exp_min and (f.get("customer_evidence") or not needs_customer): return "green_expansion"
+    if f["expansion_points"] >= exp_min and (f.get("customer_evidence") or not needs_customer) and not f.get("expansion_blocked"): return "green_expansion"
     return "green"
 
 def expansion_points(sigs, hx):
@@ -118,7 +118,36 @@ def open_risk_line(op, band, r):
         return f"{x['trigger_id']} {x['severity']}" + (f" ({x['points']} points)" if x["points"] else "") + why
     return f"risk band {band} (score {r['score'] if r else 'not available'}); open risk signal(s): " + ", ".join(one(x) for x in op) + "; the band is below the yellow line"
 
-def status_for(aid, risk, m, adoption, exp, gated, cfg, risk_rows=None):
+GATE_RISK_DEFAULT = ("R-03", "R-10")      # an open budget or exit signal gates expansion for the account, whatever its band (WI-11)
+
+def gate_risk_ids(cfg):
+    return tuple(((cfg.get("expansion") or {}).get("gate") or {}).get("open_risk_triggers", GATE_RISK_DEFAULT))
+
+WINDOW_TRIGGERS = ("R-01", "R-03", "R-10")      # the open signals that gate expansion or hold adoption messages
+
+def risk_rows_window(day, rk, triggers=WINDOW_TRIGGERS):
+    """Today's reviewed risk rows plus the earlier ones of `triggers` that are still inside their decay window (R-03 90 days, R-10 120 days), the way
+    compute_risk.run_score counts them, so an exit signal from three days ago still gates expansion and holds adoption messages. A repeat of a
+    row today (same dedupe_key) is the row of today."""
+    out = list(final_signals("risk", day)[0]); keys = {s.get("dedupe_key") for s in out}; now = date.fromisoformat(day)
+    for p in sorted((ROOT / "signals/risk").glob("*.jsonl")) if (ROOT / "signals/risk").is_dir() else []:
+        if p.name.count(".") > 1 or p.stem >= day: continue
+        try: rows = read_jsonl(p)
+        except (ValueError, OSError): continue
+        for s in rows:
+            t = (rk.get("triggers") or {}).get(s.get("trigger_id")); dk = s.get("dedupe_key")
+            if s.get("trigger_id") not in triggers or not t or not t.get("decay_days") or dk in keys: continue
+            ds = [d for d in (parse_date((e or {}).get("date")) for e in s.get("evidence") or []) if d]
+            if ds and (now - max(ds)).days >= t["decay_days"]: continue
+            out.append(s); keys.add(dk)
+    return out
+
+def blocking_open(op, cfg):
+    """The open risk rows (open_risk_rows) that hold expansion back on their own: an open R-03 or R-10 the score counts, even when its points leave the band Green."""
+    ids = gate_risk_ids(cfg)
+    return [x for x in op if x["trigger_id"] in ids and x["scores"]]
+
+def status_for(aid, risk, m, adoption, exp, gated, cfg, risk_rows=None, gate_rows=None):
     h = cfg["health"]; hx = h["expansion"]; r = (risk or {}).get(aid); why = []; codes = []
     op = open_risk_rows(risk_rows, r)
     pts, parts, cust, opener = expansion_points(exp, hx)
@@ -147,10 +176,14 @@ def status_for(aid, risk, m, adoption, exp, gated, cfg, risk_rows=None):
         dflag = derived_flag(m, cfg)
         if dflag: why.append(dflag["text"])
         if parts or gated: parked = {"points": pts, "triggers": sorted({p["trigger_id"] for p in parts} | set((gated or {}).get("would_have_fired", []))), "note": "expansion evidence parked: risk not assessed yet"}
+    blockers = blocking_open(open_risk_rows(gate_rows, r) if gate_rows is not None else op, cfg)      # earlier signals inside their decay window gate too
     if state == "green":
         if r is None: why.append("risk band not computed: status rests on tickets and adoption only")
         elif op: why.append(open_risk_line(op, band, r))
-        if pts >= hx["min_points"] and (cust or not hx["needs_customer_evidence"]):
+        if blockers and pts >= hx["min_points"] and (cust or not hx["needs_customer_evidence"]):
+            why.append(f"expansion held: open {', '.join(sorted({x['trigger_id'] for x in blockers}))} on this account gates expansion whatever the band ({pts} expansion points parked)")
+            parked = {"points": pts, "triggers": sorted({p["trigger_id"] for p in parts}), "note": "expansion evidence parked: open budget or exit signal, resolve it first"}
+        elif pts >= hx["min_points"] and (cust or not hx["needs_customer_evidence"]):
             state = "green_expansion"; why.append(f"expansion points {pts} (threshold {hx['min_points']}): " + ", ".join(f"{p['trigger_id']} {p['points']}" for p in parts) + (f", brief opener +{hx['brief_opener_bonus']}" if opener and cust else ""))
         elif parts: why.append(f"expansion points {pts}, below the threshold of {hx['min_points']}" + ("" if cust else " and nothing the customer did or said behind them"))
         elif r is None: why.append("risk not assessed and no expansion evidence")
@@ -163,7 +196,7 @@ def status_for(aid, risk, m, adoption, exp, gated, cfg, risk_rows=None):
     if state == "green_expansion": codes.append("expansion")
     feats = {"risk_score": r["score"] if r else None, "pending": bool(r and r.get("pending_band") and r["pending_band"] != band), "p1_open": bool(m.get("p1_open")),
              "high_adoption": bool(high) if band not in h["red_bands"] else False, "champion_red": champ_red, "expansion_points": pts, "customer_evidence": cust,
-             "churned": churned, "stale": stale}
+             "churned": churned, "stale": stale, "expansion_blocked": bool(blockers)}
     return {"status": state, "label": labels(cfg)[state], "reasons": codes, "features": feats, "why": why, "risk_band": band, "risk_score": r["score"] if r else None,
             "expansion_points": pts, "expansion_parts": parts, "brief_opener": opener, "parked_expansion": parked, "open_risk": op, "derived_flag": dflag,
             "pre_status": "green_expansion" if pre == "green" and state == "green_expansion" else pre}
@@ -394,7 +427,7 @@ def run():
     adoption, _ = final_signals("adoption", day, or_candidates=True)
     p = ROOT / f"signals/expansion/{day}.jsonl"
     exp = read_jsonl(p) if p.is_file() else []
-    risk_rows = final_signals("risk", day)[0]
+    risk_rows = final_signals("risk", day)[0]; gate_rows = risk_rows_window(day, cfg["risk"])
     gated = {g["account_id"]: g for g in (load_json(f"signals/expansion/{day}.gated.json") or [])}
     out = {}
     wins = {}                # confirmed wins only (docs/WINS.md rule 2): listed beside the state, never read by it
@@ -405,7 +438,7 @@ def run():
     for aid, a in accounts().items():
         m = load_json(f"data/metrics/{aid}.json", {})
         s = status_for(aid, risk, m, adoption, [x for x in exp if x["account_id"] == aid], gated.get(aid), cfg,
-                       [x for x in risk_rows if x.get("account_id") == aid])
+                       [x for x in risk_rows if x.get("account_id") == aid], [x for x in gate_rows if x.get("account_id") == aid])
         src = source_states(m, bool((risk or {}).get(aid))); hold = stale_hold(aid, s.get("pre_status", s["status"]), src, day, cfg)      # before any downgrade to grey
         if hold: s = apply_hold(s, hold, src, cfg)
         d, dw = trend_info(aid)
