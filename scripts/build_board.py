@@ -24,7 +24,7 @@ import html, json, re, sys
 from datetime import date, timedelta
 from common import red_sentence, ROOT, company, today, load_json, read_jsonl, final_signals, flag, vocab
 import health_status as H
-import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register
+import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register, status_override
 
 REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "champion": "Champion left", "expansion": "Expansion",
            "not-assessed": "Risk not scored", "churned": "Churned", "stale": "Stale, direction unknown"}
@@ -179,9 +179,11 @@ def build(out=None):
     cards_by_account = battlecard.for_day(day)      # the sentinel's battle card text, word for word, next to each account the card touches
     inj_all = injection.notices(day); inj_by = {}
     for n_ in inj_all: inj_by.setdefault(n_["account_id"], []).append(n_)
+    ovs = status_override.from_health(h, day)      # the CSM's own calls, beside the computed status
     def acct(aid, v):
         sg = sigs.get(aid, []); ren = plain.renewal(aid)
         return {"name": v["account_name"], "segment": v["segment"], "status": v["status"], "reasons": v["reasons"], "why": [plain.why(w, sg) for w in v["why"]] + ([champion_line(v["champion_watch"])] if v.get("champion_watch") else []), "risk_band": v.get("risk_band"),
+                "call": ovs.get(aid), "call_text": status_override.beside(v["status"], ovs[aid], labels) if aid in ovs else "", "call_line": status_override.line(v["status"], ovs.get(aid), labels), "tuned": status_override.tuning_text(aid, v["status"]),
                 "risk_score": v.get("risk_score"), "expansion_points": v.get("expansion_points"), "expansion_parts": v.get("expansion_parts") or [],
                 "expansion_word": "enough evidence" if v["status"] == "green_expansion" else ("some, not enough yet" if v.get("expansion_points") else "none"),
                 "parked": ({**v["parked_expansion"], "note": plain.summary(v["parked_expansion"].get("note"))} if v.get("parked_expansion") else None),
@@ -203,7 +205,7 @@ def build(out=None):
     def item(aid, v):
         rs = " ".join(v["reasons"])
         return (f'<button class="item" type="button" data-account="{e(aid)}" data-state="{e(v["status"])}" data-reasons="{e(rs)}" data-q="{e((v["account_name"] + " " + v["segment"]).lower())}" aria-pressed="false">'
-                f'<b>{e(v["account_name"])}{(HELDMARK if data["accounts"][aid]["win_state"] == "held" else WINMARK) if v.get("wins") else ""}{WATCHMARK if data["accounts"][aid]["watch"] else ""}{INJMARK if data["accounts"][aid]["injections"] else ""}</b><span>{badge(v["status"], labels)} {e(v["segment"].replace("_", " "))}{" · " + e(", ".join(REASONS.get(r, r) for r in v["reasons"])) if v["reasons"] else ""}</span>'
+                f'<b>{e(v["account_name"])}{(HELDMARK if data["accounts"][aid]["win_state"] == "held" else WINMARK) if v.get("wins") else ""}{WATCHMARK if data["accounts"][aid]["watch"] else ""}{INJMARK if data["accounts"][aid]["injections"] else ""}</b><span>{badge(v["status"], labels)}{(" <small>" + e(data["accounts"][aid]["call_text"]) + "</small>") if data["accounts"][aid]["call"] else ""}{(" <small>" + e(data["accounts"][aid]["tuned"]) + "</small>") if data["accounts"][aid]["tuned"] else ""} {e(v["segment"].replace("_", " "))}{" · " + e(", ".join(REASONS.get(r, r) for r in v["reasons"])) if v["reasons"] else ""}</span>'
                 f'<span class="why">{e(data["accounts"][aid]["why"][0] if v["why"] else "")}</span>{trend_line(tr[aid][0], tr[aid][2])}'
                 f'<span class="next"><small>Next step</small> {e(data["accounts"][aid]["next_step"])}</span>'
                 + (f'<span class="also"><small>Also</small> {e(data["accounts"][aid]["also_step"])}</span>' if data["accounts"][aid]["also_step"] else "") + '</button>')
@@ -362,7 +364,7 @@ input,select,textarea{font:inherit;font-size:14px;color:var(--ink);background:va
 .item:hover{background:var(--sunk)} .item[aria-pressed="true"]{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
 .item:focus-visible,.tab:focus-visible,.tile:focus-visible,.link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .item b{font-weight:600;font-size:14px} .item span{font-size:12.5px;color:var(--muted)} .item .why{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.item.picked b::after{content:" · your call recorded";font-weight:500;font-size:11.5px;color:var(--accent)}
+.item.picked b::after{content:" · not saved yet";font-weight:500;font-size:11.5px;color:var(--accent)}
 .body{padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .kv div{background:var(--sunk);border-radius:8px;padding:8px 10px;min-width:0}
@@ -378,6 +380,7 @@ ul.why{margin:0;padding-left:20px} .notes{margin:0;padding-left:20px;font-size:1
 pre{font-family:var(--mono);font-size:12.5px;background:var(--sunk);padding:12px;border-radius:8px;overflow-x:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font-size:13.5px} .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .btn:disabled{opacity:.5;cursor:default}
+.callbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:10px 16px;background:var(--surface);border-top:2px solid var(--accent)} .callbar[hidden]{display:none} body.has-calls{padding-bottom:84px}
 .fb{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center}
 .muted{color:var(--muted)} .small{font-size:13px} .empty{color:var(--muted);font-size:14px;padding:6px 14px}
 .trend{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-width:0} .dir{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:0 8px;white-space:nowrap}
@@ -422,9 +425,10 @@ pre{font-family:var(--mono);font-size:12.5px;background:var(--sunk);padding:12px
     <div class="panel pick"><div class="list" id="list" role="group" aria-label="Accounts">__GROUPS__</div>
       <div class="body" id="detail" tabindex="-1"><p class="muted">Pick an account to see why it is in its state, the signals behind it and any parked expansion.</p></div></div></section>
   <section class="stack" aria-labelledby="h-fb"><h2 id="h-fb">Your calls</h2>
-    <div class="panel pad stack"><p class="small">This page cannot write to the repository. Each agree or disagree adds a command below; copy them, or download them, and run them in the repository on __DAY__ (they record against that day's status file). Nothing changes until a person tunes and applies new lines with <span class="tag">scripts/tune_status.py</span>.</p>
-      <pre id="cmds" aria-live="polite"># no calls yet</pre>
-      <div class="row"><button class="btn primary" id="copy" type="button" disabled>Copy commands</button><button class="btn" id="dl" type="button" disabled>Download</button><button class="btn" id="clear" type="button" disabled>Clear</button><span class="small muted" id="copied"></span></div></div></section>
+    <div class="panel pad stack"><p class="small"><b>Nothing here is saved yet.</b> This page cannot write anything: a call you pick waits in this browser until you paste it to Claude, and Claude saves it (for __DAY__). Use "Copy for Claude" in the bar, paste into Claude, and it is recorded when Claude says so. Nothing else changes until you tune the status lines with <span class="tag">/tune-status</span>.</p>
+      <pre id="cmds" aria-live="polite"># no calls waiting</pre></div></section>
+<div class="callbar" id="callbar" role="region" aria-label="Calls waiting to be saved" hidden><span id="callmsg" role="status" aria-live="polite">Not saved yet: 0 calls waiting</span>
+  <button class="btn" id="copy" type="button" disabled>Copy for Claude</button><button class="btn" id="dl" type="button" disabled>Download as text</button><button class="btn" id="clear" type="button" disabled>Clear</button><span class="small muted" id="copied" role="status"></span></div>
   <footer class="stack glossary" aria-label="Glossary"><h2>Glossary</h2><ul>__GLOSS__</ul></footer>
   __DELIVERY__
 </div>
@@ -448,9 +452,11 @@ function filter(){
   $('#shown').textContent = `${n} of ${Object.keys(D.accounts).length} accounts shown` + (n ? '' : ': clear a filter to see more');
 }
 function commands(){
-  const ids = Object.keys(calls), out = ids.map(id => { const c = calls[id], a = D.accounts[id];
-    return `python3 scripts/status_feedback.py ${id} ${c.call}` + (c.why ? ' ' + sq(c.why) : '') + `   # ${a.name.replace(/[\r\n]/g,' ')}: board said ${L[a.status]}`; });
-  $('#cmds').textContent = out.length ? out.join('\n') : '# no calls yet';
+  const ids = Object.keys(calls), clean = s => String(s).replace(/[\r\n]+/g, ' ').trim(), out = ids.map(id => { const c = calls[id], a = D.accounts[id], to = c.call === 'agree' ? a.status : c.call;
+    return `/feedback ${clean(a.name)} is ${L[to]}` + (c.why ? ' because ' + clean(c.why) : ''); });
+  $('#cmds').textContent = out.length ? out.join('\n') : '# no calls waiting';
+  $('#callmsg').textContent = out.length ? `Not saved yet: ${out.length} call${out.length > 1 ? 's' : ''} waiting` : 'Not saved yet: 0 calls waiting';
+  $('#callbar').hidden = !out.length; document.body.classList.toggle('has-calls', !!out.length);
   ['#copy','#dl','#clear'].forEach(s => $(s).disabled = !out.length);
   $$('.item').forEach(b => b.classList.toggle('picked', !!calls[b.dataset.account]));
   return out;
@@ -478,8 +484,9 @@ function detail(id, focus){
   $$('.item').forEach(b => b.setAttribute('aria-pressed', b.dataset.account === id));
   const sigs = a.signals.map(s => `<div class="sig"><div class="head"><span class="badge ${sev[s.severity]||'none'}">${esc(s.severity)}</span><span class="chip">${esc(s.kind)} · ${esc(s.status)}</span><span class="tag" title="trigger code">${esc(s.trigger_id)}</span></div>
       <div>${esc(s.plain)}</div><div class="renew">${esc(s.renewal)}${s.evidence_dates.length ? ' · ' + s.evidence_dates.map(esc).join('; ') : ''}</div>${s.evidence.map(ev => `<div class="quote"><span class="tag">${esc(ev.tool || ev.source)} ${esc(ev.record_id)}</span> ${esc(ev.date || 'date not available')}${ev.speaker ? ' · ' + esc(ev.speaker) : ''}${ev.quote && ev.source !== 'compute_risk' ? `<br>“${esc(ev.quote)}”` : ''}</div>`).join('')}</div>`).join('');
-  const c = calls[id], others = D.order.filter(s => s !== a.status).map(s => `<option value="${s}">${esc(L[s])}</option>`).join('');
+  const c = calls[id], others = '<option value="">It should be...</option>' + D.order.filter(s => s !== a.status).map(s => `<option value="${s}">${esc(L[s])}</option>`).join('');
   $('#detail').innerHTML = `<div class="row"><h3>${esc(a.name)}</h3>${badge(a.status)}<span class="chip">${esc(a.segment.replace('_',' '))}</span></div>
+    ${a.call ? `<div class="note" data-your-call="1"><b>${esc(a.call_text)}</b>: ${esc(a.call.reason || 'no reason given')}. <span class="muted small">Your call holds ${a.call.until ? 'until ' + esc(a.call.until) : 'until the computed status changes'}; the computed status is unchanged.</span></div>` : ''}${a.tuned ? `<p class="small muted" data-tuned="1">${esc(a.tuned)}.</p>` : ''}
     <div title="${esc(a.direction_why)}">${a.trend_html}<p class="small muted">${esc(a.direction_why)}</p></div>
     <div class="kv"><div><small>Reasons</small><b>${a.reasons.length ? a.reasons.map(r => esc(R[r]||r)).join(', ') : 'none'}</b></div><div><small>Risk band</small><b title="${a.risk_score == null ? 'score not available' : 'score ' + esc(a.risk_score)}">${esc(a.risk_band || 'not available')}</b></div>
       <div><small>Expansion evidence</small><b>${esc(a.expansion_word)}</b></div><div><small>Renewal</small><b>${esc(a.renewal_text)}</b></div><div><small>Next step</small><b>${esc(a.next_step)}</b>${a.also_step ? `<br><small>Also</small> ${esc(a.also_step)}` : ''}</div></div>
@@ -492,11 +499,13 @@ function detail(id, focus){
     ${(a.quiet || []).length ? `<div class="stack"><p class="muted small">${a.quiet.map(esc).join('<br>')}</p></div>` : ''}
     <div class="stack"><h4>Signals today (${a.signals.length}, dismissed ones not shown)</h4>${sigs || (D.unreviewed.length ? `<p class="muted small">Not assessed: ${esc(D.unreviewed.join(', '))} signals were not reviewed today, so an empty list is not good news.</p>` : '<p class="muted small">No open signal today.</p>')}</div>
     <div><h4>History</h4><div class="row">${a.history.map(r => `<span class="small">${esc(r.date)} ${badge(r.status)}</span>`).join('') || '<span class="muted small">not available</span>'}</div></div>
-    <div class="panel pad stack"><h4>Your call on ${esc(a.name)}</h4>${c ? `<p class="small">Recorded below: <b>${c.call === 'agree' ? 'agree with ' + esc(L[a.status]) : esc(L[c.call])}</b>${c.why ? ' (' + esc(c.why) + ')' : ''}. <button class="link" type="button" id="undo">Remove</button></p>` : ''}
-      <div class="fb"><button class="btn" type="button" id="agree">Agree</button><select id="should" aria-label="It should be">${others}</select><input id="why" type="text" placeholder="Why (optional)" aria-label="Why"><button class="btn primary" type="button" id="dis">Disagree</button></div></div>`;
-  $('#agree').onclick = () => { calls[id] = {call:'agree', why: $('#why').value.trim()}; save(); commands(); detail(id); };
-  $('#dis').onclick = () => { calls[id] = {call: $('#should').value, why: $('#why').value.trim()}; save(); commands(); detail(id); };
-  if ($('#undo')) $('#undo').onclick = () => { delete calls[id]; save(); commands(); detail(id); };
+    <div class="panel pad stack" id="callpanel" tabindex="-1"><h4>Your call on ${esc(a.name)}</h4>${c ? `<p class="small" data-waiting="1">Not saved yet: <b>${c.call === 'agree' ? 'agree with ' + esc(L[a.status]) : esc(L[c.call])}</b>${c.why ? ' (' + esc(c.why) + ')' : ''} is waiting. Copy it for Claude from the bar. <button class="link" type="button" id="undo">Remove</button></p>` : ''}
+      <div class="fb"><button class="btn" type="button" id="agree">Agree</button><select id="should" aria-label="It should be">${others}</select><input id="why" type="text" placeholder="Why (optional)" aria-label="Why"><button class="btn" type="button" id="dis" disabled>Disagree</button></div></div>`;
+  const back = () => { const p = $('#callpanel'); if (p) p.focus({preventScroll:true}); };
+  $('#should').onchange = () => { const v = $('#should').value; $('#dis').disabled = !v; $('#dis').textContent = v ? 'Disagree: record ' + L[v] : 'Disagree'; };
+  $('#agree').onclick = () => { calls[id] = {call:'agree', why: $('#why').value.trim()}; save(); commands(); detail(id); back(); };
+  $('#dis').onclick = () => { const v = $('#should').value; if (!v) return; calls[id] = {call: v, why: $('#why').value.trim()}; save(); commands(); detail(id); back(); };
+  if ($('#undo')) $('#undo').onclick = () => { delete calls[id]; save(); commands(); detail(id); back(); };
   if (focus) { $('#detail').focus({preventScroll:true}); if (matchMedia('(max-width:760px)').matches) $('#detail').scrollIntoView({block:'start'}); }
 }
 $$('.item').forEach(b => b.onclick = () => detail(b.dataset.account, true));
@@ -504,9 +513,9 @@ $$('[data-open]').forEach(b => b.onclick = () => { $('#q').value = ''; $('#fs').
 $$('[data-set-state]').forEach(t => t.onclick = () => { $('#fs').value = $('#fs').value === t.dataset.setState ? '' : t.dataset.setState; $('#fr').value = ''; filter(); });
 $$('[data-set-reason]').forEach(t => t.onclick = () => { $('#fr').value = $('#fr').value === t.dataset.setReason ? '' : t.dataset.setReason; $('#fs').value = $('#fr').value ? 'yellow' : ''; filter(); });
 ['#q','#fs','#fr'].forEach(s => $(s).addEventListener('input', filter));
-$('#copy').onclick = async () => { const t = commands().join('\n') + '\n'; try { await navigator.clipboard.writeText(t); $('#copied').textContent = 'Copied.'; } catch (e) { const r = document.createRange(); r.selectNodeContents($('#cmds')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#copied').textContent = 'Selected: press Ctrl+C or ⌘C.'; } };
-$('#dl').onclick = () => { const b = new Blob(['#!/bin/sh\n# status calls from the board of ' + D.day + '; run from the repository root on that day\n' + commands().join('\n') + '\n'], {type:'text/plain'});
-  const u = URL.createObjectURL(b), l = Object.assign(document.createElement('a'), {href:u, download:`status_calls_${D.day}.sh`}); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
+$('#copy').onclick = async () => { const t = commands().join('\n') + '\n'; try { await navigator.clipboard.writeText(t); $('#copied').textContent = 'Copied. Paste into Claude: still not saved until Claude confirms.'; } catch (e) { const r = document.createRange(); r.selectNodeContents($('#cmds')); getSelection().removeAllRanges(); getSelection().addRange(r); $('#copied').textContent = 'Selected: press Ctrl+C or ⌘C.'; } };
+$('#dl').onclick = () => { const b = new Blob(['Status calls from the board of ' + D.day + '. Not saved yet: paste these into Claude.\n' + commands().join('\n') + '\n'], {type:'text/plain'});
+  const u = URL.createObjectURL(b), l = Object.assign(document.createElement('a'), {href:u, download:`status_calls_${D.day}.txt`}); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); };
 $('#clear').onclick = () => { calls = {}; save(); commands(); if (sel) detail(sel); };
 commands(); filter();
 </script></body></html>

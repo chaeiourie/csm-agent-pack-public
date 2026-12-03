@@ -6,7 +6,7 @@ entries (reviews/risk_register.jsonl). It never changes a status, never sends, n
 a plan, an owner or a date the CSM did not give: those columns say "not set" until the CSM fills them.
 
 An account is enrolled when ANY of these holds (config/company.json risk.register):
-  red            its status is Red
+  red            its status is Red, or the CSM called it Red (their call, shown beside the computed status)
   risk_renewal   a risk reason (enrol_reason_codes, default risk and champion) and the renewal inside enrol_risk_within_days (default 180)
   trigger        a reviewed risk signal listed in enrol_triggers is open at or above enrol_min_severity
   green_churn    it is Green on its numbers but the champion or sponsor has left (health_status.py champion_watch), with the renewal
@@ -23,7 +23,7 @@ import json, sys
 from datetime import date
 from common import ROOT, company, today, load_json, read_jsonl, accounts
 import health_status as H
-import plain
+import plain, status_override
 
 DEFAULTS = {"enrol_risk_within_days": 180, "enrol_reason_codes": ["risk", "champion"], "enrol_triggers": ["R-01", "R-04", "R-10"],
             "enrol_min_severity": "medium", "enrol_green_churn": True, "stale_days": 14}
@@ -77,12 +77,14 @@ def main_risk(v, sig_by_id):
     return {"trigger_id": x["trigger_id"], "severity": x.get("severity"), "signal_id": x.get("signal_id"),
             "summary": plain.summary(s.get("summary")) if s.get("summary") else NA, "evidence": ev}
 
-def why_enrolled(v, m, cfg, reviewed=None):
-    """Why an account is enrolled. reviewed: the signal ids of today's reviewed risk file; a risk row that is not in it (a candidate no
-    agent reviewed, or a review moved aside since the status was built) never enrols an account (WI-41)."""
+def why_enrolled(v, m, cfg, ov=None, reviewed=None):
+    """Why an account is enrolled. ov: the CSM's own status call (scripts/status_override.py). reviewed: the signal ids of today's reviewed
+    risk file; a risk row that is not in it (a candidate no agent reviewed, or a review moved aside since the status was built) never enrols
+    an account (WI-41)."""
     if reviewed is not None: v = {**v, "open_risk": [x for x in v.get("open_risk") or [] if x.get("signal_id") in reviewed]}
     s = settings(cfg); dtr = m.get("days_to_renewal"); near = dtr is not None and dtr <= s["enrol_risk_within_days"]; w = []
     if v.get("status") == "red": w.append("red")
+    if ov and ov.get("status") == "red" and "red" not in w: w.append("csm_red")      # the CSM called it Red (scripts/status_override.py)
     if near and any(c in (v.get("reasons") or []) for c in s["enrol_reason_codes"]): w.append("risk_renewal")
     for x in v.get("open_risk") or []:
         if x.get("scores") is not False and x.get("trigger_id") in s["enrol_triggers"] and SEV.get(x.get("severity"), -1) >= SEV[s["enrol_min_severity"]]:
@@ -99,16 +101,16 @@ def build(d=None, es=None):
     sigs = {x.get("signal_id"): x for x in read_jsonl(f"signals/risk/{d}.jsonl") if x.get("status") in ("confirmed", "downgraded")} if reviewed_file else {}
     unreviewed_note = "" if reviewed_file else (f"risk signals not reviewed today (signals/risk/{d}.jsonl is missing): only Red accounts are enrolled, "
                                                 "never on unreviewed candidates. Run /scan so the risk-sentinel reviews them")
-    asof = date.fromisoformat(d); rows = []
+    asof = date.fromisoformat(d); rows = []; ovs = status_override.from_health(h, d)
     for aid, v in h["accounts"].items():
         m = load_json(f"data/metrics/{aid}.json") or {}; acc = load_json(f"data/accounts/{aid}.json") or {}
-        why = why_enrolled(v, m, cfg, set(sigs))
-        if not reviewed_file: why = [w for w in why if w == "red"]
+        why = why_enrolled(v, m, cfg, ovs.get(aid), set(sigs))
+        if not reviewed_file: why = [w for w in why if w in ("red", "csm_red")]
         if not why: continue
         e = latest(es, aid); lu = e["last_update"]; since = (asof - date.fromisoformat(lu)).days if lu else None
         stale = since is None or since >= s["stale_days"]
         ren = plain.renewal(aid); dtr = m.get("days_to_renewal")
-        rows.append({"account_id": aid, "account_name": v["account_name"], "segment": v.get("segment"), "status": v["status"], "status_label": labels.get(v["status"], v["status"]),
+        rows.append({"account_id": aid, "account_name": v["account_name"], "segment": v.get("segment"), "status": v["status"], "status_label": labels.get(v["status"], v["status"]), "your_call": ovs.get(aid), "status_text": status_override.beside(v["status"], ovs.get(aid), labels),
                      "risk_band": v.get("risk_band"), "risk_score": v.get("risk_score"), "arr": arr_of(acc),
                      "renewal_date": ren["date"], "days_to_renewal": dtr, "renewal_text": plain.renewal_text(ren), "forecast_category": forecast_of(acc),
                      "main_risk": main_risk({**v, "open_risk": [x for x in v.get("open_risk") or [] if x.get("signal_id") in sigs]}, sigs), "owner": e["owner"], "plan": e["plan"], "due": e["due"], "due_passed": bool(e["due"] and e["due"] < d),
@@ -138,7 +140,7 @@ def md(reg, note=""):
     for r in reg["rows"]:
         mr = r["main_risk"]
         L += [f"## {r['account_name']}" + (" (STALE: " + r["stale_reason"] + ")" if r["stale"] else ""),
-              f"- Status and risk band: {r['status_label']}, band {r['risk_band'] or NA} (score {r['risk_score'] if r['risk_score'] is not None else NA})",
+              f"- Status and risk band: {r['status_text']}" + (f" ({r['your_call']['reason']})" if r.get("your_call") and r["your_call"].get("reason") else "") + f", band {r['risk_band'] or NA} (score {r['risk_score'] if r['risk_score'] is not None else NA})",
               f"- ARR: {r['arr']['text']}",
               f"- Renewal: {r['renewal_text']}",
               f"- CRM forecast category: {r['forecast_category']}",

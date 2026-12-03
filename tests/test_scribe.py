@@ -13,11 +13,11 @@ def check(name, ok, detail=""):
     if not ok: fails.append(name)
 
 tmp = Path(tempfile.mkdtemp()) / "repo"
-for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "signals", "evals/runs"):
-    shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
-(tmp / "state").mkdir()
-for f in ("capabilities.json", "capabilities.md"): shutil.copy(ROOT / "state" / f, tmp / "state" / f)
-shutil.copytree(ROOT / "state/risk", tmp / "state/risk")
+sys.path.insert(0, str(ROOT / "tests")); import run_state      # the copy builds its own run state from the tracked exports and signals (WI-57 review)
+run_state.copy_repo(tmp, extra=("evals/runs",)); run_state.build(tmp)
+for p in list((tmp / "state").iterdir()):      # keep what this suite always started from: the risk scores and the capability profile
+    if p.name not in ("risk", "capabilities.json", "capabilities.md"): shutil.rmtree(p) if p.is_dir() else p.unlink()
+shutil.rmtree(tmp / "actions", ignore_errors=True)
 day = json.loads((tmp / "config/company.json").read_text(encoding="utf-8"))["today_override"]
 shutil.copytree(tmp / "evals/runs" / day / "drafter", tmp / "drafts" / day)       # the stored drafter run, with its verdicts and reviews
 def run(*args):

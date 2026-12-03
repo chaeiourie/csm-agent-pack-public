@@ -41,7 +41,7 @@ def counts(day):
         by_kind[k if k in by_kind else "engagement"] += 1; pdfs += x.with_suffix(".pdf").is_file()
         ready += plain._deck_verdict(day, f"decks/{day}/{x.name[:-5]}.deck.json") == "checked"
     ob = ROOT / "outbox"
-    alerts = sum(1 for f in (ob / "slack" / day).glob("*.md") if f.name != "digest.md") if ob.is_dir() else 0
+    alerts = sum(1 for f in (ob / "slack" / day).glob("*.md") if not f.name.startswith("digest")) if ob.is_dir() else 0      # digest.md and the weekly plan's digest.weekly.md are not alerts
     emails = len(list((ob / "email" / day).glob("*.md"))) if ob.is_dir() else 0; msgs = alerts + emails
     sh = ROOT / f"state/shadow/{day}.jsonl"; rehearsed = sum(1 for l in sh.read_text(encoding="utf-8").splitlines() if l.strip()) if sh.is_file() else 0
     return {"customer_drafts": cust, "internal_notes": notes, "prep_sheets": preps, "checked_total": checkable, "passed_check": passed, "failed_check": failed, "not_checked": checkable - passed - failed, "decks": decks, "decks_by_kind": by_kind, "decks_pdf": pdfs, "decks_checked": ready,
@@ -98,7 +98,7 @@ def collect(day):
     c = counts(day); d = ROOT / f"drafts/{day}"; dk = ROOT / f"decks/{day}"
     made = lambda ok, v: v if ok else None
     return {"schema": "csm.delivery/1", "date": day, "fictional": (company() or {}).get("profile") == "dummy", "counts": c,
-            "weekly_page": _file("site/weekly.html"), "board": _file("site/board.html"), "digest": _file(f"outbox/slack/{day}/digest.md"),
+            "weekly_page": _file("site/weekly.html"), "board": _file("site/board.html"), "digest": _file(f"outbox/slack/{day}/digest.md"), "weekly_digest": _file(f"outbox/slack/{day}/digest.weekly.md"),
             "drafts_folder": made(d.is_dir() and any(d.glob("*.md")), str(d)), "decks_folder": made(c["decks"], str(dk)),
             "outbox_folder": made(c["messages_parked"], _p(f"outbox/email/{day}")), "shadow_file": _file(f"state/shadow/{day}.jsonl"),
             "sent_note": sent_words(), "not_produced": NONE, "not_ready": not_ready(day)}
@@ -106,8 +106,8 @@ def collect(day):
 def lines(d):
     """Only what this run produced, with absolute paths; nothing lists a thing that does not exist. The weekly page is listed when site/weekly.html exists."""
     c = d["counts"]; out = []
-    for label, key in (("Weekly page:", "weekly_page"), ("Board:", "board"), ("Digest:", "digest")):
-        if d[key]: out.append(f"  {label:<13} {d[key]}")
+    for label, key in (("Weekly page:", "weekly_page"), ("Board:", "board"), ("Digest:", "digest"), ("Weekly digest:", "weekly_digest")):
+        if d.get(key): out.append(f"  {label:<13} {d[key]}")
     if d["drafts_folder"]:
         out.append(f"  Drafts:       {d['drafts_folder']}")
         out.append(f"                {c['customer_drafts']} customer drafts, {c['internal_notes']} internal notes, {c['prep_sheets']} prep sheets")

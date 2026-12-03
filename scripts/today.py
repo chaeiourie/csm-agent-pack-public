@@ -20,7 +20,7 @@ changes no status, sends nothing and writes to no outside system. A source that 
 """
 import sys
 from common import ROOT, company, today, load_json, read_jsonl
-import plain, draft_lib, injection
+import plain, draft_lib, injection, status_override
 import renewals_ahead
 
 def _abs(rel): return str(ROOT / rel)
@@ -51,16 +51,20 @@ def attention_lines(queue, health):
     Band notices of a first scored run (the notice's first_run field, from the score file) are said once, as one line, not once per account."""
     out = []; listed = set()
     accts = (health or {}).get("accounts") or {}
+    ovs = status_override.from_health(health) if health else {}      # the CSM's own calls, beside the computed status (scripts/status_override.py)
     need = [(aid, v) for aid, v in accts.items() if v.get("status") in ("red", "yellow")]
     need.sort(key=lambda kv: (not (kv[1].get("status") == "red" or kv[1].get("direction") == "worsening"), kv[1].get("status") != "red", kv[1].get("account_name", "")))
     more = need[ATTENTION_MAX:]; need = need[:ATTENTION_MAX]
     for aid, v in need:
         why = (v.get("why") or [""])[0]
         worse = " Worsening." if v.get("direction") == "worsening" else ""
-        out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {v.get('label', str(v.get('status', '')).capitalize())}.{worse} {plain.summary(why)}".rstrip())
+        out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {v.get('label', str(v.get('status', '')).capitalize())}.{worse} {plain.summary(why)}".rstrip() + (f" Your call: {status_override.line(v['status'], ovs[aid])}" if aid in ovs else ""))
         listed.add(aid)
     if more:
         out.append(f"and {len(more)} more: python3 scripts/health_status.py --md"); listed.update(aid for aid, _ in more)
+    for aid, v in sorted(accts.items(), key=lambda kv: kv[1].get("account_name", "")):
+        if aid in ovs and aid not in listed:      # a call on an account that is not Red or Yellow
+            out.append(f"{v.get('account_name', aid)} ({str(v.get('segment', '')).replace('_', ' ')}): {status_override.line(v['status'], ovs[aid])}"); listed.add(aid)
     first = []
     for n in (queue or {}).get("notices") or []:
         if n.get("trigger_id") != "R-BAND": continue
@@ -213,6 +217,9 @@ def render(day, sections):
     if cfg.get("profile") == "quick_start": out[1:1] = ["", "Your own customer list on the demo's set-up: wording, thresholds and competitors are still the demo's until /setup."]      # WI-01
     import run_date      # WI-05: say once where "today" comes from, so a pinned demo date never looks like a wrong count
     out[2:2] = [run_date.line(), ""]
+    try:      # how old this view is, first of all (scripts/schedule.py counts the days; WI-56)
+        import schedule; out += [schedule.last_scan_line(day), ""]
+    except Exception as ex: out += [f"Last scan: could not be read ({type(ex).__name__}).", ""]
     for i, (h, lines, empty) in enumerate(sections, 1):
         out.append(f"## {i}. {h}")
         out += [f"- {l}" for l in lines] if lines else [f"- {empty}"]
