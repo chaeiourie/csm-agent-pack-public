@@ -59,6 +59,17 @@ def heading(week, run_date=None):
     if a["state"] == "current": return "This week's market brief"
     return f"Market brief, {(a['label'] or 'week not available').replace('Week of', 'week of')}"
 
+def phrase(week, run_date=None):
+    """'this week's brief' for a current brief, else 'the brief for the week of 5 October 2026': what running text calls the brief."""
+    a = age(week, run_date)
+    if a["state"] == "current": return "this week's brief"
+    return f"the brief for the {a['label'].replace('Week of', 'week of')}" if a["label"] else "the brief (its week is not available)"
+
+def fyi_title(week, default, run_date=None):
+    """The 'for your information' heading: the default only for a current brief, else it names the brief's own week."""
+    a = age(week, run_date)
+    return default if a["state"] == "current" else f"For your information: the market in the {a['label'].replace('Week of', 'week of')}" if a["label"] else "For your information: the market (week not available)"
+
 # ---- the status file fetch_brief writes ----
 
 def write_status(result, week=None, reason="", inbox_week=None, copied=False, source=None):
@@ -83,9 +94,9 @@ def blocked_reason(inbox_week=None):
         try: w = (load_json(f"{brief_inbox()}/brief/week.json") or {}).get("week")
         except (ValueError, OSError): pass
         inbox_week = w
-    if inbox_week and s.get("inbox_week_kept") and inbox_week != s["inbox_week_kept"]: return None
-    held = f" The brief still in the inbox is for {label(inbox_week).lower() if label(inbox_week) else 'an earlier week'} and is not used in its place." if inbox_week else ""
-    return f"this week's brief (week {s.get('week')}) was refused: {s.get('reason') or 'no detail'}.{held}"
+    if inbox_week and inbox_week != s.get("inbox_week_kept"): return None      # put there after the refusal (also into an inbox that was empty)
+    held = f" The brief still in the inbox is for {label(inbox_week).replace('Week of', 'the week of') if label(inbox_week) else 'an earlier week'} and is not used in its place." if inbox_week else ""
+    return f"this week's brief (week {s.get('week')}) was refused: {(s.get('reason') or 'no detail').rstrip('.')}.{held}"
 
 # ---- is the brief switched on at all? ----
 

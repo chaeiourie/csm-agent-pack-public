@@ -151,7 +151,8 @@ def main():
     if latest_indexed and latest_indexed != week.get("week"): print(f"  WARNING: weeks.json lists {latest_indexed} as the latest week but the newest week file is {week.get('week')}")
     if age is not None and age > spec["max_age_days"]: print(f"  STALE: built {age} days before the run date {now} (limit {spec['max_age_days']}). The Monday run may have failed; say so wherever a brief card is used.")
     elif age is not None and age < 0: print(f"  built {-age} day(s) after the run date {now} (the dummy profile pins its date; on real data this would mean a clock problem)")
-    elif age is not None: print(f"  fresh: built {age} day(s) before the run date {now}")
+    elif age is not None and ag["state"] == "current": print(f"  fresh: built {age} day(s) before the run date {now}")
+    elif age is not None: print(f"  built {age} day(s) before the run date {now}, but its week is not this week (see above): a fresh build of an old or future week is not fresh")
     for b in bad: print(f"  PROBLEM: {b}")
     if bad:
         print("  Not copied: fix the problem first."); STATUS.update(result="refused", message="; ".join(bad))

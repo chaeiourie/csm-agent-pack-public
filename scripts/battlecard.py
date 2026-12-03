@@ -171,5 +171,7 @@ if __name__ == "__main__":
         print(f"unknown account: {aid}"); sys.exit(1)
     from common import brief
     if brief() is None:
+        held = brief_age.blocked_reason()
+        if held: print(f"not assessed: {held}"); sys.exit(0)
         print("not assessed: no weekly brief (brief/week.json) in the inbox, so no battle card can be shown"); sys.exit(0)
     print(as_text(for_account(aid)) or "No battle card touches this account this week (the brief was read; no item in it is about a vendor this account lists).")

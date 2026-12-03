@@ -67,6 +67,13 @@ check("setup: demo run built", rc == 0, (o_ + e_)[-200:])
 rc, out, err = sh("scripts/brief_match.py", "--account", "NOPE123")
 names = [json.loads(p.read_text(encoding="utf-8"))["name"] for p in (tmp / "data/accounts").glob("*.json")]
 check("brief_match --account NOPE123 exits 1 and prints one line, no customer names", rc == 1 and out.strip() == "unknown account: NOPE123" and not err.strip() and not any(n in out for n in names), f"{rc} {out[:200]!r} {err[:100]!r}")
+rc, out, err = sh("scripts/brief_match.py", "--account")
+check("brief_match --account with no value is an error, and prints nothing else", rc == 1 and "needs an account id" in out and not any(n in out for n in names))
+first = sorted(json.loads(p.read_text(encoding="utf-8"))["name"] for p in (tmp / "data/accounts").glob("*.json"))[0]
+fid = sorted(p.stem for p in (tmp / "data/accounts").glob("*.json"))[0]
+rc, out, err = sh("scripts/brief_match.py", "--account", fid)
+others = [n for n in names if n != json.loads((tmp / f"data/accounts/{fid}.json").read_text(encoding="utf-8"))["name"]]
+check("brief_match --account <id> prints only that account's lines, no other customer's name", rc == 0 and not any(n in out for n in others), str([n for n in others if n in out][:3]))
 rc, out, err = sh("scripts/battlecard.py", "--account", "NOPE123")
 check("battlecard --account NOPE123 exits 1 too", rc == 1 and "unknown account" in out)
 rc, out, err = sh("scripts/brief_match.py")
@@ -80,10 +87,29 @@ check("after a refusal brief_match does not use last week's brief", rc != 0 and 
 (sd / "status.json").write_text(json.dumps({"schema": "csm.brief_status/1", "result": "refused", "week": "2026-11-16", "reason": "x", "inbox_week_kept": "2026-01-05"}), encoding="utf-8")
 rc, out, err = sh("scripts/brief_match.py")
 check("a different brief put into the inbox lifts the block", rc == 0 and "Brief week" in out)
+# a file saved into an inbox that was empty when the refusal was recorded lifts the block too
+(sd / "status.json").write_text(json.dumps({"schema": "csm.brief_status/1", "result": "refused", "week": "2026-11-16", "reason": "failed its publish check.", "inbox_week_kept": None}), encoding="utf-8")
+rc, out, err = sh("scripts/brief_match.py")
+check("a brief saved into an inbox that was empty at the refusal lifts the block", rc == 0 and "Brief week" in out, (out + err)[:200])
+(sd / "status.json").write_text(json.dumps({"schema": "csm.brief_status/1", "result": "refused", "week": "2026-11-16", "reason": "failed its publish check.", "inbox_week_kept": inbox_week}), encoding="utf-8")
+rc, out, err = sh("scripts/brief_match.py")
+check("the refusal message has no doubled full stop and the kept week reads 'the week of 9 November 2026'", ".." not in out + err and "the week of 9 November 2026" in out + err, (out + err)[:300])
+rc, out, err = sh("scripts/battlecard.py", "--account", fid)
+check("battlecard gives the refusal reason when the brief is blocked", "refused" in out and "not assessed" in out, out[:200])
+import brief_age as _ba
+check("running text names the brief's own week when it is not this week's", _ba.phrase("2026-11-09", date(2026, 11, 14)) == "this week's brief" and _ba.phrase("2026-10-05", date(2026, 11, 14)) == "the brief for the week of 5 October 2026" and "week of 5 October 2026" in _ba.fyi_title("2026-10-05", "default", date(2026, 11, 14)))
 # fetch_brief writes the status file
 rc, out, err = sh("scripts/fetch_brief.py", "--check")
 st = json.loads((sd / "status.json").read_text(encoding="utf-8")) if (sd / "status.json").is_file() else {}
 check("fetch_brief writes state/brief/status.json with the result and age", st.get("schema") == "csm.brief_status/1" and st.get("result") and "run_date" in st, str(st)[:200])
+# a six-week-old week with a fresh built_at is not called "fresh" by fetch_brief
+(tmp / "apps/sentinel").mkdir(parents=True, exist_ok=True); shutil.copytree(ROOT / "apps/sentinel/contract", tmp / "apps/sentinel/state/store", ignore=shutil.ignore_patterns("published", "*.md"))
+shutil.rmtree(tmp / "apps/sentinel/state/store/published", ignore_errors=True)
+for f in (tmp / "apps/sentinel/state/store").glob("week-of-2026-11-09*"): f.unlink()
+oldw = json.loads((tmp / "apps/sentinel/state/store/week-of-2026-11-16.week.json").read_text(encoding="utf-8")); oldw["week"] = "2026-10-05"; oldw["built_at"] = "2026-11-13T07:00:00+08:00"
+(tmp / "apps/sentinel/state/store/week-of-2026-11-16.week.json").unlink(); (tmp / "apps/sentinel/state/store/week-of-2026-10-05.week.json").write_text(json.dumps(oldw), encoding="utf-8")
+rc, out, err = sh("scripts/fetch_brief.py", "--check")
+check("fetch_brief does not call an old week with a fresh built_at fresh, and prints its banner", "fresh:" not in out and "Out of date" in out and "not this week" in out, out[:500])
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print(f"\n{'FAILED: ' + str(fails) if fails else 'ALL PASSED'}")
 sys.exit(1 if fails else 0)

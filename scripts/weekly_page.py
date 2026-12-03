@@ -110,8 +110,8 @@ def brief_section(day):
     try: left = [{"vendor": i.get("vendor"), "title": i.get("title")} for i in brief_match.excluded_items(brief_match_week())]
     except Exception: pass
     line = brief_match.excluded_line([{"vendor": x["vendor"]} for x in left]) if left else None
-    return {"available": True, "label": rep.get("label") or brief_age.label(rep.get("week")), "week": rep.get("week"), "age": brief_age.age(rep.get("week")), "heading": brief_age.heading(rep.get("week")), "market_context_note": "Market context from this week's external brief. It says what is happening in the market, not what is true of any customer.",
-            "relevant": rel, "not_relevant_titles": none, "fyi_title": battlecard.FYI_TITLE, "fyi": battlecard.fyi(rep), "excluded_line": line, "excluded": left}
+    return {"available": True, "label": rep.get("label") or brief_age.label(rep.get("week")), "week": rep.get("week"), "age": brief_age.age(rep.get("week")), "heading": brief_age.heading(rep.get("week")), "phrase": brief_age.phrase(rep.get("week")), "market_context_note": f"Market context from {brief_age.phrase(rep.get('week'))}, an external brief. It says what is happening in the market, not what is true of any customer.",
+            "relevant": rel, "not_relevant_titles": none, "fyi_title": brief_age.fyi_title(rep.get("week"), battlecard.FYI_TITLE), "fyi": battlecard.fyi(rep), "excluded_line": line, "excluded": left}
 
 def competes_with(vendor):
     """Your products a vendor competes with, from the competitor registry; empty when the vendor is not in it."""
@@ -254,8 +254,8 @@ def fyi_html(items, title=None):
 
 def only_html(o):
     b = o["brief"]
-    if b["available"]: bl = (f'{b["cards"]} card(s) in this week\'s brief touch {len(b["accounts"])} of your accounts: {e(", ".join(b["accounts"]))}. Read them under &ldquo;This week\'s market brief and your customers&rdquo; below.'
-                             if b["cards"] else "No card in this week's brief touches your accounts.")
+    if b["available"]: bl = (f'{b["cards"]} card(s) in {e(b.get("phrase") or "the brief")} touch {len(b["accounts"])} of your accounts: {e(", ".join(b["accounts"]))}. Read them under &ldquo;{e(b.get("heading") or "Market brief")} and your customers&rdquo; below.'
+                             if b["cards"] else f"No card in {e(b.get('phrase') or 'the brief')} touches your accounts.")
     else: bl = e(b["note"] or "not available")
     g = o["renewal_gates"]
     if g is None: gl = '<p class="empty">not available: no renewal gates for today (the risk step has not run for this date)</p>'
@@ -289,11 +289,11 @@ def render(d):
     else:
         items = "".join(f'<li data-card="{e(c["id"])}"><div><span class="ctx">Market context</span> <b>{e(c["vendor"])}</b>: {e(c["title"])} <span class="muted">({e(c["kind"])})</span></div>'
                         + "<ul>" + "".join(f'<li><b>{e(a["name"])}</b>: {e(a["why"])}.' + (f' It {e(exposure_text(a))}.' if exposure_text(a) else "") + (bc_html(c["battle_card"]) if c.get("battle_card") else "") + "</li>" for a in c["accounts"]) + "</ul></li>" for c in b["relevant"])
-        none = f'<p class="muted"><b>Not relevant to your customers this week:</b> {e("; ".join(b["not_relevant_titles"]))}. They are listed in full under &ldquo;{e(b.get("fyi_title") or "")}&rdquo; below.</p>' if b["not_relevant_titles"] else '<p class="muted">Every item in this week\'s brief touches at least one customer.</p>'
+        none = f'<p class="muted"><b>Not relevant to your customers this week:</b> {e("; ".join(b["not_relevant_titles"]))}. They are listed in full under &ldquo;{e(b.get("fyi_title") or "")}&rdquo; below.</p>' if b["not_relevant_titles"] else '<p class="muted">Every item in {e(b.get("phrase") or "the brief")} touches at least one customer.</p>'
         left = f'<p class="muted">{e(b["excluded_line"])}.</p>' if b["excluded_line"] else ""
         ag = b.get("age") or {}
         banner = f'<p class="stale" role="note"><b>{e(ag["banner"])}</b></p>' if ag.get("banner") else ""
-        brief_html = f'<p class="muted"><b>{e(b.get("label") or "")}</b>. {e(b["market_context_note"])}</p>' + banner + (f'<ul class="cards">{items}</ul>' if items else '<p class="empty">No item in this week\'s brief touches your customers.</p>') + none + left
+        brief_html = f'<p class="muted"><b>{e(b.get("label") or "")}</b>. {e(b["market_context_note"])}</p>' + banner + (f'<ul class="cards">{items}</ul>' if items else '<p class="empty">No item in {e(b.get("phrase") or "the brief")} touches your customers.</p>') + none + left
     fyi_section = fyi_html(b.get("fyi") or []) if b["available"] else f'<p class="empty">{e(b["note"])}</p>'
     rows = "".join(f'<tr data-account="{e(a["account_id"])}"><td data-l="Customer"><b>{e(a["account_name"])}</b></td><td data-l="Status">{badge(a)}</td><td data-l="Renewal">{e(a["renewal"]["text"])}</td><td data-l="Reason">{e(a["reason"])}' + (f'<br><span class="note">{e(note_line(a["note"]))}</span>' if a.get("note") else "") + "".join(f'<br><span class="note">{e(q)}</span>' for q in a.get("quiet") or []) + '</td></tr>' for a in d["everyone_else"])
     rest = f'<table class="rest"><thead><tr><th>Customer</th><th>Status</th><th>Renewal</th><th>Reason</th></tr></thead><tbody>{rows}</tbody></table>' if rows else '<p class="empty">Nobody else: every account is above.</p>'
@@ -301,7 +301,7 @@ def render(d):
         or '<p class="empty">No renewal date on record falls in the next 90 days.</p>'
     ck = d["could_not_check"]
     gap = "<ul>" + "".join(f"<li>{e(l)}</li>" for l in ck["lines"] + [f"Not run: {x}" for x in ck["not_assessed"]]) + f'</ul><p class="muted">Full list: {e(ck["full_list"])}</p>'
-    return (PAGE.replace("__DAY__", e(d["date"])).replace("__ONLY__", only_html(d["only_weekly"])).replace("__ORDER__", order_html).replace("__RENEWALS__", ren_html).replace("__BRIEFTITLE__", e(b.get("heading") or "Market brief")).replace("__BRIEF__", brief_html).replace("__FYI__", fyi_section).replace("__FYITITLE__", e(b.get("fyi_title") or battlecard.FYI_TITLE)).replace("__REST__", rest).replace("__GAP__", gap).replace("__DELIVERY__", deliver.strip_html(d["date"]))
+    return (PAGE.replace("__DAY__", e(d["date"])).replace("__ONLY__", only_html(d["only_weekly"])).replace("__ORDER__", order_html).replace("__RENEWALS__", ren_html).replace("__PHRASE__", e(b.get("phrase") or "this week's brief")).replace("__BRIEFTITLE__", e(b.get("heading") or "Market brief")).replace("__BRIEF__", brief_html).replace("__FYI__", fyi_section).replace("__FYITITLE__", e(b.get("fyi_title") or battlecard.FYI_TITLE)).replace("__REST__", rest).replace("__GAP__", gap).replace("__DELIVERY__", deliver.strip_html(d["date"]))
             .replace("__FICTIONAL__", '<span class="chip">Fictional data</span>' if d["fictional"] else "")
             .replace("<body><main>", "<body><main>" + __import__("run_status").banner_html(d["date"]), 1))      # WI-03: a failure, staleness or stop leads the page
 
@@ -355,7 +355,7 @@ section>h2{padding-left:12px;border-left:4px solid #06acd3}
 <section aria-labelledby="h-a"><h2 id="h-a">This week, in order</h2><p class="muted">Ordered by what needs doing first, not by status: a green account can rank high because its renewal is near.</p>__ORDER__</section>
 <section aria-labelledby="h-r"><h2 id="h-r">Renewals in the next 30, 60 and 90 days</h2><p class="muted">Every renewal date on record in the next 90 days, whatever the status, with its open action or "no action".</p>__RENEWALS__</section>
 <section aria-labelledby="h-b"><h2 id="h-b">__BRIEFTITLE__ and your customers</h2>__BRIEF__</section>
-<section aria-labelledby="h-fyi"><h2 id="h-fyi">__FYITITLE__</h2><p class="muted">Items from this week's brief that touch none of your customers. Read them for awareness; nothing here is about, or for, any customer.</p>__FYI__</section>
+<section aria-labelledby="h-fyi"><h2 id="h-fyi">__FYITITLE__</h2><p class="muted">Items from __PHRASE__ that touch none of your customers. Read them for awareness; nothing here is about, or for, any customer.</p>__FYI__</section>
 <section aria-labelledby="h-c"><h2 id="h-c">Everyone else</h2>__REST__</section>
 <section aria-labelledby="h-d"><h2 id="h-d">What I could not check</h2>__GAP__</section>
 __DELIVERY__

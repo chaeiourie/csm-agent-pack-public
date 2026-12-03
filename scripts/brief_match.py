@@ -356,7 +356,9 @@ def unknown_account(only, accs):
     return bool(only) and only not in accs
 
 if __name__ == "__main__":
-    only = sys.argv[sys.argv.index("--account") + 1] if "--account" in sys.argv and sys.argv.index("--account") + 1 < len(sys.argv) else None
+    if "--account" in sys.argv and (sys.argv.index("--account") + 1 >= len(sys.argv) or sys.argv[sys.argv.index("--account") + 1].startswith("--")):
+        print("--account needs an account id"); sys.exit(1)
+    only = sys.argv[sys.argv.index("--account") + 1] if "--account" in sys.argv else None
     if unknown_account(only, accounts()):      # before anything is printed or written: no portfolio, no other customer's name
         print(f"unknown account: {only}"); sys.exit(1)
     week = brief()
@@ -378,7 +380,9 @@ if __name__ == "__main__":
         sys.exit(0)
     rep = relevance_report(week, accs)
     if rep["age"]["banner"]: print(rep["age"]["banner"])
-    print_relevance(rep)
+    rk = [c["id"] for c in week.get("cards") or [] if c.get("id_rekeyed")]
+    if rk: print(f"note: {len(rk)} card(s) in the file repeated an id and were given new ones, so no card shows another's text: {', '.join(rk)}")
+    if not only: print_relevance(rep)      # the portfolio summary names other customers: never in one account's output
     if not only:
         from common import ROOT
         dest = write_report(rep); print(f"  written to {dest.relative_to(ROOT)}")
