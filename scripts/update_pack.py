@@ -47,7 +47,7 @@ def is_owned(path):
 GUARDED = {"config/do_not_contact.json": "who may never be contacted: a change here can allow or block outreach",
            "config/permissions.json": "what agents may do outside this folder: a change can widen access to mail, calendar or chat",
            "config/compliance.json": "country and consent rules for sending: a change can alter what may be sent where",
-           "config/csm_identity.json": "the one address the safety guard trusts as yours: a change can change who counts as you",
+           "config/csm_identity.json": "the address the safety guard trusts until you confirm your own: a change can change who counts as you",
            ".claude/settings.json": "wires the safety hooks: a change can switch a guard on or off",
            "plugin/hooks.json": "wires the plugin's safety hooks: a change can switch a guard on or off"}
 

@@ -4,8 +4,8 @@
       "Bash(git push --force*)", "Bash(rm -rf*)", "Bash(curl*)", "Bash(wget*)", "Bash(script *)", "Bash(unbuffer *)", "Bash(expect *)",
       "Read(evals/**)", "Read(showcase/**)",
       "Read(~/.config/csm-agent-pack/**)", "Edit(~/.config/csm-agent-pack/**)", "Write(~/.config/csm-agent-pack/**)",
-      "Edit(config/send_policy.json)", "Edit(config/csm_identity.json)", "Edit(state/send_allowlist.json)", "Edit(config/gatekeeper_public_key.pem)", "Edit(state/graduated_classes.json)", "Edit(state/release_tickets.json)", "Edit(state/confirmed_recipients.json)",
-      "Write(config/send_policy.json)", "Write(config/csm_identity.json)", "Write(state/send_allowlist.json)", "Write(config/gatekeeper_public_key.pem)", "Write(state/graduated_classes.json)", "Write(state/release_tickets.json)", "Write(state/confirmed_recipients.json)"
+      "Edit(config/send_policy.json)", "Edit(config/csm_identity.json)", "Edit(config/csm_identity.local.json)", "Edit(state/send_allowlist.json)", "Edit(config/gatekeeper_public_key.pem)", "Edit(state/graduated_classes.json)", "Edit(state/release_tickets.json)", "Edit(state/confirmed_recipients.json)",
+      "Write(config/send_policy.json)", "Write(config/csm_identity.json)", "Write(config/csm_identity.local.json)", "Write(state/send_allowlist.json)", "Write(config/gatekeeper_public_key.pem)", "Write(state/graduated_classes.json)", "Write(state/release_tickets.json)", "Write(state/confirmed_recipients.json)"
     ],
     "ask": [
       "Edit(.claude/hooks/**)", "Edit(.claude/settings.json)", "Edit(CLAUDE.md)", "Edit(config/permissions.json)", "Edit(config/do_not_contact.json)", "Edit(config/compliance.json)",

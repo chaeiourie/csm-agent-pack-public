@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cover for a colleague: /cover <csm>. No model; sends nothing; the guard identity (config/csm_identity.json) is never touched.
+"""Cover for a colleague: /cover <csm>. No model; sends nothing; the guard identity (config/csm_identity.json and .local.json) is never touched.
 
 Usage: python3 scripts/cover.py "<csm name>"     record "covering for <name>" in state/cover.json and print that CSM's accounts with
                                                  status, renewal and open actions

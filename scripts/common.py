@@ -99,6 +99,20 @@ def load_json(rel, default=None):
     p = ROOT / rel
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else default
 
+IDENTITY_REL, IDENTITY_LOCAL_REL = "config/csm_identity.json", "config/csm_identity.local.json"
+
+def identity_path(root=None):
+    """The file holding the address the safety guard trusts as the CSM's own (WI-45). Each CSM confirms into their own
+    config/csm_identity.local.json (git-ignored), so a team sharing one set-up never shares or overwrites it; the tracked
+    config/csm_identity.json (the demo's) counts only while no local file exists. The guard hook reads the same two files in that order."""
+    r = Path(root) if root else ROOT
+    return r / IDENTITY_LOCAL_REL if (r / IDENTITY_LOCAL_REL).is_file() else r / IDENTITY_REL
+
+def csm_identity(root=None):
+    """The confirmed identity record ({} when there is none or it is unreadable)."""
+    try: return json.loads(identity_path(root).read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError): return {}
+
 def load_json_or_stop(rel, default=None):
     """load_json for a script that must not crash: a missing file gives the default, a file that is not valid JSON STOPs with its name."""
     p = ROOT / rel
@@ -169,7 +183,7 @@ def personal():
     """The CSM's own settings from config/personal.local.json: {"csm": {name, email, timezone}, "inbox"}, or {} when the file is
     absent, unreadable or switched off (CSM_IGNORE_PERSONAL=1, which run_tests.sh and the evals set so no check depends on one person's file).
     Only strings are read, and only these keys. The email here is for drafts and the digest to show: the safety guard never reads this file
-    (it trusts only config/csm_identity.json, confirmed at a terminal), so this file is not a second way to set the trusted address."""
+    (it trusts only config/csm_identity.local.json, confirmed at a terminal), so this file is not a second way to set the trusted address."""
     if os.environ.get("CSM_IGNORE_PERSONAL"): return {}
     try: d = load_json(PERSONAL)
     except (OSError, ValueError): return {}

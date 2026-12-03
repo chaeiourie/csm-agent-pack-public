@@ -9,7 +9,7 @@ import sys
 from common import ROOT, load_json, plural as count_noun
 
 def steps():
-    comp = load_json("config/compliance.json") or {}; sp = load_json("config/send_policy.json") or {}; ident = load_json("config/csm_identity.json") or {}
+    comp = load_json("config/compliance.json") or {}; sp = load_json("config/send_policy.json") or {}; ident = __import__("common").csm_identity()
     grad = (load_json("state/graduated_classes.json") or {}).get("classes") or {}
     allow = (ROOT / "state/send_allowlist.json").is_file()
     cal = sp.get("calendar_verified_for_years") or []; ctry_sp = set((sp.get("countries") or {}).keys()); ctry_co = set((comp.get("countries") or {}).keys())

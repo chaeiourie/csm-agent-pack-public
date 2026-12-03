@@ -80,7 +80,8 @@ def main():
     addrs = sorted({a.lower() for s in strings(tin) for a in EMAIL.findall(s)})
     # The CSM's own address: only the one a person confirmed at a terminal (scripts/confirm_csm_email.py -> config/csm_identity.json, which agents
     # cannot edit). Never config/company.json csm.email: set-up and agents can rewrite that file, and a customer's address there would pass as a self-hold.
-    csm = str(((load("config/csm_identity.json", {}) or {}).get("email")) or "").strip().lower()
+    # WI-45: each CSM confirms their own address into config/csm_identity.local.json (git-ignored, one per person); the tracked file is the fallback.
+    csm = str(((load("config/csm_identity.local.json", None) or load("config/csm_identity.json", {}) or {}).get("email")) or "").strip().lower()
 
     if cap == "email.send":
         dnc = load(lim["scale_send"]["suppression_file"], {}) or {}
