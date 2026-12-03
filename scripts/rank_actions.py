@@ -420,7 +420,7 @@ def apply_leads(acts, leads):
             f["folded_into"] = ld["action_id"]; f["script_state"] = "open"
     return notes
 
-def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None, decided=None, released=None):
+def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None, decided=None, released=None, gate_signals=None):
     rk = cfg["ranking"]; q = quintiles(accs); acts = {}; meas = {}
     rw = {**RENEWAL_WEIGHT, **(rk.get("renewal_proximity") or {})}; cred_ids = {d["id"] for d in expiring_deps(cfg)}
     ae_first = {**AE_FIRST, **(rk.get("ae_first") or {})}
@@ -486,8 +486,9 @@ def build(signals, accs, cfg, now, risk, sent, reviews=None, carried=None, decid
             for i, a in zip(idx, mine): acts[i] = a
 
     notes = apply_leads(acts, reviews or {})
-    risky = risky_accounts(acts, risk, cfg, signals)
-    exit_open = exit_open_accounts(signals); released = released if released is not None else adoption_released()
+    gs = gate_signals if gate_signals is not None else signals      # open R-01, R-03 and R-10 rows including earlier ones still inside their decay window
+    risky = risky_accounts(acts, risk, cfg, gs)
+    exit_open = exit_open_accounts(gs); released = released if released is not None else adoption_released()
     # an alert shown under the WI-06 exemption ("exempt" in its stamp) used no weekly place, so it does not count here either
     week_used = sum(1 for k, v in sent.items() if v.get("segment") == "scale" and not v.get("exempt") and (now - date.fromisoformat(v["date"])).days < 7 and v["date"] != now.isoformat())
     per_account, scale_open, n_exempt = {}, 0, 0
@@ -568,7 +569,7 @@ def main():
     wcand = read_jsonl(f"signals/wins/{day}.candidates.jsonl") if not wins_reviewed else []
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts")
     sent = load_json("state/alerts_sent.json", {}) or {}
-    acts = build(signals, accs, cfg, now, risk, sent, review_leads(day), load_json("state/actions_carried.json", {}) or {}, adoption_released())
+    acts = build(signals, accs, cfg, now, risk, sent, review_leads(day), load_json("state/actions_carried.json", {}) or {}, adoption_released(), H.risk_rows_window(day, cfg["risk"]))
     for n in getattr(build, 'notes', []): print(f"note: {n}")
     wins = build_wins(read_jsonl(f"signals/wins/{day}.jsonl") if wins_reviewed else [], accs, cfg, now, risk, sent, acts)
     try: watch = build_watch(H.run()[1], accs, now, sent, acts=acts)      # the overlay is read from the status rows; a failure there leaves the watch empty, never the queue

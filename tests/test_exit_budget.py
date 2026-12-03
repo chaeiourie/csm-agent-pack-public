@@ -33,6 +33,13 @@ check("a downgrade does not lift the floor", CR.exit_floor_signal([sig("R-10", s
 check("a dismissal does", CR.exit_floor_signal([sig("R-10", status="dismissed", quote=EXIT, cls="negated")], rk) is None)
 check("exit wording said only by our own staff is no floor", CR.exit_floor_signal([sig("R-10", quote=EXIT, speakers=["us"])], rk) is None)
 check("vague exit-sounding wording without a notice period, export or contract copy is no floor", CR.exit_floor_signal([sig("R-10", quote="We are a bit unhappy with the mobile app lately.")], rk) is None)
+check("benign: a copy of the contract for renewal paperwork is no floor", CR.exit_floor_signal([sig("R-10", quote="Please send a copy of the contract for renewal paperwork.")], rk) is None)
+check("benign: cancel the training session and export the reports is no floor", CR.exit_floor_signal([sig("R-10", quote="Please cancel our Tuesday training session and export our reports.")], rk) is None)
+check("a contract copy beside a word of leaving is a floor", CR.exit_floor_signal([sig("R-10", quote="Please send a copy of our contract, we are thinking of leaving.")], rk) is not None)
+note = sig("R-10", quote=EXIT); note["evidence"][0]["source"] = "csm_note"
+check("an exit phrase that rests only on a note of ours is no floor", CR.exit_floor_signal([note], rk) is None)
+check("a downgraded or reader-proposed R-10 keeps the floor but the contribution says awaiting confirmation",
+      "awaiting confirmation" in (ROOT / "scripts/compute_risk.py").read_text(encoding="utf-8").split("explicit exit request (R-10")[1][:600])
 check("a budget statement is not an exit floor", CR.exit_floor_signal([sig("R-03", quote="cash is tight and we may cut our user count by half")], rk) is None)
 
 def scored_copy(mutate=None):
@@ -52,7 +59,7 @@ check("demo: Sandalwood (asks for the termination notice period and a data expor
 check("demo: the floor is shown in its contributions, not hidden", bool(sand) and any(p.get("floor") for p in sand["contributions"]) and sand["score"] >= 50)
 check("demo: it needs no second run", bool(sand) and sand["pending_band"] is None and sand["band_changed"])
 def no_terms(tmp):
-    c = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); c["risk"]["exit_floor"] = {"band": "orange", "terms": ["zzzz-never"]}
+    c = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); c["risk"]["exit_floor"] = {"band": "orange", "terms": ["zzzz-never"], "with_context": ["zzzz-never"]}
     (tmp / "config/company.json").write_text(json.dumps(c), encoding="utf-8")
 res0, _ = scored_copy(no_terms)
 sand0 = next((v for v in (res0 or {}).values() if v["account_name"].startswith("Sandalwood")), None)
@@ -126,11 +133,32 @@ acct = {"account_id": "T1", "name": "T", "segment": "scale", "calls": [], "csm_n
 hs = keyword_hits.hits_for(acct, cfg, {"T1": [{"id": "9", "created": "2026-11-09", "subject": "Budget cut", "description": "Our budget cut by 40% and a rival is cheaper: we are evaluating Wrenchly instead."}]})
 check("ticket text raises R-03 and R-01 hits with context (not only transcripts)", {"R-03", "R-01"} <= {h["trigger_hint"] for h in hs} and all(h["source"] == "tickets" for h in hs), str([(h["trigger_hint"], h["source"]) for h in hs]))
 
+# --- earlier signals inside their decay window still gate and hold
+three_days = sig("R-10", quote=EXIT, dedupe_key="win-3d"); three_days["evidence"][0]["date"] = "2026-11-11"
+old = sig("R-10", quote=EXIT, dedupe_key="win-old"); old["evidence"][0]["date"] = "2026-06-01"
+check("an R-10 from 3 days ago (not in today's rows) still parks expansion", H.status_for("X1", risk, m, [], expo, None, cfg, [], gate_rows=[three_days])["status"] == "green")
+check("control: with no earlier row it does not", H.status_for("X1", risk, m, [], expo, None, cfg, [], gate_rows=[])["status"] == "green_expansion")
+check("the expansion candidates step gates on it too", any("R-10" in w for w in ET.gate_reasons("X1", m, risk, [], cfg["expansion"], None, None, [three_days])))
+acts = RA.build([adopt(far)], accs, cfg, NOW, {}, {}, None, released={}, gate_signals=[{**three_days, "account_id": far, "agent": "risk-sentinel"}])
+check("an adoption email is held by an R-10 from 3 days ago", by(acts, far, "A-11")["state"] == "held", str(by(acts, far, "A-11")["state"]))
+acts = RA.build([adopt(far)], accs, cfg, NOW, {}, {}, None, released={}, gate_signals=[])
+check("control: with no earlier R-10 the same adoption email is not held", by(acts, far, "A-11")["state"] != "held")
+tmp_sig = Path(tempfile.mkdtemp()); (tmp_sig / "signals/risk").mkdir(parents=True)
+(tmp_sig / "signals/risk/2026-11-11.jsonl").write_text(json.dumps(three_days) + "\n" + json.dumps(old) + "\n", encoding="utf-8")
+(tmp_sig / "signals/risk/2026-11-14.jsonl").write_text("", encoding="utf-8")
+_root = H.ROOT; H.ROOT = tmp_sig
+try: win = H.risk_rows_window("2026-11-14", rk)
+finally: H.ROOT = _root
+check("the window helper keeps the recent R-10 and drops one past its decay", [s["dedupe_key"] for s in win if str(s.get("dedupe_key")).startswith("win-")] == ["win-3d"], str([s.get("dedupe_key") for s in win][:5]))
+shutil.rmtree(tmp_sig, ignore_errors=True)
+
 # --- transcript-reader proposes a severity ------------------------------------------------------------------------------------------------------
 import llm_read
 try: llm_read.cmd_record(["--account", "x", "--record", "1", "--trigger", "R-03", "--quote", "q", "--why", "w", "--severity", "urgent"]); bad = False
 except SystemExit as ex: bad = "--severity must be" in str(ex)
 check("llm_read record takes --severity low, medium or high and refuses anything else", bad)
+_src = (ROOT / "scripts/llm_read.py").read_text(encoding="utf-8")
+check("llm_read keeps the script's severity and stores the proposal beside it (never sev = proposed)", "sev = proposed or sev" not in _src and '"proposed_severity": proposed' in _src)
 check("the reader's proposal is recorded as a proposal at half weight (source says status downgraded + proposed_severity)", 'status": "downgraded"' in (ROOT / "scripts/llm_read.py").read_text(encoding="utf-8") and "proposed_severity" in (ROOT / "scripts/llm_read.py").read_text(encoding="utf-8"))
 
 # --- the account review plan, after scoring ------------------------------------------------------------------------------------------------------
@@ -157,8 +185,8 @@ check("the lite scan plan says plainly what lite stops catching", "stops catchin
 # --- the prompts and CLAUDE.md carry the rule ---------------------------------------------------------------------------------------------------
 read = lambda p: (ROOT / p).read_text(encoding="utf-8")
 claude = read("CLAUDE.md")
-check("CLAUDE.md Always 6 is scoped: ambiguous wording only, never explicit exit/notice/export/budget, never X-INJECTION doubt, Sandalwood as the example",
-      "genuinely ambiguous" in claude and "never applies to an explicit" in claude and "X-INJECTION" in claude.split("6. When")[1].split("7.")[0] and "Sandalwood" in claude.split("6. When")[1].split("7.")[0])
+check("CLAUDE.md Always 6 is scoped: ambiguous wording only, never explicit exit/notice/export/budget, never X-INJECTION doubt, a generic example (no demo customer)",
+      "genuinely ambiguous" in claude and "never applies to an explicit" in claude and "X-INJECTION" in claude.split("6. When")[1].split("7.")[0] and "Sandalwood" not in claude and "termination notice period" in claude.split("6. When")[1].split("7.")[0])
 for p in (".claude/agents/risk-sentinel.md", ".claude/agents/account-reviewer.md", ".claude/agents/transcript-reader.md", ".claude/skills/risk-triggers/SKILL.md"):
     t = read(p); check(f"{p} mirrors the rule", "notice-period" in t and "X-INJECTION" in t, p)
 

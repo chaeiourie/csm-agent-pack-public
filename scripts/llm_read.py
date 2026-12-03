@@ -138,7 +138,8 @@ def cmd_record(args):
     fin_rows = read_jsonl(ROOT / f"signals/risk/{day()}.jsonl")      # ids are counted over the part AND the merged day file, so a late finding never reuses an id
     n = 1 + sum(1 for r in rows + fin_rows if r.get("origin") == "llm_read" and r["account_id"] == aid and r["trigger_id"] == trig)
     pts = rk["triggers"][trig]["points"]; sev = next(s["severity"] for s in rk["severity_by_points"] if pts >= s["min"]); sev = SEV[max(1, SEV.index(sev) - 1)]
-    sev = proposed or sev      # WI-11: the reader may PROPOSE a severity with its quote; the row still counts at half weight (status downgraded) until the risk-sentinel confirms it in the same run
+    # WI-11: the reader may PROPOSE a severity with its quote (kept as proposed_severity); the row keeps the script's severity and counts at half weight (status downgraded)
+    # until the risk-sentinel confirms it, in the same run, at the proposed severity
     a = accs[aid]; d = parse_date(date); name = rk["triggers"][trig]["name"]
     row = {"signal_id": re.sub(r"[^A-Za-z0-9._:-]+", "-", f"risk-{trig}-{aid}-{day()}-read-{rid}-{n}"), "account_id": aid, "account_name": a["name"], "segment": a["segment"], "segment_source": a.get("segment_source"),
            "agent": "risk-sentinel", "origin": "llm_read", "read_by": "transcript-reader", "trigger_id": trig, "severity": sev,

@@ -141,7 +141,8 @@ def main():
     risk = (load_json(f"state/risk/{day}.json") or {}).get("accounts")
     adoption, adoption_src = final_signals("adoption", day, or_candidates=True)
     week = brief()
-    risk_rows = final_signals("risk", day)[0]
+    import health_status
+    risk_rows = health_status.risk_rows_window(day, cfg["risk"])      # today and earlier signals still inside their decay window
     signals, gated = [], []
     for aid, a in accs.items():
         m = load_json(f"data/metrics/{aid}.json", {})

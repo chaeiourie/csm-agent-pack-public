@@ -22,13 +22,21 @@ def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
 def queue(): return json.loads((tmp / "actions/queue.json").read_text(encoding="utf-8"))
 subprocess.run([sys.executable, "scripts/bootstrap_state.py"], cwd=tmp, capture_output=True, text=True)
-# WI-11 holds a customer-facing adoption action while an exit or high competitor signal is open. This test is about the reviewer's fold and lead choices on
-# an account that has both, so the CSM's release is recorded for every account first (the hold itself is tested in tests/test_exit_budget.py).
-# Likewise the AE-first routing of an adoption drop near the renewal (WI-11) is switched off in this copy: these checks are about the reviewer's own play choice.
-_cc = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); _cc["ranking"]["ae_first"] = {"days": -1}
-(tmp / "config/company.json").write_text(json.dumps(_cc), encoding="utf-8")
+# WI-11 holds a customer-facing adoption action while an exit or high competitor signal is open, and routes an adoption drop near the renewal to the AE first. Both stay ON
+# in this copy. This test is about the reviewer's fold and lead choices, so it picks the accounts it needs (any state, an A-04 that is not routed to the AE) and records the CSM's
+# release for those accounts only (the hold and the routing are tested in tests/test_exit_budget.py).
 (tmp / "state").mkdir(exist_ok=True)
-(tmp / "state/adoption_release.json").write_text(json.dumps({f.stem: day for f in (tmp / "data/accounts").glob("*.json")}), encoding="utf-8")
+run("scripts/rank_actions.py"); run("scripts/health_status.py")
+def by_account(q):
+    d = {}
+    for a in q["actions"]: d.setdefault(a["account_id"], {})[a["trigger_id"]] = a
+    return d
+allq = by_account(queue())
+_A = next((i for i, t in allq.items() if {"A-04", "A-11"} <= set(t)), None)
+# AE-first stays on for every account. The chosen account's renewal is moved out of the window in this copy only, so its A-04 keeps its own play for the reviewer to work on.
+_mp = tmp / f"data/metrics/{_A}.json"; _m = json.loads(_mp.read_text(encoding="utf-8")); _m["days_to_renewal"] = 200; _mp.write_text(json.dumps(_m), encoding="utf-8")
+_B = next((i for i, t in allq.items() if {"R-01", "R-02", "A-11"} <= set(t)), None)
+(tmp / "state/adoption_release.json").write_text(json.dumps({i: day for i in (_A, _B) if i}), encoding="utf-8")
 run("scripts/rank_actions.py"); run("scripts/health_status.py")
 health0 = (tmp / f"state/health/{day}.json").read_text(encoding="utf-8"); q0 = queue()
 rc, out = run("scripts/account_review.py", "plan"); plan = json.loads((tmp / f"state/account_review/{day}/plan.json").read_text(encoding="utf-8"))["accounts"]
@@ -41,7 +49,7 @@ import account_review as AR
 def pick(want):
     """A planned account whose open actions include every trigger in `want`."""
     return next((aid for aid in plan if all(t in open_by.get(aid, {}) for t in want)), None)
-A = pick(["A-04", "A-11"]); B = pick(["R-01", "R-02", "A-11"])
+A = _A if _A in plan and all(t in open_by.get(_A, {}) for t in ("A-04", "A-11")) else None; B = _B if _B in plan and all(t in open_by.get(_B, {}) for t in ("R-01", "R-02", "A-11")) else None
 check("the demo has a planned account with a high and a low service action and one with two internal risk actions and a service action", A and B, f"{A} {B}")
 id_ = lambda aid, t: open_by[aid][t]["action_id"]
 def base(aid, t="A-04"):

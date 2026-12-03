@@ -30,6 +30,13 @@ noted = {**base, "timeline": [{"type": "CSM note", "date": "2026-11-01", "subjec
 r = Q.q12(noted, {}, {}, NOW, c)
 check("Q-12: a CSM note that names the competitor fires, with that note as the evidence", r[0] == "fire" and alias in r[2][0]["quote"] and r[2][0]["source"] == "csm_note", str(r))
 check("control: with q12_needs_text off the CRM field alone fires (the old behaviour is a setting, not lost)", Q.q12(base, {}, {}, NOW, {**c, "q12_needs_text": False})[0] == "fire")
+import keyword_hits
+_orig = keyword_hits.hits_for
+def _boom(*x, **k): raise ValueError("unreadable export")
+keyword_hits.hits_for = _boom
+try: rr = Q.q12(base, {}, {}, NOW, c)
+finally: keyword_hits.hits_for = _orig
+check("Q-12: when the calls, tickets and notes cannot be read it is 'not assessed', never a silent no", rr[0] == "na" and "not assessed" in rr[1], str(rr))
 demo_q = [aid for aid, a in accounts().items() if Q.q12(a, load_json(f"data/metrics/{aid}.json", {}), {}, NOW, c)[0] == "fire"]
 demo_crm = [aid for aid, a in accounts().items() if a.get("competitors_present")]
 check("demo: Q-12 fires on fewer accounts than the CRM field is filled on", len(demo_q) < len(demo_crm), f"{len(demo_q)} of {len(demo_crm)}")

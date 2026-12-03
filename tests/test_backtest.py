@@ -114,6 +114,10 @@ check("guard: an account without a competitor or two-way silence exists to plant
 if pick:
     R = outs[pick]["renewal_date"]; folders = bw.export_folders(pack); ds = [d for d, _ in folders]
     X = bw.snap(ds, R - timedelta(days=180))
+    def gsid_of(aid):
+        with (folders[0][1] / "gainsight/company.csv").open(newline="", encoding="utf-8-sig") as fh: cs = list(csv.DictReader(fh))
+        k = list(cs[0])
+        return next((c[k[0]] for c in cs if aid in c.values() or any(aid == v for v in c.values())), outs[pick]["account_id"])
     def mini(name, plant_at=None, plant_after=False):
         d = TMP / name; d.mkdir()
         for fd, src in folders:
@@ -126,6 +130,11 @@ if pick:
                     f = d / src.name / "salesforce/contacts.csv"; rows = list(csv.DictReader(f.read_text(encoding="utf-8").splitlines())); fn = list(rows[0])
                     for r in rows: r["LastActivityDate"] = "2001-01-01"
                     with f.open("w", newline="", encoding="utf-8") as fh: w = csv.DictWriter(fh, fieldnames=fn); w.writeheader(); w.writerows(rows)
+                    # Q-12 (WI-50) needs the competitor NAMED in a call, ticket or note, not only in the CRM field: a note naming it is planted with the field
+                    f = d / src.name / "gainsight/timeline.csv"; rows = list(csv.DictReader(f.read_text(encoding="utf-8").splitlines())); fn = list(rows[0])
+                    rows.append({**{k: "" for k in fn}, "Activity_Id": "ACT-PLANT", "Company_Gsid": gsid_of(pick), "Type": "Update", "Subject": "Call", "Activity_Date": fd.isoformat(), "Author": "CSM",
+                                 "Notes": "The admin said they are evaluating Crewvane for dispatch and will decide before the renewal."})
+                    with f.open("w", newline="", encoding="utf-8") as fh: w = csv.DictWriter(fh, fieldnames=fn); w.writeheader(); w.writerows(rows)
         return d
     def replay(d):
         r = bw.run_replay(d, [outs[pick]], [180], ["current"], log=lambda m: None)
@@ -137,7 +146,7 @@ if pick:
     check("guard: nothing after the last cutoff date is ingested", clean_r["last_ingested"] == X.isoformat() and future_r["last_ingested"] == X.isoformat(), f"{clean_r['last_ingested']} vs {X}")
     strip = lambda x: {k: x[k] for k in ("status", "fired", "variants", "shadow_fired")}
     check("guard: a competitor and a silent contact planted AFTER the cutoff are not seen", strip(future) == strip(clean), f"{strip(future)} vs {strip(clean)}")
-    check("guard: the same silent contact planted AT the cutoff is seen (the test can fail; a CRM-only competitor no longer fires Q-12, WI-50)", {"Q-06"} <= set((control["fired"] or {}).get("ids", [])) and strip(control) != strip(clean), str(control["fired"]))
+    check("guard: the same silent contact planted AT the cutoff is seen (the test can fail: the competitor is named in a note at the cutoff, so Q-12 fires; a CRM-only competitor would not, WI-50)", {"Q-06", "Q-12"} <= set((control["fired"] or {}).get("ids", [])) and strip(control) != strip(clean), str(control["fired"]))
     store = TMP / "store"; (store / "accounts").mkdir(parents=True)
     (store / "accounts/X1.json").write_text(json.dumps({"series": {"telemetry": [{"date": (X + timedelta(days=1)).isoformat()}]}}), encoding="utf-8")
     check("guard: a store row dated after the cutoff is found", bool(bw.future_rows(store, X)) and not bw.future_rows(store, X + timedelta(days=1)))

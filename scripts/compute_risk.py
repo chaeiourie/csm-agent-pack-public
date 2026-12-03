@@ -32,10 +32,14 @@ NOTE_QUOTE_WORDS = 40
 
 # WI-11: an explicit exit request is never left below a band by a score. The wording that makes an R-10 explicit (a notice period, a data export, a contract copy)
 # is config/company.json risk.exit_floor.terms; these are the defaults for a company file written before the floor existed.
-EXIT_FLOOR_DEFAULT = {"band": "orange", "terms": [
-    "notice period", "termination", "terminate", "contract copy", "copy of our contract", "copy of the contract", "current contract", "export our", "export everything",
-    "export all", "data export", "export of our", "full export", "copy of our data", "if we leave", "data portability", "cancel our", "cancel the contract",
-    "not renew", "won't renew", "wont renew", "will not renew", "move off", "migrate away", "migrate off", "move away from", "so we can move"]}
+EXIT_FLOOR_DEFAULT = {"band": "orange",
+    # exit-shaped on their own: a notice period, a termination, saying they will not renew, moving or exporting everything
+    "terms": ["notice period", "termination", "terminate", "if we leave", "if we were to leave", "data portability", "not renew", "won't renew", "wont renew", "will not renew",
+              "export everything", "export all of our", "export all our", "move off", "migrate away", "migrate off", "move away from", "so we can move", "cancel the contract",
+              "cancel our contract", "cancel our subscription"],
+    # a contract copy or a data export is exit-shaped only beside a word of leaving ("a copy of the contract for renewal paperwork" is paperwork)
+    "with_context": ["contract copy", "copy of our contract", "copy of the contract", "current contract", "export our", "data export", "export of our", "full export", "copy of our data"],
+    "context": ["leave", "leaving", "move", "moving", "switch", "migrate", "terminat", "notice", "replace", "elsewhere", "another vendor", "other vendor", "alternative", "walk away"]}
 
 def slug_id(text):
     """A signal id with no spaces or other odd characters (a record id can come from a file name such as '2026-11-18 Harbourvale Bank')."""
@@ -376,13 +380,14 @@ def exit_floor_config(rk):
 
 def exit_floor_signal(sigs, rk):
     """The reviewed R-10 signal that sets the status floor, or None. It is an explicit exit request: an open (confirmed or downgraded) R-10 that the score counts
-    (not said only by us, not a negated or growth context) whose summary or quotes carry a notice-period, data-export or contract-copy phrase.
-    A downgrade does not lift the floor; only a dismissal does (CLAUDE.md Always 6)."""
-    terms = [t.lower() for t in exit_floor_config(rk)["terms"]]
+    (not said only by us, not a negated or growth context, and resting on a customer's own words: not only a note of ours) whose quotes carry an exit-shaped phrase
+    (EXIT_FLOOR_DEFAULT terms), or a contract-copy or data-export phrase together with a word of leaving. A downgrade does not lift the floor; only a dismissal does."""
+    f = exit_floor_config(rk); terms = [t.lower() for t in f["terms"]]; ctxt = [t.lower() for t in f["with_context"]]; ctx = [t.lower() for t in f["context"]]
     for s in sorted(sigs, key=lambda x: x.get("signal_id") or ""):
         if s.get("trigger_id") != "R-10" or factor_of(s, rk) <= 0: continue
-        text = " ".join([str(s.get("summary") or "")] + [str(e.get("quote") or "") for e in s.get("evidence") or []]).lower()
-        if any(t in text for t in terms): return s
+        quotes = [e for e in s.get("evidence") or [] if e.get("source") not in ("csm_note", "crm_note")]
+        text = " ".join(str(e.get("quote") or "") for e in quotes).lower()
+        if any(t in text for t in terms) or (any(t in text for t in ctxt) and any(t in text for t in ctx)): return s
     return None
 
 def band_of(score, rk):
@@ -451,7 +456,8 @@ def run_score(only=None):
         if floored:
             fmin = next(b["min"] for b in rk["bands"] if b["band"] == floor_band)
             parts = parts + [{"triggers": ["R-10 floor"], "points": round(fmin - score, 1), "signals": [], "floor_for": fl["signal_id"], "scored_once": False,
-                              "floor": f"explicit exit request (R-10 {fl['signal_id']}): the status is at least {floor_band} whatever the points"}]
+                              "floor": f"explicit exit request (R-10 {fl['signal_id']}): the status is at least {floor_band} whatever the points"
+                                       + (" (awaiting confirmation: the row is a downgrade or a reader's proposal, not yet confirmed by the risk-sentinel)" if fl.get("status") != "confirmed" or fl.get("origin") == "llm_read" else "")}]
             score, raw = float(fmin), floor_band
         runs = [r for r in hist.get(aid, {}).get("runs", []) if r["date"] < day]
         prev = runs[-1] if runs else None
