@@ -22,7 +22,7 @@ import hashlib, json, re
 from datetime import date
 from pathlib import Path
 from common import ROOT, company, today, load_json, accounts, read_jsonl, parse_date, renewal_inside_no_motion, renewal_motion_unknown, expiring_deps, expansion_triggers, vocab, render_vocab, resources, VOCAB_TOKEN, active_in
-import check_playbooks, status_words as sw, languages as L
+import check_playbooks, status_words as sw, languages as L, plain_copy
 
 V = vocab()
 
@@ -868,6 +868,38 @@ def judgement_checks(path, h, body, rec):
         dshared = sorted(r for r in _runs(dwords) & _runs(_words(ex_src)) if "|" not in r)
         rec("D27b the deck's wording is the drafter's own, not copied from a deck skill's worked example", "fail" if dshared else "ok", f"{len(dshared)} run(s) of {COPY_WORDS} or more words copied, e.g. '{dshared[0]}'" if dshared else "")
 
+FREE_MAIL = {"gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.uk", "outlook.com", "hotmail.com", "live.com", "msn.com", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com", "gmx.com", "gmx.net", "mail.com", "yandex.com", "qq.com", "163.com", "zoho.com"}
+ADDR = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
+
+def account_domains(a):
+    """The mail domains that belong to one account: its website's host and the domain of every contact's address. A free-mail domain (gmail.com ...) belongs to nobody."""
+    host = re.sub(r"^https?://(www\.)?", "", str(a.get("website") or "")).split("/")[0].strip().lower()
+    doms = {host} if host else set()
+    for c in a.get("contacts") or []:
+        e = str(c.get("email") or "").strip().lower()
+        if "@" in e: doms.add(e.rpartition("@")[2])
+    return doms - FREE_MAIL
+
+def address_domain_check(h, a):
+    """(check name, result, detail) for 'every to and cc address is on one of the account's own domains'. A planted note can ask for a copy to an outside
+    address ('cc procurement@other.example'); nothing outside the account's own domains may be an addressee. No exception for any address, not even the CSM's.
+    A placeholder is stripped and the address inside it is checked; an unaddressed 'to' (empty, [CONFIRM ...], not available) is D2's warning, but any other entry
+    that is not an address fails."""
+    name = "D-addr every to and cc address is on one of the account's own domains"
+    to = h.get("to"); cc = h.get("cc")
+    ent = lambda v: [str(x).strip() for x in ([v] if isinstance(v, str) else list(v or [])) if str(x).strip()]
+    got, junk = [], []
+    for field, v in (("to", to), ("cc", cc)):
+        for x in ent(v):
+            found = ADDR.findall(x)
+            if found: got += found
+            elif field == "to" and (x.upper().startswith("[CONFIRM") or x.lower() in ("not available", "n/a", "none", "unknown", "tbc", "tbd")): continue
+            else: junk.append(f"{field}: {x!r}")
+    own = account_domains(a); outside = sorted({x for x in got if x.rpartition("@")[2].strip(" <>").lower() not in own})
+    if junk: return name, "fail", "not an email address: " + ", ".join(junk)
+    if not own and got: return name, "fail", f"the account has no website or contact domain on record (free-mail domains do not count), so {', '.join(outside)} cannot be shown to belong to it"
+    return name, ("fail" if outside else "ok"), (f"outside the account's domains ({', '.join(sorted(own))}): {', '.join(outside)}. Remove it: an address that is not the customer's is never a to or cc on a customer draft." if outside else "")
+
 def check_draft(path):
     """Every mechanical check on one draft. Returns {"checks": [{check, result: ok|fail|warn, detail}], ...}."""
     path = Path(path); cfg = company(); day = day_of(path); out = []
@@ -897,11 +929,13 @@ def check_draft(path):
     elif not sw.contact_active(contact): rec("D2 recipient is a contact on this account", "fail", f"{h.get('to')} has status {contact.get('status')}")
     elif do_not_contact(h.get("to"), aid): rec("D2 recipient is a contact on this account", "fail", "recipient or account is on the do-not-contact list")
     else: rec("D2 recipient is an active contact on this account and not on the do-not-contact list", "ok")
+    rec(*address_domain_check(h, a))
     if h.get("segment") != a["segment"]: rec("D2b segment matches the account record", "fail", f"header says {h.get('segment')}, record says {a['segment']}")
     lang = L.code_of(h); foreign = lang not in (None, "en")      # None: a language code the pack does not know (D29 fails it)
     if lang is None: foreign = True
     leaks = leak_check(text + json.dumps(h.get("web_facts", [])), aid)
     rec("D3 nothing from any other customer (names, domains, people)", "fail" if leaks else "ok", "; ".join(leaks))
+    rec(*plain_copy.check(text))      # CC1: no pack codes, snake_case or "live share" in customer copy
     # facts
     sheet_path = path.parent / f"{aid}.facts.json"
     sheet = json.loads(sheet_path.read_text(encoding="utf-8")) if sheet_path.is_file() else None

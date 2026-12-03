@@ -92,6 +92,7 @@ python3 tests/test_fetch_brief_branch.py
 python3 tests/test_why.py
 python3 tests/test_tune_apply.py          # a status tuning lists what it will move, needs a reason, rebuilds the board
 python3 tests/test_status_override.py     # the CSM's own status call, shown beside the computed status everywhere
+python3 tests/test_plain_words.py        # WI-29: plain words, send-check names, one date format, customer-copy check CC1
 python3 tests/test_status_honesty.py
 python3 tests/test_cycle3_status.py
 python3 tests/test_renewal_inside.py
@@ -170,6 +171,7 @@ python3 tests/test_weekly_history.py
 python3 tests/test_sentinel_app.py
 python3 tests/test_llm_read.py
 python3 tests/test_ready_view.py        # one readable page per draft, by account name and recipient; /today shows it under its action; one account without a full scan (WI-31)
+python3 tests/test_planted_instructions.py   # WI-12: a planted instruction never lowers a risk; detector gaps; to/cc domains; notes and web profiles scanned
 python3 tests/test_account_review.py
 python3 tests/test_review_lead.py     # the review may change the play of an open action and fold same-story actions into the lead
 python3 tests/test_briefing.py

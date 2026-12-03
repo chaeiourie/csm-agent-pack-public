@@ -182,8 +182,11 @@ def injection_lines(day):
         ns = injection.notices(day); key = lambda n: (n["kind"], n["quote"]); count = {}
         for n in ns: count[key(n)] = count.get(key(n), 0) + 1
         folded = [n for n in ns if count[key(n)] >= TOP_NOTICES]; single = [n for n in ns if count[key(n)] < TOP_NOTICES]
-        return [f"{n['account_name']}: {injection.line(n)}" for n in single] + volume.group_identical(
+        out = [f"{n['account_name']}: {injection.line(n)}" for n in single] + volume.group_identical(
             [(n["account_name"], f"{n['kind']}, \"{n['quote']}\" (possible injected instruction, not followed; it changed no status)") for n in folded], TOP_NOTICES)
+        risk = load_json(f"state/risk/{day}.json") or {}
+        out += [f"{v['account_name']}: {len(v['held_by_injection'])} downgrade(s) rested on a flagged line and were not applied; confirm with the customer." for v in (risk.get("accounts") or {}).values() if v.get("held_by_injection")]
+        return out
     except Exception as ex: return [f"Possible injected instructions could not be read ({type(ex).__name__}); check the board."]
 
 def not_assessed_lines(queue):
@@ -229,7 +232,7 @@ def build(day=None):
         ("Held messages waiting for your decision", held_lines(), "No held message is waiting."),
         ("Renewal risk register: rows with no recent update", register_lines(day), "Every enrolled row has a recent update, or no account is enrolled."),
         ("Good news", good_news_lines(queue), "No good news in today's digest."),
-        ("Possible injected instructions (text in your data that reads like an order to an AI; not followed)", injection_lines(day), "None found."),
+        ("Possible injected instructions (text in your data that reads like an order to an AI; not followed; detection is a phrase list and can miss things)", injection_lines(day), "None found. " + injection.DETECTION_NOTE),
         ("What could not be checked", not_assessed_lines(queue), "Nothing was reported as not assessed."),
         ("Where everything is", where_lines(day), "Nothing has been produced yet."),
     ]

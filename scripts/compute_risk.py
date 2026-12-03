@@ -21,7 +21,7 @@ import status_words as sw
 from common import label_evidence, ROOT, company, today, load_json, caps, usable, accounts, metrics, read_jsonl, write_jsonl, final_signals, parse_date, first_words, flag, brief, guard_candidates, vocab
 
 V = vocab()
-import keyword_hits, brief_match, plain, profile_data
+import keyword_hits, brief_match, plain, profile_data, injection
 
 KEYWORD_TRIGGERS = {"R-01", "R-02", "R-03", "R-10", "R-11"}
 CUSTOMER_TRIGGERS = {"R-01", "R-02", "R-03", "R-10"}      # what a customer said: the only company a brief item scores in
@@ -364,6 +364,30 @@ def score_account(sigs, rk, now, dtr=None):
 def band_of(score, rk):
     return [b["band"] for b in rk["bands"] if score >= b["min"]][-1]
 
+def hold_flagged_downgrades(rows, rk, day, cands=None):
+    """A downgrade or dismissal that rests on a flagged line (a planted instruction, or a quote of one) never lowers an account: the row goes back to what the
+    script raised (confirmed; the higher of the candidate's severity, the reviewer's and the trigger's own; for a keyword trigger the full-weight reading
+    'evaluating' unless the reviewer's own class already scores in full). A confirmed row whose severity was lowered below its candidate's counts as a downgrade.
+    The row says why (held_by_injection) and keeps the reviewer's reason. Same rule for every segment. Returns (rows, {account_id: [signal ids]}); a row held on an
+    earlier run is counted again."""
+    cands = cands if cands is not None else {c["signal_id"]: c for c in read_jsonl(ROOT / f"signals/risk/{day}.candidates.jsonl")}; out, held = [], {}
+    for s in rows:
+        c = cands.get(s["signal_id"]) or {}
+        why = injection.cites_flagged(injection.as_downgrade(s, c))
+        if why:
+            base = (rk["triggers"].get(s["trigger_id"]) or {}).get("points")
+            own = next((x["severity"] for x in rk["severity_by_points"] if base is not None and base >= x["min"]), None)
+            sev = max((v for v in (c.get("severity"), s.get("severity"), own) if v in SEV_ORDER), key=SEV_ORDER.index, default=s.get("severity"))
+            r = {**s, "status": "confirmed", "severity": sev, "held_by_injection": why, "overridden_judgement_reason": s.get("judgement_reason"),
+                 "uncertainty": (str(s.get("uncertainty") or "") + " Held at the script's reading: the review lowered it on text that reads like a planted instruction. Confirm with the customer.").strip()}
+            if s["trigger_id"] in KEYWORD_TRIGGERS and rk["context_class_factor"].get(s.get("context_class"), 0.5) < 1.0: r["context_class"] = "evaluating"
+            s = r
+        if s.get("held_by_injection"): held.setdefault(s["account_id"], []).append(s["signal_id"])
+        out.append(s)
+    return out, held
+
+SEV_ORDER = ["info", "low", "medium", "high"]
+
 def run_score(only=None):
     import common; common.stop_if_nothing_ingested()      # nothing ingested: stop, never score clean zeros
     cfg, now = company(), today(); rk, day = cfg["risk"], now.isoformat()
@@ -380,13 +404,17 @@ def run_score(only=None):
               f"reading, never dropped, until the batch is written and python3 scripts/presettle.py merge risk runs again: "
               + ", ".join(sorted({c['account_name'] for c in carried})))
     written = list(todays); todays = todays + carried      # carried rows are scored, never written into the reviewed day file
+    todays, held_inj = hold_flagged_downgrades(todays, rk, day)
     keys = {s.get("dedupe_key") for s in todays}
     earlier = []
     for p in sorted((ROOT / "signals/risk").glob("*.jsonl")):
         if p.name.count(".") > 1 or p.stem >= day: continue           # skip candidates files and today's or later files
-        for s in read_jsonl(p):
+        prior, h_prior = hold_flagged_downgrades(read_jsonl(p), rk, p.name.split(".")[0])      # an earlier row still decaying is held the same way
+        for s in prior:
             t = rk["triggers"].get(s["trigger_id"])
-            if t and t["decay_days"] and s.get("dedupe_key") not in keys: earlier.append(s); keys.add(s.get("dedupe_key"))
+            if t and t["decay_days"] and s.get("dedupe_key") not in keys:
+                earlier.append(s); keys.add(s.get("dedupe_key"))
+                if s["signal_id"] in h_prior.get(s["account_id"], []): held_inj.setdefault(s["account_id"], []).append(s["signal_id"])
     hist_path = ROOT / "state/risk/history.json"
     hist = json.loads(hist_path.read_text(encoding="utf-8")) if hist_path.is_file() else {}
     accs = accounts(); result, bands = {}, []
@@ -403,7 +431,7 @@ def run_score(only=None):
         gates = [g for g in rk["renewal_gates_days"] if dtr is not None and 0 <= dtr <= g] if m.get("is_final_term_year") is not False else []
         result[aid] = {"account_name": a["name"], "segment": a["segment"], "score": score, "raw_band": raw, "band": band,
                        "previous_band": prev["band"] if prev else None, "band_changed": changed, "pending_band": pending, "first_run": initial,
-                       "contributions": parts, "days_to_renewal": dtr, "renewal_gates_passed": gates}
+                       "contributions": parts, "days_to_renewal": dtr, "renewal_gates_passed": gates, **({"held_by_injection": held_inj[aid]} if aid in held_inj else {})}
         hist[aid] = {"runs": (runs + [{"date": day, "score": score, "raw_band": raw, "band": band}])[-30:]}
         if changed:
             old = prev["band"] if prev else "none (first run)"
@@ -424,7 +452,8 @@ def run_score(only=None):
             desc = "; ".join(f"{'+'.join(p['triggers'])} {p['points']}" + (" (linked, scored once" + (", brief item corroborates" if p.get("brief_corroborates") else "") + ")" if p["scored_once"] else "") + (" (brief item withheld: no customer evidence beside it)" if p.get("held") else "") for p in r["contributions"])
             print(f"{aid} {r['account_name']}: score {r['score']} band {r['band']}" + (f" (changed from {r['previous_band'] or 'none'})" if r["band_changed"] else "") +
                   (f" (pending {r['pending_band']}: needs a second run)" if r["pending_band"] else "") + f" | {desc or 'nothing scoring'}" +
-                  (f" | renewal gates passed: T-{', T-'.join(map(str, r['renewal_gates_passed']))}" if r["renewal_gates_passed"] else ""))
+                  (f" | renewal gates passed: T-{', T-'.join(map(str, r['renewal_gates_passed']))}" if r["renewal_gates_passed"] else "") +
+                  (f" | HELD: {len(r['held_by_injection'])} downgrade(s) rested on a flagged line and were not applied" if r.get("held_by_injection") else ""))
     print(f"scored {len(result)} accounts; {len(bands)} band change(s) written as R-BAND -> state/risk/{day}.json")
 
 if __name__ == "__main__":

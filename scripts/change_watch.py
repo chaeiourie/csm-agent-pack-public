@@ -254,7 +254,7 @@ def plan(build=True, market_all=False):
     finish(p)
     for d, obj in (("state/watch", snap), ("state/review_plan", p)):
         (ROOT / d).mkdir(parents=True, exist_ok=True); (ROOT / d / f"{day}.json").write_text(json.dumps(obj, indent=1) + "\n", encoding="utf-8")
-    print(f"watch {'on' if w['enabled'] else 'off (watch.enabled is false: every account reviewed)'}; previous run {prev or 'none'}")
+    print(f"skip unchanged accounts: {'on' if w['enabled'] else 'off (watch.enabled is false: every account reviewed)'}; previous run {prev or 'none'}")
     print(f"{p['summary']} -> state/review_plan/{day}.json")
     for agent, ids in p["analysts"].items(): print(f"{agent}: {len(ids)} account(s)")
     for aid, e in p["accounts"].items():
@@ -290,7 +290,7 @@ def mark(aid, call, why):
 def carry(kinds):
     day = today().isoformat(); p = load_json(f"state/review_plan/{day}.json") or sys.exit("STOP: no review plan for today. Run change_watch.py plan first.")
     prev = p["previous_run"]
-    if not p["enabled"] or not prev: print("carry: nothing carried (watch is off, or this is the first run)"); return
+    if not p["enabled"] or not prev: print("carry: nothing carried (skipping unchanged accounts is off, or this is the first run)"); return
     if p["rules_changed"]: print("carry: nothing carried (the rules changed: every account is reviewed)"); return
     keep = {aid for aid, e in p["accounts"].items() if not e["review"]}
     for kind in kinds:
