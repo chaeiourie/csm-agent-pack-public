@@ -17,6 +17,11 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail and not ok else ""))
     if not ok: fails.append(name)
 
+def dgtext(tmp, day):
+    """The digest message plus its log file (the codes and write counts live in digest-log.md, WI-23)."""
+    d = tmp / f"outbox/slack/{day}"
+    return (d / "digest.md").read_text(encoding="utf-8") + ((d / "digest-log.md").read_text(encoding="utf-8") if (d / "digest-log.md").is_file() else "")
+
 tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "signals", "evals/runs"):
     shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -29,7 +34,7 @@ shutil.copytree(tmp / "evals/runs" / day / "drafter", tmp / "drafts" / day)
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True); return r.returncode, r.stdout + r.stderr
 def js(rel): return json.loads((tmp / rel).read_text(encoding="utf-8"))
-def digest(): return (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+def digest(): return dgtext(tmp, day)
 def good_section(dg): return dg.split("*Good news*", 1)[1].split("\n\n", 1)[0].splitlines()[1:]
 def blocks(gs):
     """[(first line without '- ', {label: value})] from the Good news lines: a block is a '- ' line and the indented 'Label: value' lines under it."""
@@ -140,8 +145,8 @@ check("no caveat on any action: no renewal note in the header", "no renewal reco
 
 # ---- the log section
 dg = digest(); head, _, log = dg.partition("*For the log*")
-check("'For the log' is the last section and holds the write counts and the rehearsal line", log and "Writes prepared this run" in log and "Rehearsed, nothing written" in log and dg.rstrip().endswith(log.rstrip()[-40:]))
-check("write counts, play ids and trigger codes are not in the CSM-facing text above it", "Rehearsed" not in head and "Writes prepared" not in head and "Play:" not in head and not re.search(r"\[[AREWX]-[\dA-Z]+\]", head) and "{" not in head)
+check("'For the log' is the last section and holds the write counts and the rehearsal line", log and "Writes prepared this run" in log and "Rehearsed, nothing written" in dg and dg.rstrip().endswith(log.rstrip()[-40:]))      # the parked line stays the last line of the message; the log is its own file (WI-23)
+check("write counts, play ids and trigger codes are not in the CSM-facing text above it", "Rehearsed" not in "\n".join(l for l in head.splitlines() if not l.startswith("_Parked")) and "Writes prepared" not in head and "Play:" not in head and not re.search(r"\[[AREWX]-[\dA-Z]+\]", head) and "{" not in head)
 check("the log carries the play id and trigger code of each action and win", "play momentum-recognise" in log and "trigger W-01" in log and "trigger A-" in log or "trigger R-" in log)
 check("the CSM-facing text still says nothing was sent to a customer", "Nothing was sent to a customer" in head)
 

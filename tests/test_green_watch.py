@@ -14,6 +14,11 @@ def check(name, ok, detail=""):
     print(("PASS  " if ok else "FAIL  ") + name + (f"  [{detail}]" if detail and not ok else ""))
     if not ok: fails.append(name)
 
+def dgtext(tmp, day):
+    """The digest message plus its log file (the codes and write counts live in digest-log.md, WI-23)."""
+    d = tmp / f"outbox/slack/{day}"
+    return (d / "digest.md").read_text(encoding="utf-8") + ((d / "digest-log.md").read_text(encoding="utf-8") if (d / "digest-log.md").is_file() else "")
+
 tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "playbooks", "schemas", "data/accounts", "data/metrics", "data/inbox", "signals", "evals/runs"):
     shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))
@@ -53,7 +58,7 @@ def metrics(aid, age=400, **kw):
 
 # ---- baseline: no quiet files at all
 ok, tail = pipeline(); check("baseline: ranking, status, board and scribe run with no quiet files", ok, tail)
-h0 = health(); q0 = js("actions/queue.json"); board0 = (tmp / "site/board.html").read_text(encoding="utf-8"); dig0 = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+h0 = health(); q0 = js("actions/queue.json"); board0 = (tmp / "site/board.html").read_text(encoding="utf-8"); dig0 = dgtext(tmp, day)
 check("no quiet files: every row has watch null and the queue has an empty watch list", all(v["watch"] is None for v in h0.values()) and q0["watch"] == [])
 check("no quiet files: no watch section on the board or in the digest", 'id="h-watch"' not in board0 and "Green, on watch" not in dig0)
 state0 = {k: (v["status"], v["reasons"], v["expansion_points"]) for k, v in h0.items()}
@@ -79,7 +84,7 @@ x = w[0]
 check("the entry carries play, playbook, points, families, indicators, headline, raise_with, in_digest, listed and an action id", x["play"] == "green-check-in" and x["playbook_found"] and x["points"] == 8 and len(x["indicators"]) == 3 and x["headline"]
       and "raise_with" in x and x["in_digest"] and x["listed"] and x["action_id"] == f"watch-{g}-{day}", str(x)[:400])
 check("the headline is plain words: no trigger code", not re.search(r"\bQ-\d\d\b", x["headline"]), x["headline"])
-bd = (tmp / "site/board.html").read_text(encoding="utf-8"); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+bd = (tmp / "site/board.html").read_text(encoding="utf-8"); dg = dgtext(tmp, day)
 check("the board marks the account and has a Green, on watch section", 'data-watch="%s"' % g in bd and 'id="h-watch"' in bd and ">Green, on watch</span>" in bd)
 dsec = dg.split("Green, on watch")[1].split("*Account status*")[0] if "Green, on watch" in dg else ""
 check("the digest has a Green, on watch section naming the account, with no trigger tag in the CSM lines", nm(g) in dsec and not re.search(r"\bQ-\d\d\b", dsec), dsec[:300])
@@ -117,7 +122,7 @@ metrics(g); write([], f"{day}.candidates.jsonl"); ok, tail = pipeline(); check("
 clear(); five = greens[:5]
 write([q(a, nm(a), sg(a), t, n=i) for i, a in enumerate(five) for t in STRONG + (("Q-12",) if i == 4 else ())], f"{day}.candidates.jsonl")
 for a in five: metrics(a)
-ok, tail = pipeline(); qd = js("actions/queue.json"); w = qd["watch"]; dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+ok, tail = pipeline(); qd = js("actions/queue.json"); w = qd["watch"]; dg = dgtext(tmp, day)
 check("five watched accounts: all five are listed, three in the digest (quiet.per_day)", len(w) == 5 and sum(x["in_digest"] for x in w) == 3 and all(x["listed"] for x in w), str([(x["account_id"][-4:], x["in_digest"]) for x in w]))
 check("the strongest (most points) leads", w[0]["account_id"] == five[4] and w[0]["points"] == 10 and w[0]["in_digest"], str(w[0]["points"]))
 sec = dg.split("Green, on watch")[1].split("*Account status*")[0].strip().splitlines()[1:]; full = [l for l in sec if l.startswith("- ") and not l.startswith("- and ")]
@@ -163,7 +168,7 @@ def qe(tid, n, date_, rid=None, quote="x"):
 rows = [qe("Q-02", 0, "2026-05-23", "boss.person@example.test"), qe("Q-01", 1, "2026-10-01"), qe("Q-04", 2, "2026-09-01"), qe("Q-06", 3, "2026-08-02"), qe("Q-12", 4, "2026-11-01"), qe("Q-09", 5, "2027-06-29")]
 write(rows, f"{day}.jsonl"); metrics(g, not_assessed={"Q-10": "health score history (two readings in the window)", "Q-05": "nps_date (the response date is not in the export)", "Q-02": "contacts[].role (all blank)"})
 ok, tail = pipeline(); check("pipeline runs with a reviewed multi-thread watch", ok, tail)
-qd = js("actions/queue.json"); wx = next(x for x in qd["watch"] if x["account_id"] == g); dg = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+qd = js("actions/queue.json"); wx = next(x for x in qd["watch"] if x["account_id"] == g); dg = dgtext(tmp, day)
 dsec = dg.split("*Green, on watch*")[1].split("*Account status*")[0] if "*Green, on watch*" in dg else ""
 check("1: the digest section is titled Green, on watch, and no other name is used anywhere", "*Green, on watch*" in dg and "Green, but" not in dg and "Green, watch" not in dg)
 check("13: the digest leads with a one-line count", "1 account on watch (green, several quiet signs)" in dsec, dsec[:200])
@@ -179,7 +184,7 @@ check("10: the status counts say how many are on watch", "(1 on watch)" in st_li
 bd = (tmp / "site/board.html").read_text(encoding="utf-8")
 check("10: the board count tile says how many are on watch; the tag and title say Green, on watch", "(1 on watch)" in bd and ">Green, on watch</h2>" in bd and ">Green, on watch</span>" in bd)
 check("11: the digest's Not assessed lists watch signs not assessed as one line, by reason", re.search(r"Watch signs not assessed: .*health score readings", dg) is not None)
-wy = run("scripts/why.py", nm(g))[1]; head = wy.split("Risk signals behind it:")[0]
+wyraw = run("scripts/why.py", nm(g))[1]; wy = " ".join(wyraw.split()); head = wy.split("Risk signals behind it:")[0]      # why.py wraps long lines (WI-25)
 check("2: why says green because nothing pushes it, BUT on watch, and the points are a separate count", "green because nothing pushes it to yellow or red, BUT on watch" in head and "separate count and never adds to the risk score" in head, head[:500])
 check("2: the watch block sits right after the Why block, before the signals", wy.index("Green, on watch because") < wy.index("Risk signals behind it:"), wy[:300])
 check("3: why says areas and points, not parts or lines", "parts of the relationship" not in wy and "the line is" not in wy and "areas (relationship, engagement, usage, commercial)" in wy and "watch weight" in wy and "the watch starts at 6" in wy and "points" not in wy.split("Green, on watch because")[1].split("Risk signals behind it:")[0], head[:700])
@@ -203,7 +208,7 @@ ren_short = plain.short_date(wx["renewal_date"]); tb_short = plain.short_date(wx
 check("3: the step uses talk_by (renewal minus the R-09 window), 'by <talk_by> (renewal <date>)', never 'before <renewal>'", f"by {tb_short} (renewal {ren_short})" in wx["step"] and "before" not in wx["step"] and tb_short != ren_short, wx["step"])
 check("4: no 'watch task, yours' anywhere; the task reads 'Your task: ask the AE (name) to ...'", re.search(r"Your task: ask the AE \([^)]+\) to set up a call", dg) is not None and "watch task, yours" not in dg + wy)
 check("7: why renames the heading 'Risk signals behind it' when a watch exists", "Risk signals behind it:" in wy and "\nSignals behind it:" not in wy)
-check("10: why's first line uses the long date, not ISO", wy.splitlines()[0].endswith(f"on {plain.long_date(day)}.") and day not in wy.splitlines()[0], wy.splitlines()[0])
+check("10: why's first line uses the long date, not ISO", wyraw.splitlines()[0].endswith(f"on {plain.long_date(day)}.") and day not in wyraw.splitlines()[0], wyraw.splitlines()[0])
 check("8: not-assessed watch lines are plain words, field names stay in the JSON", "NPS response date not in the export" in dg and "contact roles blank" in dg and "nps_date" not in dg.split("Watch signs not assessed")[1].split("\n")[0] and "contacts[]" not in dg
       and "nps_date" in json.dumps(js(f"data/metrics/quiet/{g}.json")["not_assessed"]))
 check("8: quiet_na maps every field name it knows and leaves unknown text alone", plain.quiet_na("contacts[].role (all blank)") == "contact roles blank" and plain.quiet_na("telemetry history (two readings with activated)") == "fewer than two seat readings in the window"
@@ -230,12 +235,12 @@ check("11: the Q-09 quote is 'no renewal opportunity on record as of <as_of>' wi
 clear(); topg = [a for a in js("actions/queue.json")["actions"] if a["in_digest"] and h0[a["account_id"]]["status"] in ("green", "green_expansion")]
 if topg:
     ta = topg[0]; ga = ta["account_id"]
-    write([q(ga, nm(ga), sg(ga), t) for t in STRONG], f"{day}.candidates.jsonl"); metrics(ga); pipeline(); dg5 = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
+    write([q(ga, nm(ga), sg(ga), t) for t in STRONG], f"{day}.candidates.jsonl"); metrics(ga); pipeline(); dg5 = dgtext(tmp, day)
     top_lines = [l for l in dg5.splitlines() if re.match(r"\d+\. ", l)]
     mine = [l for l in top_lines if f"| {nm(ga)} |" in l]; others5 = [l for l in top_lines if f"| {nm(ga)} |" not in l]
     check("5: a Top-N line for an account that is also on watch says '(also on watch, see below)'; other lines do not", mine and all(l.endswith("(also on watch, see below)") for l in mine) and not any("also on watch" in l for l in others5), "\n".join(top_lines))
     check("5: and the watch section below lists that account", f"- {nm(ga)}: " in dg5.split("*Green, on watch*")[1])
-    clear(); pipeline(); check("5: with no watch, no Top-N line carries the note", "also on watch" not in (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8"))
+    clear(); pipeline(); check("5: with no watch, no Top-N line carries the note", "also on watch" not in dgtext(tmp, day))
 else: check("5: the copy has a green account with a Top-N action", False)
 check("5: a Q-08 sign covered by the open adoption action says the action covers the unused features", plain.watch_sign({"trigger_id": "Q-08", "also_open": ["A-11"]}, day) == "a product they own is not used, or core features are not in use (the open adoption action covers the unused features)")
 
@@ -253,7 +258,7 @@ hist_with(g, [prior("2026-11-10"), prior("2026-11-11", 9), prior("2026-11-12", 9
 pipeline(); w1 = health()[g]["watch"]
 check("12: an unbroken run since 11 Nov 2026: since, days_on_watch (script) and 'up from 6' against the previous recorded day", w1["since"] == "2026-11-11" and w1["days_on_watch"] == 3 and w1["change"] == "up from 6", str(w1))
 check("12: the queue entry carries since, days_on_watch and change", {k: js("actions/queue.json")["watch"][0].get(k) for k in ("since", "days_on_watch", "change")} == {"since": "2026-11-11", "days_on_watch": 3, "change": "up from 6"})
-dg12 = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8"); wy12 = run("scripts/why.py", nm(g))[1]
+dg12 = dgtext(tmp, day); wy12 = run("scripts/why.py", nm(g))[1]
 check("12: the digest and why show 'On watch since 11 Nov 2026 (3 days); weight up from 6'", "On watch since 11 Nov 2026 (3 days); weight up from 6" in dg12 and "On watch since 11 Nov 2026 (3 days); weight up from 6." in wy12, dg12[-300:])
 hist_with(g, [prior("2026-11-10", 9), prior("2026-11-11", 9), prior("2026-11-12"), prior("2026-11-13", 8)]); pipeline(); w2 = health()[g]["watch"]
 check("12: a day off watch breaks the run: since restarts after it, change same", w2["since"] == "2026-11-13" and w2["days_on_watch"] == 1 and w2["change"] == "same", str(w2))

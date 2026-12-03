@@ -35,7 +35,7 @@ check("deliver: only what was produced is listed (drafts here); no 'not produced
 rc, out = run("scripts/rank_actions.py"); check("deliver: ranking runs in the copy", rc == 0, out[-200:])
 rc, out = run("scripts/scribe.py"); check("deliver: scribe runs", rc == 0, out[-200:])
 digest = (tmp / f"outbox/slack/{day}/digest.md").read_text(encoding="utf-8")
-alerts = len([f for f in (tmp / "outbox/slack" / day).glob("*.md") if f.name != "digest.md"]); emails = len(list((tmp / "outbox/email" / day).glob("*.md")))
+alerts = len([f for f in (tmp / "outbox/slack" / day).glob("*.md") if f.name not in ("digest.md", "digest-log.md")]); emails = len(list((tmp / "outbox/email" / day).glob("*.md")))
 reh = len([l for l in (tmp / f"state/shadow/{day}.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()])
 check("digest: it ends with the parked and rehearsed counts", alerts and reh and digest.rstrip().splitlines()[-1] == f"_Parked, nothing sent: {alerts} Slack alerts, {emails} email drafts. Rehearsed, nothing written: {reh} Gainsight writes._", digest.rstrip().splitlines()[-1])
 dk = tmp / f"decks/{day}"; dk.mkdir(parents=True)
