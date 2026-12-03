@@ -181,8 +181,8 @@ req = {"to": ["a@b.example"], "subject": "Your renewal", "body": "b"}; (nd / f"{
 rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8"); li = re.findall(r'<li [^>]*data-top="[^"]+">(.*?)</li>', page, re.S)
 tk = hashlib.sha256(json.dumps(req, sort_keys=True).encode()).hexdigest()[:16]
 check("a held review shows a Held state on its Today item, with its count, never '(checked)'", rc == 0 and re.search(rf'data-art="held" data-top="{a0}"', page) and "Held: 3 things to fix · do not send as is" in li[0] and "(checked)" not in li[0], li[0][-400:])
-check("held: each problem in plain words with who fixes it and what to say; the ok-but-blocking V3 is listed; the code is only a tag",
-      "The recipient&#x27;s country has no rule in the compliance settings (Sweden)." in li[0] and "Who fixes it:" in li[0] and "add the compliance rule for Sweden" in li[0] and "it still stops the send" in li[0] and '>V3</span>' in li[0] and '>R2</span>' not in li[0])
+check("held: each problem in plain words with who fixes it and what to say; the ok-but-blocking V3 is listed; the check shows as S-V3 with its plain name",
+      "The recipient&#x27;s country has no rule in the compliance settings (Sweden)." in li[0] and "Who fixes it:" in li[0] and "add the compliance rule for Sweden" in li[0] and "it still stops the send" in li[0] and re.search(r'>S-V3 \([^<]+\)</span>', li[0]) and '>R2</span>' not in li[0] and 'S-R2' not in li[0])
 check("held: the item says it can be sent by hand after fixing", "You can send it by hand after fixing it." in li[0] and "You can send this by hand after fixing these" in li[0])
 hs = page.split('id="h-held"', 1)[1].split("</section>", 1)[0] if 'id="h-held"' in page else ""
 hm = re.search(r'<li data-held-msg="[^"]*"><div class="t-main">(.*?)</div>', hs, re.S)
@@ -281,5 +281,10 @@ check("a status profile that renames a state: the page uses the new word everywh
       and '<option value="yellow">Watch</option>' in page)
 m = re.search(rf'<li data-move="since" data-account="{up}".*?</li>', page)
 check("movement uses the renamed word too", m and ">Watch<" in m.group(0))
+# WI-29: no tag on the board is a bare code (R-10, A-14 ...): each reads "Plain title [code]"
+_real = subprocess.run([sys.executable, "scripts/build_board.py"], cwd=str(Path(__file__).resolve().parent.parent), capture_output=True, text=True)
+_bare = re.findall(r'<span class="tag"[^>]*>[RAQWTE]-\d\d</span>', (Path(__file__).resolve().parent.parent / "site/board.html").read_text(encoding="utf-8"))
+check("the real board builds, and its tags are never bare pack codes", _real.returncode == 0 and _bare == [], (_real.stderr[-300:], _bare[:3]))
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print(f"\n{fails} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)
+

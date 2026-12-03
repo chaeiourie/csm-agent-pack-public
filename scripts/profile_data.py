@@ -14,6 +14,7 @@ Usage: python3 scripts/profile_data.py [inbox_dir] [--stack <name>]      (defaul
 import csv, json, re, sys
 from pathlib import Path
 from common import read_csv, contract as _contract, company as _company, use_setup_preview, parse_date, cadence_of, telemetry_max_age, CADENCE_DAYS, default_inbox, num, plain_name, fold_text
+from common import plural as count_noun
 
 # measures (counts and amounts): one export column must not feed two of them unless the CSM confirms it (stack shared_columns_ok). Keys and
 # names may be shared (a CS-platform id that is also the account id).
@@ -214,7 +215,7 @@ def prepare(inbox):
         if not recs: continue
         rows = [_flat(r) for r in recs if isinstance(r, dict)]
         out = d / ("__".join(p.relative_to(inbox).with_suffix(".csv").parts))
-        _write(out, rows); notes.append(f"{p.relative_to(inbox)}: {len(rows)} record(s) read from JSON into {out.relative_to(inbox)}")
+        _write(out, rows); notes.append(f"{p.relative_to(inbox)}: {count_noun(len(rows), 'record')} read from JSON into {out.relative_to(inbox)}")
     for folder, items in sorted(calls_by_folder.items()):
         rel = "__".join(folder.relative_to(inbox).parts) or "calls"; rows = []
         for i, (p, c) in enumerate(items):
@@ -230,7 +231,7 @@ def prepare(inbox):
                          "attendees": "; ".join(speakers), "path": str(txt.relative_to(inbox))})
         cols = ["call_id"] + (["account_id"] if any("account_id" in r for r in rows) else []) + ["date", "account_hint", "attendees", "path"]
         out = d / f"{rel}__notes_index.csv"; _write(out, rows, cols)
-        notes.append(f"{folder.relative_to(inbox) if folder != inbox else '.'}/: {len(rows)} call transcript(s) from JSON turned into call notes (speakers kept): index {out.relative_to(inbox)}")
+        notes.append(f"{folder.relative_to(inbox) if folder != inbox else '.'}/: {count_noun(len(rows), 'call transcript')} from JSON turned into call notes (speakers kept): index {out.relative_to(inbox)}")
     for p in sorted(x for x in inbox.rglob("*.csv") if own(x)):
         try: heads, rows, _ = read_csv(p)
         except OSError: continue
@@ -249,7 +250,7 @@ def prepare(inbox):
                                   "in_use": "true" if n > 0 else "false", "events_30d": v})
             if frows:
                 out = d / f"{p.stem}__features.csv"; _write(out, frows, keep + ["product", "feature", "in_use", "events_30d"])
-                notes.append(f"{p.relative_to(inbox)}: {len(ev)} wide feature column(s) ({', '.join(list(ev)[:4])}{' ...' if len(ev) > 4 else ''}) read as feature rows in {out.relative_to(inbox)}")
+                notes.append(f"{p.relative_to(inbox)}: {count_noun(len(ev), 'wide feature column')} ({', '.join(list(ev)[:4])}{' ...' if len(ev) > 4 else ''}) read as feature rows in {out.relative_to(inbox)}")
         lic = {h: m.group("x").strip() for h in heads if (m := WIDE_LICENCE.match(h.strip())) and _product_for(m.group("x"), cfg)
                and _product_for(m.group("x"), cfg) != cfg.get("core_product")}
         plist = next((h for h in heads if PRODUCT_LIST.match(h.strip())), None)
@@ -277,7 +278,7 @@ def prepare(inbox):
                     if q > 0: srows.append({**{k: r.get(k, "") for k in keep}, "product": _product_for(x, cfg), "quantity": v})
             if srows:
                 out = d / f"{p.stem}__subscriptions.csv"; _write(out, srows, keep + ["product", "quantity"])
-                notes.append(f"{p.relative_to(inbox)}: add-on licence column(s) {', '.join(lic)} read as products owned in {out.relative_to(inbox)}")
+                notes.append(f"{p.relative_to(inbox)}: add-on licence {'column' if len(lic) == 1 else 'columns'} {', '.join(lic)} read as products owned in {out.relative_to(inbox)}")
     for folder in sorted({x.parent for x in inbox.rglob("*") if x.suffix.lower() in (".txt", ".md") and own(x) and x.is_file()}):
         if any(folder.glob("*index*.csv")) or folder == inbox or folder.relative_to(inbox).parts[0] in SKIP_FOLDERS: continue
         rows = []
@@ -291,7 +292,7 @@ def prepare(inbox):
             rows.append({"call_id": _slug(f.stem) or f"note-{len(rows) + 1}", "date": dt.isoformat() if dt else "", "account_hint": f"{f.stem} {first}"[:300], "path": str(f.relative_to(inbox))})
         if rows:
             out = d / f"{'__'.join(folder.relative_to(inbox).parts)}__notes_index.csv"; _write(out, rows, ["call_id", "date", "account_hint", "path"])
-            notes.append(f"{folder.relative_to(inbox)}/: {len(rows)} note file(s) with no index: indexed in {out.relative_to(inbox)} (date and account read from each file's name and first line)")
+            notes.append(f"{folder.relative_to(inbox)}/: {count_noun(len(rows), 'note file')} with no index: indexed in {out.relative_to(inbox)} (date and account read from each file's name and first line)")
     return notes
 
 def stack_for(inbox, stack=None):
@@ -636,11 +637,11 @@ def cadence(inbox, tel):
     out = {"inferred": inferred, "configured": conf if conf in CADENCE_DAYS else None, "max_age_days": days, "basis": basis}
     if inferred and not out["configured"] and days != shipped:
         # used now (a monthly export is never fresher than a month), and said, until the CSM confirms it
-        out["confirm"] = (f"the usage export looks {inferred} (its dates are about {CADENCE_DAYS[inferred]} day(s) apart): it is treated as {inferred} for now "
+        out["confirm"] = (f"the usage export looks {inferred} (its dates are about {count_noun(CADENCE_DAYS[inferred], 'day')} apart): it is treated as {inferred} for now "
                           f"(stale only when older than {days} days). If that is right, confirm it: set adoption.telemetry_cadence to \"{inferred}\" "
                           f"(the set-up question about how often the usage export refreshes).")
     elif inferred and out["configured"] and CADENCE_DAYS[inferred] > CADENCE_DAYS[out["configured"]]:
-        out["confirm"] = (f"the usage export looks {inferred} (its dates are about {CADENCE_DAYS[inferred]} day(s) apart) but its cadence is set to {out['configured']}: "
+        out["confirm"] = (f"the usage export looks {inferred} (its dates are about {count_noun(CADENCE_DAYS[inferred], 'day')} apart) but its cadence is set to {out['configured']}: "
                           f"a snapshot older than {days} days is stale. If it is {inferred}, set adoption.telemetry_cadence to \"{inferred}\".")
     return out
 
@@ -676,7 +677,7 @@ def not_assessed_summary(p, limit=4):
     for area, g in sorted(groups.items(), key=lambda x: -x[1]["n"]):
         top = sorted(g["need"].items(), key=lambda x: (-x[1], x[0]))[:2]
         out.append(f"  - {area}: {g['n']} not assessed" + (f"; adding {' or '.join(plain_field(k) for k, _ in top)} would turn on the most" if top else ""))
-    return out[:limit] + ([f"  - and {len(out) - limit} more group(s)"] if len(out) > limit else [])
+    return out[:limit] + ([f"  - and {count_noun(len(out) - limit, 'more group')}"] if len(out) > limit else [])
 
 NUMBER_FIELDS = {"arr", "licensed", "activated", "active_30d", "active_7d", "usage_volume", "usage_commit", "amount", "quantity", "employees"}
 

@@ -51,7 +51,7 @@ Step 2. Rebuild the candidates from the final labels, then settle and tier them.
     python3 scripts/expansion_triggers.py --force
     python3 scripts/presettle.py expansion
   --force is needed because the orchestrator's earlier build was made before your labels. If the first line is a
-  "WARNING: N ticket(s) not yet labelled" line, go back to Step 1; do not review candidates built with it. Do not run
+  "WARNING: N tickets not yet labelled" line, go back to Step 1; do not review candidates built with it. Do not run
   either command again after this (a second run would wipe the tier marks); review only the "standard" rows, and
   presettle merge expansion (run by the orchestrator) adds the rest. This presettle call is the one an analyst may make.
   The script applies the gate, counts the clusters from your labels, tests E-01 to

@@ -26,6 +26,7 @@ import difflib, json, re, shutil, sys
 from datetime import date, timedelta
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_jsonl, flag
+from common import plural as count_noun
 import draft_lib, injection
 
 DIR = "state/edit_capture"
@@ -95,7 +96,7 @@ def cmd_snapshot(args):
     for p, h in customer_drafts(day):
         t = dest / p.name
         if not t.exists(): shutil.copy2(p, t); n += 1      # the first copy is the original: a later run never replaces it
-    print(f"edit capture: kept {n} new customer draft(s) as filed for {day} (source {s['source']}); {len(list(dest.glob('*.md')))} kept in all.")
+    print(f"edit capture: kept {count_noun(n, 'new customer draft')} as filed for {day} (source {s['source']}); {len(list(dest.glob('*.md')))} kept in all.")
     return 0
 
 def _last(rows):
@@ -134,7 +135,7 @@ def cmd_collect(args):
             res = compare_text(hb.get("subject"), bb, ha.get("subject"), ba)
             if res["outcome"] == "unchanged" and age < s["settle_days"]: n_young += 1; continue      # not opened yet is not accepted
             n_new += record(dd.name, o.name, res, "files", ha, cur)
-    print(f"edit capture (files): {n_new} new or changed record(s); {n_young} unchanged draft(s) too recent to count (settle_days {s['settle_days']}); {n_gone} draft file(s) no longer there (not counted as discarded).")
+    print(f"edit capture (files): {count_noun(n_new, 'new or changed record')}; {count_noun(n_young, 'unchanged draft')} too recent to count (settle_days {s['settle_days']}); {count_noun(n_gone, 'draft file')} no longer there (not counted as discarded).")
     return 0
 
 def cmd_compare(args):
@@ -154,7 +155,7 @@ def cmd_compare(args):
     subj = flag(args, "--final-subject")
     res = compare_text(hb.get("subject"), bb, subj, text)
     if res["outcome"] == "unchanged" and _age_days(day) < s["settle_days"]:
-        print(f"{name}: unchanged, but only {_age_days(day)} day(s) old (settle_days {s['settle_days']}): not recorded yet."); return 0
+        print(f"{name}: unchanged, but only {count_noun(_age_days(day), 'day')} old (settle_days {s['settle_days']}): not recorded yet."); return 0
     new = record(day, name, res, "gmail", hb, ROOT / f"drafts/{day}/{name}")
     print(f"{name}: {res['outcome']} ({res['words_added']} words added, {res['words_removed']} removed, similarity {res['similarity']})" + ("" if new else "; same as the last record, nothing added"))
     return 0
@@ -201,7 +202,7 @@ def cmd_status(args):
     print("  so the weekly learning review can see how you change drafts. It proposes nothing on its own and never counts toward graduation: only your record_decision.py does.")
     print("  What it reads: source 'files' reads the draft files in drafts/ on this machine (no mail account). Source 'gmail' also reads back the drafts the scribe filed in your Gmail Drafts, read only.")
     print("  What it stores: state/edit_capture/ on this machine. It sends nothing and writes to no outside system.")
-    print(f"  Now: {'ON' if s['enabled'] else 'OFF'}; source {s['source']}; an unchanged draft counts after {s['settle_days']} day(s).")
+    print(f"  Now: {'ON' if s['enabled'] else 'OFF'}; source {s['source']}; an unchanged draft counts after {count_noun(s['settle_days'], 'day')}.")
     if s["enabled"] and s["source"] == "gmail":
         print(f"  email.read in config/permissions.json is '{mode}'" + (": reading drafts back is blocked. Choose source 'files', or have the owner of that file change it (this script never edits it)." if mode == "deny" else "."))
         perms = load_json("config/permissions.json") or {}

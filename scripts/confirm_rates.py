@@ -10,7 +10,7 @@ Usage: python3 scripts/confirm_rates.py [--min-rows N] [--line PCT]
 Read-only: it writes nothing. The rates come from here; nobody counts by hand.
 """
 import sys
-from common import ROOT, read_jsonl, flag
+from common import ROOT, read_jsonl, flag, plural
 
 KINDS = ("quiet", "adoption", "risk", "wins")
 SKIP = {"R-BAND", "X-NOTE", "X-INJECTION", "X-NEW"}
@@ -39,7 +39,7 @@ def main():
     if not r: print("confirm rates: not available (no reviewed signal files yet)"); return
     for t in sorted(r):
         o = r[t]; pct = round(100.0 * o["confirmed"] / o["rows"], 1)
-        print(f"{t}: {o['confirmed']} of {o['rows']} confirmed ({pct}%), {o['downgraded']} downgraded, {o['dismissed']} dismissed, on {o['accounts']} account(s)")
+        print(f"{t}: {o['confirmed']} of {o['rows']} confirmed ({pct}%), {o['downgraded']} downgraded, {o['dismissed']} dismissed, on {plural(o['accounts'], 'account')}")
     rs = rubber_stamps(r, min_rows, line)
     print(("confirmed almost every time (check whether it says anything about one account, or the review is a rubber stamp): " + ", ".join(rs)) if rs
           else f"no indicator with at least {min_rows} rows is confirmed {line:g}% of the time or more")

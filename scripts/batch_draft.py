@@ -18,7 +18,7 @@ no usable recipient, on do-not-contact, a recipient who left or bounced. Output:
 import csv, hashlib, json, re, sys
 from datetime import date
 from pathlib import Path
-from common import ROOT, company, today, load_json, accounts, metrics, flag
+from common import ROOT, company, today, load_json, accounts, metrics, flag, plural as count_noun
 import list_accounts
 
 ALLOWED = {"first_name", "account_name"}
@@ -81,7 +81,7 @@ def plan(argv):
                      "class_key": f"batch-{bid}/v1/en", "instruction": "Draft only. Write a draft in the draft-email format from this approved text, changing only what the account's facts require; the verifier and gatekeeper still run; never send."})
     out = ROOT / f"state/batch/{day}/{bid}"; out.mkdir(parents=True, exist_ok=True)
     (out / "requests.jsonl").write_text("".join(json.dumps(r) + "\n" for r in reqs), encoding="utf-8")
-    L = [f"# Batch {bid}, {day}", f"Template approved: {meta['approved']}. Subject: {meta['subject']}", f"{len(reqs)} draft request(s) planned from {len(set(ids))} account(s) listed. Nothing was sent or drafted in Gmail.", ""]
+    L = [f"# Batch {bid}, {day}", f"Template approved: {meta['approved']}. Subject: {meta['subject']}", f"{count_noun(len(reqs), 'draft request')} planned from {count_noun(len(set(ids)), 'account')} listed. Nothing was sent or drafted in Gmail.", ""]
     L += [f"- Skipped, {why}: {len(n)} ({', '.join(n[:5])}{' and ' + str(len(n) - 5) + ' more' if len(n) > 5 else ''})" for why, n in skipped.items()]
     (out / "plan.md").write_text("\n".join(L) + "\n", encoding="utf-8"); print("\n".join(L)); print(f"\nRequests: {out / 'requests.jsonl'}")
     return 0

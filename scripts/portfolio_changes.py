@@ -5,8 +5,10 @@ Usage: python3 scripts/portfolio_changes.py [--help]      -> state/portfolio_cha
 
 The daily ranking (scripts/rank_actions.py) writes it on every run, so an account that leaves the export is said once, by name, instead
 of silently dropping out of every view. Each file keeps the account list of that run; the next run compares against the newest earlier file.
-An account that left and one that arrived with the same name are listed as a possible id change: its history, calls and register rows stay
-under the old id (nothing is linked automatically; stable account ids are a separate fix).
+An account that left and one that arrived under a link (the same name under a new id, or the CSM's "<A> and <B> are the same customer";
+scripts/account_links.py) is listed once as relinked: its decisions, parked dates and status calls carry over to the new id. A link is
+undone by saying "<A> and <B> are different customers". A left/arrived pair with the same name that is not linked (more than one account
+has that name, or the CSM said they differ) stays a possible id change.
 It changes nothing in data/ and writes to no outside system.
 """
 import json, re, sys
@@ -29,7 +31,7 @@ def build(day=None, accs=None):
     day = day or today().isoformat(); accs = accounts() if accs is None else accs
     now = {k: {"name": a.get("name"), "segment": a.get("segment")} for k, a in sorted(accs.items())}
     pdate, prev = previous(day); before = prev.get("accounts") or {}
-    out = {"date": day, "previous_date": pdate, "accounts": now, "added": [], "left": [], "renamed": [], "segment_changed": [], "possible_id_change": []}
+    out = {"date": day, "previous_date": pdate, "accounts": now, "added": [], "left": [], "renamed": [], "segment_changed": [], "possible_id_change": [], "relinked": []}
     if not pdate:
         out["note"] = "first record of the account list: nothing to compare with yet"
         return out
@@ -37,6 +39,17 @@ def build(day=None, accs=None):
     out["left"] = [{"account_id": k, "name": v.get("name")} for k, v in sorted(before.items()) if k not in now]
     out["renamed"] = [{"account_id": k, "from": before[k].get("name"), "to": v["name"]} for k, v in now.items() if k in before and before[k].get("name") != v["name"]]
     out["segment_changed"] = [{"account_id": k, "name": v["name"], "from": before[k].get("segment"), "to": v["segment"]} for k, v in now.items() if k in before and before[k].get("segment") != v["segment"]]
+    try:
+        import account_links; lk = account_links.links()
+    except Exception: lk = {}
+    for l in list(out["left"]):
+        t = (lk.get(l["account_id"]) or {}).get("to")
+        if t and t in now:
+            out["left"].remove(l); out["added"] = [a for a in out["added"] if a["account_id"] != t]
+            out["relinked"].append({"old_id": l["account_id"], "new_id": t, "from": l["name"], "to": now[t]["name"], "why": lk[l["account_id"]]["why"]})
+    try:
+        out["possible_same_customer"] = [x for x in account_links.same_name_unlinked(lk) if x["new_id"] in {a["account_id"] for a in out["added"]}]
+    except Exception: out["possible_same_customer"] = []
     for l in out["left"]:
         for a in out["added"]:
             if _norm(l["name"]) and _norm(l["name"]) == _norm(a["name"]):
@@ -52,12 +65,20 @@ def lines(ch):
     out += [f"{x['name']} is new in your account list" for x in ch.get("added") or []]
     out += [f"{x['from']} is now named {x['to']}" for x in ch.get("renamed") or []]
     out += [f"{x['name']} moved from {seg(x['from'])} to {seg(x['to'])}" for x in ch.get("segment_changed") or []]
+    out += [f"{x['from']} is now {x['to']} under a new id ({x['old_id']} -> {x['new_id']}" + (", you said they are one customer" if x.get("why") == "you said" else ", same name")
+            + f"): your decisions, parked dates and status calls carry over. If they are different customers, say '{x['from']} and {x['to']} are different customers'"
+            for x in ch.get("relinked") or []]
+    out += [f"{x['name']} is new in your list, and an account with the same name ({x['old_id']}) was last in it on {x['last_seen']}: possibly the same"
+            f" customer, so nothing was linked. If it is, say '{x['old_id']} and {x['name']} are the same customer'" for x in ch.get("possible_same_customer") or []]
     out += [f"{x['name']} left under one id and came back under another ({x['old_id']} -> {x['new_id']}): possibly the same customer; its earlier history stays under the old id" for x in ch.get("possible_id_change") or []]
     return out
 
 
 def write(day=None):
     ch = build(day); p = ROOT / DIR / f"{ch['date']}.json"; p.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        import account_links; account_links.record(ch["date"])      # a same-name link found today keeps holding on later days
+    except Exception: pass
     p.write_text(json.dumps(ch, indent=1) + "\n", encoding="utf-8")
     return ch
 

@@ -7,6 +7,7 @@ Usage: python3 scripts/check_links.py <draft.md | send_request.json> [--account 
 import json, sys
 from pathlib import Path
 from common import flag
+from common import plural as count_noun
 import draft_lib
 
 if __name__ == "__main__":
@@ -20,5 +21,5 @@ if __name__ == "__main__":
     if not aid: sys.exit("cannot tell which account this is for; pass --account <id>")
     bad = draft_lib.link_check(text, aid)
     for b in bad: print(f"LINK: {b}")
-    print("links ok" if not bad else f"{len(bad)} link problem(s)")
+    print("links ok" if not bad else f"{count_noun(len(bad), 'link problem')}")
     sys.exit(1 if bad else 0)

@@ -14,7 +14,7 @@ the first active contact), and a "skipped" column when an account has no recipie
 with = + - or @ is prefixed with an apostrophe, so a spreadsheet never runs it. The default CSV folder is state/lists/.
 """
 import csv, json, re, sys
-from common import ROOT, company, today, load_json, accounts, metrics, flag
+from common import ROOT, company, today, load_json, accounts, metrics, flag, plural as count_noun
 import plain, owners
 
 NA = "not available"
@@ -70,7 +70,7 @@ def main(argv):
         try: float(flag(argv, k) or 0)
         except ValueError: print(f"STOP: {k} needs a number, not {flag(argv, k)!r}."); return 2
     rows = select(argv); path = flag(argv, "--csv"); lim = flag(argv, "--limit")
-    print(f"{len(rows)} account(s) match." + (" Note: the exports have no login data; 'no activity' here means no active " + V()['plural'] + " in 30 days." if "--no-active-30d" in argv else ""))
+    print(f"{count_noun(len(rows), 'account')} {'matches' if len(rows) == 1 else 'match'}." + (" Note: the exports have no login data; 'no activity' here means no active " + V()['plural'] + " in 30 days." if "--no-active-30d" in argv else ""))
     if flag(argv, "--csm") and not [k for k in owners.by_csm() if k != owners.NA]: print(f"CSM owner: {NA} (no CSM column in the Gainsight export), so --csm matched nothing.")
     if not path:
         for aid, a, m, st, band, r in rows[: int(lim) if lim else 50]: print(f"- {a.get('name')} ({str(a.get('segment')).replace('_', ' ')}): {st.get('label', NA)}; {plain.renewal_text(r)}")
@@ -90,7 +90,7 @@ def main(argv):
             c, why = recipient(a, dnc); skipped += 1 if why else 0; arr = a.get("arr") or {}
             w.writerow([safe_cell(x) for x in (aid, a.get("name"), a.get("segment"), st.get("label", NA), band or NA, r["date"] or NA, r["days"] if r["days"] is not None else NA, arr.get("amount", NA), arr.get("currency", NA),
                         f"{c.get('first_name') or ''} {c.get('last_name') or ''}".strip() if c else "", c.get("role") if c else "", c.get("email") if c else "", why or "")])
-    print(f"Wrote {len(rows)} row(s) to {p} ({skipped} with no usable recipient or on do-not-contact; they are listed with the reason). Nothing was sent.")
+    print(f"Wrote {count_noun(len(rows), 'row')} to {p} ({skipped} with no usable recipient or on do-not-contact; they are listed with the reason). Nothing was sent.")
     return 0
 
 if __name__ == "__main__":

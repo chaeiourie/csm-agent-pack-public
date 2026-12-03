@@ -539,7 +539,7 @@ def guard_candidates(path, force=False, protect=False):
         try: rows = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
         except ValueError: rows = []
         n = sum(1 for r in rows if isinstance(r, dict) and any(k in r for k in MARKS))
-        if n: sys.exit(f"STOP: {p.relative_to(ROOT) if p.is_relative_to(ROOT) else p} already carries tier marks or decisions on {n} candidate(s); rerunning would wipe them. Review the standard rows instead, or rerun with --force to rebuild from scratch.")
+        if n: sys.exit(f"STOP: {p.relative_to(ROOT) if p.is_relative_to(ROOT) else p} already carries tier marks or decisions on {plural(n, 'candidate')}; rerunning would wipe them. Review the standard rows instead, or rerun with --force to rebuild from scratch.")
     supersede_final(p, force or not protect)
 
 def candidates_kept(kind, day):
@@ -566,7 +566,7 @@ def supersede_final(cand, force=True):
     if not force:
         try: n_rows = sum(1 for l in fin.read_text(encoding="utf-8").splitlines() if l.strip())
         except OSError: n_rows = 0
-        sys.exit(f"STOP: {fin.relative_to(ROOT)} already holds the reviewed decisions for {day} ({n_rows} row(s)). Writing new candidates would move that file to state/superseded/{day}/ and the analyst would have to start again. "
+        sys.exit(f"STOP: {fin.relative_to(ROOT)} already holds the reviewed decisions for {day} ({plural(n_rows, 'row')}). Writing new candidates would move that file to state/superseded/{day}/ and the analyst would have to start again. "
                  f"Nothing was changed. If you really want to start the review again, rerun with --force.")
     stamp = datetime.now().strftime("%H%M%S"); dest = ROOT / "state/superseded" / day / f"{kind}.{stamp}.jsonl"; n = 1
     while dest.exists(): dest = dest.with_name(f"{kind}.{stamp}-{n}.jsonl"); n += 1
@@ -750,6 +750,28 @@ def plural_word(w):
     else: p = last + "s"
     return (head + " " + p).strip()
 
+
+def when_days(n):
+    """A day offset in the CSM's words: 'today', 'tomorrow', 'yesterday', 'in 45 days', '3 days ago'. Never 'in 0 days'."""
+    try: k = int(n)
+    except (TypeError, ValueError): return f"in {n} days"
+    if k == 0: return "today"
+    if k == 1: return "tomorrow"
+    if k == -1: return "yesterday"
+    return f"in {k} days" if k > 0 else f"{-k} days ago"
+
+def before_run(n):
+    """'on the run date', '1 day before the run date', '14 days before the run date' (never '0 days before')."""
+    try: k = int(n)
+    except (TypeError, ValueError): return f"{n} days before the run date"
+    return "on the run date" if k == 0 else f"{k} day{'' if abs(k) == 1 else 's'} before the run date"
+
+def plural(n, word, many=None):
+    """A count with its noun, plural when it is not one: '1 open sign', '2 open signs', '0 use cases'. The plural is `many` when given, else plural_word. Never write 'sign(s)'."""
+    try: k = int(n)
+    except (TypeError, ValueError): return f"{n} {word}"
+    return f"{k} {word}" if abs(k) == 1 else f"{k} {many or plural_word(word)}"
+
 def singular_word(w):
     """The singular of a word or phrase typed as a plural: seats -> seat, agent seats -> agent seat, entities -> entity, boxes -> box; a singular stays as it is."""
     w = (w or "").strip()
@@ -869,11 +891,11 @@ def telemetry_max_age(cfg=None, inferred=None):
     base = ad.get("telemetry_max_age_days", 8); cad = str(ad.get("telemetry_cadence") or "").strip().lower()
     grace = max(base - CADENCE_DAYS["weekly"], 0)
     if cad in CADENCE_DAYS:
-        return max(base, CADENCE_DAYS[cad] + grace), f"a {cad} export (adoption.telemetry_cadence): one interval plus the shipped grace of {grace} day(s)"
+        return max(base, CADENCE_DAYS[cad] + grace), f"a {cad} export (adoption.telemetry_cadence): one interval plus the shipped grace of {plural(grace, 'day')}"
     inf = str(inferred or "").strip().lower()
     if inf in CADENCE_DAYS and CADENCE_DAYS[inf] + grace > base:
         return CADENCE_DAYS[inf] + grace, (f"a {inf} export, as its dates show (inferred, to confirm: the set-up question on how often the usage export refreshes, "
-                                           f"adoption.telemetry_cadence): one interval plus the shipped grace of {grace} day(s)")
+                                           f"adoption.telemetry_cadence): one interval plus the shipped grace of {plural(grace, 'day')}")
     return base, f"adoption.telemetry_max_age_days ({base})"
 
 def _in_scope(q, account):

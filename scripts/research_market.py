@@ -19,6 +19,10 @@ import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
+def count_noun(n, word):
+    """'1 file', '2 files' (this script stands alone, so it does not import common.plural)."""
+    return f"{n} {word}" + ("" if n == 1 else ("es" if word.endswith(("s", "x", "ch", "sh")) else "s"))
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = ROOT / "state" / "setup" / "market_research.json"
 JOB = "discovery"
@@ -215,7 +219,7 @@ def main(argv=None) -> int:
             print(f"ERROR {e}")
         for w in warns:
             print(f"WARN  {w}")
-        print(("CHECK FAILED: " if errors else "CHECK OK: ") + f"{len(errors)} error(s), {len(warns)} warning(s)")
+        print(("CHECK FAILED: " if errors else "CHECK OK: ") + f"{count_noun(len(errors), 'error')}, {count_noun(len(warns), 'warning')}")
         return 1 if errors else 0
     print(show_text(out, warns + [e for e in errors if "unsourced" in e]))
     return 0

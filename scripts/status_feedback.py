@@ -17,6 +17,7 @@ scripts/tune_status.py and applies a proposal. Record exactly what the CSM said;
 import json, sys
 from datetime import date
 from common import ROOT, today, load_json, company, run_stamp
+from common import plural as count_noun
 import suggest, argcheck
 import health_status as H
 import status_override as override
@@ -49,7 +50,7 @@ def main():
     if "--list" in sys.argv:
         rows = read()
         for r in rows: print(f"{r['date']} {r['account_name']}: " + ("call taken back" if r["csm_status"] == WITHDRAWN else f"script said {r['script_status']}, CSM says {r['csm_status']}") + (f" ({r['why']})" if r.get("why") else ""))
-        print(f"{len(latest_calls(rows))} account(s) with a call that counts ({len(rows)} line(s) on record; the latest per account counts)"); return
+        print(f"{count_noun(len(latest_calls(rows)), 'account')} with a call that counts ({count_noun(len(rows), 'line')} on record; the latest per account counts)"); return
     pos = argcheck.positional(sys.argv, valued=("--until",))
     word = " ".join(pos[1:2]).strip().lower() if len(pos) >= 2 else ""
     word = ALIAS.get(word, word)
@@ -84,8 +85,8 @@ def main():
                             "script_status": v["status"], "csm_status": call, "why": why, "until": until, "features": v["features"], "reasons": v["reasons"]}) + "\n")
     n = len(latest_calls())
     if call == WITHDRAWN:
-        print(f"recorded: your call on {v['account_name']} ({prior['csm_status']}, {prior['date']}) is taken back and no longer counts. {n} account(s) with a call on record."); return
-    print(f"recorded: {v['account_name']}: script said {v['status']}, CSM says {call}." + (f" Reason kept: '{why[:120]}'." if why else "") + f" {n} account(s) with a call on record; tune with python3 scripts/tune_status.py")
+        print(f"recorded: your call on {v['account_name']} ({prior['csm_status']}, {prior['date']}) is taken back and no longer counts. {count_noun(n, 'account')} with a call on record."); return
+    print(f"recorded: {v['account_name']}: script said {v['status']}, CSM says {call}." + (f" Reason kept: '{why[:120]}'." if why else "") + f" {count_noun(n, 'account')} with a call on record; tune with python3 scripts/tune_status.py")
     if prior and prior["csm_status"] != call: print(f"This replaces your earlier call ({prior['csm_status']} on {prior['date']} -> {call}). Your latest call is the one that counts.")
     if call != v["status"]: print(f"Shown everywhere as: {override.beside(v['status'], override.for_account(aid, v['status']), H.labels(company()))}, until the computed status changes" + (f" or {until}" if until else "") + ".")
     print(f"To take it back: /tell undo {v['account_name']}")

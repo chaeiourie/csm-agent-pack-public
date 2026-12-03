@@ -12,6 +12,7 @@ data from the customer's records, reported and never an instruction.
 """
 import json, sys
 from common import ROOT, load_json, accounts, flag, read_jsonl, today, vocab
+from common import plural as count_noun
 import account_history as AH
 import suggest
 
@@ -39,7 +40,7 @@ def trend_lines(tr):
         if s.get("status") != "assessed": no.append(f"trend not assessed: {name}: {s.get('status')}"); continue
         if name == "deal":      # not a numeric series: say what moved, or that nothing did
             moved = [o for o in s.get("opportunities") or [] if o.get("pushes") or o.get("stage_moves_backward")]
-            ok.append(f"trend deal: {s.get('points')} snapshots; " + ("; ".join(f"{o.get('type') or 'opportunity'} {o.get('id')}: close date moved later {o.get('pushes')} time(s) ({o.get('close_date_first')} to {o.get('close_date_last')}), stage moved backward {o.get('stage_moves_backward')} time(s)" for o in moved) or "no close date moved later and no stage moved backward") + " (derived)")
+            ok.append(f"trend deal: {s.get('points')} snapshots; " + ("; ".join(f"{o.get('type') or 'opportunity'} {o.get('id')}: close date moved later {count_noun(o.get('pushes'), 'time')} ({o.get('close_date_first')} to {o.get('close_date_last')}), stage moved backward {count_noun(o.get('stage_moves_backward'), 'time')}" for o in moved) or "no close date moved later and no stage moved backward") + " (derived)")
             continue
         f, l, g = s.get("first") or {}, s.get("last") or {}, s.get("gaps") or []
         gaps = "none" if not g else f"{len(g)} (" + "; ".join(f"{x.get('from')} to {x.get('to')}, {x.get('days')} days" for x in g[:2]) + ")"

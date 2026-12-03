@@ -4,7 +4,7 @@
 Usage: python3 scripts/queue_view.py [--next 10] [--skip 0] [--segment scale|white_glove]
 """
 import sys
-from common import load_json, flag
+from common import load_json, flag, plural as count_noun
 import plain, volume
 
 def main(argv):
@@ -16,7 +16,7 @@ def main(argv):
     n = int(flag(argv, "--next", 10)); skip = int(flag(argv, "--skip", 0)); seg = flag(argv, "--segment")
     rest = sorted((a for a in q.get("actions", []) if a.get("state") == "open" and not a.get("in_digest") and (not seg or a.get("segment") == seg)), key=lambda a: a.get("rank") or 10**6)
     shown_today = sum(1 for a in q.get("actions", []) if a.get("state") == "open" and a.get("in_digest"))
-    print(f"Ranked {q.get('date')}: {shown_today} open action(s) in today's digest, {len(rest)} more queued behind them" + (f" ({seg} only)" if seg else "") + ".")
+    print(f"Ranked {q.get('date')}: {count_noun(shown_today, 'open action')} in today's digest, {len(rest)} more queued behind them" + (f" ({seg} only)" if seg else "") + ".")
     page = rest[skip:skip + n]
     if not page: print("Nothing further is queued."); return 0
     print(f"The next {len(page)} (queue positions {skip + 1} to {skip + len(page)}):")

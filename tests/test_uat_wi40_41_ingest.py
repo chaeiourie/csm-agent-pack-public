@@ -56,8 +56,8 @@ lines = ["Accounts Report", "Filtered By: Owner equals Sam", "",
 src.write_text("\n".join(lines) + "\n", encoding="utf-8")
 rc, out = run("scripts/start.py", *str(src).split(" "))      # an unquoted path with spaces
 check("WI-40: an unquoted path with spaces is joined and read", rc == 0 and "Accounts read: 6" in out, out[-1500:])
-check("WI-40: title lines above the header are skipped and said", "skipped 3 title line(s)" in out or "skipped 2 title line(s)" in out, out[:3000])
-check("WI-40: the Grand Total and footer rows are dropped and said", "Grand Total" in out and "dropped 2 total or footer row(s)" in out, out[:3000])
+check("WI-40: title lines above the header are skipped and said", "skipped 3 title lines" in out or "skipped 2 title lines" in out, out[:3000])
+check("WI-40: the Grand Total and footer rows are dropped and said", "Grand Total" in out and "dropped 2 total or footer rows" in out, out[:3000])
 a = by_name()
 check("WI-40: 'Organization Name' is the account name and 'Annual Contract Value' is revenue", set(a) == {"Kauri Freight", "Matai Health", "Rimu Schools", "Totara Labs", "Total Logistics", "Grand Totals Ltd"}
       and a["Kauri Freight"]["arr"]["amount"] == 120000, {k: v["arr"] for k, v in a.items()})
@@ -105,11 +105,11 @@ edit_csv("transcripts/index.csv", lambda rs: rs + [["call-9999", rs[1][1], "2026
 edit_csv("salesforce/subscriptions.csv", lambda rs: rs[:1] + [[*r[:-1], str(int(float(r[-1])) * 3)] if r[1] == rs[1][1] else r for r in rs[1:]])
 (inbox / "telemetry/seat_counts_old.csv").write_bytes((inbox / "telemetry/seat_counts.csv").read_bytes())
 rc, out = run("scripts/ingest.py")
-check("WI-41: exact duplicate ticket rows are kept once, with a count", "case: 2 exact duplicate row(s)" in out, out)
+check("WI-41: exact duplicate ticket rows are kept once, with a count", "case: 2 exact duplicate rows" in out, out)
 um = js("state/ingest_unmatched.json") or {}
 check("WI-41: an urgent ticket for an unmatched name is listed with its priority in state/ingest_unmatched.json",
       any(t["account_value"] == "Nonesuch Ltd" and t["priority"] == "P1" for t in um.get("tickets", [])) and "state/ingest_unmatched.json" in out, um)
-check("WI-41: a ticket with a blank account id is counted in one summary line", "case: 1 row(s) with a blank account id" in out, out)
+check("WI-41: a ticket with a blank account id is counted in one summary line", "case: 1 row with a blank account id" in out, out)
 check("WI-41: a call index row pointing to a missing transcript is named", "call-9999" in out and "not there" in out, out)
 check("WI-41: revenue that disagrees more than two times between sources is named", "disagrees by more than two times" in out, out)
 check("WI-41: a second telemetry file is named, not silently ignored", "seat_counts_old.csv" in out and "not read" in out, out)

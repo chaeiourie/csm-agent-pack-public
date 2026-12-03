@@ -17,6 +17,7 @@ It proposes. Only a person graduates a class (scripts/graduate.py) or accepts a 
 import json, sys
 from pathlib import Path
 from common import ROOT, load_json, read_jsonl
+from common import plural as count_noun
 
 def analyse(ledger, need, graduated):
     by = {}
@@ -33,7 +34,7 @@ def analyse(ledger, need, graduated):
         if cls in graduated:
             since = [e for e in decided if e["at"] >= graduated[cls].get("graduated_at", "")]
             bad = [e for e in since if e["csm_decision"] != "sent_unchanged"]
-            if bad: demotions.append({"class_key": cls, "reason": f"{len(bad)} message(s) corrected or discarded since graduation", "cases": [e["ticket"] for e in bad]})
+            if bad: demotions.append({"class_key": cls, "reason": f"{count_noun(len(bad), 'message')} corrected or discarded since graduation", "cases": [e["ticket"] for e in bad]})
         elif streak >= need:
             proposals.append({"class_key": cls, "reason": f"the last {streak} held messages were all sent unchanged (bar: {need})"})
     checks = {}
@@ -59,7 +60,7 @@ if __name__ == "__main__":
     graduated = (load_json("state/graduated_classes.json") or {}).get("classes", {})
     res = analyse(ledger, need, graduated)
     (ROOT / "state").mkdir(exist_ok=True); (ROOT / "state/graduation_proposals.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
-    print(f"{len(ledger)} gatekeeper decision(s) on the ledger; {sum(1 for e in ledger if not e.get('csm_decision'))} still waiting for the CSM.")
+    print(f"{count_noun(len(ledger), 'gatekeeper decision')} on the ledger; {sum(1 for e in ledger if not e.get('csm_decision'))} still waiting for the CSM.")
     for cls, c in res["classes"].items():
         print(f"  {cls}: {c['decisions']} held; sent unchanged {c['sent_unchanged']}, sent after edits {c['sent_edited']}, discarded {c['discarded']}, waiting {c['waiting_for_csm']}; unchanged streak {c['unchanged_streak']} of {need}" + (" [graduated]" if cls in graduated else ""))
     for e in ledger:
@@ -67,7 +68,7 @@ if __name__ == "__main__":
     for p in res["graduation_proposals"]: print(f"PROPOSE GRADUATION: {p['class_key']}: {p['reason']}. A person decides: /graduate {p['class_key']}")
     for p in res["demotion_proposals"]: print(f"PROPOSE DEMOTION: {p['class_key']}: {p['reason']}")
     for cid, k in sorted(res["checks"].items()):
-        print(f"  check {cid}: {k['holds_decided']} decided hold(s); sent past it {k['sent_past']} ({k['sent_unchanged']} unchanged, {k['sent_edited_not_addressed']} edited without fixing this check), "
+        print(f"  check {cid}: {count_noun(k['holds_decided'], 'decided hold')}; sent past it {k['sent_past']} ({k['sent_unchanged']} unchanged, {k['sent_edited_not_addressed']} edited without fixing this check), "
               f"fixed by an edit {k['sent_edited_addressed']}, edited with no record of what it fixed {k['sent_edited_unknown']} (left out); "
               f"false-alarm rate {k['false_alarm_rate'] if k['false_alarm_rate'] is not None else 'not available'}" + (" -> needs sharpening, not removing" if k["needs_sharpening"] else ""))
     if not res["graduation_proposals"]: print("No class qualifies for graduation.")

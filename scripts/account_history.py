@@ -20,6 +20,7 @@ import json, os, re, sys
 from datetime import date, timedelta
 from pathlib import Path
 from common import ROOT, load_json, today, parse_date, first_words, accounts, flag, read_jsonl
+from common import plural as count_noun
 
 STALE_DAYS = 180
 CLOSED = {"closed", "completed", "complete", "done", "resolved", "closed - complete", "closed won"}
@@ -228,8 +229,8 @@ def main():
     for aid, acc in accs.items():
         if only and aid != only: continue
         m = write(aid, acc); n += 1
-        if only: print(f"{aid}: history {m['history']}, {len(m['past_signals'])} signal trigger(s), {len(m['notes'])} note(s), {len(m['possible_injection'])} possible injection(s)")
-    print(f"memory written for {n} account(s) -> data/memory/")
+        if only: print(f"{aid}: history {m['history']}, {count_noun(len(m['past_signals']), 'signal trigger')}, {count_noun(len(m['notes']), 'note')}, {count_noun(len(m['possible_injection']), 'possible injection')}")
+    print(f"memory written for {count_noun(n, 'account')} -> data/memory/")
 
 if __name__ == "__main__":
     main()
