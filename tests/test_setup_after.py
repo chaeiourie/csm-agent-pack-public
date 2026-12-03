@@ -32,7 +32,7 @@ DEMO_CO = json.loads((ROOT / "config/company.json").read_text(encoding="utf-8"))
 DAY = "2026-11-14"
 ANS = {"company": "Pellmoor Payroll", "csm_name": "Ada Brook", "csm_email": "ada.brook@pellmoor.example", "timezone": "Europe/Berlin",
        "core_product": json.dumps({"name": "Pellmoor Core", "what": "Payroll runs and payslips for mid-size employers", "words": ["payroll", "payslip"]}),
-       "addons": "none", "bundles": "none", "unit": "employee", "core_features": "pay runs, payslips, time off",
+       "addons": "none", "bundles": "none", "value_basis": "units", "channel": "direct", "unit": "employee", "core_features": "pay runs, payslips, time off",
        "quiet_periods": "none", "expiring": "none", "bundling_suites": "none", "platform_phrases": "none", "thresholds": "none",
        "pillars": json.dumps([{"name": "Payroll software", "scope": "Payroll runs and payslips", "keywords": ["payroll", "payslip"]}]),
        "competitors": "Tandemly, Quillpay", "platforms": "none", "publications": "none", "own_site": "none", "feeds": "none", "positioning": "none",

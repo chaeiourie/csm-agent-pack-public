@@ -42,11 +42,16 @@ GENERIC = {
              "evaluating other providers", "evaluating alternatives", "looking at alternatives", "looking at other vendors", "other vendors", "switch providers",
              "switching providers", "switch vendors", "switching vendors", "change providers", "moving in-house", "move in-house", "bring it in-house",
              "bringing it in-house", "build it in-house", "building it in-house", "workload in-house", "in-house instead", "instructions to cancel", "how to cancel",
-             "want to cancel", "like to cancel", "cancel the subscription", "cancel our subscription", "cancel our contract", "cancel the contract"],
+             "want to cancel", "like to cancel", "cancel the subscription", "cancel our subscription", "cancel our contract", "cancel the contract",
+             "export everything", "export all of our data", "export all our data", "export all the data", "export our data", "get our data out", "take our data with us",
+             "evaluating whether to export", "whether to export", "export and move", "export it all and move", "move everything", "move it all", "move all of it",
+             "termination notice", "notice period", "end the contract", "end our contract", "walk away from"],
     "champion_change": ["has left the business", "left the business", "leaving the business", "leaving the company", "is leaving us", "her last day", "his last day",
                         "their last day", "last day is", "last day was", "has moved on", "moved on to", "handed over to", "taking over from"],
     "budget": ["budget cuts", "cost cutting", "cut spend", "cut our spend", "cut the spend", "spend cuts", "reduce costs", "cut the budget", "cut our budget",
-               "lower our spend", "trim spend", "spend down"],
+               "lower our spend", "trim spend", "spend down", "cash is tight", "cash-strapped", "cash strapped", "tight on cash", "money is tight", "budget is tight",
+               "budget cut by", "budget cuts of", "budget was cut", "budget has been cut", "budget got cut", "cut by half", "cut in half", "halve our",
+               "cut our licence count", "cut our license count", "reduce our licence count", "reduce our license count"],
 }
 
 def budget_words(cfg):
@@ -59,7 +64,9 @@ def budget_words(cfg):
         units += vs + ([f"{head} spend", f"{head} usage", f"{head} volume"] if head else [f"{vol} spend"])
     last = [w.split()[-1] for w in units if " " in w]
     nouns = list(dict.fromkeys(units + [w for w in last if len(w) >= 4]))
-    return [f"{v} {n}" for v in BUDGET_VERBS for n in nouns] + list(SPEND_REVIEW)
+    counts = [w[:-1] + " count" for w in nouns if w.endswith("s") and len(w) > 4]      # 'cut our host count', 'reduce the user count': the company's own unit word, singular
+    halves = [f"{h} {n}" for h in ("half our", "half the", "halve our", "halve the") for n in nouns]
+    return [f"{v} {n}" for v in BUDGET_VERBS for n in nouns + counts] + halves + list(SPEND_REVIEW)
 
 def patterns(cfg):
     groups = {g: list(w) for g, w in cfg["risk"]["keywords"].items()}

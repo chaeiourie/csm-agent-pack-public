@@ -39,13 +39,13 @@ PLAY_VERB = {
     "licence-true-up": f"Flag {over_words()} to the account owner", "new-entity": "Explore the new entity",
     "onboarding-stall": "Restart the stalled onboarding", "plan-consolidation": "Look at combining products",
     "platform-extend": f"Discuss more {V.unit} types",
-    "qbr": "Prepare a business review", "re-engage": "Get back in touch", "renewal-t120": "Start the renewal conversation",
+    "qbr": "Prepare a business review", "re-engage": "Get back in touch", "detractor-follow-up": "Ask what drove the low score", "renewal-t120": "Start the renewal conversation",
     "stale-units": f"Check why {V.units} are inactive", "success-plan-review": "Review the overdue success-plan outcome",
     "support-escalation": "Look into the support problems", "training-invite": "Invite an admin to a free starter course",
     "momentum-recognise": "Recognise the customer's progress", "deployment-milestone": "Mark the deployment milestone",
     "support-win": "Acknowledge the calmer support queue", "advocacy-ask": "Consider asking for a reference",
     "green-check-in": "Check in about next year's plans", "multi-thread": "Ask the AE to reach the economic buyer or sponsor",
-    "exec-reconnect": "Plan a meeting with the senior sponsor",
+    "exec-reconnect": "Plan a meeting with the senior sponsor", "adoption-ae-note": "Tell the AE about the drop before the customer hears from us",
     "success-story": "Write up the success story", "headroom-plan": ("Tell the AE that the account is close to its licence count" if _U.get("value_basis") != "volume" else (f"Tell the AE that the account is close to its {VOLUME} allowance" if _U.get("has_allowance") else f"Tell the AE that the account is close to the agreed {VOLUME}")),
 }
 # Plays that come from the company's own config: one renewal play per expiring credential, one pitch per ticket-pattern add-on.

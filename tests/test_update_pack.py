@@ -20,7 +20,7 @@ SKIP = {".git", "__pycache__", "state", "dist", "worktrees", "demo", "actions", 
 SKIP_REL = {"data/accounts", "data/metrics", "data/history", "data/trends", "data/memory", "apps/sentinel/state", "data/inbox_brief_pack", "evals/runs", "site/weekly.html"}
 ANS = {"company": "Pellmoor Payroll", "csm_name": "Ada Brook", "csm_email": "ada.brook@pellmoor.example", "timezone": "Europe/Berlin",
        "core_product": json.dumps({"name": "Pellmoor Core", "what": "Payroll runs and payslips for mid-size employers", "words": ["payroll", "payslip"]}),
-       "addons": "none", "bundles": "none", "unit": "employee", "core_features": "pay runs, payslips, time off",
+       "addons": "none", "bundles": "none", "value_basis": "units", "channel": "direct", "date_order": "skip", "unit": "employee", "core_features": "pay runs, payslips, time off",
        "quiet_periods": "none", "expiring": "none", "bundling_suites": "none", "platform_phrases": "none", "thresholds": "none",
        "pillars": json.dumps([{"name": "Payroll software", "scope": "Payroll runs and payslips", "keywords": ["payroll", "payslip"]}]),
        "competitors": "Tandemly, Quillpay", "platforms": "none", "publications": "none", "own_site": "none", "feeds": "none", "positioning": "none",
@@ -44,7 +44,7 @@ for _ in range(80):
     try: q = json.loads(out)
     except ValueError: break
     if not isinstance(q, dict) or "id" not in q: break
-    for raw in [ANS.get(q["id"], "yes"), "yes", "none", "skip"]:
+    for raw in [ANS.get(q["id"], "yes"), "yes", "none", "skip", "units", "direct", "later"]:
         if py(cl, S, "answer", q["id"], raw)[0] == 0: break
 rc, out = py(cl, S, "apply"); check("the clone is set up (apply wrote Pellmoor)", rc == 0 and "WRITE" in out, out[-800:])
 cj = lambda root: json.loads((root / "config/company.json").read_text(encoding="utf-8"))

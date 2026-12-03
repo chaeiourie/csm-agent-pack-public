@@ -13,7 +13,7 @@ Make sure the account owner and the CSM hear about exit language the same day, a
 
 ## Check first
 - What exactly was said, by whom, and when? Quote it with its record id and date.
-- Is it an intention to leave, a question about the notice period, or a remark about a past customer? Read it in context; when unsure, take the lower reading and say so.
+- Is it an intention to leave, a question about the notice period, or a remark about a past customer? Read it in context. A request for the notice period, a contract copy or a data export is an exit request, not a question to read down; take a lower reading only for genuinely ambiguous wording, and say so.
 - Renewal date, gate, and the notice period if the contract record states one (otherwise "not available").
 - Open support pain, a recent change of champion or a competitor mention that may explain it.
 - Channel model and partner.

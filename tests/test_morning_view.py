@@ -45,10 +45,10 @@ check("/today lists the actions in the queue's order, each with its ranked_becau
 
 # ---- a briefing that moves the last digest action to the top
 ids = [a["action_id"] for a in dig]
-nl = [i for i, a in enumerate(dig) if not (a["trigger_id"] == "R-10" and a["severity"] != "low")]
-new = ids[:]; i, j = nl[-2], nl[-1]; new[i], new[j] = new[j], new[i]      # swap the last two actions that are not exit language
-sev_ok = not (dig[j]["severity"] == "low" and dig[i]["severity"] == "high")
-if not sev_ok: new = ids[:]; new[nl[0]], new[nl[1]] = new[nl[1]], new[nl[0]]
+# swap the last two NEIGHBOURING actions that are not exit language (an action may never pass an R-10 between them)
+pairs = [k for k in range(len(dig) - 1) if dig[k]["trigger_id"] != "R-10" and dig[k + 1]["trigger_id"] != "R-10"]
+new = ids[:]; i, j = pairs[-1], pairs[-1] + 1; new[i], new[j] = new[j], new[i]
+if dig[j]["severity"] == "low" and dig[i]["severity"] == "high": new = ids[:]; i, j = pairs[0], pairs[0] + 1; new[i], new[j] = new[j], new[i]
 reasons = {x: f"The briefing put this {i + 1} today." for i, x in enumerate(new) if x != ids[i]}
 (tmp / "state/scratch").mkdir(parents=True, exist_ok=True)
 (tmp / "state/scratch/briefing.json").write_text(json.dumps({"headline": "One account leads today.", "story": ["The first action cannot wait."], "order": new, "order_reasons": reasons}), encoding="utf-8")

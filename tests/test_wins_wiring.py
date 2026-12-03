@@ -56,7 +56,8 @@ check("every account row has a wins list, empty with no wins", all(v["wins"] == 
 accs = js("actions/queue.json")["actions"]
 risky = {a["account_id"] for a in accs if a["agent"] == "risk-sentinel" and a["severity"] == "high"}
 names = {aid: v["account_name"] for aid, v in h0["accounts"].items()}
-calm = [aid for aid in sorted(names) if aid not in risky]
+open_q = {a["account_id"] for a in accs if a["agent"] == "risk-sentinel" and (a["severity"] in ("medium", "high") or a.get("downgraded"))}      # WI-50: a downgrade question holds a win too
+calm = [aid for aid in sorted(names) if aid not in risky and aid not in open_q]
 check("the copy has an account with a high risk and several without", risky and len(calm) >= 6, str(len(calm)))
 import_path = str(tmp / "scripts"); sys.path.insert(0, import_path)
 import rank_actions, check_playbooks, plain  # noqa: E402  (the copy's scripts)

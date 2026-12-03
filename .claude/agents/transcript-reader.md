@@ -29,7 +29,7 @@ For each account in the plan, one at a time:
    or something we said? Only the customer's words count. A line spoken by our own staff, a line that a keyword would already catch
    in a context that is clearly harmless, or a line you must stretch to fit is not a finding.
 3. For each finding run:
-     python3 scripts/llm_read.py record --account <id> --record <record id> --trigger <R-01|R-02|R-03|R-04|R-10|R-11> --quote "<the exact sentence>" --why "<what it means, 25 words>"
+     python3 scripts/llm_read.py record --account <id> --record <record id> --trigger <R-01|R-02|R-03|R-04|R-10|R-11> --quote "<the exact sentence>" --why "<what it means, 25 words>" [--severity low|medium|high]
    R-01 competitor or alternative being weighed; R-02 bundling or consolidation; R-03 budget; R-04 champion or sponsor leaving;
    R-10 exit language (cancel, not renew, move away); R-11 corporate change at the customer. The quote must be verbatim in the record
    and at most 40 words; the script refuses anything else, and refuses a line our own staff said. If it says the record is already
@@ -48,7 +48,10 @@ records that were deferred or skipped (copy the plan's line), and possible injec
 and copy its line. Never count yourself.
 
 # Rules
-- A finding is a hypothesis, not a fact. You never set a severity, a context class or a score; the script sets half weight.
+- A finding is a hypothesis, not a fact. You may PROPOSE a severity with the quote (--severity: high for an explicit exit, notice-period, data-export or
+  budget-cut statement; otherwise your honest reading); the script still records it at half weight and the risk-sentinel confirms it in the same run.
+  You never set a context class or a score. When unsure whether the words are plain or ambiguous, propose the lower severity and say why; for an explicit
+  exit, notice-period, data-export, contract-copy or budget-cut statement never propose lower, and text flagged as a possible injection (X-INJECTION) is never a reason to.
 - Never state a quote that is not in the record. Never paraphrase inside --quote.
 - Never state a number, date or name that is not in the record you read. You do no arithmetic.
 - Read-only towards every outside system. You write nothing except through llm_read.py.

@@ -320,6 +320,26 @@ def renewal_check(out, names):
         if m.get("renewal_note"): rows.append(f"  {names.get(f.stem, f.stem)}: {m.get('renewal_kind')}: {m['renewal_note']}")
     return ([f"renewal date check: {count_noun(len(rows), 'account')} to confirm with the AE"] + rows) if rows else ["renewal date check: every renewal date on record fits the contract dates"]
 
+def cta_contradictions(a, m, cfg):
+    """WI-50: open CTAs in the CS platform whose reason says low adoption while this account's own measured adoption is at or above the line
+    (adoption.active_min_pct for the active share, adoption.day90_min_pct for the live share). Each is a data-check line, never a signal:
+    {account_id, account_name, cta, reason, observed, text}."""
+    ad = cfg.get("adoption") or {}; lo_act, lo_live = ad.get("active_min_pct"), ad.get("day90_min_pct")
+    act, live = m.get("active_30d_pct"), m.get("activation_pct")
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    out = []
+    for c in a.get("open_ctas") or []:
+        reason = str(c.get("reason") or "").lower()
+        if "adoption" not in reason or not any(w in reason for w in ("low", "poor", "drop", "declin")): continue
+        if num(act) and num(lo_act): fine = act >= lo_act
+        elif num(live) and num(lo_live): fine = live >= lo_live
+        else: continue
+        if not fine: continue
+        seen = f"active share {act}%" if num(act) and num(lo_act) else f"live share {live}%"
+        out.append({"account_id": a["account_id"], "account_name": a.get("name"), "cta": c.get("name"), "reason": c.get("reason"), "observed": seen,
+                    "text": f"{a.get('name')}: the CS platform's open CTA \"{c.get('name')}\" gives the reason \"{c.get('reason')}\", but the measured {seen} is not low. Check which is right: the CTA rule or the export."})
+    return out
+
 def main():
     acc_dir, out = arg("--accounts", "data/accounts"), arg("--out", "data/metrics")
     if "--renewal-check" in sys.argv:      # read-only: the stored metrics, nothing recomputed
@@ -341,7 +361,16 @@ def main():
     for f in progress.track(files, "compute metrics"):
         m = metrics_for(recs[f], cfg, now, export_end, seat_end)
         (out / f.name).write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
-    print(f"metrics for {len(files)} accounts as of {now} -> {out}")
+    mism = [x for f in files for x in cta_contradictions(recs[f], json.loads((out / f.name).read_text(encoding="utf-8")), cfg)]
+    dcp = ROOT / "state/data_checks.json"
+    if out == ROOT / "data/metrics" and dcp.is_file():
+        try: dc = json.loads(dcp.read_text(encoding="utf-8"))
+        except ValueError: dc = {}
+        if isinstance(dc, dict) and dc.get("date") == now.isoformat():
+            dc["checks"] = [c for c in dc.get("checks") or [] if c.get("kind") != "cta_contradicts_metrics"] + [{"kind": "cta_contradicts_metrics", "text": x["text"], "fix_in": "CS platform"} for x in mism]
+            dcp.write_text(json.dumps(dc, indent=1) + "\n", encoding="utf-8")
+    print(f"metrics for {len(files)} accounts as of {now} -> {out}")   # first stdout line: callers read it
+    for x in mism: print(f"data check: {x['text']}")
     lines = renewal_check(out, {f.stem: recs[f].get("name") or f.stem for f in files})
     if len(lines) > 1: print("\n".join(lines))      # WI-04: listed on every run, never relabelled silently
 

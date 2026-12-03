@@ -36,7 +36,7 @@ rc, out = run("answer", "addon_categories", "skip")
 check("skip is accepted for add-on categories and says the plain consequence", rc == 0 and "no growth signal for Quillhive SMS until you name a category" in out, out)
 run("reopen", "addon_categories")
 rc, out = run("answer", "addon_categories", "I don't know")
-check("I don't know on add-on categories gives a suggestion, stores nothing", rc != 0 and out.startswith("SUGGEST") and "Quillhive Expenses" in out and "addon_categories" not in json.loads((tmp / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"], out)
+check("I don't know on add-on categories gives a suggestion, stores nothing", rc != 0 and out.startswith("SUGGEST") and "Quillhive Expenses" in out and json.loads((tmp / "state/setup/answers.json").read_text(encoding="utf-8"))["answers"]["addon_categories"].get("reopened") is True, out)
 rc, out = run("answer", "addon_categories", json.dumps({"Quillhive Expenses": "new"}))
 cats = stored("ticket_categories")["value"]
 check("'new' makes a category from the add-on's own line and merges it into the ticket categories", rc == 0 and stored("addon_categories")["value"] == {"Quillhive Expenses": "quillhive_expenses_questions"} and "quillhive_expenses_questions" in cats and "no growth signal for Quillhive SMS" in out, out)

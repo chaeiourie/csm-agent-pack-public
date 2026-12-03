@@ -37,7 +37,7 @@ def health(): return json.loads((tmp / f"state/health/{day}.json").read_text(enc
 h = health(); by = {v["account_name"]: k for k, v in h.items()}
 adoption = sorted(n for n, k in by.items() if h[k]["status"] == "yellow" and h[k]["reasons"] == ["adoption"])
 risky = sorted(n for n, k in by.items() if h[k]["status"] == "yellow" and h[k]["reasons"] == ["risk"])
-check("the demo has accounts that are yellow on adoption alone, and some yellow on risk", len(adoption) >= 5 and len(risky) >= 5, f"{adoption} {risky}")
+check("the demo has accounts that are yellow on adoption alone, and some yellow on risk", len(adoption) >= 5 and len(risky) >= 4, f"{adoption} {risky}")
 keep, over, greens = adoption[0], adoption[1], adoption[2:]      # one the CSM called yellow, one called red (an override), the rest green
 calls = [(keep, "yellow"), (over, "red")] + [(n, "green") for n in greens] + [(n, "yellow") for n in risky[:6]]
 for n, c in calls:
