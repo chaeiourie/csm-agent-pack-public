@@ -51,7 +51,11 @@ def main():
     if not want:
         ls = renewals_ahead.lines(queue or None, health)
         out += ["", "## Renewals in the next 30, 60 and 90 days", ""] + ([f"- {l}" for l in ls] or ["- No renewal date on record falls in the next 90 days."])
-        out += ["", "Forecast: not available (scripts/forecast.py is not built)."]
+        try:
+            import forecast
+            f, _ = forecast.build(day)
+            out += ["", "## Forecast (scripts/forecast.py; GRR and NRR are not available)", ""] + [f"- {l}" for l in forecast.summary(f)]
+        except Exception as ex: out += ["", f"Forecast: not available ({type(ex).__name__}); run python3 scripts/forecast.py."]
     text = "\n".join(out) + "\n"
     if want or "--print" in sys.argv: print(text, end=""); return 0
     p = ROOT / f"state/renewal_review/{day}.md"; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text, encoding="utf-8")

@@ -908,7 +908,8 @@ def main():
     confirmed_moves = _ad.confirmed_moves(); held = []; applied = []
     out = _staging(final_out)      # WI-03: built in a temp folder and swapped in at the end: an interrupted ingest never leaves mixed files
     n = 0; bad_seg = {}; inj_rows = []
-    for a in acc_rows:
+    import progress
+    for a in progress.track(acc_rows, "ingest accounts"):
         aid = a["id"]; g = gs_by.get(aid); gsid = g.get("gsid") if g else None
         history = sorted(({"date": parse_date(t["snapshot_date"]).isoformat(), "licensed": num(t.get("licensed")), "activated": num(t.get("activated")),
                            "active_30d": num(t.get("active_30d")), **tel_extra(t)} for t in tel_by.get(aid, []) if parse_date(t.get("snapshot_date"))), key=lambda x: x["date"])

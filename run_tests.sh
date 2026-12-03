@@ -188,6 +188,9 @@ python3 tests/test_personal_config.py   # the CSM's own settings in a git-ignore
 python3 tests/test_setup_guide.py       # the generated set-up guide and the optional-field report cannot drift
 python3 tests/test_sentinel_key_prompt.py   # the optional text step is off without a key and says so in plain words
 python3 tests/test_no_secrets.py        # no key-like secret, no direct model call outside the sentinel's opt-in step: usage is on the runner's own account
+python3 tests/test_forecast.py         # forecast.py: renewals by month, ARR at risk, change since last week, one renewal list, VP summary
+python3 tests/test_csm_jobs.py        # handover pack, owner column and cover, renewal-plan facts, onboarding plan record, AE hand-off, seat-overage ROI
+python3 tests/test_volume.py          # working at volume: next-10 view, /list, /batch-draft, readiness checklist, progress, grouped notices, generator --accounts --noise
 python3 tests/test_agent_bash.py      # agents use one python3 scripts/<name>.py per Bash call; review_check marks a step that did not run
 python3 tests/test_chat_todos.py      # every /today to-do is something to say in chat; save plans reach the risk register in words
 python3 tests/test_install_doc.py      # WI-36: the install block, the venv recipe and doctor's externally-managed and PATH checks

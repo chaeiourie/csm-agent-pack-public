@@ -76,6 +76,18 @@ python3 scripts/today.py [--no-write]   the morning view: one page, in the order
 python3 scripts/drafting_lessons.py write | show [--play <p>]   the CSM's accepted lessons and counts of drafts sent after edits (her per-account notes are never copied) -> state/drafting_lessons.md, which the engagement-drafter reads; names replaced, injected text left out
 python3 scripts/trigger_outcomes.py [--since <date>]   the CSM's action decisions per trigger and play: wrong and dismissed rates with her reasons; proposes trigger or threshold reviews, changes nothing
 python3 scripts/review_outcomes.py   held messages: what the CSM did, graduation and demotion proposals, false alarms per check (sent past without fixing the flag)
+python3 scripts/forecast.py [--renewals|--summary|--json|--no-write]   the renewal forecast (renewals by month with ARR, ARR by status and band, ARR at risk, change since last week or "not available"); --renewals is the ONE renewal list (inside 30 days first) the weekly plan and the renewal review copy; --summary is five lines for a VP update; no model
+python3 scripts/queue_view.py [--next 10] [--skip N] [--segment s]   the next open actions behind today's digest, ten at a time
+python3 scripts/list_accounts.py [filters] [--csv path]   /list: filter the book (segment, status, band, renewal-within, no-active-30d, ...) and export recipients to CSV; nothing sent
+python3 scripts/batch_draft.py plan --template f --list csv | show   /batch-draft: per-account draft requests from ONE approved template; drafts only, never sends
+python3 scripts/autosend_readiness.py [--owners]   the auto-send checklist (CAVEATS section 10) with an owner per step; reads only
+python3 scripts/generate_dummy_data.py --accounts N [--noise] [--out dir]   a larger fictional book in its own folder (default data/inbox_scale); the demo is untouched
+python3 scripts/handover.py "<account>" [--to "<name>"]   the account handover pack (never reads evals/ or showcase/) -> state/handover/<date>/<id>.md; no model
+python3 scripts/owners.py [--csm "<name>"]   accounts by CSM from an optional CSM column; "not available" without one
+python3 scripts/cover.py "<csm>" | --off   note "covering for <name>" and list that CSM's accounts; never changes the sending identity
+python3 scripts/renewal_plan.py "<account>" | check "<account>"   facts for /prep <account> renewal plan; check that every figure in the written plan is in the facts
+python3 scripts/onboarding_plan.py create|show|done|board   the onboarding plan record and the board of accounts inside their onboarding window
+python3 scripts/ae_handoff.py create|show|export "<account>"   the AE hand-off record and the copy-for-AE text; refuses price or discount wording
 python3 scripts/edit_capture.py status | snapshot | collect | compare <draft> --final <file> | summary | suggest   edit capture: OPTIONAL, off by default (config/company.json edit_capture.enabled); how the CSM changed each draft, kept under state/edit_capture/ as evidence for the learning review; never records a decision, never edits permissions
 python3 scripts/setup_interview.py greet | choose | status | next | answer <id> <value> | reopen <id|stage> | summary | apply [--check] | reset   the /setup interview (resumable; state/setup/answers.json; reopen changes one answer later, then apply again)
 python3 scripts/research_market.py prompt [--product "<line>"] [--site <url>] [--out <file>] | check [<file>] | show [<file>]   set-up stage c: what to research for competitors, aliases and feeds, validate the proposal file (sources, aliases), show it to confirm one by one; proposal only, stores nothing

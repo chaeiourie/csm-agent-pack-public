@@ -336,7 +336,8 @@ def main():
     export_end = max((d for d in ends if d <= now), default=None)      # the usage export's latest date: every account's window ends there
     sends = [parse_date(h["date"]) for a in recs.values() for h in ((a.get("telemetry") or {}).get("history") or []) if (h.get("licensed") or h.get("activated")) and parse_date(h.get("date"))]
     seat_end = max((d for d in sends if d <= now), default=None)      # the newest seat or device reading in the export: an account whose own readings stopped well before it went quiet
-    for f in files:
+    import progress
+    for f in progress.track(files, "compute metrics"):
         m = metrics_for(recs[f], cfg, now, export_end, seat_end)
         (out / f.name).write_text(json.dumps(m, indent=1) + "\n", encoding="utf-8")
     print(f"metrics for {len(files)} accounts as of {now} -> {out}")

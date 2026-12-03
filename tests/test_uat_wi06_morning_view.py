@@ -152,7 +152,7 @@ check("the weekly page has the renewals block, with Ironbark and a 'no action' l
 before = sorted(p.name for p in (tmp / "data/metrics").iterdir()); mt = {p.name: p.stat().st_mtime_ns for p in (tmp / "data/metrics").iterdir()}
 rc, out = run("scripts/renewal_review.py", day=D2)
 check("the renewal review runs from day 2's risk file and writes its file", rc == 0 and (tmp / f"state/renewal_review/{D2}.md").is_file() and "Ironbark Construction" in out, out[-400:])
-check("it lists the renewals block and says the forecast is not available", "Renewals in the next 30, 60 and 90 days" in out and "Forecast: not available" in out)
+check("it lists the renewals block and the forecast summary", "Renewals in the next 30, 60 and 90 days" in out and "Forecast (scripts/forecast.py" in out and "Book as of" in out)
 check("it re-ran no metrics", {p.name: p.stat().st_mtime_ns for p in (tmp / "data/metrics").iterdir()} == mt)
 rc, out = run("scripts/renewal_review.py", day="2026-12-01")
 check("with no risk file for the day it stops and says to run the daily scan first", rc != 0 and "STOP" in out and "/scan" in out, out[-300:])

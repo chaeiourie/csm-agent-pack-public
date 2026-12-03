@@ -24,8 +24,9 @@ changes no status, sends nothing and writes to no outside system. A source that 
 import sys, textwrap
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_jsonl
-import plain, draft_lib, injection, loop_view, status_override
+import plain, draft_lib, injection, volume, loop_view, status_override
 import renewals_ahead
+TOP_NOTICES = 4       # the same injected line on this many accounts or more is folded into one line
 
 def _abs(rel): return str(ROOT / rel)
 def _exists(rel): return (ROOT / rel).exists()
@@ -134,6 +135,8 @@ def action_lines(queue, day=None):
         out.append(f"#{a.get('rank')} {mark}{a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}{extra}{earlier}"
                    + (f"\n{a['ranked_because']}." if a.get("ranked_because") else ""))      # the one final order: why it is here, with status, severity, segment and ARR (final_order.py)
         out += [f"    {s['kind']} to {s['recipient_name']}: {s['verdict_words']} {len(s['must_check'])} thing(s) to check first. Open: {_abs(_ready(s))}" for s in drafts.get(a.get("action_id"), [])]
+    queued = sum(1 for a in (queue or {}).get("actions", []) if a.get("state") == "open" and not a.get("in_digest"))
+    if queued: out.append(f"and {queued} more open action(s) are queued behind these (not in today's digest). To see the next 10, say 'show the next 10 actions'.")
     return out
 
 def _ready(s):
@@ -185,7 +188,11 @@ def good_news_lines(queue):
 
 def injection_lines(day):
     try:
-        out = [f"{n['account_name']}: {injection.line(n)}" for n in injection.notices(day)]
+        ns = injection.notices(day); key = lambda n: (n["kind"], n["quote"]); count = {}
+        for n in ns: count[key(n)] = count.get(key(n), 0) + 1
+        folded = [n for n in ns if count[key(n)] >= TOP_NOTICES]; single = [n for n in ns if count[key(n)] < TOP_NOTICES]
+        out = [f"{n['account_name']}: {injection.line(n)}" for n in single] + volume.group_identical(
+            [(n["account_name"], f"{n['kind']}, \"{n['quote']}\" (possible injected instruction, not followed; it changed no status)") for n in folded], TOP_NOTICES)
         risk = load_json(f"state/risk/{day}.json") or {}
         out += [f"{v['account_name']}: {len(v['held_by_injection'])} downgrade(s) rested on a flagged line and were not applied; confirm with the customer." for v in (risk.get("accounts") or {}).values() if v.get("held_by_injection")]
         return out + [injection.DETECTION_NOTE] if out else out
