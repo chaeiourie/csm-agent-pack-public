@@ -23,13 +23,14 @@ shutil.copytree(tmp / "evals/runs" / day / "drafter", tmp / "drafts" / day)     
 def run(*args):
     r = subprocess.run([sys.executable, *args], cwd=tmp, capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
-def tree(): return {str(p.relative_to(tmp)): p.read_bytes() for p in tmp.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+def tree(): return {str(p.relative_to(tmp)): p.read_bytes() for p in tmp.rglob("*") if p.is_file() and "__pycache__" not in p.parts and "run_status" not in p.parts}      # WI-03: the scribe's own status file says it stopped; it is not a write
 
 rc, out = run("scripts/rank_actions.py"); check("ranking runs in the copy", rc == 0, out[-300:])
 rc, out = run("scripts/validate_outputs.py"); check("outputs validate before the scribe writes", rc == 0, out[-400:])
 before = tree()
 rc, out = run("scripts/scribe.py")
 check("no cost record for the day: the scribe stops, says what is missing and the command to record, and writes nothing", rc != 0 and "STOP" in out and "run_cost.py record" in out and "scribe.py again" in out and tree() == before, out[-400:])
+check("WI-03: the stop is recorded in state/run_status/scribe.json", json.loads((tmp / "state/run_status/scribe.json").read_text(encoding="utf-8"))["status"] == "stopped")
 rc, out = run("scripts/scribe.py", "--dry"); check("a dry run needs no cost record", rc == 0, out[-200:])
 (tmp / "state").mkdir(exist_ok=True); (tmp / "state/run_costs.jsonl").open("a", encoding="utf-8").write(json.dumps({"date": day, "agent": "test", "model": "m", "tokens": 1, "seconds": 1}) + "\n")      # the scribe refuses to finish a day with no cost record
 rc, out = run("scripts/scribe.py"); check("scribe runs", rc == 0, out[-400:])

@@ -88,8 +88,15 @@ def refusal(store, src, week, cfg):
                 "A week that failed its check is never used: R-12, R-13 and E-06 are not assessed this week.")
     return None
 
+STATUS = {}      # WI-03: what this run found, written to state/run_status/fetch_brief.json when it ends
+
+def _age(built, now):
+    try: return (now - date.fromisoformat(str(built)[:10])).days
+    except ValueError: return None
+
 def main():
     ad = load_json("config/adapters.json"); spec = ad["sources"]["brief"]; cfg = company(); now = today()
+    STATUS.update(max_age_days=spec.get("max_age_days"), result="none", week=None, age_days=None)
     dest = ROOT / ad["inbox"] / "brief/week.json"
     local_dirs = spec.get("local_dirs", LOCAL_DIRS)
     branch = branch_weeks(spec) if "state_branch" in spec else None      # the branch first: it holds the weekly run's output
@@ -98,6 +105,7 @@ def main():
     used = "the sentinel-state branch (" + spec["state_branch"]["ref"] + ")" if branch else "the local sentinel output"
     if store is None:
         have = load_json(str(dest.relative_to(ROOT)))
+        STATUS.update(result="not_connected", week=(have or {}).get("week"), age_days=_age((have or {}).get("built_at") or "", now) if have else None)
         print(f"NOT CONNECTED: no local sentinel output at {', '.join(local_dirs)} and no week on the sentinel-state branch.")
         print("  Build this week's brief here: python3 apps/sentinel/run.py --check-only --live (reads your feeds; needs the network), or --offline (no network:"
               " the demo replays its stored sweep; your own company gets an honest empty week until a live sweep has run).")
@@ -108,7 +116,8 @@ def main():
                   "brief file and save it as data/inbox/brief/week.json, or build it here with the command above.")
         print("  Without git (a plugin install or a copied folder): schedule the local build an hour before your weekly plan: python3 scripts/schedule.py (the 'brief' line).")
         if have and have.get("company") and norm(have.get("company")) != norm(cfg.get("company")):
-            print(f"  The brief in the inbox (week {have.get('week')}) was built for {have.get('company')}, not {cfg.get('company')}: not usable. R-12, R-13 and E-06 are not assessed."); return 1
+            print(f"  The brief in the inbox (week {have.get('week')}) was built for {have.get('company')}, not {cfg.get('company')}: not usable. R-12, R-13 and E-06 are not assessed.")
+            STATUS.update(result="refused", message=f"the brief in the inbox was built for {have.get('company')}, not {cfg.get('company')}"); return 1
         if have: print(f"  Using the brief already in the inbox: week {have.get('week')}. R-12, R-13 and E-06 run on that file and may be stale.")
         else: print("  No brief in the inbox either: R-12, R-13 and E-06 are not assessed.")
         return 0 if have else 1
@@ -119,6 +128,7 @@ def main():
     index = json.loads((store / "weeks.json").read_text(encoding="utf-8")) if (store / "weeks.json").is_file() else []
     latest_indexed = max((w.get("week", "") for w in index), default=None)
     built = (week.get("built_at") or "")[:10]; age = (now - date.fromisoformat(built)).days if built else None
+    STATUS.update(result="stale" if age is not None and age > spec["max_age_days"] else "ok", week=week.get("week"), age_days=age)
     why = None if bad else refusal(store, src, week, cfg)
     # one verdict on the first line: a week found but refused never reads as CONNECTED (brief UAT F-22)
     print(f"{'CONNECTED' if not (bad or why) else 'FOUND, NOT USED'}: {src}")
@@ -129,8 +139,8 @@ def main():
     elif age is not None and age < 0: print(f"  built {-age} day(s) after the run date {now} (the dummy profile pins its date; on real data this would mean a clock problem)")
     elif age is not None: print(f"  fresh: built {age} day(s) before the run date {now}")
     for b in bad: print(f"  PROBLEM: {b}")
-    if bad: print("  Not copied: fix the problem first."); return 1
-    if why: print(f"  REFUSED: {why}"); print("  Not copied."); return 1
+    if bad: print("  Not copied: fix the problem first."); STATUS.update(result="refused", message="; ".join(bad)); return 1
+    if why: print(f"  REFUSED: {why}"); print("  Not copied."); STATUS.update(result="refused", message=why); return 1
     if not src.with_name(src.name.replace(".week.json", ".check.json")).is_file():
         print("  note: no publish-check record for this week (week-of-<monday>.check.json): it was built before checks were recorded")
     tests = sorted({t for c in week["cards"] for t in c.get("tests") or []}); mods = sorted({m for c in week["cards"] for m in c.get("modules") or []})
@@ -157,4 +167,6 @@ def main():
     return 0
 
 if __name__ == "__main__":
-    sys.exit(main())
+    rc = main()
+    import run_status; run_status.write("fetch_brief", exit_code=rc, **STATUS)
+    sys.exit(rc)

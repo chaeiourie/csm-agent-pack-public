@@ -7,14 +7,14 @@ Missing sources become null sections (null = "we were not given this", an empty
 list = "we were given it and there is nothing"). Derived values carry a
 *_source field so every later output can say it was derived.
 
-Usage: python3 scripts/ingest.py [inbox_dir] [--out data/accounts]
+Usage: python3 scripts/ingest.py [inbox_dir] [--out data/accounts] [--allow-fewer-sources]
 Writes data/accounts/<account_id>.json and state/capabilities.json.
 Raw ticket bodies and transcripts are not copied; records hold a pointer.
 Timeline and CTA rows tagged [AI] (or with source AI) are always left out: the system must not read its own output as evidence.
 With history on (scripts/history_store.py, config/history.json) and the main output, the rows are also absorbed into the history
 store and telemetry.history is written from it, so a daily single-snapshot export accumulates. With history off nothing changes.
 """
-import csv, json, re, sys
+import csv, json, os, re, sys
 from pathlib import Path
 from common import ROOT, company, today, parse_date, iso_date, num, read_csv, contract as _contract, use_setup_preview, reading_date, default_inbox, telemetry_max_age, cadence_of, period_end, plain_name
 import profile_data
@@ -413,6 +413,74 @@ def assign_segments(acc_rows, seg, notes=None):
         return out
     return out
 
+# ---------------------------------------------------------------- WI-03: never a half-written account folder, never a silent loss of sources
+ALLOW_FEWER = "--allow-fewer-sources"
+
+# Feeds a scan can do without: losing one is said (WARNING), never a STOP. Losing any other source (accounts, contacts, subscriptions,
+# opportunities, telemetry, feature usage, the CS platform, tickets) would wipe core data from every record, so it stops.
+OPTIONAL_SOURCES = {"brief", "web", "call", "invoice"}
+
+def _present(prof):
+    return {k for k, v in ((prof or {}).get("sources") or {}).items() if (v or {}).get("present")}
+
+def lost_sources(prof, new_ids, out):
+    """A STOP message when this export is the same portfolio as the last ingest (most of its accounts were there before), read from the
+    same inbox or a folder inside it (data/inbox/salesforce after data/inbox), but lacks sources the last ingest read; None otherwise.
+    A different export folder of the same portfolio (another tool, a new drop) that lacks sources gets a WARNING line, not a STOP. Read before anything is written, so a refusal changes nothing."""
+    if ALLOW_FEWER in sys.argv or out != ROOT / "data/accounts": return None
+    try: prev = json.loads((ROOT / "state/capabilities.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError): return None
+    old_ids = {p.stem for p in out.glob("*.json")} if out.is_dir() else set()
+    new_ids = set(new_ids)
+    if not old_ids or not new_ids or len(new_ids & old_ids) * 2 < len(new_ids): return None      # a different portfolio: a new start, not a loss
+    def on_disk(k):      # the file is there but could not be used (unreadable dates, no rows): its own data check says so; this is about files gone
+        f = (((prof.get("sources") or {}).get(k)) or {}).get("file")
+        return bool(f) and (ROOT / str(prof.get("inbox")) / f).exists()
+    lost = sorted(k for k in _present(prev) - _present(prof) if not on_disk(k))
+    if not lost: return None
+    try: was, now_in = (ROOT / str(prev.get("inbox"))).resolve(), (ROOT / str(prof.get("inbox"))).resolve()
+    except (OSError, TypeError): was = now_in = None
+    core = [k for k in lost if k not in OPTIONAL_SOURCES]
+    if not core or (was and now_in and now_in != was and was not in now_in.parents):      # optional feeds only, or another export folder: said loudly, not refused
+        print(f"WARNING: this export has no {', '.join(lost)} data, which the last ingest read from {prev.get('inbox')}: those sections are now empty on every account record.")
+        return None
+    return (f"STOP: this export has no {', '.join(core)} data" + (f" (nor {', '.join(k for k in lost if k not in core)})" if len(core) < len(lost) else "") + ", which the last ingest read (from {prev.get('inbox')}). Reading it would wipe that data "
+            f"from every account record, so nothing was changed. Point ingest at the whole export folder (python3 scripts/ingest.py {prev.get('inbox')}), "
+            f"or, if those sources really are gone, run it again with {ALLOW_FEWER}.")
+
+def _staging(out):
+    """A fresh empty folder beside `out` to build the new records in. A swap left half done by an interrupted run is finished first."""
+    import shutil
+    old = out.with_name(f".{out.name}.old")
+    if not out.exists() and old.is_dir(): old.replace(out)      # interrupted between the two renames: the last complete folder comes back
+    for leftover in out.parent.glob(f".{out.name}.new-*"):      # a dead run's half-built folder; never the folder of an ingest still running
+        try: pid = int(leftover.name.rsplit("-", 1)[1])
+        except ValueError: pid = None
+        if pid is not None and pid != os.getpid() and _alive(pid): continue
+        shutil.rmtree(leftover, ignore_errors=True)
+    if old.is_dir(): shutil.rmtree(old, ignore_errors=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(f".{out.name}.new-{os.getpid()}"); tmp.mkdir()
+    if out.is_dir():      # anything in the folder that is not an account record (other files, sub-folders) is carried over unchanged
+        for f in out.iterdir():
+            if f.is_dir(): shutil.copytree(f, tmp / f.name, symlinks=True)
+            elif f.suffix != ".json": shutil.copy2(f, tmp / f.name, follow_symlinks=False)
+    return tmp
+
+def _alive(pid):
+    try: os.kill(pid, 0)
+    except ProcessLookupError: return False
+    except (PermissionError, OSError): return True      # it exists but is not ours: leave it alone
+    return True
+
+def _swap_in(tmp, out):
+    """The finished folder replaces the old one in two renames; until the first, readers see the old folder whole."""
+    import shutil
+    old = out.with_name(f".{out.name}.old")
+    if out.exists(): out.replace(old)
+    tmp.replace(out)
+    shutil.rmtree(old, ignore_errors=True)
+
 def main():
     skip = {i + 1 for i, a in enumerate(sys.argv) if a in ("--out", "--stack")}
     args = [a for i, a in enumerate(sys.argv) if i > 0 and not a.startswith("--") and i not in skip]
@@ -762,6 +830,8 @@ def main():
     all_snaps = [d for d in (parse_date(t.get("snapshot_date")) for t in tel or []) if d]
     window_start = min(all_snaps).isoformat() if all_snaps else None
 
+    lost = lost_sources(prof, [r["id"] for r in acc_rows], out)      # WI-03: before the first write, so a refusal changes nothing
+    if lost: sys.exit(lost)
     # History store: only when switched on and this is the main run. Refuses before anything is deleted if the store is another portfolio's.
     use_store = history_store.enabled() and out == ROOT / "data/accounts"
     if use_store:
@@ -821,15 +891,15 @@ def main():
         if has_channel or not has_partner: return norm_channel(a.get("channel_model")) or fixed or "unknown"
         if (a.get("partner_name") or (g or {}).get("partner") or "").strip(): return "partner_led"
         return fixed or "direct"
-    out.mkdir(parents=True, exist_ok=True)
+    final_out = out; final_out.mkdir(parents=True, exist_ok=True)
     prev_seg = {}      # the segment each account had in the last run: a move from white glove to scale (which opens sending) is held until the CSM confirms it
-    if out == ROOT / "data/accounts":
-        for old in out.glob("*.json"):
+    if final_out == ROOT / "data/accounts":
+        for old in final_out.glob("*.json"):
             try: o = json.loads(old.read_text(encoding="utf-8")); prev_seg[o["account_id"]] = (o.get("segment"), str(o.get("segment_source") or ""))
             except (ValueError, KeyError, OSError): pass
     import accept_data as _ad
     confirmed_moves = _ad.confirmed_moves(); held = []; applied = []
-    for old in out.glob("*.json"): old.unlink()
+    out = _staging(final_out)      # WI-03: built in a temp folder and swapped in at the end: an interrupted ingest never leaves mixed files
     n = 0
     for a in acc_rows:
         aid = a["id"]; g = gs_by.get(aid); gsid = g.get("gsid") if g else None
@@ -914,8 +984,9 @@ def main():
             pts = history_store.telemetry_history(aid)
             rec["telemetry"] = {"history": [{k: p.get(k) for k in ("date", "licensed", "activated", "active_30d", "origin") + tuple(f for f in TEL_EXTRA if f in p)} for p in pts]}
             rec["history"] = {"store": "on", "telemetry_points": len(pts), "first": pts[0]["date"] if pts else None, "last": pts[-1]["date"] if pts else None}
-        if out == ROOT / "data/accounts": csm_notes_store.merge_into(rec, aid)      # what the CSM logged (/log, contact add, handover): data/notes/<id>.jsonl, source "CSM, <date>", never measured data
+        if final_out == ROOT / "data/accounts": csm_notes_store.merge_into(rec, aid)      # what the CSM logged (/log, contact add, handover): data/notes/<id>.jsonl, source "CSM, <date>", never measured data
         (out / f"{aid}.json").write_text(json.dumps(rec, indent=1) + "\n", encoding="utf-8"); n += 1
+    _swap_in(out, final_out); out = final_out
 
     (ROOT / "state").mkdir(exist_ok=True)
     if out == ROOT / "data/accounts":
@@ -941,5 +1012,21 @@ def main():
     print(f"ingested {n} accounts from {prof['inbox']} -> {out}; use cases {prof['summary']}")
     return prof
 
+def _record_status():
+    """state/run_status/ingest.json (WI-03): "running" first, then the exit code, the account count and the sources read, or the STOP message."""
+    import run_status
+    main_run = "--out" not in sys.argv or (ROOT / sys.argv[sys.argv.index("--out") + 1]).resolve() == (ROOT / "data/accounts").resolve()
+    if not main_run: return main()
+    run_status.write("ingest", status="running", exit_code=None)
+    try: prof = main()
+    except SystemExit as e:
+        if e.code not in (0, None): run_status.write("ingest", status="failed", exit_code=1 if not isinstance(e.code, int) else e.code, message=str(e.code)[:600])
+        raise
+    except BaseException as e:
+        run_status.write("ingest", status="failed", exit_code=1, message=f"{type(e).__name__}: {e}"[:600]); raise
+    run_status.write("ingest", status="finished", exit_code=0, accounts=len(list((ROOT / "data/accounts").glob("*.json"))),
+                     sources=sorted(_present(prof)), inbox=(prof or {}).get("inbox"))
+    return prof
+
 if __name__ == "__main__":
-    main()
+    _record_status()
