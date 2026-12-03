@@ -76,6 +76,85 @@ def tel_extra(t):
 
 def idkey(i): return str(i or "").strip().upper()
 
+# ---- first-read checks (WI-40, WI-41): what a CRM file commonly holds, named to the CSM instead of read silently
+COUNTRY_NAMES = {plain_name(c) for c in (
+    "Afghanistan Albania Algeria Andorra Angola Argentina Armenia Australia Austria Azerbaijan Bahamas Bahrain Bangladesh Barbados Belarus Belgium Belize "
+    "Benin Bhutan Bolivia Botswana Brazil Brunei Bulgaria Burundi Cambodia Cameroon Canada Chad Chile China Colombia Comoros Congo Croatia Cuba Cyprus "
+    "Czechia Denmark Djibouti Dominica Ecuador Egypt Eritrea Estonia Eswatini Ethiopia Fiji Finland France Gabon Gambia Georgia Germany Ghana Greece Grenada "
+    "Guatemala Guinea Guyana Haiti Honduras Hungary Iceland India Indonesia Iran Iraq Ireland Israel Italy Jamaica Japan Jordan Kazakhstan Kenya Kiribati "
+    "Kosovo Kuwait Kyrgyzstan Laos Latvia Lebanon Lesotho Liberia Libya Liechtenstein Lithuania Luxembourg Madagascar Malawi Malaysia Maldives Mali Malta "
+    "Mauritania Mauritius Mexico Micronesia Moldova Monaco Mongolia Montenegro Morocco Mozambique Myanmar Namibia Nauru Nepal Netherlands Nicaragua Niger "
+    "Nigeria Norway Oman Pakistan Palau Palestine Panama Paraguay Peru Philippines Poland Portugal Qatar Romania Russia Rwanda Samoa Senegal Serbia "
+    "Seychelles Singapore Slovakia Slovenia Somalia Spain Sudan Suriname Sweden Switzerland Syria Taiwan Tajikistan Tanzania Thailand Togo Tonga Tunisia "
+    "Turkey Turkiye Turkmenistan Tuvalu Uganda Ukraine Uruguay Uzbekistan Vanuatu Venezuela Vietnam Yemen Zambia Zimbabwe UK USA US UAE").split()} | {plain_name(c) for c in (
+    "New Zealand", "United Kingdom", "Great Britain", "United States", "United States of America", "United Arab Emirates", "South Africa", "South Korea",
+    "North Korea", "Korea", "Hong Kong", "Saudi Arabia", "Sri Lanka", "Costa Rica", "Dominican Republic", "El Salvador", "Papua New Guinea", "Solomon Islands",
+    "Marshall Islands", "Czech Republic", "Bosnia and Herzegovina", "North Macedonia", "Ivory Coast", "Cote d'Ivoire", "Cabo Verde", "Cape Verde",
+    "Equatorial Guinea", "Guinea-Bissau", "Sierra Leone", "Burkina Faso", "Central African Republic", "East Timor", "Timor-Leste", "Trinidad and Tobago",
+    "Antigua and Barbuda", "Saint Lucia", "San Marino", "Vatican City", "Puerto Rico", "The Netherlands", "Holland", "England", "Scotland", "Wales", "Northern Ireland")}
+
+def looks_like_countries(values):
+    """True when most distinct filled values of a column are country names or two- or three-letter country codes ('NZ', 'AUS')."""
+    vals = {str(v).strip() for v in values if str(v or "").strip()}
+    if not vals: return False
+    ok = sum(1 for v in vals if plain_name(v) in COUNTRY_NAMES or (re.fullmatch(r"[A-Z]{2,3}", v) and v not in REGION_WORDS))
+    return ok >= 0.8 * len(vals)
+
+REGION_WORDS = {"EMEA", "APAC", "APJ", "ANZ", "LATAM", "NA", "AMER", "AMERICAS", "EU", "EUR", "MEA", "SEA", "DACH", "NORAM", "NAM", "ROW", "UKI", "CEE", "MENA", "APAC-N", "APAC-S"}
+ISO_CCY = set("""AED AFN ALL AMD ARS AUD AZN BAM BDT BGN BHD BND BOB BRL BWP BYN CAD CHF CLP CNY COP CRC CZK DKK DOP DZD EGP ETB EUR FJD GBP GEL GHS
+GTQ HKD HNL HRK HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KRW KWD KZT LAK LBP LKR MAD MDL MKD MMK MNT MOP MUR MVR MXN MYR NAD NGN NIO
+NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SEK SGD THB TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV
+WST XAF XCD XOF XPF YER ZAR ZMW""".split())
+
+REGION_HEADS = {"region", "salesregion", "territory", "salesterritory", "area", "geo", "georegion", "regionname"}
+
+def region_not_country(header, values):
+    """A 'Region' or 'Territory' column read as the country (the contract lists Region as a name for it) whose values are not countries
+    ('Auckland', 'Otago', 'APAC'): send rules read the country, so such a column is not used as one. None when the column is fine."""
+    vals = [v for v in values if str(v or "").strip()]
+    region_words = vals and all(str(v).strip().upper() in REGION_WORDS for v in vals)
+    if not region_words and (profile_data.norm(re.sub(r"\(.*?\)", "", str(header or ""))) not in REGION_HEADS or looks_like_countries(values)): return None
+    sample = ", ".join(sorted({str(v).strip() for v in values if str(v or "").strip()})[:4])
+    return (f"column {header!r} was not read as the country: its values ({sample}) are regions, not countries, and the send rules need a country. "
+            "Add a Country column to the export (or rename this one if it really holds countries)")
+
+# Tier words a CRM writes in a segment-like column: read as a GUESS, labelled on every record, until the CSM's own segment rule says otherwise
+TIER_WHITE_GLOVE = {"strategic", "enterprise", "key", "keyaccount", "named", "namedaccount", "platinum", "tier1", "majoraccount"}
+TIER_SCALE = {"midmarket", "mm", "smb", "smallbusiness", "smallmediumbusiness", "growth", "starter", "commercial", "standard", "selfserve", "tier2", "tier3", "longtail"}
+
+def tier_guess(value):
+    """'white_glove' or 'scale' for a common tier word ('Strategic', 'Mid-Market', 'SMB'), else None."""
+    k = re.sub(r"[^a-z0-9]", "", str(value or "").lower())
+    return "white_glove" if k in TIER_WHITE_GLOVE else "scale" if k in TIER_SCALE else None
+
+TWO_DIGIT_YEAR = re.compile(r"^\s*\d{1,2}[/.-]\d{1,2}[/.-]\d{2}\s*$")
+
+def named(rows, k=8):
+    """'A, B, C and 4 more' from a list of labels."""
+    rows = list(rows)
+    return ", ".join(rows[:k]) + (f" and {len(rows) - k} more" if len(rows) > k else "")
+
+DEDUPE_KEY = {"case": "id", "contact": "email", "opportunity": "id", "call": "call_id", "invoice": "invoice_id"}      # a row is a duplicate only when it carries its own record id
+
+def dedupe_rows(source, rs, notes):
+    """Exact duplicate rows of one child export (every field the same: a ticket, contact or deal exported twice) kept once, with a count. A file
+    with no duplicate is returned as it is."""
+    if not rs: return rs
+    seen, out = set(), []
+    for r in rs:
+        if not str(r.get(DEDUPE_KEY[source]) or "").strip(): out.append(r); continue      # no record id: two equal rows may be two real records
+        k = tuple(sorted((str(a), str(b)) for a, b in r.items()))
+        if k in seen: continue
+        seen.add(k); out.append(r)
+    if len(out) < len(rs):
+        _add(notes, f"{source}: {len(rs) - len(out)} exact duplicate row(s) were kept once (every field the same; a row exported twice would double tickets, contacts and signals)",
+             "duplicate_rows", fix_for(source))
+    return out
+
+RAGGED = {}         # file -> rows with more or fewer cells than its header
+UNMATCHED = {}      # source -> the rows clean_export could not join to any account (written to state/ingest_unmatched.json for /today)
+BLANK_IDS = {}      # source -> rows with a blank account id
+
 # only a column that SAYS it holds the week's first day ('week_start', 'Week starting', 'Week of', 'Week beginning'); a bare 'Week' is ambiguous: left as it is
 WEEK_START = re.compile(r"week[\s_-]*(start|starting|begin|beginning|commencing|of)\b|(start|beginning|first[\s_-]*day)[\s_-]*(of[\s_-]*)?(the[\s_-]*)?week", re.I)
 WEEK_END = re.compile(r"end|ending|until|\bto\b|last", re.I)
@@ -123,7 +202,8 @@ def settle_date_order(source, rs, notes, setting=None):
         elif b_big: order, why = "mdy", "the column's own dates (a day above 12 comes second)"
         elif setting in ("dmy", "mdy"): order, why = setting, "your date_order answer"
         else:
-            _add(notes, f"{source}: column '{col}' has {len(amb)} date(s) such as {sample} that could be day first or month first, and nothing in the column settles it. Read day first (3 April). If your dates are month first (March 4), set \"date_order\": \"mdy\" in config/company.json (or say so in /setup) and run again", "ambiguous_date_order", fix_for(source)); continue
+            who = list(dict.fromkeys(f"{r.get('name') or r.get('id') or r.get('account_id') or '?'} ({m.group(0).split()[0][:10]})" for r, m in amb))
+            _add(notes, f"{source}: column '{col}' has {len(amb)} date(s) such as {sample} that could be day first or month first, and nothing in the column settles it. Read day first (3 April). If your dates are month first (March 4), set \"date_order\": \"mdy\" in config/company.json (or say so in /setup) and run again. Rows read day first: {named(who)}", "ambiguous_date_order", fix_for(source)); continue
         if order == "mdy":
             for r, m in amb:
                 y = int(m.group(4)); y = y + 2000 if y < 100 else y
@@ -136,6 +216,7 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
     names: a Jira "Organizations" column; a notes index matches the name or id written in the file), future dates and double snapshots
     left out, impossible values stored as not available. Every message is one plain line appended to notes."""
     if rs is None: return None
+    if source in DEDUPE_KEY: rs = dedupe_rows(source, rs, notes)
     settle_date_order(source, rs, notes, (company() or {}).get("date_order"))
     unmatched, by_name = set(), 0; names = names or {}
     stem, stem_name, by_stem = {}, {}, set()
@@ -156,8 +237,9 @@ def clean_export(source, rs, now, canon, notes, changed, names=None, alt=None, d
             text = f" {_plain(raw)} "
             hit = [aid for key, aid in sorted(names.items(), key=lambda x: -len(x[0])) if f" {key} " in text] or [v for kk, v in canon.items() if f" {_plain(kk)} " in text]
             if hit: r["account_id"] = hit[0]; by_name += 1
-            else: unmatched.add(raw[:60])
-        elif k: unmatched.add(raw)
+            else: unmatched.add(raw[:60]); UNMATCHED.setdefault(source, []).append(r)
+        elif k: unmatched.add(raw); UNMATCHED.setdefault(source, []).append(r)
+        else: BLANK_IDS.setdefault(source, []).append(r)
     if by_name:
         _add(notes, f"joined {by_name} {source} row(s) on the account name (the export holds names, not account ids)", "joined_by_name", fix_for(source))
     if by_stem:
@@ -310,6 +392,16 @@ def assign_segments(acc_rows, seg, notes=None):
         lost = [x for x in seg["white_glove_accounts"] if _plain(x) not in hit]
         if lost: say(f"on your white-glove list but in no account of the export: {', '.join(lost[:10])}{f' and {len(lost) - 10} more' if len(lost) > 10 else ''} (check the spelling or the account id)", "segment_list", "CRM")
         return out
+    if rule == "arr_min" and seg.get("white_glove_min_arr") is not None:
+        lo = num(seg.get("white_glove_min_arr")); none = []
+        for r in acc_rows:
+            v = num(r.get("arr"))
+            if v is None: none.append(r.get("name") or r["id"]); out[r["id"]] = ("white_glove", f"assumed: no revenue on record, so your rule (revenue at least {seg['white_glove_min_arr']}) cannot place it; white glove, the safe default")
+            else: out[r["id"]] = ("white_glove" if v >= lo else "scale", f"your rule: revenue at least {seg['white_glove_min_arr']}")
+        if none: say(f"{len(none)} account(s) have no revenue, so your revenue rule cannot place them: treated as white glove (the safe default): {named(none)}", "segment_no_arr", "CRM")
+        ccys = sorted({str(r.get("currency") or "").strip() for r in acc_rows if (r.get("currency") or "").strip()})
+        if len(ccys) > 1: say(f"your revenue rule compares each account in its own currency ({', '.join(ccys)}); no amount is converted, so check the accounts near the line", "segment_mixed_currency", "set-up")
+        return out
     if rule == "column" and seg.get("white_glove_values") and any((r.get("segment") or "").strip() for r in acc_rows):
         wg = {_plain(x) for x in seg["white_glove_values"]}; blank = [r for r in acc_rows if not (r.get("segment") or "").strip()]
         for r in acc_rows:
@@ -363,6 +455,8 @@ def main():
         cols = {f: v["column"] for f, v in info["fields"].items() if v.get("column")}
         vm = {f.split(".", 1)[1]: m for f, m in prof.get("value_maps", {}).items() if f.startswith(source + ".")}
         _, rs, _ = read_csv(inbox / info["file"])
+        rag = sum(1 for r in rs if None in r or any(v is None for v in r.values()))      # more or fewer cells than the header
+        if rag: RAGGED[info["file"]] = rag
         return [{f: vm.get(f, {}).get((r.get(c) or "").strip(), (r.get(c) or "").strip()) for f, c in cols.items()} for r in rs]
 
     def by(rs, key):
@@ -372,8 +466,34 @@ def main():
 
     notes = Notes()
     acc_rows, seen = [], {}
+    UNMATCHED.clear(); BLANK_IDS.clear(); RAGGED.clear()
     raw_acc = rows("account")
+    bad_dates, two_digit = {}, []      # account date cells that cannot be read: named per account, never silently "no renewal date"
+    for r in raw_acc:
+        for f in ("renewal_date", "contract_start"):
+            v = (r.get(f) or "").strip()
+            if v and TWO_DIGIT_YEAR.match(v):
+                bad_dates.setdefault((f, "a two-digit year is refused (1/1/70 could be 1970 or 2070); write the year in full"), []).append(f"{r.get('name') or r.get('id')} ({v!r})"); r[f] = ""; two_digit.append((r, f, v))
     settle_date_order("account", raw_acc, notes, (company() or {}).get("date_order"))
+    for r, f, v in two_digit: r["_bad_" + f] = v
+    for r in raw_acc:
+        for f in ("renewal_date", "contract_start"):
+            v = (r.get(f) or "").strip()
+            if v and not parse_date(v):
+                bad_dates.setdefault((f, "not a date that exists or can be read"), []).append(f"{r.get('name') or r.get('id')} ({v!r})"); r["_bad_" + f] = v
+    for (f, why), who in bad_dates.items():
+        notes.add(f"{f.replace('_', ' ')} unreadable for {len(who)} account(s), {why}: {named(who)}. These accounts have no {f.replace('_', ' ')} until the export is fixed"
+                  + (" (they are left out of the renewal review)" if f == "renewal_date" else ""), "date_unreadable", "CRM")
+    ccol = (prof["sources"]["account"]["fields"].get("country") or {}).get("column")
+    why_region = region_not_country(ccol, [r.get("country") for r in raw_acc]) if ccol else None
+    if why_region:
+        notes.add(why_region, "region_not_country", "CRM")
+        for r in raw_acc: r["country"] = ""
+    neg = [r for r in raw_acc if (num(r.get("arr")) or 0) < 0]
+    if neg:
+        who = [f"{r.get('name') or r.get('id')} ({r.get('arr')})" for r in neg]
+        notes.add(f"negative revenue refused for {len(neg)} account(s), stored as not available: {named(who)}", "arr_negative", "CRM")
+        for r in neg: r["arr"] = ""
     if "account.id" in (prof.get("derived") or {}):      # no id column: the id is made from the name, the same way every run
         ids_, dups_ = profile_data.assigned_ids([r.get("name") for r in raw_acc])
         if dups_: sys.exit("STOP: the same account name appears on more than one row of " + ai["file"] + ": " + "; ".join(repr(d) for d in dups_[:5]) +
@@ -426,14 +546,29 @@ def main():
     if len(dups) > 10: notes.add(f"and {len(dups) - 10} more duplicate account ids in {ai['file']}", "duplicate_id", "CRM")
     merged = same_account(acc_rows, cfg, notes, skip=said_same | {_plain(n) for ns in also_named.values() for n in ns})      # the CSM's "these are one" (config accounts.same_as) and a near-duplicate check
     rule = (cfg.get("segment") or {}).get("rule")
-    if rule in ("top_n", "list"):      # the CSM's own rule always wins: an export column that looks like a segment (a plan or tier) is not the segment
+    if rule in ("top_n", "list", "arr_min"):      # the CSM's own rule always wins: an export column that looks like a segment (a plan or tier) is not the segment
         vals = sorted({(r.get("segment") or "").strip() for r in acc_rows} - {""})
         if vals:
-            notes.add(f"your segment rule ({'top ' + str(cfg['segment'].get('white_glove_top_n_by_arr_when_unknown')) + ' by revenue' if rule == 'top_n' else 'your white-glove list'}) "
+            notes.add(f"your segment rule ({'top ' + str(cfg['segment'].get('white_glove_top_n_by_arr_when_unknown')) + ' by revenue' if rule == 'top_n' else 'revenue at least ' + str(cfg['segment'].get('white_glove_min_arr')) if rule == 'arr_min' else 'your white-glove list'}) "
                       f"is used; the export's segment-like column (values {', '.join(vals[:5])}) is not the segment. To use that column instead, answer the set-up segment "
                       "question with a column rule", "segment_rule_wins", "set-up")
         for r in acc_rows: r.pop("segment", None)
     segs = assign_segments(acc_rows, cfg.get("segment"), notes)      # before the notes are printed: its own notes are part of them
+    guess_scale = set()      # accounts a tier-word guess would put in scale: held white glove until confirmed, also on the first run
+    if not segs and rule not in ("top_n", "list", "arr_min"):      # no rule of the CSM's: common tier words in the segment column are read as a labelled GUESS
+        guessed = {}
+        for r in acc_rows:
+            v = (r.get("segment") or "").strip(); g = tier_guess(v) if v not in ("white_glove", "scale") else None
+            if g:
+                # a guess never opens sending: a tier word that reads as scale stays white glove until the CSM confirms the move
+                segs[r["id"]] = ("white_glove", f"guess: tier words read as {g.replace('_', ' ')} (confirm in /setup)") if g == "white_glove" else \
+                                ("scale", f"guess: tier words read as scale (confirm in /setup)")
+                if g == "scale": guess_scale.add(r["id"])
+                guessed.setdefault(g, set()).add(v)
+        if guessed:
+            notes.add("segment GUESSED from tier words (shown as a guess on every account, not your rule): " + "; ".join(f"{', '.join(sorted(v))} -> {k.replace('_', ' ')}" for k, v in sorted(guessed.items()))
+                      + (". A guess never opens sending: accounts guessed as scale stay white glove until you confirm each move (python3 scripts/accept_data.py move <id>)" if guessed.get("scale") else "")
+                      + ". To make it yours, answer the set-up segment question: column <your tier column> = " + ", ".join(sorted(guessed.get("white_glove", []))), "segment_guess", "set-up")
     canon = {idkey(r["id"]): r["id"] for r in acc_rows}
     names = {}
     for r in acc_rows:
@@ -474,10 +609,50 @@ def main():
             if c.get(f): c[f] = clean_text(c[f])
     for c in ex["call"] or []:
         if c.get("date"): c["date"] = iso_date(c["date"])
+    # ---- what was changed or dropped, one line per kind (WI-41)
+    if ex["case"]:
+        no_id = [c for c in ex["case"] if not (c.get("id") or "").strip()]
+        if no_id:      # tickets with no id are synthesised an id (account, created date, row) instead of dropped by every later check
+            import hashlib
+            used_ids = set()
+            for c in no_id:      # the id is a hash of the ticket's own fields, so it stays the same when other tickets drop out; a counter only on an exact collision
+                h = hashlib.sha1("|".join(str(c.get(k) or "") for k in ("account_id", "created", "subject", "priority", "status")).encode("utf-8")).hexdigest()[:8]
+                i_ = f"synth-{c.get('account_id') or 'unmatched'}-{(c.get('created') or 'nodate')[:10]}-{h}"; n_ = 2
+                while i_ in used_ids: i_ = f"synth-{c.get('account_id') or 'unmatched'}-{(c.get('created') or 'nodate')[:10]}-{h}-{n_}"; n_ += 1
+                used_ids.add(i_); c["id"] = i_
+            notes.add(f"WARNING: {len(no_id)} ticket(s) in {prof['sources']['case']['file']} have no ticket id"
+                      + (" (the export has no id column)" if not (prof["sources"]["case"]["fields"].get("id") or {}).get("column") else "")
+                      + ": each was given a made-up id (synth-<account>-<created>-<hash of the ticket's fields>) so it is counted, not dropped. Add the ticket number column to the export", "ticket_id_synthesised", "export")
+    if ex["call"]:
+        gone = [c.get("call_id") or "?" for c in ex["call"] if c.get("call_id") and not (inbox / (c.get("path") or f"transcripts/{c['call_id']}.txt")).is_file()]
+        if gone: notes.add(f"calls: {len(gone)} row(s) of the call index point to a transcript file that is not there, so their keyword scan is skipped: {named(gone)}", "transcript_missing", "export")
+    if ex["subscription"]:
+        sub_arr = {}
+        for x in ex["subscription"]:
+            if num(x.get("arr")) is not None: sub_arr[x["account_id"]] = sub_arr.get(x["account_id"], 0) + num(x["arr"])
+        clash = [f"{r.get('name') or r['id']} (account {num(r.get('arr')):,.0f}, product lines {sub_arr[r['id']]:,.0f})" for r in acc_rows
+                 if sub_arr.get(r["id"]) and (num(r.get("arr")) or 0) > 0 and max(sub_arr[r["id"]], num(r["arr"])) > 2 * min(sub_arr[r["id"]], num(r["arr"]))]
+        if clash: notes.add(f"revenue disagrees by more than two times between the account file and the product lines for {len(clash)} account(s): {named(clash, 5)}. "
+                            "The account file's figure is used; check which is right", "arr_conflict", "CRM")
+    for s_, rs_ in BLANK_IDS.items():
+        notes.add(f"{s_}: {len(rs_)} row(s) with a blank account id were left out (they name no account)", "blank_id_dropped", fix_for(s_))
+    for f_, n_ in RAGGED.items():
+        notes.add(f"{f_}: {n_} row(s) have more or fewer cells than the header (ragged): read as far as they go; check the export", "ragged_rows", "export")
+    try:
+        _sn, _st = profile_data.stack_for(inbox, sys.argv[sys.argv.index("--stack") + 1] if "--stack" in sys.argv else None)
+        used = {i.get("file") for i in prof["sources"].values()}
+        for s_, spec in contract["sources"].items():
+            if not prof["sources"].get(s_, {}).get("present") or spec["file"].endswith(("/", ".json")): continue
+            pats = ((_st.get("sources") or {}).get(s_) or {}).get("patterns", []) + (spec.get("patterns") or [])
+            other = sorted({str(p.relative_to(inbox)) for pat in pats for p in inbox.glob(pat) if p.is_file()} - used)
+            other = [o for o in other if not o.startswith("_derived")]
+            if other: notes.add(f"{s_}: {len(other)} more file(s) look like this export and were not read: {named(other, 5)} (one file per export is read: {prof['sources'][s_]['file']})", "second_file_ignored", "export")
+    except (SystemExit, OSError, ValueError, KeyError): pass
     arr_col = ((prof["sources"]["account"]["fields"].get("arr") or {}).get("column")) or ""
     notes_col = ((prof["sources"]["account"]["fields"].get("notes") or {}).get("column")) or ""
     notes_is_crm = bool(re.fullmatch(r"(account[ _]?)?description(__c)?", notes_col.strip(), re.I))      # Salesforce's account Description, not a CSM notes column
     hdr_ccy = (re.search(r"\(([A-Z]{3})\)", arr_col) or [None, None])[1]
+    hdr_ccy = hdr_ccy if hdr_ccy in ISO_CCY else None      # "ARR (Net)" or "(TBC)" is not a currency
     if changed:
         e = next(iter(changed.items()))
         t = f"matched {len(changed)} ids that differed only in case or spaces (for example '{e[0]}' -> {e[1]})"
@@ -538,6 +713,11 @@ def main():
         notes.add(f"revenue read with a guess for {len(guessed)} account(s): " + "; ".join(guessed[:5]) + (" ..." if len(guessed) > 5 else "") + ". Check these amounts.", "money_guessed", "export")
         print(notes[-1]); checks.append({"kind": "money_guessed", "text": notes[-1], "fix_in": "export"})
     ccys = sorted({c for c in (row_ccy(r) for r in acc_rows if num(r.get("arr")) is not None) if c})
+    no_ccy = [r.get("name") or r["id"] for r in acc_rows if num(r.get("arr")) is not None and not row_ccy(r)]
+    if ccys and no_ccy:      # some amounts carry a currency and some do not ('$1.2M', a bare number): never ranked side by side
+        notes.add(f"revenue currency not known for {len(no_ccy)} account(s) ({named(no_ccy, 5)}; a bare $ or a plain number), while others are in {', '.join(ccys)}: "
+                  "they are ranked on their own, never against the others. Put the currency in the header ('ARR (AUD)') or in a currency column", "currency_unknown", "export")
+        print(notes[-1]); checks.append({"kind": "currency_unknown", "text": notes[-1], "fix_in": "export"})
     if len(ccys) > 1:
         notes.add(f"revenue is in {len(ccys)} currencies ({', '.join(ccys)}): amounts are ranked only against others in the same currency, never side by side, and never added up.",
                   "mixed_currency", "none")
@@ -558,7 +738,7 @@ def main():
             print(notes[-1]); checks.append({"kind": "segment_not_assessed", "text": notes[-1], "fix_in": "set-up"})
         else:
             n_top = cfg["segment"]["white_glove_top_n_by_arr_when_unknown"]
-            if len(ccys) > 1:      # each currency ranked on its own, its share of the top N in proportion to its accounts (rounded up): never euros against dollars
+            if len(ccys) > 1 or (ccys and no_ccy):      # each currency ranked on its own, its share of the top N in proportion to its accounts (rounded up): never euros against dollars
                 import math
                 for c in ccys + [None]:
                     grp = [r for r in acc_rows if (row_ccy(r) if num(r.get("arr")) is not None else None) == c and num(r.get("arr")) is not None]
@@ -642,6 +822,13 @@ def main():
         if (a.get("partner_name") or (g or {}).get("partner") or "").strip(): return "partner_led"
         return fixed or "direct"
     out.mkdir(parents=True, exist_ok=True)
+    prev_seg = {}      # the segment each account had in the last run: a move from white glove to scale (which opens sending) is held until the CSM confirms it
+    if out == ROOT / "data/accounts":
+        for old in out.glob("*.json"):
+            try: o = json.loads(old.read_text(encoding="utf-8")); prev_seg[o["account_id"]] = (o.get("segment"), str(o.get("segment_source") or ""))
+            except (ValueError, KeyError, OSError): pass
+    import accept_data as _ad
+    confirmed_moves = _ad.confirmed_moves(); held = []; applied = []
     for old in out.glob("*.json"): old.unlink()
     n = 0
     for a in acc_rows:
@@ -672,6 +859,7 @@ def main():
                        {"currency_source": f"the value itself ({str(a.get('arr')).strip()!r})"} if not a.get("currency") and cell_ccy(a.get("arr")) else {})},
             "contract_start": start.isoformat() if start else None, "contract_start_source": start_src,
             "renewal": {"date": renewal.isoformat() if renewal else None, "source": renewal_src if renewal else "not available",
+                        **({"unreadable": a["_bad_renewal_date"]} if a.get("_bad_renewal_date") and not renewal else {}),
                         "term_months": num(a.get("term_months")), "auto_renew": a.get("auto_renew") or None,
                         "contract_year": num(a.get("contract_year"))},
             "channel_model": channel_of(a, g), "partner_name": a.get("partner_name") or (g or {}).get("partner") or None,
@@ -706,6 +894,15 @@ def main():
                for n, o in enumerate(opps_by.get(aid, [])) if (o.get("description") or "").strip()]
         if notes_is_crm and (a.get("notes") or "").strip():      # a CRM account 'Description': written by a colleague (often the AE), undated: never the CSM's note
             crm.append({"source": "account-description", "record_id": aid, "date": None, "text": clean_text(a["notes"])})
+        p_seg = prev_seg.get(aid)
+        move = {"from": "white_glove", "to": "scale", "because": rec["segment_source"]}
+        if (aid in guess_scale or (p_seg and p_seg[0] == "white_glove")) and rec["segment"] == "scale" and aid in confirmed_moves and _ad.same_move(confirmed_moves[aid], move):
+            applied.append(aid); rec["segment_source"] += "; the move from white glove was confirmed by you"
+        elif (aid in guess_scale or (p_seg and p_seg[0] == "white_glove")) and rec["segment"] == "scale":
+            rec["segment_pending"] = {"from": "white_glove", "to": "scale", "because": rec["segment_source"], "confirm": f"python3 scripts/accept_data.py move {aid}"}
+            rec["segment"], rec["segment_source"] = "white_glove", (f"held: was white glove; the data now says scale ({rec['segment_source']})" if p_seg and p_seg[0] == "white_glove"
+                                                                    else f"held: {rec['segment_source']}, a guess never opens sending") + ". Kept white glove until you confirm the move"
+            held.append(rec)
         if a.get("_extra"): rec["extra"] = a["_extra"]      # columns no rule reads: context only
         if crm: rec["crm_notes"] = crm      # free text on the deals: for the keyword scan (only when the export has it, so other records are unchanged)
         for k in ("licensed", "usage_commit"):
@@ -728,6 +925,19 @@ def main():
         (ROOT / "state/capabilities.json").write_text(json.dumps(prof, indent=1) + "\n", encoding="utf-8")
         (ROOT / "state/capabilities.md").write_text(profile_data.to_markdown(prof, checks), encoding="utf-8")
         (ROOT / "state/data_checks.json").write_text(json.dumps({"date": now.isoformat(), "checks": checks}, indent=1) + "\n", encoding="utf-8")
+    if applied and out == ROOT / "data/accounts": _ad.mark_applied(applied, now.isoformat())
+    for r in held:
+        t = f"segment move held: {r['name']} would move to scale ({r['segment_pending']['because']}). It stays white glove (nothing is sent) until you confirm: {r['segment_pending']['confirm']}"
+        print(t); checks.append({"kind": "segment_move_held", "text": t, "fix_in": "confirm"})
+    if out == ROOT / "data/accounts":
+        (ROOT / "state/data_checks.json").write_text(json.dumps({"date": now.isoformat(), "checks": checks}, indent=1) + "\n", encoding="utf-8")
+        um = ROOT / "state/ingest_unmatched.json"      # rows that joined no account, tickets first with their priority: read by /today
+        if UNMATCHED:
+            tk = [{"account_value": t.get("account_id"), "id": t.get("id") or None, "priority": t.get("priority") or None, "status": t.get("status") or None,
+                   "created": t.get("created") or None, "subject": (t.get("subject") or "")[:120] or None} for t in UNMATCHED.get("case", [])]
+            um.write_text(json.dumps({"date": now.isoformat(), "tickets": tk, "other": {s_: sorted({str(r.get("account_id")) for r in v})[:50] for s_, v in UNMATCHED.items() if s_ != "case"}}, indent=1) + "\n", encoding="utf-8")
+            if tk: print(f"{len(tk)} ticket(s) match no account (priorities: {', '.join(sorted({str(t['priority'] or 'none') for t in tk}))}): listed in state/ingest_unmatched.json")
+        elif um.is_file(): um.unlink()
     print(f"ingested {n} accounts from {prof['inbox']} -> {out}; use cases {prof['summary']}")
     return prof
 

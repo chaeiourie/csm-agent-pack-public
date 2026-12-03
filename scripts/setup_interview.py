@@ -566,13 +566,21 @@ def p_segment(v, A):
     if isinstance(v, dict): d = dict(v)
     else:
         s = str(v or "").strip(); m = re.search(r"top\s*(\d+)", s, re.I)
+        # 'ARR >= 50000', 'over 50k ARR', 'revenue above 50,000': a revenue line (WI-40)
+        ma = None if m else (re.search(r"(?:arr|acv|revenue|contract value)\s*(?:>=|=>|>|at least|over|above|of|from|\+)\s*([A-Z]{0,3}\$?\s*[\d.,]+\s*[kKmM]?)", s, re.I)
+                            or re.search(r"(?:>=|=>|>|at least|over|above)\s*([A-Z]{0,3}\$?\s*[\d.,]+\s*[kKmM]?)\s*(?:in\s+)?(?:arr|acv|revenue)", s, re.I))
         if m: d = {"rule": "top_n", "n": int(m.group(1))}
+        elif ma:
+            from common import parse_money
+            amt = parse_money(ma.group(1).strip())[0]
+            if amt is None or amt <= 0: raise Bad("say the revenue line as a number, for example: ARR >= 50000 (or 'over 50k ARR')")
+            d = {"rule": "arr_min", "min": int(amt) if amt == int(amt) else amt}
         elif re.match(r"^column\b", s, re.I):
             m = re.match(r"^column\s+(.+?)\s*(?:=|\bis\b|:)\s*(.+)$", s, re.I)
             if not m: raise Bad("say which column and which of its values mean white glove, for example: column Tier = Strategic, Enterprise")
             d = {"rule": "column", "column": m.group(1).strip(), "white_glove_values": [x.strip() for x in m.group(2).split(",") if x.strip()]}
         elif re.match(r"^list\b", s, re.I): d = {"rule": "list", "accounts": [x.strip() for x in re.split(r"[,;\n]", re.sub(r"^list\s*:?", "", s, flags=re.I)) if x.strip()]}
-        else: raise Bad("answer 'top 10' (the 10 largest by revenue), 'column <name> = <values>', or 'list: <account>, <account>'")
+        else: raise Bad("answer 'top 10' (the 10 largest by revenue), 'ARR >= 50000' (every account at or above a revenue line), 'column <name> = <values>', or 'list: <account>, <account>'")
     rule = d.get("rule")
     if rule == "top_n":
         n = d.get("n")
@@ -581,10 +589,13 @@ def p_segment(v, A):
     if rule == "column":
         if not d.get("column") or not d.get("white_glove_values"): raise Bad("a column rule needs the column name and the values that mean white glove")
         return {"rule": "column", "column": str(d["column"]), "white_glove_values": [str(x) for x in d["white_glove_values"]]}
+    if rule == "arr_min":
+        if not isinstance(d.get("min"), (int, float)) or isinstance(d.get("min"), bool) or d["min"] <= 0: raise Bad("a revenue line needs a number above 0")
+        return {"rule": "arr_min", "min": d["min"]}
     if rule == "list":
         if not d.get("accounts"): raise Bad("the list is empty; name the white-glove accounts")
         return {"rule": "list", "accounts": [str(x) for x in d["accounts"]]}
-    raise Bad("the rule must be top_n, column or list")
+    raise Bad("the rule must be top_n, arr_min, column or list")
 MONTHS = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
 def _md(s):
     """'20 Dec', 'Dec 20', '12-20' -> '12-20' (month-day, no year: a season comes back every year)."""
@@ -1285,7 +1296,7 @@ QUESTIONS = [
       p_channel, default=lambda A: "direct", shape='"direct" or "partners"'),
     Q("segment", "a", "How do you tell your white-glove (high-touch) accounts from the rest: a column in your CRM, a list, or simply your top N by revenue?",
       "White-glove accounts are reviewed every day and get bespoke drafts; the rest follow thresholds.", p_segment, default=d_segment,
-      shape='"top 10", "column Tier = Strategic, Enterprise" or "list: <account>, <account>"'),
+      shape='"top 10", "ARR >= 50000", "column Tier = Strategic, Enterprise" or "list: <account>, <account>"'),
     Q("speaker_marker", "a", "If you have call transcripts: how are your own colleagues marked? For example 'Sam Lee (Acme):' means the tag is (Acme). Say none if you have no transcripts.", "So what your colleagues say is never read as the customer speaking.",
       p_marker, default=lambda A: "", optional=True),
     Q("core_features", "b", "Which few features show a customer really uses the main product (two to eight)?", "Adoption checks whether customers use them.", p_features,
@@ -1797,11 +1808,12 @@ def preview_config(base):
     if ex.get("telemetry_cadence"): c["adoption"]["telemetry_cadence"] = ex["telemetry_cadence"]
     if "expiring" in A: c["adoption"]["expiring_dependencies"] = expiring_answers(A)
     if A.get("segment"):
-        seg = A["segment"]; s2 = {k: v for k, v in (c.get("segment") or {}).items() if k not in ("rule", "column", "white_glove_values", "white_glove_accounts")}
+        seg = A["segment"]; s2 = {k: v for k, v in (c.get("segment") or {}).items() if k not in ("rule", "column", "white_glove_values", "white_glove_accounts", "white_glove_min_arr")}
         s2["rule"] = seg["rule"]
         if seg["rule"] == "column": s2.update({"column": seg["column"], "white_glove_values": list(seg["white_glove_values"])})
         if seg["rule"] == "list": s2["white_glove_accounts"] = list(seg["accounts"])
         if seg["rule"] == "top_n": s2["white_glove_top_n_by_arr_when_unknown"] = seg["n"]
+        if seg["rule"] == "arr_min": s2["white_glove_min_arr"] = seg["min"]
         c["segment"] = s2
     c["_preview"] = "set-up in progress: the words given so far, not yet applied"
     return c
@@ -1952,6 +1964,7 @@ def summary_md(A):
     u = A.get("unit") or FALLBACK_UNIT; live = A.get("live") or d_live(A); det = A.get("competitor_details") or d_comp_details(A)
     seg = A.get("segment") or d_segment(A); con = A.get("connect") or {"status": "later"}; br = A.get("brand") or {"default": True}
     segline = {"top_n": f"your top {seg.get('n')} accounts by revenue", "column": f"column {seg.get('column')} = {', '.join(seg.get('white_glove_values') or [])}",
+               "arr_min": f"every account with revenue at least {seg.get('min')} (in its own currency; an account with no revenue is white glove, the safe default)",
                "list": f"a list of {len(seg.get('accounts') or [])} account(s): {', '.join(seg.get('accounts') or [])} (matched by account id or name; every other account is scale)"}[seg["rule"]]
     L = ["# Here is what I understood", "", "## You and your company",
          f"- {A.get('csm_name', 'not available')} at **{A.get('company', 'not available')}**, time zone {A.get('timezone', 'not available')}" + (f", {A['csm_email']}" if A.get("csm_email") else ""),

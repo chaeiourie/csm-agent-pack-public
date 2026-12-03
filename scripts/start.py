@@ -65,13 +65,14 @@ def main():
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was run.")
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     cfg = company(); day = today().isoformat(); out = []
+    if len(args) > 1 and any(q.exists() for q in (ROOT / " ".join(args), Path.cwd() / " ".join(args))): args = [" ".join(args)]      # a path with spaces, not quoted
     if args:
         one = next((q for q in (ROOT / args[0], Path.cwd() / args[0]) if q.is_file()), None)
         if one:      # one CSV of customer information: the weekly path (scripts/weekly.py)
             import quick_start; quick_start.PREPARED[:] = quick_start.prepare(one)      # WI-01: in the demo, move the demo's data aside first (the run date is then the real one)
             import weekly; sys.argv = ["weekly.py", str(one.resolve())]; return weekly.main()
         inbox = (ROOT / args[0]).resolve()
-        if not inbox.is_dir(): sys.exit(f"STOP: {args[0]} is not a folder I can find. Give the folder that holds your exports (CSV, JSON or JSON-lines), or nothing to use the fictional data.")
+        if not inbox.is_dir(): sys.exit(f"STOP: {args[0]} is not a folder I can find. Give the folder that holds your exports (CSV, JSON or JSON-lines), or nothing to use the fictional data. A path with spaces goes in quotes.")
         if not any(p.is_file() for p in inbox.rglob("*")): sys.exit(f"STOP: {args[0]} is empty. Put your exports in it (one file per tool object) and run this again.")
         out.append(f"First day on your exports in {args[0]}")
     else:
