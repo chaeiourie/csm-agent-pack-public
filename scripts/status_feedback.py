@@ -36,7 +36,7 @@ def main():
     if "--list" in sys.argv:
         for r in read(): print(f"{r['date']} {r['account_name']}: script said {r['script_status']}, CSM says {r['csm_status']}" + (f" ({r['why']})" if r.get("why") else ""))
         print(f"{len(read())} call(s) on record"); return
-    if len(sys.argv) < 3 or sys.argv[2] not in H.ORDER + ["agree"]: sys.exit(__doc__)
+    if len(sys.argv) < 3 or sys.argv[2] not in [k for k in H.ORDER if k != "not_assessed"] + ["agree"]: sys.exit(__doc__)      # Not assessed is no call a CSM makes
     day = today().isoformat(); h = load_json(f"state/health/{day}.json")
     if not h: sys.exit(f"STOP: state/health/{day}.json not found. Run python3 scripts/health_status.py first.")
     aid = next((k for k, v in h["accounts"].items() if sys.argv[1] in (k, v["account_name"])), None)

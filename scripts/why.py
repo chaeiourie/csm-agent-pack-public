@@ -23,7 +23,10 @@ import health_status as H, tune_status, plain, injection, status_override
 
 CAUSE = {"risk": "the risk score has reached the yellow line or more",      # replaced by cause_text() with the account's real band "risk-pending": "a higher risk band is waiting for a second run to confirm it",
          "support": "a P1 (urgent) support ticket is open", "adoption": "a high-severity adoption signal is open", "champion": "the champion or sponsor has left (an open R-04): a departure is a fact on the contact record, so it is never left under Green",
-         "expansion": "the expansion evidence reaches the opportunity line"}
+         "expansion": "the expansion evidence reaches the opportunity line",
+         "not-assessed": "risk was not scored for this account in this run, so it has no status yet (Not assessed, never Green)",
+         "churned": "the lifecycle stage in your file says the customer has churned, so it is not given a Green status",
+         "stale": "a source the status rests on is stale or missing today, so the last assessed status is held (stale, direction unknown)"}
 
 def cause_text(code, v, cfg):
     """One reason line. The risk reason names the account's real band and score, and for Red the line from config."""
@@ -274,7 +277,7 @@ def explain(q, day=None):
     out += [f"  - {say_move(m, lab, cfg, tn, have_risk, have_exp, f.get('customer_evidence'), len(other))}" for m in ms] or ["  - no single change on record would move it"]
     out += not_counted(aid, v, other, cfg)
     out += ["If you see it differently, say so in your own words, for example:",
-            f"  /feedback {v['account_name']} is <{'|'.join(lab[k] for k in H.ORDER)}> because <your reason>",
+            f"  /feedback {v['account_name']} is <{'|'.join(lab[k] for k in H.ORDER if k != 'not_assessed')}> because <your reason>",
             f"  or agree: /feedback {v['account_name']} agree"]
     out += trajectory(aid, day)
     rv = load_json(f"state/account_review/{day}/{aid}.json")      # the account-reviewer's read of the whole account: shown beside the computed status, never changing it

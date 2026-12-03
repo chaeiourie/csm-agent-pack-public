@@ -174,6 +174,7 @@ def update(args):
 
 def main(a):
     if (ROOT / "state/KILL_SWITCH").exists(): sys.exit("STOP: state/KILL_SWITCH exists. Nothing was read or written.")
+    import common; common.stop_if_nothing_ingested()      # nothing ingested: stop, never print an empty register as if checked
     if a[:1] == ["update"]: update(a[1:]); return
     if a and a != ["--md"]: sys.exit(__doc__)
     reg, note = build()

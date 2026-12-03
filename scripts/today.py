@@ -74,7 +74,29 @@ def attention_lines(queue, health):
         if n.get("account_id") in listed: continue
         out.append(f"{n.get('account_name', n.get('account_id'))}: {txt}")
     if first: out.append(f"First run, so no risk band moved: {len(first)} account(s) got their first band ({', '.join(first)}).")
+    for aid, v in sorted(accts.items(), key=lambda kv: kv[1].get("account_name", "")):      # held because a source went stale or missing: never read as a move
+        if v.get("stale_hold"): out.append(f"{v.get('account_name', aid)}: held at {v.get('label')} ({v['stale_hold'].get('note') or 'stale, direction unknown'}). {(v.get('why') or [''])[0]}".rstrip())
+    na = sorted(((aid, v) for aid, v in accts.items() if v.get("status") == "not_assessed"),
+                key=lambda kv: (not ((kv[1].get("derived_flag") or {}).get("flags")), kv[1].get("account_name", "")))
+    if na:
+        out.append(f"Not assessed ({len(na)} account(s)): no status yet, so none of them is Green. The ones your file flags come first (derived from your file, not a risk assessment).")
+        for aid, v in na[:NA_SHOWN]:
+            d = v.get("derived_flag") or {}
+            out.append(f"{v.get('account_name', aid)}: Not assessed ({', '.join(v.get('reasons') or []) or 'no reason recorded'})" + (f". {d['text']}" if d.get("text") else ""))
+        if len(na) > NA_SHOWN: out.append(f"and {len(na) - NA_SHOWN} more Not assessed account(s): see the board or python3 scripts/health_status.py")
     return out
+
+NA_SHOWN = 10
+
+def attention_empty(health):
+    """What section 2 says when it lists nothing: 'No account is Red' only when a status was really worked out."""
+    from common import nothing_ingested
+    if nothing_ingested():
+        demo = (company() or {}).get("profile") == "dummy"
+        return ("Nothing ingested yet: no account has been read, so no account has a status (not Red, not Green). Next: "
+                + ("python3 scripts/bootstrap_state.py (or /scan) builds the demo's fictional run." if demo else "/start <your customer file>."))
+    if not health: return "No status has been worked out yet (python3 scripts/health_status.py), so nothing can be said about Red accounts."
+    return "No account is Red or Yellow and no risk band moved."
 
 def renewal_lines(queue, health):
     """Renewals in the next 30, 60 and 90 days, whatever the status (scripts/renewals_ahead.py; no model)."""
@@ -150,6 +172,13 @@ def injection_lines(day):
 def not_assessed_lines(queue):
     out = list((queue or {}).get("not_assessed") or [])
     if (queue or {}).get("waiting"): out.append(str(queue["waiting"]))
+    try:
+        import health_status
+        cov = health_status.coverage_info()
+    except Exception: cov = None
+    if cov:
+        out.append(f"Coverage: {cov['text']} ({cov['full']} in full, {cov['limited']} with limits); every Green rests on these only.")
+        out += [f"{r['text']}. {r['action']}" for r in cov["reasons"]]
     caps = ROOT / "state/capabilities.md"
     out.append(f"Use cases not assessed because a field is missing: see {caps}" if caps.is_file() else "state/capabilities.md was not found: what can be assessed is not known (run python3 scripts/ingest.py).")
     return out
@@ -170,7 +199,7 @@ def build(day=None):
         health = load_json(f"state/health/{files[-1].name}") if files else None
     sections = [
         ("Before anything else", stop_lines(day, queue, health), "Nothing is stopped: the run finished or no run is open, and no switch is on."),
-        ("Accounts that need you", attention_lines(queue, health) + review_disagreement_lines(day), "No account is Red or Yellow and no risk band moved."),
+        ("Accounts that need you", attention_lines(queue, health) + review_disagreement_lines(day), attention_empty(health)),
         ("Renewals in the next 30, 60 and 90 days", renewal_lines(queue, health), "No renewal date on record falls in the next 90 days."),
         ("Today's actions, in order", action_lines(queue), "No open action is in today's digest."),
         ("Drafts and decks to look at", draft_lines(day), "No drafts or decks were filed for today."),

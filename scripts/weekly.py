@@ -46,6 +46,7 @@ FIELDS = {
                                             "activedevices", "devicesactive30d"]),
     "health_score": ("gs_company", "health_score", ["health", "healthscore", "overallhealth", "healthrag"]),
     "nps": ("gs_company", "nps", ["npsscore", "latestnps", "nps"]),
+    "lifecycle_stage": ("gs_company", "lifecycle_stage", ["stage", "lifecyclestage", "lifecycle", "customerstage", "accountstage", "customerstatus", "lifecyclephase"]),
     "notes": ("gs_timeline", "notes", ["csmnotes", "notes", "note", "comments", "comment", "csmcomments", "remarks", "latestnote"]),
     "contact": (None, None, ["maincontact", "primarycontact", "contact", "contactname", "keycontact", "champion", "mainstakeholder"]),
     "contact_email": ("contact", "email", ["maincontactemail", "contactemail", "primarycontactemail", "email", "emailaddress"]),
@@ -239,7 +240,8 @@ def build_inbox(src):
         for p in dict.fromkeys(product(x) for x in split_list(get(r, "products"))): sub.append({"account_id": i, "product": p, "quantity": ""})
         if any(get(r, f) for f in ("licensed", "activated", "active_30d")):
             tel.append({"account_id": i, "snapshot_date": day, "licensed": get(r, "licensed"), "activated": get(r, "activated"), "active_30d": get(r, "active_30d")})
-        if get(r, "health_score") or get(r, "nps"): gs.append({"account_id": i, "gsid": i, "health_score": get(r, "health_score"), "nps": get(r, "nps")})
+        if get(r, "health_score") or get(r, "nps") or get(r, "lifecycle_stage"):
+            gs.append({"account_id": i, "gsid": i, "health_score": get(r, "health_score"), "nps": get(r, "nps"), **({"lifecycle_stage": get(r, "lifecycle_stage")} if get(r, "lifecycle_stage") else {})})
         if get(r, "notes"): tl.append({"company_gsid": i, "type": "CSM note", "date": day, "subject": "Weekly CSV note", "notes": get(r, "notes")})
         if get(r, "contact_email"):
             first, _, last = get(r, "contact").partition(" ")
@@ -252,7 +254,7 @@ def build_inbox(src):
     if sub: write(WORK / "salesforce/subscriptions.csv", ["account_id", "product", "quantity"], sub)
     if con: write(WORK / "salesforce/contacts.csv", ["account_id", "email", "first_name", "last_name", "role"], con)
     if tel: write(WORK / "telemetry/seat_counts.csv", ["account_id", "snapshot_date", "licensed", "activated", "active_30d"], tel)
-    if gs: write(WORK / "gainsight/company.csv", ["account_id", "gsid", "health_score", "nps"], gs)
+    if gs: write(WORK / "gainsight/company.csv", ["account_id", "gsid", "health_score", "nps"] + (["lifecycle_stage"] if any(g.get("lifecycle_stage") for g in gs) else []), gs)
     if tl: write(WORK / "gainsight/timeline.csv", ["company_gsid", "type", "date", "subject", "notes"], tl)
     if tl and not gs: write(WORK / "gainsight/company.csv", ["account_id", "gsid"], [{"account_id": i, "gsid": i} for i in ids])
     brief_src = ROOT / load_json("config/adapters.json")["inbox"] / "brief/week.json"
