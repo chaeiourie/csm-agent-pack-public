@@ -137,6 +137,7 @@ def quote_errors(sig, exclude=None):
     more words in the summary, judgement_reason, doubt and uncertainty, must appear verbatim in what the pack holds on the account
     (whitespace and quote-mark differences ignored; case, digits and word edges must match), "..." allowed between verbatim fragments.
     Checked whether or not the signal has evidence; an account with no record cannot have a quote checked, which is an error."""
+    if str(sig.get("agent") or "").endswith("-script"): return []      # a script's own rows (quiet-script) are formatted lines, not an analyst's quotes
     def frags(q): return [f for f in re.split(r"\.\.\.|\u2026", str(q)) if _vnorm(f)]
     ev = sig.get("evidence"); evq = [(i, e) for i, e in enumerate(ev if isinstance(ev, list) else []) if isinstance(e, dict) and str(e.get("source", "")).split(":")[0] not in _QSRC_SKIP]
     phrases = []

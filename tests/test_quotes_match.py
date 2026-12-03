@@ -107,6 +107,7 @@ gf = [json.loads(l) for l in (tmp / f"signals/risk/{D}.jsonl").read_text(encodin
 check("two contact sources: the shipped Granite Fern R-05 cites the contact's date as evidence", any("2026-10-24" in e["quote"] for e in gf["evidence"]), str(gf["evidence"]))
 check("two contact sources: both dates appear in the source line", "2026-10-24" in m.get("last_touch_source", "") and "2026-06-27" in m.get("last_touch_source", ""), m.get("last_touch_source", ""))
 sys.path.insert(0, str(ROOT / "scripts")); import validate as V
+check("a script's own row (agent ends -script) is not held to the analyst quote rule", V.quote_errors({"agent": "quiet-script", "account_id": "NO-SUCH-ACCOUNT-1", "evidence": [{"source": "x", "quote": "formatted by a script"}]}) == [])
 errs = V.quote_errors({"account_id": "NO-SUCH-ACCOUNT-1", "summary": "x", "evidence": [{"source": "tickets", "record_id": "1", "date": "2026-01-01", "quote": "some customer words here"}]})
 check("an account with no record cannot have its quote checked: an error, not silence", len(errs) == 1 and "no record" in errs[0], str(errs))
 shutil.rmtree(tmp.parent)
