@@ -30,5 +30,5 @@ def printed(fn, *a, **k):
     buf = io.StringIO()
     try:
         with contextlib.redirect_stdout(buf): return fn(*a, **k)
-    finally:       # a STOP line printed before sys.exit() must still reach the CSM
+    finally:       # a refusal printed before sys.exit() must still reach the CSM
         print(wrap_text(buf.getvalue()), end="", flush=True)
