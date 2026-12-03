@@ -40,7 +40,7 @@ sha = lambda p: hashlib.sha256((tmp / p).read_bytes()).hexdigest()
 before = {p: sha(p) for p in (f"state/health/{DAY}.json", "actions/queue.json")}
 
 rc, out = run("scripts/today.py")
-check("it runs and prints a morning view for the run date", rc == 0 and out.startswith(f"# This morning, {DAY}"), out[:300])
+check("it runs and prints a morning view for the run date", rc == 0 and out.startswith(f"# Stuey · This morning, {DAY}"), out[:300])
 heads = re.findall(r"^## (\d+)\. (.+)$", out, re.M)
 check("thirteen sections, numbered in order", [n for n, _ in heads] == [str(i) for i in range(1, 14)], heads)
 want = ["Before anything else", "Since your last run", "Waiting on you or due today", "Accounts that need you", "Renewals in the next 30, 60 and 90 days", "Today's actions", "Drafts and decks", "Held messages", "Renewal risk register", "Good news", "Possible injected", "What could not be checked", "Where everything is"]

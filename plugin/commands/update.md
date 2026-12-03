@@ -1,5 +1,5 @@
 ---
-description: Bring this folder's pack files up to the installed plugin version. Never replaces a file you changed; asks before replacing the guard files.
+description: Stuey: bring this folder's pack files up to the installed plugin version. Never replaces a file you changed; asks before replacing the guard files.
 disable-model-invocation: true
 allowed-tools: Bash(python3 "${CLAUDE_PLUGIN_ROOT}/scripts/plugin_install.py" update --into "$PWD")
 ---
