@@ -7,20 +7,23 @@ It gathers what other scripts already produced (the digest's actions, the status
 risk register, wins, possible injected instructions, what could not be assessed, and whether the run finished) and puts them in one order:
   1. Stop-the-line (kill switch, send pause, then scripts/run_status.py: a failed or interrupted ingest, an incomplete analyst review, a stopped
      scribe, the last unfinished run whatever its date (in progress or stopped), a missed working day, a stale brief; then no output for today)
-  2. Accounts that need you (every Red and Yellow account with its top reason, worsening first, then risk band moves)
-  2b. Renewals in the next 30, 60 and 90 days, whatever the status, each with its open action or "no action" (scripts/renewals_ahead.py)
-  3. The actions in today's digest, in rank order
-  4. Drafts and decks to look at (checked ones first; a draft that failed its check is listed as not ready)
-  5. Held messages waiting for your decision
-  6. Renewal risk register rows with no recent update
-  7. Good news, possible injected instructions, and what could not be checked
-  8. Where everything is (absolute paths)
+  2. Since your last run (status moves, actions closed by you or by the data, parked items with their return date, earlier drafts with
+     no decision, accounts that arrived or left)
+  3. Waiting on you or due today (follow-ups due or overdue, parked items back today, follow-ups ahead)
+  4. Accounts that need you (every Red and Yellow account with its top reason, worsening first, then risk band moves)
+  5. Renewals in the next 30, 60 and 90 days, whatever the status, each with its open action or "no action" (scripts/renewals_ahead.py)
+  6. The actions in today's digest, in rank order, each marked when you have already handled it ("handled today: n of m")
+  7. Drafts and decks to look at (checked ones first; a draft that failed its check is listed as not ready)
+  8. Held messages waiting for your decision
+  9. Renewal risk register rows with no recent update
+  10. Good news, possible injected instructions, and what could not be checked
+  11. Where everything is (absolute paths)
 It writes the same text to state/today/<date>.md (never under site/: it holds customer names). It counts and copies; it works out nothing,
 changes no status, sends nothing and writes to no outside system. A source that is missing is said so, never skipped silently.
 """
 import sys
 from common import ROOT, company, today, load_json, read_jsonl
-import plain, draft_lib, injection, status_override
+import plain, draft_lib, injection, loop_view, status_override
 import renewals_ahead
 
 def _abs(rel): return str(ROOT / rel)
@@ -109,14 +112,20 @@ def review_disagreement_lines(day):
         return [f"Two reviews disagree. {l}" for l in second_review.lines(day)]
     except Exception as ex: return [f"The second-review record could not be read ({type(ex).__name__}): python3 scripts/second_review.py show"]
 
-def action_lines(queue):
-    out = []
-    for a in plain.top_actions(queue, n=99):
+def action_lines(queue, day=None):
+    out = []; shown = plain.top_actions(queue, n=99)
+    try: done = loop_view.handled_today(queue, day or today().isoformat())
+    except Exception: done = {}
+    hit = [a for a in shown if a.get("action_id") in done]
+    if hit: out.append(f"Handled today: {len(hit)} of {len(shown)} (marked below).")
+    for a in shown:
         r = plain.renewal(a["account_id"]) if a.get("account_id") else None
         ren = f" Renewal: {plain.renewal_text(r)}." if r and plain.renewal_text(r) else ""
         extra = (f" Carried from {a['carried_from']}: open then, not in that day's digest." if a.get("carried_from") else "") + \
                 (f" Outside the daily and weekly limits: {a['budget_exempt']}." if a.get("budget_exempt") else "")
-        out.append(f"#{a.get('rank')} {a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}{extra}")
+        mark = f"[{done[a['action_id']]}] " if a.get("action_id") in done else ""
+        earlier = f" Note: {a['csm_earlier']}." if a.get("csm_earlier") else ""
+        out.append(f"#{a.get('rank')} {mark}{a.get('account_name')} ({a.get('severity')}): {plain.verb(a.get('play'), a)}. {plain.summary(a.get('summary', ''))}{ren}{extra}{earlier}")
     return out
 
 def draft_lines(day):
@@ -188,6 +197,10 @@ def where_lines(day):
     # a file:// link the CSM can click (the path is shown in the link text too)
     return [f"{k}: [{rel}](file://{_abs(rel)})" for k, rel in items if _exists(rel)]
 
+def _safe(f, *a):
+    try: return f(*a)
+    except Exception as ex: return [f"This part could not be read ({type(ex).__name__}): see actions/history.jsonl and actions/runs/."]
+
 def build(day=None):
     """[(heading, [lines], empty_text)], in the order of the morning. Pure reading."""
     day = day or today().isoformat()
@@ -198,9 +211,11 @@ def build(day=None):
         health = load_json(f"state/health/{files[-1].name}") if files else None
     sections = [
         ("Before anything else", stop_lines(day, queue, health), "Nothing is stopped: the run finished or no run is open, and no switch is on."),
+        ("Since your last run", _safe(loop_view.since_lines, day, queue), "No earlier run on record, so nothing to compare with yet."),
+        ("Waiting on you or due today", _safe(loop_view.waiting_lines, day), "Nothing is waiting: no follow-up is due and nothing parked comes back today."),
         ("Accounts that need you", attention_lines(queue, health) + review_disagreement_lines(day), attention_empty(health)),
         ("Renewals in the next 30, 60 and 90 days", renewal_lines(queue, health), "No renewal date on record falls in the next 90 days."),
-        ("Today's actions, in order", action_lines(queue), "No open action is in today's digest."),
+        ("Today's actions, in order", action_lines(queue, day), "No open action is in today's digest."),
         ("Drafts and decks to look at", draft_lines(day), "No drafts or decks were filed for today."),
         ("Held messages waiting for your decision", held_lines(), "No held message is waiting."),
         ("Renewal risk register: rows with no recent update", register_lines(day), "Every enrolled row has a recent update, or no account is enrolled."),

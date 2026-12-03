@@ -98,6 +98,13 @@ check("record_decision.py without --addressed still works as before", rc == 0 an
 rc, out = run("scripts/record_decision.py", "aaaa000000000004", "sent_edited", "--addressed", "none")
 row = [json.loads(l) for l in (tmp / "state/review_ledger.jsonl").read_text(encoding="utf-8").splitlines()][-1]
 check("--addressed none records that the edit fixed none of the checks", rc == 0 and row.get("addressed_checks") == [], (out, row))
+rc, out = run("scripts/record_decision.py", "aaaa000000000003", "sent_edited", "--addressed", "P3,P8")
+row = next(json.loads(l) for l in (tmp / "state/review_ledger.jsonl").read_text(encoding="utf-8").splitlines() if '"aaaa000000000003"' in l)
+check("adding --addressed to a decision already recorded updates the checks and keeps her note", rc == 0 and row.get("addressed_checks") == ["P3", "P8"] and row["csm_edit_summary"] == "fixed the recipient", (out, row))
+rc, out = run("scripts/record_decision.py", "aaaa000000000003", "withdrawn", "--addressed", "P3")
+check("--addressed never goes with withdrawn", rc != 0 and "NOT RECORDED" in out, out)
+rc, out = run("scripts/record_decision.py", "aaaa0000", "sent_edited", "--addressed", "P3")
+check("--addressed with a short prefix shared by several tickets is refused (WI-08)", rc != 0 and "matches" in out, out)
 rc, out = run("scripts/record_decision.py", "aaaa000000000004", "sent_edited", "--addressed")
 check("--addressed with no value is refused before anything is written", rc != 0 and "needs the check ids" in out, out)
 rc, out = run("scripts/record_decision.py", "--help"); check("record_decision.py --help prints the usage and writes nothing", rc == 0 and "Usage" in out, out)

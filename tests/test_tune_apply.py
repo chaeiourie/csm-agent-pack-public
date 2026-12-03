@@ -41,7 +41,7 @@ check("the demo has accounts that are yellow on adoption alone, and some yellow 
 keep, over, greens = adoption[0], adoption[1], adoption[2:]      # one the CSM called yellow, one called red (an override), the rest green
 calls = [(keep, "yellow"), (over, "red")] + [(n, "green") for n in greens] + [(n, "yellow") for n in risky[:6]]
 for n, c in calls:
-    rc, out = run("scripts/status_feedback.py", by[n], c, "my call")
+    rc, out = run("scripts/status_feedback.py", by[n], c, "my call", "--confirm")
     if rc: check("record " + n, False, out); sys.exit(1)
 rc, out = run("scripts/tune_status.py")
 prof = tmp / "config/status_profile.json"

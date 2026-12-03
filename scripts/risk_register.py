@@ -118,8 +118,32 @@ def build(d=None, es=None):
                      "stale_reason": ("no entry yet" if lu is None else f"no update in {since} days") if stale else None, "enrolled_by": why})
     rows.sort(key=lambda r: (r["status"] != "red", r["days_to_renewal"] is None, r["days_to_renewal"] if r["days_to_renewal"] is not None else 0, r["account_name"]))
     stale = [r for r in rows if r["stale"]]
-    return {"date": d, "stale_days": s["stale_days"], "counts": {"rows": len(rows), "stale": len(stale), "no_entry_yet": sum(1 for r in stale if r["last_update"] is None)},
-            "rows": rows, **({"note": unreviewed_note} if unreviewed_note else {})}, unreviewed_note
+    left = left_rows(d, h, es)
+    return {"date": d, "stale_days": s["stale_days"], "counts": {"rows": len(rows), "stale": len(stale), "no_entry_yet": sum(1 for r in stale if r["last_update"] is None), **({"left": len(left)} if left else {})},
+            "rows": rows, "left_rows": left, **({"note": unreviewed_note} if unreviewed_note else {})}, unreviewed_note
+
+LEFT_KEEP_DAYS = 30
+
+def left_rows(d, h, es):
+    """Rows of accounts that were enrolled on the last register and are no longer in the account list: kept, marked as left, for LEFT_KEEP_DAYS days
+    after they left, with the CSM's owner, plan and due date, so an open recovery plan never vanishes with the account."""
+    reg = ROOT / "state/risk_register"
+    prior = sorted(p.stem for p in reg.glob("*.json") if p.stem < d) if reg.is_dir() else []
+    if not prior: return []
+    prev = load_json(f"state/risk_register/{prior[-1]}.json") or {}
+    have = set(h.get("accounts") or {}) | set(accounts())
+    out = []
+    for r in (prev.get("rows") or []) + (prev.get("left_rows") or []):
+        aid = r.get("account_id")
+        if not aid or aid in have: continue
+        since = r.get("left_since") or d
+        try: gone = (date.fromisoformat(d) - date.fromisoformat(since)).days
+        except ValueError: gone = 0
+        if gone >= LEFT_KEEP_DAYS: continue
+        e = latest(es, aid)
+        out.append({**r, **{k: e[k] for k in ("owner", "plan", "due", "note") if e.get(k)}, "left": True, "left_since": since, "stale": False, "stale_reason": None,
+                    "status_label": "Left your account list", "left_note": f"no longer in your account list since {since}; kept here with its plan until {LEFT_KEEP_DAYS} days after it left"})
+    return sorted(out, key=lambda r: r.get("account_name") or "")
 
 def current(d=None):
     """(register, note) for the digest, the board and the briefing: built from today's files, nothing written. Same rows as the file the command writes."""
@@ -129,10 +153,11 @@ def count_line(reg, note=""):
     """One line for the digest and the briefing's context; every figure comes from the register's counts."""
     if reg is None: return f"Renewal risk register: {note or NA}"
     c = reg["counts"]
-    if not c["rows"]: return "Renewal risk register: no account is enrolled today."
-    if not c["stale"]: return f"Renewal risk register: {c['rows']} account(s) enrolled; none stale (a row is stale after {reg['stale_days']} days with no update)."
+    lft = f" {c['left']} account(s) that left your account list are kept with their plans." if c.get("left") else ""
+    if not c["rows"]: return "Renewal risk register: no account is enrolled today." + lft
+    if not c["stale"]: return f"Renewal risk register: {c['rows']} account(s) enrolled; none stale (a row is stale after {reg['stale_days']} days with no update)." + lft
     return (f"Renewal risk register: {c['rows']} account(s) enrolled; {c['stale']} stale (no update in {reg['stale_days']} days"
-            + (f"; {c['no_entry_yet']} of them with no entry yet" if c["no_entry_yet"] else "") + ").")
+            + (f"; {c['no_entry_yet']} of them with no entry yet" if c["no_entry_yet"] else "") + ")." + lft)
 
 def md(reg, note=""):
     if reg is None: return f"# Renewal risk register\n\n{note}\n"
@@ -150,6 +175,9 @@ def md(reg, note=""):
               f"- Due: {r['due'] or 'not set'}" + (" (date has passed)" if r["due_passed"] else ""),
               f"- Last update: {r['last_update'] or 'none'}" + (f" ({r['note']})" if r["note"] else ""),
               f"- Enrolled because: {', '.join(r['enrolled_by'])}", ""]
+    for r in reg.get("left_rows") or []:
+        L += [f"## {r['account_name']} (LEFT: {r['left_note']})", f"- Owner: {r.get('owner') or 'not set'}", f"- Recovery plan: {r.get('plan') or 'not set'}",
+              f"- Due: {r.get('due') or 'not set'}", f"- Last update: {r.get('last_update') or 'none'}", ""]
     return "\n".join(L)
 
 def resolve(text):

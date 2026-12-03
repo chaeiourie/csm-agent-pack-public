@@ -17,8 +17,9 @@ Direction summary sits beside the counts. The direction never changes the state;
 The state words come from the status profile when one exists. The page adds no judgement of its own.
 
 A static page cannot write to the repository, so agree / disagree builds a list of
-`python3 scripts/status_feedback.py <account> <state|agree> [why]` commands to copy or download and run on the
-same day (the command records against that day's status file). Nothing on the page is sent anywhere.
+`/feedback <account> is <status> because <reason>` lines ("Copy for Claude") to paste to Claude on the same day: /feedback
+shows "I will record: ..." (scripts/feedback_text.py --propose) and records it through scripts/status_feedback.py only once the
+CSM says yes (--confirm). Nothing on the page is sent anywhere.
 """
 import html, json, re, sys
 from datetime import date, timedelta
@@ -425,7 +426,7 @@ pre{font-family:var(--mono);font-size:12.5px;background:var(--sunk);padding:12px
     <div class="panel pick"><div class="list" id="list" role="group" aria-label="Accounts">__GROUPS__</div>
       <div class="body" id="detail" tabindex="-1"><p class="muted">Pick an account to see why it is in its state, the signals behind it and any parked expansion.</p></div></div></section>
   <section class="stack" aria-labelledby="h-fb"><h2 id="h-fb">Your calls</h2>
-    <div class="panel pad stack"><p class="small"><b>Nothing here is saved yet.</b> This page cannot write anything: a call you pick waits in this browser until you paste it to Claude, and Claude saves it (for __DAY__). Use "Copy for Claude" in the bar, paste into Claude, and it is recorded when Claude says so. Nothing else changes until you tune the status lines with <span class="tag">/tune-status</span>.</p>
+    <div class="panel pad stack"><p class="small"><b>Nothing here is saved yet.</b> This page cannot write anything: a call you pick waits in this browser until you paste it to Claude, and Claude saves it (for __DAY__). Use "Copy for Claude" in the bar, paste into Claude: Claude shows what it will record, and it is recorded only once you say yes. Nothing else changes until you tune the status lines with <span class="tag">/tune-status</span>.</p>
       <pre id="cmds" aria-live="polite"># no calls waiting</pre></div></section>
 <div class="callbar" id="callbar" role="region" aria-label="Calls waiting to be saved" hidden><span id="callmsg" role="status" aria-live="polite">Not saved yet: 0 calls waiting</span>
   <button class="btn" id="copy" type="button" disabled>Copy for Claude</button><button class="btn" id="dl" type="button" disabled>Download as text</button><button class="btn" id="clear" type="button" disabled>Clear</button><span class="small muted" id="copied" role="status"></span></div>

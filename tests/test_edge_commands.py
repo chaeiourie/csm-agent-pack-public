@@ -78,7 +78,7 @@ for s in (["compute_risk.py", "candidates", "--force"], ["health_status.py"]): r
 nm = accs["001TR00010000DUMMY"]["name"]; typo = nm[:-1]
 rc, o = run("scripts/status_feedback.py", typo, "red", "competitor")
 check("P18 mistyped name: not found plus Did you mean <name>, exit 1", rc == 1 and f"account '{typo}' not found in today's status. Did you mean" in o and nm in o and "Traceback" not in o, o)
-rc, o = run("scripts/status_feedback.py", nm.lower(), "agree")
+rc, o = run("scripts/status_feedback.py", nm.lower(), "agree", "--confirm")
 check("P18 exact name in any case is accepted", rc == 0 and "recorded:" in o, o)
 rc, o = run("scripts/status_feedback.py", "zzzzzzzz", "red")
 check("P18 nothing close: exit 1 and no suggestion", rc == 1 and "not found in today's status" in o and "Did you mean" not in o, o)
