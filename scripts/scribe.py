@@ -8,7 +8,7 @@ Usage: python3 scripts/scribe.py            build today's writes, park or list t
        python3 scripts/scribe.py --plan     how many writes of each kind today's run intends, the write limit, and the smallest
                                             limit that would let a first run on this portfolio through; writes nothing
 
-For every note the CSM logged with /log (scripts/csm_notes.py; a note held as a possible injected instruction never): one [AI]-tagged
+For every note the CSM logged with /log in the last 14 days (scripts/csm_notes.py; a note held as a possible injected instruction never): one [AI]-tagged
 timeline entry, key <account>:<note id>:<iso week of the note>:csm_note, so a note is planned once whatever day the scribe runs.
 For every open action: one Gainsight timeline entry; a CTA when severity is high; the AI risk band and
 score when the band moved (one band per run at most). For every new high-severity action: one Slack alert.
@@ -73,7 +73,7 @@ def build(cfg, now, perms, first_run=False):
         want(f"{aid}:{'+'.join(tids)}:{week}:timeline", "gainsight.write.timeline", "timeline", aid,
              {"type": "AI Signal", "subject": f"{tag} {', '.join(tids)} {acts[0]['summary']}"[:200],
               "body": " ".join(f"[{a['trigger_id']}] {a['summary']} Evidence: {ev_refs(a)}." for a in acts), "signal_ids": [i for a in acts for i in a["signal_ids"]]})
-    for aid, n in csm_note_entries(accs):      # what the CSM logged with /log (WI-22): one [AI]-tagged timeline entry per note, keyed by the note's own id
+    for aid, n in csm_note_entries(accs, now):      # what the CSM logged with /log (WI-22): one [AI]-tagged timeline entry per note, keyed by the note's own id
         nd = date.fromisoformat(n["date"])
         want(f"{aid}:{n['id']}:{iso_week(nd)}:csm_note", "gainsight.write.timeline", "csm_note", aid,
              {"type": "AI Signal", "subject": f"{tag} CSM-reported {n.get('kind') or 'note'} ({n['source']}): {n['text']}"[:200],
@@ -100,16 +100,21 @@ def build(cfg, now, perms, first_run=False):
 
 NOTE_KINDS = ("note", "call", "handover")      # a new contact is a contact record, not a timeline entry
 
-def csm_note_entries(accs):
+NOTE_DAYS = 14      # only notes dated in the last NOTE_DAYS days of the run date are planned: a first run never floods the write limit with old notes
+
+def csm_note_entries(accs, now=None):
     """[(account id, {id, date, kind, source, text})] for the CSM's logged notes that may be written: only notes that passed the injection scan
-    (csm_notes.for_account re-scans every entry; a held note is never planned), only for accounts in the list, oldest first."""
+    (csm_notes.for_account re-scans every entry; a held note is never planned), only for accounts in the list, only notes dated within
+    NOTE_DAYS days up to the run date, oldest first."""
     import csm_notes
+    now = now or today(); since = (now - timedelta(days=NOTE_DAYS)).isoformat(); upto = now.isoformat()
     out = []
     for p in sorted(csm_notes.DIR.glob("*.jsonl")) if csm_notes.DIR.is_dir() else []:
         aid = p.stem
         if aid not in accs: continue
         for e in csm_notes.for_account(aid)["notes"]:
             if e.get("kind") not in NOTE_KINDS or not e.get("id") or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(e.get("date") or "")): continue
+            if not (since <= e["date"] <= upto): continue
             out.append((aid, {"id": e["id"], "date": e["date"], "kind": e.get("kind"), "source": e.get("source") or f"CSM, {e['date']}", "text": csm_notes.entry_text(e)}))
     return sorted(out, key=lambda x: (x[1]["date"], x[1]["id"]))
 

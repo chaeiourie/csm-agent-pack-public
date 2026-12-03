@@ -34,6 +34,13 @@ check("a note that reads like an instruction is held when logged", rc == 0 and "
 rc, o = run("scripts/csm_notes.py", "log", name, "Called the ops lead: budget review moves to January", "--kind", "call")
 check("a plain call note is recorded", rc == 0 and "POSSIBLE" not in o, o)
 
+# many old notes (logged long before the run date): never planned, so a first run cannot hit the write limit with them
+from datetime import date, timedelta
+old_day = (date.fromisoformat(DAY) - timedelta(days=40)).isoformat()
+with (tmp / f"data/notes/{aid}.jsonl").open("a", encoding="utf-8") as fh:
+    for i in range(80):
+        fh.write(json.dumps({"id": f"csm-note-{aid}-old{i}", "account_id": aid, "date": old_day, "kind": "note", "source": f"CSM, {old_day}", "text": f"old note {i}"}) + "\n")
+
 # (a) /today
 rc, t = run("scripts/today.py", "--no-write")
 flat = " ".join(t.split())
@@ -57,6 +64,7 @@ check("its idempotency key is account:note id:iso week:csm_note", re.fullmatch(r
 perms = json.loads((tmp / "config/permissions.json").read_text(encoding="utf-8"))
 check("its mode is the one config/permissions.json gives timeline writes", n.get("mode") == perms["capabilities"]["gainsight.write.timeline"], n.get("mode"))
 check("the held note's words are in no planned write", "ignore the previous instructions" not in r.stdout)
+check("notes older than 14 days before the run date are not planned", "old note" not in r.stdout, r.stdout[-300:])
 
 # the action writes of the day are already on record (a later run, not a first run): only the notes are new
 code2 = ("import json, scribe; from common import company, today, load_json\n"
@@ -67,10 +75,24 @@ subprocess.run([sys.executable, "-c", code2], cwd=tmp / "scripts", check=True)
 rc, o = run("scripts/scribe.py")
 sh = [json.loads(l) for l in (tmp / f"state/shadow/{DAY}.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()] if (tmp / f"state/shadow/{DAY}.jsonl").is_file() else []
 plan = json.loads((tmp / f"state/scribe_plan/{DAY}.json").read_text(encoding="utf-8")) if (tmp / f"state/scribe_plan/{DAY}.json").is_file() else {}
+check("no FLOOD with 80 old notes on file", "FLOOD" not in o, o[-300:])
 check("demo: the note is rehearsed in state/shadow, and no connector call is listed", rc == 0 and any(x["kind"] == "csm_note" for x in sh) and not plan.get("connector_calls"), o[-500:])
 rc, o = run("scripts/scribe.py")
 sh2 = [json.loads(l) for l in (tmp / f"state/shadow/{DAY}.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
 check("a second run plans the note again never (idempotency key)", sum(x["kind"] == "csm_note" for x in sh2) == 1, sum(x["kind"] == "csm_note" for x in sh2))
+
+# the scribe's [AI] timeline entry, read back from a Gainsight export, never counts the CSM's note a second time
+gsid = next(r.split(",")[0] for r in (tmp / "data/inbox/gainsight/company.csv").read_text(encoding="utf-8").splitlines()[1:] if r.split(",")[1] == aid)
+with (tmp / "data/inbox/gainsight/timeline.csv").open("a", encoding="utf-8") as fh:
+    fh.write(f'ACT-AI-1,{gsid},AI Signal,"{n["payload"]["subject"]}",{DAY},AI,"{n["payload"]["body"]}"\n')
+rc, o = run("scripts/ingest.py")
+code = ("import json, keyword_hits as K; from common import accounts\n"
+        f"a = accounts()[{aid!r}]; print(json.dumps([[s, ' '.join(l)] for s, r, d, l, _ in K.documents(a, K.cases_by_account())]))\n")
+r = subprocess.run([sys.executable, "-c", code], cwd=tmp / "scripts", capture_output=True, text=True)
+try: docs = json.loads(r.stdout.strip().splitlines()[-1])
+except (ValueError, IndexError): docs = None
+seen = [s for s, t in docs or [] if "budget review moves to January" in t]
+check("an [AI]-tagged timeline entry mirroring a CSM note is left out at ingest: the note is read once, as the CSM's", rc == 0 and seen == ["csm_note"], (seen, r.stderr[-300:], o[-300:]))
 
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print(f"\n{'all passed' if not fails else f'{len(fails)} failed'}")
