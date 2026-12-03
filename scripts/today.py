@@ -45,9 +45,9 @@ def stop_lines(day, queue, health):
     out += run_status.lead_lines(day)      # whatever its date, a missed working day and a stale brief, before anything else
     try:
         import run_tracker
-        if not run_tracker.find(day): out.append(f"No tracked run was opened for {day}, so there is nothing to say about whether today's run finished (python3 scripts/run_tracker.py start daily opens one).")
+        if not run_tracker.find(day): out.append(f"No tracked run was opened for {day}, so there is nothing to say about whether today's run finished (say /scan in this chat to start one).")
     except Exception as ex: out.append(f"The run tracker could not be read ({type(ex).__name__}).")
-    if not queue: out.append(f"No ranked actions were found: nothing has been run yet, or the run did not reach ranking. Run /scan.")
+    if not queue: out.append("No ranked actions were found: nothing has been run yet, or the run did not reach ranking. Next: say /start (first time) or /scan in this chat.")
     elif queue.get("date") != day: out.append(f"The newest ranked actions are from {queue.get('date')}, not {day}: today's run has not reached ranking. What follows is that older output.")
     if health and health.get("date") != day: out.append(f"The newest account statuses are from {health.get('date')}, not {day}.")
     return out
@@ -102,7 +102,7 @@ def attention_empty(health):
     if nothing_ingested():
         demo = (company() or {}).get("profile") == "dummy"
         return ("Nothing ingested yet: no account has been read, so no account has a status (not Red, not Green). Next: "
-                + ("python3 scripts/bootstrap_state.py (or /scan) builds the demo's fictional run." if demo else "/start <your customer file>."))
+                + ("say /start in this chat with your own customer list, or /scan to build the demo's fictional run." if demo else "say /start in this chat with your customer file."))
     if not health: return "No status has been worked out yet (python3 scripts/health_status.py), so nothing can be said about Red accounts."
     return "No account is Red or Yellow and no risk band moved."
 
@@ -154,7 +154,8 @@ def draft_lines(day):
         who = ""
         s = draft_lib.draft_summary(p)
         if s: who = f" for {s['account_name']}, to {s['recipient_name']}"; rel = _ready(s)
-        (ready if v == "checked" else notready).append(f"{label}{who}: {_abs(rel)}" + ("" if v == "checked" else f" (not ready: {v})"))
+        why = plain.hold_reason(rel)
+        (ready if v == "checked" else notready).append(f"{label}{who}: {_abs(rel)}" + ("" if v == "checked" else f" (HELD, not for sending now: {why}. It is accurate, but timing is yours to judge; nothing is filed or sent)" if why else f" (not ready: {v})"))
     decks = []
     dk = ROOT / f"decks/{day}"
     for x in sorted(dk.glob("*.pptx")) if dk.is_dir() else []:
@@ -179,7 +180,7 @@ def register_lines(day):
     out = [risk_register.count_line(r)]
     for x in stale:
         why = (x.get("stale_reason") or "no recent update").capitalize(); name = x.get("account_name")
-        out.append(f"{name}: {x.get('renewal_text') or 'renewal not available'}. {why}. Update it: python3 scripts/risk_register.py update \"{name}\" --owner ... --plan ... --due ...")
+        out.append(f"{name}: {x.get('renewal_text') or 'renewal not available'}. {why}. Tell me in chat, for example: say \"{name} plan is <your plan>, owner me, due <date>\" and I record it for you.")
     return out
 
 def good_news_lines(queue):
@@ -211,7 +212,7 @@ def not_assessed_lines(queue):
     if dc.get("date") == ((queue or {}).get("date") or today().isoformat()):
         out += [f"Data check: {c.get('text')} (fix in: {c.get('fix_in') or 'not available'})" for c in dc.get("checks") or []]
     caps = ROOT / "state/capabilities.md"
-    out.append(f"Use cases not assessed because a field is missing: see {caps}" if caps.is_file() else "state/capabilities.md was not found: what can be assessed is not known (run python3 scripts/ingest.py).")
+    out.append(f"Use cases not assessed because a field is missing: see {caps}" if caps.is_file() else "What can be assessed is not known yet: no data has been read. Say /start (or /scan) in this chat.")
     return out
 
 def where_lines(day):

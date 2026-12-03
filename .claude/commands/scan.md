@@ -4,7 +4,7 @@ argument-hint: [daily|weekly|renewals|plan|today|schedule]
 ---
 Mode: $ARGUMENTS
 
-Pick the procedure from the first word and follow that command file exactly, step by step. It is the same procedure as the old command name, which still works.
+Pick the procedure from the first word and follow that command file exactly, step by step. Run every agent in the foreground, and after each analyst run `python3 scripts/review_check.py <kind>` as /daily-scan step 2 says: a step that did not run is said plainly and the board shows it as "review not run". It is the same procedure as the old command name, which still works.
 - nothing, `daily`, `now` or `run`: follow .claude/commands/daily-scan.md (/daily-scan). Its first step shows what the scan would cost and asks "Run it? (about N agent calls, about $X, about M minutes)"; start nothing before the CSM's yes. Do not ask a second time.
 - `weekly`, `week` or `monday`: follow .claude/commands/weekly-plan.md (/weekly-plan), which asks the same question first. On a day the daily scan already ran, the weekly plan reuses its account reviews (the tracker says REUSE) and adds the brief matches, renewals at each gate and queued work; it writes its own digest and leaves the daily one as it was.
 - `renewals` or `renewal`: follow .claude/commands/renewal-review.md (/renewal-review), which asks the same question first.

@@ -37,7 +37,7 @@ Owner, recovery plan, due date and the note are the CSM's own words. Until the C
 
 ## Stale rows
 
-A row with no entry from the CSM in 14 days (`stale_days`) is flagged stale. A row that has never had an entry is flagged "no entry yet". The digest and the briefing carry one line with the counts. The writer of the digest opening may state those counts and no others.
+A row with no entry from the CSM in 14 days (`stale_days`) is flagged stale. A row that has never had an entry reads "New: needs an owner and a plan" (it counts as needing an update, but is not called stale). The CSM fills a row by saying it in chat, for example "Monsoon Peak plan is an exec call with the ops director, owner me, due 5 Dec"; the assistant records it with `risk_register.py say` and today's register is rebuilt at once. The digest and the briefing carry one line with the counts. The writer of the digest opening may state those counts and no others.
 
 ## Commands
 

@@ -34,7 +34,7 @@ for base in (ROOT / "site/brief", ROOT / "showcase/samples/brief"):
     check(f"{tag}: every title ends with '· Stuey'", not bad_title, str(bad_title))
     wk = next(f for f in pages if f.name == "week-of-16-november.html")
     h = wk.read_text(encoding="utf-8")
-    check(f"{tag}: the week page carries its week label and a stale banner that shows only when old", 'id="stale"' in h and "data-week=" in h and "Out of date" in h and "<h1>Week of" in h)
+    check(f"{tag}: the week page carries its week label and, on a real brief, a stale banner that shows only when old (a showcase sample has a neutral note instead)", 'id="stale"' in h and "<h1>Week of" in h and (("data-week=" in h and "Out of date" in h) if tag == "site/brief" else "Sample week" in h))
     check(f"{tag}: the week page opens with a 'Top of the week' block", "Top of the week" in h)
     check(f"{tag}: provenance is stated once, not under every card", h.count("template text") == 0 and h.count("written by a model") + h.count("comes from templates") <= 2)
     paras = re.findall(r"<p>(.{60,}?)</p>", h)
@@ -64,4 +64,31 @@ check("the brief's stale check compares calendar dates in the viewer's time zone
       "getFullYear(),t.getMonth(),t.getDate()" in (ROOT / "site/brief/2026/11/week-of-16-november.html").read_text(encoding="utf-8") and "T00:00:00Z" not in (ROOT / "site/brief/2026/11/week-of-16-november.html").read_text(encoding="utf-8"))
 r = subprocess.run([sys.executable, str(ROOT / "showcase/refresh_board_sample.py"), "--check"], capture_output=True, text=True)
 check("the sample 'board after a full run' has every section the current board has (refresh: python3 showcase/refresh_board_sample.py)", r.returncode == 0, (r.stdout + r.stderr)[-300:])
+
+# WI-53 remainders
+import importlib.util
+spec_ = importlib.util.spec_from_file_location("bs", ROOT / "apps/sentinel/src/build_site.py"); bs = importlib.util.module_from_spec(spec_); spec_.loader.exec_module(bs)
+c = bs._cite("Lantern shipped a fix [S1] and a rival [S2] and an unknown [S9].", {"S1": "https://a.example/x", "S2": "https://b.example/y"})
+check("a [S1] marker in card text links to its source, named by its site", 'href="https://a.example/x"' in c and 'title="Source: a.example"' in c and 'href="https://b.example/y"' in c)
+check("a marker with no source stays plain text and is never linked to another card's source", "[S9]" in c and "[S9]</a>" not in c and "<a" not in bs._cite("x [S1]", None))
+check("the source list under a card names each source by its site", "a.example" in bs._sources({"S1": "https://a.example/x"}) and "[1] a.example" in bs._sources({"S1": "https://a.example/x"}))
+for base, want in ((ROOT / "site/brief", "docs/SETUP_GUIDE.md"), (ROOT / "showcase/samples/brief", "start.html")):
+    bad = []
+    for f in sorted(base.rglob("*.html")):
+        h = f.read_text(encoding="utf-8"); depth = len(f.relative_to(base).parts) - 1
+        hrefs = re.findall(r'<a [^>]*href="([^"]+)"[^>]*>Get started</a>', h)
+        exp = "../" * (depth + 2) + want
+        if len(hrefs) < 2 or any(x != exp for x in hrefs): bad.append(f.name)
+        elif not (f.parent / hrefs[0]).resolve().exists(): bad.append(f.name + " (link does not resolve)")
+    check(f"{base.relative_to(ROOT).as_posix()}: every page has a 'Get started' link that resolves from where the page sits", not bad, str(bad[:3]))
+for f in sorted((ROOT / "showcase/samples/brief").rglob("*.html")):
+    h = f.read_text(encoding="utf-8")
+    if f.name.startswith("week-of") or f.relative_to(ROOT / "showcase/samples/brief").as_posix() == "index.html":
+        check(f"{f.name}: the showcase sample shows a neutral 'Sample week' note, not the browser-clock out-of-date banner", "Sample week" in h and "Out of date" not in h and "getElementById('stale')" not in h)
+check("a real brief still carries the out-of-date check", "Out of date" in (ROOT / "site/brief/index.html").read_text(encoding="utf-8"))
+rd = (ROOT / "README.md").read_text(encoding="utf-8")
+alts = re.findall(r'alt="(Slide \d+ of \d+[^"]*)"', rd)
+check("README slide thumbnails have descriptive alt text, not just 'Slide N of M'", len(alts) >= 40 and all(re.search(r"of \d+: \S", a) for a in alts), str([a for a in alts if not re.search(r"of \d+: \S", a)][:2]))
+sj = (ROOT / "showcase/samples/drafts.html").read_text(encoding="utf-8")
+check("the drafts page has a jump list and long drafts are collapsed", 'class="jump"' in sj and "draft-body" in sj)
 print(f"\n{'FAILED: ' + str(fails) if fails else 'ALL PASSED'}"); sys.exit(1 if fails else 0)

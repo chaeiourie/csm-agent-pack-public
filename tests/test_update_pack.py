@@ -131,4 +131,8 @@ check("the plugin update offers the same take-new-and-reapply for set-up files",
 inst = (ROOT / "docs/INSTALL.md").read_text(encoding="utf-8")
 check("INSTALL.md has an Update after set-up section naming /update and the overlay as left", "## Update after set-up" in inst and "/update" in inst and "company.local.json" in inst)
 shutil.rmtree(tmpd, ignore_errors=True)
+# WI-51: apply regenerates docs/SETUP_GUIDE.md from the answers, so the update treats it as set-up's own file (shipped version, then
+# apply again), never as one of the CSM's edits to put back with a patch that would fail on any upstream change to the guide.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts")); import update_pack as _up
+check("docs/SETUP_GUIDE.md is one of the files set-up owns (APPLY_FILES)", "docs/SETUP_GUIDE.md" in _up.APPLY_FILES, _up.APPLY_FILES)
 print("\n%d failed" % len(fails) if fails else "\nall passed"); sys.exit(1 if fails else 0)

@@ -157,7 +157,7 @@ def inote(name, note=NOTE, steps=STEPS, facts=used, drop=(), **over):
     p = nd / f"{mang['account_id']}-internal-{name}.md"; p.write_text("```json\n" + json.dumps(h, indent=2) + "\n```\n---\n" + note + "\n\n" + steps + "\n", encoding="utf-8"); return p
 def fails_of(p): return [c["check"].split()[0] for c in draft_lib.check_draft(p)["checks"] if c["result"] == "fail"]
 good = inote("competitive-defence"); r = draft_lib.check_draft(good)
-check("internal note: a passing fixture has no fail; only the call-quote and competitor warnings remain for the verifier", not fails_of(good) and sorted(c["check"].split()[0] for c in r["checks"] if c["result"] == "warn") == ["D10", "D13"], str(r["checks"]))
+check("internal note: a passing fixture has no fail; only the call-quote warning remains for the verifier (D13 is not raised for an internal note: J3 judges it)", not fails_of(good) and sorted(c["check"].split()[0] for c in r["checks"] if c["result"] == "warn") == ["D10"], str(r["checks"]))
 check("internal note: customer-only checks are reported as skipped, not silently dropped", r["skipped"] and any("recipient" in x for x in r["skipped"]) and any("greeting" in x for x in r["skipped"]))
 rc, out = run("scripts/draft_checks.py", good); check("internal note: draft_checks prints what it skipped", "Skipped for an internal note" in out and "0 fail" in out, out[-300:])
 check("internal note: a figure that is not on the fact sheet fails D6", "D6" in fails_of(inote("bad-figure", NOTE.replace("Dana,", "Dana, 61 seats dropped,"))))
