@@ -10,12 +10,12 @@ win candidate) for the accounts the review plan gave the analysts, with the rows
   DONE      every such candidate has a reviewed row, or nothing needed a reviewer
   PARTIAL   some have no reviewed row
   NOT RUN   none has: the step did not run (for example its command was denied, or it stopped early)
-PARTIAL and NOT RUN are recorded in state/review_gaps/<today>.json (with the reason, when given); the board shows them at the, plural as count_noun
+PARTIAL and NOT RUN are recorded in state/review_gaps/<today>.json (with the reason, when given); the board shows them at the
 top as "Review not run" so a result is never presented as complete. A later DONE for the same kind clears it.
 Exit 0 for DONE, 1 otherwise. It never writes a signal and never changes a status.
 """
 import json, sys
-from common import ROOT, today, load_json, read_jsonl, flag
+from common import ROOT, today, load_json, read_jsonl, flag, plural as count_noun
 
 STEPS = {"adoption": ("adoption-monitor", "adoption review"), "risk": ("risk-sentinel", "risk review"),
          "expansion": ("expansion-scout", "expansion review"), "wins": ("adoption-monitor", "good-news (wins) review")}
