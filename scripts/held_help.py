@@ -16,6 +16,7 @@ The gates below are also what scribe.py applies before it files a draft (gates(.
 import json, sys
 from pathlib import Path
 from common import ROOT, load_json, accounts
+import plain
 
 RERUN = "python3 scripts/scribe.py"
 
@@ -42,7 +43,7 @@ def gates(draft):
         out.append({"code": "country", "words": f"country '{country}' has no rule in config/compliance.json",
                     "add": f"Add a rule for '{country}' to config/compliance.json (a person edits that file), spelled as on the record.", "rerun": RERUN})
     if str(draft.get("gatekeeper") or "").startswith("reject"):
-        flags = [str(f) for f in draft.get("flags") or []][:3]
+        flags = [plain.send_reason(str(f)) for f in draft.get("flags") or []][:3]
         out.append({"code": "gatekeeper", "words": "the send-gatekeeper rejected it: " + ("; ".join(flags) if flags else "no flag recorded"),
                     "add": "Rewrite the message so the flagged problem is gone (the drafter does this); a rejected message is never filed as it stands.", "rerun": "draft again, then the verifier and the gatekeeper, then " + RERUN})
     return out
@@ -60,7 +61,7 @@ def reasons(s, held_too=True):
                 words = f"{held.name(e)}: {e['badge']}. " + " ".join(f"({i}) {x['plain']} Who fixes it: {x['who']}. {x['say']} [{x['code']}]" for i, x in enumerate(e["items"], 1))
                 out.append({"code": "gatekeeper-hold", "words": words + " It is filed as a draft only; nothing is sent.", "add": e["by_hand"], "rerun": e["record"]})
             else:
-                fl = [str(f) for f in s.get("flags") or []]
+                fl = [plain.send_reason(str(f)) for f in s.get("flags") or []]
                 out.append({"code": "gatekeeper-hold", "words": "the send-gatekeeper held it: " + ("; ".join(fl) if fl else "no flag recorded") + " (it is filed as a draft only; nothing is sent)",
                             "add": "You can send this by hand after fixing it: edit the draft, send it yourself, then record what you did.", "rerun": "python3 scripts/record_decision.py <ticket> <sent_unchanged|sent_edited|discarded>"})
         return out

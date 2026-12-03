@@ -1,5 +1,7 @@
 # The change-watcher: skipping unchanged accounts without losing sight of them
 
+In the pack's words for the CSM this is **skip unchanged accounts**. It is not "Green, on watch": that is the quiet-risk overlay on green accounts, described in docs/GREEN_CHURN.md. "Watch" on its own always means that overlay.
+
 On by default since 28 Nov 2026 (`watch.enabled` in `config/company.json`). Set it to `false` and every account goes through every analyst every run, as before.
 
 ## What it skips, and what it never skips

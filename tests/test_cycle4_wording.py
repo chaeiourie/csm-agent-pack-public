@@ -59,7 +59,7 @@ check("a derived category never gets 'questions'", "questions" not in si.derive_
 # ---- Red sentence
 S = common.red_sentence()
 check("the Red sentence is built from config and matches the README", S in (ROOT / "README.md").read_text(encoding="utf-8"), S)
-check("why: a Red account names its real band and the Red sentence", "the risk band is orange (score 61.0)" in why.cause_text("risk", {"risk_band": "orange", "risk_score": 61.0, "status": "red"}, cfg)
+check("why: a Red account names its risk score (no colour word of its own) and the Red sentence", "risk score 61.0 (Yellow from 20, Red from 50)" in why.cause_text("risk", {"risk_band": "orange", "risk_score": 61.0, "status": "red"}, cfg)
       and S in why.cause_text("risk", {"risk_band": "orange", "risk_score": 61.0, "status": "red"}, cfg))
 
 # ---- names that are also words
