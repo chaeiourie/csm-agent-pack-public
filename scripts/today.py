@@ -243,7 +243,7 @@ def render(day, sections):
     import run_date      # WI-05: say once where "today" comes from, so a pinned demo date never looks like a wrong count
     out[2:2] = wrap(run_date.line(), first="", rest="") + [""]
     try:      # how old this view is, first of all (scripts/schedule.py counts the days; WI-56)
-        import schedule; out += [schedule.last_scan_line(day), ""]
+        import schedule; out += wrap(schedule.last_scan_line(day), first="", rest="") + [""]
     except Exception as ex: out += [f"Last scan: could not be read ({type(ex).__name__}).", ""]
     for i, (h, lines, empty) in enumerate(sections, 1):
         out.append(f"## {i}. {h}")
