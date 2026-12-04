@@ -6,15 +6,19 @@ and shows it for the CSM to confirm one item at a time. It never searches, never
     python3 scripts/research_market.py prompt [--product "<line>"] [--site <url>] [--out <file>]   what to research and the JSON to write
     python3 scripts/research_market.py check [<file>]                                                  validate a proposal file (exit 1 on errors)
     python3 scripts/research_market.py show  [<file>]                                                  numbered list to confirm one by one
+    python3 scripts/research_market.py accept [<file>] --keep 1,3,4                                    the set-up commands that store only the kept lines
 
 Default file: state/setup/market_research.json. "plan" is the same as "prompt".
 Nothing is stored until the CSM confirms each item; a confirmed competitor goes in through the set-up answers
 (`setup_interview.py answer competitor_details ...`) and a confirmed feed through apps/sentinel/discover_sources.py --add.
+`accept` also stores nothing: it prints the exact commands for the lines the CSM kept (numbers as `show` gave them),
+merged with what set-up already holds, and each command still goes through that question's own checks when it is run.
 """
 from __future__ import annotations
 
 import json
 import re
+import shlex
 import sys
 from pathlib import Path
 from urllib.parse import urlparse
@@ -194,9 +198,103 @@ def show_text(out: dict, warns: list) -> str:
     return "\n".join(L)
 
 
+def numbered(out: dict) -> list:
+    """The lines of `show`, in the same order: (number, kind, competitor or None, item)."""
+    rows, n = [], 0
+    for c in out["competitors"]:
+        n += 1; rows.append((n, "competitor", c, c))
+        for kind, key in (("alias", "aliases"), ("feed", "feeds"), ("fact", "facts")):
+            for x in c[key]:
+                n += 1; rows.append((n, kind, c, x))
+    for p in out["positioning_pages"]:
+        n += 1; rows.append((n, "page", None, p))
+    return rows
+
+
+def current_answers() -> dict:
+    """What set-up already holds (competitors, their details, positioning pages), so a kept line is added, never put in place of it."""
+    try:
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import setup_interview as si
+        return si.values(si.load()) or {}
+    except Exception:
+        return {}
+
+
+def parse_keep(raw: str):
+    nums = []
+    for part in re.split(r"[,\s]+", raw.strip()):
+        if not part:
+            continue
+        m = re.fullmatch(r"(\d+)(?:-(\d+))?", part)
+        if not m:
+            return None
+        a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+        if b < a:
+            return None
+        nums += range(a, b + 1)
+    return sorted(set(nums))
+
+
+def accept_plan(out: dict, keep: list, have: dict) -> tuple[list, list, list]:
+    """(errors, notes, commands): the set-up commands that store only the kept lines. Runs nothing, writes nothing."""
+    rows = numbered(out); by_n = {r[0]: r for r in rows}
+    errors = [f"there is no line {k} (the list has {len(rows)})" for k in keep if k not in by_n]
+    if errors or not keep:
+        return errors or ["no line was kept, so there is nothing to store"], [], []
+    kept = [by_n[k] for k in keep]
+    notes, cmds = [], []
+    old = [c for c in (have.get("competitors") or []) if isinstance(c, dict) and c.get("name")]
+    known = {c["name"].lower(): c["name"] for c in old}
+    new = [r[3] for r in kept if r[1] == "competitor" and r[3]["name"].lower() not in known]
+    for r in kept:
+        if r[1] == "competitor" and r[3]["name"].lower() in known:
+            notes.append(f"line {r[0]}: {r[3]['name']} is already in your competitor list; kept as it is")
+    names = {**known, **{c["name"].lower(): c["name"] for c in new}}
+    if new:
+        lst = [{"name": c["name"], "website": c.get("website") or ""} for c in old] + [{"name": c["name"], "website": c["website"]} for c in new]
+        cmds.append("python3 scripts/setup_interview.py answer competitors " + shlex.quote(json.dumps(lst, ensure_ascii=False)))
+    prev = have.get("competitor_details") or {}
+    details = {}
+    for r in kept:
+        if r[1] not in ("alias", "feed", "fact"):
+            continue
+        cname = r[2]["name"]
+        if cname.lower() not in names:
+            notes.append(f"line {r[0]}: its competitor {cname} was not kept, so this {r[1]} is not stored either"); continue
+        cname = names[cname.lower()]
+        if r[1] == "alias":
+            d = details.setdefault(cname, {"aliases": [str(a) for a in ((prev.get(cname) or {}).get("aliases") or [])], "proposed_by": "claude"})
+            if r[3]["alias"].lower() not in {a.lower() for a in d["aliases"]}:
+                d["aliases"].append(r[3]["alias"])
+        elif r[1] == "feed":
+            site_ = r[2].get("website") or next((c.get("website") for c in old if c["name"] == cname), "") or "<their website>"
+            cmds.append(f"python3 apps/sentinel/discover_sources.py --vendor {shlex.quote(cname)} --site {shlex.quote(site_)} --add {shlex.quote(r[3]['url'])}"
+                        "   (it probes the page again first; add --pillar <id> when the vendor is new to config/market.json)")
+        else:
+            notes.append(f"line {r[0]}: a fact is for your reading only (source {r[3]['source']}); set-up does not store facts")
+    if details:
+        cmds.append("python3 scripts/setup_interview.py answer competitor_details " + shlex.quote(json.dumps(details, ensure_ascii=False)))
+    pages = [r[3] for r in kept if r[1] == "page"]
+    if pages:
+        oldp = [p for p in (have.get("positioning") or []) if isinstance(p, dict) and p.get("url")]
+        seen = {p["url"].rstrip("/").lower() for p in oldp}
+        lst = [{"title": p.get("title") or p["url"], "url": p["url"]} for p in oldp] + [{"title": p["url"], "url": p["url"]} for p in pages if p["url"].rstrip("/").lower() not in seen]
+        cmds.append("python3 scripts/setup_interview.py answer positioning " + shlex.quote(json.dumps(lst, ensure_ascii=False)))
+    return [], notes, cmds
+
+
+def accept_text(notes: list, cmds: list, dropped: int) -> str:
+    L = [f"KEPT BY THE CSM: nothing has been stored yet. Run these in order; each goes through its question's own checks ({count_noun(dropped, 'line')} dropped, not stored):"]
+    L += [f"  {c}" for c in cmds] or ["  (no command: nothing kept needs storing)"]
+    L += [f"  - {x}" for x in notes]
+    L.append("If a command is REJECTED, tell the CSM why in plain words and ask again; never change what they kept to make it pass.")
+    return "\n".join(L)
+
+
 def main(argv=None) -> int:
     a = list(sys.argv[1:] if argv is None else argv)
-    if not a or a[0] not in ("prompt", "plan", "check", "show"):
+    if not a or a[0] not in ("prompt", "plan", "check", "show", "accept"):
         print(__doc__); return 2
     mode, rest = a[0], a[1:]
     if mode in ("prompt", "plan"):
@@ -209,6 +307,13 @@ def main(argv=None) -> int:
                 print(f"unknown argument {rest[i]}"); return 2
         print(PROMPT.format(job=JOB, product=opt["--product"], site=opt["--site"], out=opt["--out"], shape=json.dumps(SHAPE, indent=2)))
         return 0
+    keep = None
+    if mode == "accept":
+        if "--keep" not in rest or rest.index("--keep") + 1 >= len(rest):
+            print("accept needs --keep <numbers from show>, for example --keep 1,2,5 (only what the CSM said keep)"); return 2
+        i = rest.index("--keep"); keep = parse_keep(rest[i + 1]); rest = rest[:i] + rest[i + 2:]
+        if keep is None:
+            print("--keep takes line numbers from show, such as 1,2,5 or 3-6"); return 2
     path = Path(rest[0]) if rest else DEFAULT
     d, err = load(path)
     if err:
@@ -221,7 +326,18 @@ def main(argv=None) -> int:
             print(f"WARN  {w}")
         print(("CHECK FAILED: " if errors else "CHECK OK: ") + f"{count_noun(len(errors), 'error')}, {count_noun(len(warns), 'warning')}")
         return 1 if errors else 0
-    print(show_text(out, warns + [e for e in errors if "unsourced" in e]))
+    if mode == "accept":
+        if errors and not out["competitors"] and not out["positioning_pages"]:
+            print("ERROR " + errors[0]); return 1
+        errs, notes, cmds = accept_plan(out, keep, current_answers())
+        if errs:
+            for e in errs:
+                print(f"ERROR {e}")
+            print("Nothing was stored. Show the list again (research_market.py show) and use its numbers."); return 1
+        print(accept_text(notes, cmds, len(numbered(out)) - len(keep)))
+        return 0
+    notes = warns + [e for e in errors if "unsourced" in e and not any(e.split(": ")[0] == w.split(": ")[0] and "unsourced" in w for w in warns)]
+    print(show_text(out, notes))
     return 0
 
 
