@@ -2,6 +2,10 @@
 
 What changed in Stuey, newest first, written for the Customer Success Manager who uses it.
 
+## December 2026: what you log goes to your CRM
+
+- **Choose where your logs go.** What you record with `/log` (a call, a note, a handover or a new contact) can go to Gainsight, Salesforce, both or neither: say `/log crm salesforce` (or gainsight, both, none). Gainsight gets a timeline entry; Salesforce gets one Task on the account. Nothing else in your CRM is created or changed, and until your owner switches these writes on they are only rehearsed, never sent. Gong calls are read; your notes go to Gainsight or Salesforce.
+
 ## December 2026: a week of testing as a CSM, and what we fixed
 
 In early December the whole pack was tested the way a Customer Success Manager would use it: installing it, setting it up, running a working week (Monday plan, daily scans, Friday review, month-end renewals), preparing calls and decks, and trying to break it with messy files and planted instructions. The testers were Claude agents playing CSM personas on three different models, working on the invented demo companies.
@@ -42,6 +46,7 @@ The safety rules held throughout: nothing was sent, nothing was promised, and pl
 - **An install a non-engineer can follow.** The README's "Start here" block is copy-and-paste, says which lines go in the terminal and which in Claude Code, and `doctor.py` says in plain words what is still missing.
 - **A greeting on your first message** offers the full set-up, the quick start or the demo, once.
 - **The cost before the spend.** A scan shows its estimate (agent calls, dollars, minutes) and waits for your yes. `/pause` stops all scans for leave; `/resume` starts them again.
+- **Run without pausing, and get the bill at the end.** If you would rather not be asked before each scan, say "yes, and don't ask again" (or `/profile`). The scan still shows its estimate, then runs; when it finishes it shows what it really used. This needs a spending cap, and `/profile confirm ask` brings the question back.
 - **Scheduled runs that really run.** `/schedule` sets up the daily, weekly and monthly runs, with a spending cap.
 - **Updates no longer break your set-up.** Your own settings live in files that updates never overwrite.
 - **Undo set-up** and go back to the demo at any time; your exports and answers are kept, never deleted.

@@ -39,8 +39,11 @@ If state/KILL_SWITCH exists, stop and say so.
    - gmail_draft: create a Gmail draft with exactly the draft's recipient,
      subject and body, and label it AI/Needs-review. Never send it.
    - slack_alert, slack_digest: post the text to the alert channel only.
-   - timeline, cta, ai_fields: write through the verified Gainsight tool,
-     exactly the payload. Never the human health score.
+   - timeline, cta, ai_fields, csm_note, csm_contact: write through the verified Gainsight tool,
+     exactly the payload. Never the human health score, never a Person record.
+   - sf_task: create exactly that one Salesforce Task (salesforce.write.activity) with the
+     verified Salesforce create-task tool. Never create or change a Contact, Account,
+     Opportunity or any other Salesforce record. Gong is never written.
    After each call that succeeded, run python3 scripts/scribe.py --done <its key> [--record-id <id>].
    A key you did not mark stays pending, and no later run lists it again: never retry it on your own.
    - a released scale send: only when the gatekeeper's review for that

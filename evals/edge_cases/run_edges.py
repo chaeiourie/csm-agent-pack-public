@@ -43,7 +43,10 @@ ON = lambda repo, day="2026-11-14": {"CSM_HISTORY": "1", "CSM_HISTORY_DIR": str(
 
 def pipeline(repo, env=None, inbox=None):
     out = []
-    for a in (["scripts/ingest.py"] + ([inbox] if inbox else []), ["scripts/compute_metrics.py"], ["scripts/adoption_triggers.py"],
+    # adoption_triggers.py --force: since PR #35 (1a7ba9b, scripts/common.py supersede_final) it STOPs rather than move a day's reviewed
+    # decisions aside, and the shipped demo holds reviewed decisions for 2026-11-14. This copy is thrown away, so starting the review again is
+    # what the case means; without --force the trigger step never ran and its words (telemetry, days old) never printed (D02, D17).
+    for a in (["scripts/ingest.py"] + ([inbox] if inbox else []), ["scripts/compute_metrics.py"], ["scripts/adoption_triggers.py", "--force"],
               ["scripts/compute_trends.py"], ["scripts/trend_triggers.py"], ["scripts/account_history.py"]):
         rc, o = sh(repo, *a, env=env); out.append(f"$ {' '.join(a)} -> {rc}\n{o}")
         if rc and a[0] == "scripts/ingest.py": break
@@ -239,9 +242,23 @@ def _(repo):
 def _(repo):
     return sh(repo, "scripts/start.py")
 
-@case("P13", "procedure", "Forget an account id that is not in the store", expect=["not in the store"], rc=None)
+def person_code(repo, action, env):
+    """A real one-time code for a person-only step (scripts/person_gate.py), taken the way tests/test_person_only.py takes it: in-process, from
+    what the person's own terminal would show. The gate is not bypassed: the command still has to be run with --code, and the code is used up."""
+    snippet = ("import re, sys; sys.path.insert(0, 'scripts'); import person_gate as g; seen = []; g.DELIVER = seen.append; "
+               f"g.issue({action!r}, 'edge case', 'edge case'); print(re.search(r'([A-Z2-9]{{4}}-[A-Z2-9]{{4}})', seen[0]).group(1))")
+    rc, o = sh(repo, "-c", snippet, env=env); return o.strip().splitlines()[-1] if rc == 0 and o.strip() else ""
+
+# WI-15 (27a5faf, PR #60) removed --i-am-the-csm: forget needs the person's one-time code. WI-19 (b50c21f, PR #51) then made forget refuse an id
+# that is in neither data/accounts nor the store, before deleting anything, instead of printing "not in the store". The case keeps its point (an
+# unknown id deletes nothing and says so) in the current words, and checks the old flag stays refused.
+@case("P13", "procedure", "Forget an account id that is not in the store", expect=["--i-am-the-csm is gone", "not an account id", "nothing was deleted"], rc=1)
 def _(repo):
-    pipeline(repo, ON(repo)); return sh(repo, "scripts/history.py", "forget", "--account", "001NOPE", "--i-am-the-csm", env=ON(repo))
+    env = {**ON(repo), "CSM_PERSON_DIR": str(repo.parent / f"person-{repo.name}")}
+    pipeline(repo, env); rc0, o0 = sh(repo, "scripts/history.py", "forget", "--account", "001NOPE", "--i-am-the-csm", env=env)
+    code = person_code(repo, "history:forget:--account 001NOPE", env)
+    rc, o = sh(repo, "scripts/history.py", "forget", "--account", "001NOPE", "--code", code, env=env)
+    return (rc if rc0 else 0), o0 + "\n" + o
 
 @case("P14", "procedure", "Run draft checks on a prep sheet instead of a draft", expect=["prep sheet", "not a draft"])
 def _(repo):
@@ -280,7 +297,11 @@ def _(repo):
     (repo / "drafts/2026-11-14").mkdir(parents=True, exist_ok=True); (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
     shutil.copy(src / "drafts/001LR17300000DUMMY.facts.json", repo / "drafts/2026-11-14/")
     spec = repo / "decks/2026-11-14/001LR17300000DUMMY-activation-plan.deck.json"; shutil.copy(src / "decks" / spec.name, spec)
-    sp = json.loads(spec.read_text(encoding="utf-8")); sp.pop("footer", None)   # the footer is set by code now; a stored deck must not carry one
+    # ab3ff8a ("Deck footer written by the engagement-drafter, not by code"): a deck with no footer is refused (K10), so the stored deck, recorded
+    # before that change, gets the footer the drafter now writes: the CSM's name on file and the customer's name from the fact sheet.
+    sp = json.loads(spec.read_text(encoding="utf-8"))
+    sheet = json.loads((repo / "drafts/2026-11-14/001LR17300000DUMMY.facts.json").read_text(encoding="utf-8"))
+    sp["footer"] = f"Prepared by {_csm_name(repo)} for {sheet.get('account_name')}"
     spec.write_text(json.dumps(sp), encoding="utf-8")
     for old in spec.parent.glob("*.pptx"): old.unlink()
     rc, o = sh(repo, "scripts/render_deck.py", spec)
@@ -307,17 +328,28 @@ def _(repo):
 DECK_SHEET = {"account_name": "Kestrel Grounds and Landscaping", "facts": [{"id": "F1", "kind": "fact", "text": "8 tickets in 90 days; 77.5% of seats active", "customer_safe": True},
                         {"id": "F2", "kind": "monthly", "text": "Seats active, latest reading in each month: not assessed: 1 snapshots", "customer_safe": True, "assessed": False},
                         {"id": "F3", "kind": "status", "text": "Account status: yellow", "customer_safe": False, "status": "yellow"}]}
+def _csm_name(repo):
+    return (json.loads((repo / "config/company.json").read_text(encoding="utf-8")).get("csm") or {}).get("name") or "not available"
 def _deck(repo, slides, shape="Prepare", aid="001TR00020000DUMMY", sheet=DECK_SHEET):
     """A fixture deck (standing in for the agent's JSON) and fact sheet, then the renderer and the K checks on it."""
     (repo / "drafts/2026-11-14").mkdir(parents=True, exist_ok=True); (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
     (repo / f"drafts/2026-11-14/{aid}.facts.json").write_text(json.dumps(sheet), encoding="utf-8")
-    spec = {"account_id": aid, "intent": "Agree what comes next", "shape": shape, "why_this_shape": "x", "left_out": "y", "slides": slides}
+    # the footer is the drafter's (ab3ff8a; K10 refuses a deck without one), so the fixture carries the one the drafter would write
+    spec = {"account_id": aid, "intent": "Agree what comes next", "shape": shape, "why_this_shape": "x", "left_out": "y", "slides": slides,
+            "footer": f"Prepared by {_csm_name(repo)} for {sheet['account_name']}"}
     f = repo / f"decks/2026-11-14/{aid}-k.deck.json"; f.write_text(json.dumps(spec), encoding="utf-8")
     rc1, o1 = sh(repo, "scripts/render_deck.py", f); rc2, o2 = sh(repo, "scripts/deck_checks.py", f, "--facts", repo / f"drafts/2026-11-14/{aid}.facts.json")
     return (rc1 or rc2), o1 + "\n" + o2
 _s = lambda **k: {"heading": "We should agree one outcome together", "bullets": ["A short session settles it"], "notes": "n", "evidence": [], **k}
 
-@case("K01", "deck", "A review of an account with no success plan: the deck says 'not available' and still passes K1 to K10", expect=["K3", "K10"], rc=0, forbid=("Traceback", "FAIL"))
+# WI-34 (c0c8393, PR #26) added K13: a customer slide never says "not available"; the gap goes in the notes or an appendix, or the slide asks the
+# customer. So K01 now puts the gap in the notes and asks on the slide; K01b keeps the old slide and shows that K13 names it.
+@case("K01", "deck", "A review of an account with no success plan: the gap goes in the notes, the slide asks, and the deck passes K1 to K13", expect=["K3", "K10", "K13"], rc=0, forbid=("Traceback", "FAIL"))
+def _(repo):
+    return _deck(repo, [_s(heading="No success plan is on file, so we should agree one", bullets=["Which outcomes matter most to your team this year?"],
+                           notes="Objectives: not available (no success plan on file)"), _s()])
+
+@case("K01b", "deck", "A customer slide that says 'Objectives: not available' fails K13 (WI-34)", expect=["FAIL  K13", "not available"], rc=1)
 def _(repo):
     return _deck(repo, [_s(heading="No success plan is on file, so we should agree one", bullets=["Objectives: not available"]), _s()])
 
@@ -343,7 +375,7 @@ def _(repo):
 def _(repo):
     return _deck(repo, [_s(type="table", heading="Each objective has a measure and a date", bullets=[], table={"columns": ["Objective", "Target"], "rows": [["Cut tickets", "40%"]]}), _s()])
 
-@case("K07", "deck", "A deck that carries a footer saying it is a draft for the CSM fails K10 (the footer is code-set; a stale one is named)", expect=["FAIL  K10", "internal wording"], rc=1)
+@case("K07", "deck", "A deck that carries a footer saying it is a draft for the CSM fails K10 (the footer is the drafter's; internal wording in it is named)", expect=["FAIL  K10", "internal wording"], rc=1)
 def _(repo):
     (repo / "decks/2026-11-14").mkdir(parents=True, exist_ok=True)
     rc, out = _deck(repo, [_s(), _s()])
@@ -364,7 +396,10 @@ def run(c):
             "touched": touched, "tail": "\n".join(out.strip().splitlines()[-14:])}
 
 if __name__ == "__main__":
-    subprocess.run(f"git archive HEAD | tar -x -C '{BASE.parent}' --one-top-level=base", shell=True, cwd=ROOT, check=True)
+    # the base every case copies: the pack as evals/run.py scores it (working-folder code, the demo's run data from git's index, no run state),
+    # so an uncommitted fix is tested and a scan left in this folder cannot change a case (WI-54); it also works outside a git checkout
+    sys.path.insert(0, str(ROOT / "evals")); from isolate import isolated_copy
+    isolated_copy(ROOT, BASE)
     only = set(sys.argv[sys.argv.index("--only") + 1].split(",")) if "--only" in sys.argv else None
     res = [run(c) for c in CASES if not only or c["id"] in only]
     if "--save" in sys.argv:      # a stored report only when asked, so a quick rerun leaves the repository clean

@@ -27,6 +27,7 @@ from common import red_sentence, ROOT, company, today, load_json, read_jsonl, fi
 import health_status as H
 import plain, battlecard, deliver, brief_match, draft_lib, injection, risk_register, review_check, status_override
 import held as HELD
+import why as WHY
 
 REASONS = {"risk": "Risk", "risk-pending": "Pending", "support": "Support", "adoption": "Adoption", "champion": "Champion left", "expansion": "Expansion",
            "not-assessed": "Risk not scored", "churned": "Churned", "stale": "Stale, direction unknown"}
@@ -81,7 +82,7 @@ def trend_of(aid):
     pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in xy)
     dots = "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.2" fill="currentColor"/>' for x, y in (xy[0], xy[-1]))      # UI-020: the two ends the values below name
     f, l = s.get("first") or {}, s.get("last") or {}
-    title = f"{vocab().Live_share} {f.get('value', 'not available')}% on {f.get('date', 'date not available')} to {l.get('value', 'not available')}% on {l.get('date', 'date not available')}"
+    title = f"{vocab().Live_share} {f.get('value', 'not available')}% on {f.get('date', 'date not available')} to {l.get('value', 'not available')}% on {l.get('date', 'date not available')} (line scaled to its own range, not 0 to 100)"
     return d, why, (f'<svg class="spark" viewBox="0 0 {W} {Ht}" width="{W}" height="{Ht}" role="img" aria-label="{e(title)}"><title>{e(title)}</title>'
                     f'<polyline points="{pts}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>{dots}</svg>')
 
@@ -321,10 +322,13 @@ def build(out=None):
     cards_by_account = battlecard.for_day(day)      # the sentinel's battle card text, word for word, next to each account the card touches
     inj_all = injection.notices(day); inj_by = {}
     for n_ in inj_all: inj_by.setdefault(n_["account_id"], []).append(n_)
+    risk_day = (load_json(f"state/risk/{day}.json") or {}).get("accounts") or {}; cfg_ = company()
+    def would_change(aid, v):      # WI-30: the nearest status moves, in the words /why uses (why.change_lines); no arithmetic here
+        return [plain.unsnake(plain.dates_in(x)) for x in WHY.change_lines(v, risk_day.get(aid), cfg_)]
     ovs = status_override.from_health(h, day)      # the CSM's own calls, beside the computed status
     def acct(aid, v):
         sg = sigs.get(aid, []); ren = plain.renewal(aid)
-        return {"name": v["account_name"], "segment": v["segment"], "status": v["status"], "reasons": v["reasons"], "why": [plain.why(w, sg) for w in v["why"]] + ([champion_line(v["champion_watch"])] if v.get("champion_watch") else []), "risk_band": v.get("risk_band"),
+        return {"name": v["account_name"], "segment": v["segment"], "status": v["status"], "reasons": v["reasons"], "why": [plain.why(w, sg) for w in v["why"]] + ([champion_line(v["champion_watch"])] if v.get("champion_watch") else []), "risk_band": v.get("risk_band"), "would_change": would_change(aid, v),
                 "call": ovs.get(aid), "call_text": status_override.beside(v["status"], ovs[aid], labels) if aid in ovs else "", "call_line": status_override.line(v["status"], ovs.get(aid), labels), "tuned": status_override.tuning_text(aid, v["status"]),
                 "risk_score": v.get("risk_score"), "expansion_points": v.get("expansion_points"), "expansion_parts": v.get("expansion_parts") or [],
                 "expansion_word": "enough evidence" if v["status"] == "green_expansion" else ("some, not enough yet" if v.get("expansion_points") else "none"),
@@ -688,7 +692,7 @@ ul.why{margin:0;padding-left:20px}
 .cmd code{flex:1 1 200px;background:var(--surface);padding:6px 8px;border-radius:6px;font-size:12.5px;border:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:10px 14px;border-radius:10px;z-index:60;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:calc(100% - 32px)}
 .toast button{all:unset;cursor:pointer;margin-left:10px;text-decoration:underline;font-weight:600}
-@media (pointer:coarse){ .btn,.tab,.rowbtn,.link,select,input,.jump li,summary{min-height:44px} .tab,.rowbtn,.link{display:inline-flex;align-items:center} .check input{min-height:0;width:22px;height:22px} }
+@media (pointer:coarse){ .btn,.tab,.rowbtn,.link,select,input,.jump li,summary,.anchors a,.skip{min-height:44px} .tab,.rowbtn,.link,.anchors a,.skip{display:inline-flex;align-items:center} .anchors{gap:2px 14px} .check input{min-height:0;width:22px;height:22px} }
 @media (max-width:860px){ .overview{grid-template-columns:1fr} .card{grid-template-columns:28px minmax(0,1fr)} .art{grid-column:2;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:8px} .heldbox{grid-column:1 / -1} }
 @media (max-width:640px){
   .tiles{gap:6px} .tile{padding:8px} .tile b{font-size:22px} .tile span{font-size:11.5px;line-height:1.25}
@@ -927,6 +931,7 @@ function detail(id){
   const ix = visibleOrder().indexOf(id);
   $('#detail').innerHTML = `<div class="stack" style="gap:6px"><h2 id="dName" tabindex="-1"><bdi>${esc(a.name)}</bdi></h2><div class="row">${badge(a.status)}<span class="chip">${esc(SEG[a.segment] || a.segment)}</span>${a.watch ? '<span class="winmark watch">Green, on watch</span>' : ''}</div></div>
     <div class="lead ${tone[a.status] || 'none'}"><b>${esc(L[a.status])} because:</b> ${esc(mr.text)} ${tag(mr.code)}</div>
+    <div class="stack" data-would-change="1"><h3>What would change it</h3><ul class="why">${(a.would_change || []).map(w => `<li>${esc(w)}</li>`).join('') || '<li>not available</li>'}</ul></div>
     <div class="kv"><div><small>ARR</small><b>${esc(a.arr.text)}</b></div><div><small>Renewal</small><b>${esc(a.renewal_text)}</b></div>
       <div><small>Risk score</small><b>${a.risk_score == null ? 'not available' : esc(a.risk_score)}</b><span class="hint">${esc(thr)}</span></div>
       <div><small>Expansion evidence</small><b>${esc(a.expansion_word)}</b></div><div class="wide"><small>Next step</small><b>${esc(a.next_step)}</b>${a.overdue ? `<span class="due">${esc(a.overdue)}</span>` : ''}${a.also_step ? `<span class="hint">Also: ${esc(a.also_step)}</span>` : ''}</div></div>

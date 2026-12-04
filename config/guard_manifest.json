@@ -108,6 +108,10 @@
    "(?i)^mcp__[A-Za-z0-9_-]*gainsight[A-Za-z0-9_-]*__(get|list|search|read|fetch|query)[-_A-Za-z0-9]*$"
   ],
   [
+   "salesforce.write.activity",
+   "(?i)^mcp__[A-Za-z0-9_-]*(salesforce|sfdc)[A-Za-z0-9_-]*__(create|insert|add|log)[-_]?(task|activity)$"
+  ],
+  [
    "salesforce.write",
    "(?i)(salesforce|sfdc).*(create|update|upsert|delete|write|insert)"
   ],

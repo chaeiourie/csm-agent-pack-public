@@ -97,7 +97,7 @@ rc, out = run(base, "scripts/build_board.py"); page = (base / "site/board.html")
 check("board: builds with trend files", rc == 0, out[-300:])
 item = lambda a: re.search(rf'<tr class="item"[^>]*data-account="{re.escape(a)}".*?</tr>', page, re.S).group(0)
 check("board: an assessed account has an SVG polyline with a title giving first and last value and dates",
-      "<polyline" in item(A) and "<title>Activation 90.1% on 2026-08-21 to 78.0% on 2026-11-13</title>" in item(A) and "Trend (context only): worsening" in item(A))
+      "<polyline" in item(A) and "<title>Activation 90.1% on 2026-08-21 to 78.0% on 2026-11-13 (line scaled to its own range, not 0 to 100)</title>" in item(A) and "Trend (context only): worsening" in item(A))
 check("board: an unassessed account shows no trend yet and no polyline", "no trend yet" in item(C) and "<polyline" not in item(C) and "Trend (context only): not assessed" in item(C))
 dc = {k: sum(1 for v in js(base, f"state/health/{DAY1}.json")["accounts"].values() if v["direction"] == k) for k in ("worsening", "improving", "steady", "mixed", "not assessed")}
 check("board: the direction counts are shown", all(re.search(rf"{k} <b>{n}</b>", page) for k, n in dc.items()) and dc["worsening"] == 1 and dc["improving"] == 1, str(dc))

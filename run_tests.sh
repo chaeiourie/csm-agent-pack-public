@@ -54,6 +54,7 @@ python3 tests/test_cost_hook.py          # the SubagentStop hook writes one cost
 python3 tests/test_greet_hook.py          # WI-26: the first-message greeting comes from a UserPromptSubmit hook, once per session, never in agents
 python3 tests/test_leave_behind.py        # leave-behind decks: skill, /prep leave-behind, drafter section, readable-alone rules, the published sample
 python3 tests/test_run_profiles.py        # run profiles, the scan plan and the spending cap
+python3 tests/test_bill_at_end.py            # run without pausing, bill at the end
 python3 tests/test_cost_pause.py          # WI-27: cost question before a scan, dollars, pause and resume, zero-token rows, scribe cap
 python3 tests/test_risk.py
 python3 tests/test_expansion.py
@@ -88,6 +89,7 @@ python3 tests/test_today.py                # the morning view: one page, in the 
 python3 tests/test_portfolio_week.py      # list and count answers from scripts, and /week from logged decisions only
 python3 tests/test_csm_notes.py            # /log, contact add, handover: local CSM notes merged by ingest as CSM-reported, injection held
 python3 tests/test_csm_notes_today.py      # a held CSM note shows in /today in chat words; the scribe plans logged notes as [AI] timeline entries (WI-22)
+python3 tests/test_crm_logging.py         # what the CSM logs goes to their CRM (crm.log_to): Gainsight timeline entries, Salesforce Tasks (shadow), never another object
 python3 tests/test_uat_wi05_run_date.py      # WI-05: one run date for every script, path and answer, in the CSM's time zone; GMT+N stored the right way round
 python3 tests/test_uat_wi04_renewal_date.py   # WI-04: one renewal date, worked out from dates and the open Renewal opportunity, same words on every surface
 python3 tests/test_daily_loop.py           # the daily loop closes: decisions carry to the next day in ranking and /today (WI-07)
@@ -221,6 +223,7 @@ python3 tests/test_no_conflict_markers.py   # no leftover <<<<<<< / >>>>>>> in a
 python3 tests/test_company_overlay.py     # WI-37: set-up writes company settings to a git-ignored overlay every reader merges over the shipped file
 python3 tests/test_help_flags.py       # WI-49: --help and -h print usage, exit 0 and write nothing, in every script with a __main__
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
+python3 tests/test_eval_isolation.py   # WI-54: evals/run.py scores a throwaway copy; run state left in this folder never changes a result
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py
 python3 evals/check_risk_run.py
@@ -234,4 +237,5 @@ python3 evals/check_maintainer_run.py
 python3 evals/check_watcher_run.py
 python3 evals/check_mapper_run.py
 python3 evals/check_stability_run.py
+python3 evals/edge_cases/run_edges.py   # WI-54: odd data and out-of-order steps, each in a throwaway copy (also a suite in evals/run.py)
 echo "run_tests.sh: every suite ran; all passed"

@@ -164,6 +164,8 @@
   "writes": {"mode": "shadow", "max_per_run": 40, "ai_tag": "[AI]",
              "allowed_fields": {"ai_risk_band": "AI_Risk_Band__gc", "ai_risk_score": "AI_Risk_Score__gc", "ai_last_signal": "AI_Last_Signal_Date__gc", "ai_open_signals": "AI_Open_Signals__gc"},
              "timeline_min_severity": {"white_glove": "info", "scale": "medium"}},
+  "crm": {"log_to": "gainsight",
+          "_about": "Where what the CSM logs with /log (notes, calls, handovers, new contacts) goes: gainsight (timeline entries), salesforce (one Task per entry), both, or none. Set it with /log crm <choice> (python3 scripts/csm_notes.py crm). Only the systems-scribe writes, in the mode config/permissions.json gives gainsight.write.timeline and salesforce.write.activity (shadow until the owner changes it). Gong is read only: calls are read from it, notes never go to it."},
   "drafts": {"stale_after_days": 7, "email_max_words": {"scale": 150, "white_glove": 220}, "subject_max_chars": 60,
              "banned_phrases": ["discount", "% off", "price", "pricing", "roadmap", "guarantee", "SLA", "our AI", "AI flagged", "monitoring flagged", "health score", "risk score", "risk band", "call recording", "on our call you said"],
              "pressure_phrases": ["act now", "last chance", "don't miss", "urgent action required", "limited time", "final notice"],
