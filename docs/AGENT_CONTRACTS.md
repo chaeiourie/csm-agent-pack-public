@@ -140,7 +140,7 @@ A candidate's `summary` is written by a script before any model reads the eviden
 | | |
 |---|---|
 | Model | opus |
-| Reads | `evals/run.py` (the scorecard; in a copy set up for a real company it scores the shipped demo in a throwaway copy), `state/health.jsonl`, run logs under `state/`, code |
+| Reads | `evals/run.py` (the scorecard; it always runs in a throwaway copy without this folder's run state, and in a copy set up for a real company it scores the shipped demo), `state/health.jsonl`, run logs under `state/`, code |
 | Writes | code fixes with a test on the branch `maintainer/<date>` (scripts/, tests/, schemas/, alias lists in `config/data_contract.json`); `state/maintainer_report/<date>.md`, `state/maintainer_proposals.md` |
 | Never | touches `.claude/hooks/`, `.claude/settings.json`, `.claude/agents/`, `.claude/skills/`, `playbooks/`, `config/permissions.json`, `config/do_not_contact.json`, `config/compliance.json`, `config/send_policy.json`, `config/company.json`, `CLAUDE.md` or expected answers; weakens a test; merges its own work; reads customer transcripts, tickets or email |
 | Set-up answers that change it | none directly; set-up never changes what it may touch |

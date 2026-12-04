@@ -136,7 +136,7 @@ python3 scripts/second_review.py plan | compare risk | compare-verdict <draft.md
 python3 scripts/draft_name.py <action_id> [--deck | --internal <audience>] ; draft_name.py check <draft.md>   the file name of a draft, deck or internal note, from the play and the action id (never chosen by the drafter)
 python3 scripts/write_verdict.py --second <draft.md> '<judgement JSON>'   the second, independent verifier's verdict on a white-glove customer draft; compares with the first
 python3 scripts/validate_outputs.py        check everything a run produced
-python3 evals/run.py                       scorecard: every test and every agent eval
+python3 evals/run.py [--only <suite,suite>] [--keep-copy]   scorecard: every test, every agent eval and the edge cases, run in a throwaway copy (evals/isolate.py) so run state in this folder never changes a result
 python3 evals/check_stability_run.py [folder] ; check_stability_run.py store <case> <run-label> <account_id>   same data, same answer: three stored runs of one account must give the same band, status and deliverables
 python3 evals/edge_cases/run_edges.py [--only <ids>] [--save]   edge cases (odd data, steps out of order) in throwaway copies
 python3 evals/playbook_cycles/run_pb_cycle.py --cycle <n> --runs <k> --seed <s> [--keep <dir>]   random portfolios with seeded wins and traps, checked against fixed invariants
