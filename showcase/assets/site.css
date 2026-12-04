@@ -417,6 +417,7 @@ details.play summary { cursor: pointer; }
 :root { --display: "Nunito", "Inter", system-ui, sans-serif; }
 h1, h2, h3 { font-weight: 800; letter-spacing: -.02em; }
 .brand-word { font-family: var(--display); font-weight: 800; font-size: 1.65rem; white-space: nowrap; }
+.nav { column-gap: 2px; }
 .nav a { padding: 6px 10px; border-radius: 999px; }
 .nav a:hover, .nav a[aria-current="page"] { background: var(--accent-soft); text-decoration: none; }
 section + section { border-top: 0; }

@@ -39,3 +39,13 @@ Their data comes from `showcase/examples/gen_*.py` (fixed seed, every address `.
 notes on an example page are printed only when the run's own output (or a saved agent file) still shows them.
 The run-profiles page (`profiles.html`) is built from `config/run_profiles.json` and `showcase/examples/profile_samples.json`, which `python3 showcase/examples/profile_samples.py <demo copy> <device copy> <usage copy>` writes from the same three copies (call counts from `scripts/scan_plan.py`'s own plan, with no recorded costs read, and what the stored agent runs show the transcript-reader and account-reviewer produced). `python3 showcase/build.py --profiles-only` rebuilds just that page and the pages that link to it, with no copies needed.
 `--refresh-brief` also replaces the mirrored brief pages (off by default). `python3 tests/test_showcase.py` checks the result.
+
+## The walkthrough, the swimlane and the thumbnails
+
+- `tour.html` (the clickable "A morning with the pack" walkthrough) is built from `tour_body.tmpl` by `python3 showcase/build.py --static-only`.
+  Every quote in it carries `data-src="<sample page>"`; `tests/test_showcase_tour.py` fails when a quote is no longer on that page, so refresh
+  the walkthrough text after the samples change. The status bar (also on the home page) is read from the sample board's own counts.
+- The how-it-works diagram is drawn by `assets/lanes.js` from the daily-run list (each step has a `data-lane`); the list stays as the text.
+- Sample-card previews live in `assets/thumbs/`. After the sample pages change, refresh them with
+  `(cd showcase && python3 -m http.server 8765) &` then `node showcase/thumbs.mjs` (needs Playwright with Chromium).
+- `tour_body.tmpl` and `thumbs.mjs` are in `.assetsignore`, so they are not published.
