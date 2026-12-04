@@ -1647,10 +1647,26 @@ def time_budget():
             f"\n  Total for the questions: about {sum(m for _, _, m in STAGES)} minutes, at most {len(ASKED)} questions (a few are skipped when they do not apply to you), most with a default you can accept with 'yes'.\n" + BEFORE_YOU_START)
 
 # ---------------------------------------------------------------- commands
+NAME_LINE = ("Your name isn't set yet, so outputs would be signed with the demo name. "
+             "Say: set my name to <name> (/setup personal).")
+def name_missing():
+    """WI-45: True when no CSM name is saved in config/personal.local.json (common.personal)."""
+    import common as _c
+    return not (_c.personal().get("csm") or {}).get("name")
+
 def cmd_greet():
+    """First line is GREET, RESUME or NO GREETING (scripts/greet_hook.py reads only the first line to choose, and passes the rest on for GREET/RESUME).
+    WI-45: on a copy that is not the demo, with no saved name, one extra line follows the NO GREETING line (the demo's own greeting already
+    leads to /setup, which asks for the name). It is printed on each run of greet, which is once per session (the hook marks the session)."""
     st = load_status()
-    if cfg().get("profile") == "quick_start": print("NO GREETING: quick start on the CSM's own customer list; wording, thresholds and competitors are still the demo's until /setup"); return
-    if not is_demo(): print("NO GREETING: this copy is set up for " + str(cfg().get("company"))); return
+    if cfg().get("profile") == "quick_start":
+        print("NO GREETING: quick start on the CSM's own customer list; wording, thresholds and competitors are still the demo's until /setup")
+        if name_missing(): print(NAME_LINE)
+        return
+    if not is_demo():
+        print("NO GREETING: this copy is set up for " + str(cfg().get("company")))
+        if name_missing(): print(NAME_LINE)
+        return
     d = load()
     if st.get("choice") == "setup" and not st.get("applied_at") and d["answers"]:       # started and not finished: say so once per session
         A = values(d); done = sum(1 for q in ASKED if q["id"] in d["answers"])
