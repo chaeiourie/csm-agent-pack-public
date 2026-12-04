@@ -89,6 +89,7 @@ python3 tests/test_today.py                # the morning view: one page, in the 
 python3 tests/test_portfolio_week.py      # list and count answers from scripts, and /week from logged decisions only
 python3 tests/test_csm_notes.py            # /log, contact add, handover: local CSM notes merged by ingest as CSM-reported, injection held
 python3 tests/test_csm_notes_today.py      # a held CSM note shows in /today in chat words; the scribe plans logged notes as [AI] timeline entries (WI-22)
+python3 tests/test_crm_logging.py         # what the CSM logs goes to their CRM (crm.log_to): Gainsight timeline entries, Salesforce Tasks (shadow), never another object
 python3 tests/test_uat_wi05_run_date.py      # WI-05: one run date for every script, path and answer, in the CSM's time zone; GMT+N stored the right way round
 python3 tests/test_uat_wi04_renewal_date.py   # WI-04: one renewal date, worked out from dates and the open Renewal opportunity, same words on every surface
 python3 tests/test_daily_loop.py           # the daily loop closes: decisions carry to the next day in ranking and /today (WI-07)

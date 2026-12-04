@@ -9,8 +9,11 @@ Usage: python3 scripts/scribe.py            build today's writes, park or list t
        python3 scripts/scribe.py --plan     how many writes of each kind today's run intends, the write limit, and the smallest
                                             limit that would let a first run on this portfolio through; writes nothing
 
-For every note the CSM logged with /log in the last 14 days (scripts/csm_notes.py; a note held as a possible injected instruction never): one [AI]-tagged
-timeline entry, key <account>:<note id>:<iso week of the note>:csm_note, so a note is planned once whatever day the scribe runs.
+For every note, call, handover or new contact the CSM logged with /log in the last 14 days (scripts/csm_notes.py; an entry held as a possible injected
+instruction never), in the CRM crm.log_to names (gainsight, salesforce, both or none; default gainsight): one [AI]-tagged Gainsight timeline entry,
+key <account>:<note id>:<iso week of the note>:csm_note (csm_contact for a contact), and/or one Salesforce Task on the account (salesforce.write.activity,
+key ...:sf_task, only when the account has a Salesforce account id; otherwise not planned and the plan says "not available: Salesforce account id").
+So an entry is planned once whatever day the scribe runs. No Gainsight Person, Salesforce Contact or other Salesforce object is ever written.
 For every open action: one Gainsight timeline entry; a CTA when severity is high; the AI risk band and
 score when the band moved (one band per run at most). For every new high-severity action: one Slack alert.
 One daily digest. Drafts with a passing verdict are filed; held scale messages are listed with the
@@ -119,11 +122,25 @@ def build(cfg, now, perms, first_run=False):
         want(f"{aid}:{'+'.join(tids)}:{week}:timeline", "gainsight.write.timeline", "timeline", aid,
              {"type": "AI Signal", "subject": f"{tag} {', '.join(tids)} {acts[0]['summary']}"[:200],
               "body": " ".join(f"[{a['trigger_id']}] {a['summary']} Evidence: {ev_refs(a)}." for a in acts), "signal_ids": [i for a in acts for i in a["signal_ids"]]})
-    for aid, n in csm_note_entries(accs, now):      # what the CSM logged with /log (WI-22): one [AI]-tagged timeline entry per note, keyed by the note's own id
-        nd = date.fromisoformat(n["date"])
-        want(f"{aid}:{n['id']}:{iso_week(nd)}:csm_note", "gainsight.write.timeline", "csm_note", aid,
-             {"type": "AI Signal", "subject": f"{tag} CSM-reported {n.get('kind') or 'note'} ({n['source']}): {n['text']}"[:200],
-              "body": f"{n['text']} Source: {n['source']} (logged by the CSM with /log, note {n['id']}). CSM-reported, not measured data.", "note_id": n["id"], "note_date": n["date"]})
+    import csm_notes
+    log_to = csm_notes.crm_log_to(cfg); no_sfid = {}
+    for aid, n in csm_note_entries(accs, now):      # what the CSM logged with /log (WI-22): one [AI]-tagged entry per note in the CSM's CRM, keyed by the note's own id
+        nd = date.fromisoformat(n["date"]); wk = iso_week(nd); kind = n.get("kind") or "note"
+        if log_to in ("gainsight", "both"):
+            if kind == "contact":      # a timeline entry only: a Gainsight Person record is never created or edited
+                want(f"{aid}:{n['id']}:{wk}:csm_contact", "gainsight.write.timeline", "csm_contact", aid,
+                     {"type": "AI Signal", "subject": f"{tag} CSM-reported new contact: {contact_line(n.get('contact'))}"[:200],
+                      "body": f"{n['text']} Source: {n['source']} (logged by the CSM with /log, note {n['id']}). CSM-reported, not measured data.", "note_id": n["id"], "note_date": n["date"]})
+            else:
+                want(f"{aid}:{n['id']}:{wk}:csm_note", "gainsight.write.timeline", "csm_note", aid,
+                     {"type": "AI Signal", "subject": f"{tag} CSM-reported {kind} ({n['source']}): {n['text']}"[:200],
+                      "body": f"{n['text']} Source: {n['source']} (logged by the CSM with /log, note {n['id']}). CSM-reported, not measured data.", "note_id": n["id"], "note_date": n["date"]})
+        if log_to in ("salesforce", "both"):      # one Task (activity) on the account; never a Contact, Account, Opportunity or any other object
+            sfid = salesforce_account_id(accs.get(aid) or {})
+            if not sfid: no_sfid[aid] = no_sfid.get(aid, 0) + 1; continue
+            want(f"{aid}:{n['id']}:{wk}:sf_task", "salesforce.write.activity", "sf_task", aid,
+                 {"object": "Task", "Subject": (f"{tag} CSM-reported new contact: {contact_line(n.get('contact'))}" if kind == "contact" else f"{tag} CSM-reported {kind}: {n['text']}")[:255], "WhatId": sfid, "ActivityDate": n["date"],
+                  "Description": f"{n['text']}\nSource: {n['source']} (logged by the CSM with /log, note {n['id']}).\nCSM-reported, not measured data.", "note_id": n["id"], "note_date": n["date"]})
     for a in queue["actions"]:
         if a["state"] != "open" or a["account_id"] not in accs: continue
         if a["severity"] == "high":
@@ -145,10 +162,30 @@ def build(cfg, now, perms, first_run=False):
         if to != r["band"]: notes.append(f"{r['account_name']}: computed band {r['band']} is more than one band from {prev}; writing {to} only. Large move, CSM to confirm.")
         want(f"{aid}:band:{day}", "gainsight.write.ai_fields", "ai_fields", aid,
              {"fields": {w["allowed_fields"]["ai_risk_band"]: to, w["allowed_fields"]["ai_risk_score"]: r["score"], w["allowed_fields"]["ai_last_signal"]: day}, "previous_band": prev, "computed_band": r["band"]})
+    if no_sfid:
+        notes.append(f"Salesforce: {count_noun(sum(no_sfid.values()), 'logged entry', 'logged entries')} not planned as a Task: not available: Salesforce account id"
+                     f" ({', '.join((accs.get(a) or {}).get('name') or a for a in sorted(no_sfid))}).")
     notes = notes_pending + notes
     return queue, writes, skipped, notes, risk
 
-NOTE_KINDS = ("note", "call", "handover")      # a new contact is a contact record, not a timeline entry
+SF_ACCOUNT_ID = re.compile(r"001[A-Za-z0-9]{12}(?:[A-Za-z0-9]{3})?")      # a Salesforce Account id: key prefix 001, 15 or 18 characters
+
+def salesforce_account_id(rec):
+    """The account's Salesforce Account id, or None. An explicit salesforce_id / sfdc_account_id on the record wins; otherwise the record's own
+    account_id when it is shaped like one (ingest keeps the account file's Id, which is the Salesforce Account Id when the CRM is Salesforce).
+    A HubSpot, Planhat or spreadsheet id is never taken for one."""
+    for k in ("salesforce_id", "sfdc_account_id", "account_id"):
+        v = str(rec.get(k) or "").strip()
+        if SF_ACCOUNT_ID.fullmatch(v): return v
+    return None
+
+def contact_line(c):
+    """'<first last>, <title> (<role>)' for a CSM-reported contact, with only the parts the CSM gave. Never the email."""
+    c = c or {}
+    who = " ".join(x for x in (c.get("first_name"), c.get("last_name")) if x) or "name not available"
+    return who + (f", {c['title']}" if c.get("title") else "") + (f" ({c['role']})" if c.get("role") else "")
+
+NOTE_KINDS = ("note", "call", "handover", "contact")      # a new contact is logged as an activity (timeline entry or Task), never as a Person or Contact record
 
 NOTE_DAYS = 14      # only notes dated in the last NOTE_DAYS days of the run date are planned: a first run never floods the write limit with old notes
 
@@ -165,7 +202,8 @@ def csm_note_entries(accs, now=None):
         for e in csm_notes.for_account(aid)["notes"]:
             if e.get("kind") not in NOTE_KINDS or not e.get("id") or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(e.get("date") or "")): continue
             if not (since <= e["date"] <= upto): continue
-            out.append((aid, {"id": e["id"], "date": e["date"], "kind": e.get("kind"), "source": e.get("source") or f"CSM, {e['date']}", "text": csm_notes.entry_text(e)}))
+            out.append((aid, {"id": e["id"], "date": e["date"], "kind": e.get("kind"), "source": e.get("source") or f"CSM, {e['date']}", "text": csm_notes.entry_text(e),
+                              **({"contact": e.get("contact")} if e.get("kind") == "contact" else {})}))
     return sorted(out, key=lambda x: (x[1]["date"], x[1]["id"]))
 
 def alert_worthy(a, red_ids):
@@ -559,7 +597,8 @@ def main():
     for x in writes:
         mode = x["mode"]
         if cfg["writes"]["mode"] == "shadow" and x["capability"].startswith("gainsight"): mode = "shadow"
-        if mode == "auto" and dummy: mode = "outbox" if not x["capability"].startswith("gainsight") else "shadow"      # fictional data never leaves the repo
+        if cfg["writes"]["mode"] == "shadow" and x["capability"].startswith("salesforce") and mode != "deny": mode = "shadow"      # a Salesforce Task is rehearsed like Gainsight; deny stays deny
+        if mode == "auto" and dummy: mode = "outbox" if not x["capability"].startswith(("gainsight", "salesforce")) else "shadow"      # fictional data never leaves the repo
         x["effective_mode"] = mode
         if mode == "shadow": shadow_lines.append(x); parked.append(x)
         elif mode == "outbox": parked.append(x)

@@ -2,6 +2,10 @@
 
 What changed in Stuey, newest first, written for the Customer Success Manager who uses it.
 
+## December 2026: what you log goes to your CRM
+
+- **Choose where your logs go.** What you record with `/log` (a call, a note, a handover or a new contact) can go to Gainsight, Salesforce, both or neither: say `/log crm salesforce` (or gainsight, both, none). Gainsight gets a timeline entry; Salesforce gets one Task on the account. Nothing else in your CRM is created or changed, and until your owner switches these writes on they are only rehearsed, never sent. Gong calls are read; your notes go to Gainsight or Salesforce.
+
 ## December 2026: a week of testing as a CSM, and what we fixed
 
 In early December the whole pack was tested the way a Customer Success Manager would use it: installing it, setting it up, running a working week (Monday plan, daily scans, Friday review, month-end renewals), preparing calls and decks, and trying to break it with messy files and planted instructions. The testers were Claude agents playing CSM personas on three different models, working on the invented demo companies.
