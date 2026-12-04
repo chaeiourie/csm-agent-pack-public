@@ -13,7 +13,7 @@
     ],
     "allow": [
       "Bash(python3 scripts/*)", "Bash(python3 tests/*)", "Bash(python3 evals/*)", "Bash(python3 -m pytest*)",
-      "Bash(git status*)", "Bash(git diff*)", "Bash(git add*)", "Bash(git commit*)"
+      "Bash(git status*)", "Bash(git diff*)"
     ]
   },
   "hooks": {

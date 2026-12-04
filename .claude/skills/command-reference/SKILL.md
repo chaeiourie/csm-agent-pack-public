@@ -22,6 +22,7 @@ python3 scripts/ingest.py [inbox] [--allow-fewer-sources]   exports -> data/acco
 python3 scripts/accept_data.py pack | status | check | confirm <id> | reject <id>   new or renamed columns: conflicts to decide, rule matches (proposals, NOT used until the CSM confirms), what waits for the data-mapper, what was withheld (docs/NEW_COLUMNS.md)
 python3 scripts/accept_data.py move <account id>   confirm a white-glove-to-scale move the ingest held (the account stays white glove, nothing sent, until you do; the next ingest applies it)
 python3 scripts/history.py status | choose folder <path> | choose runtime_branch | export   where the history is kept (the CSM chooses once; own folder recommended for company data)
+python3 scripts/commit_run.py [--owner-asked] [-m "<message>"]   daily-scan step 9: git add -f and commit only the run-output paths (never state/writes.jsonl; data/history only on the runtime-branch choice) on `runtime`; STOP off `runtime` or in the demo without --owner-asked; never pushes
 python3 scripts/history.py prune | forget --account <id> | replace --date <d>   a person's, with a one-time code (person_gate.py); never an agent's
 python3 scripts/compute_trends.py, then python3 scripts/trend_triggers.py   -> data/trends/, signals/trend/<date>.candidates.jsonl (shadow: context only, never a status change)
 python3 scripts/account_history.py, then python3 scripts/history_pack.py --account <id> [--for <role>]   account memory; the pack is the only history an agent reads
@@ -156,8 +157,8 @@ and `python3 evals/...`). Files are read with Read, Grep and Glob, never with a 
 
     "Bash(python3 scripts/*)", "Bash(python3 tests/*)"
 
-plus, for the maintainer's health check, "Bash(python3 evals/*)", and, for the commit step on the runtime branch, the git lines the file already
-carries. Nothing else is needed, and nothing wider (no `Bash(python3 *)`, no `cat`, `ls` or `grep`) should be added. `python3 scripts/doctor.py`
+plus, for the maintainer's health check, "Bash(python3 evals/*)". The commit step on the runtime branch runs `python3 scripts/commit_run.py`,
+so no `git add` or `git commit` rule is needed (only `git status` and `git diff` are allowed). Nothing else is needed, and nothing wider (no `Bash(python3 *)`, no `cat`, `ls` or `grep`) should be added. `python3 scripts/doctor.py`
 says whether the first line is there; `python3 scripts/unattended.py` (and `/schedule`) says which of all three lines are missing. The schedule
 recipe grants the same rules: scripts for every run, tests and evals for the scheduled /maintain only. .claude/settings.json is a guarded file: a person edits it, after reading CLAUDE.md "Always 8".
 If an agent still stops, `python3 scripts/review_check.py status` names the step that did not run.
