@@ -123,6 +123,13 @@ def say_move(m, lab, cfg, tn, have_risk, have_exp, have_cust=False, still=0):
     if m["what"] == "clear_pending": return f"If the second run does not confirm the higher band it would be {to}." + tail
     return f"Only once every reason above is cleared would it be {to}." + tail
 
+def change_lines(v, risk, cfg, still=0):
+    """The 'what would change it' sentences for one account (nearest first), from its stored features; the same lines /why prints.
+    v: the account's entry in state/health/<day>.json; risk: its entry in state/risk/<day>.json or None; still: count of other open signs."""
+    lab = H.labels(cfg); tn = names(cfg); f = v["features"]; L = tune_status.current(cfg)
+    have_risk = {t for c in (risk or {}).get("contributions", []) for t in c["triggers"]}; have_exp = {p["trigger_id"] for p in v.get("expansion_parts") or []}
+    return [say_move(m, lab, cfg, tn, have_risk, have_exp, f.get("customer_evidence"), still) for m in moves(f, L)] or ["no single change on record would move it"]
+
 WATCH_WHY = ("green because nothing pushes it to yellow or red, BUT on watch: several quiet signs together. "
              "The watch weight is a separate count and never adds to the risk score.")
 
@@ -283,9 +290,8 @@ def explain(q, day=None):
         ent = watch_entry(aid, day); held.append(f"  - {plain.watch_task(ent or {'play': v['watch'].get('play')})}" + (f" (open adoption action {', '.join(sorted({x for i in ent.get('indicators') or [] for x in (i.get('also_open') or [])}))} covers the unused product, so it is not a second task)" if any(i.get("also_open") for i in ent.get("indicators") or []) else ""))
     if risk and risk.get("pending_band") and risk["pending_band"] != risk.get("band"): held.append(f"  - a higher status waits for a second run before it counts (risk score {risk.get('score', 'not available')})")
     out += ["Set aside, parked or queued:"] + (held or ["  - nothing"])
-    ms = moves(f, L); have_risk = {t for c in (risk or {}).get("contributions", []) for t in c["triggers"]}; have_exp = {p["trigger_id"] for p in v.get("expansion_parts") or []}
     out.append("What would change it (nearest first):")
-    out += [f"  - {say_move(m, lab, cfg, tn, have_risk, have_exp, f.get('customer_evidence'), len(other))}" for m in ms] or ["  - no single change on record would move it"]
+    out += [f"  - {x}" for x in change_lines(v, risk, cfg, len(other))]
     out += not_counted(aid, v, other, cfg)
     out += ["If you see it differently, say so in your own words, for example:",
             f"  /tell {v['account_name']} is <{'|'.join(lab[k] for k in H.ORDER if k != 'not_assessed')}> because <your reason>",

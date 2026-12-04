@@ -56,6 +56,15 @@ check("a configured website means active", brief_age.brief_active({"vendors": [{
 pr = brief_age.propose_sites(["Deputy"])
 check("set-up helper proposes likely sites for the CSM to confirm, unconfirmed", pr and pr[0]["candidates"][0] == "https://deputy.com" and pr[0]["confirmed"] is False)
 
+r_ = subprocess.run([sys.executable, str(ROOT / "scripts/brief_age.py"), "sites", "Deputy", "Orbitask"], cwd=ROOT, capture_output=True, text=True)
+check("WI-42 set-up CLI: brief_age.py sites prints unconfirmed proposals, one per name, and stores nothing",
+      r_.returncode == 0 and "https://deputy.com" in r_.stdout and "https://orbitask.com" in r_.stdout and "unconfirmed" in r_.stdout and "nothing fetched or stored" in r_.stdout, r_.stdout + r_.stderr)
+r_ = subprocess.run([sys.executable, str(ROOT / "scripts/brief_age.py"), "sites"], cwd=ROOT, capture_output=True, text=True)
+check("brief_age.py sites with no names uses the configured competitors", r_.returncode == 0 and "Wrenchly" in r_.stdout, r_.stdout[:200])
+_setup = (ROOT / ".claude/commands/setup.md").read_text(encoding="utf-8")
+check("set-up offers the sites as proposals the CSM confirms (setup.md, command-reference)",
+      "brief_age.py sites" in _setup and "until you say yes" in _setup and "brief_age.py sites" in (ROOT / ".claude/skills/command-reference/SKILL.md").read_text(encoding="utf-8"))
+
 # ---- steps that need the demo portfolio, in a throwaway copy
 tmp = Path(tempfile.mkdtemp()) / "repo"
 for d in ("scripts", "config", "schemas", "signals", "playbooks", "data", "site"): shutil.copytree(ROOT / d, tmp / d, ignore=shutil.ignore_patterns("__pycache__"))

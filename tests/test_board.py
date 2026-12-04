@@ -99,6 +99,8 @@ first = openq[0]; (tmp / f"drafts/{D2}").mkdir(parents=True, exist_ok=True)
 (tmp / f"drafts/{D2}/{first['account_id']}-reminder.md").write_text("x", encoding="utf-8"); (tmp / f"drafts/{D2}/{openq[1]['account_id']}.prep.md").write_text("INTERNAL", encoding="utf-8")
 rc, out = run("scripts/build_board.py"); page = (tmp / "site/board.html").read_text(encoding="utf-8"); bj = js(f"state/board/{D2}.json")
 check("the board also writes state/board/<day>.json with the top five, accounts and glossary", rc == 0 and bj and bj["day"] == D2 and {"top5", "accounts", "glossary", "movement", "counts"} <= set(bj), out[-200:])
+_ng = [x for x in bj["accounts"].values() if x["status"] in ("yellow", "red")]
+_why0 = " ".join(subprocess.run([sys.executable, "scripts/why.py", _ng[0]["name"], "--day", D2], cwd=tmp, capture_output=True, text=True).stdout.split()) if _ng else ""      # WI-30, before a status profile renames the words
 top = bj["top5"]; sec = re.search(r'<ol class="top5">(.*?)</ol>', page, re.S)
 check("top list: up to daily_digest (7) accounts, each once, in the order of their top open in-digest action; each account's other actions are short lines under it", [t["account_id"] for t in top] == [a["account_id"] for a in openq] and sec and sec.group(1).count("<li ") == len(openq) <= 7 + n_ex and all(len(t["also"]) == sum(x["account_id"] == t["account_id"] for x in allq) - 1 for t in top)
       and sec.group(1).count('class="t-also') == sum(len(t["also"]) for t in top), str([t["rank"] for t in top]))
@@ -285,6 +287,13 @@ check("movement uses the renamed word too", m and ">Watch<" in m.group(0))
 _real = subprocess.run([sys.executable, "scripts/build_board.py"], cwd=str(Path(__file__).resolve().parent.parent), capture_output=True, text=True)
 _bare = re.findall(r'<span class="tag"[^>]*>[RAQWTE]-\d\d</span>', (Path(__file__).resolve().parent.parent / "site/board.html").read_text(encoding="utf-8"))
 check("the real board builds, and its tags are never bare pack codes", _real.returncode == 0 and _bare == [], (_real.stderr[-300:], _bare[:3]))
+# WI-30: the account panel says what would change the status, in /why's own words (why.change_lines), under the "because"
+_non_green = [a for a in bj["accounts"].values() if a["status"] in ("yellow", "red")]
+_wc = _non_green[0]["would_change"] if _non_green else []
+check("WI-30: every account in the page data carries 'would_change' lines; a non-green demo account has at least one real move", bool(_non_green) and all(isinstance(a.get("would_change"), list) and a["would_change"] for a in bj["accounts"].values()) and any(("would be" in x or "makes it" in x or "needs" in x) for x in _wc), str(_wc)[:200])
+check("WI-30: the board's lines are the ones /why prints under 'What would change it' (one source)", _wc and all(" ".join(x.split())[:60] in _why0 for x in _wc), _why0[-300:])
+check("WI-30: the detail panel has a 'What would change it' heading right after the 'because' line, escaped like the rest",
+      'data-would-change="1"><h3>What would change it</h3>' in page and page.index("because:</b>") < page.index("What would change it</h3>") < page.index("<h3>Why</h3>") and "${esc(w)}" in page[page.index("What would change it</h3>"):page.index("<h3>Why</h3>")])
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print(f"\n{fails} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)
 

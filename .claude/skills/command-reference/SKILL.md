@@ -123,6 +123,7 @@ python3 scripts/ready_view.py [--account <id>] [--day <date>]   one readable pag
 python3 scripts/scribe.py [--dry | --plan | --weekly]  park outward writes; write the digest; --plan shows write counts against the limit; one run at a time (state/scribe.lock); each connector write is logged pending and never listed again
 python3 scripts/scribe.py --done <key> [--record-id <id>]   the systems-scribe marks one connector write done after the call succeeded
 python3 scripts/summarise_signals.py <file>   counts for a summary (never count yourself)
+python3 scripts/brief_age.py sites ["<competitor>" ...]   set-up: likely websites for each competitor name (names given, else the configured competitors), printed as unconfirmed proposals for the CSM to keep, change or drop; a guess from the name, nothing fetched or stored
 python3 scripts/brief_match.py [--by-vendor]  this week's brief joined to the portfolio; says which cards relate to no account; writes state/brief/<date>.match.json
 python3 scripts/validate.py <file>         check a signals file (--require-model: every reviewed row must carry "model"; the daily scan uses it)
 python3 scripts/account_records.py --account <id> [--kind adoption|risk|expansion|wins|quiet] [--section <f>,<f>]   one account's notes, record, metrics and today's rows of a kind, in one read (read only)
