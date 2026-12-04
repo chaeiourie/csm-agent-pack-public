@@ -4,6 +4,8 @@
 Claude Code runs this before each message the CSM types. On the first message of a session, while this copy still runs the
 demo (or set-up is half done), it runs `setup_interview.py greet` (in-process) and hands its text to the assistant as context, with the
 instruction to show it once as numbered options at the top of the reply and then answer what the CSM asked in the same reply.
+On a set-up or quick-start copy with no saved CSM name, greet prints NO GREETING plus setup_interview.NAME_LINE; the hook passes on
+that one constant line (never other text) with the same once-per-session rule.
 Every later message of the same session gets nothing. A delegated agent never sees it: agents are not typed messages.
 
 Reads the hook's JSON from stdin (session_id). Writes one small marker per session under state/setup/greeted/. No network,
@@ -35,6 +37,13 @@ def context(kind, lines):
             "Open your reply with the line below, once, as it is, then answer what the CSM asked in the same reply. "
             "Do not run `setup_interview.py greet` yourself this session.\n\n" + text)
 
+def name_context():
+    """WI-45: a set-up or quick-start copy with no saved CSM name. Only the pack's own constant is passed on, never other greet text."""
+    import setup_interview
+    return ("FIRST MESSAGE OF THIS SESSION (from the pack's greeting hook, not from the CSM). "
+            "Open your reply with the line below, once, as it is, then answer what the CSM asked in the same reply. "
+            "Do not run `setup_interview.py greet` yourself this session.\n\n" + setup_interview.NAME_LINE)
+
 def main():
     try:
         d = json.loads(sys.stdin.read() or "{}")
@@ -52,6 +61,10 @@ def main():
         old = sorted(MARKS.iterdir(), key=lambda p: p.stat().st_mtime)[:-KEEP]
         for p in old: p.unlink(missing_ok=True)
         out = buf.getvalue().strip().splitlines()
+        if out and out[0].startswith("NO GREETING"):
+            if setup_interview.NAME_LINE in (l.strip() for l in out[1:]):
+                print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": name_context()}}))
+            return
         if not out or out[0] not in ("GREET", "RESUME"): return
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
                                                  "additionalContext": context(out[0], out[1:])}}))

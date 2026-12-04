@@ -5,7 +5,8 @@
 - first message of a session in the demo: the greeting is injected once, with three numbered options and "answer in the same reply";
 - the second message of the same session gets nothing; a new session is greeted again until a choice is recorded;
 - after a choice (choose demo) nothing is injected; half-done set-up injects the RESUME line instead;
-- bad input (no session id, not JSON) prints nothing and exits 0: the hook never blocks a message.
+- bad input (no session id, not JSON) prints nothing and exits 0: the hook never blocks a message;
+- a set-up or quick-start copy with no saved name gets setup_interview.NAME_LINE once per session; a saved name gets nothing.
 Run: python3 tests/test_greet_hook.py"""
 import json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -70,14 +71,34 @@ co = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); co["
 (tmp / "config/personal.local.json").unlink(missing_ok=True)
 o = greet_in(tmp)
 check("set-up copy, no name: NO GREETING first, then the one name line", len(o) == 2 and o[0].startswith("NO GREETING") and "set my name to <name> (/setup personal)" in o[1] and "demo name" in o[1], o)
+sys.path.insert(0, str(ROOT / "scripts")); import setup_interview as _si
 rc, out = hook(tmp, {"session_id": "n1"})
-check("the hook still injects nothing for NO GREETING (contract kept)", rc == 0 and out.strip() == "", out)
+c = ctx(out)
+check("set-up copy, no name: the hook injects the name line on the first message", rc == 0 and c.endswith("\n\n" + _si.NAME_LINE)
+      and c.startswith("FIRST MESSAGE OF THIS SESSION (from the pack's greeting hook, not from the CSM).")
+      and "Do not run `setup_interview.py greet` yourself" in c and "NO GREETING" not in c and "Pellmoor" not in c, out)
+check("it is injected once: only the NAME_LINE constant appears, one time", c.count(_si.NAME_LINE) == 1, c)
+rc, out = hook(tmp, {"session_id": "n1"})
+check("the second message of the same session gets nothing", rc == 0 and out.strip() == "", out)
 (tmp / "config/personal.local.json").write_text(json.dumps({"csm": {"name": "Ada Brook"}}), encoding="utf-8")
 o = greet_in(tmp)
 check("with a saved name only NO GREETING is printed", len(o) == 1 and o[0].startswith("NO GREETING"), o)
+rc, out = hook(tmp, {"session_id": "n2"})
+check("with a saved name the hook injects nothing", rc == 0 and out.strip() == "", out)
+tq = make()
+co = json.loads((tq / "config/company.json").read_text(encoding="utf-8")); co["profile"] = "quick_start"
+(tq / "config/company.json").write_text(json.dumps(co), encoding="utf-8")
+(tq / "config/personal.local.json").unlink(missing_ok=True)
+rc, out = hook(tq, {"session_id": "q1"})
+check("quick-start copy, no name: the name line is injected once", ctx(out).endswith(_si.NAME_LINE), out)
+rc, out = hook(tq, {"session_id": "q1"})
+check("quick-start copy: the second message of the session gets nothing", rc == 0 and out.strip() == "", out)
 tmp = make(); (tmp / "config/personal.local.json").unlink(missing_ok=True)
 o = greet_in(tmp)
 check("the demo's greeting is not given the name line", o[0] == "GREET" and not any("set my name" in l for l in o), o)
+rc, out = hook(tmp, {"session_id": "d1"})
+c = ctx(out)
+check("demo GREET from the hook is unchanged (three options, no name line)", "This copy still runs the demo" in c and all(f"  {n}. " in c for n in (1, 2, 3)) and "set my name" not in c, c)
 
 cl = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 check("CLAUDE.md says the hook brings the greeting and that agents never greet", "greet_hook" in cl and "agent" in cl.split("## First message")[1].split("##")[0].lower(), "")

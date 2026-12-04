@@ -4,6 +4,8 @@ What changed in Stuey, newest first, written for the Customer Success Manager wh
 
 ## December 2026: what you log goes to your CRM
 
+- **Your name greets you, and the pack asks before it saves to git.** If your copy is set up but your name is not saved yet, the first message of each session now reminds you once, so nothing goes out signed with the demo name. And Claude no longer saves files to git on its own: the daily scan keeps its results on the `runtime` branch through one script that saves only the scan's own files, never your other changes, and never uploads anything.
+
 - **Choose where your logs go.** What you record with `/log` (a call, a note, a handover or a new contact) can go to Gainsight, Salesforce, both or neither: say `/log crm salesforce` (or gainsight, both, none). Gainsight gets a timeline entry; Salesforce gets one Task on the account. Nothing else in your CRM is created or changed, and until your owner switches these writes on they are only rehearsed, never sent. Gong calls are read; your notes go to Gainsight or Salesforce.
 
 ## December 2026: a week of testing as a CSM, and what we fixed
