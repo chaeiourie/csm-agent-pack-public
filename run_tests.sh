@@ -223,6 +223,7 @@ python3 tests/test_no_conflict_markers.py   # no leftover <<<<<<< / >>>>>>> in a
 python3 tests/test_company_overlay.py     # WI-37: set-up writes company settings to a git-ignored overlay every reader merges over the shipped file
 python3 tests/test_help_flags.py       # WI-49: --help and -h print usage, exit 0 and write nothing, in every script with a __main__
 python3 tests/test_suite_lists.py      # run_tests.sh and evals/run.py run the same suites
+python3 tests/test_eval_isolation.py   # WI-54: evals/run.py scores a throwaway copy; run state left in this folder never changes a result
 # Evals score the latest stored run of each agent; rerun the agent first if its inputs changed.
 python3 evals/check_adoption_run.py
 python3 evals/check_risk_run.py
@@ -236,4 +237,5 @@ python3 evals/check_maintainer_run.py
 python3 evals/check_watcher_run.py
 python3 evals/check_mapper_run.py
 python3 evals/check_stability_run.py
+python3 evals/edge_cases/run_edges.py   # WI-54: odd data and out-of-order steps, each in a throwaway copy (also a suite in evals/run.py)
 echo "run_tests.sh: every suite ran; all passed"

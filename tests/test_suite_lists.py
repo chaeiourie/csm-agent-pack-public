@@ -20,5 +20,9 @@ run = (ROOT / "evals/run.py").read_text(encoding="utf-8")
 in_suites = set(re.findall(r'"(check_\w+)"', run))
 check("evals/run.py lists every evals/check_*.py (tests/test_*.py not listed there are picked up by its glob)",
       {p.stem for p in (ROOT / "evals").glob("check_*.py")} <= in_suites and "glob(\"test_*.py\")" in run, str(sorted({p.stem for p in (ROOT / 'evals').glob('check_*.py')} - in_suites)))
+# WI-54: the edge suite is part of the gate in both lists
+EDGE = "evals/edge_cases/run_edges.py"
+check("run_tests.sh runs the edge suite (evals/edge_cases/run_edges.py)", bool(re.search(r"^python3 " + re.escape(EDGE), sh, re.M)) and (ROOT / EDGE).is_file())
+check("evals/run.py runs the edge suite too", '("evals", "edge_cases/run_edges")' in run)
 print(f"\n{len(fails)} failed" if fails else "\nall passed")
 sys.exit(1 if fails else 0)
