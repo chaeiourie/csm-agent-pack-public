@@ -294,6 +294,19 @@ check("WI-30: every account in the page data carries 'would_change' lines; a non
 check("WI-30: the board's lines are the ones /why prints under 'What would change it' (one source)", _wc and all(" ".join(x.split())[:60] in _why0 for x in _wc), _why0[-300:])
 check("WI-30: the detail panel has a 'What would change it' heading right after the 'because' line, escaped like the rest",
       'data-would-change="1"><h3>What would change it</h3>' in page and page.index("because:</b>") < page.index("What would change it</h3>") < page.index("<h3>Why</h3>") and "${esc(w)}" in page[page.index("What would change it</h3>"):page.index("<h3>Why</h3>")])
+
+# WI-55: "Today's top N" counts what is listed (cards plus their grouped "also" lines), so it never says 7 over 6 cards
+mt = re.search(r"Today's top (\d+), in order", page); n_cards = len(re.findall(r'<li class="card" data-art=[^>]*data-top=', page)); n_also = page.count('class="t-also small"')
+check("WI-55: 'Today's top N' equals the cards listed plus their grouped also-lines (not a fixed 7 over fewer cards)", bool(mt) and int(mt.group(1)) == n_cards + n_also and n_cards > 0, (mt and mt.group(0), n_cards, n_also))
+check("WI-55: the sparkline says its scale in its title and label (own range, not 0 to 100)", "line scaled to its own range, not 0 to 100" in bsrc and "<title>{e(title)}</title>" in bsrc and 'aria-label="{e(title)}"' in bsrc)
+check("WI-55: the Green + expansion tile is drawn green (the exp tone uses the ok colours, with a border)", ".tile.exp{background:var(--ok-soft);color:var(--ok)" in page and "green_expansion:'exp'" in page)
+
+# WI-52: touch targets: on a coarse pointer the nav links and the skip link reach 44 px like buttons and tabs
+coarse = re.search(r"@media \(pointer:coarse\)\{(.*?)\}\s*(?:\n|\})", page, re.S)
+coarse_css = coarse.group(1) if coarse else ""
+mh = re.search(r"([^{}]*)\{min-height:44px\}", coarse_css); inl = re.search(r"([^{}]*)\{display:inline-flex;align-items:center\}", coarse_css)
+check("WI-52: the coarse-pointer rule gives .anchors a and .skip a 44px min-height and centres their text (inline-flex)",
+      bool(mh and inl) and all(sel in mh.group(1).split(",") and sel in inl.group(1).split(",") for sel in (".anchors a", ".skip")), coarse_css[:300])
 shutil.rmtree(tmp.parent, ignore_errors=True)
 print(f"\n{fails} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)
 

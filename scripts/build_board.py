@@ -82,7 +82,7 @@ def trend_of(aid):
     pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in xy)
     dots = "".join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.2" fill="currentColor"/>' for x, y in (xy[0], xy[-1]))      # UI-020: the two ends the values below name
     f, l = s.get("first") or {}, s.get("last") or {}
-    title = f"{vocab().Live_share} {f.get('value', 'not available')}% on {f.get('date', 'date not available')} to {l.get('value', 'not available')}% on {l.get('date', 'date not available')}"
+    title = f"{vocab().Live_share} {f.get('value', 'not available')}% on {f.get('date', 'date not available')} to {l.get('value', 'not available')}% on {l.get('date', 'date not available')} (line scaled to its own range, not 0 to 100)"
     return d, why, (f'<svg class="spark" viewBox="0 0 {W} {Ht}" width="{W}" height="{Ht}" role="img" aria-label="{e(title)}"><title>{e(title)}</title>'
                     f'<polyline points="{pts}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>{dots}</svg>')
 
@@ -692,7 +692,7 @@ ul.why{margin:0;padding-left:20px}
 .cmd code{flex:1 1 200px;background:var(--surface);padding:6px 8px;border-radius:6px;font-size:12.5px;border:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:10px 14px;border-radius:10px;z-index:60;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:calc(100% - 32px)}
 .toast button{all:unset;cursor:pointer;margin-left:10px;text-decoration:underline;font-weight:600}
-@media (pointer:coarse){ .btn,.tab,.rowbtn,.link,select,input,.jump li,summary{min-height:44px} .tab,.rowbtn,.link{display:inline-flex;align-items:center} .check input{min-height:0;width:22px;height:22px} }
+@media (pointer:coarse){ .btn,.tab,.rowbtn,.link,select,input,.jump li,summary,.anchors a,.skip{min-height:44px} .tab,.rowbtn,.link,.anchors a,.skip{display:inline-flex;align-items:center} .anchors{gap:2px 14px} .check input{min-height:0;width:22px;height:22px} }
 @media (max-width:860px){ .overview{grid-template-columns:1fr} .card{grid-template-columns:28px minmax(0,1fr)} .art{grid-column:2;border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:8px} .heldbox{grid-column:1 / -1} }
 @media (max-width:640px){
   .tiles{gap:6px} .tile{padding:8px} .tile b{font-size:22px} .tile span{font-size:11.5px;line-height:1.25}

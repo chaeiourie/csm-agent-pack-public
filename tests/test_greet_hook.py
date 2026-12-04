@@ -60,6 +60,25 @@ for bad in ("not json", "{}", json.dumps({"session_id": "../../etc"})):
 rc, out = hook(make(), {"session_id": "../../x"})
 check("a session id cannot write outside state/setup/greeted", not (tmp.parent / "x").exists())
 
+# WI-45: a set-up copy with no saved name gets one extra line after NO GREETING; the first-line contract is unchanged
+def greet_in(tmp, env_extra=None):
+    e = {k: v for k, v in os.environ.items() if k not in ("CSM_IGNORE_PERSONAL", "CLAUDE_PROJECT_DIR")}
+    return subprocess.run([sys.executable, "scripts/setup_interview.py", "greet"], cwd=tmp, capture_output=True, text=True, env=e).stdout.strip().splitlines()
+tmp = make()
+co = json.loads((tmp / "config/company.json").read_text(encoding="utf-8")); co["profile"] = "custom"; co["company"] = "Pellmoor Payroll"
+(tmp / "config/company.json").write_text(json.dumps(co), encoding="utf-8")
+(tmp / "config/personal.local.json").unlink(missing_ok=True)
+o = greet_in(tmp)
+check("set-up copy, no name: NO GREETING first, then the one name line", len(o) == 2 and o[0].startswith("NO GREETING") and "set my name to <name> (/setup personal)" in o[1] and "demo name" in o[1], o)
+rc, out = hook(tmp, {"session_id": "n1"})
+check("the hook still injects nothing for NO GREETING (contract kept)", rc == 0 and out.strip() == "", out)
+(tmp / "config/personal.local.json").write_text(json.dumps({"csm": {"name": "Ada Brook"}}), encoding="utf-8")
+o = greet_in(tmp)
+check("with a saved name only NO GREETING is printed", len(o) == 1 and o[0].startswith("NO GREETING"), o)
+tmp = make(); (tmp / "config/personal.local.json").unlink(missing_ok=True)
+o = greet_in(tmp)
+check("the demo's greeting is not given the name line", o[0] == "GREET" and not any("set my name" in l for l in o), o)
+
 cl = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 check("CLAUDE.md says the hook brings the greeting and that agents never greet", "greet_hook" in cl and "agent" in cl.split("## First message")[1].split("##")[0].lower(), "")
 
