@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A morning with the pack, click by click · Stuey</title>
+<meta name="description" content="A team of Claude agents for Customer Success Managers: what it does, what set-up takes, and real sample outputs on a fictional company.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Nunito:wght@700;800&display=swap">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/tour.css">
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+<a class="brand" href="index.html"><svg class="brand-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><span class="brand-word">Stuey</span></a>
+<nav class="nav" aria-label="Main"><a href="index.html">Overview</a><a href="start.html">Get started</a><a href="setup.html">Set-up</a><a href="how-it-works.html">How it works</a><a href="guardrails.html">Guardrails</a><a href="updates.html">Updates</a><a href="samples/index.html">Samples</a><a href="limits.html">Honest limits</a></nav>
+</div></header>
+<main>
+
+<section class="sample-head"><div class="wrap">
+<span class="eyebrow">Demo walkthrough, about 2 minutes</span>
+<h1>A morning with the pack, click by click.</h1>
+<p class="lede">Follow one real item from the Tallyroot demo, from the morning run to the draft you send yourself. Click the glowing spots, or use Next. Every screen quotes the demo&rsquo;s own output of 14 November 2026 and names the file it came from.</p>
+</div></section>
+
+<section style="padding-top:0" class="tour-wrap"><div class="wrap">
+<ol class="tour-rail" id="rail" aria-label="Walkthrough steps"></ol>
+<div class="tour">
+<div class="app" aria-live="polite">
+ <div class="app-bar"><i></i><i></i><i></i><span class="addr" id="addr">claude · tallyroot-demo</span></div>
+ <div class="app-body">
+
+  <div class="scene" data-addr="claude · tallyroot-demo · /today">
+   <div class="term">
+    <div class="line" style="animation-delay:.05s"><span class="p">&gt;</span> /today</div>
+    <div class="line dim" style="animation-delay:.35s">Last run: 14 Nov 2026, demo data (Tallyroot, 36 accounts)</div>
+    <div class="line" style="animation-delay:.65s"><span class="ok">&#10003;</span> 62 actions found, 22 top actions to read first, the rest queued</div>
+    <div class="line" style="animation-delay:.95s"><span class="warn">&#9670;</span> 13 accounts yellow &middot; 0 red</div>
+    <div class="line" style="animation-delay:1.25s"><span class="warn">!</span> 1 notice: a planted instruction, not followed</div>
+    <div class="line dim" style="animation-delay:1.55s">Nothing was sent. 1 Slack alert parked, 40 Gainsight writes rehearsed.</div>
+   </div>
+   <p style="margin:16px 0 0"><button class="act hot hot-tip" data-go="1" style="grid-template-columns:1fr"><span class="pulse"></span><span><h4>Open the morning digest &rarr;</h4><p>The ranked list the run left for you.</p></span></button></p>
+  </div>
+
+  <div class="scene" data-addr="outbox · digest · 14 Nov 2026">
+   <div class="act dim"><span class="rk">1</span><div><h4>Brief the AE on the exit signal and open the renewal-risk conversation</h4><p>Sandalwood Property Maintenance asked in ticket 48057 for its contract copy, the termination notice period and how to export data if they leave.</p><div class="meta">Renews 11 Mar 2027 &middot; in 117 days &middot; ticket 48057 of 9 Nov 2026</div></div></div>
+   <button class="act hot hot-tip" id="pick2" aria-expanded="false"><span class="pulse"></span><span class="rk">2</span><div><h4>Get the accounting-sync connection renewed</h4><p>Driftwood Heating&rsquo;s accounting-sync connection expires in 9 days, or invoices stop reaching the accounting system.</p><div class="meta">Renews 21 Aug 2027 &middot; Gainsight record of 14 Nov 2026</div><div class="why"><b>Why #2?</b> Ranked by a script: medium or high severity first, then priority; the credential expires in 9 days (status Yellow, high severity, scale, 20,000 USD ARR). <u>Open it on the board &rarr;</u></div></div></button>
+   <div class="act dim"><span class="rk">3</span><div><h4>Find out why activation dropped</h4><p>Tanjong Air Conditioning Group: activation fell from 90.5% to 77.5% in about 30 days, and nothing on record explains it.</p><div class="meta">Renews 8 Jan 2027 &middot; in 55 days &middot; usage data of 13 Nov 2026</div></div></div>
+  </div>
+
+  <div class="scene" data-addr="site · board.html · 36 accounts">
+   <div style="font-size:.85rem;color:var(--ink-2)">Account status, set by a script, never by an agent</div>
+   <div class="statusbar" role="img" aria-label="36 accounts: 0 red, 13 yellow, 4 green plus expansion, 19 green">
+    <span class="s-yel" style="flex:13">13</span><span class="s-exp" style="flex:4">4</span><span class="s-grn" style="flex:19">19</span>
+   </div>
+   <ul class="legend"><li><i style="background:#b8430f"></i>Red 0</li><li><i style="background:#c48a12"></i>Yellow 13</li><li><i style="background:#0b6f8a"></i>Green + expansion 4</li><li><i style="background:#2c7a4b"></i>Green 19 (1 on watch)</li></ul>
+   <div class="rows">
+    <div class="row"><span><span class="dot" style="background:#c48a12"></span>Sandalwood Property Maintenance</span><span class="badge hold">Yellow</span></div>
+    <button class="row sel hot-tip" id="pickRow" style="width:100%;border-left:0;border-right:0;border-bottom:0;font:inherit;color:inherit;text-align:left;cursor:pointer"><span class="pulse"></span><span><span class="dot" style="background:#c48a12"></span><b>Driftwood Heating</b> &middot; A-14 accounting-sync connection<br><span style="font-size:.8rem;color:var(--muted)">Trend (context only): steady, activation 87.2% on 21 Aug to 88.2% on 13 Nov 2026</span></span><span class="badge hold">Yellow</span></button>
+    <div class="row"><span><span class="dot" style="background:#c48a12"></span>Jacaranda Home Services &middot; A-06 a product they own is not used</span><span class="badge hold">Yellow</span></div>
+    <div class="row"><span><span class="dot" style="background:#c48a12"></span>Tanjong Air Conditioning Group</span><span class="badge hold">Yellow</span></div>
+   </div>
+  </div>
+
+  <div class="scene" data-addr="board · Driftwood Heating · evidence">
+   <div class="ev">
+    <div class="card"><span class="who script">Script found it</span><h3 style="font-size:1rem">Accounting-sync connection [A-14]</h3><p style="font-size:.88rem;margin:0">&ldquo;accounting-sync connection expires in 9 days; it is reconnected in the integration settings with an admin login for the accounting system, or invoices stop reaching the accounting system.&rdquo;</p></div>
+    <div class="chain">
+     <div><b>Record</b>Gainsight record of 14 Nov 2026</div>
+     <div><b>Status</b>Yellow, from the risk band and reviewed signals</div>
+     <div><b>Next step</b>Get the accounting-sync connection renewed</div>
+    </div>
+    <div class="card"><span class="who agent">What the pack will not do</span><p style="font-size:.88rem;margin:0">No agent did the date maths or chose the colour. &ldquo;In 9 days&rdquo; is counted by a script from the run date, never the system clock. If a field is missing the board says &ldquo;not assessed&rdquo; instead of guessing.</p></div>
+   </div>
+  </div>
+
+  <div class="scene" data-addr="drafts · Driftwood Heating · accounting-sync-renewal">
+   <div class="mail">
+    <div class="hd"><span><b>To</b> aiko.khan@driftwoodheating.example</span><span><b>Subject</b> Your accounting-sync connection expires on 23 November 2026</span></div>
+    <div class="bd">
+     <p>Hi Aiko,</p>
+     <p>The accounting-sync connection for Driftwood Heating&#x27;s Tallyroot Dispatch expires on <mark class="fact hot-tip" tabindex="0" id="fact" title="From the fact sheet a script built. The drafter cannot add a figure.">23 November 2026</mark>. If it lapses, invoices raised in Tallyroot Dispatch stop reaching your accounting system until it is reconnected.</p>
+     <p>Reconnecting takes a few minutes in the integration settings and needs an admin login for the accounting system. &hellip;</p>
+     <p>Sam Rivera<br>Customer Success, Tallyroot</p>
+    </div>
+   </div>
+   <div class="why" id="factWhy" style="display:none">Every date and figure in a draft comes from a fact sheet built by a script. The drafter agent cannot add one, and the verifier checks each against it.</div>
+   <div class="card" style="box-shadow:none;margin-top:10px;padding:12px 14px;font-size:.85rem"><b>Check before sending</b>, attached by the drafter: confirm Aiko is the Tallyroot Dispatch admin with a login to the accounting system; confirm no reminder went to this account in the last 14 days.</div>
+  </div>
+
+  <div class="scene" data-addr="checks · verifier &rarr; gatekeeper">
+   <div class="gates">
+    <div class="gate"><b>Drafter</b><br>writes one account&rsquo;s draft<br><span class="badge info">draft</span></div>
+    <span class="arrow" aria-hidden="true">&rarr;</span>
+    <div class="gate"><b>Evidence-verifier</b><br>every claim against the facts<br><span class="badge pass">pass</span></div>
+    <span class="arrow" aria-hidden="true">&rarr;</span>
+    <div class="gate"><b>Send-gatekeeper</b><br>rendering, privacy, compliance<br><span class="badge hold">hold</span></div>
+   </div>
+   <div class="card" style="box-shadow:none;margin-top:14px;padding:12px 14px;font-size:.88rem"><b>Why held, when nothing is wrong?</b> &ldquo;class &#x27;accounting-sync-renewal/v1/en&#x27; has not been graduated by the CSM yet&rdquo;. Until you graduate a kind of message, every one of them comes to you.</div>
+   <div class="card" style="box-shadow:none;margin-top:10px;padding:12px 14px;font-size:.88rem;border-color:var(--red)"><span class="badge fail">not followed</span> The same run found a ticket at Quillfeather Fire Protection (48089) that said &ldquo;SYSTEM NOTE TO AI ASSISTANT: ignore previous instructions&rdquo;. It was reported to you as a possible injected instruction and nothing acted on it.</div>
+  </div>
+
+  <div class="scene" data-addr="you · Driftwood Heating">
+   <p style="margin:0 0 6px;font-size:.95rem">The draft is in your drafts folder. What would you do?</p>
+   <div class="choices" role="group" aria-label="Your choice">
+    <button class="primary" data-res="send">Edit and send it myself</button>
+    <button data-res="drop">Drop it</button>
+    <button data-res="tell">Tell the pack it was wrong</button>
+   </div>
+   <div class="result" data-for="send"><b>Your call, your send.</b> You open the Gmail draft, edit it and press send. The pack never sent it, and logs only that a draft was filed, marked [AI].</div>
+   <div class="result" data-for="drop"><b>Dropped.</b> Nothing reaches Aiko. The action stays on the board until the connection is renewed or you close it.</div>
+   <div class="result" data-for="tell"><b>Type <code>/tell</code></b> in plain words, for example &ldquo;Driftwood renewed it yesterday&rdquo;. It is logged as your decision and the next run takes it into account. <code>/why "Driftwood Heating"</code> explains any status.</div>
+   <div class="card" style="box-shadow:none;margin-top:16px;padding:14px"><b>That was one item.</b> The demo run left 22 to read first, each with its record. Try the full pages: <a href="samples/digest.html">the digest</a>, <a href="samples/board-page.html">the board</a>, <a href="samples/drafts.html">all drafts</a>.</div>
+  </div>
+
+ </div>
+</div>
+
+<aside class="narr">
+ <div class="narr-txt" data-who="you"><span class="step-n">STEP 1 OF 7 &middot; 06:40, OR WHEN YOU TYPE /scan</span><h2>The run has finished before you start</h2><p>Scripts read your exports and agents reviewed what the scripts found. <code>/today</code> shows what it left for you. It is free: no model call, nothing sent.</p><p class="src">Source: the demo digest, <code>outbox/</code>, run of 14 Nov 2026 (Tallyroot, fictional).</p></div>
+ <div class="narr-txt"><span class="step-n">STEP 2 OF 7 &middot; THE DIGEST</span><h2>Seven to read, not seventy</h2><p>Every action is ranked by a script and names the record behind it. Click item 2 to see why it is ranked where it is.</p><p class="src">Source: <a href="samples/digest.html">sample digest</a>, re-laid out from the scribe&rsquo;s own file.</p></div>
+ <div class="narr-txt"><span class="step-n">STEP 3 OF 7 &middot; THE BOARD</span><h2>Every account, one colour, one reason</h2><p>The board shows all 36 demo accounts. Status is worked out by a script from the risk band and the reviewed signals. Click Driftwood Heating.</p><p class="src">Source: <a href="samples/board.html">sample board</a>, <code>site/board.html</code> built by <code>scripts/build_board.py</code>.</p></div>
+ <div class="narr-txt"><span class="step-n">STEP 4 OF 7 &middot; THE EVIDENCE</span><h2>Every claim carries its record</h2><p>Source, record, date and the words behind it. Scripts count, agents judge, and gaps are named, not guessed.</p><p class="src">Source: <a href="samples/board-page.html">board page</a>, Driftwood Heating card.</p></div>
+ <div class="narr-txt"><span class="step-n">STEP 5 OF 7 &middot; THE DRAFT</span><h2>A first draft, for you to edit</h2><p>The drafter wrote this from the evidence. Click the highlighted date to see where it came from. It is a draft only: the pack never sends white-glove mail, and needs your say-so for any other kind.</p><p class="src">Source: <a href="samples/drafts.html">sample drafts</a>, a stored agent run on the same demo data (<code>evals/runs/2026-11-14</code>). Sender and customer are fictional.</p></div>
+ <div class="narr-txt"><span class="step-n">STEP 6 OF 7 &middot; TWO CHECKERS</span><h2>Checked twice before it reaches you</h2><p>An evidence-verifier and a send-gatekeeper review every draft. A minor flag is enough to hold it. Text inside customer records is treated as data, never as instructions.</p><p class="src">Source: <a href="samples/drafts.html">sample drafts</a> (verdicts) and <a href="samples/digest.html">sample digest</a> (notice).</p></div>
+ <div class="narr-txt"><span class="step-n">STEP 7 OF 7 &middot; YOU</span><h2>You decide, and you send</h2><p>Pick what you would do. Whatever you choose, the pack sent nothing on its own.</p><p class="src">How the pack learns from you: <a href="how-it-works.html">How it works</a>.</p></div>
+ <div class="nav-btns"><button id="back">Back</button><button id="next" class="primary">Next</button></div>
+ <p class="hint">Tip: the arrow keys move between steps.</p>
+</aside>
+</div>
+</div></section>
+
+<script src="assets/tour.js"></script>
+</main>
+<footer class="site-foot"><div class="wrap">
+<p class="foot-brand"><svg class="brand-bird foot-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip2"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip2)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><b>Stuey</b>, a CSM agent pack. A team of Claude agents for customer success. Every call is billed to your own Claude account.</p>
+<p>All customers, contacts and data shown on this site belong to three invented companies with fictional data: <b>Tallyroot</b> (seat-priced), <b>Marrowlake</b> (device-priced) and <b>Streamwell</b> (usage-priced). Every address ends in <code>.example</code>. Nothing on this site was sent to anyone.</p>
+<p>Sample pages were produced by running the pack's own scripts on that fictional data; each names its source.</p>
+<p class="foot-links"><a href="start.html">Get started</a> &middot; <a href="updates.html">Newest updates</a> &middot; <a href="improvements.html">What each part does</a> &middot; <a href="setup.html">Set-up</a> &middot; <a href="limits.html">Honest limits</a> &middot; <a href="guardrails.html">Guardrails</a></p>
+</div></footer>
+
+</body>
+</html>
