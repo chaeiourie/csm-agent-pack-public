@@ -24,7 +24,7 @@ RUNS = PACK / "evals/runs/2026-11-14"
 E = html.escape
 
 # ------------------------------------------------------------------ page chrome
-NAV = [("index.html", "Overview"), ("start.html", "Get started"), ("setup.html", "Set-up"), ("how-it-works.html", "How it works"),
+NAV = [("index.html", "Overview"), ("start.html", "Get started"), ("setup.html", "Set-up"), ("how-it-works.html", "How it works"), ("tour.html", "Walkthrough"),
        ("guardrails.html", "Guardrails"), ("updates.html", "Updates"), ("samples/index.html", "Samples"), ("limits.html", "Honest limits")]
 
 def page(title, body, depth=0, current="", desc="", scripts="", company=""):
@@ -71,6 +71,7 @@ def _page(title, body, depth=0, current="", desc="", scripts="", company=""):
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Nunito:wght@700;800&display=swap">
 {ICONS.format(r=root)}
 <link rel="stylesheet" href="{root}assets/site.css">
+<link rel="stylesheet" href="{root}assets/tour.css">
 </head>
 <body>
 <header class="site-head"><div class="wrap">
@@ -181,6 +182,54 @@ Your browser cannot play this video. The same words are in the transcript below.
 </div></section>
 """
 
+TOUR_SRC = HERE / "tour.src.html"
+
+def board_counts():
+    """The demo board's status counts, read from the committed sample board page (never typed in here). None when the page or its line is missing."""
+    f = HERE / "samples/board.html"
+    if not f.is_file(): return None
+    t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", f.read_text(encoding="utf-8")))
+    m = re.search(r"In this demo run: (\d+) red, (\d+) yellow, (\d+) green \+ expansion, (\d+) green \((\d+) on watch\)", t)
+    if not m: return None
+    red, yel, exp, grn, watch = map(int, m.groups())
+    return {"red": red, "yel": yel, "exp": exp, "grn": grn, "watch": watch, "total": red + yel + exp + grn}
+
+def status_bar(c, short=False):
+    """A stacked bar of the demo board's statuses, with a legend; widths are the counts themselves."""
+    segs = [("s-red", c["red"], "red"), ("s-yel", c["yel"], "yellow"), ("s-exp", c["exp"], "green + expansion"), ("s-grn", c["grn"], "green")]
+    bar = "".join(f'<span class="{k}" style="flex:{n}">{n}{(" " + lab) if short and lab in ("yellow", "green") else ""}</span>' for k, n, lab in segs if n)
+    leg = (f'<li><i class="k-red"></i>Red {c["red"]}</li><li><i class="k-yel"></i>Yellow {c["yel"]}</li>'
+           f'<li><i class="k-exp"></i>Green + expansion {c["exp"]}</li><li><i class="k-grn"></i>Green {c["grn"]} ({c["watch"]} on watch)</li>')
+    label = f'{c["total"]} accounts: {c["red"]} red, {c["yel"]} yellow, {c["exp"]} green plus expansion, {c["grn"]} green'
+    return f'<div class="statusbar" role="img" aria-label="{label}">{bar}</div><ul class="legend">{leg}</ul>'
+
+def tour_teaser():
+    """Home-page band that leads to the walkthrough (tour.html)."""
+    c = board_counts()
+    bar = f'<div class="mini-status">{status_bar(c, True)}</div>' if c else ""
+    return f"""<section id="tour-teaser"><div class="wrap tour-teaser">
+<div>
+<span class="eyebrow">Demo walkthrough, about 2 minutes</span>
+<h2>Click through a morning with the pack</h2>
+<p>Follow one real item from the Tallyroot demo: the morning run, the ranked digest, the board, the evidence, the draft, the two checkers, and your decision. Every screen quotes the demo&rsquo;s own output.</p>
+{bar}
+<p><a class="btn primary" href="tour.html">Start the walkthrough</a></p>
+</div>
+<a href="tour.html" class="tour-shot" aria-label="Start the walkthrough"><img src="assets/thumbs/tour.jpg" alt="The walkthrough: the morning digest with item 2 open, showing why it is ranked second" loading="lazy" width="640" height="400"></a>
+</div></section>
+
+"""
+
+def tour_page():
+    """The clickable walkthrough. Its body is tour.src.html; quoted text is marked data-src and checked by tests/test_showcase_tour.py."""
+    body = re.sub(r"^<!--.*?-->\s*", "", TOUR_SRC.read_text(encoding="utf-8"), flags=re.S)
+    c = board_counts()
+    if not c: sys.exit("tour.html needs samples/board.html with its 'In this demo run' line")
+    body = body.replace("{STATUSBAR}", status_bar(c)).replace("{TOTAL}", str(c["total"]))
+    return page("A morning with the pack, click by click", body, 0, "tour.html",
+                "A clickable walkthrough of one morning with the CSM agent pack, on the invented Tallyroot demo: digest, board, evidence, draft, checkers and your decision.",
+                scripts='<script defer src="assets/tour.js"></script>')
+
 def index_page():
     body = """
 <section class="hero hero-band"><div class="wrap">
@@ -195,6 +244,7 @@ def index_page():
 <a href="#fit">The full fit list, and who it is not yet for &darr;</a></div>
 <div class="cta-row">
 <a class="btn primary" href="start.html">Get started, step by step</a>
+<a class="btn" href="tour.html">Click through a demo morning</a>
 <a class="btn" href="samples/index.html">See sample outputs</a>
 <a class="btn" href="#worth">Try it with your own numbers</a>
 </div>
@@ -208,7 +258,7 @@ def index_page():
 <p class="peek-f">From the demo digest of 14 November 2026. Every line names its record. Nothing is sent: you edit and send.</p></aside>
 </div></section>
 
-<section id="halves"><div class="wrap">
+""" + tour_teaser() + """<section id="halves"><div class="wrap">
 <span class="eyebrow">The system in two halves</span>
 <h2>One half watches the market. The other half knows your customers.</h2>
 <p class="lede">They are built apart on purpose, and they meet in one place: a market move is shown next to the accounts it touches, as context for you to judge. That is where the time goes back to you, and where the customer conversation gets better.</p>
@@ -715,16 +765,16 @@ def how_page():
 
 <section><div class="wrap">
 <h2>A daily run</h2>
-<p class="muted">Weekdays at 06:40 in your time zone, or when you type <code>/scan</code>. Nothing runs if the file <code>state/KILL_SWITCH</code> exists.</p>
-<ol class="flow">
-<li><span class="who script">Script</span><h3>Ingest</h3><p>Exports become one record per account. Odd data is repaired only where the fix is certain, and always reported.</p></li>
-<li><span class="who script">Script</span><h3>Metrics and candidates</h3><p>Activation, usage trends, ticket counts, risk, expansion, quiet-risk and good-news candidates are all computed in code.</p></li>
-<li><span class="who agent">Three analysts</span><h3>Adoption, risk, expansion</h3><p>Each reviews its candidates: known reasons, seasonality, CSM notes, links between signals. They confirm, downgrade or dismiss; they never change a number.</p></li>
-<li><span class="who script">Script</span><h3>Ranking and status</h3><p>Reviewed signals become a ranked action queue and a red, yellow, green or green + expansion status for every account.</p></li>
-<li><span class="who agent">Drafter</span><h3>Drafts</h3><p>One account per call. It decides what would help that customer most: an email, a short deck, an internal note, or a prep sheet. White-glove accounts get bespoke work.</p></li>
-<li><span class="who agent">Two checkers</span><h3>Verify</h3><p>The evidence-verifier runs mechanical checks, then judges every claim against a fact sheet. The send-gatekeeper then reviews rendering, privacy, compliance and the batch.</p></li>
-<li><span class="who script">Script</span><h3>Digest and board</h3><p>The scribe parks outward writes and writes the digest; the board page shows every account. Everything is marked [AI].</p></li>
-<li><span class="who you">You</span><h3>Read, edit, send</h3><p>Open the digest, read the drafts, then edit, send or drop each one yourself. <code>/tell</code> tells it where it was wrong.</p></li>
+<p class="muted"><a href="tour.html">Prefer to click through it? Take the 2-minute walkthrough &rarr;</a><br>Weekdays at 06:40 in your time zone, or when you type <code>/scan</code>. Nothing runs if the file <code>state/KILL_SWITCH</code> exists.</p>
+<ol class="flow" data-lanes>
+<li data-lane="script"><span class="who script">Script</span><h3>Ingest</h3><p>Exports become one record per account. Odd data is repaired only where the fix is certain, and always reported.</p></li>
+<li data-lane="script"><span class="who script">Script</span><h3>Metrics and candidates</h3><p>Activation, usage trends, ticket counts, risk, expansion, quiet-risk and good-news candidates are all computed in code.</p></li>
+<li data-lane="agent"><span class="who agent">Three analysts</span><h3>Adoption, risk, expansion</h3><p>Each reviews its candidates: known reasons, seasonality, CSM notes, links between signals. They confirm, downgrade or dismiss; they never change a number.</p></li>
+<li data-lane="script"><span class="who script">Script</span><h3>Ranking and status</h3><p>Reviewed signals become a ranked action queue and a red, yellow, green or green + expansion status for every account.</p></li>
+<li data-lane="agent"><span class="who agent">Drafter</span><h3>Drafts</h3><p>One account per call. It decides what would help that customer most: an email, a short deck, an internal note, or a prep sheet. White-glove accounts get bespoke work.</p></li>
+<li data-lane="check"><span class="who agent">Two checkers</span><h3>Verify</h3><p>The evidence-verifier runs mechanical checks, then judges every claim against a fact sheet. The send-gatekeeper then reviews rendering, privacy, compliance and the batch.</p></li>
+<li data-lane="script"><span class="who script">Script</span><h3>Digest and board</h3><p>The scribe parks outward writes and writes the digest; the board page shows every account. Everything is marked [AI].</p></li>
+<li data-lane="you"><span class="who you">You</span><h3>Read, edit, send</h3><p>Open the digest, read the drafts, then edit, send or drop each one yourself. <code>/tell</code> tells it where it was wrong.</p></li>
 </ol>
 </div></section>
 
@@ -767,7 +817,7 @@ def how_page():
 </tbody></table></div>
 </div></section>
 """
-    return page("How it works", body, 0, "how-it-works.html")
+    return page("How it works", body, 0, "how-it-works.html", scripts='<script defer src="assets/lanes.js"></script>')
 
 def guardrails_page():
     def rail(ico, title, text, tag):
@@ -950,25 +1000,37 @@ def not_found_page():
     nf = page("Not found", '<section class="hero"><div class="wrap"><h1>That page is not here.</h1><p class="lede"><a href="/">Back to the overview</a> &middot; <a href="/start.html">Get started</a></p></div></section>', 0)
     return re.sub(r'(href|src)="(?!https?:|/)([^"]*)"', r'\1="/\2"', nf)   # served at any depth: absolute paths
 
+def refresh_chrome(html, depth):
+    """A committed sample page gets the current main navigation and the shared walkthrough stylesheet, without needing a run copy to rebuild it."""
+    root = "../" * depth
+    cur = re.search(r'<nav class="nav" aria-label="Main">.*?href="([^"]*)" aria-current="page"', html, re.S)
+    cur = cur[1][len(root):] if cur else "samples/index.html"
+    nav = "".join(f'<a href="{root}{h}"' + (' aria-current="page"' if h == cur else "") + f">{t}</a>" for h, t in NAV)
+    html = re.sub(r'<nav class="nav" aria-label="Main">.*?</nav>', lambda m: f'<nav class="nav" aria-label="Main">{nav}</nav>', html, count=1, flags=re.S)
+    if "assets/tour.css" not in html:
+        html = html.replace(f'<link rel="stylesheet" href="{root}assets/site.css">', f'<link rel="stylesheet" href="{root}assets/site.css">\n<link rel="stylesheet" href="{root}assets/tour.css">', 1)
+    return html
+
 def static_only():
     """Refresh the pages that need no run copy (overview, set-up, how it works, guardrails, start, what each part does, updates, limits, profiles, 404), and give every
     scroll wrapper on the committed sample pages its keyboard attributes. The sample pages that come from a run are left as they are."""
     global COMMIT
     r = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=PACK, capture_output=True, text=True)
     COMMIT = r.stdout.strip() or "unknown"
-    fns = [("index.html", index_page), ("setup.html", setup_page), ("how-it-works.html", how_page), ("guardrails.html", guardrails_page), ("start.html", start_page),
+    fns = [("index.html", index_page), ("setup.html", setup_page), ("how-it-works.html", how_page), ("tour.html", tour_page), ("guardrails.html", guardrails_page), ("start.html", start_page),
            ("improvements.html", improvements_page), ("updates.html", updates_page), ("limits.html", limits_page)]
     if PROFILE_SAMPLES.is_file(): fns.append(("profiles.html", profiles_page))
     for rel, fn in fns:
         CTX.update(cur="seat", what="index", depth=0); (HERE / rel).write_text(fn(), encoding="utf-8")
+    CTX.update(cur="seat", what="index", depth=1); (HERE / "samples/index.html").write_text(samples_index(), encoding="utf-8")
     (HERE / "404.html").write_text(not_found_page(), encoding="utf-8")
     if (HERE / "samples/brief").is_dir(): sample_brief_pages(HERE / "samples/brief")
     n = 0
     for f in sorted((HERE / "samples").rglob("*.html")):
         if "brief" in f.relative_to(HERE / "samples").parts[:1] or f.name == "board-page.html" or f.parent.name.endswith("_files"): continue
-        t = f.read_text(encoding="utf-8"); u = fix_tables(t)
+        t = f.read_text(encoding="utf-8"); u = refresh_chrome(fix_tables(t), len(f.relative_to(HERE).parts) - 1)
         if u != t: f.write_text(u, encoding="utf-8"); n += 1
-    print(f"rebuilt {len(fns)} run-independent pages and the 404 page; {n} sample page(s) got keyboard-scrollable tables (pack commit {COMMIT})")
+    print(f"rebuilt {len(fns)} run-independent pages, the samples index and the 404 page; {n} sample page(s) got keyboard-scrollable tables or the current navigation (pack commit {COMMIT})")
 
 def limits_page():
     items = "".join(f'<div class="card"><h3>{t}</h3><p>{d}</p></div>' for t, d in LIMITS)
@@ -1036,13 +1098,13 @@ def samples_index():
 <p class="small muted" style="margin-top:14px">Below: Tallyroot, an invented field-service software company with 36 invented customers.</p>
 </div></section>
 <section><div class="wrap"><div class="grid g2">
-<a class="card" href="digest.html"><h3>Daily digest</h3><p>What lands in the CSM&rsquo;s Slack alert channel: the top seven actions with evidence, accounts on watch, status counts, brief matches and notices.</p><span class="go">Open &rarr;</span></a>
-<a class="card" href="board.html"><h3>Risk board</h3><p>All 36 accounts by status, with direction, reasons and evidence. Open the real page.</p><span class="go">Open &rarr;</span></a>
-<a class="card" href="drafts.html"><h3>Drafted emails and a prep sheet</h3><p>Three drafts that passed, a white-glove draft that was dropped, a prep sheet, and seeded bad drafts the verifier stopped.</p><span class="go">Open &rarr;</span></a>
-<a class="card" href="decks.html"><h3>Decks the agents draft</h3><p>Short customer decks the engagement-drafter wrote on the demo, with slide previews, the .pptx and PDF to download, the agent&rsquo;s plan and the verifier&rsquo;s verdict.</p><span class="go">Open &rarr;</span></a>
-<a class="card" href="meeting-deck.html"><h3>A meeting deck the agent drafts</h3><p>A five-to-eight-slide deck for a customer call, written by the engagement-drafter on the device-priced example company: slide previews, the .pptx and PDF, the plan and the verdict.</p><span class="go">Open &rarr;</span></a>
-<a class="card" href="leave-behind.html"><h3>A leave-behind the agent drafts</h3><p>A three-to-six-slide PDF a customer reads alone, written by the engagement-drafter on the usage-priced example company: slide previews, the PDF and .pptx, the plan and the verdict.</p><span class="go">Open &rarr;</span></a>
-<a class="card" href="brief.html"><h3>Weekly competitive brief</h3><p>The sentinel&rsquo;s brief pages for two weeks in November, built from fictional feeds, and how a card is matched to accounts.</p><span class="go">Open &rarr;</span></a>
+<a class="card thumb" href="digest.html"><img src="../assets/thumbs/digest.jpg" alt="" loading="lazy" width="640" height="400"><div class="tb"><h3>Daily digest</h3><p>What lands in the CSM&rsquo;s Slack alert channel: the top seven actions with evidence, accounts on watch, status counts, brief matches and notices.</p><span class="go">Open &rarr;</span></div></a>
+<a class="card thumb" href="board.html"><img src="../assets/thumbs/board.jpg" alt="" loading="lazy" width="640" height="400"><div class="tb"><h3>Risk board</h3><p>All 36 accounts by status, with direction, reasons and evidence. Open the real page.</p><span class="go">Open &rarr;</span></div></a>
+<a class="card thumb" href="drafts.html"><img src="../assets/thumbs/drafts.jpg" alt="" loading="lazy" width="640" height="400"><div class="tb"><h3>Drafted emails and a prep sheet</h3><p>Three drafts that passed, a white-glove draft that was dropped, a prep sheet, and seeded bad drafts the verifier stopped.</p><span class="go">Open &rarr;</span></div></a>
+<a class="card thumb" href="decks.html"><img src="../assets/thumbs/decks.jpg" alt="" loading="lazy" width="640" height="400"><div class="tb"><h3>Decks the agents draft</h3><p>Short customer decks the engagement-drafter wrote on the demo, with slide previews, the .pptx and PDF to download, the agent&rsquo;s plan and the verifier&rsquo;s verdict.</p><span class="go">Open &rarr;</span></div></a>
+<a class="card thumb" href="meeting-deck.html"><img src="../assets/thumbs/meeting-deck.jpg" alt="" loading="lazy" width="640" height="400"><div class="tb"><h3>A meeting deck the agent drafts</h3><p>A five-to-eight-slide deck for a customer call, written by the engagement-drafter on the device-priced example company: slide previews, the .pptx and PDF, the plan and the verdict.</p><span class="go">Open &rarr;</span></div></a>
+<a class="card thumb" href="leave-behind.html"><img src="../assets/thumbs/leave-behind.jpg" alt="" loading="lazy" width="640" height="400"><div class="tb"><h3>A leave-behind the agent drafts</h3><p>A three-to-six-slide PDF a customer reads alone, written by the engagement-drafter on the usage-priced example company: slide previews, the PDF and .pptx, the plan and the verdict.</p><span class="go">Open &rarr;</span></div></a>
+<a class="card thumb" href="brief.html"><img src="../assets/thumbs/brief.jpg" alt="" loading="lazy" width="640" height="400"><div class="tb"><h3>Weekly competitive brief</h3><p>The sentinel&rsquo;s brief pages for two weeks in November, built from fictional feeds, and how a card is matched to accounts.</p><span class="go">Open &rarr;</span></div></a>
 </div></div></section>
 """
     return page("Samples", body, 1, "samples/index.html")

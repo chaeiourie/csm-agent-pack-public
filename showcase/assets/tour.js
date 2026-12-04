@@ -43,7 +43,7 @@
   });
   document.getElementById('pickRow').addEventListener('click', function () { go(3); });
   var fact = document.getElementById('fact'), why = document.getElementById('factWhy');
-  function showFact() { why.style.display = 'block'; }
+  function showFact() { why.classList.add('on'); }
   fact.addEventListener('click', showFact); fact.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showFact(); } });
   [].forEach.call(document.querySelectorAll('[data-res]'), function (b) {
     b.addEventListener('click', function () {

@@ -14,7 +14,7 @@
 <body>
 <header class="site-head"><div class="wrap">
 <a class="brand" href="index.html"><svg class="brand-bird" viewBox="-4 -4 288 240" aria-hidden="true" focusable="false"><defs><clipPath id="stuey-clip"><path d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/></clipPath></defs><path class="b-body" d="M172 3C205 3 242 22 245 78C247 128 228 170 195 200C166 228 126 232 92 218C52 204 18 188 4 173C3 168 7 165 14 163C48 156 86 142 100 105C104 92 99 70 106 48C116 18 141 3 172 3Z"/><g clip-path="url(#stuey-clip)"><circle class="b-belly" cx="234" cy="216" r="82"/></g><path class="b-wing" d="M65 158L106 101C128 100 142 118 139 136C136 158 100 175 65 158Z"/><path class="b-beak" d="M236 42L275 54C278 56 277 59 274 61L244 79Z"/><circle class="b-eye" cx="190" cy="58" r="14"/></svg><span class="brand-word">Stuey</span></a>
-<nav class="nav" aria-label="Main"><a href="index.html" aria-current="page">Overview</a><a href="start.html">Get started</a><a href="setup.html">Set-up</a><a href="how-it-works.html">How it works</a><a href="guardrails.html">Guardrails</a><a href="updates.html">Updates</a><a href="samples/index.html">Samples</a><a href="limits.html">Honest limits</a></nav>
+<nav class="nav" aria-label="Main"><a href="index.html" aria-current="page">Overview</a><a href="start.html">Get started</a><a href="setup.html">Set-up</a><a href="how-it-works.html">How it works</a><a href="tour.html">Walkthrough</a><a href="guardrails.html">Guardrails</a><a href="updates.html">Updates</a><a href="samples/index.html">Samples</a><a href="limits.html">Honest limits</a></nav>
 </div></header>
 <main>
 
@@ -49,14 +49,12 @@
 <span class="eyebrow">Demo walkthrough, about 2 minutes</span>
 <h2>Click through a morning with the pack</h2>
 <p>Follow one real item from the Tallyroot demo: the morning run, the ranked digest, the board, the evidence, the draft, the two checkers, and your decision. Every screen quotes the demo&rsquo;s own output.</p>
-<div class="mini-status" aria-label="The demo board: 36 accounts, 0 red, 13 yellow, 4 green plus expansion, 19 green">
-<div class="statusbar"><span class="s-yel" style="flex:13">13 yellow</span><span class="s-exp" style="flex:4">4</span><span class="s-grn" style="flex:19">19 green</span></div>
-<ul class="legend"><li><i style="background:#b8430f"></i>Red 0</li><li><i style="background:#c48a12"></i>Yellow 13</li><li><i style="background:#0b6f8a"></i>Green + expansion 4</li><li><i style="background:#2c7a4b"></i>Green 19</li></ul>
-</div>
+<div class="mini-status"><div class="statusbar" role="img" aria-label="36 accounts: 0 red, 13 yellow, 4 green plus expansion, 19 green"><span class="s-yel" style="flex:13">13 yellow</span><span class="s-exp" style="flex:4">4</span><span class="s-grn" style="flex:19">19 green</span></div><ul class="legend"><li><i class="k-red"></i>Red 0</li><li><i class="k-yel"></i>Yellow 13</li><li><i class="k-exp"></i>Green + expansion 4</li><li><i class="k-grn"></i>Green 19 (1 on watch)</li></ul></div>
 <p><a class="btn primary" href="tour.html">Start the walkthrough</a></p>
 </div>
-<a href="tour.html" aria-label="Start the walkthrough"><img src="assets/thumbs/tour.jpg" alt="The walkthrough: the morning digest with item 2 open, showing why it is ranked second" loading="lazy" width="640" height="400"></a>
+<a href="tour.html" class="tour-shot" aria-label="Start the walkthrough"><img src="assets/thumbs/tour.jpg" alt="The walkthrough: the morning digest with item 2 open, showing why it is ranked second" loading="lazy" width="640" height="400"></a>
 </div></section>
+
 <section id="halves"><div class="wrap">
 <span class="eyebrow">The system in two halves</span>
 <h2>One half watches the market. The other half knows your customers.</h2>
