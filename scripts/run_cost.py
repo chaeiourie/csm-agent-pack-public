@@ -4,6 +4,7 @@
 Usage: python3 scripts/run_cost.py check [--day <date>]     against the spending cap (config/run_profile.local.json, set with scripts/run_profile.py cap): exit 2 and STOP when reached
        python3 scripts/run_cost.py record --agent <name> --model <m> --tokens <n> --seconds <s> [--accounts <k>] [--day <date>]
        python3 scripts/run_cost.py summary [--day <date>] [--run daily|weekly]   one run's calls (rows recorded before runs were tagged count as daily)
+       python3 scripts/run_cost.py bill [--run daily|weekly] [--day <date>]   the bill at the end of a run: calls, tokens, minutes, estimated dollars, next to the preview, and the cap
        python3 scripts/run_cost.py from-transcript <subagent transcript .jsonl> --agent <name> [--agent-id <id>] [--day <date>]
 
 record appends one line to state/run_costs.jsonl; the orchestrator calls it after each agent with what the call reported.
@@ -142,6 +143,27 @@ def lines(s):
     t = s["total"]
     return L + [f"- Total: {t['tokens']:,} tokens, {t['minutes']} min across {count_noun(t['calls'], 'agent call')}"]
 
+def bill(day=None, run=None):
+    """Lines for the end of a run. Reuses summary(), cap_status() and scan_plan's money/usd helpers; no maths of its own."""
+    import scan_plan
+    from common import accounts, run_choice, default_run_profile
+    day = day or today().isoformat(); s = summary(day, run); label = f"{run + ' ' if run else ''}run of {day}"
+    if not s: return [f"Bill for the {label}: not available (no agent call was recorded; hooks may be off, or nothing ran)."]
+    t = s["total"]; pr = scan_plan.prices()
+    r = scan_plan.money(t["tokens"], t["tokens"]) if pr.get("usd_per_million_tokens") else None      # low-price and high-price figures for the recorded tokens
+    L = [f"Bill for the {label}: {count_noun(t['calls'], 'agent call')}, {t['tokens']:,} tokens, {t['minutes']} minutes, {scan_plan.usd_text(r)} (estimated; prices assumed, taken {pr.get('taken_on', 'date not available')}, config/run_prices.json; your own plan may differ)."]
+    accts = accounts()
+    if accts and run != "weekly":
+        p = scan_plan.plan(run_choice()["run_profile"] or default_run_profile(len(accts)), accts); pt = p["total"]
+        L.append(f"Preview for comparison ({p['profile']}): {pt['floor']} to {pt['most']} agent calls, {scan_plan.usd_text(scan_plan.money(pt['tokens_floor'], pt['tokens_most']))} (estimated).")
+    else: L.append("Preview for comparison: not available (" + ("the weekly plan's estimate is the week line of scan_plan.py --gate" if accts else "no account list read") + ").")
+    c = cap_status(day)
+    L.append("Cap: none set." if c is None else "Cap: " + ", ".join(f"{k} {v}" for k, v in c["cap"].items()) + (" REACHED (" + "; ".join(c["reached"]) + "): some steps may not have finished." if c["reached"] else "; not reached."))
+    u = unmeasured(day); z = zero_rows(day)
+    if u: L.append(f"Not measured: {count_noun(len(u), 'call')} reported no cost ({'; '.join(u)}); the figures above are a floor.")
+    if z: L.append(f"Not counted: {count_noun(z, 'row')} reported 0 tokens.")
+    return L
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["record"]: record(a[1:])
@@ -152,6 +174,7 @@ if __name__ == "__main__":
             print("STOP: your spending cap is reached (" + "; ".join(c["reached"]) + "). Make no further agent call in this run. Report what finished and what did not, "
                   "the scribe will not run once the cap is exceeded, so say what is unfinished, and tell the CSM to raise the cap (python3 scripts/run_profile.py cap) or choose a lighter profile to finish."); sys.exit(2)
         else: print(f"within your cap: {count_noun(c['calls'], 'agent call')}, {c['tokens']:,} tokens recorded against " + ", ".join(f"{k} {v:,}" for k, v in c["cap"].items()))
+    elif a[:1] == ["bill"]: print("\n".join(bill(flag(a, "--day"), flag(a, "--run"))))
     elif a[:1] == ["from-transcript"]: from_transcript(a[1:])
     elif a[:1] == ["summary"]:
         s = summary(flag(a, "--day"), flag(a, "--run"))

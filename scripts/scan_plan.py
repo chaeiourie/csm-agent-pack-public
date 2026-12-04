@@ -110,6 +110,10 @@ def gate_question(p):
     t = p["total"]
     return f"Run it? (about {t['floor']} to {t['most']} agent calls, {usd_text(money(t['tokens_floor'], t['tokens_most']))} estimated, {minutes_text(minutes(t['floor'], t['most']))})"
 
+def bill_at_end_line(cap):
+    return (f"Running now without asking (you chose: bill at the end; cap {', '.join(f'{k} {v}' for k, v in cap.items())}). "
+            "The bill comes when the run finishes. To be asked again: /profile confirm ask.")
+
 def fmt(p):
     f = p["facts"]; out = [f"Profile {p['profile']}: {f['accounts']} accounts ({f['white_glove']} white glove), up to {f['digest']} actions a day get a draft."]
     out.append(f"{'agent':20}{'calls':>9}   {'tokens':>19}   why")
@@ -132,7 +136,7 @@ def cap_note(p, cap):
 def synthetic(n, wg):
     wg = min(wg, n); return {f"a{i}": {"segment": "white_glove" if i < wg else "scale"} for i in range(n)}
 
-def gate(a, accts, cur, cap):
+def gate(a, accts, cur, cap, confirm="ask"):
     """The question before a scan. Exit 2 with STOP when a scan may not start; else the plan, the cost lines and the question to put to the CSM."""
     import pause
     unattended = "--unattended" in a or os.environ.get("CSM_UNATTENDED") == "1" or os.environ.get("CLAUDE_CODE_ENTRYPOINT") == "sdk-cli"      # sdk-cli is headless `claude -p`: nobody is there to answer
@@ -147,7 +151,10 @@ def gate(a, accts, cur, cap):
     print("\n".join(cost_lines(p)))
     for m in cap_note(p, cap): print(f"Note: {m}.")
     if unattended: print(f"Unattended run: a cap is set ({', '.join(f'{k} {v}' for k, v in cap.items())}); go on without asking.")
-    else: print(gate_question(p) + "  Wait for a yes; start nothing before it.")
+    elif confirm == "bill-at-end" and cap: print(bill_at_end_line(cap) + " Go on without waiting; start the run now.")
+    else:
+        if confirm == "bill-at-end": print("You chose bill at the end, but no spending cap is set, so this scan asks first. Set a cap in /profile.")
+        print(gate_question(p) + "  Say yes, no, or 'yes, and don't ask again' to run without pausing from now on and get the bill at the end. Wait for the answer; start nothing before it.")
 
 def main():
     a = sys.argv[1:]; accts = accounts()
@@ -157,7 +164,7 @@ def main():
         if n < 1 or wg < 0: sys.exit("STOP: --accounts must be at least 1 and --white-glove cannot be negative.")
         accts = synthetic(n, wg)
     if "--gate" in a:
-        ch = run_choice(); gate(a, accts, ch["run_profile"] or default_run_profile(len(accts)), ch["cap"]); return
+        ch = run_choice(); gate(a, accts, ch["run_profile"] or default_run_profile(len(accts)), ch["cap"], ch["confirm"]); return
     if not accts: sys.exit("STOP: no accounts to count yet. Run python3 scripts/ingest.py (or /start) first; the plan counts your accounts.")
     P = run_profile.profiles(); order = P["order"]; ch = run_choice(); cur = ch["run_profile"] or default_run_profile(len(accts)); cap = ch["cap"]
     if "--command" in a:

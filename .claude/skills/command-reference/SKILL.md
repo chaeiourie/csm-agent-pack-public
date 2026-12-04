@@ -65,6 +65,8 @@ python3 scripts/risk_register.py say "<the CSM's sentence>" [--dry]   the assist
 python3 scripts/change_watch.py plan | show | mark | carry   which accounts need review today (six reasons); carry the rest forward
 python3 scripts/presettle.py <kind> | merge <kind>   settle clear-cut candidates by rule, tier the rest small or standard
 python3 scripts/run_cost.py record ... | summary [--run daily|weekly] | check     tokens and minutes per agent (no money); check stops a run at the CSM's spending cap
+python3 scripts/run_profile.py confirm [ask|bill-at-end]   no argument shows it; bill-at-end runs a scan without the cost question and bills at the end, and is refused without a cap
+python3 scripts/run_cost.py bill [--run daily|weekly] [--day <date>]   the bill at the end of a run: calls, tokens, minutes, estimated dollars, the preview's range, the cap
 python3 scripts/run_profile.py show | compare | set <lite|standard|full> | clear | cap   run profiles: how deep a scan goes; the choice and cap are the CSM's own, in config/run_profile.local.json
 python3 scripts/pause.py pause [until <date>] [--reason "..."] | resume | status | check   pause every scan (/pause, /resume); scans, doctor.py, selfcheck.py and /today report it
 python3 scripts/scan_plan.py [--accounts N --white-glove M] [--gate [--unattended]] [--all] [--brief] [--command]   the agent calls and tokens a scan would ask for on your accounts before a first run (estimates until a run is recorded); the claude -p line with your cap
