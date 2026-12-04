@@ -3,7 +3,7 @@
 and the home-page walkthrough band.
 
 Checks the committed pages: every quote in the walkthrough (marked data-src) is still on the sample page it names, the
-status bar is the demo board's own counts, tour.html is what build.py makes from tour.src.html, every page's main
+status bar is the demo board's own counts, tour.html is what build.py makes from tour_body.tmpl, every page's main
 navigation has the walkthrough, every sample card has a thumbnail that exists, the swimlane has a lane for every
 daily-run step, the walkthrough never names the app in the customer email, and the source and refresh files are kept off
 the public site.
@@ -23,11 +23,11 @@ def norm(s):
     return re.sub(r"([(])\s+", r"\1", re.sub(r"\s+([;,.:)])", r"\1", s)).strip()
 
 tour = (SC / "tour.html").read_text(encoding="utf-8")
-src = (SC / "tour.src.html").read_text(encoding="utf-8")
+src = (SC / "tour_body.tmpl").read_text(encoding="utf-8")
 
 # 1. quotes: each data-src element's text must still be on that sample page
 quotes = [q for doc in (tour, src) for q in re.findall(r'<(span|h3|div)\b[^>]*\bdata-src="([^"]+)"[^>]*>(.*?)</\1>', doc, flags=re.S)]
-check("the walkthrough marks its quotes (at least 25, in tour.html and tour.src.html)", len(quotes) >= 50, str(len(quotes)))
+check("the walkthrough marks its quotes (at least 25, in tour.html and tour_body.tmpl)", len(quotes) >= 50, str(len(quotes)))
 pages, missing = {}, []
 for _, rel, inner in quotes:
     f = SC / rel
@@ -49,10 +49,10 @@ if m:
     check("the home page's status bar is the board's counts", f'aria-label="{lab}"' in idx, lab)
     check("the walkthrough's account total is the board's", f"Tallyroot, {total} accounts" in tour)
 
-# 3. tour.html is what build.py makes from tour.src.html
+# 3. tour.html is what build.py makes from tour_body.tmpl
 spec = importlib.util.spec_from_file_location("showcase_build", SC / "build.py"); b = importlib.util.module_from_spec(spec)
 sys.argv = ["build.py"]; spec.loader.exec_module(b)
-check("tour.html is up to date with tour.src.html (run: python3 showcase/build.py --static-only)", b.tour_page() == tour)
+check("tour.html is up to date with tour_body.tmpl (run: python3 showcase/build.py --static-only)", b.tour_page() == tour)
 check("no placeholder is left in tour.html", not re.search(r"\{(STATUSBAR|TOTAL)\}", tour))
 
 # 4. navigation: the walkthrough is in the main navigation of every site page and sample page
@@ -94,6 +94,6 @@ check("the home page has the walkthrough band and a hero button to it", 'id="tou
 
 # 10. source and refresh files are not published
 ign = (SC / ".assetsignore").read_text(encoding="utf-8").split()
-check("tour.src.html and thumbs.mjs are kept off the public site", "tour.src.html" in ign and "thumbs.mjs" in ign)
+check("tour_body.tmpl and thumbs.mjs are kept off the public site", "tour_body.tmpl" in ign and "thumbs.mjs" in ign)
 
 print(f"\n{fails} failed" if fails else "\nall passed"); sys.exit(1 if fails else 0)

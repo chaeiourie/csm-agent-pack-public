@@ -42,10 +42,10 @@ The run-profiles page (`profiles.html`) is built from `config/run_profiles.json`
 
 ## The walkthrough, the swimlane and the thumbnails
 
-- `tour.html` (the clickable "A morning with the pack" walkthrough) is built from `tour.src.html` by `python3 showcase/build.py --static-only`.
+- `tour.html` (the clickable "A morning with the pack" walkthrough) is built from `tour_body.tmpl` by `python3 showcase/build.py --static-only`.
   Every quote in it carries `data-src="<sample page>"`; `tests/test_showcase_tour.py` fails when a quote is no longer on that page, so refresh
   the walkthrough text after the samples change. The status bar (also on the home page) is read from the sample board's own counts.
 - The how-it-works diagram is drawn by `assets/lanes.js` from the daily-run list (each step has a `data-lane`); the list stays as the text.
 - Sample-card previews live in `assets/thumbs/`. After the sample pages change, refresh them with
   `(cd showcase && python3 -m http.server 8765) &` then `node showcase/thumbs.mjs` (needs Playwright with Chromium).
-- `tour.src.html` and `thumbs.mjs` are in `.assetsignore`, so they are not published.
+- `tour_body.tmpl` and `thumbs.mjs` are in `.assetsignore`, so they are not published.

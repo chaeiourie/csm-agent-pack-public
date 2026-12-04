@@ -182,7 +182,7 @@ Your browser cannot play this video. The same words are in the transcript below.
 </div></section>
 """
 
-TOUR_SRC = HERE / "tour.src.html"
+TOUR_SRC = HERE / "tour_body.tmpl"
 
 def board_counts():
     """The demo board's status counts, read from the committed sample board page (never typed in here). None when the page or its line is missing."""
@@ -221,7 +221,7 @@ def tour_teaser():
 """
 
 def tour_page():
-    """The clickable walkthrough. Its body is tour.src.html; quoted text is marked data-src and checked by tests/test_showcase_tour.py."""
+    """The clickable walkthrough. Its body is tour_body.tmpl; quoted text is marked data-src and checked by tests/test_showcase_tour.py."""
     body = re.sub(r"^<!--.*?-->\s*", "", TOUR_SRC.read_text(encoding="utf-8"), flags=re.S)
     c = board_counts()
     if not c: sys.exit("tour.html needs samples/board.html with its 'In this demo run' line")
