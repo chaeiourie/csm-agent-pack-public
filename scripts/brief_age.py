@@ -18,6 +18,9 @@ Also here: brief_active() (no competitor website configured means the brief is n
 addresses for the CSM to confirm; guesses from names, no network).
 
 Usage: python3 scripts/brief_age.py [--week YYYY-MM-DD]      print the label and state for the inbox brief (or the week given)
+       python3 scripts/brief_age.py sites ["<competitor>" ...]  set-up: print likely websites for each competitor name (the names
+                                                                given, else config/company.json competitors) as proposals for the
+                                                                CSM to confirm; nothing is fetched, written or stored
 """
 import json, re, sys
 from datetime import date, timedelta
@@ -122,7 +125,20 @@ def propose_sites(names):
                     "note": "a guess from the name: ask the CSM 'is it " + f"{slug}.com?' before it is used"})
     return out
 
+def sites_text(names):
+    """The proposals as lines the assistant shows to the CSM. Guesses from the name alone, marked as such; nothing is fetched or stored."""
+    props = propose_sites(names)
+    if not props: return "no competitor names given: nothing to propose. Ask the CSM for the competitors first."
+    out = ["Proposed websites (guesses from the name, not checked, nothing fetched or stored; each needs the CSM's yes):"]
+    for i, p in enumerate(props, 1):
+        out.append(f"  {i}. {p['name']}: " + " or ".join(p["candidates"][:2]) + f" (also possible: {p['candidates'][2]})  [proposed by claude, unconfirmed]")
+    out.append("Ask about each one: keep, change or drop. The CSM's own address wins. With none confirmed the brief stays 'not active' and says so.")
+    return "\n".join(out)
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "sites":
+        names = sys.argv[2:] or [c.get("name") for c in (load_json("config/company.json") or {}).get("competitors") or [] if c.get("name")]
+        print(sites_text(names)); sys.exit(0)
     w = sys.argv[sys.argv.index("--week") + 1] if "--week" in sys.argv else (load_json(f"{brief_inbox()}/brief/week.json") or {}).get("week")
     a = age(w); print(f"{a['label']}: {a['state']}" + (f". {a['banner']}" if a["banner"] else ""))
     ok, why = brief_active()
