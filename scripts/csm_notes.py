@@ -5,15 +5,19 @@ Usage: python3 scripts/csm_notes.py log "<account>" <text...> [--kind note|call]
        python3 scripts/csm_notes.py contact add "<account>" --name "<first last>" [--title <t>] [--role <r>] [--email <e>] [--note <text>]
        python3 scripts/csm_notes.py handover "<account>" <text...> [--from "<name>"]   what the next person must know
        python3 scripts/csm_notes.py list ["<account>"] [--since <YYYY-MM-DD>]
+       python3 scripts/csm_notes.py crm [gainsight|salesforce|both|none]   which CRM your logs go to (no value: show it and each write's mode)
 
 Each entry is one line in data/notes/<account_id>.jsonl (never committed: it is the CSM's own data), dated with the run date, source "CSM, <date>".
 scripts/ingest.py merges the entries into the account record: the text joins csm_notes as "CSM, <date>: <text>", every entry is listed as
 csm_reported, and a contact joins the contacts with source "CSM, <date>". The drafter may cite an entry only as "CSM-reported", never as measured data
 and never as the customer's words. Every entry is read through scripts/injection.py when it is written: text that reads like an instruction to an
 assistant (injection.py plus the wider notes patterns here, scanned again at merge time) is kept for the CSM to see, flagged, and is NOT merged into the account record. It is data, never followed.
-Nothing here writes to Gainsight or Salesforce. The systems-scribe (scripts/scribe.py, the only writer) plans one [AI]-tagged timeline entry per
-note, call or handover that passed the scan, with an idempotency key from the note's id, in the mode config/permissions.json gives
-gainsight.write.timeline (shadow: state/shadow/<date>.jsonl only, nothing sent; the demo is never sent).
+Nothing here writes to Gainsight or Salesforce. The systems-scribe (scripts/scribe.py, the only writer) plans, for each note, call, handover or
+new contact that passed the scan, one [AI]-tagged entry in the CRM that crm.log_to in the company settings names (gainsight, salesforce, both or
+none; default gainsight): a Gainsight timeline entry (gainsight.write.timeline) and/or a Salesforce Task (salesforce.write.activity), each with an
+idempotency key from the note's id, in the mode config/permissions.json gives it (shadow: state/shadow/<date>.jsonl only, nothing sent; the demo is
+never sent). A new contact is logged as an activity only: no Gainsight Person or Salesforce Contact is ever created or changed.
+Gong is a call recorder, not a place for your notes: Gong calls are read (transcripts.read); your notes go to Gainsight or Salesforce.
 """
 import json, re, sys
 from common import ROOT, today, accounts
@@ -40,6 +44,43 @@ def note_flags(text):
 
 DIR = ROOT / "data/notes"
 KINDS = ("note", "call", "contact", "handover")
+CRM_CHOICES = ("gainsight", "salesforce", "both", "none")
+CRM_DEFAULT = "gainsight"      # what the pack did before the setting existed: Gainsight timeline entries only
+CRM_CAPS = {"gainsight": ("gainsight.write.timeline",), "salesforce": ("salesforce.write.activity",),
+            "both": ("gainsight.write.timeline", "salesforce.write.activity"), "none": ()}
+CRM_WORDS = {"gainsight.write.timeline": "Gainsight timeline entry", "salesforce.write.activity": "Salesforce Task (activity)"}
+
+def crm_log_to(cfg=None):
+    """Which CRM the CSM's logs go to: crm.log_to in the company settings (config/company.json with the set-up overlay), one of CRM_CHOICES.
+    Missing or unreadable: the default, gainsight."""
+    if cfg is None:
+        from common import company
+        cfg = company() or {}
+    v = str(((cfg.get("crm") or {}) if isinstance(cfg.get("crm"), dict) else {}).get("log_to") or "").strip().lower()
+    return v if v in CRM_CHOICES else CRM_DEFAULT
+
+def crm_lines(choice, perms=None):
+    """In words: where each logged entry goes for this choice, and the mode config/permissions.json gives each write."""
+    from common import load_json
+    caps = ((perms or load_json("config/permissions.json") or {}).get("capabilities") or {})
+    if choice == "none": return ["Your logs stay in this folder only: nothing is planned for Gainsight or Salesforce."]
+    words = {"shadow": "rehearsed in state/shadow, nothing sent", "outbox": "parked in outbox/, nothing sent", "auto": "written by the systems-scribe at the next scan",
+             "approve": "written after you approve each one", "deny": "not allowed, so not written (the owner changes this in config/permissions.json)"}
+    out = [f"- {CRM_WORDS[c]} ({c}): {words.get(caps.get(c, 'deny'), caps.get(c, 'deny'))}" for c in CRM_CAPS[choice]]
+    if choice in ("salesforce", "both"): out.append("  A Salesforce Task needs the account's Salesforce id; without one the entry is not planned and the plan says 'not available: Salesforce account id'.")
+    out.append("Gong calls are read, never written: your notes go to Gainsight or Salesforce. Nothing is ever written from /log itself.")
+    return out
+
+def set_crm(choice):
+    """Record crm.log_to in the company settings (the set-up overlay when there is one, else config/company.json, its layout kept)."""
+    from common import update_company
+    def mutate(cfg):
+        c = cfg.get("crm") if isinstance(cfg.get("crm"), dict) else {}
+        cfg["crm"] = {**c, "log_to": choice}
+    def legacy(text):
+        if re.search(r'"log_to"\s*:\s*"[^"]*"', text): return re.sub(r'("log_to"\s*:\s*)"[^"]*"', lambda m: m.group(1) + json.dumps(choice), text, count=1)
+        cfg = json.loads(text); mutate(cfg); return json.dumps(cfg, indent=2, ensure_ascii=False) + "\n"
+    update_company(mutate, legacy_text=legacy)
 
 def path(aid): return DIR / f"{aid}.jsonl"
 
@@ -151,7 +192,7 @@ def main(argv=None):
     if not a or a[0] in ("-h", "--help"): print(__doc__); return 0
     cmd = a.pop(0)
     if "-h" in a or "--help" in a: print(__doc__); return 0
-    known = {"log": ("--kind",), "contact": ("--name", "--title", "--role", "--email", "--note"), "handover": ("--from",), "list": ("--since",)}
+    known = {"log": ("--kind",), "contact": ("--name", "--title", "--role", "--email", "--note"), "handover": ("--from",), "list": ("--since",), "crm": ()}
     bad = [x for x in a if x.startswith("--") and x not in known.get(cmd, ())]
     if bad: sys.exit(f"unknown option {bad[0]!r} for {cmd}: nothing was recorded. See python3 scripts/csm_notes.py --help")
     if cmd == "log":
@@ -171,6 +212,15 @@ def main(argv=None):
         frm = opt(a, "--from")
         if len(a) < 2: sys.exit('usage: csm_notes.py handover "<account>" <text...> [--from "<name>"]')
         aid, name = resolve(a[0]); print(confirm(append(aid, "handover", " ".join(a[1:]), **({"from": frm} if frm else {})), name)); return 0
+    if cmd == "crm":
+        if len(a) > 1: sys.exit("usage: csm_notes.py crm [gainsight|salesforce|both|none]")
+        if a:
+            choice = a[0].strip().lower()
+            if choice not in CRM_CHOICES: sys.exit(f"{a[0]!r} is not a choice: say gainsight, salesforce, both or none. Nothing was changed.")
+            set_crm(choice); now = crm_log_to()
+            print(f"Your logs now go to: {now}."); print("\n".join(crm_lines(now))); return 0
+        now = crm_log_to(); print(f"Your logs go to: {now}" + (" (the default)" if now == CRM_DEFAULT else "") + ". Change it with /log crm gainsight|salesforce|both|none.")
+        print("\n".join(crm_lines(now))); return 0
     if cmd == "list":
         since = opt(a, "--since"); aids = [resolve(a[0])[0]] if a else sorted(p.stem for p in DIR.glob("*.jsonl")) if DIR.is_dir() else []
         accs = accounts(); n = 0
