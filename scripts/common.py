@@ -265,13 +265,14 @@ def team_cap():
 def run_choice():
     """The CSM's own run profile and cap: {"run_profile": name or None, "cap": {...}}. CSM_RUN_PROFILE (a profile name) overrides the file;
     CSM_IGNORE_PERSONAL=1 (run_tests.sh, the evals) ignores the file, so no check depends on one person's choice."""
-    out = {"run_profile": None, "cap": {}}
+    out = {"run_profile": None, "cap": {}, "confirm": "ask"}
     env = (os.environ.get("CSM_RUN_PROFILE") or "").strip().lower()
     if not os.environ.get("CSM_IGNORE_PERSONAL"):
         try: d = load_json(RUN_CHOICE)
         except (OSError, ValueError): d = None
         if isinstance(d, dict):
             if isinstance(d.get("run_profile"), str): out["run_profile"] = d["run_profile"].strip().lower() or None
+            if d.get("confirm") == "bill-at-end": out["confirm"] = "bill-at-end"      # honoured by the gate only while a cap is set (scan_plan.gate)
             if isinstance(d.get("cap"), dict): out["cap"] = {k: v for k, v in d["cap"].items() if k in ("max_tokens", "max_agent_calls", "max_usd") and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0}
     if env: out["run_profile"] = env
     for k, v in team_cap().items(): out["cap"][k] = min(v, out["cap"][k]) if k in out["cap"] else v      # the team's cap holds; a local file can only go lower

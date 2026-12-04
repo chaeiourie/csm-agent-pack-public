@@ -42,6 +42,7 @@ The safety rules held throughout: nothing was sent, nothing was promised, and pl
 - **An install a non-engineer can follow.** The README's "Start here" block is copy-and-paste, says which lines go in the terminal and which in Claude Code, and `doctor.py` says in plain words what is still missing.
 - **A greeting on your first message** offers the full set-up, the quick start or the demo, once.
 - **The cost before the spend.** A scan shows its estimate (agent calls, dollars, minutes) and waits for your yes. `/pause` stops all scans for leave; `/resume` starts them again.
+- **Run without pausing, and get the bill at the end.** If you would rather not be asked before each scan, say "yes, and don't ask again" (or `/profile`). The scan still shows its estimate, then runs; when it finishes it shows what it really used. This needs a spending cap, and `/profile confirm ask` brings the question back.
 - **Scheduled runs that really run.** `/schedule` sets up the daily, weekly and monthly runs, with a spending cap.
 - **Updates no longer break your set-up.** Your own settings live in files that updates never overwrite.
 - **Undo set-up** and go back to the demo at any time; your exports and answers are kept, never deleted.

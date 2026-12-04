@@ -5,6 +5,8 @@ Usage: python3 scripts/run_profile.py show               the profile in force, a
        python3 scripts/run_profile.py compare            the three profiles side by side: what each runs, what it skips, the trade-off
        python3 scripts/run_profile.py set <lite|standard|full>   choose one (config/run_profile.local.json, git-ignored)
        python3 scripts/run_profile.py clear              forget the choice: the default applies (standard; lite above 100 accounts)
+       python3 scripts/run_profile.py confirm [ask|bill-at-end]   no argument: show it. ask = the cost question before every scan (default);
+                                                          bill-at-end = run without pausing, the bill comes when the run finishes (needs a cap)
        python3 scripts/run_profile.py cap [--tokens N] [--calls N] [--usd N] | cap --clear   a spending cap for a run (see scan_plan.py)
 
 A profile sets only the keys listed in config/run_profiles.json, over config/company.json, for every script that reads the config
@@ -44,6 +46,22 @@ def show():
     for k, v in pr["settings"].items(): print(f"  {k} = {v}" + ("" if dig(base, k) in (v, "not set") else f"   (config/company.json has {dig(base, k)}; the profile wins)"))
     cap = ch["cap"]
     print("Spending cap: " + (", ".join(f"{k} {v}" for k, v in cap.items()) if cap else "none set. Set one before an unattended run: python3 scripts/run_profile.py cap --tokens N --calls N --usd N"))
+    print("Before a scan: " + confirm_text(ch))
+    return 0
+
+def confirm_text(ch):
+    if ch["confirm"] == "bill-at-end" and ch["cap"]: return "run without asking, bill at the end (confirm bill-at-end). To be asked again: python3 scripts/run_profile.py confirm ask"
+    if ch["confirm"] == "bill-at-end": return "ask (you chose bill-at-end, but no spending cap is set, so the question stays until you set one: python3 scripts/run_profile.py cap)"
+    return "ask the cost question first (confirm ask). To run without pausing and get the bill at the end: python3 scripts/run_profile.py confirm bill-at-end (needs a spending cap)"
+
+def confirm(args):
+    ch = run_choice()
+    if not args: print("Before a scan: " + confirm_text(ch)); return 0
+    if args[0] not in ("ask", "bill-at-end") or len(args) > 1: sys.exit("STOP: choose ask or bill-at-end (python3 scripts/run_profile.py confirm [ask|bill-at-end]).")
+    if args[0] == "bill-at-end" and not ch["cap"]:
+        print("Not changed: bill-at-end needs a spending cap first, so a run can never cost more than you chose. Set one in /profile (python3 scripts/run_profile.py cap --tokens N --calls N --usd N; the numbers are yours), then say it again. Until then each scan asks first."); return 2
+    d = read_choice(); d["confirm"] = args[0]; write_choice(d)
+    print("Before a scan: " + ("run without asking; the bill comes when the run finishes. " if args[0] == "bill-at-end" else "ask the cost question first. ") + "Saved in config/run_profile.local.json. Nothing was sent or written to any other system.")
     return 0
 
 def compare():
@@ -66,7 +84,9 @@ def cap(args):
     d = read_choice()
     if "--clear" in args:
         from common import team_cap
-        d.pop("cap", None); write_choice(d); print("Your own spending cap cleared." + (" The team's cap in config/team_cap.json still applies." if team_cap() else "")); return
+        d.pop("cap", None); was = d.get("confirm") == "bill-at-end"
+        if was and not team_cap(): d["confirm"] = "ask"
+        write_choice(d); print("Your own spending cap cleared." + (" The team's cap in config/team_cap.json still applies." if team_cap() else "") + (" Without a cap, each scan asks first again (confirm ask)." if was and not team_cap() else "")); return
     new = {}
     for flagname, key, typ in (("--tokens", "max_tokens", int), ("--calls", "max_agent_calls", int), ("--usd", "max_usd", float)):
         v = flag(args, flagname)
@@ -90,4 +110,5 @@ if __name__ == "__main__":
     elif a[:1] == ["clear"]:
         d = read_choice(); d.pop("run_profile", None); write_choice(d); print("Run profile cleared: the default applies (standard, or lite above 100 accounts).")
     elif a[:1] == ["cap"]: cap(a[1:])
+    elif a[:1] == ["confirm"]: sys.exit(confirm(a[1:]))
     else: sys.exit(__doc__)

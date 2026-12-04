@@ -1,7 +1,7 @@
 ---
 description: Choose how deep a scan goes and set a spending cap. Shows what each costs.
 disable-model-invocation: true
-argument-hint: [compare | lite | standard | full | cap]
+argument-hint: [compare | lite | standard | full | cap | confirm ask | confirm bill-at-end]
 ---
 Input: $ARGUMENTS
 
@@ -13,4 +13,5 @@ You run scripts and explain their output; you judge no account and do no arithme
 2b. Say the cost lines of that output (one scan and one week, dollars estimated; prices are assumed and the CSM's plan may differ). The week figure is the one to quote.
 3. Ask which they want. On their answer run `python3 scripts/run_profile.py set <lite|standard|full>` and show its before and after lines. It changes config values only; nothing is sent.
 4. Offer a spending cap if they will run unattended: `python3 scripts/run_profile.py cap --tokens <n> --calls <n> --usd <n>` with the numbers they give (you never propose one), then `python3 scripts/scan_plan.py --command` for the exact `claude -p` line. Say what each limit does: tokens and calls are checked after every agent call from what the run recorded, the dollar figure is Claude Code's own `--max-budget-usd` for a `claude -p` run. Everything is billed to their own Claude account.
+4b. Offer, once, the cost question: `python3 scripts/run_profile.py confirm` shows it. `confirm ask` (default) asks before every scan; `confirm bill-at-end` runs without pausing and the bill comes when the run finishes (`python3 scripts/run_cost.py bill`). It is accepted only while a spending cap is set; if it refuses, say so and go back to step 4. The estimate is still shown before every scan, pause and the kill switch still stop it, and the choice is the CSM's: never set it for them.
 5. `python3 scripts/run_profile.py clear` returns to the default (standard, or lite for a book over 100 accounts); `cap --clear` removes the cap.

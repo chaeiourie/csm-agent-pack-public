@@ -10,3 +10,4 @@ This review reads what today's daily scan already wrote. It never runs ingest, m
 4. Multi-year accounts: where the file says the date may be an anniversary, say so and suggest an annual value review (play qbr) to be confirmed against the contract; never decide it yourself.
 5. Partner-led, distributor or unknown-channel accounts carry "align with the partner and the AE first"; keep it.
 6. Forecast: the file ends with the forecast summary (scripts/forecast.py). For the full forecast run `python3 scripts/forecast.py` (renewals by month, ARR by status and band, ARR at risk, change since last week) and `python3 scripts/forecast.py --summary` (five lines); show them as printed. GRR and NRR are "not available": never estimate them yourself, and add no number, date or name that is not in the file.
+7. Bill: `python3 scripts/run_cost.py bill`, as printed (this review makes no model call, so it usually says "not available"; say that plainly).
