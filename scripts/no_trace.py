@@ -121,6 +121,8 @@ def _mask(s, ts):
 
 
 def main(argv):
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__.strip()); return 0
     if not argv or argv[0] not in ("count", "check", "scan"):
         print(__doc__.strip()); return 2
     ts = terms()
