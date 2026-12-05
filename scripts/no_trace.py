@@ -120,6 +120,9 @@ def _mask(s, ts):
     return s
 
 
+def _n(k, word): return f"{k} {word}" + ("" if k == 1 else "s")
+
+
 def main(argv):
     if argv and argv[0] in ("-h", "--help"):
         print(__doc__.strip()); return 0
@@ -128,7 +131,7 @@ def main(argv):
     ts = terms()
     if argv[0] == "count":
         n_local = len(terms(env="")); n_env = len(terms(local=ROOT / "-none-"))
-        print(f"{len(ts)} no-trace term(s): {n_local} from config/no_trace_terms.local.txt, {n_env} from {ENV}"); return 0
+        print(f"{_n(len(ts), 'no-trace term')}: {n_local} from config/no_trace_terms.local.txt, {n_env} from {ENV}"); return 0
     if not ts:
         print("no terms set: add them to config/no_trace_terms.local.txt (one per line, never committed). Nothing was checked."); return 0
     if argv[0] == "check":
@@ -141,7 +144,7 @@ def main(argv):
     else:
         bad = [(f"{n} ({w})", h) for n, w, h in scan(ts=ts)]
         for f, h in bad[:60]: print(f"FOUND: {_mask(f, ts)}: " + ", ".join(f"no-trace term {i}" for i in h))
-    print("clean: no no-trace term" if not bad else f"{len(bad)} hit(s): this is a fail")
+    print("clean: no no-trace term" if not bad else f"{_n(len(bad), 'hit')}: this is a fail")
     return 1 if bad else 0
 
 
