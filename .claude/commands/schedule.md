@@ -20,3 +20,4 @@ Read docs/SCHEDULING.md first. You run one script; you install nothing yourself 
    - On the weekly day the weekly plan reuses that morning's daily scan, so it adds only the brief, the renewals at each gate and the queued work.
    - The weekly brief needs no git: the `brief` line builds it on this computer an hour before the weekly plan. Skip that line if the GitHub workflow already builds it.
    - Nothing is ever sent by a scheduled run, and lessons and graduations are never accepted from one.
+   - Use a current Claude Code, and check the first run after your clocks change: older versions could move a cloud scheduled task by an hour at a clock change (fixed in 2.1.336) or list a cron step over 59 minutes with the wrong interval (fixed in 2.1.334). The runs here are fixed local times in your own time zone, so a shifted run is easy to miss.

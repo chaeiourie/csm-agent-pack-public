@@ -132,6 +132,11 @@ def allow_list_check(root):
     return (WARN, ".claude/settings.json does not allow %s: every agent step will stop on a permission prompt, and a scheduled scan stalls" % UNATTENDED_RULE,
             "a person adds \"%s\" to permissions.allow in .claude/settings.json (a guarded file: see the command-reference skill, Unattended runs)" % UNATTENDED_RULE)
 
+def schedule_note():
+    """(level, what, fix): one standing line for anyone who schedules runs. Read-only; nothing is checked on this computer."""
+    return (OK, "if you schedule runs: use a current Claude Code, and check the first run after your clocks change",
+            "older Claude Code versions could move a cloud scheduled task by an hour at a clock change (fixed in 2.1.336) or list a cron step over 59 minutes with the wrong interval (fixed in 2.1.334); /schedule shows your run times in your own time zone")
+
 def _importable(mod):
     try:
         __import__(mod); return True
@@ -139,7 +144,7 @@ def _importable(mod):
         return False
 
 def main():
-    res = checks() + [allow_list_check(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))]
+    res = checks() + [allow_list_check(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), schedule_note()]
     for level, what, fix in res:
         print("%-7s %s" % (level.upper() if level == FAIL else level, what))
         if fix: print("        fix: %s" % fix)

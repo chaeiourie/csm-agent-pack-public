@@ -61,3 +61,14 @@ check("a ticket reviewed three times is listed once, with its newest verdict", s
 check("a ticket the CSM decided later is not listed, and another waiting ticket is", not any("Ticket t3" in l for l in lines) and any("Ticket t2" in l for l in lines), lines)
 print(f"\n{len(fails)} FAILED" if fails else "\nall passed")
 sys.exit(1 if fails else 0)
+
+
+def test_schedule_note_and_first_week_guide():
+    """U1 and U2: doctor carries the 'current Claude Code, check after a clock change' line; the schedule command and first-week skill say it and where a missed cloud scan shows."""
+    import subprocess, sys, pathlib
+    root = pathlib.Path(__file__).resolve().parent.parent
+    out = subprocess.run([sys.executable, str(root / "scripts" / "doctor.py")], capture_output=True, text=True, cwd=root).stdout
+    assert "current Claude Code" in out and "clocks change" in out
+    assert "clocks change" in (root / ".claude/commands/schedule.md").read_text(encoding="utf-8")
+    fw = (root / ".claude/skills/first-week/SKILL.md").read_text(encoding="utf-8")
+    assert "History" in fw and "scheduled-task list" in fw and "needs connecting" in fw
