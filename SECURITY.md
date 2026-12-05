@@ -17,6 +17,10 @@ Read [docs/BEFORE_YOU_TRUST_A_CLONE.md](docs/BEFORE_YOU_TRUST_A_CLONE.md) and ru
 
 Copy `.github/CODEOWNERS.example` to `.github/CODEOWNERS`, put your own GitHub name in it, and turn on "Require review from Code Owners" for your main branch. Then a change to the hooks, settings, permissions, plugin or dependency files needs your review.
 
+### Names that must never appear
+
+To keep a name (an employer, a client, a product) out of your copy, everything it publishes and everything it writes, put it in `config/no_trace_terms.local.txt`, one per line. That file is git-ignored: the pack ships no list, because a list in a public repository, even an encoded one, tells a reader what it guards against. For the checks on GitHub, add the same lines as the repository secret `NO_TRACE_TERMS` (Settings, Secrets and variables, Actions); GitHub masks it in every log. With terms set, `tests/test_no_trace.py` fails on any tracked file or file name that carries one, a draft or internal note fails D11, a scale email is rejected (C4), the scribe writes nothing to Gainsight, Salesforce, Slack or Gmail, the brief engine's publish check fails, and the brief mirror refuses the week. Every report gives the term's place in the list, never the term. `python3 scripts/no_trace.py count` says how many terms are set. Text drawn inside a picture cannot be read: check screenshots yourself.
+
 ## Reporting a problem
 
 If you find a way past a guard, a leak of customer data, or a way a clone could be turned against its user:

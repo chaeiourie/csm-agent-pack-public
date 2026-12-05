@@ -13,6 +13,7 @@ Run one `python3 scripts/<name>.py ...` per Bash call: no pipes, chains (; &&), 
 python3 scripts/generate_dummy_data.py     rebuild the fictional exports (the demo profile only: it refuses in a copy set up for a real company)
 python3 scripts/fetch_brief.py [--check]   check the weekly brief's store (apps/sentinel) and copy the week
 python3 scripts/mirror_brief.py [--check]   mirror the published CSM brief pages into site/brief/ (never manager pages); says when a week was not published
+python3 scripts/no_trace.py count|check <file>|scan   the owner's no-trace terms (config/no_trace_terms.local.txt, never committed): how many, does a file or the repository carry one (by place, never the term)
 python3 scripts/sync_competitors.py --check | --add-pillar-vendors [--dry-run]  the sentinel's live registry (sentinel-state branch, else the seed) against the competitor list, both ways; --check writes nothing; --add-pillar-vendors (monthly, the orchestrator's or a person's) appends new pillar vendors to config/company.json, skipping community-only and excluded_vendors
 python3 scripts/compare_briefs.py <a> <b>    two week.json files: same week, vendors and tests?
 python3 apps/sentinel/run.py --check-only [--offline | --live] [--force-refresh]   the sentinel copy: build and check, never deploy

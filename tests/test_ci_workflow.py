@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The CI workflow runs the whole suite on every pull request and on pushes to main, on Python 3.11 and 3.12, with no secrets
-and a read-only token, and the README says so. Run: python3 tests/test_ci_workflow.py"""
+"""The CI workflow runs the whole suite on every pull request and on pushes to main, on Python 3.11 and 3.12, with one secret
+(NO_TRACE_TERMS, the owner's no-trace terms for tests/test_no_trace.py) and a read-only token, and the README says so. Run: python3 tests/test_ci_workflow.py"""
 import re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +25,8 @@ check("no workflow uses Packages, Git LFS, Codespaces or Copilot (the budgets ar
 check("the only schedule is the weekly sentinel run", len(re.findall(r"^\s*- cron:", allwf, re.M)) == 1)
 check("it installs from the hash-locked requirements.lock", "--require-hashes -r requirements.lock" in code and "pip install" in code)
 check("every action is pinned to a full commit id", all(re.search(r"uses:\s*\S+@[0-9a-f]{40}\b", l) for l in allwf.splitlines() if re.search(r"^\s*-?\s*uses:", l)))
-check("it uses no secrets", "secrets." not in code)
+check("it uses no secret but NO_TRACE_TERMS, passed only as CSM_NO_TRACE_TERMS to the suite (the owner's no-trace terms, kept out of the public repository)",
+      re.findall(r"secrets\.\w+", code) == ["secrets.NO_TRACE_TERMS"] and "CSM_NO_TRACE_TERMS: ${{ secrets.NO_TRACE_TERMS }}" in code)
 check("its token is read-only", re.search(r"permissions:\s*\n\s*contents:\s*read\b", code) is not None and "write" not in code)
 check("it has a timeout", re.search(r"timeout-minutes:\s*\d+", code) is not None)
 check("a push to main is never cancelled by a newer one (only pull request runs are)", "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in code)

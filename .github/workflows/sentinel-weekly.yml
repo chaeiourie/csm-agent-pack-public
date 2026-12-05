@@ -76,6 +76,8 @@ jobs:
         continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.MODEL_API_KEY }}
+          # the owner's no-trace terms: the publish check fails a week whose brief carries one (masked in every log)
+          CSM_NO_TRACE_TERMS: ${{ secrets.NO_TRACE_TERMS }}
         run: |
           mkdir -p reports
           if [ "$MODE" = "offline" ]; then flag="--offline"; else flag="--live"; [ "$FORCE_REFRESH" = "true" ] && flag="$flag --force-refresh"; fi
