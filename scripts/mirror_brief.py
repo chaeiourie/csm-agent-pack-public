@@ -24,7 +24,8 @@ state. --check writes nothing: it says whether the mirror is current and whether
 has been built into a page at all (the sentinel can save state for a week and build no page; its publish check can stop a build).
 
 A site whose newest week was built for another company than config/company.json names, or failed its publish check
-(store/week-of-<monday>.check.json, written by the engine's check), is refused: nothing is mirrored (exit 2).
+(store/week-of-<monday>.check.json, written by the engine's check), or a page of which carries a term on the owner's no-trace
+list (scripts/no_trace.py), is refused: nothing is mirrored (exit 2).
 
 Exit code: 0 mirrored / current (an unpublished newer week is a warning, printed plainly, not a failure), 1 the mirror is
 stale, incomplete or altered (--check), 2 no usable source. This script uses no network and no model.
@@ -258,6 +259,10 @@ def main(argv=None):
     if not p["files"]:
         print(f"NO SOURCE: {src / 'dist'} holds no CSM-facing page."); return 2
     why = refusal(src, p["newest_published_week"])
+    if not why:      # the owner's no-trace terms (scripts/no_trace.py) never reach site/brief: reported by place, never the term
+        import no_trace
+        nt = sorted({h for f in p["files"] for h in no_trace.hits(f["path"] + "\n" + f["_bytes"].decode("utf-8", "replace"))})
+        if nt: why = f"a page of the built brief carries a term on the owner's no-trace list ({', '.join(nt)})."
     if why:
         print(f"REFUSED: {why} Nothing was read into or written to {shown(OUT)}/."); return 2
     print(f"source: {info['repository']} (built by {info['built_by']})")

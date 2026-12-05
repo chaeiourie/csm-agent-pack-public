@@ -420,6 +420,11 @@ for name, fn, expect in [
     rc_, o_ = tampered(fn)
     check(f"the publish check fails on {name}", rc_ == 1 and expect in o_, o_[-300:])
 
+s_nt = Path(tempfile.mkdtemp(dir=TMP)); shutil.copytree(st, s_nt, dirs_exist_ok=True)
+rc_, o_ = sh([APP / "src" / "safe_publish.py", "--dry-run", "--week", "2026-11-16"], {"SENTINEL_STATE": str(s_nt), "CSM_NO_TRACE_TERMS": "Wrenchly"})
+check("the publish check fails on a term from the owner's no-trace list (here a vendor the demo brief names), by place, never the term",
+      rc_ == 1 and "FAIL [content] no term on the owner's no-trace list" in o_ and "no-trace term 1" in o_ and "wrenchly" not in o_.split("no-trace list")[1].split("\n")[0].lower(), o_[-300:])
+
 def same_second(s):
     ing = json.loads((s / "latest_ingest.json").read_text(encoding="utf-8")); wk = json.loads((s / WEEK_FILE).read_text(encoding="utf-8"))
     ing["run_at"] = "2026-11-16T02:40:00.987654+00:00"; wk["built_at"] = "2026-11-16T02:40:00+00:00"

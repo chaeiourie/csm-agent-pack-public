@@ -3,72 +3,60 @@
 
 The pack ships no list of such terms: a list in a public repository (even a hashed one) tells a reader what it guards against.
 Each owner keeps their own list in `config/no_trace_terms.local.txt`: one word or phrase per line, `#` starts a comment,
-case is ignored. That file is git-ignored and never committed. This test checks every tracked file's path and text (slides and
-notes inside Office files, text of PDFs) against it. With no such file it checks only that the file stays untracked, and says so.
+case is ignored. That file is git-ignored and never committed. CI reads the same list from the repository secret
+NO_TRACE_TERMS (as the environment variable CSM_NO_TRACE_TERMS). This test checks every tracked file's path and text (slides
+and notes inside Office files, text of PDFs) against it. With no terms it checks only that the file stays untracked, and says so.
+It also checks that drafts, the send review, the brief mirror and the brief engine run the same matcher (scripts/no_trace.py).
 
-A term matches whole words (or a run of words joined by a space, hyphen or underscore), so "map" does not match "mapping".
-To see what matched, the failure prints the file and the terms.
+A term matches whole words (or a run of words joined by a space, hyphen, underscore or dot), also in a web address or a glued
+name ("term.com", "TermPro"), so "map" does not match "mapping". A failure prints the file and the term's place in the list,
+never the term itself.
 Run: python3 tests/test_no_trace.py
 """
-import re, subprocess, sys, tempfile, zipfile
+import os, subprocess, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import no_trace as NT
 LOCAL = "config/no_trace_terms.local.txt"
-
-def files():
-    try:
-        out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-        names = [n for n in out.split("\0") if n]
-    except Exception:
-        names = []
-    if not names:   # not a git checkout (a packaged copy): walk the tree
-        names = [str(p.relative_to(ROOT)) for p in ROOT.rglob("*") if p.is_file() and ".git/" not in str(p) and "__pycache__" not in str(p)]
-    return names
-
-def texts(p, name):
-    """The text to check: a text file as it is; an Office file's slide, notes and document parts (not its format boilerplate)."""
-    if p.suffix.lower() == ".png": return ""   # a picture has no text; its compressed bytes can spell any short word by chance (its path is still checked)
-    if p.suffix.lower() == ".pdf":      # a PDF's streams are compressed: its raw bytes can spell any short word by chance (a footer change did), and hide real words. Read the text it shows; with no pdftotext only its path is checked
-        import shutil
-        if not shutil.which("pdftotext"): return ""
-        return subprocess.run(["pdftotext", str(p), "-"], capture_output=True, text=True).stdout
-    raw = p.read_bytes()
-    if zipfile.is_zipfile(p):
-        with zipfile.ZipFile(p) as z:
-            return "\n".join(z.read(m).decode("utf-8", "replace") for m in z.namelist()
-                             if re.search(r"(slides|notesSlides|word)/[^/]+\.xml$|sharedStrings\.xml$|\.(txt|md|json|csv|html)$", m))
-    try: return raw.decode("utf-8")
-    except UnicodeDecodeError: return re.sub(rb"[^\x20-\x7e]+", b"\n", raw).decode("ascii")
-
-def load_terms(path):
-    if not path.is_file(): return []
-    out = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        line = line.split("#", 1)[0].strip().lower()
-        if line: out.append(re.sub(r"[ _-]+", " ", line))
-    return out
-
-def hits(text, terms):
-    """Terms found in text, as whole words or word runs (joined by one space, hyphen or underscore)."""
-    low = text.lower()
-    found = set()
-    runs = [re.split(r"[ _-]", r) for r in re.findall(r"[a-z0-9]+(?:[ _-][a-z0-9]+)*", low)]
-    grams = set()
-    for words in runs:
-        for n in range(1, 7):
-            for i in range(len(words) - n + 1): grams.add(" ".join(words[i:i + n]))
-    for t in terms:
-        if t in grams: found.add(t)
-    return found
 
 def tracked(name):
     r = subprocess.run(["git", "ls-files", "--error-unmatch", name], cwd=ROOT, capture_output=True, text=True)
     return r.returncode == 0
 
 def self_test():
-    """The matcher itself: a whole word and a hyphenated phrase are found, a word that only contains the term is not."""
-    t = ["alpha beta", "gamma"]
-    return (hits("An Alpha-Beta test, and GAMMA.", t) == {"alpha beta", "gamma"} and hits("gammas and alphabet", t) == set())
+    """The matcher itself: whole words, phrases, web addresses and glued names are found; a word that only contains the
+    term is not; a hit is reported by its place, never by the term."""
+    t = NT.terms(local=ROOT / "-none-", env="alpha beta, gamma\nacme")
+    return (NT.found("An Alpha-Beta test, and GAMMA.", t) == [1, 2] and NT.found("gammas and alphabet", t) == []
+            and NT.found("see acme.com, app.acme.io and AcmePro", t) == [3] and NT.found("myacme acmes", t) == []
+            and NT.found("Ａｃｍｅ and ac\u200bme", t) == [3] and NT.hits("ACME", t) == ["no-trace term 3"])
+
+def wiring():
+    """Every place that publishes or writes for a customer runs the check: drafts, send review, brief mirror, brief engine."""
+    need = {"scripts/draft_lib.py": "no_trace", "scripts/send_checks.py": "no_trace", "scripts/mirror_brief.py": "no_trace",
+            "scripts/scribe.py": "no_trace", "apps/sentinel/src/safe_publish.py": "no_trace", ".github/workflows/tests.yml": "secrets.NO_TRACE_TERMS"}
+    return [f for f, w in need.items() if w not in (ROOT / f).read_text(encoding="utf-8")]
+
+def outputs():
+    """A draft body and a brief page with a term are caught by the shared matcher the checks call (term from the env)."""
+    env = dict(os.environ, CSM_NO_TRACE_TERMS="zqxwidget")
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "draft.md"; f.write_text("Hello,\nWe saw ZqxWidget.com in your notes.\n", encoding="utf-8")
+        g = Path(d) / "clean.md"; g.write_text("Hello,\nnothing here\n", encoding="utf-8")
+        run = lambda x: subprocess.run([sys.executable, str(ROOT / "scripts/no_trace.py"), "check", str(x)], capture_output=True, text=True, env=env)
+        a, b = run(f), run(g)
+        cli = a.returncode == 1 and "no-trace term 1" in a.stdout and "zqxwidget" not in a.stdout.lower() and b.returncode == 0
+        import draft_lib
+        old = os.environ.get(NT.ENV); os.environ[NT.ENV] = "zqxwidget"
+        try:
+            got, none = [], []
+            draft_lib.no_trace_check(f, {}, lambda *r: got.append(r)); draft_lib.no_trace_check(g, {}, lambda *r: none.append(r))
+        finally:
+            if old is None: os.environ.pop(NT.ENV, None)
+            else: os.environ[NT.ENV] = old
+        d11 = len(got) == 1 and got[0][0].startswith("D11 ") and got[0][1] == "fail" and "no-trace term 1" in got[0][2] and "zqxwidget" not in got[0][2].lower() and not none
+        return cli and d11
 
 def main():
     fails = []
@@ -78,19 +66,14 @@ def main():
     check("the matcher finds whole words and phrases and not look-alikes", self_test())
     check("the local term list is git-ignored", "no_trace_terms.local.txt" in (ROOT / ".gitignore").read_text(encoding="utf-8"))
     check("the local term list is not tracked", not tracked(LOCAL))
-    terms = load_terms(ROOT / LOCAL)
+    check("the check is wired into drafts, send review, the brief mirror, the brief engine and CI", not wiring())
+    check("a draft carrying a term fails the check, and the report names its place, not the term", outputs())
+    terms = NT.terms()
     if not terms:
-        print("NOTE  no config/no_trace_terms.local.txt: no terms to check (add your own, one per line; the file is never committed)")
+        print("NOTE  no config/no_trace_terms.local.txt and no CSM_NO_TRACE_TERMS: no terms to check (add your own, one per line; the file is never committed)")
     else:
-        bad = []
-        for name in files():
-            p = ROOT / name
-            if not p.is_file(): continue
-            for where, text in (("path", name), ("text", None)):
-                if text is None: text = texts(p, name)
-                f = hits(text, terms)
-                if f: bad.append((name, where, sorted(f)[:6]))
-        for name, where, f in bad[:40]: print(f"FAIL  {name} ({where}): {', '.join(f)}")
+        bad = NT.scan(ts=terms)
+        for name, where, f in bad[:40]: print(f"FAIL  {NT._mask(name, terms)} ({where}): " + ", ".join(f"no-trace term {i}" for i in f))
         check(f"no tracked path or file carries one of your {len(terms)} terms", not bad)
     print(f"\n{len(fails)} failed" if fails else "\nall passed")
     sys.exit(1 if fails else 0)

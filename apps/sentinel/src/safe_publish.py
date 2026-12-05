@@ -15,7 +15,8 @@ The locks:
               silently; no feed went empty since the last sweep; the week's findings are on the record
   content     no placeholder text; every card, risk and win has all four guidance fields and says where each came
               from; model lines cite this week's sources; no publication and no "Industry news" presented as a vendor;
-              every card's vendor is configured in config/market.json; battlecards cite only the configured
+              every card's vendor is configured in config/market.json; no term on the owner's no-trace list
+              (CSM_NO_TRACE_TERMS; the pack's mirror also checks its local list) anywhere in the brief; battlecards cite only the configured
               positioning pages (no handwritten positioning), and with none configured there are none and the page says so
   structure   every page was produced and is well formed; the week is in the index, newest first; no store file, build
               log or raw state in the site; robots.txt keeps the pages out of search; a manager page exists only when the
@@ -62,6 +63,26 @@ def slug(week: str) -> str:
 
 def _secs(stamp: str) -> datetime:
     return datetime.fromisoformat(stamp).replace(microsecond=0)
+
+
+def _no_trace_hits(text: str) -> list:
+    """The owner's no-trace terms found in text, by place in the list, never the term. The terms come only from the
+    environment variable CSM_NO_TRACE_TERMS (one per line or comma-separated; the weekly workflow fills it from the
+    repository secret NO_TRACE_TERMS), so this engine opens nothing outside its folder. The same rule as the agent pack's
+    scripts/no_trace.py, which also reads the owner's local list and refuses to mirror a page that carries one: any case,
+    a whole word or a run of words joined by a space, hyphen, underscore or dot, also in a web address or a glued name."""
+    import os
+    import unicodedata
+    raw = [re.sub(r"[ _\-]+", " ", unicodedata.normalize("NFKC", t.split("#", 1)[0]).casefold().strip())
+           for t in re.split(r"[\n,]", os.environ.get("CSM_NO_TRACE_TERMS", ""))]
+    terms = list(dict.fromkeys(t for t in raw if t))
+    t = re.sub("[\u200b\u200c\u200d\u2060\ufeff\u00ad]", "", unicodedata.normalize("NFKC", text))
+    out = []
+    for i, term in enumerate(terms, 1):
+        body = r"[ _.\-]+".join(re.escape(w) for w in term.split(" "))
+        if re.search(r"(?<![A-Za-z0-9])(?i:" + body + r")(?![a-z0-9])", t):
+            out.append(f"no-trace term {i}")
+    return out
 
 
 def run_locks(week: str) -> Locks:
@@ -128,6 +149,9 @@ def run_locks(week: str) -> Locks:
     if "battlecards" not in (w.get("sections_off") or []):
         L.check(bool(allowed) or (not bcs and "no positioning sources are configured" in (w.get("battlecards_note") or "")), "content",
                 "with no positioning source there are no battlecards and the brief says so")
+    nt = _no_trace_hits("\n".join([text] + [str(p.relative_to(DIST)) + "\n" + p.read_text(encoding="utf-8", errors="replace")
+                                           for p in DIST.rglob("*") if p.is_file() and p.suffix in (".html", ".css", ".txt", ".xml", ".js")]))
+    L.check(not nt, "content", "no term on the owner's no-trace list (CSM_NO_TRACE_TERMS) in the brief or its pages", ", ".join(nt))
     # ---------------- structure
     page = DIST / f"{slug(week)}.html"
     need_pages = ["index.html", "404.html", "robots.txt", "assets/site.css", f"{slug(week)}.html"]

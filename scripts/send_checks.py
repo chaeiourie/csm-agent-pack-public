@@ -15,7 +15,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 from common import ROOT, company, today, load_json, read_jsonl, parse_date, read_json_or_stop
 from common import plural as count_noun
-import draft_lib, check_playbooks, send_policy, confirm_recipients, languages
+import draft_lib, check_playbooks, send_policy, confirm_recipients, languages, no_trace
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 DATE_TEXT = re.compile(rf"\b(\d{{1,2}}) ({MONTHS}) (\d{{4}})\b")
@@ -74,6 +74,7 @@ def check(req_path):
     rec("C1", "flag" if c1 else "ok", "; ".join(c1))
     banned = draft_lib.phrase_hits(text, cfg["drafts"]["banned_phrases"] + cfg["drafts"]["pressure_phrases"])
     comps = draft_lib.phrase_hits(text, [x for c in cfg["competitors"] for x in c["aliases"]])
+    banned += no_trace.hits(text + "\n" + json.dumps(req, ensure_ascii=False))      # the owner's no-trace terms (scripts/no_trace.py), by place, never the term
     rec("C4", "reject" if banned else ("flag" if comps else "ok"), f"banned or pressure wording: {banned}" if banned else (f"names a competitor: {comps}" if comps else ""))
     # --- privacy and compliance
     p1 = []

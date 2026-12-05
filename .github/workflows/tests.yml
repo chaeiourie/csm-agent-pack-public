@@ -2,7 +2,7 @@
 # 3.11 only (the oldest the pack supports; tests/test_py311_syntax.py fails when syntax that only 3.12 accepts comes
 # back). A push to main runs on 3.11 and 3.12, so nothing reaches main untested on either. This halves the minutes a pull
 # request uses, and GitHub Actions minutes are a monthly allowance (see tests/test_ci_workflow.py).
-# No secrets and no network beyond the checkout and the pip install of requirements.lock (hash-checked; setup, not the tests
+# One secret, NO_TRACE_TERMS (the owner's no-trace terms, read only by tests/test_no_trace.py), and no network beyond the checkout and the pip install of requirements.lock (hash-checked; setup, not the tests
 # themselves). Read-only token. The suite takes about 20 to 25 minutes a job (Dec 2026; 3.12 is the slower); the timeout stops a hung run from using up minutes.
 name: Tests
 
@@ -41,4 +41,9 @@ jobs:
         run: python -m pip install --retries 5 --timeout 30 --require-hashes -r requirements.lock
 
       - name: Run the suite
+        env:
+          # The owner's no-trace terms (tests/test_no_trace.py, scripts/no_trace.py), kept out of the public repository: one
+          # per line in the repository secret NO_TRACE_TERMS. Unset, the term check says so and passes. GitHub masks the value
+          # in every log, and a pull request from a fork gets no secrets. This is the only secret any test reads.
+          CSM_NO_TRACE_TERMS: ${{ secrets.NO_TRACE_TERMS }}
         run: ./run_tests.sh

@@ -24,6 +24,7 @@ from pathlib import Path
 from common import ROOT, company, today, load_json, accounts, read_jsonl, parse_date, renewal_inside_no_motion, renewal_motion_unknown, expiring_deps, expansion_triggers, vocab, render_vocab, resources, VOCAB_TOKEN, active_in
 from common import plural as count_noun, when_days, before_run
 import check_playbooks, status_words as sw, languages as L, plain_copy, draft_extra as X
+import no_trace
 
 V = vocab()
 
@@ -917,6 +918,21 @@ def address_domain_check(h, a):
     if not own and got: return name, "fail", f"the account has no website or contact domain on record (free-mail domains do not count), so {', '.join(outside)} cannot be shown to belong to it"
     return name, ("fail" if outside else "ok"), (f"outside the account's domains ({', '.join(sorted(own))}): {', '.join(outside)}. Remove it: an address that is not the customer's is never a to or cc on a customer draft." if outside else "")
 
+def no_trace_check(path, h, rec):
+    """D11 also fails when the draft file (header, body) or its deck spec carries a term from the owner's no-trace list
+    (scripts/no_trace.py: config/no_trace_terms.local.txt, never committed). Recorded only on a hit, by the term's place in the
+    list, never the term. Customer drafts and internal notes alike: the owner wants these names nowhere."""
+    ts = no_trace.terms()
+    if not ts: return
+    try: raw = Path(path).read_text(encoding="utf-8")
+    except OSError: raw = ""
+    deck = (ROOT / h["deck"]) if (h or {}).get("deck") else None
+    if deck and deck.is_file(): raw += "\n" + deck.read_text(encoding="utf-8")
+    found = no_trace.hits(raw, ts)
+    if found: rec("D11 no banned topic (price, discount, roadmap, guarantee, internal scores, AI or monitoring, how we know)", "fail",
+                  f"a term on the owner's no-trace list: {', '.join(found)}. Take the name out of the draft and its deck (say 'a vendor' or leave it out); the list is config/no_trace_terms.local.txt")
+
+
 def check_draft(path):
     """Every mechanical check on one draft. Returns {"checks": [{check, result: ok|fail|warn, detail}], ...}."""
     path = Path(path); cfg = company(); day = day_of(path); out = []
@@ -924,6 +940,7 @@ def check_draft(path):
     try: h, body = parse_draft(path)
     except Exception as e:
         return {"draft": str(path), "checks": [{"check": "D1 header and body parse", "result": "fail", "detail": str(e)}], "header": None}
+    no_trace_check(path, h, rec)
     if is_internal_note(h):
         check_internal_note(path, h, body, rec); judgement_checks(path, h, body, rec)
         skipped = INTERNAL_SKIPPED if not h.get("deck") else [x for x in INTERNAL_SKIPPED if not x.startswith("D19/D20/D24")]
