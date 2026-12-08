@@ -36,7 +36,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from common import ROOT, company, today, load_json, read_jsonl, accounts
 from common import plural as count_noun
-import brand_setup, briefing, held_help, check_playbooks, draft_lib, plain, risk_register, status_override
+import brand_setup, briefing, held_help, check_playbooks, draft_lib, plain, risk_register, status_override, no_trace
 
 BANDS = ["green", "yellow", "orange", "red"]
 SEV = ["info", "low", "medium", "high"]
@@ -614,6 +614,11 @@ def main():
                                ([{"capability": "email.draft", "kind": "gmail_draft", "label": "AI/Needs-review", "draft": s["draft"], "to": s["to"], "subject": s["subject"]} for s in drafts if s["file_it"]] if email_mode in ("auto", "draft") else []) +
                                ([{"capability": "slack.post_alert_channel", "kind": "slack_digest", "file": f"outbox/slack/{day}/{digest_name()}"}] if not dummy and perms["capabilities"].get("slack.post_alert_channel") == "auto" else []),
             "denied": [{"capability": x["capability"], "key": x["key"]} for x in denied], "notes": notes, "drafts": drafts, "internal_notes": internal, "decks": decks}
+    nt = no_trace.hits(json.dumps({"writes": [x.get("payload") for x in writes], "plan": plan}, ensure_ascii=False, default=str) + "\n" + make_digest((0, 0, 0, dummy)))
+    if nt:      # the owner's no-trace terms (scripts/no_trace.py) never reach Gainsight, Salesforce, Slack or Gmail: reported by place, never the term
+        print(f"STOP: a write, a draft to file or today's digest carries a term on the owner's no-trace list ({', '.join(nt)}). Nothing was written.\n"
+              "  Find it with python3 scripts/no_trace.py check <file> on the drafts and notes of the day, take the name out, then run python3 scripts/scribe.py again.")
+        return 2
     if len(records) > cap:
         print(f"FLOOD: {len(records)} system-of-record writes intended ({kinds(records)}), limit {cap}: {limit_source(cfg, perms)}. Nothing written.\n"
               "  On a first run every account gets its first band and timeline entry, so a count above the limit can be expected; on a later run it\n"

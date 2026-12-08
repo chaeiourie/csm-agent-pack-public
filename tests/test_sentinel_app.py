@@ -68,9 +68,9 @@ check("no /workspace path and no sync step remain in the app's code", not worksp
 rc, out = sh(APP / "run.py")
 check("run.py has no full mode and no deploy: without --check-only it refuses", rc == 2 and "--check-only" in out, out[:120])
 wf_raw = (ROOT / ".github/workflows/sentinel-weekly.yml").read_text(encoding="utf-8"); wf = re.sub(r"(?m)^\s*#.*$", "", wf_raw)
-check("the weekly workflow can run offline (a manual choice), runs check-only, and has no deploy step, no push of code and no secret but the model key",
+check("the weekly workflow can run offline (a manual choice), runs check-only, and has no deploy step, no push of code and no secret but the model key and the owner's no-trace terms",
       "offline" in wf and "run.py --check-only" in wf and not re.search(r"deploy\.py|wrangler|git push|CLOUDFLARE_API_TOKEN", wf) and "upload-artifact" in wf and "week-of-*.week.json" in wf
-      and set(re.findall(r"secrets\.([A-Z_]+)", wf)) == {"MODEL_API_KEY"})
+      and set(re.findall(r"secrets\.([A-Z_]+)", wf)) == {"MODEL_API_KEY", "NO_TRACE_TERMS"})
 
 # ---------------------------------------------------------------- the boundary
 scripts_py = {p.stem: p for p in (ROOT / "scripts").glob("*.py")}
@@ -424,6 +424,10 @@ check("no source: exit 2, says so, writes nothing", rc == 2 and "NO SOURCE" in o
 tamper = fake_source(tmp / "tamper"); (tamper / "dist/2026/11/week-of-09-november.html").write_text('<a href="/x.html">a</a>', encoding="utf-8")
 rc, out = mir(src=tamper, to=tmp / "out4")
 check("a page whose root-absolute link is the only thing rewritten still keeps its text (the refusal path is not taken)", rc == 0 and 'href="../../x.html"' in (tmp / "out4/2026/11/week-of-09-november.html").read_text(encoding="utf-8"))
+nt = fake_source(tmp / "notrace"); (nt / "dist/2026/11/week-of-09-november.html").write_text('<h1>Week</h1><p>News from Zqxwidget.example</p>', encoding="utf-8")
+rc, out = sh(ROOT / "scripts/mirror_brief.py", "--from", nt, "--to", tmp / "out5", env={**ENV, "CSM_NO_TRACE_TERMS": "zqxwidget"})
+check("a brief page carrying one of the owner's no-trace terms is refused: nothing mirrored, the report gives its place, never the term",
+      rc == 2 and "REFUSED" in out and "no-trace term 1" in out and "zqxwidget" not in out.lower() and not (tmp / "out5").exists(), out[-300:])
 
 # the unpublished-week case, on the replay's own state folder (a temporary one, never the repository's)
 rc, out = sh(ROOT / "scripts/mirror_brief.py", "--check", "--from", state)
@@ -451,10 +455,10 @@ else:
     crons = re.findall(r'cron:\s*"([^"]+)"', wk_body); trig = set(re.findall(r"(?m)^  (schedule|workflow_dispatch|push|pull_request):", wk_body)); ptrig = set(re.findall(r"(?m)^  (schedule|workflow_dispatch|push|pull_request|workflow_run):", pg_body))
 check("sentinel-weekly: one cron line (Monday 06:00 UTC, weekly, no monthly line) and a manual trigger with a mode and force_refresh",
       crons == ["0 6 * * 1"] and "workflow_dispatch" in trig and "force_refresh:" in wk_body and "mode:" in wk_body)
-check("sentinel-weekly: a check-only sweep (live or offline), never a deploy, no deploy token, MODEL_API_KEY as the only secret",
+check("sentinel-weekly: a check-only sweep (live or offline), never a deploy, no deploy token, MODEL_API_KEY and NO_TRACE_TERMS (the owner's no-trace terms) the only secrets",
       "run.py --check-only $flag" in wk_body and "--live" in wk_body and "--offline" in wk_body and "--force-refresh" in wk_body
       and not re.search(r"deploy\.py|wrangler|pages-action|CLOUDFLARE|SENTINEL_MANAGER_PASSWORD|deploy-pages", wk_body)
-      and set(re.findall(r"secrets\.([A-Z_]+)", wk_body)) == {"MODEL_API_KEY"})
+      and set(re.findall(r"secrets\.([A-Z_]+)", wk_body)) == {"MODEL_API_KEY", "NO_TRACE_TERMS"})
 check("sentinel-weekly: the agent pack's fetch_brief --check is written to the job summary; no mirror, compare or sync step, no registry changelog, no checkout of another repository",
       "scripts/fetch_brief.py --check" in wk_body and "GITHUB_STEP_SUMMARY" in wk_body and not re.search(r"compare_briefs|mirror_brief|sync_competitors|registry_changelog", wk_body)
       and wk_body.count("actions/checkout") == 1 and not re.search(r"repository:\s*\S", wk_body))

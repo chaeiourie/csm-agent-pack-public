@@ -63,7 +63,9 @@ sw = text(".github/workflows/sentinel-weekly.yml") or ""
 lines = [l.strip() for l in sw.splitlines() if re.match(r"\s*ANTHROPIC\w*:", l)]
 check("the weekly workflow gives the model key only as ANTHROPIC_API_KEY: ${{ secrets.MODEL_API_KEY }}, so without that secret no model runs", lines and all(l == "ANTHROPIC_API_KEY: ${{ secrets.MODEL_API_KEY }}" for l in lines), lines)
 used = {m for f in wf for m in re.findall(r"secrets\.([A-Za-z0-9_]+)", text(f) or "")}
-check("workflows use no secret but MODEL_API_KEY (and the built-in GITHUB_TOKEN)", used <= {"MODEL_API_KEY", "GITHUB_TOKEN"}, used)
+check("workflows use no secret but MODEL_API_KEY, NO_TRACE_TERMS (the owner's no-trace terms, only as CSM_NO_TRACE_TERMS) and the built-in GITHUB_TOKEN",
+      used <= {"MODEL_API_KEY", "NO_TRACE_TERMS", "GITHUB_TOKEN"}
+      and all(l.strip() == "CSM_NO_TRACE_TERMS: ${{ secrets.NO_TRACE_TERMS }}" for f in wf for l in (text(f) or "").splitlines() if "secrets.NO_TRACE_TERMS" in l), used)
 check("every workflow that is not the sentinel's installs and runs no model package", all("anthropic" not in (text(f) or "").lower() for f in wf if "sentinel" not in f))
 
 # the showcase site and its Worker: static pages, no model, no secret
